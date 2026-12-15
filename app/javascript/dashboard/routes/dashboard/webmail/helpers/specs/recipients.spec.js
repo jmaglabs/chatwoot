@@ -12,7 +12,13 @@ const incoming = {
     email: {
       from: ['Maria@Example.com'],
       to: ['suporte@empresa.com', 'joao@example.com'],
-      cc: ['ana@example.com', 'SUPORTE@empresa.com', 'joao@example.com'],
+      cc: [
+        'ana@example.com',
+        'SUPORTE@empresa.com',
+        'joao@example.com',
+        'FWD@chatwoot.test',
+        'reply+0b8a7c3e-1d2f-4a5b-9c8d-7e6f5a4b3c2d@chatwoot.test',
+      ],
     },
   },
 };
@@ -41,7 +47,13 @@ describe('webmail recipient helpers', () => {
   it('dedupes case-insensitively and removes excluded addresses', () => {
     expect(
       dedupeEmails(
-        ['A@b.com', 'a@B.com', 'me@inbox.com', 'c@d.com'],
+        [
+          'A@b.com',
+          'a@B.com',
+          'me@inbox.com',
+          'c@d.com',
+          'reply+0b8a7c3e-1d2f-4a5b-9c8d-7e6f5a4b3c2d@inbox.com',
+        ],
         ['ME@inbox.com']
       )
     ).toEqual(['A@b.com', 'c@d.com']);
@@ -53,7 +65,7 @@ describe('webmail recipient helpers', () => {
         buildReplyRecipients({
           mode: 'reply',
           message: incoming,
-          inboxEmail: 'suporte@empresa.com',
+          ownEmails: ['suporte@empresa.com', 'fwd@chatwoot.test'],
         })
       ).toEqual({ to: ['Maria@Example.com'], cc: [], bcc: [] });
     });
@@ -63,7 +75,7 @@ describe('webmail recipient helpers', () => {
         buildReplyRecipients({
           mode: 'reply_all',
           message: incoming,
-          inboxEmail: 'suporte@empresa.com',
+          ownEmails: ['suporte@empresa.com', 'fwd@chatwoot.test'],
         })
       ).toEqual({
         to: ['Maria@Example.com', 'joao@example.com'],
@@ -77,7 +89,7 @@ describe('webmail recipient helpers', () => {
         buildReplyRecipients({
           mode: 'reply_all',
           message: outgoing,
-          inboxEmail: 'suporte@empresa.com',
+          ownEmails: ['suporte@empresa.com', 'fwd@chatwoot.test'],
         })
       ).toEqual({
         to: ['cliente@example.com', 'socio@example.com'],

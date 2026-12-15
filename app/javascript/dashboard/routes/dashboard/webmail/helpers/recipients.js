@@ -2,6 +2,9 @@
 
 const MESSAGE_TYPE_INCOMING = 0;
 const ADDRESS_IN_BRACKETS = /<([^<>\s]+@[^<>\s]+)>/;
+// Chatwoot's own reply-to addresses (reply+<conversation uuid>@domain).
+const REPLY_UUID_ADDRESS =
+  /^reply\+[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@/i;
 
 export const REPLY_MODES = {
   REPLY: 'reply',
@@ -29,13 +32,13 @@ export const parseEmailList = value => {
     .filter(Boolean);
 };
 
-// Removes duplicates (case-insensitive) and every address in `exclude`,
-// keeping the first spelling of each address.
+// Removes duplicates (case-insensitive), every address in `exclude` and
+// Chatwoot reply addresses, keeping the first spelling of each address.
 export const dedupeEmails = (emails = [], exclude = []) => {
   const seen = new Set(parseEmailList(exclude).map(normalizeEmail));
   return parseEmailList(emails).filter(email => {
     const key = normalizeEmail(email);
-    if (!key || seen.has(key)) return false;
+    if (!key || seen.has(key) || REPLY_UUID_ADDRESS.test(key)) return false;
     seen.add(key);
     return true;
   });
@@ -47,7 +50,7 @@ const firstPresent = (...lists) =>
 export const buildReplyRecipients = ({
   mode = REPLY_MODES.REPLY,
   message = {},
-  inboxEmail = '',
+  ownEmails = [],
   contactEmail = '',
 } = {}) => {
   const empty = { to: [], cc: [], bcc: [] };
@@ -55,7 +58,8 @@ export const buildReplyRecipients = ({
 
   const attributes = message.content_attributes || {};
   const email = attributes.email || {};
-  const ownAddresses = parseEmailList(inboxEmail);
+  // Our inbox address and its forwarding address never receive the reply.
+  const ownAddresses = parseEmailList(ownEmails);
   const isIncoming = message.message_type === MESSAGE_TYPE_INCOMING;
 
   // Incoming: answer whoever wrote (reply-to is already applied to `from`).
