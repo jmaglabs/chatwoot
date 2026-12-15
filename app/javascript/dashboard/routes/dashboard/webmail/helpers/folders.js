@@ -1,0 +1,197 @@
+// Folder and route helpers for the Webmail mailbox page. Folders are views
+// over email conversations; labels reuse the "all" folder on the API.
+
+export const MAILBOX_FOLDERS = [
+  'inbox',
+  'starred',
+  'sent',
+  'archived',
+  'drafts',
+  'spam',
+  'trash',
+];
+
+export const DEFAULT_FOLDER = 'inbox';
+
+export const FOLDER_ROUTE_PATTERN = MAILBOX_FOLDERS.join('|');
+
+export const FOLDER_ICONS = {
+  inbox: 'i-lucide-inbox',
+  starred: 'i-lucide-star',
+  sent: 'i-lucide-send',
+  archived: 'i-lucide-archive',
+  drafts: 'i-lucide-file-pen-line',
+  spam: 'i-lucide-shield-alert',
+  trash: 'i-lucide-trash-2',
+};
+
+export const WEBMAIL_ROUTES = {
+  DASHBOARD: 'webmail_dashboard',
+  FOLDER: 'webmail_folder',
+  THREAD: 'webmail_thread',
+  LABEL: 'webmail_label',
+  LABEL_THREAD: 'webmail_label_thread',
+};
+
+// Every route that belongs to Webmail, including the classic conversation
+// view used by "Abrir como conversa" and by notifications.
+export const WEBMAIL_ROUTE_NAMES = [
+  ...Object.values(WEBMAIL_ROUTES),
+  'webmail_conversation',
+];
+
+// Actions shown as icon buttons (primary) and inside the "more" menu for the
+// selected threads of a folder. Names match the bulk endpoint actions.
+const COMMON_MORE_ACTIONS = [
+  'read',
+  'unread',
+  'star',
+  'unstar',
+  'add_labels',
+  'remove_labels',
+];
+
+const FOLDER_ACTIONS = {
+  inbox: {
+    primary: ['archive', 'trash'],
+    more: [...COMMON_MORE_ACTIONS, 'spam'],
+  },
+  starred: {
+    primary: ['archive', 'trash'],
+    more: [...COMMON_MORE_ACTIONS, 'spam'],
+  },
+  sent: {
+    primary: ['archive', 'trash'],
+    more: [...COMMON_MORE_ACTIONS, 'spam'],
+  },
+  archived: {
+    primary: ['unarchive', 'trash'],
+    more: [...COMMON_MORE_ACTIONS, 'spam'],
+  },
+  spam: { primary: ['not_spam', 'trash'], more: COMMON_MORE_ACTIONS },
+  trash: {
+    primary: ['restore'],
+    more: ['read', 'unread', 'add_labels', 'remove_labels'],
+  },
+  label: {
+    primary: ['archive', 'trash'],
+    more: [...COMMON_MORE_ACTIONS, 'spam'],
+  },
+};
+
+const toPositiveInt = value => {
+  const number = Number.parseInt(value, 10);
+  return Number.isInteger(number) && number > 0 ? number : null;
+};
+
+const firstValue = value => (Array.isArray(value) ? value[0] : value);
+
+export const isMailboxFolder = folder => MAILBOX_FOLDERS.includes(folder);
+
+export const getMailboxContext = (route = {}) => {
+  const params = route.params || {};
+  const query = route.query || {};
+  const label = params.label ? String(params.label) : null;
+  let folder = null;
+  if (!label) {
+    folder = isMailboxFolder(params.folder) ? params.folder : DEFAULT_FOLDER;
+  }
+  const searchQuery = firstValue(query.q);
+
+  return {
+    folder,
+    label,
+    threadId: toPositiveInt(params.conversationId),
+    inboxId: toPositiveInt(firstValue(query.inbox_id)),
+    page: toPositiveInt(firstValue(query.page)) || 1,
+    query: typeof searchQuery === 'string' ? searchQuery.trim() : '',
+    draftId: toPositiveInt(firstValue(query.draft)),
+  };
+};
+
+export const apiFolderFor = ({ folder, label } = {}) =>
+  label ? 'all' : folder || DEFAULT_FOLDER;
+
+export const buildListQuery = ({ inboxId, page, query } = {}) => {
+  const result = {};
+  if (inboxId) result.inbox_id = String(inboxId);
+  if (page && page > 1) result.page = String(page);
+  if (query) result.q = query;
+  return result;
+};
+
+export const listRoute = ({
+  accountId,
+  folder,
+  label,
+  inboxId,
+  page,
+  query,
+} = {}) => {
+  const routeQuery = buildListQuery({ inboxId, page, query });
+  if (label) {
+    return {
+      name: WEBMAIL_ROUTES.LABEL,
+      params: { accountId, label },
+      query: routeQuery,
+    };
+  }
+  if (!folder || folder === DEFAULT_FOLDER) {
+    return {
+      name: WEBMAIL_ROUTES.DASHBOARD,
+      params: { accountId },
+      query: routeQuery,
+    };
+  }
+  return {
+    name: WEBMAIL_ROUTES.FOLDER,
+    params: { accountId, folder },
+    query: routeQuery,
+  };
+};
+
+export const threadRoute = ({
+  accountId,
+  folder,
+  label,
+  threadId,
+  inboxId,
+  page,
+  query,
+  draftId,
+} = {}) => {
+  const routeQuery = buildListQuery({ inboxId, page, query });
+  if (draftId) routeQuery.draft = String(draftId);
+  if (label) {
+    return {
+      name: WEBMAIL_ROUTES.LABEL_THREAD,
+      params: { accountId, label, conversationId: threadId },
+      query: routeQuery,
+    };
+  }
+  return {
+    name: WEBMAIL_ROUTES.THREAD,
+    params: {
+      accountId,
+      folder: folder || DEFAULT_FOLDER,
+      conversationId: threadId,
+    },
+    query: routeQuery,
+  };
+};
+
+export const folderActions = ({ folder, label } = {}) => {
+  const key = label ? 'label' : folder;
+  return FOLDER_ACTIONS[key] || FOLDER_ACTIONS[DEFAULT_FOLDER];
+};
+
+// Actions for the read view toolbar, based on where the thread lives now
+// (the URL folder can be stale after an action).
+export const threadActions = (thread = {}) => {
+  if (thread.mailbox_folder === 'trash') {
+    return thread.can_delete ? ['restore', 'delete_forever'] : ['restore'];
+  }
+  if (thread.mailbox_folder === 'spam') return ['not_spam', 'trash'];
+  if (thread.status === 'resolved') return ['unarchive', 'trash', 'spam'];
+  return ['archive', 'trash', 'spam'];
+};

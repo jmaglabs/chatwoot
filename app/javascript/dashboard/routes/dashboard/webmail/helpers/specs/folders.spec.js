@@ -1,0 +1,189 @@
+import {
+  MAILBOX_FOLDERS,
+  WEBMAIL_ROUTE_NAMES,
+  apiFolderFor,
+  buildListQuery,
+  folderActions,
+  getMailboxContext,
+  listRoute,
+  threadActions,
+  threadRoute,
+} from '../folders';
+
+describe('webmail folder helpers', () => {
+  describe('getMailboxContext', () => {
+    it('defaults to the inbox folder on the dashboard route', () => {
+      expect(
+        getMailboxContext({ params: { accountId: '1' }, query: {} })
+      ).toEqual({
+        folder: 'inbox',
+        label: null,
+        threadId: null,
+        inboxId: null,
+        page: 1,
+        query: '',
+        draftId: null,
+      });
+    });
+
+    it('reads folder, thread and query values', () => {
+      const context = getMailboxContext({
+        params: { folder: 'sent', conversationId: '42' },
+        query: { inbox_id: '7', page: '3', q: '  boleto ', draft: '9' },
+      });
+      expect(context).toEqual({
+        folder: 'sent',
+        label: null,
+        threadId: 42,
+        inboxId: 7,
+        page: 3,
+        query: 'boleto',
+        draftId: 9,
+      });
+    });
+
+    it('uses the label instead of a folder on label routes', () => {
+      const context = getMailboxContext({ params: { label: 'billing' } });
+      expect(context.folder).toBeNull();
+      expect(context.label).toBe('billing');
+    });
+
+    it('ignores invalid folders and numbers', () => {
+      const context = getMailboxContext({
+        params: { folder: 'unknown', conversationId: 'abc' },
+        query: { inbox_id: '-1', page: '0' },
+      });
+      expect(context.folder).toBe('inbox');
+      expect(context.threadId).toBeNull();
+      expect(context.inboxId).toBeNull();
+      expect(context.page).toBe(1);
+    });
+  });
+
+  it('maps label views to the "all" API folder', () => {
+    expect(apiFolderFor({ label: 'vip' })).toBe('all');
+    expect(apiFolderFor({ folder: 'spam' })).toBe('spam');
+    expect(apiFolderFor({})).toBe('inbox');
+  });
+
+  it('builds list queries without empty values', () => {
+    expect(buildListQuery({ inboxId: 3, page: 1, query: '' })).toEqual({
+      inbox_id: '3',
+    });
+    expect(buildListQuery({ page: 2, query: 'nota' })).toEqual({
+      page: '2',
+      q: 'nota',
+    });
+  });
+
+  describe('listRoute', () => {
+    it('uses the dashboard route for the inbox folder', () => {
+      expect(listRoute({ accountId: 1, folder: 'inbox', inboxId: 4 })).toEqual({
+        name: 'webmail_dashboard',
+        params: { accountId: 1 },
+        query: { inbox_id: '4' },
+      });
+    });
+
+    it('uses the folder route for other folders', () => {
+      expect(listRoute({ accountId: 1, folder: 'trash', page: 2 })).toEqual({
+        name: 'webmail_folder',
+        params: { accountId: 1, folder: 'trash' },
+        query: { page: '2' },
+      });
+    });
+
+    it('uses the label route when a label is selected', () => {
+      expect(listRoute({ accountId: 1, label: 'vip', query: 'x' })).toEqual({
+        name: 'webmail_label',
+        params: { accountId: 1, label: 'vip' },
+        query: { q: 'x' },
+      });
+    });
+  });
+
+  describe('threadRoute', () => {
+    it('keeps the list context in the query', () => {
+      expect(
+        threadRoute({
+          accountId: 1,
+          folder: 'archived',
+          threadId: 12,
+          inboxId: 2,
+          page: 3,
+        })
+      ).toEqual({
+        name: 'webmail_thread',
+        params: { accountId: 1, folder: 'archived', conversationId: 12 },
+        query: { inbox_id: '2', page: '3' },
+      });
+    });
+
+    it('opens label threads and drafts', () => {
+      expect(
+        threadRoute({ accountId: 1, label: 'vip', threadId: 5, draftId: 8 })
+      ).toEqual({
+        name: 'webmail_label_thread',
+        params: { accountId: 1, label: 'vip', conversationId: 5 },
+        query: { draft: '8' },
+      });
+    });
+  });
+
+  describe('folderActions', () => {
+    it('offers archive and trash in the inbox', () => {
+      const actions = folderActions({ folder: 'inbox' });
+      expect(actions.primary).toEqual(['archive', 'trash']);
+      expect(actions.more).toContain('spam');
+    });
+
+    it('offers "move to inbox" in archived', () => {
+      expect(folderActions({ folder: 'archived' }).primary).toEqual([
+        'unarchive',
+        'trash',
+      ]);
+    });
+
+    it('offers "not spam" in spam and restore in trash', () => {
+      expect(folderActions({ folder: 'spam' }).primary).toContain('not_spam');
+      expect(folderActions({ folder: 'spam' }).more).not.toContain('spam');
+      expect(folderActions({ folder: 'trash' }).primary).toEqual(['restore']);
+    });
+
+    it('uses label actions for label views', () => {
+      expect(folderActions({ label: 'vip' }).primary).toEqual([
+        'archive',
+        'trash',
+      ]);
+    });
+  });
+
+  describe('threadActions', () => {
+    it('depends on the current state of the thread', () => {
+      expect(threadActions({ status: 'open' })).toEqual([
+        'archive',
+        'trash',
+        'spam',
+      ]);
+      expect(threadActions({ status: 'resolved' })).toEqual([
+        'unarchive',
+        'trash',
+        'spam',
+      ]);
+      expect(threadActions({ mailbox_folder: 'spam' })).toEqual([
+        'not_spam',
+        'trash',
+      ]);
+      expect(threadActions({ mailbox_folder: 'trash' })).toEqual(['restore']);
+      expect(
+        threadActions({ mailbox_folder: 'trash', can_delete: true })
+      ).toEqual(['restore', 'delete_forever']);
+    });
+  });
+
+  it('lists every webmail route name including the classic view', () => {
+    expect(WEBMAIL_ROUTE_NAMES).toContain('webmail_dashboard');
+    expect(WEBMAIL_ROUTE_NAMES).toContain('webmail_conversation');
+    expect(MAILBOX_FOLDERS).toContain('drafts');
+  });
+});
