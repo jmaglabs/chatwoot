@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_15_190000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1559,6 +1559,48 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
     t.index ["account_id"], name: "index_macros_on_account_id"
   end
 
+  create_table "mailbox_drafts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "inbox_id"
+    t.bigint "conversation_id"
+    t.integer "forwarded_message_id"
+    t.string "mode", default: "new", null: false
+    t.text "to_emails", default: [], null: false, array: true
+    t.text "cc_emails", default: [], null: false, array: true
+    t.text "bcc_emails", default: [], null: false, array: true
+    t.string "subject", limit: 998
+    t.text "content"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id", "updated_at"], name: "index_mailbox_drafts_on_account_id_and_user_id_and_updated_at"
+    t.index ["conversation_id"], name: "index_mailbox_drafts_on_conversation_id"
+    t.index ["inbox_id"], name: "index_mailbox_drafts_on_inbox_id"
+  end
+
+  create_table "mailbox_stars", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "conversation_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id"], name: "index_mailbox_stars_on_account_id_and_user_id"
+    t.index ["conversation_id"], name: "index_mailbox_stars_on_conversation_id"
+    t.index ["user_id", "conversation_id"], name: "index_mailbox_stars_on_user_id_and_conversation_id", unique: true
+  end
+
+  create_table "mailbox_thread_states", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "moved_by_id"
+    t.string "folder", null: false
+    t.datetime "moved_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "folder"], name: "index_mailbox_thread_states_on_account_id_and_folder"
+    t.index ["conversation_id"], name: "index_mailbox_thread_states_on_conversation_id", unique: true
+  end
+
   create_table "mentions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "conversation_id", null: false
@@ -1986,6 +2028,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
   add_foreign_key "inbound_webhook_jobs", "inbound_webhook_deliveries", on_delete: :cascade
   add_foreign_key "inboxes", "portals"
+  add_foreign_key "mailbox_drafts", "accounts", on_delete: :cascade
+  add_foreign_key "mailbox_drafts", "conversations", on_delete: :cascade
+  add_foreign_key "mailbox_drafts", "inboxes", on_delete: :cascade
+  add_foreign_key "mailbox_drafts", "messages", column: "forwarded_message_id", on_delete: :nullify
+  add_foreign_key "mailbox_drafts", "users", on_delete: :cascade
+  add_foreign_key "mailbox_stars", "accounts", on_delete: :cascade
+  add_foreign_key "mailbox_stars", "conversations", on_delete: :cascade
+  add_foreign_key "mailbox_stars", "users", on_delete: :cascade
+  add_foreign_key "mailbox_thread_states", "accounts", on_delete: :cascade
+  add_foreign_key "mailbox_thread_states", "conversations", on_delete: :cascade
+  add_foreign_key "mailbox_thread_states", "users", column: "moved_by_id", on_delete: :nullify
   add_foreign_key "shopify_custom_apps", "accounts"
   add_foreign_key "support_cases", "conversations", on_delete: :cascade
   add_foreign_key "support_cases", "messages", column: "source_message_id", on_delete: :nullify
