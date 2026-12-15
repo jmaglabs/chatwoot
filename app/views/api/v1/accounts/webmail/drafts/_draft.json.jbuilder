@@ -1,0 +1,13 @@
+json.id draft.id
+json.mode draft.mode
+json.inbox_id draft.inbox_id
+json.inbox_name draft.inbox&.name
+json.conversation_id draft.conversation&.display_id
+json.forwarded_message_id draft.forwarded_message_id
+json.to_emails draft.to_emails
+json.cc_emails draft.cc_emails
+json.bcc_emails draft.bcc_emails
+json.subject draft.subject
+json.snippet Webmail::ThreadRowsLoader.snippet_from(draft.content)
+json.created_at draft.created_at.to_i
+json.updated_at draft.updated_at.to_i

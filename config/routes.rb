@@ -164,6 +164,15 @@ Rails.application.routes.draw do
             post :resolve, on: :member
           end
           resource :crm_radar, only: [:show], controller: 'crm_radar'
+          namespace :webmail do
+            resources :accounts, only: [:index]
+            resource :folders, only: [:show]
+            resources :threads, only: [:index, :show, :destroy] do
+              post :bulk, on: :collection
+            end
+            resource :compose, only: [:create], controller: 'compose'
+            resources :drafts, only: [:index, :show, :create, :update, :destroy]
+          end
           resources :contact_inboxes, only: [] do
             collection do
               post :filter

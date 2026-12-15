@@ -812,6 +812,20 @@ en:
     policy_actor: 'Automation System via %{policy_name}'
   automation:
     system_name: 'Automation System'
+  webmail:
+    errors:
+      invalid_folder: 'This folder does not exist.'
+      invalid_action: 'This action is not available.'
+      invalid_labels: 'Choose labels that already exist.'
+      missing_threads: 'Select at least one email.'
+      delete_only_from_trash: 'Only emails in the trash can be deleted for good.'
+      missing_inbox: 'Choose the email account to send from.'
+      missing_recipient: 'Add at least one recipient.'
+      too_many_recipients: 'Use at most 50 addresses in each field.'
+      invalid_email: 'Check the email addresses: one of them is not valid.'
+      missing_subject: 'Add a subject.'
+      subject_too_long: 'The subject is too long.'
+      missing_content: 'Write a message or attach a file.'
   crm:
     no_message: 'No messages in conversation'
     attachment: '[Attachment: %{type}]'
