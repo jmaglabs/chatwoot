@@ -832,6 +832,33 @@ en:
 
       Transcript:
       %{format_messages}
+  crm_funnels:
+    errors:
+      name_blank: 'Enter a name for the funnel.'
+      name_too_long: 'The funnel name can have up to 120 characters.'
+      name_taken: 'There is already a funnel with this name.'
+      description_too_long: 'The description is too long.'
+      invalid_template: 'Choose one of the available templates.'
+      stage_name_blank: 'Enter a name for the stage.'
+      stage_name_too_long: 'The stage name can have up to 80 characters.'
+      stage_color_invalid: 'Choose a valid color.'
+      won_stage_taken: 'This funnel already has a won stage.'
+      lost_stage_taken: 'This funnel already has a lost stage.'
+      stage_has_tasks: 'This stage still has tasks. Choose where to move them before deleting it.'
+      move_target_invalid: 'Choose another stage of this funnel to receive the tasks.'
+      last_stage: 'A funnel needs at least one stage.'
+      reorder_invalid: 'The list of stages does not match this funnel. Reload the page and try again.'
+      member_not_in_account: 'This agent is not part of the account.'
+      inbox_not_in_account: 'This inbox is not part of the account.'
+      title_blank: 'Enter a title for the task.'
+      title_too_long: 'The title can have up to 255 characters.'
+      conversation_taken: 'This conversation already has a task in this funnel.'
+      stage_not_in_funnel: 'Choose a stage from this funnel.'
+      conversation_not_found: 'Conversation not found.'
+      contact_not_found: 'Contact not found.'
+      assignee_not_allowed: 'This agent cannot be responsible for tasks in this funnel.'
+      invalid_priority: 'Choose a valid priority.'
+      invalid_due_at: 'Enter a valid due date.'
   agent_capacity_policy:
     inbox_already_assigned: 'Inbox has already been assigned to this policy'
   portals:

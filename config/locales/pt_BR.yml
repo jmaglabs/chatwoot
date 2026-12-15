@@ -837,6 +837,33 @@ pt_BR:
 
       Transcrição:
       %{format_messages}
+  crm_funnels:
+    errors:
+      name_blank: 'Informe um nome para o funil.'
+      name_too_long: 'O nome do funil pode ter até 120 caracteres.'
+      name_taken: 'Já existe um funil com esse nome.'
+      description_too_long: 'A descrição está muito longa.'
+      invalid_template: 'Escolha um dos modelos disponíveis.'
+      stage_name_blank: 'Informe um nome para a etapa.'
+      stage_name_too_long: 'O nome da etapa pode ter até 80 caracteres.'
+      stage_color_invalid: 'Escolha uma cor válida.'
+      won_stage_taken: 'Este funil já tem uma etapa de ganho.'
+      lost_stage_taken: 'Este funil já tem uma etapa de perda.'
+      stage_has_tasks: 'Esta etapa ainda tem tarefas. Escolha para onde movê-las antes de excluir.'
+      move_target_invalid: 'Escolha outra etapa deste funil para receber as tarefas.'
+      last_stage: 'O funil precisa ter pelo menos uma etapa.'
+      reorder_invalid: 'A lista de etapas não corresponde a este funil. Recarregue a página e tente de novo.'
+      member_not_in_account: 'Este agente não faz parte da conta.'
+      inbox_not_in_account: 'Esta caixa de entrada não faz parte da conta.'
+      title_blank: 'Informe um título para a tarefa.'
+      title_too_long: 'O título pode ter até 255 caracteres.'
+      conversation_taken: 'Esta conversa já tem uma tarefa neste funil.'
+      stage_not_in_funnel: 'Escolha uma etapa deste funil.'
+      conversation_not_found: 'Conversa não encontrada.'
+      contact_not_found: 'Contato não encontrado.'
+      assignee_not_allowed: 'Este agente não pode ser responsável por tarefas neste funil.'
+      invalid_priority: 'Escolha uma prioridade válida.'
+      invalid_due_at: 'Informe uma data de entrega válida.'
   agent_capacity_policy:
     inbox_already_assigned: 'A caixa de entrada já foi atribuída a esta política'
   portals:

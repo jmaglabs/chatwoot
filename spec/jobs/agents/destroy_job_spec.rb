@@ -32,6 +32,19 @@ RSpec.describe Agents::DestroyJob do
       expect(user.assigned_conversations.where(account: account).length).to eq 0
     end
 
+    it 'removes the agent from CRM funnels and frees their cards' do
+      funnel = create(:crm_funnel, :with_stages, account: account)
+      create(:crm_funnel_member, funnel: funnel, user: user)
+      funnel.update!(last_assigned_user: user)
+      task = create(:crm_task, funnel: funnel, stage: funnel.stages.first, assignee: user)
+
+      described_class.perform_now(account, user)
+
+      expect(funnel.members.reload).to be_empty
+      expect(funnel.reload.last_assigned_user_id).to be_nil
+      expect(task.reload.assignee_id).to be_nil
+    end
+
     it 'invalidates saved filter snapshots when assigned conversations are unassigned' do
       account.enable_features!(:unread_count_for_filters)
 
