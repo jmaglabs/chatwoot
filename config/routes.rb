@@ -160,6 +160,10 @@ Rails.application.routes.draw do
             post :reset_access_token, on: :member
             post :reset_secret, on: :member
           end
+          resources :support_cases, only: [:index, :show, :create] do
+            post :resolve, on: :member
+          end
+          resource :crm_radar, only: [:show], controller: 'crm_radar'
           resources :contact_inboxes, only: [] do
             collection do
               post :filter

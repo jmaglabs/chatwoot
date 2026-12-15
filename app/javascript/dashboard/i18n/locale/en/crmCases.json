@@ -1,0 +1,24 @@
+{
+  "CRM_CASES": {
+    "TITLE": "Cases",
+    "OPEN": "Open",
+    "RESOLVED": "Resolved",
+    "NEW": "Open a case",
+    "SUBJECT": "Subject",
+    "DETAILS": "What does the team need to do?",
+    "RESOLUTION": "Response from the team",
+    "PILOT_RESPONSE": "Response for the test contact",
+    "PILOT_RESOLVE": "Resolve and reply to the test contact",
+    "BACK": "Back to cases",
+    "SAVE": "Open case",
+    "RESOLVE": "Resolve case",
+    "CONVERSATION": "Conversation #{id}",
+    "ALL": "All conversations",
+    "LOAD": "Could not load cases",
+    "SAVE_ERROR": "Could not open the case",
+    "RESOLVE_ERROR": "Could not resolve the case",
+    "EMPTY": "No cases",
+    "MORE": "Load more",
+    "RETRY": "Try again"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "CRM_RADAR": {
+    "TITLE": "Response radar",
+    "WAIT": "Waiting at least",
+    "HOURS": "{hours} h",
+    "EMPTY": "No conversations have reached this wait time.",
+    "ERROR": "Could not load the response radar.",
+    "WAITING_SINCE": "Waiting since {date}"
+  }
+}

@@ -16,6 +16,7 @@ import NoAccounts from './noAccounts/Index.vue';
 import ShopifySelectAccount from './shopify/SelectAccount.vue';
 import OnboardingAccountDetails from './onboarding/Index.vue';
 import OnboardingInboxSetup from './onboarding/InboxSetup.vue';
+import { routes as supportCaseRoutes } from './crm/supportCaseRoutes';
 
 export default {
   routes: [
@@ -39,11 +40,18 @@ export default {
         ...searchRoutes,
         ...helpcenterRoutes.routes,
         ...campaignsRoutes.routes,
+        ...supportCaseRoutes,
         {
           path: 'crm/kanban',
           name: 'crm_kanban',
           meta: { permissions: ['administrator', 'agent'] },
           component: () => import('./crm/KanbanBoard.vue'),
+        },
+        {
+          path: 'crm/radar',
+          name: 'crm_radar',
+          meta: { permissions: ['administrator', 'agent'] },
+          component: () => import('./crm/CrmRadar.vue'),
         },
       ],
     },

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_08_064609) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_15_162152) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1789,6 +1789,23 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_064609) do
     t.index ["account_id"], name: "index_sla_policies_on_account_id"
   end
 
+  create_table "support_cases", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "opened_by_id"
+    t.bigint "resolved_by_id"
+    t.integer "source_message_id"
+    t.string "title", limit: 160, null: false
+    t.text "details", null: false
+    t.text "resolution"
+    t.datetime "resolved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id", "resolved_at", "created_at"], name: "idx_on_conversation_id_resolved_at_created_at_afef7e6004"
+    t.index ["opened_by_id"], name: "index_support_cases_on_opened_by_id"
+    t.index ["resolved_by_id"], name: "index_support_cases_on_resolved_by_id"
+    t.index ["source_message_id"], name: "index_support_cases_on_source_message_id"
+  end
+
   create_table "taggings", id: :serial, force: :cascade do |t|
     t.integer "tag_id"
     t.string "taggable_type"
@@ -1948,6 +1965,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_08_064609) do
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
   add_foreign_key "inboxes", "portals"
   add_foreign_key "shopify_custom_apps", "accounts"
+  add_foreign_key "support_cases", "conversations", on_delete: :cascade
+  add_foreign_key "support_cases", "messages", column: "source_message_id", on_delete: :nullify
+  add_foreign_key "support_cases", "users", column: "opened_by_id", on_delete: :nullify
+  add_foreign_key "support_cases", "users", column: "resolved_by_id", on_delete: :nullify
   add_foreign_key "user_sessions", "users"
   create_trigger("accounts_after_insert_row_tr", :generated => true, :compatibility => 1).
       on("accounts").

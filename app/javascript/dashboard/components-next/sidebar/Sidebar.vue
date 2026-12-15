@@ -621,6 +621,20 @@ const menuItems = computed(() => {
             to: accountScopedRoute('crm_kanban'),
             activeOn: ['crm_kanban'],
           },
+          {
+            name: 'CRM Radar',
+            label: t('CRM_RADAR.TITLE'),
+            icon: 'i-lucide-radar',
+            to: accountScopedRoute('crm_radar'),
+            activeOn: ['crm_radar'],
+          },
+          {
+            name: 'CRM Cases',
+            label: t('CRM_CASES.TITLE'),
+            icon: 'i-lucide-clipboard-list',
+            to: accountScopedRoute('crm_cases'),
+            activeOn: ['crm_cases', 'crm_case_new', 'crm_case'],
+          },
         ]
       : []),
     {

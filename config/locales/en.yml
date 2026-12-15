@@ -30,6 +30,8 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  crm_triage:
+    human_review: "I’ve asked the team to check this and will follow up here when I have an answer."
   mailers:
     data_export:
       subject: "Your %{type} export is ready"

@@ -38,6 +38,8 @@ class AgentBotListener < BaseListener
     inbox = message.inbox
     return unless message.webhook_sendable?
 
+    SupportTriage::MessageJob.perform_later(message.id) if SupportTriage::Pilot.accepts_message?(message)
+
     method_name = __method__.to_s
     agent_bots_for(inbox, message.conversation).each { |agent_bot| process_message_event(method_name, agent_bot, message, event) }
   end

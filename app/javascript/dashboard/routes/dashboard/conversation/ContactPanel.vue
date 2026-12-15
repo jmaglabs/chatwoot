@@ -39,6 +39,8 @@ const props = defineProps({
   },
 });
 
+const casesRole = useMapGetter('getCurrentRole');
+
 const {
   updateUISettings,
   isContactSidebarItemOpen,
@@ -59,7 +61,7 @@ const isShopifyFeatureEnabled = computed(
   () => shopifyIntegration.value.enabled
 );
 
-const { isCloudFeatureEnabled } = useAccount();
+const { isCloudFeatureEnabled, accountScopedRoute } = useAccount();
 
 const isLinearFeatureEnabled = computed(() =>
   isCloudFeatureEnabled(FEATURE_FLAGS.LINEAR)
@@ -158,6 +160,16 @@ onMounted(() => {
         <UnverifiedVisitorBadge align="end" />
       </template>
     </ContactInfo>
+    <RouterLink
+      v-if="['administrator', 'agent'].includes(casesRole)"
+      :to="
+        accountScopedRoute('crm_cases', {}, { conversation: conversationId })
+      "
+      class="mx-3 mb-3 flex items-center gap-2 rounded-lg border border-n-weak p-2 text-sm text-n-slate-12 hover:bg-n-alpha-2"
+    >
+      <span class="i-lucide-clipboard-list size-4" />
+      {{ $t('CRM_CASES.TITLE') }}
+    </RouterLink>
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"
