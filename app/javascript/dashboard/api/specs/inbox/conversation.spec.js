@@ -193,6 +193,21 @@ describe('#ConversationAPI', () => {
       );
     });
 
+    it('preserves other conversation attributes when merging a stage', () => {
+      conversationAPI.updateCustomAttributes({
+        conversationId: 45,
+        customAttributes: { jmag_crm_stage: 'New lead' },
+        merge: true,
+      });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/45/custom_attributes',
+        {
+          custom_attributes: { jmag_crm_stage: 'New lead' },
+          merge: true,
+        }
+      );
+    });
+
     it('#filter', () => {
       const payload = {
         page: 1,

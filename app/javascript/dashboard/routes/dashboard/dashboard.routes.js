@@ -39,6 +39,12 @@ export default {
         ...searchRoutes,
         ...helpcenterRoutes.routes,
         ...campaignsRoutes.routes,
+        {
+          path: 'crm/kanban',
+          name: 'crm_kanban',
+          meta: { permissions: ['administrator', 'agent'] },
+          component: () => import('./crm/KanbanBoard.vue'),
+        },
       ],
     },
     {

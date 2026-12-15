@@ -130,9 +130,10 @@ class ConversationApi extends ApiClient {
     return axios.post(`${this.url}/${conversationId}/contact_info_request`);
   }
 
-  updateCustomAttributes({ conversationId, customAttributes }) {
+  updateCustomAttributes({ conversationId, customAttributes, merge }) {
     return axios.post(`${this.url}/${conversationId}/custom_attributes`, {
       custom_attributes: customAttributes,
+      ...(merge === undefined ? {} : { merge }),
     });
   }
 

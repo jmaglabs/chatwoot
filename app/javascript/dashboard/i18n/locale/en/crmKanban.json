@@ -1,0 +1,28 @@
+{
+  "CRM_KANBAN": {
+    "TITLE": "Sales board",
+    "NO_STAGE": "Without a stage",
+    "NO_CONTACT": "Conversation #{id}",
+    "UNASSIGNED": "Unassigned",
+    "EMPTY": "No conversations",
+    "MORE": "Load more",
+    "REFRESH": "Refresh board",
+    "RETRY": "Try again",
+    "MOVE": "Move conversation",
+    "STAGE": "Sales stage",
+    "ATTRIBUTE_DESCRIPTION": "Stage used on the sales board.",
+    "CREATE": "Set up sales board",
+    "SETUP": "Set up four stages for this account. Administrators can edit the stages under Custom Attributes.",
+    "ASK_ADMIN": "An administrator needs to set up the sales board.",
+    "INVALID_SETUP": "The sales stage attribute must be a conversation list with at least one option.",
+    "SETUP_ERROR": "Could not load or set up the sales board.",
+    "COLUMN_ERROR": "Could not load this column.",
+    "MOVE_ERROR": "Could not move this conversation.",
+    "DEFAULT_STAGES": {
+      "NEW": "New lead",
+      "IN_PROGRESS": "In progress",
+      "PROPOSAL": "Proposal sent",
+      "WON": "Won"
+    }
+  }
+}

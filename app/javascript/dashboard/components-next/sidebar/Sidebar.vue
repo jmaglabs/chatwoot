@@ -68,6 +68,7 @@ const isMobile = computed(() => windowWidth.value < 768);
 
 const accountId = useMapGetter('getCurrentAccountId');
 const currentUserId = useMapGetter('getCurrentUserID');
+const currentRole = useMapGetter('getCurrentRole');
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
@@ -608,6 +609,17 @@ const menuItems = computed(() => {
             icon: 'i-lucide-phone',
             to: accountScopedRoute('calls_dashboard_index'),
             activeOn: ['calls_dashboard_index'],
+          },
+        ]
+      : []),
+    ...(['administrator', 'agent'].includes(currentRole.value)
+      ? [
+          {
+            name: 'CRM Kanban',
+            label: t('CRM_KANBAN.TITLE'),
+            icon: 'i-lucide-columns-3',
+            to: accountScopedRoute('crm_kanban'),
+            activeOn: ['crm_kanban'],
           },
         ]
       : []),
