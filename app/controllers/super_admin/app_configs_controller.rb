@@ -20,6 +20,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
 
   before_action :set_config
   before_action :allowed_configs
+  before_action :validate_config_payload, only: :create
   def show
     # ref: https://github.com/rubocop/rubocop/issues/7767
     # rubocop:disable Style/HashTransformValues
@@ -28,6 +29,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
                                     .map { |name, serialized_value| [name, serialized_value['value']] }
                                     .to_h
     # rubocop:enable Style/HashTransformValues
+    prepare_captain_fields if @config == 'captain'
     @app_config['INSTAGRAM_LOGIN_METHOD'] = Instagram::LoginConfiguration.login_method if @config == 'instagram'
     @installation_configs = ConfigLoader.new.general_configs.each_with_object({}) do |config_hash, result|
       result[config_hash['name']] = config_hash.except('name')
@@ -35,10 +37,9 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
   end
 
   def create
-    errors = shopify_partner_config_errors + stripe_config_errors
-    params['app_config'].each do |key, value|
+    errors = shopify_partner_config_errors + stripe_config_errors + triage_provider_config_errors
+    editable_values.each do |key, value|
       break if errors.any?
-      next unless @allowed_configs.include?(key)
 
       i = InstallationConfig.where(name: key).first_or_create(value: value, locked: false)
       i.value = value
@@ -49,6 +50,38 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
   end
 
   private
+
+  def validate_config_payload
+    return if params[:app_config].nil? || params[:app_config].is_a?(ActionController::Parameters)
+
+    head :unprocessable_content
+  end
+
+  def prepare_captain_fields
+    @app_config[SupportTriage::Provider::SELECTOR] ||= 'openai'
+    @saved_captain_keys = @app_config.keys.select { |key| key.end_with?('_API_KEY') && @app_config[key].present? }
+    @saved_captain_keys.each { |key| @app_config.delete(key) }
+  end
+
+  def editable_values
+    values = params.fetch(:app_config, ActionController::Parameters.new).permit(*@allowed_configs)
+    return values unless @config == 'captain'
+
+    values.reject { |key, value| key.end_with?('_API_KEY') && value.blank? }
+  end
+
+  def triage_provider_config_errors
+    return [] unless @config == 'captain'
+
+    values = params.fetch(:app_config, ActionController::Parameters.new).permit(*SupportTriage::Provider::SETTINGS)
+    provider = values[SupportTriage::Provider::SELECTOR]
+    return [t('super_admin.triage_provider.invalid_provider')] if provider && !SupportTriage::Provider::PROVIDERS.key?(provider)
+
+    invalid_model = SupportTriage::Provider::PROVIDERS.each_value.any? do |_key, name|
+      values[name].present? && !SupportTriage::Provider::MODEL_FORMAT.match?(values[name])
+    end
+    invalid_model ? [t('super_admin.triage_provider.invalid_model')] : []
+  end
 
   def stripe_config_errors
     return [] unless @config == 'stripe'
@@ -78,8 +111,8 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
       'whatsapp_embedded' => %w[WHATSAPP_APP_ID WHATSAPP_APP_SECRET WHATSAPP_CONFIGURATION_ID WHATSAPP_API_VERSION],
       'notion' => %w[NOTION_CLIENT_ID NOTION_CLIENT_SECRET],
       'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_REDIRECT_URI ENABLE_GOOGLE_OAUTH_LOGIN],
-      'captain' => %w[CAPTAIN_OPEN_AI_API_KEY CAPTAIN_OPEN_AI_MODEL CAPTAIN_OPEN_AI_ENDPOINT
-                      CAPTAIN_OPENROUTER_API_KEY CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT]
+      'captain' => SupportTriage::Provider::SETTINGS + %w[CAPTAIN_OPEN_AI_ENDPOINT
+                                                          CAPTAIN_OPENROUTER_API_KEY CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT]
     }
 
     @allowed_configs = mapping.fetch(@config, general_configs)
@@ -99,10 +132,10 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
   end
 
   def success_notice
-    message = "#{@config.titleize} settings updated successfully"
+    message = t('super_admin.app_configs.saved')
     return message unless restart_required_config_saved?
 
-    "#{message.delete_suffix('.')}. Restart Chatwoot web and worker processes to apply this change everywhere."
+    "#{message.delete_suffix('.')}. #{t('super_admin.app_configs.restart_required')}"
   end
 
   def success_flash

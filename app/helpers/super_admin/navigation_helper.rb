@@ -8,7 +8,7 @@ module SuperAdmin::NavigationHelper
   }.freeze
 
   # Routed resources that are reached from other pages instead of the navigation.
-  HIDDEN_RESOURCES = %w[dashboard access_tokens installation_configs].freeze
+  HIDDEN_RESOURCES = %w[dashboard access_tokens installation_configs webhook_audits].freeze
 
   # Always in the tab bar on small screens; on phones the others sit behind "More".
   PINNED_RESOURCES = %w[accounts users].freeze
@@ -33,7 +33,7 @@ module SuperAdmin::NavigationHelper
   end
 
   def monitor_open?
-    controller_name.in? %w[instance_statuses user_diagnostics]
+    controller_name.in? %w[instance_statuses user_diagnostics webhook_audits]
   end
 
   def settings_pages
@@ -92,6 +92,8 @@ module SuperAdmin::NavigationHelper
         active: controller_name == 'instance_statuses' },
       { label: t('super_admin.navigation.user_diagnostics'), url: super_admin_user_diagnostics_path, icon: 'i-lucide-stethoscope',
         active: controller_name == 'user_diagnostics' },
+      { label: t('super_admin.webhook_audits.title'), url: super_admin_webhook_audits_path, icon: 'i-lucide-activity',
+        active: controller_name == 'webhook_audits' },
       { label: t('super_admin.navigation.sidekiq_dashboard'), url: sidekiq_web_path, icon: 'i-lucide-layers', external: true }
     ]
   end
@@ -113,7 +115,8 @@ module SuperAdmin::NavigationHelper
   def resource_nav_items
     nav_resources.map do |resource|
       tab_label_key = TAB_LABELS[resource]
-      { label: display_resource_name(resource), tab_label: (t(tab_label_key) if tab_label_key), url: resource_index_route(resource),
+      label = t("super_admin.navigation.resources.#{resource}", default: display_resource_name(resource))
+      { label: label, tab_label: (t(tab_label_key) if tab_label_key), url: resource_index_route(resource),
         icon: NAV_ICONS[resource], active: nav_link_state(resource) == :active,
         pinned: PINNED_RESOURCES.include?(resource), group: t('super_admin.navigation.groups.manage') }
     end

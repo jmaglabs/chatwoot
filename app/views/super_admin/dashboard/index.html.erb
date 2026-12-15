@@ -32,7 +32,10 @@
   <div class="min-w-0">
     <%= render_vue_component('DashboardIndex', {
       accountsPath: super_admin_accounts_path,
-      usersPath: super_admin_users_path
+      usersPath: super_admin_users_path,
+      locale: I18n.locale.to_s.tr("_", "-"),
+      labels: %i[accounts users inboxes conversations chart_caption chart_aria_label load_error unknown total daily_average busiest_day]
+        .index_with { |key| t("super_admin.dashboard.#{key}") }
     }) %>
     <%# Stands in for the stats and the chart until the Vue page above has mounted, in the shape of its loading state. %>
     <div class="flex flex-col gap-6 [#app:not(:empty)~&]:hidden" aria-hidden="true">

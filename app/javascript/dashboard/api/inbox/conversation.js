@@ -17,6 +17,8 @@ class ConversationApi extends ApiClient {
       conversationType,
       sortBy,
       updatedWithin,
+      channelScope,
+      unreadOnly,
     },
     options = {}
   ) {
@@ -32,6 +34,8 @@ class ConversationApi extends ApiClient {
         conversation_type: conversationType,
         sort_by: sortBy,
         updated_within: updatedWithin,
+        ...(channelScope && { channel_scope: channelScope }),
+        ...(unreadOnly && { unread_only: true }),
       },
     });
   }
@@ -42,6 +46,8 @@ class ConversationApi extends ApiClient {
       params: {
         page: payload.page,
         sort_by: payload.sortBy,
+        ...(payload.channelScope && { channel_scope: payload.channelScope }),
+        ...(payload.unreadOnly && { unread_only: true }),
       },
     });
   }
@@ -103,7 +109,16 @@ class ConversationApi extends ApiClient {
     return axios.post(`${this.url}/${conversationId}/unmute`);
   }
 
-  meta({ inboxId, status, assigneeType, labels, teamId, conversationType }) {
+  meta({
+    inboxId,
+    status,
+    assigneeType,
+    labels,
+    teamId,
+    conversationType,
+    channelScope,
+    unreadOnly,
+  }) {
     return axios.get(`${this.url}/meta`, {
       params: {
         inbox_id: inboxId,
@@ -112,6 +127,8 @@ class ConversationApi extends ApiClient {
         labels,
         team_id: teamId,
         conversation_type: conversationType,
+        ...(channelScope && { channel_scope: channelScope }),
+        ...(unreadOnly && { unread_only: true }),
       },
     });
   }

@@ -856,6 +856,7 @@ Rails.application.routes.draw do
       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
       resources :platform_banners
       resource :instance_status, only: [:show]
+      resources :webhook_audits, only: [:index]
 
       resources :search, only: [] do
         collection do

@@ -98,6 +98,10 @@ class Conversation < ApplicationRecord
   scope :sort_on_unread, lambda { |_direction|
     order(unread_messages_count_arel.desc).sort_on_last_activity_at('desc')
   }
+  scope :with_unread_messages, lambda {
+    messages = Message.arel_table
+    where(messages.project(messages[:id]).where(unread_messages_condition(messages, arel_table)).exists)
+  }
   scope :unattended, -> { where(first_reply_created_at: nil).or(where.not(waiting_since: nil)) }
   scope :resolvable_not_waiting, lambda { |auto_resolve_after|
     return none if auto_resolve_after.to_i.zero?

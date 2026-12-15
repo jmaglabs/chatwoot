@@ -39,6 +39,15 @@ describe('ChatListHeader', () => {
     expect(wrapper.find('[icon="i-lucide-chevron-left"]').exists()).toBe(false);
   });
 
+  it('toggles the unread filter and exposes its active state', async () => {
+    const wrapper = mountHeader({ unreadOnly: true });
+    const toggle = wrapper.get('[aria-pressed="true"]');
+    expect(toggle.attributes('label')).toBe('CHAT_LIST.UNREAD_ONLY');
+
+    await toggle.trigger('click');
+    expect(wrapper.emitted('toggleUnread')).toHaveLength(1);
+  });
+
   it('keeps the page title and the filter button for non contact filters', () => {
     const wrapper = mountHeader({ hasAppliedFilters: true });
 

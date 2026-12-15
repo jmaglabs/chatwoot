@@ -4,10 +4,10 @@ class Webhooks::SmsEventsJob < ApplicationJob
   SUPPORTED_EVENTS = %w[message-received message-delivered message-failed].freeze
 
   def perform(params = {})
-    return unless SUPPORTED_EVENTS.include?(params[:type])
+    return ignore_inbound_webhook unless SUPPORTED_EVENTS.include?(params[:type])
 
     channel = Channel::Sms.find_by(phone_number: params[:to])
-    return unless channel
+    return ignore_inbound_webhook unless channel
 
     process_event_params(channel, params)
   end

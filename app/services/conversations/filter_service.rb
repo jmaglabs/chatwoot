@@ -34,12 +34,13 @@ class Conversations::FilterService < FilterService
       ai_assignee: { avatar_attachment: [:blob] }
     )
 
-    Conversations::PermissionFilterService.new(
+    visible = Conversations::PermissionFilterService.new(
       conversations,
       @user,
       @account,
       plan_hint_selective_filter: label_filter_present?
     ).perform
+    Conversations::ListScope.new(@account, @params).apply(visible)
   end
 
   def current_page

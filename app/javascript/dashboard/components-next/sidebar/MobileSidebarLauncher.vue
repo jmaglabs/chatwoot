@@ -18,6 +18,7 @@ const route = useRoute();
 const isConversationRoute = computed(() => {
   const CONVERSATION_ROUTES = [
     'inbox_conversation',
+    'webmail_conversation',
     'conversation_through_inbox',
     'conversations_through_label',
     'team_conversations_through_label',

@@ -30,7 +30,10 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  conversation:
+    invalid_list_filters: "Invalid conversation filters."
   crm_triage:
+    case_title: "CRM pilot: human review requested"
     human_review: "I’ve asked the team to check this and will follow up here when I have an answer."
   mailers:
     data_export:
@@ -866,6 +869,56 @@ en:
       submit: 'Finish Setup'
 
   super_admin:
+    app_configs:
+      saved: 'Settings saved successfully.'
+      restart_required: 'Restart Chatwoot web and worker processes to apply this change everywhere.'
+    triage_provider:
+      description: 'Choose the provider for the Community Edition triage pilot.'
+      saved_key: 'Key saved. Leave blank to keep it.'
+      invalid_provider: 'Select OpenAI, Anthropic, or Gemini.'
+      invalid_model: 'Enter a valid model identifier without spaces.'
+      fields:
+        crm_triage_provider: 'Triage provider'
+        captain_open_ai_api_key: 'OpenAI API key'
+        captain_open_ai_model: 'OpenAI model'
+        captain_open_ai_endpoint: 'OpenAI API endpoint (optional)'
+        crm_triage_anthropic_api_key: 'Anthropic API key'
+        crm_triage_anthropic_model: 'Anthropic model'
+        crm_triage_gemini_api_key: 'Gemini API key'
+        crm_triage_gemini_model: 'Gemini model'
+        captain_openrouter_api_key: 'OpenRouter API key'
+        captain_openrouter_decision_model_endpoint: 'OpenRouter decision model endpoint'
+      hints:
+        crm_triage_provider: 'Only the selected provider receives triage requests.'
+        captain_open_ai_api_key: 'Key for OpenAI. Used by the pilot when OpenAI is selected.'
+        captain_open_ai_model: 'Model identifier. Leave blank to use the default model.'
+        captain_open_ai_endpoint: 'Optional endpoint for the existing Captain integrations.'
+        crm_triage_anthropic_model: 'Enter a Claude model identifier enabled in your Anthropic account.'
+        crm_triage_gemini_model: 'Enter a Gemini model identifier enabled in your Google account.'
+        captain_openrouter_api_key: 'Key for existing classifier and monitor integrations.'
+        captain_openrouter_decision_model_endpoint: 'Base URL for the existing OpenRouter integrations.'
+    webhook_audits:
+      timestamp_format: '%Y-%m-%d %H:%M %Z'
+      title: 'Webhook audit'
+      description: 'Inbound webhooks from the last 30 days. An HTTP response only confirms receipt. Background jobs are tracked separately. A completed job finished without a reported error.'
+      provider: 'Provider'
+      filter: 'Filter'
+      delivery: 'Delivery'
+      received: 'Received at'
+      status: 'Result'
+      http: 'HTTP'
+      tasks: 'Jobs completed'
+      error: 'Error type'
+      empty: 'No webhooks recorded.'
+      states:
+        ignored: 'Ignored'
+        receiving: 'Receiving'
+        responded: 'Responded without a background job'
+        rejected: 'Rejected'
+        queued: 'Waiting for a job'
+        processing: 'Processing'
+        processed: 'Processed'
+        failed: 'Failed on the latest attempt'
     billing:
       past_due: Your installation payment is past due. Update your payment method or pay the outstanding invoice to avoid subscription cancellation.
       resolve_payment: Resolve payment
@@ -959,6 +1012,17 @@ en:
       navigate: 'Navigate'
       select: 'Select'
     dashboard:
+      accounts: 'Accounts'
+      users: 'Users'
+      inboxes: 'Inboxes'
+      conversations: 'Conversations'
+      chart_caption: 'Created per day over the last 30 days'
+      chart_aria_label: 'Conversations created by day'
+      load_error: 'Could not load the dashboard stats. Reload the page to try again.'
+      unknown: 'Unavailable'
+      total: 'Total'
+      daily_average: 'Daily average'
+      busiest_day: 'Busiest day'
       description: 'Accounts, users and conversation volume across this installation.'
       new_user: 'New user'
       new_account: 'New account'
@@ -1000,6 +1064,12 @@ en:
       mfa_expired: 'Your sign-in attempt expired. Please sign in again.'
       mfa_attempts_exhausted: 'Too many invalid codes. Please try again in a few minutes.'
     navigation:
+      resources:
+        accounts: 'Accounts'
+        users: 'Users'
+        agent_bots: 'Agent bots'
+        platform_apps: 'Platform apps'
+        platform_banners: 'Platform banners'
       label: 'Super Admin'
       suffix: 'Super Admin console'
       back: 'Back'

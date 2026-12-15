@@ -3,7 +3,7 @@
 
 <%= render "section",
            title: settings_page['name'] || @config.titleize,
-           description: settings_page['description'],
+           description: @config == 'captain' ? t('super_admin.triage_provider.description') : settings_page['description'],
            icon: settings_page['icon'] || 'i-lucide-sliders-horizontal' do %>
   <%= form_with url: super_admin_app_config_url(config: @config), method: :post do |form| %>
     <%# Not on the form itself: its hidden token input would count as the first row and give the next one a second top border. %>
@@ -13,13 +13,19 @@
         <% field_id = "app_config_#{key}" %>
         <% login_method = config['instagram_login_method'] %>
         <% visible = login_method.blank? || login_method == @app_config['INSTAGRAM_LOGIN_METHOD'] %>
+        <% label = config['display_title'] || key %>
+        <% description = config['description'] %>
+        <% if @config == 'captain' %>
+          <% label = t("super_admin.triage_provider.fields.#{key.downcase}", default: label) %>
+          <% description = t("super_admin.triage_provider.hints.#{key.downcase}", default: description.to_s) %>
+        <% end %>
         <div data-instagram-login-method="<%= login_method %>"
              class="<%= class_names("gap-x-8 gap-y-1.5 px-5 py-4", "grid" => visible, "hidden" => !visible,
                                     "sm:grid-cols-2" => config['type'] != 'code') %>">
           <div class="text-label text-n-slate-12">
-            <%= form.label "app_config[#{key}]", config['display_title'] || key, for: field_id %>
-            <% if config['description'].present? %>
-              <p class="mt-0.5 max-w-xl text-label-small text-n-slate-11"><%= config['description'] %></p>
+            <%= form.label "app_config[#{key}]", label, for: field_id %>
+            <% if description.present? %>
+              <p class="mt-0.5 max-w-xl text-label-small text-n-slate-11"><%= description %></p>
             <% end %>
           </div>
           <fieldset class="min-w-0" <%= 'disabled' unless visible %>>
@@ -37,7 +43,8 @@
                                  class: ui(:input, "overflow-scroll font-mono text-xs") %>
             <% elsif config['type'] == 'secret' %>
               <div class="relative">
-                <%= form.password_field "app_config[#{key}]", value: @app_config[key], id: field_id, class: ui(:input, "pe-10") %>
+                <%= form.password_field "app_config[#{key}]", value: @app_config[key], id: field_id, class: ui(:input, "pe-10"),
+                                        placeholder: (t("super_admin.triage_provider.saved_key") if @saved_captain_keys&.include?(key)) %>
                 <%= render "icon_button",
                            extra: "absolute end-1 top-1/2 -translate-y-1/2",
                            aria: { label: t("super_admin.actions.toggle_secret") },

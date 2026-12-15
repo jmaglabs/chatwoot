@@ -216,6 +216,30 @@
   description: 'Optional GitHub token for resolving the latest commit of public Captain toolsets. Raises the GitHub API rate limit; no permissions are needed.'
   locked: false
   type: secret
+- name: CRM_TRIAGE_PROVIDER
+  display_title: 'Triage provider'
+  description: 'Provider used by the Community Edition triage pilot.'
+  value: openai
+  locked: false
+  type: select
+  options:
+    openai: OpenAI
+    anthropic: Anthropic
+    gemini: Gemini
+- name: CRM_TRIAGE_ANTHROPIC_API_KEY
+  display_title: 'Anthropic API key'
+  locked: false
+  type: secret
+- name: CRM_TRIAGE_ANTHROPIC_MODEL
+  display_title: 'Anthropic model'
+  locked: false
+- name: CRM_TRIAGE_GEMINI_API_KEY
+  display_title: 'Gemini API key'
+  locked: false
+  type: secret
+- name: CRM_TRIAGE_GEMINI_MODEL
+  display_title: 'Gemini model'
+  locked: false
 - name: CAPTAIN_OPEN_AI_API_KEY
   display_title: 'OpenAI API Key'
   description: 'The API key used to authenticate requests to OpenAI services for Captain AI.'

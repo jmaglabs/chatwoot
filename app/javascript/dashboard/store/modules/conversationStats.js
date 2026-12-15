@@ -20,9 +20,13 @@ const getViewKey = ({
   teamId,
   conversationType,
   queryData,
+  channelScope,
+  unreadOnly,
 }) =>
   JSON.stringify([
     ConversationApi.url,
+    channelScope,
+    unreadOnly,
     queryData || {
       inboxId,
       status,
@@ -50,7 +54,7 @@ const fetchMetaData = async (commit, params, request) => {
 
   try {
     const response = params.queryData
-      ? await ConversationApi.filter({ queryData: params.queryData, page: 1 })
+      ? await ConversationApi.filter({ ...params, page: 1 })
       : await ConversationApi.meta(params);
     const {
       data: { meta },

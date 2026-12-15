@@ -1,6 +1,4 @@
 module SupportTriage::Pilot
-  CASE_TITLE = 'CRM pilot: human review requested'.freeze
-
   def self.accepts_message?(message)
     message.incoming? && !message.private? && message.content.present? &&
       message.inbox_id.to_s == ENV['CRM_TRIAGE_PILOT_INBOX_ID']

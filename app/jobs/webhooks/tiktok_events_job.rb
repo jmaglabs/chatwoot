@@ -8,7 +8,7 @@ class Webhooks::TiktokEventsJob < MutexApplicationJob
   def perform(event)
     @event = event.with_indifferent_access
 
-    return if channel_is_inactive?
+    return ignore_inbound_webhook if channel_is_inactive?
 
     key = format(::Redis::Alfred::TIKTOK_MESSAGE_MUTEX, business_id: business_id, conversation_id: conversation_id)
     with_lock(key, 10.seconds) do

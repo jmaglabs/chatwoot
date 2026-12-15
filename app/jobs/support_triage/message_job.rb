@@ -30,11 +30,13 @@ class SupportTriage::MessageJob < ApplicationJob
 
   def open_case(message, conversation)
     existing = SupportCase.open.where(conversation: conversation).where.not(source_message_id: nil)
-    unless existing.exists?
-      SupportCase.create!(conversation: conversation, source_message: message,
-                          title: SupportTriage::Pilot::CASE_TITLE, details: message.content.truncate(4000))
-    end
+    I18n.with_locale(conversation.account.locale) do
+      unless existing.exists?
+        SupportCase.create!(conversation: conversation, source_message: message,
+                            title: I18n.t('crm_triage.case_title'), details: message.content.truncate(4000))
+      end
 
-    I18n.t('crm_triage.human_review', locale: conversation.account.locale)
+      I18n.t('crm_triage.human_review')
+    end
   end
 end

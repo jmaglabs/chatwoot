@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_15_162152) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1415,6 +1415,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_162152) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "inbound_webhook_deliveries", force: :cascade do |t|
+    t.string "provider", limit: 30, null: false
+    t.integer "http_status", limit: 2
+    t.string "error_type"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_inbound_webhook_deliveries_on_created_at"
+    t.index ["provider", "id"], name: "index_inbound_webhook_deliveries_on_provider_and_id"
+  end
+
+  create_table "inbound_webhook_jobs", force: :cascade do |t|
+    t.bigint "inbound_webhook_delivery_id", null: false
+    t.string "job_id", null: false
+    t.integer "state", limit: 2, default: 0, null: false
+    t.string "error_type"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inbound_webhook_delivery_id"], name: "index_inbound_webhook_jobs_on_inbound_webhook_delivery_id"
+    t.index ["job_id"], name: "index_inbound_webhook_jobs_on_job_id", unique: true
+  end
+
   create_table "inbox_assignment_policies", force: :cascade do |t|
     t.bigint "inbox_id", null: false
     t.bigint "assignment_policy_id", null: false
@@ -1963,6 +1984,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_162152) do
   add_foreign_key "data_export_batches", "data_exports", on_delete: :cascade
   add_foreign_key "data_exports", "accounts"
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
+  add_foreign_key "inbound_webhook_jobs", "inbound_webhook_deliveries", on_delete: :cascade
   add_foreign_key "inboxes", "portals"
   add_foreign_key "shopify_custom_apps", "accounts"
   add_foreign_key "support_cases", "conversations", on_delete: :cascade

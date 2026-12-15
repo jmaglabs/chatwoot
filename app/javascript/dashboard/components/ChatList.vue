@@ -39,6 +39,7 @@ import { useConversationRequiredAttributes } from 'dashboard/composables/useConv
 import { emitter } from 'shared/helpers/mitt';
 
 import wootConstants from 'dashboard/constants/globals';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import advancedFilterOptions from './widgets/conversation/advancedFilterItems';
 import filterQueryGenerator from '../helper/filterQueryGenerator.js';
 import { parseRouteFilters } from 'dashboard/helper/validations';
@@ -80,6 +81,7 @@ const { buildConversationPath, buildConversationListPath } =
 const resolveAttributesModalRef = ref(null);
 
 const activeAssigneeTab = ref(wootConstants.ASSIGNEE_TYPE.ME);
+const unreadOnly = ref(false);
 const activeStatus = ref(wootConstants.STATUS_TYPE.OPEN);
 const sortOptions = useMapGetter('getConversationSortOptions');
 const accountUIFlags = useMapGetter('accounts/getUIFlags');
@@ -256,6 +258,21 @@ const conversationListPagination = computed(() => {
   return currentPage.value + 1;
 });
 
+const isWebmail = computed(
+  () => props.conversationType === wootConstants.CONVERSATION_TYPE.WEBMAIL
+);
+
+const listScope = computed(() => {
+  let channelScope;
+  if (!appliedContactFilter.value && !props.conversationInbox) {
+    if (isWebmail.value) channelScope = 'email';
+    else if (['home', 'inbox_conversation'].includes(route.name))
+      channelScope = 'non_email';
+  }
+
+  return { channelScope, unreadOnly: unreadOnly.value || undefined };
+});
+
 const conversationFilters = computed(() => {
   return {
     inboxId: props.conversationInbox ? props.conversationInbox : undefined,
@@ -266,6 +283,7 @@ const conversationFilters = computed(() => {
     labels: props.label ? [props.label] : undefined,
     teamId: props.teamId || undefined,
     conversationType: props.conversationType || undefined,
+    ...listScope.value,
   };
 });
 
@@ -277,6 +295,7 @@ const activeTeam = computed(() => {
 });
 
 const pageTitle = computed(() => {
+  if (isWebmail.value) return t('SIDEBAR.WEBMAIL');
   if (hasAppliedFilters.value) {
     return t('CHAT_LIST.TAB_HEADING');
   }
@@ -339,6 +358,13 @@ const conversationList = computed(() => {
   } else {
     localConversationList = [...chatLists.value];
   }
+
+  const { channelScope, unreadOnly: onlyUnread } = listScope.value;
+  localConversationList = localConversationList.filter(conversation => {
+    const email = conversation.meta?.channel === INBOX_TYPES.EMAIL;
+    if (channelScope && email !== (channelScope === 'email')) return false;
+    return !onlyUnread || conversation.unread_count > 0;
+  });
 
   if (activeFolder.value) {
     const { payload } = activeFolder.value.query;
@@ -403,6 +429,7 @@ function fetchFilteredConversations(payload) {
       queryData: filterQueryGenerator(payload),
       page,
       sortBy: activeSortBy.value,
+      ...listScope.value,
     })
     .catch(() => useAlert(t('CHAT_LIST.FETCH_ERROR')))
     // emit even on failure so a deep-linked conversation still loads via
@@ -420,6 +447,7 @@ function fetchSavedFilteredConversations(payload) {
       queryData: payload,
       page,
       sortBy: activeSortBy.value,
+      ...listScope.value,
     })
     .catch(() => useAlert(t('CHAT_LIST.FETCH_ERROR')))
     .finally(emitConversationLoaded);
@@ -429,7 +457,10 @@ function onApplyFilter(payload) {
   payload = useSnakeCase(payload);
   showAdvancedFilters.value = false;
   store
-    .dispatch('applyConversationFilters', { filters: payload })
+    .dispatch('applyConversationFilters', {
+      filters: payload,
+      listScope: listScope.value,
+    })
     .catch(() => useAlert(t('CHAT_LIST.FETCH_ERROR')))
     .finally(emitConversationLoaded);
 }
@@ -618,6 +649,15 @@ function resetFilters() {
     chatLists.value[0];
   if (latestConversation) {
     router.push(buildConversationPath(latestConversation.id));
+  }
+  resetAndFetchData();
+}
+
+function toggleUnreadOnly() {
+  unreadOnly.value = !unreadOnly.value;
+  if (hasAppliedFilters.value && !hasActiveFolders.value) {
+    onApplyFilter(appliedFilters.value);
+    return;
   }
   resetAndFetchData();
 }
@@ -939,9 +979,11 @@ watch(appliedFilters, () => resetBulkActions());
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
       :active-status="activeStatus"
+      :unread-only="unreadOnly"
       :is-on-expanded-layout="isOnExpandedLayout"
       :conversation-stats="conversationStats"
       :is-list-loading="chatListLoading && !conversationList.length"
+      @toggle-unread="toggleUnreadOnly"
       @add-folders="onClickOpenAddFoldersModal"
       @delete-folders="onClickOpenDeleteFoldersModal"
       @filters-modal="onToggleAdvanceFiltersModal"

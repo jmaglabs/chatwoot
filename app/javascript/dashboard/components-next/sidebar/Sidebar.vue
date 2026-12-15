@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { useWindowSize, useEventListener } from '@vueuse/core';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -330,6 +331,32 @@ const sortedInboxes = computed(() =>
   })
 );
 
+const emailInboxes = computed(() =>
+  sortedInboxes.value.filter(inbox => inbox.channel_type === INBOX_TYPES.EMAIL)
+);
+
+const webmailUnreadCount = computed(() =>
+  emailInboxes.value.reduce(
+    (sum, inbox) => sum + getInboxUnreadCount.value(inbox.id),
+    0
+  )
+);
+
+const inboxMenuItem = inbox => ({
+  name: `${inbox.name}-${inbox.id}`,
+  label: inbox.name,
+  badgeCount: getInboxUnreadCount.value(inbox.id),
+  icon: h(ChannelIcon, { inbox, class: 'size-[16px]' }),
+  to: accountScopedRoute('inbox_dashboard', { inbox_id: inbox.id }),
+  component: leafProps =>
+    h(ChannelLeaf, {
+      label: leafProps.label,
+      active: leafProps.active,
+      inbox,
+      badgeCount: leafProps.badgeCount,
+    }),
+});
+
 const sortedLabels = computed(() =>
   sortSidebarItems(labels.value, {
     sortBy: getSortForSection(SIDEBAR_SORT_SECTIONS.LABELS),
@@ -392,7 +419,10 @@ const menuItems = computed(() => {
           name: 'All',
           label: t('SIDEBAR.ALL_CONVERSATIONS'),
           icon: 'i-lucide-inbox',
-          badgeCount: allUnreadCount.value,
+          badgeCount: Math.max(
+            0,
+            allUnreadCount.value - webmailUnreadCount.value
+          ),
           activeOn: ['inbox_conversation'],
           to: accountScopedRoute('home'),
         },
@@ -473,20 +503,9 @@ const menuItems = computed(() => {
           ...buildSortConfig(SIDEBAR_SORT_SECTIONS.CHANNELS),
           collapsible: true,
           showTreeLine: true,
-          children: sortedInboxes.value.map(inbox => ({
-            name: `${inbox.name}-${inbox.id}`,
-            label: inbox.name,
-            badgeCount: getInboxUnreadCount.value(inbox.id),
-            icon: h(ChannelIcon, { inbox, class: 'size-[16px]' }),
-            to: accountScopedRoute('inbox_dashboard', { inbox_id: inbox.id }),
-            component: leafProps =>
-              h(ChannelLeaf, {
-                label: leafProps.label,
-                active: leafProps.active,
-                inbox,
-                badgeCount: leafProps.badgeCount,
-              }),
-          })),
+          children: sortedInboxes.value
+            .filter(inbox => inbox.channel_type !== INBOX_TYPES.EMAIL)
+            .map(inboxMenuItem),
         },
         {
           name: 'Labels',
@@ -612,6 +631,21 @@ const menuItems = computed(() => {
           },
         ]
       : []),
+    {
+      name: 'Webmail',
+      label: t('SIDEBAR.WEBMAIL'),
+      icon: 'i-lucide-mail',
+      children: [
+        {
+          name: 'All mail',
+          label: t('SIDEBAR.ALL_EMAIL_INBOXES'),
+          badgeCount: webmailUnreadCount.value,
+          to: accountScopedRoute('webmail_dashboard'),
+          activeOn: ['webmail_conversation'],
+        },
+        ...emailInboxes.value.map(inboxMenuItem),
+      ],
+    },
     ...(['administrator', 'agent'].includes(currentRole.value)
       ? [
           {

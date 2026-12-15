@@ -14,6 +14,14 @@ import {
 } from '../URLHelper';
 
 describe('#URL Helpers', () => {
+  it('keeps Webmail links in their own conversation list', () => {
+    const scope = { accountId: 1, conversationType: 'webmail' };
+    expect(conversationListPageURL(scope)).toBe('/app/accounts/1/webmail');
+    expect(conversationUrl({ ...scope, id: 2 })).toBe(
+      'accounts/1/webmail/conversations/2'
+    );
+  });
+
   describe('conversationListPageURL', () => {
     it('should return url to dashboard', () => {
       expect(conversationListPageURL({ accountId: 1 })).toBe(

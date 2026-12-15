@@ -17,6 +17,44 @@
 #To learn more, please read the Rails Internationalization guide
 #available at https://guides.rubyonrails.org/i18n.html.
 pt_BR:
+  activerecord:
+    models:
+      account:
+        one: 'conta'
+        other: 'contas'
+  administrate:
+    actions:
+      confirm: 'Tem certeza?'
+      destroy: 'Excluir'
+      edit: 'Editar'
+      edit_resource: 'Editar %{name}'
+      show_resource: 'Visualizar %{name}'
+      new_resource: 'Criar %{name}'
+      back: 'Voltar'
+    controller:
+      create:
+        success: '%{resource} criado com sucesso.'
+      destroy:
+        success: '%{resource} excluído com sucesso.'
+      update:
+        success: '%{resource} atualizado com sucesso.'
+    fields:
+      has_many:
+        more: 'Exibindo %{count} de %{total_count}'
+        none: 'Nenhum'
+    form:
+      error: 'erro'
+      errors: '%{pluralized_errors} impediram que %{resource_name} fosse salvo:'
+    navigation:
+      back_to_app: 'Voltar ao aplicativo'
+    search:
+      clear: 'Limpar pesquisa'
+      label: 'Buscar %{resource}'
+  conversation:
+    invalid_list_filters: "Filtros de conversa inválidos."
+  crm_triage:
+    case_title: "Revisar pergunta do piloto de triagem"
+    human_review: "Pedi à equipe para verificar sua dúvida. Assim que tiver uma resposta, volto por aqui."
   instagram:
     no_accounts: 'Nenhuma conta do Instagram foi compartilhada. Conecte-se novamente e selecione uma conta profissional do Instagram.'
     connection_expired: 'Esta conexão com o Instagram expirou. Por favor, inicie o processo novamente.'
@@ -835,6 +873,56 @@ pt_BR:
       subscribe: 'Assine as notas de versão e newsletters e participe de pesquisas de opinião sobre o produto.'
       submit: 'Concluir Configuração'
   super_admin:
+    app_configs:
+      saved: 'Configurações salvas com sucesso.'
+      restart_required: 'Reinicie os processos web e worker do Chatwoot para aplicar esta alteração em todos os lugares.'
+    triage_provider:
+      description: 'Escolha o provedor do piloto de triagem da Community Edition.'
+      saved_key: 'Chave salva. Deixe em branco para mantê-la.'
+      invalid_provider: 'Selecione OpenAI, Anthropic ou Gemini.'
+      invalid_model: 'Informe o identificador do modelo sem espaços.'
+      fields:
+        crm_triage_provider: 'Provedor da triagem'
+        captain_open_ai_api_key: 'Chave de API da OpenAI'
+        captain_open_ai_model: 'Modelo da OpenAI'
+        captain_open_ai_endpoint: 'Endereço da API da OpenAI (opcional)'
+        crm_triage_anthropic_api_key: 'Chave de API da Anthropic'
+        crm_triage_anthropic_model: 'Modelo da Anthropic'
+        crm_triage_gemini_api_key: 'Chave de API do Gemini'
+        crm_triage_gemini_model: 'Modelo do Gemini'
+        captain_openrouter_api_key: 'Chave de API do OpenRouter'
+        captain_openrouter_decision_model_endpoint: 'Endereço do modelo de decisão do OpenRouter'
+      hints:
+        crm_triage_provider: 'Somente o provedor selecionado recebe as solicitações de triagem.'
+        captain_open_ai_api_key: 'Chave da OpenAI usada pelo piloto quando esse provedor estiver selecionado.'
+        captain_open_ai_model: 'Identificador do modelo. Deixe em branco para usar o padrão.'
+        captain_open_ai_endpoint: 'Endereço opcional para as integrações existentes do Captain.'
+        crm_triage_anthropic_model: 'Informe o identificador de um modelo Claude habilitado na sua conta da Anthropic.'
+        crm_triage_gemini_model: 'Informe o identificador de um modelo Gemini habilitado na sua conta do Google.'
+        captain_openrouter_api_key: 'Chave das integrações existentes com classificadores e monitores.'
+        captain_openrouter_decision_model_endpoint: 'Endereço base das integrações existentes com o OpenRouter.'
+    webhook_audits:
+      timestamp_format: '%d/%m/%Y %H:%M %Z'
+      title: 'Auditoria de webhooks'
+      description: 'Webhooks recebidos nos últimos 30 dias. O retorno HTTP confirma o recebimento. A execução em segundo plano tem um status separado. Uma tarefa concluída terminou sem erro informado.'
+      provider: 'Provedor'
+      filter: 'Filtrar'
+      delivery: 'Entrega'
+      received: 'Recebido em'
+      status: 'Resultado'
+      http: 'HTTP'
+      tasks: 'Tarefas concluídas'
+      error: 'Tipo de erro'
+      empty: 'Nenhum webhook registrado.'
+      states:
+        ignored: 'Ignorado'
+        receiving: 'Recebendo'
+        responded: 'Respondido sem tarefa em segundo plano'
+        rejected: 'Rejeitado'
+        queued: 'Aguardando execução'
+        processing: 'Processando'
+        processed: 'Processado'
+        failed: 'Falhou na última tentativa'
     billing:
       past_due: O pagamento da sua instalação está em atraso. Atualize a forma de pagamento ou pague a fatura pendente para evitar o cancelamento da assinatura.
       resolve_payment: Resolver pagamento
@@ -928,6 +1016,17 @@ pt_BR:
       navigate: 'Navegar'
       select: 'Selecionar'
     dashboard:
+      accounts: 'Contas'
+      users: 'Usuários'
+      inboxes: 'Caixas de entrada'
+      conversations: 'Conversas'
+      chart_caption: 'Conversas abertas por dia nos últimos 30 dias'
+      chart_aria_label: 'Conversas abertas por dia'
+      load_error: 'Não foi possível carregar os dados do painel. Recarregue a página para tentar novamente.'
+      unknown: 'Indisponível'
+      total: 'Total'
+      daily_average: 'Média diária'
+      busiest_day: 'Dia mais movimentado'
       description: 'Contas, usuários e volume de conversas nesta instalação.'
       new_user: 'Novo usuário'
       new_account: 'Nova conta'
@@ -969,6 +1068,12 @@ pt_BR:
       mfa_expired: 'Sua tentativa de login expirou. Por favor, entre novamente.'
       mfa_attempts_exhausted: 'Muitas tentativas com códigos inválidos. Por favor, tente novamente em alguns minutos.'
     navigation:
+      resources:
+        accounts: 'Contas'
+        users: 'Usuários'
+        agent_bots: 'Robôs'
+        platform_apps: 'Aplicativos da plataforma'
+        platform_banners: 'Banners da plataforma'
       label: 'Super Administrador'
       suffix: 'Console do Super Administrador'
       back: 'Anterior'

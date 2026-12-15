@@ -67,6 +67,25 @@ export default {
       },
     },
     {
+      path: frontendURL('accounts/:accountId/webmail'),
+      name: 'webmail_dashboard',
+      meta: { permissions: CONVERSATION_PERMISSIONS },
+      component: ConversationView,
+      props: () => ({ conversationType: 'webmail' }),
+    },
+    {
+      path: frontendURL(
+        'accounts/:accountId/webmail/conversations/:conversationId'
+      ),
+      name: 'webmail_conversation',
+      meta: { permissions: CONVERSATION_PERMISSIONS },
+      component: ConversationView,
+      props: route => ({
+        conversationId: route.params.conversationId,
+        conversationType: 'webmail',
+      }),
+    },
+    {
       path: frontendURL('accounts/:accountId/inbox/:inbox_id'),
       name: 'inbox_dashboard',
       meta: {

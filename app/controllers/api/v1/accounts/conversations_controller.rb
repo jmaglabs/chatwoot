@@ -6,6 +6,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   include ConversationAssignmentTargetsConcern
 
   before_action :conversation, except: [:index, :meta, :search, :create, :filter]
+  rescue_from Conversations::ListScope::InvalidFilters, with: ->(error) { render_could_not_create_error(error.message) }
   before_action :validate_assignment_targets, :inbox, :contact, :contact_inbox, only: [:create]
 
   ATTACHMENT_RESULTS_PER_PAGE = 100
@@ -94,9 +95,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   end
 
   def bot_handoff?
-    return false unless Current.user.is_a?(AgentBot)
-
-    @conversation.status == 'pending' && params[:status] == 'open'
+    Current.user.is_a?(AgentBot) && @conversation.pending? && params[:status] == 'open'
   end
 
   def toggle_priority

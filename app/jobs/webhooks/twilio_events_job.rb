@@ -4,7 +4,7 @@ class Webhooks::TwilioEventsJob < ApplicationJob
   def perform(params = {})
     # Skip processing if Body parameter, MediaUrl0, or location data is not present
     # This is to skip processing delivery events being delivered to this endpoint
-    return if params[:Body].blank? && params[:MediaUrl0].blank? && !valid_location_message?(params)
+    return ignore_inbound_webhook if params[:Body].blank? && params[:MediaUrl0].blank? && !valid_location_message?(params)
 
     ::Twilio::IncomingMessageService.new(params: params).perform
   end

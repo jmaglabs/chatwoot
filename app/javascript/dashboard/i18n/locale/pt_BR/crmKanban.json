@@ -1,0 +1,28 @@
+{
+  "CRM_KANBAN": {
+    "TITLE": "Kanban de vendas",
+    "NO_STAGE": "Sem etapa",
+    "NO_CONTACT": "Conversa #{id}",
+    "UNASSIGNED": "Sem responsável",
+    "EMPTY": "Nenhuma conversa",
+    "MORE": "Carregar mais",
+    "REFRESH": "Atualizar quadro",
+    "RETRY": "Tentar novamente",
+    "MOVE": "Mover conversa",
+    "STAGE": "Etapa de vendas",
+    "ATTRIBUTE_DESCRIPTION": "Etapa usada no quadro de vendas.",
+    "CREATE": "Configurar Kanban de vendas",
+    "SETUP": "Configure quatro etapas para esta conta. Administradores podem editar as etapas em Atributos personalizados.",
+    "ASK_ADMIN": "Peça a um administrador para configurar o Kanban de vendas.",
+    "INVALID_SETUP": "O atributo de etapa de vendas precisa ser uma lista de conversa com pelo menos uma opção.",
+    "SETUP_ERROR": "Não foi possível carregar ou configurar o Kanban de vendas.",
+    "COLUMN_ERROR": "Não foi possível carregar esta coluna.",
+    "MOVE_ERROR": "Não foi possível mover esta conversa.",
+    "DEFAULT_STAGES": {
+      "NEW": "Novo contato",
+      "IN_PROGRESS": "Em atendimento",
+      "PROPOSAL": "Proposta enviada",
+      "WON": "Fechado"
+    }
+  }
+}

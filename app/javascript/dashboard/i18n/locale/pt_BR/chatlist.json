@@ -1,5 +1,6 @@
 {
   "CHAT_LIST": {
+    "UNREAD_ONLY": "Não lidas",
     "LOADING": "Buscando conversas",
     "LOAD_MORE_CONVERSATIONS": "Carregar mais conversas",
     "EOF": "Todas as conversas carregadas 🎉",

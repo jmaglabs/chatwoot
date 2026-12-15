@@ -14,6 +14,7 @@ const props = defineProps({
   hasAppliedFilters: { type: Boolean, required: true },
   hasActiveFolders: { type: Boolean, required: true },
   activeStatus: { type: String, required: true },
+  unreadOnly: { type: Boolean, default: false },
   isOnExpandedLayout: { type: Boolean, required: true },
   conversationStats: { type: Object, required: true },
   isListLoading: { type: Boolean, required: true },
@@ -25,6 +26,7 @@ const emit = defineEmits([
   'resetFilters',
   'basicFilterChange',
   'filtersModal',
+  'toggleUnread',
 ]);
 
 const { uiSettings, updateUISettings } = useUISettings();
@@ -174,6 +176,16 @@ const toggleConversationLayout = () => {
         :is-on-expanded-layout="isOnExpandedLayout"
         :show-status-filter="!hasAppliedFiltersOrActiveFolders"
         @change-filter="onBasicFilterChange"
+      />
+      <NextButton
+        v-if="!isContactScoped"
+        :label="$t('CHAT_LIST.UNREAD_ONLY')"
+        :aria-pressed="unreadOnly"
+        :blue="unreadOnly"
+        :slate="!unreadOnly"
+        xs
+        faded
+        @click="emit('toggleUnread')"
       />
       <SwitchLayout
         :is-on-expanded-layout="isOnExpandedLayout"

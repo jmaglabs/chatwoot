@@ -4,6 +4,9 @@ require_relative 'boot'
 
 require 'rails/all'
 
+module InboundWebhooks; end
+require_relative '../lib/inbound_webhooks/request_audit'
+
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
@@ -71,6 +74,8 @@ module Chatwoot
 
     # Disable PDF/video preview generation as we don't use them
     config.active_storage.previewers = []
+
+    config.middleware.insert_after ActionDispatch::DebugExceptions, InboundWebhooks::RequestAudit
 
     # Compress JSON responses. Sits outside Rack::ETag so ETags and 304s are computed on the uncompressed body.
     config.middleware.insert_before Rack::ETag, Rack::Deflater,

@@ -66,6 +66,7 @@ class ConversationFinder
     filter_by_labels
     filter_by_query
     filter_by_source_id
+    @conversations = Conversations::ListScope.new(current_account, params).apply(@conversations)
   end
 
   def set_assignee_type

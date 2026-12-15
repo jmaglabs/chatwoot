@@ -12,7 +12,7 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
 
     if channel_is_inactive?(channel)
       Rails.logger.warn("Inactive WhatsApp channel: #{channel&.phone_number || "unknown - #{params[:phone_number]}"}")
-      return
+      return ignore_inbound_webhook
     end
 
     track_messaging_account(channel, params)
@@ -34,7 +34,7 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
   def process_without_lock(params = {})
     Rails.logger.warn("[#{self.class.name}] Processing without lock after lock retry exhaustion")
     channel = find_channel_from_whatsapp_business_payload(params)
-    return if channel_is_inactive?(channel)
+    return ignore_inbound_webhook if channel_is_inactive?(channel)
 
     @without_lock = true
     process_events(channel, params)

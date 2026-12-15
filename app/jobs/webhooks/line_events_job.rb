@@ -3,14 +3,14 @@ class Webhooks::LineEventsJob < ApplicationJob
 
   def perform(params: {}, signature: '', post_body: '')
     @params = params
-    return unless valid_event_payload?
+    return ignore_inbound_webhook unless valid_event_payload?
 
     unless valid_post_body?(post_body, signature)
       Rails.logger.warn(
         "[LINE] Invalid webhook signature channel_id=#{@channel.line_channel_id} account_id=#{@channel.account_id} " \
         "inbox_id=#{@channel.inbox.id} signature_present=#{signature.present?} body_sha256=#{Digest::SHA256.hexdigest(post_body)}"
       )
-      return
+      return ignore_inbound_webhook
     end
 
     Line::IncomingMessageService.new(inbox: @channel.inbox, params: JSON.parse(post_body).with_indifferent_access).perform
