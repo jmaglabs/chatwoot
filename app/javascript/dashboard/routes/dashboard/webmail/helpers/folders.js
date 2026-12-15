@@ -31,6 +31,7 @@ export const WEBMAIL_ROUTES = {
   THREAD: 'webmail_thread',
   LABEL: 'webmail_label',
   LABEL_THREAD: 'webmail_label_thread',
+  COMPOSE: 'webmail_compose',
 };
 
 // Every route that belongs to Webmail, including the classic conversation
@@ -177,6 +178,22 @@ export const threadRoute = ({
       conversationId: threadId,
     },
     query: routeQuery,
+  };
+};
+
+export const composeRoute = ({ accountId, inboxId, draftId } = {}) => {
+  const query = buildListQuery({ inboxId });
+  if (draftId) query.draft = String(draftId);
+  return { name: WEBMAIL_ROUTES.COMPOSE, params: { accountId }, query };
+};
+
+// Previous/next thread of the loaded page, for the read view arrows.
+export const neighborThreadIds = (threads = [], threadId = null) => {
+  const index = threads.findIndex(thread => thread.id === Number(threadId));
+  if (index === -1) return { previousId: null, nextId: null };
+  return {
+    previousId: threads[index - 1]?.id ?? null,
+    nextId: threads[index + 1]?.id ?? null,
   };
 };
 

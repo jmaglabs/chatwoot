@@ -3,9 +3,11 @@ import {
   WEBMAIL_ROUTE_NAMES,
   apiFolderFor,
   buildListQuery,
+  composeRoute,
   folderActions,
   getMailboxContext,
   listRoute,
+  neighborThreadIds,
   threadActions,
   threadRoute,
 } from '../folders';
@@ -181,8 +183,35 @@ describe('webmail folder helpers', () => {
     });
   });
 
+  it('builds the compose route with the account and draft', () => {
+    expect(composeRoute({ accountId: 1 })).toEqual({
+      name: 'webmail_compose',
+      params: { accountId: 1 },
+      query: {},
+    });
+    expect(composeRoute({ accountId: 1, inboxId: 4, draftId: 9 })).toEqual({
+      name: 'webmail_compose',
+      params: { accountId: 1 },
+      query: { inbox_id: '4', draft: '9' },
+    });
+  });
+
+  it('finds the previous and next thread of the loaded page', () => {
+    const threads = [{ id: 5 }, { id: 8 }, { id: 2 }];
+    expect(neighborThreadIds(threads, 8)).toEqual({ previousId: 5, nextId: 2 });
+    expect(neighborThreadIds(threads, '5')).toEqual({
+      previousId: null,
+      nextId: 8,
+    });
+    expect(neighborThreadIds(threads, 99)).toEqual({
+      previousId: null,
+      nextId: null,
+    });
+  });
+
   it('lists every webmail route name including the classic view', () => {
     expect(WEBMAIL_ROUTE_NAMES).toContain('webmail_dashboard');
+    expect(WEBMAIL_ROUTE_NAMES).toContain('webmail_compose');
     expect(WEBMAIL_ROUTE_NAMES).toContain('webmail_conversation');
     expect(MAILBOX_FOLDERS).toContain('drafts');
   });
