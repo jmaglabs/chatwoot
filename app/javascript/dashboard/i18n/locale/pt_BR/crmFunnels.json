@@ -1,0 +1,324 @@
+{
+  "CRM_FUNNELS": {
+    "SIDEBAR": "Funis",
+    "BACK": "Voltar",
+    "CANCEL": "Cancelar",
+    "RETRY": "Tentar novamente",
+    "SELECT_PLACEHOLDER": "Selecione…",
+    "NOT_SET": "Não definido",
+    "GENERIC_ERROR": "Algo deu errado. Tente novamente.",
+    "UNASSIGNED": "Sem responsável",
+    "NO_PRIORITY": "Sem prioridade",
+    "PRIORITIES": {
+      "LOW": "Baixa",
+      "MEDIUM": "Média",
+      "HIGH": "Alta",
+      "URGENT": "Urgente"
+    },
+    "KINDS": {
+      "OPEN": "Em aberto",
+      "WON": "Ganho",
+      "LOST": "Perdido"
+    },
+    "TIME": {
+      "AGO": {
+        "NOW": "agora",
+        "MINUTES": "há {count} min",
+        "HOURS": "há {count} h",
+        "DAYS": "há {count} d"
+      },
+      "DURATION": {
+        "LESS_THAN_A_MINUTE": "menos de 1 min",
+        "MINUTES": "{count} min",
+        "HOURS": "{count} h",
+        "DAYS": "{count} d"
+      }
+    },
+    "INDEX": {
+      "LOAD_ERROR": "Não foi possível carregar os funis.",
+      "EMPTY_ADMIN_TITLE": "Nenhum funil ainda",
+      "EMPTY_ADMIN_DESCRIPTION": "Crie um funil para acompanhar conversas e tarefas etapa por etapa.",
+      "CREATE": "Criar funil",
+      "EMPTY_AGENT_TITLE": "Você ainda não faz parte de nenhum funil",
+      "EMPTY_AGENT_DESCRIPTION": "Peça a um administrador para incluir você em um funil."
+    },
+    "MANAGE": {
+      "TITLE": "Gerenciar funis",
+      "DESCRIPTION": "Funis desta conta. Abra um quadro ou altere as configurações.",
+      "CREATE": "Criar funil",
+      "EMPTY": "Nenhum funil ainda.",
+      "LOAD_ERROR": "Não foi possível carregar os funis.",
+      "STAGES_COUNT": "{count} etapa | {count} etapas",
+      "OPEN_TASKS_COUNT": "{count} tarefa aberta | {count} tarefas abertas",
+      "MEMBERS_COUNT": "{count} agente | {count} agentes",
+      "NO_MEMBERS": "Somente administradores",
+      "OPEN_BOARD": "Abrir quadro",
+      "SETTINGS": "Configurações"
+    },
+    "NEW": {
+      "TITLE": "Novo funil",
+      "TEMPLATE_LABEL": "Modelo",
+      "TEMPLATE_HINT": "As etapas são criadas no idioma da conta. Você pode renomeá-las depois.",
+      "TEMPLATE_REQUIRED": "Escolha um modelo.",
+      "NAME_LABEL": "Nome",
+      "NAME_PLACEHOLDER": "Por exemplo: Vendas",
+      "NAME_REQUIRED": "Informe um nome para o funil.",
+      "DESCRIPTION_LABEL": "Descrição (opcional)",
+      "DESCRIPTION_PLACEHOLDER": "Para que serve este funil?",
+      "SUBMIT": "Criar funil",
+      "CREATED": "Funil criado.",
+      "ERROR": "Não foi possível criar o funil.",
+      "TEMPLATES": {
+        "BLANK": {
+          "NAME": "Em branco",
+          "PREVIEW": "A fazer · Em andamento · Concluído"
+        },
+        "SALES": {
+          "NAME": "Vendas",
+          "PREVIEW": "Novo lead · Qualificando · Proposta enviada · Negociação · Oportunidade ganha · Oportunidade perdida"
+        },
+        "SUPPORT": {
+          "NAME": "Suporte",
+          "PREVIEW": "Novo · Em análise · Aguardando cliente · Resolvido · Cancelado"
+        },
+        "RECRUITMENT": {
+          "NAME": "Recrutamento",
+          "PREVIEW": "Candidatura · Triagem · Entrevista · Proposta · Contratado · Reprovado"
+        }
+      }
+    },
+    "BOARD": {
+      "NEW_TASK": "Nova tarefa",
+      "SETTINGS": "Configurações do funil",
+      "SWITCH_FUNNEL": "Trocar de funil",
+      "MANAGE_FUNNELS": "Gerenciar funis",
+      "ALL_FUNNELS": "Abrir outro funil",
+      "LOAD_ERROR": "Não foi possível carregar este funil.",
+      "ADD_TASK_TO_STAGE": "Adicionar tarefa em {stage}",
+      "LOAD_MORE": "Carregar mais",
+      "LOAD_MORE_ERROR": "Não foi possível carregar mais tarefas.",
+      "EMPTY_COLUMN": "Nenhuma tarefa aqui ainda.",
+      "EMPTY_FILTERED": "Nenhuma tarefa corresponde aos filtros.",
+      "MOVE_ERROR": "Não foi possível mover a tarefa. Ela voltou para onde estava.",
+      "TASKS_IN_STAGE": "{count} tarefa nesta etapa | {count} tarefas nesta etapa",
+      "AVG_TIME": "média {time}",
+      "AVG_TIME_TITLE": "Tempo médio nesta etapa no período",
+      "CONVERSION": "{rate}% avançam",
+      "CONVERSION_TITLE": "Tarefas que entraram nesta etapa no período e seguiram adiante",
+      "WON_BADGE": "Ganho",
+      "LOST_BADGE": "Perdido"
+    },
+    "FILTERS": {
+      "SEARCH_PLACEHOLDER": "Buscar por título, nome ou e-mail do contato",
+      "SEARCH_LABEL": "Buscar tarefas",
+      "ASSIGNEE": "Responsável",
+      "ANY_ASSIGNEE": "Qualquer responsável",
+      "PRIORITY": "Prioridade",
+      "ANY_PRIORITY": "Qualquer prioridade",
+      "MINE": "Somente as minhas",
+      "CLEAR": "Limpar filtros"
+    },
+    "METRICS": {
+      "TITLE": "Raio X do funil",
+      "PERIOD_LABEL": "Período",
+      "PERIOD": "{days} dias",
+      "OPEN_TASKS": "Tarefas abertas",
+      "WIN_RATE": "Taxa de ganho",
+      "WIN_RATE_HINT": "Ganhas entre as tarefas encerradas no período",
+      "AVG_TIME_TO_WIN": "Tempo médio até ganhar",
+      "AVG_TIME_TO_WIN_HINT": "Da criação até a etapa de ganho, para tarefas ganhas no período",
+      "BOTTLENECK": "Gargalo",
+      "BOTTLENECK_HINT": "Etapa aberta em que as tarefas ficam mais tempo",
+      "NO_DATA": "Sem dados ainda",
+      "ERROR": "Não foi possível carregar os números deste funil."
+    },
+    "CARD": {
+      "OPEN": "Abrir a tarefa {title}",
+      "IN_STAGE_TITLE": "Tempo nesta etapa",
+      "DUE": "Prazo {date}",
+      "OVERDUE": "Atrasada: {date}",
+      "DUE_TODAY": "Vence hoje: {date}",
+      "PRIORITY": "Prioridade: {priority}",
+      "ASSIGNEE": "Responsável: {name}",
+      "CONVERSATION": "Conversa #{id}"
+    },
+    "TASK": {
+      "NEW_TITLE": "Nova tarefa",
+      "EDIT_TITLE": "Editar tarefa",
+      "BACK_TO_BOARD": "Voltar ao quadro",
+      "EDIT": "Editar",
+      "DELETE": "Excluir",
+      "CREATED": "Tarefa criada.",
+      "SAVED": "Tarefa salva.",
+      "DELETED": "Tarefa excluída.",
+      "LOAD_ERROR": "Não foi possível carregar esta tarefa.",
+      "SAVE_ERROR": "Não foi possível salvar a tarefa.",
+      "DELETE_ERROR": "Não foi possível excluir a tarefa.",
+      "GONE": "Esta tarefa foi excluída.",
+      "DELETE_TITLE": "Excluir esta tarefa?",
+      "DELETE_DESCRIPTION": "A tarefa e o histórico de etapas serão removidos. A conversa continua como está.",
+      "FORM": {
+        "TITLE_LABEL": "Título",
+        "TITLE_PLACEHOLDER": "O que precisa ser feito?",
+        "TITLE_REQUIRED": "Informe um título.",
+        "DESCRIPTION_LABEL": "Descrição",
+        "DESCRIPTION_PLACEHOLDER": "Detalhes, links ou próximos passos",
+        "STAGE_LABEL": "Etapa",
+        "STAGE_REQUIRED": "Escolha uma etapa.",
+        "PRIORITY_LABEL": "Prioridade",
+        "DUE_LABEL": "Prazo",
+        "ASSIGNEE_LABEL": "Responsável",
+        "CONVERSATION_LABEL": "Conversa vinculada",
+        "CONVERSATION_SEARCH": "Buscar por número, contato ou assunto",
+        "CONVERSATION_EMPTY": "Nenhuma conversa encontrada.",
+        "CONVERSATION_ERROR": "Não foi possível buscar as conversas.",
+        "CONVERSATION_REMOVE": "Remover vínculo",
+        "CONVERSATION_OPTION": "#{id} · {name}",
+        "SUBMIT_CREATE": "Criar tarefa",
+        "SUBMIT_SAVE": "Salvar alterações"
+      },
+      "DETAILS": {
+        "STAGE": "Etapa",
+        "PRIORITY": "Prioridade",
+        "DUE": "Prazo",
+        "ASSIGNEE": "Responsável",
+        "CONTACT": "Contato",
+        "CONVERSATION": "Conversa",
+        "OPEN_CONVERSATION": "Abrir a conversa #{id}",
+        "DESCRIPTION": "Descrição",
+        "NO_DESCRIPTION": "Sem descrição.",
+        "IN_STAGE": "Nesta etapa há {time}",
+        "CREATED": "Criada em {date} por {name}",
+        "CREATED_NO_AUTHOR": "Criada em {date}",
+        "HISTORY_TITLE": "Histórico de etapas",
+        "HISTORY_EMPTY": "Nenhuma mudança de etapa ainda.",
+        "HISTORY_CREATED": "Começou em {stage}",
+        "HISTORY_ENTERED": "Movida para {stage}",
+        "HISTORY_MOVED": "{from} → {to}",
+        "HISTORY_BY": "por {name}",
+        "HISTORY_AUTOMATION": "automaticamente"
+      }
+    },
+    "SETTINGS": {
+      "TITLE": "Configurações do funil",
+      "BACK_TO_BOARD": "Voltar ao quadro",
+      "LOAD_ERROR": "Não foi possível carregar as configurações deste funil.",
+      "GENERAL": {
+        "TITLE": "Geral",
+        "NAME_LABEL": "Nome",
+        "NAME_REQUIRED": "Informe um nome para o funil.",
+        "DESCRIPTION_LABEL": "Descrição",
+        "SAVE": "Salvar",
+        "SAVED": "Funil atualizado."
+      },
+      "STAGES": {
+        "TITLE": "Etapas",
+        "DESCRIPTION": "Arraste para mudar a ordem. Um funil pode ter uma etapa de ganho e uma de perda.",
+        "DRAG": "Arraste para reordenar {name}",
+        "MOVE_UP": "Mover {name} para cima",
+        "MOVE_DOWN": "Mover {name} para baixo",
+        "EDIT": "Editar a etapa {name}",
+        "BACK": "Voltar às etapas",
+        "NAME_LABEL": "Nome da etapa",
+        "NAME_PLACEHOLDER": "Por exemplo: Proposta enviada",
+        "NAME_REQUIRED": "Informe um nome para a etapa.",
+        "KIND_LABEL": "Tipo",
+        "KIND_REQUIRED": "Escolha um tipo.",
+        "KIND_HINT": "Etapas em aberto guardam o trabalho em andamento. Tarefas que chegam à etapa de ganho ou de perda contam como encerradas.",
+        "COLOR_LABEL": "Cor",
+        "COLOR_HINT": "Sem escolha, a etapa fica cinza.",
+        "COLORS": {
+          "GRAY": "Cinza",
+          "BLUE": "Azul",
+          "INDIGO": "Índigo",
+          "VIOLET": "Violeta",
+          "PINK": "Rosa",
+          "CYAN": "Ciano",
+          "TEAL": "Verde-azulado",
+          "GREEN": "Verde",
+          "CURRENT": "Cor atual"
+        },
+        "SAVE": "Salvar",
+        "ADD_TITLE": "Adicionar etapa",
+        "EDIT_TITLE": "Editar etapa",
+        "ADD": "Adicionar etapa",
+        "ADDED": "Etapa adicionada.",
+        "SAVED": "Etapa salva.",
+        "REORDERED": "Ordem das etapas salva.",
+        "REORDER_ERROR": "Não foi possível salvar a nova ordem.",
+        "NOT_FOUND": "Esta etapa não existe mais.",
+        "DELETED": "Etapa excluída.",
+        "DELETE_TITLE": "Excluir a etapa {name}?",
+        "DELETE_DESCRIPTION": "A etapa deixa de aparecer no histórico das tarefas e nos números do funil. Não dá para desfazer.",
+        "DELETE_LAST": "Um funil precisa de pelo menos uma etapa, por isso esta não pode ser excluída.",
+        "DELETE_HAS_TASKS": "Esta etapa tem {count} tarefa. Escolha para onde ela vai: | Esta etapa tem {count} tarefas. Escolha para onde elas vão:",
+        "DELETE_MOVE_LABEL": "Mover as tarefas desta etapa para",
+        "DELETE_CONFIRM": "Excluir etapa",
+        "KIND_TAKEN": "{kind} (já em uso)"
+      },
+      "MEMBERS": {
+        "TITLE": "Agentes",
+        "DESCRIPTION": "Agentes que podem ver este funil e trabalhar nas tarefas. Administradores sempre têm acesso.",
+        "EMPTY": "Esta conta ainda não tem agentes.",
+        "SAVE": "Salvar agentes",
+        "SAVED": "Agentes atualizados."
+      },
+      "INBOXES": {
+        "TITLE": "Caixas de entrada",
+        "DESCRIPTION": "Novas conversas destas caixas de entrada viram tarefas quando a automação “Criar tarefas a partir de novas conversas” estiver ligada.",
+        "EMPTY": "Esta conta ainda não tem caixas de entrada.",
+        "SAVE": "Salvar caixas de entrada",
+        "SAVED": "Caixas de entrada atualizadas."
+      },
+      "AUTOMATIONS": {
+        "TITLE": "Automações",
+        "DESCRIPTION": "Todas as automações começam desligadas.",
+        "SAVED": "Automação atualizada.",
+        "AUTO_CREATE_TASKS": {
+          "LABEL": "Criar tarefas a partir de novas conversas",
+          "HINT": "Cada nova conversa de uma caixa de entrada vinculada vira uma tarefa na primeira etapa aberta."
+        },
+        "AUTO_ASSIGN_TASK": {
+          "LABEL": "Distribuir novas tarefas em rodízio",
+          "HINT": "Novas tarefas sem responsável vão para os agentes do funil, um de cada vez."
+        },
+        "AUTO_ASSIGN_CONVERSATION": {
+          "LABEL": "Atribuir a conversa junto com a tarefa",
+          "HINT": "Quando a tarefa ganha um responsável, a conversa sem responsável vai para o mesmo agente, se ele estiver na caixa de entrada."
+        },
+        "RESOLVE_CONVERSATION_ON_TASK_DONE": {
+          "LABEL": "Resolver a conversa quando a tarefa for encerrada",
+          "HINT": "Mover a tarefa para a etapa de ganho ou de perda resolve a conversa."
+        },
+        "WIN_TASK_ON_CONVERSATION_RESOLVED": {
+          "LABEL": "Ganhar a tarefa quando a conversa for resolvida",
+          "HINT": "Resolver a conversa move a tarefa aberta para a etapa de ganho."
+        }
+      },
+      "DELETE": {
+        "TITLE": "Excluir funil",
+        "DESCRIPTION": "Exclui o funil com as etapas, as tarefas e o histórico. As conversas continuam como estão.",
+        "BUTTON": "Excluir funil",
+        "CONFIRM_TITLE": "Excluir o funil {name}?",
+        "CONFIRM_DESCRIPTION": "Todas as tarefas e o histórico deste funil serão excluídos. Esta ação não pode ser desfeita.",
+        "CONFIRM": "Excluir funil",
+        "DELETED": "Funil excluído."
+      }
+    },
+    "CONVERSATION": {
+      "TITLE": "Funis",
+      "LOAD_ERROR": "Não foi possível carregar os funis desta conversa.",
+      "EMPTY": "Esta conversa não está em nenhum funil.",
+      "NO_FUNNELS": "Não há funis disponíveis para você.",
+      "ALL_FUNNELS_USED": "Esta conversa já está em todos os funis disponíveis para você.",
+      "STAGE_LABEL": "Etapa da tarefa em {funnel}",
+      "STAGE_CHANGED": "Etapa atualizada.",
+      "OPEN_TASK": "Abrir a tarefa em {funnel}",
+      "ADD": "Adicionar a um funil",
+      "FUNNEL_LABEL": "Funil",
+      "NEW_STAGE_LABEL": "Etapa",
+      "SUBMIT": "Adicionar",
+      "ADDED": "Conversa adicionada ao funil."
+    }
+  }
+}

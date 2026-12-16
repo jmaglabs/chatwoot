@@ -5,6 +5,7 @@
     "HOURS": "{hours} h",
     "EMPTY": "No conversations have reached this wait time.",
     "ERROR": "Could not load the response radar.",
-    "WAITING_SINCE": "Waiting since {date}"
+    "WAITING_SINCE": "Waiting since {date}",
+    "UNASSIGNED": "Unassigned"
   }
 }

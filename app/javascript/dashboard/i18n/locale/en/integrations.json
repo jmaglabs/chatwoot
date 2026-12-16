@@ -183,7 +183,9 @@
             "INBOX_UPDATED": "Inbox updated",
             "ARTICLE_CREATED": "Help center article created",
             "ARTICLE_UPDATED": "Help center article updated",
-            "ARTICLE_DELETED": "Help center article deleted"
+            "ARTICLE_DELETED": "Help center article deleted",
+            "CRM_TASK_CREATED": "Funnel task created",
+            "CRM_TASK_STAGE_CHANGED": "Funnel task moved to another stage"
           }
         },
         "NAME": {

@@ -75,6 +75,9 @@ class ActionCableConnector extends BaseActionCableConnector {
       'voice_call.outbound_connected': this.onVoiceCallOutboundConnected,
       'voice_call.outbound_accepted': this.onVoiceCallOutboundAccepted,
       'voice_call.ended': this.onVoiceCallEnded,
+      'crm.task_created': this.onCrmTaskCreated,
+      'crm.task_updated': this.onCrmTaskUpdated,
+      'crm.task_deleted': this.onCrmTaskDeleted,
     };
   }
 
@@ -91,6 +94,22 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onArticleBulkActionCompleted = () => {
     emitter.emit(BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED);
+  };
+
+  // Funnel boards and the conversation "Funnels" section patch their own state.
+  // eslint-disable-next-line class-methods-use-this
+  onCrmTaskCreated = data => {
+    emitter.emit(BUS_EVENTS.CRM_TASK_CREATED, data);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onCrmTaskUpdated = data => {
+    emitter.emit(BUS_EVENTS.CRM_TASK_UPDATED, data);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onCrmTaskDeleted = data => {
+    emitter.emit(BUS_EVENTS.CRM_TASK_DELETED, data);
   };
 
   // eslint-disable-next-line class-methods-use-this
