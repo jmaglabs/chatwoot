@@ -39,6 +39,13 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
   default: { show: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
+vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    template:
+      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="actions" /></header>',
+  },
+}));
 
 const mountPage = async () => {
   const wrapper = mount(AiAgentFormPage, {

@@ -182,8 +182,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="flex flex-col flex-1 h-full min-w-0 overflow-y-auto">
-    <div class="flex flex-col w-full max-w-3xl gap-6 px-6 py-5 mx-auto">
+  <main
+    class="flex flex-col flex-1 h-full min-w-0 overflow-y-auto bg-n-surface-1"
+  >
+    <div
+      class="flex flex-col w-full max-w-5xl gap-6 px-4 pt-4 pb-8 mx-auto sm:px-6"
+    >
       <div class="flex flex-wrap items-center gap-2">
         <Button
           :label="funnel?.name || t('CRM_FUNNELS.BACK')"
@@ -247,7 +251,7 @@ onMounted(() => {
       </p>
       <template v-else-if="funnel">
         <h1
-          class="text-xl font-medium break-words text-n-slate-12 mb-0"
+          class="text-heading-1 break-words text-n-slate-12 mb-0"
           :class="{ 'line-clamp-3': !isNew && !isEditing }"
         >
           {{ pageTitle }}

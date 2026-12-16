@@ -104,8 +104,12 @@ watch(targetSection, scrollToTarget);
 </script>
 
 <template>
-  <main class="flex flex-col flex-1 h-full min-w-0 overflow-y-auto">
-    <div class="flex flex-col w-full max-w-3xl gap-6 px-6 py-5 mx-auto">
+  <main
+    class="flex flex-col flex-1 h-full min-w-0 overflow-y-auto bg-n-surface-1"
+  >
+    <div
+      class="flex flex-col w-full max-w-5xl gap-6 px-4 pt-4 pb-8 mx-auto sm:px-6"
+    >
       <div v-if="isLoading && !funnel" class="flex justify-center py-10">
         <Spinner />
       </div>
@@ -138,7 +142,7 @@ watch(targetSection, scrollToTarget);
             @click="backToBoard"
           />
           <h1
-            class="flex-1 min-w-0 text-xl font-medium truncate text-n-slate-12 mb-0"
+            class="flex-1 min-w-0 text-heading-1 truncate text-n-slate-12 mb-0"
           >
             {{ funnel.name }}
           </h1>

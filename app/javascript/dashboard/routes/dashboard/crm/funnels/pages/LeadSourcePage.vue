@@ -147,8 +147,12 @@ watch(
 </script>
 
 <template>
-  <main class="flex flex-col flex-1 h-full min-w-0 overflow-y-auto">
-    <div class="flex flex-col w-full max-w-3xl gap-6 px-6 py-5 mx-auto">
+  <main
+    class="flex flex-col flex-1 h-full min-w-0 overflow-y-auto bg-n-surface-1"
+  >
+    <div
+      class="flex flex-col w-full max-w-5xl gap-6 px-4 pt-4 pb-8 mx-auto sm:px-6"
+    >
       <div>
         <Button
           :label="t('CRM_LEAD_SOURCES.BACK')"
@@ -188,7 +192,7 @@ watch(
       </p>
       <template v-else>
         <header class="flex flex-col gap-1">
-          <h1 class="text-xl font-medium text-n-slate-12 mb-0">
+          <h1 class="text-heading-1 text-n-slate-12 mb-0">
             {{
               isNew
                 ? t('CRM_LEAD_SOURCES.NEW_TITLE')
