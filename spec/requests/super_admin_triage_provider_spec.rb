@@ -28,6 +28,20 @@ RSpec.describe 'Super Admin triage provider settings', type: :request do
     expect(InstallationConfig.find_by(name: 'CRM_TRIAGE_PROVIDER')&.value).not_to eq('custom')
   end
 
+  it 'saves CRM AI prices only when they are a JSON object' do
+    post path, params: { app_config: { CRM_AI_PRICING: '[1, 2]' } }
+    expect(flash[:alert]).to be_present
+    expect(InstallationConfig.find_by(name: 'CRM_AI_PRICING')&.value).to be_blank
+
+    post path, params: { app_config: { CRM_AI_PRICING: '{not json' } }
+    expect(flash[:alert]).to be_present
+
+    pricing = { usd_brl: 5.5, models: { 'fixture-model' => { input: 1, output: 2 } } }.to_json
+    post path, params: { app_config: { CRM_AI_PRICING: pricing } }
+    expect(flash[:notice]).to be_present
+    expect(Crm::Ai::Pricing.usd_brl).to eq(BigDecimal('5.5'))
+  end
+
   it 'rejects a settings payload that is not an object' do
     post path, params: { app_config: %w[anthropic gemini] }, as: :json
 

@@ -438,7 +438,8 @@
     "SECURITY": "Segurança",
     "CAPTAIN_AI": "Captain",
     "CONVERSATION_WORKFLOW": "Fluxo de Conversa",
-    "COPILOT": "Copilot"
+    "COPILOT": "Copilot",
+    "CRM_AI": "IA do CRM"
   },
   "DATA_IMPORTS": {
     "HEADER": "Dados",
