@@ -249,7 +249,9 @@ onMounted(load);
                   }}
                 </router-link>
                 <span class="text-xs text-n-slate-11">
-                  {{ t(`CRM_AI_AGENTS.REASONS.${handoff.reason.toUpperCase()}`) }}
+                  {{
+                    t(`CRM_AI_AGENTS.REASONS.${handoff.reason.toUpperCase()}`)
+                  }}
                   · {{ handoff.agent_name }} · {{ handoff.inbox_name }}
                 </span>
                 <span

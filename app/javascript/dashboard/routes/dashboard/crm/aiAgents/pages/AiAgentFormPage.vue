@@ -238,7 +238,9 @@ onMounted(() => {
               >
                 <Checkbox
                   :model-value="isInboxChecked(inbox.id)"
-                  @update:model-value="checked => toggleInbox(inbox.id, checked)"
+                  @update:model-value="
+                    checked => toggleInbox(inbox.id, checked)
+                  "
                 />
                 <ChannelIcon :inbox="inbox" class="flex-shrink-0 size-4" />
                 <span class="truncate">{{ inbox.name }}</span>
@@ -260,10 +262,14 @@ onMounted(() => {
               :key="item"
               data-testid="ai-agent-capability"
               class="flex items-center gap-3 text-sm"
-              :class="isActiveCapability(item) ? 'text-n-slate-12' : 'text-n-slate-10'"
+              :class="
+                isActiveCapability(item) ? 'text-n-slate-12' : 'text-n-slate-10'
+              "
             >
               <Checkbox :model-value="isActiveCapability(item)" disabled />
-              <span>{{ t(`CRM_AI_AGENTS.CAPABILITIES.${item.toUpperCase()}`) }}</span>
+              <span>{{
+                t(`CRM_AI_AGENTS.CAPABILITIES.${item.toUpperCase()}`)
+              }}</span>
               <span
                 v-if="!isActiveCapability(item)"
                 class="px-2 py-0.5 text-xs rounded-full bg-n-slate-3 text-n-slate-11"
@@ -291,7 +297,9 @@ onMounted(() => {
                 data-testid="ai-agent-team"
                 :class="fieldClass"
               >
-                <option :value="null">{{ t('CRM_AI_AGENTS.FORM.NONE') }}</option>
+                <option :value="null">
+                  {{ t('CRM_AI_AGENTS.FORM.NONE') }}
+                </option>
                 <option v-for="team in teams" :key="team.id" :value="team.id">
                   {{ team.name }}
                 </option>
@@ -304,7 +312,9 @@ onMounted(() => {
                 data-testid="ai-agent-assignee"
                 :class="fieldClass"
               >
-                <option :value="null">{{ t('CRM_AI_AGENTS.FORM.NONE') }}</option>
+                <option :value="null">
+                  {{ t('CRM_AI_AGENTS.FORM.NONE') }}
+                </option>
                 <option
                   v-for="person in agents"
                   :key="person.id"
