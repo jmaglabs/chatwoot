@@ -331,6 +331,7 @@ onMounted(loadSettings);
                 icon="i-lucide-octagon-pause"
                 amber
                 lg
+                class="max-w-full min-h-12 !h-auto py-2 [&>span]:whitespace-normal [&>span]:text-start"
                 :disabled="isPausing"
                 @click="openPauseDialog"
               />
