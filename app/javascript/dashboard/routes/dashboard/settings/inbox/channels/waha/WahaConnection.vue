@@ -91,16 +91,6 @@ const fetchSession = async () => {
   }
 };
 
-const { pause, resume } = useTimeoutPoll(
-  async () => {
-    await fetchSession();
-    if (isConnected.value) pause();
-    else await startIfNeeded();
-  },
-  POLL_INTERVAL,
-  { immediate: false }
-);
-
 // Asks Chatwoot (which talks to WAHA) for a fresh QR code without an alert.
 const renewQr = async () => {
   if (isReconnecting.value || autoRenewExhausted.value) return;
@@ -127,6 +117,16 @@ const startIfNeeded = async () => {
   if (Date.now() - lastRenewAt < RESTART_COOLDOWN_MS) return;
   await renewQr();
 };
+
+const { pause, resume } = useTimeoutPoll(
+  async () => {
+    await fetchSession();
+    if (isConnected.value) pause();
+    else await startIfNeeded();
+  },
+  POLL_INTERVAL,
+  { immediate: false }
+);
 
 const runAction = async (request, loadingRef, successMessage) => {
   loadingRef.value = true;

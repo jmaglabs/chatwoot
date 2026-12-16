@@ -110,10 +110,7 @@ onMounted(async () => {
       >
         {{ stateLabel }}
       </span>
-      <span
-        v-if="isConnected && connectedAs"
-        class="text-sm text-n-slate-11"
-      >
+      <span v-if="isConnected && connectedAs" class="text-sm text-n-slate-11">
         {{ connectedAs }}
       </span>
       <Button
