@@ -773,8 +773,10 @@
         },
         "PROFESSIONAL": {
           "TITLE": "Professional",
-          "SUBTITLE": "Use only the configured business name as the sender name in the email header."
+          "SUBTITLE": "Use only the business name as the sender name in the email header (or the account name, when the inbox has no business name)."
         },
+        "ACCOUNT_NAME_HINT": "Without a business name, emails go out with the account name ({accountName}), not the inbox name. Fill in the business name to use another name in this inbox only.",
+        "ACCOUNT_NAME_HINT_GENERIC": "Without a business name, emails go out with the account name, not the inbox name. Fill in the business name to use another name in this inbox only.",
         "BUSINESS_NAME": {
           "BUTTON_TEXT": "Configure your business name",
           "PLACEHOLDER": "Enter your business name",

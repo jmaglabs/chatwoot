@@ -14,6 +14,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  accountName: {
+    type: String,
+    default: '',
+  },
   isWebsiteChannel: {
     type: Boolean,
     default: false,
@@ -50,10 +54,14 @@ const senderNameKeyOptions = computed(() => [
 
 const isKeyOptionFriendly = key => key === 'friendly';
 
+// Same order as the e-mail From header: inbox business name, then account name.
+const senderBusinessName = keyOption =>
+  props.businessName || props.accountName || keyOption.preview.businessName;
+
 const userName = keyOption =>
   isKeyOptionFriendly(keyOption.key)
     ? keyOption.preview.senderName
-    : props.businessName || keyOption.preview.businessName;
+    : senderBusinessName(keyOption);
 
 const toggleSenderNameType = key => {
   emit('update', key);
@@ -94,7 +102,7 @@ const toggleSenderNameType = key => {
               {{ t('INBOX_MGMT.EDIT.SENDER_NAME_SECTION.FRIENDLY.FROM') }}
             </span>
             <span class="text-body-main text-n-slate-12">
-              {{ props.businessName || keyOption.preview.businessName }}
+              {{ senderBusinessName(keyOption) }}
             </span>
           </div>
           <span class="text-label-small text-n-slate-11">

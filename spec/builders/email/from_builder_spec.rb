@@ -34,7 +34,7 @@ RSpec.describe Email::FromBuilder do
 
           result = described_class.new(inbox: inbox, message: current_message).build
 
-          expect(result).to eq("#{agent.available_name} von #{inbox.sanitized_business_name} <support@example.com>")
+          expect(result).to eq("#{agent.available_name} von #{account.name} <support@example.com>")
         end
 
         it 'falls back to the account locale when the sender locale is not set' do
@@ -42,7 +42,7 @@ RSpec.describe Email::FromBuilder do
 
           result = described_class.new(inbox: inbox, message: current_message).build
 
-          expect(result).to eq("#{agent.available_name} von #{inbox.sanitized_business_name} <support@example.com>")
+          expect(result).to eq("#{agent.available_name} von #{account.name} <support@example.com>")
         end
       end
 
@@ -57,7 +57,7 @@ RSpec.describe Email::FromBuilder do
         end
 
         it 'quotes a business name containing a comma so the mailbox parses to a single address' do
-          inbox.update!(name: 'Atención al Paciente, Medicina y Cirugía')
+          account.update!(name: 'Atención al Paciente, Medicina y Cirugía')
 
           result = described_class.new(inbox: inbox, message: current_message).build
 

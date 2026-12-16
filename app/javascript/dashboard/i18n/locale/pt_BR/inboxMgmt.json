@@ -773,8 +773,10 @@
         },
         "PROFESSIONAL": {
           "TITLE": "Profissional",
-          "SUBTITLE": "Utilize apenas o nome da empresa configurada como nome do remetente no cabeçalho do e-mail."
+          "SUBTITLE": "Use só o nome da empresa como remetente no cabeçalho do e-mail (ou o nome da conta, quando a caixa não tem nome da empresa)."
         },
+        "ACCOUNT_NAME_HINT": "Sem nome da empresa, os e-mails saem com o nome da conta ({accountName}), e não com o nome da caixa de entrada. Preencha o nome da empresa para usar outro nome só nesta caixa.",
+        "ACCOUNT_NAME_HINT_GENERIC": "Sem nome da empresa, os e-mails saem com o nome da conta, e não com o nome da caixa de entrada. Preencha o nome da empresa para usar outro nome só nesta caixa.",
         "BUSINESS_NAME": {
           "BUTTON_TEXT": "Configure o nome da sua empresa",
           "PLACEHOLDER": "Insira o nome de sua empresa",
