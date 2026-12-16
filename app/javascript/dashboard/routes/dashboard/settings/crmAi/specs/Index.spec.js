@@ -27,7 +27,7 @@ const settingsResponse = ({
   data: {
     settings: {
       id: 1,
-      enabled: false,
+      enabled: true,
       monthly_budget_cents: null,
       provider: null,
       model: null,
@@ -84,7 +84,6 @@ const mountPage = async () => {
       stubs: {
         Icon: true,
         Spinner: true,
-        BaseSettingsHeader: true,
         'woot-loading-state': true,
       },
     },
@@ -112,12 +111,10 @@ describe('CRM AI settings page', () => {
     CrmAiAPI.getUsages.mockResolvedValue(usagesResponse([]));
   });
 
-  it('starts switched off with nothing preselected', async () => {
+  it('starts with nothing preselected and no on/off switch', async () => {
     const wrapper = await mountPage();
 
-    expect(
-      wrapper.get('[data-testid="ai-enabled"]').attributes('aria-checked')
-    ).toBe('false');
+    expect(wrapper.find('[data-testid="ai-enabled"]').exists()).toBe(false);
     expect(field(wrapper, 'ai-budget').element.value).toBe('');
     expect(field(wrapper, 'ai-threshold').element.value).toBe('80');
     expect(select(wrapper, 'ai-provider').element.value).toBe('');
@@ -146,9 +143,6 @@ describe('CRM AI settings page', () => {
     );
     const wrapper = await mountPage();
 
-    expect(
-      wrapper.get('[data-testid="ai-enabled"]').attributes('aria-checked')
-    ).toBe('true');
     expect(field(wrapper, 'ai-budget').element.value).toBe('150.50');
     expect(field(wrapper, 'ai-threshold').element.value).toBe('70');
     expect(select(wrapper, 'ai-provider').element.value).toBe('openai');
@@ -158,13 +152,11 @@ describe('CRM AI settings page', () => {
   it('saves the budget in cents and empty selects as null', async () => {
     const wrapper = await mountPage();
 
-    await wrapper.get('[data-testid="ai-enabled"]').trigger('click');
     await field(wrapper, 'ai-budget').setValue('1.234,56');
     await field(wrapper, 'ai-threshold').setValue('90');
     await submit(wrapper);
 
     expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
-      enabled: true,
       monthly_budget_cents: 123456,
       alert_threshold_percent: 90,
       provider: null,

@@ -5,9 +5,14 @@ import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFie
 import LoadingState from 'dashboard/components/widgets/LoadingState.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import SelectInput from 'dashboard/components-next/select/Select.vue';
+import InboxAiAgents from 'dashboard/routes/dashboard/crm/aiAgents/components/InboxAiAgents.vue';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
+// Inbox "AI agents" tab: the AI agents that answer here (several, one of them
+// triage) and, optionally, one external webhook bot.
 export default {
   components: {
+    InboxAiAgents,
     LoadingState,
     SettingsFieldSection,
     NextButton,
@@ -28,7 +33,15 @@ export default {
     ...mapGetters({
       agentBots: 'agentBots/getBots',
       uiFlags: 'agentBots/getUIFlags',
+      accountId: 'getCurrentAccountId',
+      isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
     }),
+    webhookBotsEnabled() {
+      return this.isFeatureEnabledonAccount(
+        this.accountId,
+        FEATURE_FLAGS.AGENT_BOTS
+      );
+    },
     currentInboxId() {
       return this.inbox?.id || this.$route.params.inboxId;
     },
@@ -44,7 +57,7 @@ export default {
     },
   },
   mounted() {
-    this.fetchBotData();
+    if (this.webhookBotsEnabled) this.fetchBotData();
   },
 
   methods: {
@@ -86,42 +99,47 @@ export default {
 </script>
 
 <template>
-  <div class="mx-6 max-w-4xl">
-    <LoadingState v-if="uiFlags.isFetching || uiFlags.isFetchingAgentBot" />
-    <form v-else @submit.prevent="updateActiveAgentBot">
-      <SettingsFieldSection
-        :label="$t('AGENT_BOTS.BOT_CONFIGURATION.TITLE')"
-        :help-text="$t('AGENT_BOTS.BOT_CONFIGURATION.DESC')"
-        class="[&>div]:!items-start"
-      >
-        <SelectInput
-          v-model="selectedAgentBotId"
-          :placeholder="$t('AGENT_BOTS.BOT_CONFIGURATION.SELECT_PLACEHOLDER')"
-          :options="agentBots.map(bot => ({ value: bot.id, label: bot.name }))"
-        />
-        <template #extra>
-          <div class="grid grid-cols-1 lg:grid-cols-8 mt-3">
-            <div class="col-span-1 lg:col-span-2 invisible" />
-            <div class="col-span-1 lg:col-span-6 flex gap-2 mx-1">
-              <NextButton
-                type="submit"
-                :label="$t('AGENT_BOTS.BOT_CONFIGURATION.SUBMIT')"
-                :is-loading="uiFlags.isSettingAgentBot"
-              />
-              <NextButton
-                type="button"
-                :disabled="!selectedAgentBotId"
-                :is-loading="uiFlags.isDisconnecting"
-                faded
-                ruby
-                @click="disconnectBot"
-              >
-                {{ $t('AGENT_BOTS.BOT_CONFIGURATION.DISCONNECT') }}
-              </NextButton>
+  <div class="flex flex-col gap-8 mx-6 max-w-4xl">
+    <InboxAiAgents :inbox-id="currentInboxId" />
+    <template v-if="webhookBotsEnabled">
+      <LoadingState v-if="uiFlags.isFetching || uiFlags.isFetchingAgentBot" />
+      <form v-else @submit.prevent="updateActiveAgentBot">
+        <SettingsFieldSection
+          :label="$t('CRM_AI_AGENTS.INBOX.WEBHOOK_TITLE')"
+          :help-text="$t('CRM_AI_AGENTS.INBOX.WEBHOOK_DESC')"
+          class="[&>div]:!items-start"
+        >
+          <SelectInput
+            v-model="selectedAgentBotId"
+            :placeholder="$t('AGENT_BOTS.BOT_CONFIGURATION.SELECT_PLACEHOLDER')"
+            :options="
+              agentBots.map(bot => ({ value: bot.id, label: bot.name }))
+            "
+          />
+          <template #extra>
+            <div class="grid grid-cols-1 lg:grid-cols-8 mt-3">
+              <div class="col-span-1 lg:col-span-2 invisible" />
+              <div class="col-span-1 lg:col-span-6 flex gap-2 mx-1">
+                <NextButton
+                  type="submit"
+                  :label="$t('AGENT_BOTS.BOT_CONFIGURATION.SUBMIT')"
+                  :is-loading="uiFlags.isSettingAgentBot"
+                />
+                <NextButton
+                  type="button"
+                  :disabled="!selectedAgentBotId"
+                  :is-loading="uiFlags.isDisconnecting"
+                  faded
+                  ruby
+                  @click="disconnectBot"
+                >
+                  {{ $t('AGENT_BOTS.BOT_CONFIGURATION.DISCONNECT') }}
+                </NextButton>
+              </div>
             </div>
-          </div>
-        </template>
-      </SettingsFieldSection>
-    </form>
+          </template>
+        </SettingsFieldSection>
+      </form>
+    </template>
   </div>
 </template>

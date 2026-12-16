@@ -32,7 +32,14 @@ const DAYS = [
 ];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const STATUSES = ['queued', 'sent', 'failed', 'cancelled', 'skipped'];
-const SOURCES = ['followup', 'ai_agent', 'campaign', 'lead_source', 'test'];
+const SOURCES = [
+  'followup',
+  'ai_agent',
+  'ai_handoff',
+  'campaign',
+  'lead_source',
+  'test',
+];
 const ERROR_CODES = [
   'conversation_missing',
   'inbox_changed',
@@ -43,6 +50,8 @@ const ERROR_CODES = [
   'message_invalid',
   'contact_opted_out',
   'account_paused',
+  'human_took_over',
+  'conversation_closed',
 ];
 // Red only for failures, amber only for what is still waiting.
 const STATUS_CLASSES = {

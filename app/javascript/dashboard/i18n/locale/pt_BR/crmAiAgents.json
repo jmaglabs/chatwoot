@@ -2,26 +2,25 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "Agentes de IA",
     "TITLE": "Agentes de IA",
-    "DESCRIPTION": "Os agentes de IA respondem clientes nas caixas de entrada que você escolher, com suas instruções e conhecimento, e passam a conversa para uma pessoa quando preciso.",
+    "DESCRIPTION": "Agentes de IA respondem clientes nas caixas de entrada e e-mails onde estão vinculados. Uma caixa pode ter vários: um de triagem, que atende primeiro e passa a conversa para o especialista certo (ex.: financeiro), e quantos especialistas quiser.",
     "LOAD_ERROR": "Não foi possível carregar os agentes de IA.",
     "RETRY": "Tentar de novo",
     "CANCEL": "Cancelar",
     "GENERIC_ERROR": "Algo deu errado. Tente de novo.",
     "SETUP": {
-      "DISABLED": "A IA do CRM está desligada nesta conta, então os agentes não vão responder.",
-      "NO_BUDGET": "A IA do CRM está sem orçamento mensal, então os agentes não vão responder.",
+      "DISABLED": "A IA desta conta foi pausada pelo suporte, então os agentes não vão responder.",
+      "NO_BUDGET": "A IA está sem orçamento mensal, então os agentes não vão responder.",
       "NO_KEY": "Não há chave de IA cadastrada no Super Admin, então os agentes não vão responder.",
-      "LINK": "Abrir Configurações › IA do CRM"
+      "LINK": "Abrir Custos e uso"
     },
     "LIST": {
       "CREATE": "Novo agente",
       "EMPTY": "Nenhum agente de IA ainda. Crie um para começar a responder clientes.",
-      "ON": "Ligado",
-      "OFF": "Desligado",
       "NO_INBOXES": "Nenhuma caixa de entrada",
       "DELETE": "Excluir",
       "CONFIRM_DELETE": "Excluir este agente?",
-      "DELETED": "Agente de IA excluído."
+      "DELETED": "Agente de IA excluído.",
+      "ROUTES": "Passa para: {names}"
     },
     "HANDOFFS": {
       "TITLE": "Conversas com humano",
@@ -50,15 +49,22 @@
       "NAME": "Nome",
       "NAME_PLACEHOLDER": "ex.: Luna",
       "NAME_REQUIRED": "Informe um nome para o agente.",
-      "ENABLED": "Responder clientes",
-      "ENABLED_HELP": "Desligado por padrão. Enquanto desligado, o agente não faz nada.",
+      "ROLE": "Papel",
+      "ROLE_TRIAGE_HELP": "Atende primeiro na caixa e passa a conversa para o especialista certo. Cada caixa pode ter só um.",
+      "ROLE_SPECIALIST_HELP": "Responde um assunto. Atende direto na caixa quando não há triagem, ou quando outro agente passa a conversa.",
+      "ROUTING_DESCRIPTION": "Quando chamar este agente",
+      "ROUTING_DESCRIPTION_PLACEHOLDER": "ex.: boletos, segunda via, pagamentos e reembolsos",
+      "ROUTING_DESCRIPTION_HELP": "Os outros agentes leem este texto para decidir passar a conversa para este.",
       "INSTRUCTIONS": "Instruções",
       "INSTRUCTIONS_PLACEHOLDER": "Como o agente deve falar e o que não deve fazer.",
       "KNOWLEDGE": "Conhecimento",
       "KNOWLEDGE_HELP": "Fatos que o agente pode usar: horários, preços, políticas, perguntas frequentes. Ele não inventa nada fora deste texto.",
       "INBOXES": "Caixas de entrada",
-      "INBOXES_HELP": "O agente responde mensagens novas nessas caixas enquanto nenhuma pessoa estiver atribuída. Cada caixa pode ter um agente.",
+      "INBOXES_HELP": "O agente atende mensagens novas nessas caixas (inclusive e-mail) enquanto nenhuma pessoa estiver atribuída. Não há botão de ligar: vinculou, está ativo.",
       "NO_INBOXES": "Nenhuma caixa de entrada nesta conta.",
+      "ROUTES": "Pode passar a conversa para",
+      "ROUTES_HELP": "Este agente escolhe um destes quando o assunto for dele. O agente escolhido continua a conversa, mesmo sem estar vinculado à caixa.",
+      "NO_ROUTES": "Crie outros agentes de IA para poder passar conversas entre eles.",
       "CAPABILITIES": "O que o agente pode fazer",
       "SOON": "Em breve",
       "HANDOFF_TITLE": "Passar para uma pessoa",
@@ -73,6 +79,33 @@
       "REPLY_LIMIT_INVALID": "O limite de respostas precisa ser um número inteiro de 1 a 200.",
       "SAVE": "Salvar",
       "SAVED": "Agente de IA salvo."
+    },
+    "TABS": {
+      "AGENTS": "Agentes",
+      "HANDOFFS": "Conversas com humano",
+      "COSTS": "Custos e uso"
+    },
+    "ROLES": {
+      "TRIAGE": "Triagem",
+      "SPECIALIST": "Especialista"
+    },
+    "WEBHOOKS": {
+      "TITLE": "Robôs externos (webhook)",
+      "DESCRIPTION": "Robôs seus, de outro sistema, que recebem as conversas por webhook. Vincule um robô a uma caixa na aba Agentes de IA da caixa de entrada.",
+      "ADD": "Conectar robô externo",
+      "EMPTY": "Nenhum robô externo.",
+      "BADGE": "Webhook",
+      "EDIT": "Editar",
+      "DELETE": "Excluir"
+    },
+    "INBOX": {
+      "TITLE": "Agentes de IA desta caixa",
+      "DESC": "Marque os agentes que atendem aqui. Com um agente de triagem, ele responde primeiro e passa a conversa para os outros.",
+      "EMPTY": "Nenhum agente de IA nesta conta ainda.",
+      "MANAGE": "Gerenciar agentes de IA",
+      "SAVED": "Agentes de IA da caixa atualizados.",
+      "WEBHOOK_TITLE": "Robô externo (webhook)",
+      "WEBHOOK_DESC": "Opcional: um robô seu, de outro sistema, que recebe as conversas desta caixa por webhook."
     }
   }
 }

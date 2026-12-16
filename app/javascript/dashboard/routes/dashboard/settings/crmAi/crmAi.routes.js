@@ -1,27 +1,18 @@
 import { frontendURL } from '../../../../helper/URLHelper';
-import SettingsWrapper from '../SettingsWrapper.vue';
-import Index from './Index.vue';
 
-// Account-wide AI settings: every CRM AI feature (agents, routers, reply
-// suggestions) shares this switch and monthly budget. Administrators only.
+// The account AI budget and costs moved to the AI agents page (Costs and
+// usage tab). The old Settings address still works and lands there.
 export default {
   routes: [
     {
       path: frontendURL('accounts/:accountId/settings/crm-ai'),
-      meta: {
-        permissions: ['administrator'],
-      },
-      component: SettingsWrapper,
-      children: [
-        {
-          path: '',
-          name: 'crm_ai_settings_index',
-          component: Index,
-          meta: {
-            permissions: ['administrator'],
-          },
-        },
-      ],
+      name: 'crm_ai_settings_index',
+      meta: { permissions: ['administrator'] },
+      redirect: to => ({
+        name: 'crm_ai_agents_index',
+        params: { accountId: to.params.accountId },
+        query: { tab: 'costs' },
+      }),
     },
   ],
 };

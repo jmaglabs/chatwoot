@@ -902,22 +902,10 @@ const menuItems = computed(() => {
           to: accountScopedRoute('automation_list'),
         },
         {
-          name: 'Settings Agent Bots',
-          label: t('SIDEBAR.AGENT_BOTS'),
-          icon: 'i-lucide-bot',
-          to: accountScopedRoute('agent_bots'),
-        },
-        {
           name: 'Settings Copilot',
           label: t('SIDEBAR.COPILOT'),
           icon: 'i-woot-captain',
           to: accountScopedRoute('copilot_settings_index'),
-        },
-        {
-          name: 'Settings CRM AI',
-          label: t('SIDEBAR.CRM_AI'),
-          icon: 'i-lucide-sparkles',
-          to: accountScopedRoute('crm_ai_settings_index'),
         },
         {
           name: 'Settings Macros',
