@@ -77,6 +77,7 @@ class Inbox < ApplicationRecord
   has_one :inbox_assignment_policy, dependent: :destroy
   has_one :crm_send_guard, dependent: :destroy
   has_one :assignment_policy, through: :inbox_assignment_policy
+  has_many :inbox_capacity_limits, dependent: :destroy_async
   has_one :agent_bot_inbox, dependent: :destroy_async
   has_one :agent_bot, through: :agent_bot_inbox
   has_many :webhooks, dependent: :destroy_async
@@ -206,7 +207,7 @@ class Inbox < ApplicationRecord
   end
 
   def member_ids_with_assignment_capacity
-    members.ids
+    AutoAssignment::AgentCapacityService.new(inbox: self).user_ids_with_capacity(members.ids)
   end
 
   def auto_assignment_v2_enabled?
