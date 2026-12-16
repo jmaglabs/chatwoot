@@ -3,6 +3,7 @@ import {
   formatFullDate,
   formatListDate,
   lastPage,
+  messageTimestamp,
   paginationRange,
   toIntlLocale,
   truncateSnippet,
@@ -124,6 +125,26 @@ describe('webmail thread formatting', () => {
       expect(row.date).toBe('10 dez');
     });
 
+    it('uses the date written on the newest email, not the import time', () => {
+      const imported = {
+        ...thread,
+        last_activity_at: toUnix('2026-12-15T13:50:00Z'),
+        last_message_at: toUnix('2026-12-14T21:40:00Z'),
+      };
+      const row = buildThreadRow(imported, {
+        folder: 'inbox',
+        locale: 'pt_BR',
+        now,
+      });
+      expect(row.date).toBe('Yesterday');
+
+      const older = buildThreadRow(
+        { ...imported, last_message_at: toUnix('2026-12-01T09:00:00Z') },
+        { folder: 'inbox', locale: 'pt_BR', now }
+      );
+      expect(older.date).toBe('1 dez');
+    });
+
     it('shows the inbox name when all accounts are listed', () => {
       const row = buildThreadRow(thread, { folder: 'inbox', showInbox: true });
       expect(row.inboxName).toBe('Suporte');
@@ -135,6 +156,29 @@ describe('webmail thread formatting', () => {
       expect(row.subject).toBe('');
       expect(row.unread).toBe(false);
       expect(row.labels).toEqual([]);
+    });
+  });
+
+  describe('messageTimestamp', () => {
+    const createdAt = toUnix('2026-12-15T13:50:00Z');
+    const withDate = date => ({
+      created_at: createdAt,
+      content_attributes: { email: { date } },
+    });
+
+    it('uses the Date header of the email', () => {
+      expect(messageTimestamp(withDate('2026-12-14T21:40:00.000-03:00'))).toBe(
+        toUnix('2026-12-15T00:40:00Z')
+      );
+    });
+
+    it('keeps the import time without a valid header or for future dates', () => {
+      expect(messageTimestamp({ created_at: createdAt })).toBe(createdAt);
+      expect(messageTimestamp(withDate('not a date'))).toBe(createdAt);
+      expect(messageTimestamp(withDate('2027-01-01T00:00:00Z'))).toBe(
+        createdAt
+      );
+      expect(messageTimestamp({})).toBe(null);
     });
   });
 

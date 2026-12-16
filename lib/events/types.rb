@@ -78,4 +78,10 @@ module Events::Types
 
   # crm ai events
   CRM_AI_BUDGET_THRESHOLD_REACHED = 'crm_ai.budget_threshold_reached'
+
+  # crm lead source events
+  CRM_LEAD_RECEIVED = 'crm.lead_received'
+
+  # support case events
+  SUPPORT_CASE_CREATED = 'support_case.created'
 end

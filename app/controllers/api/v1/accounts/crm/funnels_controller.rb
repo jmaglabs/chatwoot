@@ -36,7 +36,9 @@ class Api::V1::Accounts::Crm::FunnelsController < Api::V1::Accounts::Crm::BaseCo
     @funnel = visible_funnels.find(params[:id])
   end
 
+  # event_routes replaces the whole map { event => stage id }; a blank stage
+  # means "do nothing". Unknown events and stages are refused by the model.
   def funnel_params
-    params.permit(:name, :description, *CrmFunnel::AUTOMATION_FLAGS)
+    params.permit(:name, :description, *CrmFunnel::AUTOMATION_FLAGS, event_routes: {})
   end
 end

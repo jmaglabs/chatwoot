@@ -74,6 +74,12 @@ prune_outbound_webhook_deliveries_job:
   class: 'Internal::PruneOutboundWebhookDeliveriesJob'
   queue: scheduled_jobs
 
+# Keeps the last 30 days of lead source deliveries ("Últimos recebimentos").
+prune_crm_lead_source_events_job:
+  cron: '27 * * * *'
+  class: 'Internal::PruneCrmLeadSourceEventsJob'
+  queue: scheduled_jobs
+
 # executed daily at 2230 UTC
 # which is our lowest traffic time
 remove_stale_contact_inboxes_job.rb:

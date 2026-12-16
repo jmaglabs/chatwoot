@@ -45,6 +45,6 @@ class Api::V1::Accounts::Crm::StagesController < Api::V1::Accounts::Crm::BaseCon
   end
 
   def stage_params
-    params.permit(:name, :color, :kind)
+    params.permit(:name, :color, :kind, :meaning, :ai_description)
   end
 end

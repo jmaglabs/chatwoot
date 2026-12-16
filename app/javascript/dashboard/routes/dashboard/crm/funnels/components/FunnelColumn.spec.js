@@ -1,0 +1,41 @@
+import { mount } from '@vue/test-utils';
+import FunnelColumn from './FunnelColumn.vue';
+
+const mountColumn = (stage = {}) =>
+  mount(FunnelColumn, {
+    props: {
+      stage: {
+        id: 31,
+        name: 'Proposta',
+        color: '#3B82F6',
+        kind: 'open',
+        ...stage,
+      },
+      column: { tasks: [], total: 0, page: 1 },
+    },
+    global: { stubs: { Draggable: { template: '<div />' } } },
+  });
+
+describe('FunnelColumn', () => {
+  it('shows the stage meaning as a neutral chip', () => {
+    const chip = mountColumn({
+      meaning: 'proposal',
+      ai_description: 'Proposta enviada, esperando resposta',
+    }).find('[data-test="stage-meaning"]');
+
+    expect(chip.text()).toBe('CRM_FUNNELS.MEANINGS.PROPOSAL');
+    expect(chip.attributes('title')).toBe(
+      'Proposta enviada, esperando resposta'
+    );
+    expect(chip.classes()).toContain('text-n-slate-11');
+    expect(chip.classes().join(' ')).not.toMatch(/ruby|red|amber/);
+  });
+
+  it('shows no chip without a meaning', () => {
+    expect(
+      mountColumn({ meaning: null })
+        .find('[data-test="stage-meaning"]')
+        .exists()
+    ).toBe(false);
+  });
+});

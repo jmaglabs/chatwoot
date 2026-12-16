@@ -56,14 +56,24 @@ onMounted(load);
             {{ t('CRM_FUNNELS.MANAGE.DESCRIPTION') }}
           </p>
         </div>
-        <Button
-          :label="t('CRM_FUNNELS.MANAGE.CREATE')"
-          icon="i-lucide-plus"
-          size="sm"
-          type="button"
-          class="ms-auto"
-          @click="router.push(accountScopedRoute(ROUTES.NEW))"
-        />
+        <div class="flex flex-wrap items-center gap-2 ms-auto">
+          <Button
+            :label="t('CRM_LEAD_SOURCES.MANAGE_LINK')"
+            icon="i-lucide-inbox"
+            size="sm"
+            color="slate"
+            variant="faded"
+            type="button"
+            @click="router.push(accountScopedRoute(ROUTES.LEAD_SOURCES))"
+          />
+          <Button
+            :label="t('CRM_FUNNELS.MANAGE.CREATE')"
+            icon="i-lucide-plus"
+            size="sm"
+            type="button"
+            @click="router.push(accountScopedRoute(ROUTES.NEW))"
+          />
+        </div>
       </header>
 
       <div v-if="isLoading" class="flex justify-center py-10">

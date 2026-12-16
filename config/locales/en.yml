@@ -927,6 +927,36 @@ en:
       assignee_not_allowed: 'This agent cannot be responsible for tasks in this funnel.'
       invalid_priority: 'Choose a valid priority.'
       invalid_due_at: 'Enter a valid due date.'
+      stage_meaning_invalid: 'Choose one of the available meanings.'
+      stage_ai_description_too_long: 'The description for the AI can have up to 500 characters.'
+      route_event_invalid: 'Choose one of the available events.'
+      route_stage_invalid: 'Each event must go to a stage of this funnel.'
+  crm_lead_sources:
+    errors:
+      name_blank: 'Enter a name for the lead source.'
+      name_too_long: 'The name can have up to 120 characters.'
+      name_taken: 'There is already a lead source with this name.'
+      funnel_not_found: 'Choose one of your funnels.'
+      stage_blank: 'Choose the stage where new leads go.'
+      stage_not_in_funnel: 'Choose a stage from this funnel.'
+      inbox_not_found: 'Choose one of your inboxes.'
+      inbox_not_supported: 'This inbox cannot receive leads. Choose an API, website, email, WhatsApp or SMS inbox.'
+      assignee_not_allowed: 'This agent cannot be responsible for tasks in this funnel.'
+      label_not_found: 'Choose labels that exist in this account.'
+      too_many_labels: 'Choose up to 20 labels.'
+      field_mapping_invalid: 'Check the field mapping: use only name, email, phone, title, value and notes, each with a field name.'
+      intake:
+        missing_contact_data: 'The lead needs a name, an email or a phone.'
+        invalid_payload: 'The data sent could not be read.'
+        stage_missing: 'The stage of this lead source was deleted. Choose another stage.'
+    intake:
+      title: 'Lead: %{name}'
+      value: 'Value: %{value}'
+      other_fields: 'Other fields:'
+      source: 'Received through the lead source "%{name}".'
+      raw_email: 'Email sent (not valid): %{value}'
+      raw_phone: 'Phone sent (not recognized): %{value}'
+      test_notes: 'This is a test lead sent from the lead source settings. You can delete it.'
   agent_capacity_policy:
     inbox_already_assigned: 'Inbox has already been assigned to this policy'
   portals:
