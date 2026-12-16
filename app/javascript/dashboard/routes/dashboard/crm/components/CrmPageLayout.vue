@@ -35,7 +35,14 @@ defineProps({
           </div>
         </template>
         <template v-if="$slots.actions" #actions>
-          <slot name="actions" />
+          <!-- The native actions row never shrinks; on phones let the buttons
+               wrap inside the screen width (minus the px-4 padding) instead
+               of pushing the page sideways. -->
+          <div
+            class="flex flex-wrap items-center gap-3 max-w-[calc(100vw-2rem)] sm:max-w-none"
+          >
+            <slot name="actions" />
+          </div>
         </template>
       </BaseSettingsHeader>
       <main class="flex flex-col min-w-0 gap-4">

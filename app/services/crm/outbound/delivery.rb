@@ -3,8 +3,9 @@
 # Under the inbox guard lock and the row lock it:
 # - ignores rows that are no longer queued or that were moved to later;
 # - skips (status skipped + error_code) when the account is paused, the
-#   contact opted out, the conversation is gone or the inbox cannot send to it
-#   any more (a skipped bubble is never sent later);
+#   contact opted out, the conversation is gone, the inbox cannot send to it
+#   any more or (AI answers) a person took the conversation (a skipped bubble
+#   is never sent later);
 # - waits for older queued bubbles of the same conversation, so they keep order;
 # - checks the guard again: outside the window or over a cap it reschedules,
 #   it never drops the bubble;
@@ -67,7 +68,15 @@ class Crm::Outbound::Delivery
     return 'inbox_changed' if conversation.inbox_id != @outbound.inbox_id
     return Crm::SendStop::CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
 
-    inbox_skip_reason(conversation) || followup_skip_reason(conversation)
+    inbox_skip_reason(conversation) || followup_skip_reason(conversation) || ai_skip_reason(conversation)
+  end
+
+  # An AI answer waits in the queue (debounce, window, interval): a person may
+  # have taken the conversation in the meantime.
+  def ai_skip_reason(conversation)
+    return unless @outbound.source_type == Crm::AiAgents::OUTBOUND_SOURCE
+
+    Crm::AiAgents.delivery_skip_reason(conversation)
   end
 
   # The reply job may still be behind this delivery in the queue.
