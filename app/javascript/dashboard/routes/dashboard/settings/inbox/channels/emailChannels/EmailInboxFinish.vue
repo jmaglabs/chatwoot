@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({
+defineProps({
   inbox: {
     type: Object,
     required: true,
@@ -15,15 +15,11 @@ const props = defineProps({
 
 const { t } = useI18n();
 
-const message = computed(() => {
-  return props.inbox.forwarding_enabled
-    ? t('INBOX_MGMT.ADD.EMAIL_CHANNEL.FINISH_MESSAGE')
-    : t('INBOX_MGMT.ADD.EMAIL_CHANNEL.FINISH_MESSAGE_NO_FORWARDING');
-});
-
-const showForwardingAddress = computed(() => {
-  return props.inbox.forwarding_enabled;
-});
+// Forward-to-email is hidden on purpose: this install receives mail only
+// through IMAP, so the next step is always to configure IMAP and SMTP.
+const message = computed(() =>
+  t('INBOX_MGMT.ADD.EMAIL_CHANNEL.FINISH_MESSAGE_NO_FORWARDING')
+);
 </script>
 
 <template>
@@ -31,13 +27,6 @@ const showForwardingAddress = computed(() => {
     <p class="text-base text-n-slate-11 mt-4 w-4/5 mx-auto leading-7">
       {{ message }}
     </p>
-
-    <div v-if="showForwardingAddress" class="w-[50%] max-w-[50%] mx-auto">
-      <p class="mt-8 mb-4 font-medium text-n-slate-11">
-        {{ $t('INBOX_MGMT.ADD.EMAIL_CHANNEL.FORWARDING_ADDRESS_LABEL') }}
-      </p>
-      <woot-code lang="html" :script="inbox.forward_to_email" />
-    </div>
 
     <p class="mt-8 text-sm text-n-slate-11 pb-4">
       <router-link

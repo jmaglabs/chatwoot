@@ -80,9 +80,6 @@ export default {
     showWhatsAppReconfigure() {
       return this.isEmbeddedSignupWhatsApp;
     },
-    isForwardingEnabled() {
-      return !!this.inbox.forwarding_enabled;
-    },
   },
   watch: {
     inbox() {
@@ -392,35 +389,7 @@ export default {
     </SettingsFieldSection>
   </div>
   <div v-else-if="isAnEmailChannel">
-    <div>
-      <SettingsFieldSection
-        :label="$t('INBOX_MGMT.SETTINGS_POPUP.FORWARD_EMAIL_TITLE')"
-        :help-text="
-          isForwardingEnabled
-            ? $t('INBOX_MGMT.SETTINGS_POPUP.FORWARD_EMAIL_SUB_TEXT')
-            : ''
-        "
-      >
-        <woot-code
-          v-if="isForwardingEnabled"
-          :script="inbox.forward_to_email"
-        />
-        <div
-          v-else
-          class="py-2 px-3 bg-n-amber-3 outline-n-amber-4 text-n-amber-11 outline outline-1 -outline-offset-1 rounded-xl"
-        >
-          <p class="text-body-para mb-0">
-            {{
-              inbox.imap_enabled
-                ? $t(
-                    'INBOX_MGMT.SETTINGS_POPUP.FORWARD_EMAIL_NOT_CONFIGURED_IMAP_ON'
-                  )
-                : $t('INBOX_MGMT.SETTINGS_POPUP.FORWARD_EMAIL_NOT_CONFIGURED')
-            }}
-          </p>
-        </div>
-      </SettingsFieldSection>
-    </div>
+    <!-- Forward-to-email is hidden on purpose: this install receives mail only through IMAP. -->
     <ImapSettings :inbox="inbox" />
     <SmtpSettings :inbox="inbox" />
   </div>
