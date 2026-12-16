@@ -1,0 +1,41 @@
+# == Schema Information
+#
+# Table name: crm_ai_usages
+#
+#  id              :bigint           not null, primary key
+#  conversation_id :bigint
+#  cost_cents      :decimal(14, 6)   default(0.0), not null
+#  error_code      :string(60)
+#  feature         :string(40)       not null
+#  input_tokens    :integer          default(0), not null
+#  latency_ms      :integer
+#  model           :string(120)
+#  output_tokens   :integer          default(0), not null
+#  provider        :string(20)
+#  source_type     :string(60)
+#  status          :string(20)       not null
+#  created_at      :datetime         not null
+#  account_id      :bigint           not null
+#  source_id       :bigint
+#
+# One row per CRM AI call attempt: tokens, estimated cost (account currency
+# cents, 6 decimals) and outcome. Prompt and response text are never stored.
+class CrmAiUsage < ApplicationRecord
+  STATUSES = %w[ok error blocked_budget blocked_disabled blocked_provider].freeze
+  BLOCKED_STATUSES = %w[blocked_budget blocked_disabled blocked_provider].freeze
+  # Features known today; later PRs may add more (same format).
+  FEATURES = %w[agent router reply_suggestion classify_reply test].freeze
+  FEATURE_FORMAT = /\A[a-z][a-z0-9_]{0,39}\z/
+
+  belongs_to :account
+  # No foreign key: usage history outlives deleted conversations.
+  belongs_to :conversation, optional: true
+
+  validates :feature, format: { with: FEATURE_FORMAT }
+  validates :status, inclusion: { in: STATUSES }
+  validates :input_tokens, :output_tokens, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :cost_cents, numericality: { greater_than_or_equal_to: 0 }
+
+  scope :recent_first, -> { order(created_at: :desc, id: :desc) }
+  scope :created_between, ->(range) { where(created_at: range) }
+end
