@@ -178,7 +178,16 @@ describe('WahaConnection with autoStart', () => {
       'data:image/png;base64,QTE='
     );
     expect(wrapper.find('[data-test-id="waha-qr-countdown"]').text()).toBe(
-      'This code expires in 30 s. A new one appears automatically.'
+      'Expires in 1:00'
+    );
+    expect(
+      wrapper.find('[data-test-id="waha-qr-progress"]').attributes('style')
+    ).toContain('width: 100%');
+    expect(wrapper.find('[data-test-id="waha-reconnect"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-test-id="waha-refresh-qr"]').text()).toBe(
+      'Refresh QR code'
     );
     wrapper.unmount();
   });
@@ -214,12 +223,32 @@ describe('WahaConnection with autoStart', () => {
       },
     });
 
-    await vi.advanceTimersByTimeAsync(10000);
+    await vi.advanceTimersByTimeAsync(15000);
     expect(wrapper.find('[data-test-id="waha-qr-countdown"]').text()).toBe(
-      'This code expires in 20 s. A new one appears automatically.'
+      'Expires in 0:45'
     );
+    expect(
+      wrapper.find('[data-test-id="waha-qr-progress"]').attributes('style')
+    ).toContain('width: 75%');
 
-    await vi.advanceTimersByTimeAsync(21000);
+    // WAHA did not swap the image in time: after a short grace a new session starts.
+    await vi.advanceTimersByTimeAsync(45000);
+    expect(WhatsappChannelAPI.reconnectWahaSession).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-test-id="waha-qr-countdown"]').text()).toBe(
+      'Generating a new code…'
+    );
+    // After the restart WAHA serves the new code.
+    WhatsappChannelAPI.getWahaSession.mockImplementation(async () => ({
+      data: {
+        status: 'SCAN_QR_CODE',
+        connected: false,
+        qr_code:
+          WhatsappChannelAPI.reconnectWahaSession.mock.calls.length > 0
+            ? 'data:image/png;base64,TkVX'
+            : 'data:image/png;base64,UVI=',
+      },
+    }));
+    await vi.advanceTimersByTimeAsync(7000);
     await flushPromises();
 
     expect(WhatsappChannelAPI.reconnectWahaSession).toHaveBeenCalledTimes(1);
@@ -241,12 +270,81 @@ describe('WahaConnection with autoStart', () => {
       data: { status: 'FAILED', connected: false },
     });
 
-    await vi.advanceTimersByTimeAsync(60000);
+    await vi.advanceTimersByTimeAsync(200000);
     await flushPromises();
 
-    expect(WhatsappChannelAPI.reconnectWahaSession).toHaveBeenCalledTimes(5);
+    expect(WhatsappChannelAPI.reconnectWahaSession).toHaveBeenCalledTimes(10);
     expect(wrapper.text()).toContain(inboxMgmt.INBOX_MGMT.WAHA.QR_EXPIRED);
-    expect(wrapper.find('[data-test-id="waha-reconnect"]').exists()).toBe(true);
+
+    await wrapper.find('[data-test-id="waha-refresh-qr"]').trigger('click');
+    await flushPromises();
+    expect(WhatsappChannelAPI.reconnectWahaSession).toHaveBeenCalledTimes(11);
+    expect(useAlert).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('follows the codes WAHA swaps by itself without restarting the session', async () => {
+    const qrState = image => ({
+      data: {
+        status: 'SCAN_QR_CODE',
+        connected: false,
+        qr_code: `data:image/png;base64,${image}`,
+      },
+    });
+    const wrapper = await mountConnection(qrState('QTE=').data, {
+      autoStart: true,
+    });
+
+    // Second code: WhatsApp keeps it for 20 s.
+    WhatsappChannelAPI.getWahaSession.mockResolvedValue(qrState('QTI='));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(wrapper.find('[data-test-id="waha-qr-countdown"]').text()).toBe(
+      'Expires in 0:20'
+    );
+
+    // Third code 15 s later: the countdown follows the interval really seen.
+    await vi.advanceTimersByTimeAsync(12000);
+    WhatsappChannelAPI.getWahaSession.mockResolvedValue(qrState('QTM='));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(wrapper.find('[data-test-id="waha-qr"]').attributes('src')).toBe(
+      'data:image/png;base64,QTM='
+    );
+    expect(wrapper.find('[data-test-id="waha-qr-countdown"]').text()).toBe(
+      'Expires in 0:15'
+    );
+    expect(WhatsappChannelAPI.reconnectWahaSession).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('refreshes the QR code at once from the discreet link', async () => {
+    const wrapper = await mountConnection(
+      {
+        status: 'SCAN_QR_CODE',
+        connected: false,
+        qr_code: 'data:image/png;base64,UVI=',
+      },
+      { autoStart: true }
+    );
+    WhatsappChannelAPI.reconnectWahaSession.mockResolvedValue({
+      data: {
+        status: 'SCAN_QR_CODE',
+        connected: false,
+        qr_code: 'data:image/png;base64,TkVX',
+      },
+    });
+    await vi.advanceTimersByTimeAsync(20000);
+
+    await wrapper.find('[data-test-id="waha-refresh-qr"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappChannelAPI.reconnectWahaSession).toHaveBeenCalledWith(7);
+    expect(useAlert).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-test-id="waha-qr"]').attributes('src')).toBe(
+      'data:image/png;base64,TkVX'
+    );
+    expect(wrapper.find('[data-test-id="waha-qr-countdown"]').text()).toBe(
+      'Expires in 1:00'
+    );
     wrapper.unmount();
   });
 
