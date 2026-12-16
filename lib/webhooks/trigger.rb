@@ -24,10 +24,16 @@ class Webhooks::Trigger
   end
 
   def execute
-    perform_request
+    started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    status = perform_request
+    audit_attempt(:delivered, started_at, http_status: status)
   rescue StandardError => e
-    raise RetryableError.new(status: http_status(e), message: e.message) if retryable_agent_bot_error?(e)
+    if retryable_agent_bot_error?(e)
+      audit_attempt(:retrying, started_at, error: e)
+      raise RetryableError.new(status: http_status(e), message: e.message)
+    end
 
+    audit_attempt(:failed, started_at, error: e)
     handle_failure(e)
   end
 
@@ -48,7 +54,13 @@ class Webhooks::Trigger
       open_timeout: webhook_timeout,
       read_timeout: webhook_timeout,
       validate_content_type: false
-    ) { |_response| nil }
+    ) { |response| response.try(:status) }
+  end
+
+  def audit_attempt(state, started_at, http_status: nil, error: nil)
+    @audit ||= OutboundWebhooks::Audit.new(kind: OutboundWebhooks::Audit.kind_for(@webhook_type, @payload),
+                                           url: @url, payload: @payload, delivery_id: @delivery_id)
+    @audit.attempt(state, started_at: started_at, http_status: http_status, error: error)
   end
 
   def request_headers(body)
