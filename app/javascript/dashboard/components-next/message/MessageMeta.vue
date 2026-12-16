@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { messageTimestamp } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
@@ -11,6 +12,7 @@ import { useMessageContext } from './provider.js';
 import { MESSAGE_STATUS, MESSAGE_TYPES } from './constants';
 
 const exactTimestamp = useExactTimestamp({ showSeconds: true });
+const { t } = useI18n();
 
 const {
   isAFacebookInbox,
@@ -127,6 +129,18 @@ const isRead = computed(() => {
   return false;
 });
 
+// Sent from the WhatsApp app on the linked phone, not from the dashboard.
+const isSentFromPhone = computed(
+  () =>
+    isAWhatsAppChannel.value &&
+    messageType.value === MESSAGE_TYPES.OUTGOING &&
+    !!contentAttributes.value?.externalEcho
+);
+
+const isEdited = computed(
+  () => !!contentAttributes.value?.isEdited && !contentAttributes.value?.deleted
+);
+
 const statusToShow = computed(() => {
   if (isRead.value) return MESSAGE_STATUS.READ;
   if (isDelivered.value) return MESSAGE_STATUS.DELIVERED;
@@ -149,6 +163,17 @@ const statusToShow = computed(() => {
         {{ readableTime }}
       </time>
     </div>
+    <span
+      v-if="isSentFromPhone"
+      data-test-id="message-sent-from-phone"
+      class="inline-flex items-center gap-0.5"
+    >
+      <Icon icon="i-lucide-smartphone" class="size-3" />
+      {{ t('CONVERSATION.SENT_FROM_PHONE') }}
+    </span>
+    <span v-if="isEdited" data-test-id="message-edited">
+      {{ t('CONVERSATION.EDITED') }}
+    </span>
     <Icon v-if="isPrivate" icon="i-lucide-lock-keyhole" class="size-3" />
     <MessageStatus v-if="showStatusIndicator" :status="statusToShow" />
   </div>
