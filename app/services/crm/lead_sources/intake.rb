@@ -1,0 +1,218 @@
+# Receives one lead for a lead source: finds or creates the contact, opens a
+# conversation when the source has an inbox (no message is ever sent to the
+# customer), creates the card in the funnel stage, applies the labels, logs
+# the delivery and dispatches `crm.lead_received`.
+#
+#   Crm::LeadSources::Intake.new(source, params, remote_ip: ip).perform
+#   Crm::LeadSources::Intake.new(source, {}, remote_ip: ip, test: true).perform
+class Crm::LeadSources::Intake
+  Result = Struct.new(:event, :task, :contact, :conversation, :error_code, keyword_init: true) do
+    def ok?
+      event.present? && !event.status_rejected?
+    end
+  end
+
+  TEST_NAME = 'Lead de teste'.freeze
+  TEST_EMAIL = 'lead-de-teste@example.com'.freeze
+  EMAIL_FORMAT = Devise.email_regexp
+
+  def initialize(source, params, remote_ip:, test: false)
+    @source = source
+    @account = source.account
+    @payload = normalize_payload(params)
+    @remote_ip = remote_ip
+    @test = test
+    @warning = nil
+  end
+
+  def perform
+    fields = @test ? test_fields : extract_fields
+    return reject('missing_contact_data') if fields.values_at(:name, :email, :phone).all?(&:blank?)
+
+    stage = @source.target_stage
+    return reject('stage_missing') if stage.blank?
+
+    result = ActiveRecord::Base.transaction { create_lead(fields, stage) }
+    dispatch_events(result)
+    result
+  end
+
+  private
+
+  def normalize_payload(params)
+    hash = params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h
+    strip_uploads(hash.deep_stringify_keys)
+  end
+
+  # Files sent in multipart forms are ignored.
+  def strip_uploads(value)
+    case value
+    when Hash then value.each_with_object({}) { |(key, item), memo| memo[key] = strip_uploads(item) unless upload?(item) }
+    when Array then value.reject { |item| upload?(item) }.map { |item| strip_uploads(item) }
+    else value
+    end
+  end
+
+  def upload?(value)
+    value.respond_to?(:original_filename) || value.respond_to?(:tempfile)
+  end
+
+  def extract_fields
+    extractor = Crm::LeadSources::FieldExtractor.new(@source, @payload)
+    raw = extractor.perform
+    @extras = extractor.extra_fields
+    {
+      name: raw['name'],
+      email: normalize_email(raw['email']),
+      phone: raw['phone'].present? ? Crm::LeadSources::PhoneNormalizer.call(raw['phone'], account: @account) : nil,
+      raw_email: raw['email'], raw_phone: raw['phone'],
+      title: raw['title'], value: raw['value'], notes: raw['notes']
+    }
+  end
+
+  def test_fields
+    @extras = {}
+    { name: TEST_NAME, email: TEST_EMAIL, phone: nil, title: TEST_NAME, value: nil,
+      notes: translate(:test_notes) }
+  end
+
+  def normalize_email(email)
+    email = email.to_s.strip.downcase
+    email.match?(EMAIL_FORMAT) ? email : nil
+  end
+
+  def create_lead(fields, stage)
+    contact = Crm::LeadSources::ContactResolver.new(@account, fields).perform
+    conversation = open_conversation(contact) if @source.inbox.present?
+    task = create_task(fields, stage, contact, conversation)
+    apply_labels(contact, conversation)
+    event = record_event(@test ? :test : :accepted, error_code: @warning, contact: contact, task: task)
+    bump_counters unless @test
+    Result.new(event: event, task: task, contact: contact, conversation: conversation, error_code: @warning)
+  end
+
+  # The conversation is optional: when the inbox cannot hold it (for example a
+  # WhatsApp inbox and a lead without phone) the card is still created.
+  def open_conversation(contact)
+    conversation = ActiveRecord::Base.transaction(requires_new: true) { build_conversation(contact) }
+    @warning = 'conversation_not_created' if conversation.blank?
+    conversation
+  rescue ActionController::ParameterMissing, ActiveRecord::ActiveRecordError, RuntimeError => e
+    Rails.logger.info("[CRM lead sources] source #{@source.id}: conversation not created (#{e.class})")
+    @warning = 'conversation_not_created'
+    nil
+  end
+
+  def build_conversation(contact)
+    contact_inbox = ContactInboxBuilder.new(contact: contact, inbox: @source.inbox).perform
+    raise ActiveRecord::Rollback if contact_inbox.blank?
+
+    existing = contact_inbox.conversations.last if @source.inbox.lock_to_single_conversation?
+    existing || Conversation.create!(
+      account_id: @account.id, inbox_id: @source.inbox_id, contact_id: contact.id, contact_inbox_id: contact_inbox.id
+    )
+  end
+
+  def create_task(fields, stage, contact, conversation)
+    funnel = @source.funnel
+    # A conversation already linked to a card of this funnel (inbox with a
+    # single conversation per contact) stays with its card.
+    conversation = nil if conversation && funnel.tasks.exists?(conversation_id: conversation.id)
+    task = funnel.tasks.new(
+      account_id: @account.id, title: task_title(fields), description: task_description(fields),
+      conversation: conversation
+    )
+    task.contact = contact if conversation.blank?
+    task.assignee = assignee_for(funnel)
+    task.place!(stage, 0)
+  end
+
+  def task_title(fields)
+    title = fields[:title].presence || translate(:title, name: contact_label(fields))
+    title.truncate(255)
+  end
+
+  def contact_label(fields)
+    fields[:name].presence || fields[:email].presence || fields[:phone].presence || fields[:raw_email].presence || fields[:raw_phone]
+  end
+
+  def task_description(fields)
+    lines = []
+    lines << fields[:notes] if fields[:notes].present?
+    lines << translate(:value, value: fields[:value]) if fields[:value].present?
+    lines.concat(unparsed_contact_lines(fields))
+    if @extras.present?
+      lines << translate(:other_fields)
+      lines.concat(@extras.map { |key, value| "#{key}: #{value}" })
+    end
+    lines << translate(:source, name: @source.name)
+    lines.join("\n").truncate(10_000)
+  end
+
+  # Values that could not be used as e-mail/phone are kept on the card.
+  def unparsed_contact_lines(fields)
+    lines = []
+    lines << translate(:raw_email, value: fields[:raw_email]) if fields[:raw_email].present? && fields[:email].blank?
+    lines << translate(:raw_phone, value: fields[:raw_phone]) if fields[:raw_phone].present? && fields[:phone].blank?
+    lines
+  end
+
+  def assignee_for(funnel)
+    assignee = @source.default_assignee
+    return assignee if assignee.present? && funnel.assignable_user?(assignee)
+
+    funnel.next_round_robin_assignee! if funnel.auto_assign_task
+  end
+
+  def apply_labels(contact, conversation)
+    return if @source.labels.blank?
+
+    conversation&.add_labels(@source.labels)
+    contact.add_labels(@source.labels)
+  end
+
+  def bump_counters
+    now = Time.current
+    CrmLeadSource.where(id: @source.id).update_all(['received_count = received_count + 1, last_received_at = ?', now]) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  def record_event(status, error_code: nil, contact: nil, task: nil)
+    CrmLeadSourceEvent.create!(
+      account_id: @account.id, lead_source: @source, status: status, error_code: error_code,
+      contact: contact, task: task, payload_excerpt: CrmLeadSourceEvent.excerpt(@payload),
+      remote_ip_hash: CrmLeadSourceEvent.hash_ip(@remote_ip), created_at: Time.current
+    )
+  end
+
+  def reject(error_code)
+    event = record_event(:rejected, error_code: error_code)
+    Result.new(event: event, error_code: error_code)
+  end
+
+  def dispatch_events(result)
+    @source.reload
+    Rails.configuration.dispatcher.dispatch(
+      Events::Types::CRM_LEAD_RECEIVED, Time.zone.now,
+      lead_source: @source, task: result.task, contact: result.contact, conversation: result.conversation,
+      account: @account, test: @test
+    )
+    route_event(result.task)
+  end
+
+  # The funnel event routes ("Para onde o card vai") are built in another
+  # branch; they run only when present.
+  def route_event(task)
+    return unless defined?(Crm::Funnels::EventRouter)
+
+    Crm::Funnels::EventRouter.call(event: 'lead_received', task: task)
+  rescue StandardError => e
+    Rails.logger.warn("[CRM lead sources] event routing failed for task #{task&.id}: #{e.class}")
+  end
+
+  # Card texts follow the account language (English when it has no texts).
+  def translate(key, **)
+    locale = @account.locale.presence
+    locale = :en unless locale && I18n.exists?("crm_lead_sources.intake.#{key}", locale)
+    I18n.t("crm_lead_sources.intake.#{key}", **, locale: locale)
+  end
+end

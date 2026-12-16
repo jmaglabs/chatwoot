@@ -75,4 +75,7 @@ module Events::Types
   CRM_TASK_UPDATED = 'crm.task_updated'
   CRM_TASK_STAGE_CHANGED = 'crm.task_stage_changed'
   CRM_TASK_DELETED = 'crm.task_deleted'
+
+  # crm lead source events
+  CRM_LEAD_RECEIVED = 'crm.lead_received'
 end
