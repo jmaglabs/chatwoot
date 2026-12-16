@@ -104,7 +104,7 @@ RSpec.describe ConversationReplyMailer do
       let(:mail) { described_class.reply_with_summary(message.conversation, message.id).deliver_now }
 
       it 'has correct name' do
-        expect(mail[:from].display_names).to eq(["#{message.sender.available_name} from #{message.conversation.inbox.sanitized_name}"])
+        expect(mail[:from].display_names).to eq(["#{message.sender.available_name} from #{message.conversation.account.name}"])
       end
     end
 
@@ -683,9 +683,35 @@ RSpec.describe ConversationReplyMailer do
         end
       end
 
+      context 'when the inbox has no business name' do
+        before do
+          account.update!(name: 'JMAG Labs', locale: 'pt_BR')
+          conversation.inbox.update!(name: 'Imap', business_name: nil)
+          agent.update!(name: 'João Magalhães', display_name: nil)
+          message.update!(sender: agent)
+        end
+
+        it 'uses the account name in the friendly From' do
+          mail = described_class.email_reply(message)
+          expect(mail[:from].display_names).to eq(['João Magalhães de JMAG Labs'])
+        end
+
+        it 'uses only the account name in the professional From' do
+          conversation.inbox.update!(sender_name_type: :professional)
+          mail = described_class.email_reply(message)
+          expect(mail['from'].value).to eq "JMAG Labs <#{smtp_channel.email}>"
+        end
+
+        it 'keeps the inbox business name first when it is set' do
+          conversation.inbox.update!(business_name: 'Suporte UUCAB')
+          mail = described_class.email_reply(message)
+          expect(mail[:from].display_names).to eq(['João Magalhães de Suporte UUCAB'])
+        end
+      end
+
       it 'renders sender name in the from address' do
         mail = described_class.email_reply(message)
-        expect(mail['from'].value).to eq "#{message.sender.available_name} from #{smtp_channel.inbox.sanitized_name} <#{smtp_channel.email}>"
+        expect(mail['from'].value).to eq "#{message.sender.available_name} from #{smtp_channel.account.name} <#{smtp_channel.email}>"
       end
 
       it 'does not deliver through a private smtp host on cloud' do
@@ -699,21 +725,21 @@ RSpec.describe ConversationReplyMailer do
       it 'renders sender name even when assignee is not present' do
         conversation.update(assignee_id: nil)
         mail = described_class.email_reply(message)
-        expect(mail['from'].value).to eq "#{message.sender.available_name} from #{smtp_channel.inbox.sanitized_name} <#{smtp_channel.email}>"
+        expect(mail['from'].value).to eq "#{message.sender.available_name} from #{smtp_channel.account.name} <#{smtp_channel.email}>"
       end
 
       it 'renders assignee name in the from address when sender_name not available' do
         message.update(sender_id: nil)
         mail = described_class.email_reply(message)
-        expect(mail['from'].value).to eq "#{conversation.assignee.available_name} from #{smtp_channel.inbox.sanitized_name} <#{smtp_channel.email}>"
+        expect(mail['from'].value).to eq "#{conversation.assignee.available_name} from #{smtp_channel.account.name} <#{smtp_channel.email}>"
       end
 
-      it 'renders inbox name as sender and assignee or business_name not present' do
+      it 'renders account name as sender and assignee or business_name not present' do
         message.update(sender_id: nil)
         conversation.update(assignee_id: nil)
 
         mail = described_class.email_reply(message)
-        expect(mail['from'].value).to eq "Notifications from #{smtp_channel.inbox.sanitized_name} <#{smtp_channel.email}>"
+        expect(mail['from'].value).to eq "Notifications from #{smtp_channel.account.name} <#{smtp_channel.email}>"
       end
 
       context 'when friendly name enabled' do
@@ -729,7 +755,7 @@ RSpec.describe ConversationReplyMailer do
 
           mail = described_class.email_reply(message)
 
-          expect(mail['from'].value).to eq "Notifications from #{conversation.inbox.sanitized_name} <#{smtp_channel.email}>"
+          expect(mail['from'].value).to eq "Notifications from #{conversation.account.name} <#{smtp_channel.email}>"
         end
 
         it 'renders sender name as sender and assignee nil and business_name present' do
@@ -799,7 +825,7 @@ RSpec.describe ConversationReplyMailer do
 
           mail = described_class.email_reply(message)
 
-          expect(mail['from'].value).to eq "#{conversation.inbox.sanitized_name} <#{smtp_channel.email}>"
+          expect(mail['from'].value).to eq "#{conversation.account.name} <#{smtp_channel.email}>"
         end
 
         it 'renders sender name as business_name present' do
@@ -941,13 +967,14 @@ RSpec.describe ConversationReplyMailer do
 
       it 'sets reply to email to be based on the domain' do
         reply_to_email = "reply+#{message.conversation.uuid}@#{conversation.account.domain}"
-        reply_to = "#{message.sender.available_name} from #{conversation.inbox.sanitized_name} <#{reply_to_email}>"
+        reply_to = "#{message.sender.available_name} from #{conversation.account.name} <#{reply_to_email}>"
         expect(mail['REPLY-TO'].value).to eq(reply_to)
         expect(mail.reply_to).to eq([reply_to_email])
       end
 
       it 'sets the from email to be the support email' do
-        expect(mail['FROM'].value).to eq("#{conversation.messages.last.sender.available_name} from Inbox <#{conversation.account.support_email}>")
+        sender = message.sender.available_name
+        expect(mail['FROM'].value).to eq("#{sender} from #{conversation.account.name} <#{conversation.account.support_email}>")
         expect(mail.from).to eq([conversation.account.support_email])
       end
 
@@ -1001,7 +1028,7 @@ RSpec.describe ConversationReplyMailer do
 
       context 'with an agent reply' do
         let(:inbox) { email_channel.inbox }
-        let(:business_name) { inbox.sanitized_business_name }
+        let(:business_name) { inbox.account.name }
 
         before do
           email_channel.update!(verified_for_sending: true)
