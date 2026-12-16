@@ -11,7 +11,12 @@ Regra do projeto: o servidor é só produção. Teste roda no GitHub Actions; o 
 3. PR da `develop` para a `main`: o CI roda de novo; o Master revisa e faz o merge.
 4. Push na `main`: o workflow **Publish Chatwoot CE docker images**
    (`.github/workflows/publish_foss_docker.yml`) gera a imagem amd64, publica
-   `jmaglabs/chatwoot:main-ce` e `jmaglabs/chatwoot:sha-<12>-ce` e troca a produção.
+   `ghcr.io/jmaglabs/chatwoot-ce:main-ce` e `ghcr.io/jmaglabs/chatwoot-ce:sha-<12>-ce` e troca a produção.
+
+O build só publica na `main` do repositório privado. Na primeira execução, se o pacote
+ainda não existe, envia apenas um marcador vazio sem contexto de build. Antes de enviar
+a aplicação, exige que a API do GitHub confirme o pacote privado. Se a consulta falhar ou
+indicar outra visibilidade, interrompe a publicação. Nenhuma imagem nova vai ao Docker Hub.
 
 ## O que o CI testa
 
@@ -19,6 +24,9 @@ Regra do projeto: o servidor é só produção. Teste roda no GitHub Actions; o 
 |---|---|
 | Backend | banco de teste do zero (`db:schema:load`), schema com todas as migrações, `zeitwerk:check`, Rubocop nos `.rb` alterados e RSpec dos specs ligados aos arquivos alterados |
 | Frontend | ESLint nos `.js`/`.vue` alterados e Vitest dos specs vizinhos dos arquivos alterados |
+
+Ao alterar o schema ou a migração dos lembretes, o RSpec verifica as quatro chaves no
+banco criado pelo schema e após reaplicar a migração em uma transação de teste.
 
 A escolha dos specs está em `.github/ci/changed_specs.rb`. Um push na `develop` que muda
 dependências (ou um disparo manual) só aquece o cache, para os PRs ficarem rápidos.
@@ -55,7 +63,10 @@ Antes das migrações, o App roda `docker/entrypoints/ce_release_backup.sh`:
 
 - Automático: com healthcheck em `/health` e `update_config.failure_action: rollback`, o
   Swarm volta para a versão anterior se a nova não ficar saudável.
-- Manual: Actions > Publish Chatwoot CE docker images > Run workflow na `main` com
+- Na primeira troca de registro, guardar as duas definições anteriores e os respectivos
+  digests. Para voltar ao Docker Hub, restaurar essas referências pela API do Portainer
+  e conferir ambos os serviços. A mudança de registro não funciona só com a tag.
+- Para versões já publicadas no registro privado, usar Actions > Publish Chatwoot CE docker images > Run workflow na `main` com
   `deploy_tag = sha-<12 do commit anterior>-ce`. O resumo de cada deploy mostra a tag de volta.
 - Banco: restaurar a cópia `auto-…dump` com `pg_restore` (só com autorização do usuário).
 
@@ -65,15 +76,17 @@ Mudanças feitas só pela API (`PUT /api/stacks/{id}`), com diff linha a linha c
 Valores de ambiente não mudam. Ordem:
 
 1. Primeiro build da `main` com este workflow (publica `main-ce`; ainda sem deploy).
-2. Cópia manual do banco; PUT da stack do App; conferir versão, `/api` e login; depois o
+2. Confirmar a visibilidade privada e configurar no Portainer uma credencial de leitura
+   do GHCR (somente `read:packages`). Confirmar acesso à imagem antes de alterar as stacks.
+3. Cópia manual do banco; PUT da stack do App; conferir versão, `/api` e login; depois o
    PUT da stack do Sidekiq.
-3. Só então criar os webhooks dos dois serviços e os secrets `PORTAINER_WEBHOOK_*`. Antes da
+4. Só então criar os webhooks dos dois serviços e os secrets `PORTAINER_WEBHOOK_*`. Antes da
    mudança da stack o App não faz a cópia automática, então o deploy não pode ligar.
 
 App (`chatwoot-ce-app`):
 
 ```yaml
-    image: jmaglabs/chatwoot:main-ce
+    image: ghcr.io/jmaglabs/chatwoot-ce:main-ce
     # no fim do command, antes de db:chatwoot_prepare:
     #   if [ -x /app/docker/entrypoints/ce_release_backup.sh ]; then
     #     /app/docker/entrypoints/ce_release_backup.sh
@@ -95,7 +108,7 @@ App (`chatwoot-ce-app`):
         parallelism: 1
 ```
 
-Sidekiq (`chatwoot-ce-sidekiq`): `image: jmaglabs/chatwoot:main-ce` e o mesmo
+Sidekiq (`chatwoot-ce-sidekiq`): `image: ghcr.io/jmaglabs/chatwoot-ce:main-ce` e o mesmo
 `update_config`/`rollback_config`.
 
 O webhook troca só a imagem do serviço; o arquivo da stack continua com `main-ce`. Depois de
@@ -108,8 +121,7 @@ O cabeçalho `X-Forwarded-Proto: https` evita o redirecionamento do `FORCE_SSL` 
 
 | Nome | Tipo | Uso |
 |---|---|---|
-| `DOCKERHUB_USERNAME` | secret | login no Docker Hub |
-| `DOCKERHUB_TOKEN` | secret | token de acesso do Docker Hub |
+| `GITHUB_TOKEN` | automático | escrita de pacotes só no job de build |
 | `PORTAINER_WEBHOOK_APP` | secret | URL do webhook do serviço App |
 | `PORTAINER_WEBHOOK_SIDEKIQ` | secret | URL do webhook do serviço Sidekiq |
 | `PRODUCTION_URL` | variável | endereço do site para conferir a versão |

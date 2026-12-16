@@ -18,6 +18,8 @@ add = ->(path) { found << path if File.file?(path) }
 backend = lambda do |path|
   return if path.start_with?('enterprise/', 'spec/enterprise/')
 
+  add.call('spec/migrations/create_conversation_reminders_spec.rb') if path == 'db/schema.rb' || path.end_with?('_create_conversation_reminders.rb')
+
   if path.start_with?('spec/') && path.end_with?('_spec.rb')
     add.call(path)
   elsif path.start_with?('app/') && path.end_with?('.rb') && !path.start_with?('app/javascript/')

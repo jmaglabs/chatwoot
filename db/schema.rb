@@ -2156,6 +2156,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
   add_foreign_key "conversation_monitor_work_items", "conversations", on_delete: :cascade
   add_foreign_key "conversation_monitors", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitors", "users", on_delete: :nullify
+  add_foreign_key "conversation_reminders", "accounts", on_delete: :cascade
+  add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
+  add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "conversation_reminders", "users", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "inboxes", on_delete: :cascade
