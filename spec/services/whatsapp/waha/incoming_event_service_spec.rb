@@ -54,6 +54,73 @@ RSpec.describe Whatsapp::Waha::IncomingEventService do
       expect(message.conversation.contact.phone_number).to eq('+5511977776666')
     end
 
+    it 'mirrors phone messages in the GOWS shape, where the contact stays in "from" and "to" is empty' do
+      perform(message_event({}))
+      event = message_event('id' => "true_#{contact_chat}_PHONE1", 'fromMe' => true, 'source' => 'app', 'to' => nil,
+                            'body' => 'Respondi pelo celular')
+
+      expect { perform(event) }.not_to change(Conversation, :count)
+
+      message = inbox.messages.last
+      expect(message).to have_attributes(message_type: 'outgoing', status: 'delivered', content: 'Respondi pelo celular', sender: nil)
+      expect(message.content_attributes['external_echo']).to be true
+      expect(message.conversation).to eq(inbox.messages.first.conversation)
+    end
+
+    it 'starts a conversation when the first message to a contact is typed on the phone' do
+      event = message_event('id' => "true_#{contact_chat}_PHONE2", 'fromMe' => true, 'source' => 'app', 'to' => nil, 'body' => 'Oi!')
+
+      expect { perform(event) }.to change(Conversation, :count).by(1)
+      expect(inbox.messages.last.conversation.contact.phone_number).to eq('+5511977776666')
+    end
+
+    it 'does not send phone messages to WhatsApp again' do
+      event = message_event('id' => "true_#{contact_chat}_PHONE3", 'fromMe' => true, 'source' => 'app', 'to' => nil)
+
+      perform_enqueued_jobs { perform(event) }
+
+      expect(WebMock).not_to have_requested(:post, %r{/api/send})
+      expect(inbox.messages.last.reload).to have_attributes(status: 'delivered', external_error: nil)
+    end
+
+    it 'counts a phone reply as the first human reply' do
+      perform(message_event({}))
+      conversation = inbox.messages.last.conversation
+
+      perform(message_event('id' => "true_#{contact_chat}_PHONE4", 'fromMe' => true, 'source' => 'app', 'to' => nil, 'body' => 'Já vi'))
+
+      expect(conversation.reload.first_reply_created_at).to be_present
+    end
+
+    it 'ignores the echo of a Chatwoot reply that comes back with another id format' do
+      perform(message_event({}))
+      conversation = inbox.messages.last.conversation
+      create(:message, conversation: conversation, account: channel.account, inbox: inbox, message_type: :outgoing,
+                       status: :sent, source_id: 'true_5511977776666@c.us_OUT9')
+
+      event = message_event('id' => 'true_187654321098765@lid_OUT9', 'fromMe' => true, 'source' => 'app', 'to' => nil)
+
+      expect { perform(event) }.not_to change(Message, :count)
+    end
+
+    it 'ignores protocol messages (edits, deletions, reactions)' do
+      edit = message_event('id' => 'false_x_P1', '_data' => { 'Message' => { 'protocolMessage' => { 'type' => 14 } } })
+      reaction = message_event('id' => 'false_x_P2', '_data' => { 'Message' => { 'reactionMessage' => { 'text' => 'ok' } } })
+
+      expect { perform(edit) }.not_to change(Message, :count)
+      expect { perform(reaction) }.not_to change(Message, :count)
+    end
+
+    it 'keeps shared contacts as contact attachments' do
+      vcard = "BEGIN:VCARD\nVERSION:3.0\nFN:João Silva\nTEL;type=CELL;waid=5511955554444:+55 11 95555-4444\nEND:VCARD"
+      perform(message_event('id' => 'false_x_VC1', 'body' => nil, 'vCards' => [vcard]))
+
+      message = inbox.messages.last
+      expect(message.content).to eq('João Silva')
+      expect(message.attachments.first).to have_attributes(file_type: 'contact', fallback_title: '5511955554444')
+      expect(message.attachments.first.meta).to include('first_name' => 'João Silva')
+    end
+
     it 'resolves the phone of a lid chat through WAHA' do
       lid = '187654321098765@lid'
       lid_request = stub_request(:get, waha_url("/api/#{session}/lids/#{ERB::Util.url_encode(lid)}"))
@@ -123,6 +190,41 @@ RSpec.describe Whatsapp::Waha::IncomingEventService do
       perform(message_event('id' => 'false_x_MSG6', 'body' => 'Resposta', 'replyTo' => { 'id' => 'MSG1' }))
 
       expect(inbox.messages.last.content_attributes).to include('in_reply_to' => quoted.id, 'in_reply_to_external_id' => quoted.source_id)
+    end
+  end
+
+  describe 'edits and deletions' do
+    before { perform(message_event({})) }
+
+    let(:incoming) { inbox.messages.last }
+
+    it 'updates the text of an edited message and keeps the previous one' do
+      perform({ 'event' => 'message.edited', 'session' => session,
+                'payload' => { 'id' => 'false_x_E1', 'fromMe' => false, 'body' => 'Oi, tudo ótimo?', 'editedMessageId' => 'MSG1' } })
+
+      expect(incoming.reload.content).to eq('Oi, tudo ótimo?')
+      expect(incoming.content_attributes).to include('is_edited' => true, 'previous_content' => 'Oi, tudo bem?')
+    end
+
+    it 'marks a revoked message as deleted' do
+      perform({ 'event' => 'message.revoked', 'session' => session,
+                'payload' => { 'revokedMessageId' => 'MSG1', 'after' => { 'fromMe' => false } } })
+
+      expect(incoming.reload.content).to eq(I18n.t('conversations.messages.deleted'))
+      expect(incoming.content_attributes['deleted']).to be true
+    end
+
+    it 'never lets the contact change an outgoing message' do
+      outgoing = create(:message, conversation: incoming.conversation, account: channel.account, inbox: inbox,
+                                  message_type: :outgoing, content: 'Nossa resposta', source_id: "true_#{contact_chat}_OUT5")
+
+      perform({ 'event' => 'message.edited', 'session' => session,
+                'payload' => { 'fromMe' => false, 'body' => 'trocado', 'editedMessageId' => 'OUT5' } })
+      perform({ 'event' => 'message.revoked', 'session' => session,
+                'payload' => { 'revokedMessageId' => 'OUT5', 'after' => { 'fromMe' => false } } })
+
+      expect(outgoing.reload).to have_attributes(content: 'Nossa resposta')
+      expect(outgoing.content_attributes['deleted']).to be_nil
     end
   end
 

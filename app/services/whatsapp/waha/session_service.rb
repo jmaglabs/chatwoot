@@ -2,7 +2,10 @@
 # connection status, reconnect, logout and removal.
 class Whatsapp::Waha::SessionService
   # message.any carries incoming messages and the ones typed on the phone, so "message" is not needed.
-  WEBHOOK_EVENTS = %w[message.any message.ack session.status].freeze
+  WEBHOOK_EVENTS = %w[message.any message.ack message.edited message.revoked session.status].freeze
+  # Updating a session restarts it in WAHA: no new try for a while, and no disconnection email.
+  WEBHOOK_SYNC_INTERVAL = 10.minutes
+  WEBHOOK_SYNC_GRACE = 2.minutes
   CONNECTED = 'WORKING'.freeze
   DISCONNECTED_STATUSES = %w[STOPPED FAILED].freeze
   STATUSES = %w[STOPPED STARTING SCAN_QR_CODE PASSKEY_REQUIRED PASSKEY_CONFIRMATION_REQUIRED WORKING FAILED].freeze
@@ -35,6 +38,7 @@ class Whatsapp::Waha::SessionService
   def state
     info = client.session(session_name)
     record_session(info)
+    schedule_webhook_sync(info)
     state_payload(info)
   rescue Whatsapp::Waha::Client::Error => e
     return state_payload({ 'status' => 'MISSING' }) if e.not_found?
@@ -80,6 +84,23 @@ class Whatsapp::Waha::SessionService
     channel.write_waha_state!(attributes)
 
     update_reauthorization(status)
+  end
+
+  # Rewrites the webhook of a session created with older events or another Chatwoot URL.
+  def sync_webhook!
+    info = client.session(session_name)
+    return unless info['status'] == CONNECTED && webhook_outdated?(info)
+
+    channel.write_waha_state!('webhook_synced_at' => Time.current.to_i)
+    client.update_session(session_name, session_config)
+  end
+
+  def webhook_outdated?(info)
+    config = info['config']
+    return false unless config.is_a?(Hash) && ENV.fetch('FRONTEND_URL', '').present?
+
+    ours = Array(config['webhooks']).find { |hook| hook.is_a?(Hash) && hook['url'] == webhook_url }
+    ours.nil? || (WEBHOOK_EVENTS - Array(ours['events'])).any?
   end
 
   def webhook_url
@@ -131,8 +152,20 @@ class Whatsapp::Waha::SessionService
     if status == CONNECTED
       channel.reauthorized! if channel.reauthorization_required?
     elsif DISCONNECTED_STATUSES.include?(status)
-      channel.prompt_reauthorization! unless channel.reauthorization_required?
+      channel.prompt_reauthorization! unless channel.reauthorization_required? || webhook_sync_recent?(WEBHOOK_SYNC_GRACE)
     end
+  end
+
+  def webhook_sync_recent?(window)
+    channel.provider_config['webhook_synced_at'].to_i > window.ago.to_i
+  end
+
+  def schedule_webhook_sync(info)
+    return unless info.is_a?(Hash) && info['status'] == CONNECTED && webhook_outdated?(info)
+    return if webhook_sync_recent?(WEBHOOK_SYNC_INTERVAL)
+
+    channel.write_waha_state!('webhook_synced_at' => Time.current.to_i)
+    Whatsapp::Waha::WebhookSyncJob.perform_later(channel.id)
   end
 
   def record_error(error)

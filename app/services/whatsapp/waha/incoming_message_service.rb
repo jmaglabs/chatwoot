@@ -1,5 +1,6 @@
 # Creates Chatwoot messages from WAHA "message"/"message.any" events: messages from contacts, and
-# messages typed on the linked phone (fromMe with source "app"), which show up as outgoing.
+# messages typed on the linked phone (fromMe with source "app"), which show up as outgoing with the
+# external_echo flag: they already left the phone, so they are never sent again.
 class Whatsapp::Waha::IncomingMessageService
   MAX_MEDIA_SIZE = 100.megabytes
 
@@ -41,9 +42,22 @@ class Whatsapp::Waha::IncomingMessageService
   end
 
   def processable?
-    return false if message_id.blank? || ignored_chat? || own_api_echo?
+    return false if message_id.blank? || skipped?
 
-    payload['body'].present? || payload['hasMedia'] || payload['location'].is_a?(Hash)
+    payload['body'].present? || payload['hasMedia'] || payload['location'].is_a?(Hash) || vcards.any?
+  end
+
+  def skipped?
+    ignored_chat? || protocol_message? || own_api_echo? || sent_by_chatwoot?
+  end
+
+  # Edits, deletions and reactions also travel as messages; edits and deletions come again as
+  # message.edited and message.revoked (Whatsapp::Waha::MessageUpdateService).
+  def protocol_message?
+    raw = payload['_data'].is_a?(Hash) ? payload['_data'] : {}
+    content = raw['Message'].is_a?(Hash) ? raw['Message'] : {}
+    %w[protocolMessage editedMessage reactionMessage].any? { |key| content[key].present? } ||
+      %w[protocol revoked reaction].include?(raw['type'].to_s)
   end
 
   # Groups, channels, status updates and broadcasts are not conversations with a contact.
@@ -54,6 +68,14 @@ class Whatsapp::Waha::IncomingMessageService
   # Our own sends come back with source "api"; only messages typed on the phone are mirrored.
   def own_api_echo?
     from_me? && (event['event'] != 'message.any' || payload['source'] != 'app')
+  end
+
+  # A Chatwoot reply stores the WAHA id on send; the echo may come in another id format.
+  def sent_by_chatwoot?
+    return false unless from_me?
+
+    recent = @inbox.messages.where(message_type: :outgoing, created_at: 1.day.ago..)
+    Whatsapp::Waha::ChatId.last_by_short_id(recent, message_id).present?
   end
 
   # The push name of a fromMe message is ours, never the contact's.
@@ -88,6 +110,7 @@ class Whatsapp::Waha::IncomingMessageService
       content_attributes: content_attributes
     )
     attach_location
+    attach_contacts
     attach_media if payload['hasMedia']
     @message.content ||= I18n.t('conversations.messages.whatsapp.waha_media_unavailable') if @message.attachments.empty?
     @message.save!
@@ -141,6 +164,25 @@ class Whatsapp::Waha::IncomingMessageService
       coordinates_long: location['longitude'],
       fallback_title: location['description'].to_s.first(255)
     )
+  end
+
+  def vcards
+    @vcards ||= Array(payload['vCards']).select { |card| card.is_a?(String) && card.include?('BEGIN:VCARD') }
+  end
+
+  # Shared contacts: one contact attachment per card, with the name and the first phone.
+  def attach_contacts
+    vcards.first(10).each do |card|
+      name = card[/^FN[^:\n]*:(.+)$/, 1].to_s.strip
+      phone = card[/waid=(\d+)/, 1].presence || card[/^TEL[^:\n]*:(.+)$/, 1].to_s.gsub(/[^\d+]/, '')
+      @message.content ||= name.presence
+      @message.attachments.new(
+        account_id: @message.account_id,
+        file_type: :contact,
+        fallback_title: phone.to_s.first(255),
+        meta: { first_name: name.first(255), last_name: '' }
+      )
+    end
   end
 
   def attachment_type(content_type)

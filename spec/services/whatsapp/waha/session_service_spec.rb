@@ -27,7 +27,7 @@ RSpec.describe Whatsapp::Waha::SessionService do
         webhook = body['config']['webhooks'].first
         body['start'] == true &&
           webhook['url'] == "https://chat.example.test/webhooks/waha/#{channel.provider_config['webhook_token']}" &&
-          webhook['events'] == %w[message.any message.ack session.status] &&
+          webhook['events'] == %w[message.any message.ack message.edited message.revoked session.status] &&
           webhook['hmac'] == { 'key' => channel.provider_config['hmac_key'] } &&
           webhook['retries']['attempts'] == 6 &&
           body['config']['ignore']['groups'] == true
@@ -77,6 +77,47 @@ RSpec.describe Whatsapp::Waha::SessionService do
       stub_session('WORKING', me: { id: '5511988887777@c.us', pushName: 'Loja Teste' })
 
       expect(service.state).to include(status: 'WORKING', connected: true, me_phone: '+5511988887777', me_name: 'Loja Teste', phone_mismatch: false)
+    end
+  end
+
+  describe 'webhook sync of existing sessions' do
+    def hook(events, url = nil)
+      { config: { webhooks: [{ url: url || "https://chat.example.test/webhooks/waha/#{channel.provider_config['webhook_token']}", events: events }] } }
+    end
+
+    around { |example| with_modified_env(FRONTEND_URL: 'https://chat.example.test') { example.run } }
+
+    it 'schedules one sync when a working session misses events' do
+      stub_session('WORKING', hook(%w[message.any message.ack session.status]))
+
+      expect { 2.times { service.state } }.to have_enqueued_job(Whatsapp::Waha::WebhookSyncJob).with(channel.id).once
+    end
+
+    it 'schedules a sync when the session points to another Chatwoot URL' do
+      stub_session('WORKING', hook(described_class::WEBHOOK_EVENTS, 'https://old.example.test/webhooks/waha/x'))
+
+      expect { service.state }.to have_enqueued_job(Whatsapp::Waha::WebhookSyncJob)
+    end
+
+    it 'leaves an up to date or disconnected session alone' do
+      stub_session('WORKING', hook(described_class::WEBHOOK_EVENTS))
+      expect { service.state }.not_to have_enqueued_job(Whatsapp::Waha::WebhookSyncJob)
+
+      stub_session('SCAN_QR_CODE', hook(%w[message.any]))
+      stub_request(:get, waha_url("/api/#{session}/auth/qr?format=image")).to_return(status: 404, body: '{}', headers: waha_json_headers)
+      expect { service.state }.not_to have_enqueued_job(Whatsapp::Waha::WebhookSyncJob)
+    end
+
+    it 'updates the session and sends no disconnection email while WAHA restarts it' do
+      stub_session('WORKING', hook(%w[message.any message.ack session.status]))
+      update_request = stub_request(:put, waha_url("/api/sessions/#{session}")).to_return(status: 200, body: '{}', headers: waha_json_headers)
+
+      service.sync_webhook!
+
+      expect(update_request.with { |request| JSON.parse(request.body).dig('config', 'webhooks', 0, 'events').include?('message.revoked') })
+        .to have_been_requested
+      expect { service.apply_status!('STOPPED') }
+        .not_to have_enqueued_mail(AdministratorNotifications::ChannelNotificationsMailer, :whatsapp_disconnect)
     end
   end
 
