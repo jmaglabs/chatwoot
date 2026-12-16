@@ -48,7 +48,7 @@ module Api::V1::InboxesHelper
     when SocketError then I18n.t('errors.inboxes.imap.socket_error')
     when Net::IMAP::NoResponseError then I18n.t('errors.inboxes.imap.no_response_error')
     when Errno::EHOSTUNREACH then I18n.t('errors.inboxes.imap.host_unreachable_error')
-    when Net::OpenTimeout
+    when Net::OpenTimeout, Net::ReadTimeout
       I18n.t('errors.inboxes.imap.connection_timed_out_error', address: channel_data[:imap_address], port: channel_data[:imap_port])
     when Net::IMAP::Error then I18n.t('errors.inboxes.imap.connection_closed_error')
     when OpenSSL::SSL::SSLError then I18n.t('errors.inboxes.imap.ssl_error')
@@ -66,14 +66,21 @@ module Api::V1::InboxesHelper
     SafeMailServer::ImapClient.new(channel_data[:imap_address], port: channel_data[:imap_port], ssl: channel_data[:imap_enable_ssl])
   end
 
+  # A server that waits for the TLS handshake (e.g. port 465 checked with STARTTLS) never sends the greeting,
+  # so the read timeout keeps the request short and the error names the likely cause.
+  SMTP_CHECK_TIMEOUT = 15
+
   def check_smtp_connection(channel_data, smtp)
     smtp.open_timeout = 10
+    smtp.read_timeout = SMTP_CHECK_TIMEOUT
     smtp.start(channel_data[:smtp_domain], channel_data[:smtp_login], channel_data[:smtp_password],
                channel_data[:smtp_authentication]&.to_sym || :login)
     smtp.finish
   rescue Net::SMTPAuthenticationError
     raise StandardError, I18n.t('errors.inboxes.smtp.authentication_error')
-  rescue SocketError, SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout
+  rescue Net::OpenTimeout, Net::ReadTimeout
+    raise StandardError, I18n.t('errors.inboxes.smtp.timeout_error', address: channel_data[:smtp_address], port: channel_data[:smtp_port])
+  rescue SocketError, SystemCallError, IOError
     raise StandardError, I18n.t('errors.inboxes.smtp.connection_error')
   rescue OpenSSL::SSL::SSLError
     raise StandardError, I18n.t('errors.inboxes.smtp.ssl_error')

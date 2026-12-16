@@ -1118,6 +1118,7 @@ RSpec.describe 'Inboxes API', type: :request do
       it 'updates smtp configuration with starttls encryption' do
         smtp_connection = double
         allow(smtp_connection).to receive(:open_timeout=).and_return(10)
+        allow(smtp_connection).to receive(:read_timeout=)
         allow(smtp_connection).to receive(:start).and_return(true)
         allow(smtp_connection).to receive(:finish).and_return(true)
         allow(smtp_connection).to receive(:respond_to?).and_return(true)
@@ -1149,6 +1150,7 @@ RSpec.describe 'Inboxes API', type: :request do
       it 'updates smtp configuration with ssl/tls encryption' do
         smtp_connection = double
         allow(smtp_connection).to receive(:open_timeout=).and_return(10)
+        allow(smtp_connection).to receive(:read_timeout=)
         allow(smtp_connection).to receive(:start).and_return(true)
         allow(smtp_connection).to receive(:finish).and_return(true)
         allow(smtp_connection).to receive(:respond_to?).and_return(true)
@@ -1180,6 +1182,7 @@ RSpec.describe 'Inboxes API', type: :request do
       it 'updates smtp configuration with authentication mechanism' do
         smtp_connection = double
         allow(smtp_connection).to receive(:open_timeout=).and_return(10)
+        allow(smtp_connection).to receive(:read_timeout=)
         allow(smtp_connection).to receive(:start).and_return(true)
         allow(smtp_connection).to receive(:finish).and_return(true)
         allow(smtp_connection).to receive(:respond_to?).and_return(true)
@@ -1207,7 +1210,7 @@ RSpec.describe 'Inboxes API', type: :request do
       end
 
       it 'checks an smtp server without encryption when both protocols are off' do
-        smtp_connection = instance_double(Net::SMTP, :start => true, :finish => true, :open_timeout= => 10)
+        smtp_connection = instance_double(Net::SMTP, :start => true, :finish => true, :open_timeout= => 10, :read_timeout= => 15)
         allow(Net::SMTP).to receive(:new).and_return(smtp_connection)
         expect(smtp_connection).to receive(:disable_starttls)
 
@@ -1233,7 +1236,7 @@ RSpec.describe 'Inboxes API', type: :request do
           create(:channel_email, account: account, imap_enabled: true, imap_address: 'old-imap.example.com', imap_password: 'old-password',
                                  smtp_enabled: true, smtp_address: 'old-smtp.example.com', smtp_password: 'old-password')
         end
-        let(:smtp_connection) { instance_double(Net::SMTP, :open_timeout= => 10) }
+        let(:smtp_connection) { instance_double(Net::SMTP, :open_timeout= => 10, :read_timeout= => 15) }
         let(:stored_settings) { [email_channel.reload.attributes, email_inbox.reload.attributes, email_inbox.weekly_schedule] }
 
         def update_inbox(channel_params)
@@ -1332,6 +1335,7 @@ RSpec.describe 'Inboxes API', type: :request do
       it 'returns a generic error when the smtp server replies unexpectedly' do
         smtp_connection = double
         allow(smtp_connection).to receive(:open_timeout=)
+        allow(smtp_connection).to receive(:read_timeout=)
         allow(smtp_connection).to receive(:start).and_raise(Net::SMTPUnknownError, 'unexpected server reply')
         allow(Net::SMTP).to receive(:new).and_return(smtp_connection)
 
@@ -1347,6 +1351,7 @@ RSpec.describe 'Inboxes API', type: :request do
       it 'returns a connection error when the smtp connection is reset' do
         smtp_connection = double
         allow(smtp_connection).to receive(:open_timeout=)
+        allow(smtp_connection).to receive(:read_timeout=)
         allow(smtp_connection).to receive(:start).and_raise(Errno::ECONNRESET, 'unexpected server reply')
         allow(Net::SMTP).to receive(:new).and_return(smtp_connection)
 
@@ -1357,6 +1362,52 @@ RSpec.describe 'Inboxes API', type: :request do
 
         expect(response).to have_http_status(:unprocessable_entity)
         expect(response.parsed_body['message']).to eq(I18n.t('errors.inboxes.smtp.connection_error'))
+      end
+
+      it 'names the port and encryption when the smtp server does not answer in time' do
+        smtp_connection = instance_double(Net::SMTP, :open_timeout= => 10, :enable_starttls_auto => true)
+        allow(smtp_connection).to receive(:read_timeout=)
+        allow(smtp_connection).to receive(:start).and_raise(Net::ReadTimeout)
+        allow(Net::SMTP).to receive(:new).and_return(smtp_connection)
+
+        patch "/api/v1/accounts/#{account.id}/inboxes/#{email_inbox.id}",
+              headers: admin.create_new_auth_token,
+              params: { channel: { smtp_enabled: true, smtp_address: 'smtp.example.com', smtp_port: 465, smtp_enable_starttls_auto: true,
+                                   smtp_openssl_verify_mode: 'none' } },
+              as: :json
+
+        expect(smtp_connection).to have_received(:read_timeout=).with(15)
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to eq(I18n.t('errors.inboxes.smtp.timeout_error', address: 'smtp.example.com', port: 465))
+        expect(response.parsed_body['message']).to include('smtp.example.com:465', '465', '587')
+      end
+
+      it 'returns a timeout error when the smtp connection cannot be opened in time' do
+        smtp_connection = instance_double(Net::SMTP, :open_timeout= => 10, :read_timeout= => 15)
+        allow(smtp_connection).to receive(:start).and_raise(Net::OpenTimeout)
+        allow(Net::SMTP).to receive(:new).and_return(smtp_connection)
+
+        patch "/api/v1/accounts/#{account.id}/inboxes/#{email_inbox.id}",
+              headers: admin.create_new_auth_token,
+              params: { channel: { smtp_enabled: true, smtp_address: 'smtp.example.com', smtp_port: 587 } },
+              as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to eq(I18n.t('errors.inboxes.smtp.timeout_error', address: 'smtp.example.com', port: 587))
+      end
+
+      it 'returns a timeout error when the imap server does not answer in time' do
+        allow(Net::IMAP).to receive(:new).and_raise(Net::OpenTimeout)
+
+        patch "/api/v1/accounts/#{account.id}/inboxes/#{email_inbox.id}",
+              headers: admin.create_new_auth_token,
+              params: { channel: { imap_enabled: true, imap_address: 'imap.example.com', imap_port: 993, imap_login: 'user' } },
+              as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to eq(
+          I18n.t('errors.inboxes.imap.connection_timed_out_error', address: 'imap.example.com', port: 993)
+        )
       end
 
       context 'when running on cloud' do

@@ -290,7 +290,32 @@
           "WHATSAPP_CLOUD_DESC": "Quick setup through Meta",
           "WHATSAPP_CLOUD_MANUAL_SETUP_DESC": "Manual setup with Cloud API credentials",
           "TWILIO_DESC": "Connect via Twilio credentials",
-          "360_DIALOG": "360Dialog"
+          "360_DIALOG": "360Dialog",
+          "WAHA": "WAHA (QR Code)",
+          "WAHA_DESC": "Connect a WhatsApp number by scanning a QR code"
+        },
+        "PICKER": {
+          "DESCRIPTION": "Choose how to connect WhatsApp: Meta's official API, Twilio, or an unofficial provider that connects a number by QR code.",
+          "OFFICIAL": "Official WhatsApp",
+          "OFFICIAL_DESC": "Meta's official API (Cloud API)",
+          "UNOFFICIAL": "Unofficial WhatsApp",
+          "UNOFFICIAL_DESC": "Connect a number by scanning a QR code",
+          "BACK": "Back to providers",
+          "OFFICIAL_TITLE": "Official WhatsApp: how do you want to set it up?",
+          "OFFICIAL_DESCRIPTION": "Embedded signup connects through Meta in a few steps. Manual setup uses your Cloud API credentials.",
+          "EMBEDDED": "Embedded signup",
+          "EMBEDDED_DISABLED": "Turned off. Ask your administrator to set up WhatsApp Embedded in the Super Admin.",
+          "MANUAL": "Manual setup",
+          "UNOFFICIAL_TITLE": "Unofficial WhatsApp: choose the provider",
+          "UNOFFICIAL_DESCRIPTION": "These providers connect a number by QR code, without Meta's official API. Meta does not support them and may block the number.",
+          "WAHA_NOT_CONFIGURED": "Ask your administrator to set up WAHA in the Super Admin.",
+          "NOT_CONFIGURED": "Not configured",
+          "DISABLED": "Off",
+          "COMING_SOON": "Coming soon",
+          "COMING_SOON_DESC": "Not available yet",
+          "EVOLUTION_API": "Evolution API",
+          "Z_API": "Z-API",
+          "UAZAPI": "Uazapi"
         },
         "SELECT_PROVIDER": {
           "TITLE": "Select your API provider",
@@ -1310,7 +1335,7 @@
       "INBOX_IDENTIFIER_SUB_TEXT": "Use the `inbox_identifier` token shown here to authentication your API clients.",
       "FORWARD_EMAIL_TITLE": "Forward to Email",
       "FORWARD_EMAIL_SUB_TEXT": "Start forwarding your emails to the following email address.",
-      "FORWARD_EMAIL_NOT_CONFIGURED": "Forwarding emails to your inbox is currently disabled on this installation. To use this feature, it must be enabled by your administrator. Please get in touch with them to proceed.",
+      "FORWARD_EMAIL_NOT_CONFIGURED": "Forwarding to this inbox is not set up on this server. You don't need it to receive email: turn on IMAP below and the messages arrive straight from your mailbox. Forwarding only works after the server administrator configures inbound email.",
       "ALLOW_MESSAGES_AFTER_RESOLVED": "Allow messages after conversation resolved",
       "ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT": "Allow the end-users to send messages even after the conversation is resolved.",
       "WHATSAPP_SECTION_SUBHEADER": "This API Key is used for the integration with the WhatsApp APIs.",
@@ -1628,7 +1653,7 @@
     "IMAP": {
       "TITLE": "IMAP",
       "SUBTITLE": "Set your IMAP details",
-      "NOTE_TEXT": "Configure IMAP to receive emails directly from your mailbox. Leave it disabled if you use email forwarding.",
+      "NOTE_TEXT": "Receives the emails of this mailbox. Use the details your email provider gives for IMAP (incoming mail).",
       "UPDATE": "Update IMAP settings",
       "TOGGLE_AVAILABILITY": "Enable IMAP configuration for this inbox",
       "TOGGLE_HELP": "Enabling IMAP will help the user to receive email",
@@ -1637,23 +1662,33 @@
         "ERROR_MESSAGE": "Unable to update IMAP settings"
       },
       "ADDRESS": {
-        "LABEL": "Address",
-        "PLACE_HOLDER": "Address (Eg: imap.gmail.com)"
+        "LABEL": "Server address",
+        "PLACE_HOLDER": "e.g. imap.hostinger.com",
+        "HELP": "IMAP (incoming) server of your email provider, without http:// or a port. E.g. imap.hostinger.com, imap.gmail.com."
       },
       "PORT": {
         "LABEL": "Port",
-        "PLACE_HOLDER": "Port"
+        "PLACE_HOLDER": "993",
+        "HELP": "993 with SSL on (recommended) or 143 with SSL off."
       },
       "LOGIN": {
-        "LABEL": "Login",
-        "PLACE_HOLDER": "Login"
+        "LABEL": "Username",
+        "PLACE_HOLDER": "e.g. support{'@'}yourdomain.com",
+        "HELP": "Usually the full address of this mailbox, e.g. support{'@'}yourdomain.com."
       },
       "PASSWORD": {
         "LABEL": "Password",
-        "PLACE_HOLDER": "Password"
+        "PLACE_HOLDER": "Mailbox password",
+        "HELP": "Password of this mailbox at your email provider (not your Chatwoot password). Gmail and Outlook ask for an app password."
       },
       "ENABLE_SSL": "Enable SSL",
-      "AUTH_MECHANISM": "Authentication"
+      "AUTH_MECHANISM": "Authentication",
+      "ENABLE_SSL_HELP": "Keep it on with port 993. Turn it off only if your provider uses port 143.",
+      "AUTH_MECHANISM_HELP": "How the username and password are sent. 'plain' or 'login' works with most providers; change it only if your provider asks.",
+      "WARNINGS": {
+        "PORT_143_WITH_SSL": "Port 143 is used without SSL. With SSL on, the usual port is 993.",
+        "PORT_993_WITHOUT_SSL": "Port 993 requires SSL. Turn SSL on or use port 143."
+      }
     },
     "MICROSOFT": {
       "TITLE": "Microsoft",
@@ -1661,7 +1696,7 @@
     },
     "SMTP": {
       "TITLE": "SMTP",
-      "SUBTITLE": "Set your SMTP details",
+      "SUBTITLE": "Sends the replies from this mailbox. Use the details your email provider gives for SMTP (outgoing mail).",
       "UPDATE": "Update SMTP settings",
       "TOGGLE_AVAILABILITY": "Enable SMTP configuration for this inbox",
       "TOGGLE_HELP": "Enabling SMTP will help the user to send email",
@@ -1670,30 +1705,42 @@
         "ERROR_MESSAGE": "Unable to update SMTP settings"
       },
       "ADDRESS": {
-        "LABEL": "Address",
-        "PLACE_HOLDER": "Address (Eg: smtp.gmail.com)"
+        "LABEL": "Server address",
+        "PLACE_HOLDER": "e.g. smtp.hostinger.com",
+        "HELP": "SMTP (outgoing) server of your email provider, without http:// or a port. E.g. smtp.hostinger.com, smtp.gmail.com."
       },
       "PORT": {
         "LABEL": "Port",
-        "PLACE_HOLDER": "Port"
+        "PLACE_HOLDER": "465 or 587",
+        "HELP": "465 uses SSL/TLS; 587 uses STARTTLS. The port changes when you change the encryption below."
       },
       "LOGIN": {
-        "LABEL": "Login",
-        "PLACE_HOLDER": "Login"
+        "LABEL": "Username",
+        "PLACE_HOLDER": "e.g. support{'@'}yourdomain.com",
+        "HELP": "Usually the full address of this mailbox, e.g. support{'@'}yourdomain.com."
       },
       "PASSWORD": {
         "LABEL": "Password",
-        "PLACE_HOLDER": "Password"
+        "PLACE_HOLDER": "Mailbox password",
+        "HELP": "Password of this mailbox at your email provider (not your Chatwoot password). Gmail and Outlook ask for an app password."
       },
       "DOMAIN": {
         "LABEL": "Domain",
-        "PLACE_HOLDER": "Domain"
+        "PLACE_HOLDER": "e.g. yourdomain.com",
+        "HELP": "Domain of this email address, the part after the {'@'}, e.g. yourdomain.com for support{'@'}yourdomain.com. It is used to greet the server."
       },
       "ENCRYPTION": "Encryption",
       "SSL_TLS": "SSL/TLS",
       "START_TLS": "STARTTLS",
-      "OPEN_SSL_VERIFY_MODE": "Open SSL Verify Mode",
-      "AUTH_MECHANISM": "Authentication"
+      "OPEN_SSL_VERIFY_MODE": "Certificate check",
+      "AUTH_MECHANISM": "Authentication",
+      "ENCRYPTION_HELP": "Use what your provider says: SSL/TLS with port 465 or STARTTLS with port 587.",
+      "OPEN_SSL_VERIFY_MODE_HELP": "'peer' checks the server certificate (safer, needs a valid certificate). 'none' accepts any certificate; use it only if the check fails. The other options are rarely needed.",
+      "AUTH_MECHANISM_HELP": "How the username and password are sent. 'login' or 'plain' works with most providers; change it only if your provider asks.",
+      "WARNINGS": {
+        "PORT_465_WITH_STARTTLS": "Port 465 uses SSL/TLS, not STARTTLS. Choose SSL/TLS below or use port 587; otherwise saving waits and fails.",
+        "PORT_587_WITH_SSL": "Port 587 uses STARTTLS, not SSL/TLS. Choose STARTTLS below or use port 465; otherwise saving fails."
+      }
     },
     "NOTE": "Note: ",
     "WIDGET_BUILDER": {
@@ -1807,6 +1854,57 @@
       "INSTAGRAM": "Instagram",
       "TIKTOK": "TikTok",
       "VOICE": "Voice"
+    },
+    "WAHA": {
+      "DESCRIPTION": "Connect a regular WhatsApp or WhatsApp Business number through the WAHA server configured by your Super Admin. After creating the inbox, scan the QR code with the phone.",
+      "PHONE_HINT": "Number that will scan the QR code, in international format, e.g. +5511999999999.",
+      "CREATE_BUTTON": "Create and show QR code",
+      "CREATE_ERROR": "Could not create the WAHA inbox. Please try again.",
+      "CONNECT_TITLE": "Connect your WhatsApp",
+      "CONNECT_DESCRIPTION": "On the phone, open WhatsApp > Linked devices > Link a device and scan the code below.",
+      "SCAN_INSTRUCTIONS": "Scan this QR code with WhatsApp. It refreshes by itself every few seconds.",
+      "QR_ALT": "WhatsApp QR code",
+      "CONTINUE": "Continue",
+      "CONTINUE_LATER": "Connect later and continue",
+      "SETTINGS_TITLE": "WhatsApp connection (WAHA)",
+      "SETTINGS_DESCRIPTION": "Status of the WhatsApp session behind this inbox. Generate a new QR code when the phone is disconnected.",
+      "STATUS_LABEL": "Status:",
+      "STATUS": {
+        "LOADING": "Checking…",
+        "STARTING": "Starting",
+        "SCAN_QR_CODE": "Waiting for QR code scan",
+        "WORKING": "Connected",
+        "FAILED": "Failed",
+        "STOPPED": "Stopped",
+        "MISSING": "Session not found",
+        "PASSKEY_REQUIRED": "Passkey required on the phone",
+        "PASSKEY_CONFIRMATION_REQUIRED": "Confirm the passkey on the phone"
+      },
+      "CONNECTED_AS": "Connected as {account}",
+      "PHONE_MISMATCH": "The linked WhatsApp ({linked}) is not the number of this inbox ({expected}). Disconnect and scan with the right phone if this was a mistake.",
+      "RECONNECT": "Generate new QR code",
+      "RECONNECT_SUCCESS": "Requested a new QR code.",
+      "DISCONNECT": "Disconnect WhatsApp",
+      "DISCONNECT_CONFIRM": "Click again to disconnect",
+      "DISCONNECT_SUCCESS": "WhatsApp disconnected.",
+      "LOAD_ERROR": "Could not load the WhatsApp connection status.",
+      "ACTION_ERROR": "The WAHA server did not accept the request. Please try again.",
+      "QR_EXPIRES_IN": "This code expires in {seconds} s. A new one appears automatically.",
+      "QR_RENEWING": "Renewing the QR code…",
+      "QR_PREPARING": "Generating the QR code…",
+      "QR_EXPIRED": "The QR code expired several times without being read. Click \"Generate new QR code\" to try again.",
+      "CONNECTION": {
+        "LABEL": "WhatsApp connection",
+        "CONNECTED": "Connected",
+        "DISCONNECTED": "Disconnected",
+        "WAITING_QR": "Waiting for QR code",
+        "FAILED": "Failed",
+        "CONNECT": "Connect",
+        "MODAL_TITLE": "Connect WhatsApp",
+        "MODAL_INSTRUCTIONS": "On your phone, open WhatsApp › Linked devices › Link a device and scan the code below.",
+        "CLOSE": "Close",
+        "CONNECTED_ALERT": "WhatsApp connected."
+      }
     }
   }
 }

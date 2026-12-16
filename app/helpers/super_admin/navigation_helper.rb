@@ -1,4 +1,6 @@
 module SuperAdmin::NavigationHelper
+  include SuperAdmin::WhatsappProvidersHelper
+
   NAV_ICONS = {
     'accounts' => 'i-lucide-building-2',
     'users' => 'i-lucide-users',
@@ -23,13 +25,13 @@ module SuperAdmin::NavigationHelper
   # Heading each feature's page sits under in the settings list. Pages not listed stay at the top.
   SETTINGS_GROUPS = {
     'super_admin.navigation.settings_groups.product' => %w[saml custom_branding captain],
-    'super_admin.navigation.settings_groups.channels' => %w[email messenger instagram tiktok],
+    'super_admin.navigation.settings_groups.channels' => %w[email messenger instagram tiktok waha],
     'super_admin.navigation.settings_groups.authentication' => %w[google microsoft],
     'super_admin.navigation.settings_groups.integrations' => %w[stripe linear notion slack whatsapp_embedded shopify]
   }.freeze
 
   def settings_open?
-    params[:controller].in? %w[super_admin/settings super_admin/app_configs]
+    params[:controller].in? %w[super_admin/settings super_admin/app_configs super_admin/whatsapp_providers]
   end
 
   def monitor_open?
@@ -71,8 +73,10 @@ module SuperAdmin::NavigationHelper
 
     [overview] + settings_pages.map do |feature_key, attrs|
       group_key = SETTINGS_GROUPS.keys.find { |key| SETTINGS_GROUPS[key].include?(feature_key) }
-      { label: attrs['name'], url: super_admin_app_config_path(config: attrs['config_key']), group: (t(group_key) if group_key),
-        icon: attrs['icon'], active: attrs['config_key'] == current_config }
+      next whatsapp_nav_item(current_config, group_key) if feature_key == 'waha'
+
+      { label: attrs['name'], url: settings_page_url(attrs['config_key']), group: (t(group_key) if group_key),
+        icon: attrs['icon'], active: attrs['config_key'] == current_config && !SuperAdmin::WhatsappProvidersHelper.hub_config?(current_config) }
     end
   end
 

@@ -407,6 +407,8 @@ Rails.application.routes.draw do
             post :register_webhook, on: :member
             post :reset_secret, on: :member
             post :rotate_hmac_token, on: :member
+            resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
+            resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
             if ChatwootApp.enterprise?
               resource :conference, only: %i[create destroy], controller: 'conference' do
                 get :token, on: :member
@@ -499,6 +501,9 @@ Rails.application.routes.draw do
             post 'manual/connect', to: 'manual_setup#connect'
             get 'manual/:inbox_id/webhook_status', to: 'manual_setup#webhook_status'
             post 'manual/:inbox_id/setup_webhook', to: 'manual_setup#setup_webhook'
+            get 'waha/:inbox_id/session', to: 'waha_sessions#show'
+            post 'waha/:inbox_id/reconnect', to: 'waha_sessions#reconnect'
+            post 'waha/:inbox_id/disconnect', to: 'waha_sessions#disconnect'
           end
 
           resources :webhooks, only: [:index, :create, :update, :destroy]
@@ -803,6 +808,7 @@ Rails.application.routes.draw do
   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'
   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
+  post 'webhooks/waha/:webhook_token', to: 'webhooks/waha#process_payload'
   get 'webhooks/instagram', to: 'webhooks/instagram#verify'
   post 'webhooks/instagram', to: 'webhooks/instagram#events'
   post 'webhooks/tiktok', to: 'webhooks/tiktok#events'
@@ -865,7 +871,9 @@ Rails.application.routes.draw do
     namespace :super_admin do
       root to: 'dashboard#index'
 
-      resource :app_config, only: [:show, :create]
+      resource :app_config, only: [:show, :create] do
+        post :test_waha, on: :member
+      end
       resource :user_diagnostics, only: [:show, :create] do
         post :destroy_subscriptions, on: :collection
       end
@@ -905,6 +913,8 @@ Rails.application.routes.draw do
       resource :settings, only: [:show] do
         get :refresh, on: :collection
       end
+      # One page for every WhatsApp provider; each card opens that provider's app config page.
+      get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
 
       # resources that doesn't appear in primary navigation in super admin
       resources :account_users, only: [:new, :create, :show, :destroy]

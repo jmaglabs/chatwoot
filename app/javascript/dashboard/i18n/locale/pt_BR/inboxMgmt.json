@@ -290,7 +290,32 @@
           "WHATSAPP_CLOUD_DESC": "Configuração rápida via Meta",
           "WHATSAPP_CLOUD_MANUAL_SETUP_DESC": "Configuração manual com credenciais da Cloud API",
           "TWILIO_DESC": "Conectar através de credenciais Twilio",
-          "360_DIALOG": "360Dialog"
+          "360_DIALOG": "360Dialog",
+          "WAHA": "WAHA (QR Code)",
+          "WAHA_DESC": "Conecte um número de WhatsApp lendo um QR Code"
+        },
+        "PICKER": {
+          "DESCRIPTION": "Escolha como conectar o WhatsApp: a API oficial da Meta, a Twilio ou um provedor não oficial que conecta o número por QR Code.",
+          "OFFICIAL": "WhatsApp Oficial",
+          "OFFICIAL_DESC": "API oficial da Meta (Cloud API)",
+          "UNOFFICIAL": "WhatsApp Não Oficial",
+          "UNOFFICIAL_DESC": "Conecte um número lendo um QR Code",
+          "BACK": "Voltar aos provedores",
+          "OFFICIAL_TITLE": "WhatsApp Oficial: como você quer configurar?",
+          "OFFICIAL_DESCRIPTION": "O cadastro incorporado conecta pela Meta em poucos passos. A configuração manual usa as credenciais da sua Cloud API.",
+          "EMBEDDED": "Cadastro incorporado",
+          "EMBEDDED_DISABLED": "Desativado. Peça ao administrador para configurar o WhatsApp Embedded no Super Admin.",
+          "MANUAL": "Configuração manual",
+          "UNOFFICIAL_TITLE": "WhatsApp Não Oficial: escolha o provedor",
+          "UNOFFICIAL_DESCRIPTION": "Estes provedores conectam um número por QR Code, sem a API oficial da Meta. A Meta não dá suporte a eles e pode bloquear o número.",
+          "WAHA_NOT_CONFIGURED": "Peça ao administrador para configurar o WAHA no Super Admin.",
+          "NOT_CONFIGURED": "Não configurado",
+          "DISABLED": "Desativado",
+          "COMING_SOON": "Em breve",
+          "COMING_SOON_DESC": "Ainda não disponível",
+          "EVOLUTION_API": "Evolution API",
+          "Z_API": "Z-API",
+          "UAZAPI": "Uazapi"
         },
         "SELECT_PROVIDER": {
           "TITLE": "Selecione seu provedor de API",
@@ -1310,7 +1335,7 @@
       "INBOX_IDENTIFIER_SUB_TEXT": "Use o token 'inbox_identifier' mostrado aqui para autenticar os seus clientes API.",
       "FORWARD_EMAIL_TITLE": "Encaminhar para o E-mail",
       "FORWARD_EMAIL_SUB_TEXT": "Comece a encaminhar seus e-mails para o seguinte endereço de e-mail.",
-      "FORWARD_EMAIL_NOT_CONFIGURED": "O encaminhamento de e-mails para sua caixa de entrada está desativado nesta instalação. Para utilizar esse recurso, ele deve ser habilitado pelo administrador. Entre em contato com um para prosseguir.",
+      "FORWARD_EMAIL_NOT_CONFIGURED": "O encaminhamento para esta caixa não está configurado neste servidor. Você não precisa dele para receber e-mails: ative o IMAP abaixo e as mensagens chegam direto da sua caixa de e-mail. O encaminhamento só funciona depois que o administrador do servidor configurar o recebimento de e-mails.",
       "ALLOW_MESSAGES_AFTER_RESOLVED": "Permitir mensagens após a resolução da conversa",
       "ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT": "Permite que os usuários finais enviem mensagens mesmo depois que a conversa for resolvida.",
       "WHATSAPP_SECTION_SUBHEADER": "Esta chave de API é usada para a integração com as APIs do WhatsApp.",
@@ -1628,7 +1653,7 @@
     "IMAP": {
       "TITLE": "IMAP",
       "SUBTITLE": "Defina seus dados IMAP",
-      "NOTE_TEXT": "Configure o IMAP para receber e-mails diretamente da sua caixa de entrada. Deixe essa opção desativada se você usa encaminhamento de e-mails.",
+      "NOTE_TEXT": "Recebe os e-mails desta caixa. Use os dados de IMAP (recebimento) que o seu provedor de e-mail informa.",
       "UPDATE": "Atualizar configurações do IMAP",
       "TOGGLE_AVAILABILITY": "Habilitar a configuração IMAP para esta caixa de entrada",
       "TOGGLE_HELP": "Ativar o IMAP ajudará o usuário a receber e-mails",
@@ -1637,23 +1662,33 @@
         "ERROR_MESSAGE": "Não é possível atualizar as configurações IMAP"
       },
       "ADDRESS": {
-        "LABEL": "Endereço",
-        "PLACE_HOLDER": "Endereço (Eg: imap.gmail.com)"
+        "LABEL": "Endereço do servidor",
+        "PLACE_HOLDER": "Ex.: imap.hostinger.com",
+        "HELP": "Servidor IMAP (recebimento) do seu provedor, sem http:// e sem porta. Ex.: imap.hostinger.com, imap.gmail.com."
       },
       "PORT": {
         "LABEL": "Porta",
-        "PLACE_HOLDER": "Porta"
+        "PLACE_HOLDER": "993",
+        "HELP": "993 com SSL ligado (recomendado) ou 143 com SSL desligado."
       },
       "LOGIN": {
-        "LABEL": "Entrar",
-        "PLACE_HOLDER": "Entrar"
+        "LABEL": "Usuário",
+        "PLACE_HOLDER": "Ex.: contato{'@'}seudominio.com.br",
+        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato{'@'}seudominio.com.br."
       },
       "PASSWORD": {
         "LABEL": "Senha",
-        "PLACE_HOLDER": "Senha"
+        "PLACE_HOLDER": "Senha da caixa de e-mail",
+        "HELP": "Senha desta caixa no seu provedor de e-mail (não é a senha do Chatwoot). Gmail e Outlook pedem uma senha de app."
       },
-      "ENABLE_SSL": "Habilitar o SSL",
-      "AUTH_MECHANISM": "Autenticação"
+      "ENABLE_SSL": "Usar SSL",
+      "AUTH_MECHANISM": "Autenticação",
+      "ENABLE_SSL_HELP": "Deixe ligado com a porta 993. Desligue só se o seu provedor usar a porta 143.",
+      "AUTH_MECHANISM_HELP": "Como o usuário e a senha são enviados. 'plain' ou 'login' funcionam na maioria dos provedores; troque só se o provedor pedir.",
+      "WARNINGS": {
+        "PORT_143_WITH_SSL": "A porta 143 é usada sem SSL. Com SSL ligado, a porta comum é a 993.",
+        "PORT_993_WITHOUT_SSL": "A porta 993 exige SSL. Ligue o SSL ou use a porta 143."
+      }
     },
     "MICROSOFT": {
       "TITLE": "Microsoft",
@@ -1661,7 +1696,7 @@
     },
     "SMTP": {
       "TITLE": "SMTP",
-      "SUBTITLE": "Defina seus detalhes do SMTP",
+      "SUBTITLE": "Envia as respostas desta caixa. Use os dados de SMTP (envio) que o seu provedor de e-mail informa.",
       "UPDATE": "Atualizar configurações de SMTP",
       "TOGGLE_AVAILABILITY": "Ativar a configuração SMTP para esta caixa de entrada",
       "TOGGLE_HELP": "Habilitar o SMTP ajudará o usuário a enviar e-mail",
@@ -1670,30 +1705,42 @@
         "ERROR_MESSAGE": "Não é possível atualizar as configurações de SMTP"
       },
       "ADDRESS": {
-        "LABEL": "Endereço",
-        "PLACE_HOLDER": "Endereço (Eg: smtp.gmail.com)"
+        "LABEL": "Endereço do servidor",
+        "PLACE_HOLDER": "Ex.: smtp.hostinger.com",
+        "HELP": "Servidor SMTP (envio) do seu provedor, sem http:// e sem porta. Ex.: smtp.hostinger.com, smtp.gmail.com."
       },
       "PORT": {
         "LABEL": "Porta",
-        "PLACE_HOLDER": "Porta"
+        "PLACE_HOLDER": "465 ou 587",
+        "HELP": "465 usa SSL/TLS; 587 usa STARTTLS. A porta muda sozinha quando você troca a criptografia abaixo."
       },
       "LOGIN": {
-        "LABEL": "Entrar",
-        "PLACE_HOLDER": "Entrar"
+        "LABEL": "Usuário",
+        "PLACE_HOLDER": "Ex.: contato{'@'}seudominio.com.br",
+        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato{'@'}seudominio.com.br."
       },
       "PASSWORD": {
         "LABEL": "Senha",
-        "PLACE_HOLDER": "Senha"
+        "PLACE_HOLDER": "Senha da caixa de e-mail",
+        "HELP": "Senha desta caixa no seu provedor de e-mail (não é a senha do Chatwoot). Gmail e Outlook pedem uma senha de app."
       },
       "DOMAIN": {
         "LABEL": "Domínio",
-        "PLACE_HOLDER": "Domínio"
+        "PLACE_HOLDER": "Ex.: seudominio.com.br",
+        "HELP": "Domínio deste e-mail, a parte depois do {'@'}, ex.: seudominio.com.br para contato{'@'}seudominio.com.br. Serve para se apresentar ao servidor."
       },
       "ENCRYPTION": "Criptografia",
       "SSL_TLS": "SSL/TLS",
       "START_TLS": "STARTTLS",
-      "OPEN_SSL_VERIFY_MODE": "Abrir modo de verificação SSL",
-      "AUTH_MECHANISM": "Autenticação"
+      "OPEN_SSL_VERIFY_MODE": "Verificação do certificado",
+      "AUTH_MECHANISM": "Autenticação",
+      "ENCRYPTION_HELP": "Use o que o seu provedor informa: SSL/TLS com a porta 465 ou STARTTLS com a porta 587.",
+      "OPEN_SSL_VERIFY_MODE_HELP": "'peer' confere o certificado do servidor (mais seguro, exige certificado válido). 'none' aceita qualquer certificado; use só se a conferência falhar. As outras opções raramente são necessárias.",
+      "AUTH_MECHANISM_HELP": "Como o usuário e a senha são enviados. 'login' ou 'plain' funcionam na maioria dos provedores; troque só se o provedor pedir.",
+      "WARNINGS": {
+        "PORT_465_WITH_STARTTLS": "A porta 465 usa SSL/TLS, não STARTTLS. Escolha SSL/TLS abaixo ou use a porta 587; senão o salvamento fica esperando e falha.",
+        "PORT_587_WITH_SSL": "A porta 587 usa STARTTLS, não SSL/TLS. Escolha STARTTLS abaixo ou use a porta 465; senão o salvamento falha."
+      }
     },
     "NOTE": "Nota: ",
     "WIDGET_BUILDER": {
@@ -1807,6 +1854,57 @@
       "INSTAGRAM": "Instagram",
       "TIKTOK": "TikTok",
       "VOICE": "Voz"
+    },
+    "WAHA": {
+      "DESCRIPTION": "Conecte um número de WhatsApp comum ou Business pelo servidor WAHA configurado pelo Super Admin. Depois de criar a caixa de entrada, leia o QR Code com o celular.",
+      "PHONE_HINT": "Número que vai ler o QR Code, no formato internacional, ex.: +5511999999999.",
+      "CREATE_BUTTON": "Criar e mostrar o QR Code",
+      "CREATE_ERROR": "Não foi possível criar a caixa de entrada WAHA. Tente novamente.",
+      "CONNECT_TITLE": "Conecte seu WhatsApp",
+      "CONNECT_DESCRIPTION": "No celular, abra o WhatsApp > Dispositivos conectados > Conectar dispositivo e leia o código abaixo.",
+      "SCAN_INSTRUCTIONS": "Leia este QR Code com o WhatsApp. Ele se atualiza sozinho a cada poucos segundos.",
+      "QR_ALT": "QR Code do WhatsApp",
+      "CONTINUE": "Continuar",
+      "CONTINUE_LATER": "Conectar depois e continuar",
+      "SETTINGS_TITLE": "Conexão do WhatsApp (WAHA)",
+      "SETTINGS_DESCRIPTION": "Situação da sessão do WhatsApp desta caixa de entrada. Gere um novo QR Code quando o celular estiver desconectado.",
+      "STATUS_LABEL": "Situação:",
+      "STATUS": {
+        "LOADING": "Verificando…",
+        "STARTING": "Iniciando",
+        "SCAN_QR_CODE": "Aguardando a leitura do QR Code",
+        "WORKING": "Conectado",
+        "FAILED": "Falhou",
+        "STOPPED": "Parado",
+        "MISSING": "Sessão não encontrada",
+        "PASSKEY_REQUIRED": "Chave de acesso exigida no celular",
+        "PASSKEY_CONFIRMATION_REQUIRED": "Confirme a chave de acesso no celular"
+      },
+      "CONNECTED_AS": "Conectado como {account}",
+      "PHONE_MISMATCH": "O WhatsApp conectado ({linked}) não é o número desta caixa de entrada ({expected}). Se foi engano, desconecte e leia o QR Code com o celular certo.",
+      "RECONNECT": "Gerar novo QR Code",
+      "RECONNECT_SUCCESS": "Novo QR Code solicitado.",
+      "DISCONNECT": "Desconectar WhatsApp",
+      "DISCONNECT_CONFIRM": "Clique de novo para desconectar",
+      "DISCONNECT_SUCCESS": "WhatsApp desconectado.",
+      "LOAD_ERROR": "Não foi possível carregar a situação da conexão do WhatsApp.",
+      "ACTION_ERROR": "O servidor WAHA não aceitou o pedido. Tente novamente.",
+      "QR_EXPIRES_IN": "Este código expira em {seconds} s. Um novo aparece sozinho.",
+      "QR_RENEWING": "Renovando o QR Code…",
+      "QR_PREPARING": "Gerando o QR Code…",
+      "QR_EXPIRED": "O QR Code expirou várias vezes sem ser lido. Clique em \"Gerar novo QR Code\" para tentar de novo.",
+      "CONNECTION": {
+        "LABEL": "Conexão do WhatsApp",
+        "CONNECTED": "Conectado",
+        "DISCONNECTED": "Desconectado",
+        "WAITING_QR": "Aguardando QR",
+        "FAILED": "Falhou",
+        "CONNECT": "Conectar",
+        "MODAL_TITLE": "Conectar WhatsApp",
+        "MODAL_INSTRUCTIONS": "No celular, abra o WhatsApp › Aparelhos conectados › Conectar aparelho e leia o código abaixo.",
+        "CLOSE": "Fechar",
+        "CONNECTED_ALERT": "WhatsApp conectado."
+      }
     }
   }
 }

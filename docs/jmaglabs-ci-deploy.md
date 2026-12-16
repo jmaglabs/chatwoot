@@ -11,16 +11,15 @@ Regra do projeto: o servidor é só produção. Teste roda no GitHub Actions; o 
 3. PR da `develop` para a `main`: o CI roda de novo; o Master revisa e faz o merge.
 4. Push na `main`: o workflow **Publish Chatwoot CE docker images**
    (`.github/workflows/publish_foss_docker.yml`) gera a imagem amd64, publica
-   `jmaglabs/chatwoot:main-ce` e `jmaglabs/chatwoot:sha-<12>-ce` no Docker Hub (repositório privado) e troca a produção.
+   `jmaglabs/chatwoot:main-ce` e `jmaglabs/chatwoot:sha-<12>-ce` no Docker Hub e troca a produção.
 
 O build tem limite de 90 min: sem cache, a primeira geração (gems nativas no `bundle install`)
 passa de 40 min no runner padrão. A geração de conferência já grava o cache do GitHub Actions,
 então as próximas só refazem as camadas que mudaram.
 
-O build só publica na `main` do repositório privado. A imagem leva o código da aplicação:
-antes de enviar, o workflow pergunta à API do Docker Hub se `jmaglabs/chatwoot` é privado
-(`.github/ci/check_private_image.sh`). Se faltar secret, a consulta falhar ou o repositório
-estiver público, interrompe a publicação sem enviar nada.
+O build só publica na `main` do repositório `jmaglabs/chatwoot` (forks não publicam).
+O código é público desde 16/12/2026 (decisão do usuário "Tudo público"), então a imagem
+pode ficar pública ou privada no Docker Hub; o workflow não confere mais a visibilidade.
 
 ## O que o CI testa
 
@@ -80,8 +79,8 @@ Mudanças feitas só pela API (`PUT /api/stacks/{id}`), com diff linha a linha c
 Valores de ambiente não mudam. Ordem:
 
 1. Primeiro build da `main` com este workflow (publica `main-ce`; ainda sem deploy).
-2. Repositório `jmaglabs/chatwoot` privado no Docker Hub e registro do Docker Hub com
-   credencial no Portainer (Registries). Confirmar que o servidor baixa a imagem antes de
+2. Repositório `jmaglabs/chatwoot` no Docker Hub; se estiver privado, registro do Docker Hub
+   com credencial no Portainer (Registries). Confirmar que o servidor baixa a imagem antes de
    alterar as stacks.
 3. Cópia manual do banco; PUT da stack do App; conferir versão, `/api` e login; depois o
    PUT da stack do Sidekiq.
@@ -126,7 +125,7 @@ O cabeçalho `X-Forwarded-Proto: https` evita o redirecionamento do `FORCE_SSL` 
 
 | Nome | Tipo | Uso |
 |---|---|---|
-| `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | secret | conferir o repositório privado e publicar a imagem |
+| `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | secret | publicar a imagem |
 | `PORTAINER_WEBHOOK_APP` | secret | URL do webhook do serviço App |
 | `PORTAINER_WEBHOOK_SIDEKIQ` | secret | URL do webhook do serviço Sidekiq |
 | `PRODUCTION_URL` | variável | endereço do site para conferir a versão |

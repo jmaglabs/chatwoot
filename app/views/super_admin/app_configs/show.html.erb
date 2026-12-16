@@ -4,7 +4,8 @@
 <%= render "section",
            title: settings_page['name'] || @config.titleize,
            description: @config == 'captain' ? t('super_admin.triage_provider.description') : settings_page['description'],
-           icon: settings_page['icon'] || 'i-lucide-sliders-horizontal' do %>
+           icon: settings_page['icon'] || 'i-lucide-sliders-horizontal',
+           back: ({ url: super_admin_whatsapp_providers_path, label: t('super_admin.whatsapp_providers.title') } if SuperAdmin::WhatsappProvidersHelper.hub_config?(@config)) do %>
   <%= form_with url: super_admin_app_config_url(config: @config), method: :post do |form| %>
     <%# Not on the form itself: its hidden token input would count as the first row and give the next one a second top border. %>
     <div class="rounded-xl border border-n-weak bg-n-solid-1 divide-y divide-n-weak">
@@ -18,6 +19,9 @@
         <% if @config == 'captain' %>
           <% label = t("super_admin.triage_provider.fields.#{key.downcase}", default: label) %>
           <% description = t("super_admin.triage_provider.hints.#{key.downcase}", default: description.to_s) %>
+        <% elsif @config == 'waha' %>
+          <% label = t("super_admin.waha.fields.#{key.downcase}", default: label) %>
+          <% description = t("super_admin.waha.hints.#{key.downcase}", default: description.to_s) %>
         <% end %>
         <div data-instagram-login-method="<%= login_method %>"
              class="<%= class_names("gap-x-8 gap-y-1.5 px-5 py-4", "grid" => visible, "hidden" => !visible,
@@ -44,7 +48,8 @@
             <% elsif config['type'] == 'secret' %>
               <div class="relative">
                 <%= form.password_field "app_config[#{key}]", value: @app_config[key], id: field_id, class: ui(:input, "pe-10"),
-                                        placeholder: (t("super_admin.triage_provider.saved_key") if @saved_captain_keys&.include?(key)) %>
+                                        placeholder: (t("super_admin.triage_provider.saved_key") if @saved_secret_keys&.include?(key)),
+                                        autocomplete: 'new-password' %>
                 <%= render "icon_button",
                            extra: "absolute end-1 top-1/2 -translate-y-1/2",
                            aria: { label: t("super_admin.actions.toggle_secret") },
@@ -67,6 +72,10 @@
 
       <div class="sticky bottom-0 z-10 flex items-center gap-2 rounded-b-xl bg-n-solid-1 px-5 py-3" data-form-actions>
         <%= render "button", label: t("super_admin.actions.save_changes"), submit: form %>
+        <% if @config == 'waha' %>
+          <%= render "button", label: t("super_admin.waha.test_connection"), submit: form, variant: :secondary,
+                               formaction: test_waha_super_admin_app_config_path %>
+        <% end %>
       </div>
     </div>
   <% end %>

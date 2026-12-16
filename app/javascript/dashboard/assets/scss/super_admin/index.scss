@@ -1,3 +1,8 @@
+// Every Super Admin click is a full page load. With `swap` each load paints the
+// fallback font first and then switches to Inter, so text changes size for a
+// moment. With `optional` and the preload in the layout, the cached font is used
+// from the first paint, and a cold load keeps the fallback instead of jumping.
+$font-display: optional;
 @import 'shared/assets/fonts/inter';
 @import 'shared/assets/fonts/InterDisplay/inter-display';
 @import 'tailwindcss/base';

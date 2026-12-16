@@ -6,6 +6,7 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import Whatsapp from '../channels/Whatsapp.vue';
 import WhatsappEmbeddedSignup from '../channels/WhatsappEmbeddedSignup.vue';
 import WhatsappManualSetup from '../channels/WhatsappManualSetup.vue';
+import WahaWhatsapp from '../channels/waha/WahaWhatsapp.vue';
 
 vi.mock('vue-router');
 vi.mock('dashboard/composables/useAccount');
@@ -55,18 +56,175 @@ describe('WhatsApp inbox setup', () => {
     ).toBe(false);
   });
 
-  it('describes the available setup and routes accounts without the flag to manual setup', () => {
-    const wrapper = mountSetup({ quickSetupEnabled: false, query: {} });
-    const cloudProvider = wrapper.findComponent({ name: 'ChannelSelector' });
-
-    expect(cloudProvider.props('description')).toBe(
-      'INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_MANUAL_SETUP_DESC'
+  const selectors = wrapper =>
+    wrapper.findAllComponents({ name: 'ChannelSelector' });
+  const selectorFor = (wrapper, key) =>
+    selectors(wrapper).find(
+      selector => selector.attributes('data-provider') === key
     );
-    cloudProvider.vm.$emit('click');
+
+  it('offers only the official, Twilio and unofficial groups first', () => {
+    const wrapper = mountSetup({ quickSetupEnabled: true, query: {} });
+
+    expect(
+      selectors(wrapper).map(selector => selector.attributes('data-provider'))
+    ).toEqual(['official', 'twilio', 'unofficial']);
+  });
+
+  it.each([
+    [{}, 'xl:grid-cols-3'],
+    [{ provider: 'official' }, 'sm:grid-cols-2'],
+    [{ provider: 'unofficial' }, 'xl:grid-cols-4'],
+  ])(
+    'lays the cards side by side in equal columns for %o',
+    (query, widestColumns) => {
+      const wrapper = mountSetup({ quickSetupEnabled: true, query });
+      const grid = wrapper.find('[data-test-id="whatsapp-provider-grid"]');
+
+      expect(grid.classes()).toEqual(
+        expect.arrayContaining(['grid', 'grid-cols-1', widestColumns])
+      );
+      expect(grid.classes()).not.toContain('flex-wrap');
+    }
+  );
+
+  it('keeps the official step at two columns', () => {
+    const wrapper = mountSetup({
+      quickSetupEnabled: true,
+      query: { provider: 'official' },
+    });
+    const grid = wrapper.find('[data-test-id="whatsapp-provider-grid"]');
+
+    expect(grid.classes()).not.toContain('xl:grid-cols-4');
+    expect(grid.classes()).not.toContain('xl:grid-cols-3');
+  });
+
+  it('routes the official card straight to manual setup without embedded signup', () => {
+    const wrapper = mountSetup({ quickSetupEnabled: false, query: {} });
+
+    selectorFor(wrapper, 'official').vm.$emit('click');
     expect(push).toHaveBeenCalledWith({
       name: 'whatsapp',
       params: {},
       query: { provider: 'whatsapp_manual' },
+    });
+  });
+
+  it('lets the admin choose embedded signup or manual setup when embedded signup is on', () => {
+    const wrapper = mountSetup({ quickSetupEnabled: true, query: {} });
+    selectorFor(wrapper, 'official').vm.$emit('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'whatsapp',
+      params: {},
+      query: { provider: 'official' },
+    });
+
+    const official = mountSetup({
+      quickSetupEnabled: true,
+      query: { provider: 'official' },
+    });
+    expect(
+      selectors(official).map(selector => selector.attributes('data-provider'))
+    ).toEqual(['whatsapp', 'whatsapp_manual']);
+    expect(selectorFor(official, 'whatsapp').attributes('disabled')).toBe(
+      'false'
+    );
+
+    push.mockClear();
+    selectorFor(official, 'whatsapp').vm.$emit('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'whatsapp',
+      params: {},
+      query: { provider: 'whatsapp' },
+    });
+  });
+
+  it('shows embedded signup as turned off when the Meta app is not set', () => {
+    vi.stubGlobal('chatwootConfig', { whatsappAppId: '' });
+    const official = mountSetup({
+      quickSetupEnabled: true,
+      query: { provider: 'official' },
+    });
+    const embedded = selectorFor(official, 'whatsapp');
+
+    expect(embedded.attributes('disabled')).toBe('true');
+    expect(embedded.props('badge')).toBe(
+      'INBOX_MGMT.ADD.WHATSAPP.PICKER.DISABLED'
+    );
+  });
+
+  describe('WAHA provider', () => {
+    const providerTitles = wrapper =>
+      wrapper
+        .findAllComponents({ name: 'ChannelSelector' })
+        .map(selector => selector.props('title'));
+
+    it('lists WAHA and the coming soon providers in the unofficial group', () => {
+      const wrapper = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'unofficial' },
+      });
+
+      expect(
+        selectors(wrapper).map(selector => selector.attributes('data-provider'))
+      ).toEqual(['waha', 'evolution_api', 'z_api', 'uazapi']);
+      ['evolution_api', 'z_api', 'uazapi'].forEach(key => {
+        const card = selectorFor(wrapper, key);
+        expect(card.attributes('disabled')).toBe('true');
+        expect(card.props('badge')).toBe(
+          'INBOX_MGMT.ADD.WHATSAPP.PICKER.COMING_SOON'
+        );
+      });
+    });
+
+    it('shows WAHA turned off with a notice until the Super Admin sets it up', () => {
+      const off = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'unofficial' },
+      });
+      const offCard = selectorFor(off, 'waha');
+      expect(offCard.attributes('disabled')).toBe('true');
+      expect(offCard.props('description')).toBe(
+        'INBOX_MGMT.ADD.WHATSAPP.PICKER.WAHA_NOT_CONFIGURED'
+      );
+      expect(providerTitles(off)).toContain(
+        'INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA'
+      );
+
+      vi.stubGlobal('chatwootConfig', {
+        whatsappAppId: 'test-app',
+        wahaEnabled: 'true',
+      });
+      const on = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'unofficial' },
+      });
+      const onCard = selectorFor(on, 'waha');
+      expect(onCard.attributes('disabled')).toBe('false');
+      onCard.vm.$emit('click');
+      expect(push).toHaveBeenCalledWith({
+        name: 'whatsapp',
+        params: {},
+        query: { provider: 'waha' },
+      });
+    });
+
+    it('opens the WAHA form only while WAHA is enabled', () => {
+      const disabled = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'waha' },
+      });
+      expect(disabled.findComponent(WahaWhatsapp).exists()).toBe(false);
+
+      vi.stubGlobal('chatwootConfig', {
+        whatsappAppId: 'test-app',
+        wahaEnabled: 'true',
+      });
+      const enabled = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'waha' },
+      });
+      expect(enabled.findComponent(WahaWhatsapp).exists()).toBe(true);
     });
   });
 });
