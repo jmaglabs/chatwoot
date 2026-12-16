@@ -39,6 +39,7 @@ import {
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
 import { FUNNEL_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
+import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 
 const props = defineProps({
@@ -717,6 +718,17 @@ const menuItems = computed(() => {
           },
         ]
       : []),
+    ...(currentRole.value === 'administrator'
+      ? [
+          {
+            name: 'CRM AI Agents',
+            label: t('CRM_AI_AGENTS.SIDEBAR'),
+            icon: 'i-lucide-bot',
+            to: accountScopedRoute('crm_ai_agents_index'),
+            activeOn: AI_AGENT_ROUTE_NAMES,
+          },
+        ]
+      : []),
     {
       name: 'Contacts',
       label: t('SIDEBAR.CONTACTS'),
@@ -1026,6 +1038,12 @@ const menuItems = computed(() => {
           label: t('SIDEBAR.COPILOT'),
           icon: 'i-woot-captain',
           to: accountScopedRoute('copilot_settings_index'),
+        },
+        {
+          name: 'Settings CRM AI',
+          label: t('SIDEBAR.CRM_AI'),
+          icon: 'i-lucide-sparkles',
+          to: accountScopedRoute('crm_ai_settings_index'),
         },
         {
           name: 'Settings Macros',

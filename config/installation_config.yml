@@ -240,6 +240,12 @@
 - name: CRM_TRIAGE_GEMINI_MODEL
   display_title: 'Gemini model'
   locked: false
+- name: CRM_AI_PRICING
+  display_title: 'CRM AI prices (optional)'
+  description: 'JSON with USD prices per 1M tokens and the USD to BRL rate used to estimate CRM AI costs.'
+  value:
+  locked: false
+  type: code
 - name: CAPTAIN_OPEN_AI_API_KEY
   display_title: 'OpenAI API Key'
   description: 'The API key used to authenticate requests to OpenAI services for Captain AI.'

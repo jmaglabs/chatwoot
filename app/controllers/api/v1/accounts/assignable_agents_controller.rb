@@ -12,7 +12,7 @@ class Api::V1::Accounts::AssignableAgentsController < Api::V1::Accounts::BaseCon
     agent_ids = agent_ids.inject(:&)
     agents = Current.account.users.where(id: agent_ids)
     @assignable_agents = (agents + Current.account.administrators).uniq
-    @agent_bots = @include_ai_assignees ? AgentBot.accessible_to(Current.account) : []
+    @agent_bots = @include_ai_assignees ? AgentBot.accessible_to(Current.account).without_crm_ai_agents : []
   end
 
   private

@@ -176,6 +176,12 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
+            resource :ai_settings, only: [:show, :update]
+            resources :ai_usages, only: [:index]
+            resources :ai_agents, only: [:index, :show, :create, :update, :destroy]
+            resources :ai_handoffs, only: [:index] do
+              post :resolve, on: :member
+            end
             resource :send_settings, only: [:show, :update]
             resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
               member do

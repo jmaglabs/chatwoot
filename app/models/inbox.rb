@@ -119,9 +119,11 @@ class Inbox < ApplicationRecord
     sanitized.blank? && email? ? display_name_from_email : sanitized
   end
 
-  def sanitized_business_name
-    sanitize_raw_name(business_name) || sanitized_name
-  end
+  def sanitized_business_name = sanitize_raw_name(business_name) || sanitized_name
+
+  # Name shown in the From header of outgoing e-mails: the inbox business name
+  # when set, otherwise the account name, and only then the inbox name.
+  def email_sender_business_name = sanitize_raw_name(business_name) || sanitize_raw_name(account&.name) || sanitized_name
 
   def sms?
     channel_type == 'Channel::Sms'

@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+FactoryBot.define do
+  factory :crm_ai_setting do
+    account
+    enabled { false }
+    monthly_budget_cents { nil }
+    alert_threshold_percent { 80 }
+
+    trait :active do
+      enabled { true }
+      monthly_budget_cents { 10_000 }
+    end
+  end
+
+  factory :crm_ai_usage do
+    account
+    add_attribute(:feature) { 'agent' }
+    status { 'ok' }
+    provider { 'openai' }
+    model { 'gpt-6-luna' }
+    input_tokens { 1_000 }
+    output_tokens { 200 }
+    cost_cents { 0.12 }
+    latency_ms { 500 }
+  end
+end

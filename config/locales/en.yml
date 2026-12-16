@@ -880,6 +880,34 @@ en:
 
       Transcript:
       %{format_messages}
+  crm_ai_agents:
+    errors:
+      name_blank: 'Enter a name for the AI agent.'
+      name_long: 'The name can have up to 80 characters.'
+      instructions_long: 'The instructions can have up to 8,000 characters.'
+      knowledge_long: 'The knowledge can have up to 30,000 characters.'
+      handoff_message_long: 'The handoff message can have up to 1,000 characters.'
+      reply_limit_invalid: 'The reply limit must be a whole number from 1 to 200.'
+      capability_invalid: 'Unknown capability.'
+      team_invalid: 'Choose a team of this account.'
+      assignee_invalid: 'Choose an agent of this account.'
+      invalid_inbox: 'Choose inboxes of this account.'
+      inbox_taken: 'One of the inboxes already has another AI agent.'
+    handoff:
+      note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
+      summary: 'Summary'
+      reasons:
+        requested_by_ai: 'the AI could not help'
+        customer_asked: 'the customer asked for a person'
+        ai_unavailable: 'the AI is unavailable (off, no budget, no key or provider error)'
+        reply_limit: 'reply limit reached'
+        manual: 'a person took over'
+  crm_ai_settings:
+    errors:
+      budget_invalid: 'The monthly budget must be greater than zero (up to R$ 1,000,000), or left empty.'
+      threshold_invalid: 'The alert threshold must be between 1% and 100%.'
+      provider_invalid: 'Choose OpenAI, Anthropic or Gemini, or leave it empty to use the Super Admin default.'
+      model_invalid: 'Enter a valid model identifier without spaces.'
   crm_send_stop:
     errors:
       too_many_keywords: 'Use at most %{count} exit keywords.'
@@ -1093,6 +1121,7 @@ en:
       description: 'Choose the provider for the Community Edition triage pilot.'
       saved_key: 'Key saved. Leave blank to keep it.'
       invalid_provider: 'Select OpenAI, Anthropic, or Gemini.'
+      invalid_pricing: 'CRM AI prices must be a JSON object.'
       invalid_model: 'Enter a valid model identifier without spaces.'
       fields:
         crm_triage_provider: 'Triage provider'
@@ -1105,6 +1134,7 @@ en:
         crm_triage_gemini_model: 'Gemini model'
         captain_openrouter_api_key: 'OpenRouter API key'
         captain_openrouter_decision_model_endpoint: 'OpenRouter decision model endpoint'
+        crm_ai_pricing: 'CRM AI prices (optional)'
       hints:
         crm_triage_provider: 'Only the selected provider receives triage requests.'
         captain_open_ai_api_key: 'Key for OpenAI. Used by the pilot when OpenAI is selected.'
@@ -1114,6 +1144,7 @@ en:
         crm_triage_gemini_model: 'Enter a Gemini model identifier enabled in your Google account.'
         captain_openrouter_api_key: 'Key for existing classifier and monitor integrations.'
         captain_openrouter_decision_model_endpoint: 'Base URL for the existing OpenRouter integrations.'
+        crm_ai_pricing: 'JSON with USD prices per 1M tokens and the USD to BRL rate, e.g. {"usd_brl": 5.4, "models": {"my-model": {"input": 0.5, "output": 2}}}. Leave blank to use the built-in table.'
     webhook_audits:
       timestamp_format: '%Y-%m-%d %H:%M %Z'
       title: 'Webhook audit'

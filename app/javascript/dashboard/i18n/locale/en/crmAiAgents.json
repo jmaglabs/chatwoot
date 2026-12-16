@@ -1,0 +1,79 @@
+{
+  "CRM_AI_AGENTS": {
+    "SIDEBAR": "AI Agents",
+    "TITLE": "AI Agents",
+    "DESCRIPTION": "AI agents answer customers in the inboxes you choose, using your instructions and knowledge, and pass the conversation to a person when needed.",
+    "LOAD_ERROR": "Could not load the AI agents.",
+    "RETRY": "Try again",
+    "CANCEL": "Cancel",
+    "GENERIC_ERROR": "Something went wrong. Try again.",
+    "SETUP": {
+      "DISABLED": "CRM AI is off for this account, so agents will not answer.",
+      "NO_BUDGET": "CRM AI has no monthly budget, so agents will not answer.",
+      "NO_KEY": "No AI key is registered in Super Admin, so agents will not answer.",
+      "LINK": "Open Settings › CRM AI"
+    },
+    "LIST": {
+      "CREATE": "New agent",
+      "EMPTY": "No AI agents yet. Create one to start answering customers.",
+      "ON": "On",
+      "OFF": "Off",
+      "NO_INBOXES": "No inboxes",
+      "DELETE": "Delete",
+      "CONFIRM_DELETE": "Delete this agent?",
+      "DELETED": "AI agent deleted."
+    },
+    "HANDOFFS": {
+      "TITLE": "Conversations with a person",
+      "DESCRIPTION": "The AI stays quiet in these conversations until someone gives them back.",
+      "EMPTY": "No conversation is waiting for a person.",
+      "GIVE_BACK": "Give back to AI",
+      "GIVEN_BACK": "The AI answers this conversation again.",
+      "NO_CONTACT": "No name"
+    },
+    "REASONS": {
+      "REQUESTED_BY_AI": "The AI could not help",
+      "CUSTOMER_ASKED": "Customer asked for a person",
+      "AI_UNAVAILABLE": "AI unavailable",
+      "REPLY_LIMIT": "Reply limit reached",
+      "MANUAL": "A person took over"
+    },
+    "CAPABILITIES": {
+      "HANDOFF": "Pass to a person",
+      "MOVE_CARD": "Move funnel card",
+      "OPEN_CASE": "Open a support case",
+      "SCHEDULE_FOLLOWUP": "Schedule a follow-up"
+    },
+    "FORM": {
+      "BACK": "‹ AI Agents",
+      "NEW_TITLE": "New AI agent",
+      "EDIT_TITLE": "Edit AI agent",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "e.g. Luna",
+      "NAME_REQUIRED": "Enter a name for the agent.",
+      "ENABLED": "Answer customers",
+      "ENABLED_HELP": "Off by default. While off, the agent does nothing.",
+      "INSTRUCTIONS": "Instructions",
+      "INSTRUCTIONS_PLACEHOLDER": "How the agent should talk and what it should not do.",
+      "KNOWLEDGE": "Knowledge",
+      "KNOWLEDGE_HELP": "Facts the agent may use: hours, prices, policies, FAQ. It does not invent anything outside this text.",
+      "INBOXES": "Inboxes",
+      "INBOXES_HELP": "The agent answers new messages in these inboxes while no person is assigned. An inbox can have one agent.",
+      "NO_INBOXES": "No inboxes in this account.",
+      "CAPABILITIES": "What the agent can do",
+      "SOON": "Coming soon",
+      "HANDOFF_TITLE": "Pass to a person",
+      "HANDOFF_HELP": "When the agent hands over, the conversation is opened and assigned here, with a private note for the team.",
+      "HANDOFF_TEAM": "Team",
+      "HANDOFF_ASSIGNEE": "Agent",
+      "NONE": "None",
+      "HANDOFF_MESSAGE": "Message to the customer (optional)",
+      "HANDOFF_MESSAGE_PLACEHOLDER": "e.g. I will call a person from our team.",
+      "REPLY_LIMIT": "Reply limit per conversation",
+      "REPLY_LIMIT_HELP": "After this many replies the agent passes the conversation to a person.",
+      "REPLY_LIMIT_INVALID": "The reply limit must be a whole number from 1 to 200.",
+      "SAVE": "Save",
+      "SAVED": "AI agent saved."
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "CRM_AI_AGENTS": {
+    "SIDEBAR": "Agentes de IA",
+    "TITLE": "Agentes de IA",
+    "DESCRIPTION": "Os agentes de IA respondem clientes nas caixas de entrada que você escolher, com suas instruções e conhecimento, e passam a conversa para uma pessoa quando preciso.",
+    "LOAD_ERROR": "Não foi possível carregar os agentes de IA.",
+    "RETRY": "Tentar de novo",
+    "CANCEL": "Cancelar",
+    "GENERIC_ERROR": "Algo deu errado. Tente de novo.",
+    "SETUP": {
+      "DISABLED": "A IA do CRM está desligada nesta conta, então os agentes não vão responder.",
+      "NO_BUDGET": "A IA do CRM está sem orçamento mensal, então os agentes não vão responder.",
+      "NO_KEY": "Não há chave de IA cadastrada no Super Admin, então os agentes não vão responder.",
+      "LINK": "Abrir Configurações › IA do CRM"
+    },
+    "LIST": {
+      "CREATE": "Novo agente",
+      "EMPTY": "Nenhum agente de IA ainda. Crie um para começar a responder clientes.",
+      "ON": "Ligado",
+      "OFF": "Desligado",
+      "NO_INBOXES": "Nenhuma caixa de entrada",
+      "DELETE": "Excluir",
+      "CONFIRM_DELETE": "Excluir este agente?",
+      "DELETED": "Agente de IA excluído."
+    },
+    "HANDOFFS": {
+      "TITLE": "Conversas com humano",
+      "DESCRIPTION": "A IA fica em silêncio nessas conversas até alguém devolvê-las.",
+      "EMPTY": "Nenhuma conversa esperando uma pessoa.",
+      "GIVE_BACK": "Devolver à IA",
+      "GIVEN_BACK": "A IA volta a responder esta conversa.",
+      "NO_CONTACT": "Sem nome"
+    },
+    "REASONS": {
+      "REQUESTED_BY_AI": "A IA não conseguiu ajudar",
+      "CUSTOMER_ASKED": "Cliente pediu uma pessoa",
+      "AI_UNAVAILABLE": "IA indisponível",
+      "REPLY_LIMIT": "Limite de respostas atingido",
+      "MANUAL": "Uma pessoa assumiu"
+    },
+    "CAPABILITIES": {
+      "HANDOFF": "Passar para uma pessoa",
+      "MOVE_CARD": "Mover card do funil",
+      "OPEN_CASE": "Abrir caso de suporte",
+      "SCHEDULE_FOLLOWUP": "Agendar follow-up"
+    },
+    "FORM": {
+      "BACK": "‹ Agentes de IA",
+      "NEW_TITLE": "Novo agente de IA",
+      "EDIT_TITLE": "Editar agente de IA",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "ex.: Luna",
+      "NAME_REQUIRED": "Informe um nome para o agente.",
+      "ENABLED": "Responder clientes",
+      "ENABLED_HELP": "Desligado por padrão. Enquanto desligado, o agente não faz nada.",
+      "INSTRUCTIONS": "Instruções",
+      "INSTRUCTIONS_PLACEHOLDER": "Como o agente deve falar e o que não deve fazer.",
+      "KNOWLEDGE": "Conhecimento",
+      "KNOWLEDGE_HELP": "Fatos que o agente pode usar: horários, preços, políticas, perguntas frequentes. Ele não inventa nada fora deste texto.",
+      "INBOXES": "Caixas de entrada",
+      "INBOXES_HELP": "O agente responde mensagens novas nessas caixas enquanto nenhuma pessoa estiver atribuída. Cada caixa pode ter um agente.",
+      "NO_INBOXES": "Nenhuma caixa de entrada nesta conta.",
+      "CAPABILITIES": "O que o agente pode fazer",
+      "SOON": "Em breve",
+      "HANDOFF_TITLE": "Passar para uma pessoa",
+      "HANDOFF_HELP": "Quando o agente transfere, a conversa é aberta e atribuída aqui, com uma nota privada para o time.",
+      "HANDOFF_TEAM": "Time",
+      "HANDOFF_ASSIGNEE": "Agente",
+      "NONE": "Nenhum",
+      "HANDOFF_MESSAGE": "Mensagem ao cliente (opcional)",
+      "HANDOFF_MESSAGE_PLACEHOLDER": "ex.: Vou chamar uma pessoa do nosso time.",
+      "REPLY_LIMIT": "Limite de respostas por conversa",
+      "REPLY_LIMIT_HELP": "Depois desse número de respostas o agente passa a conversa para uma pessoa.",
+      "REPLY_LIMIT_INVALID": "O limite de respostas precisa ser um número inteiro de 1 a 200.",
+      "SAVE": "Salvar",
+      "SAVED": "Agente de IA salvo."
+    }
+  }
+}

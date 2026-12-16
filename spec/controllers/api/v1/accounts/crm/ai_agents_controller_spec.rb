@@ -1,0 +1,95 @@
+require 'rails_helper'
+
+RSpec.describe 'CRM AI agents API', type: :request do
+  let(:account) { create(:account) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:agent_user) { create(:user, account: account, role: :agent) }
+  let(:other_account) { create(:account) }
+  let(:other_admin) { create(:user, account: other_account, role: :administrator) }
+  let(:inbox) { create(:inbox, account: account) }
+  let(:team) { create(:team, account: account) }
+  let(:path) { "/api/v1/accounts/#{account.id}/crm/ai_agents" }
+
+  it 'creates and lists an agent with its inboxes' do
+    params = { name: 'Luna', enabled: true, instructions: 'Seja breve.', knowledge: 'FAQ', inbox_ids: [inbox.id],
+               capabilities: %w[handoff move_card], handoff_team_id: team.id, handoff_assignee_id: agent_user.id,
+               handoff_message: 'Um momento.', max_replies_per_conversation: 10 }
+    post path, params: params, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:created)
+    body = response.parsed_body['payload']
+    expect(body).to include('name' => 'Luna', 'enabled' => true, 'inbox_ids' => [inbox.id], 'handoff_team_id' => team.id,
+                            'handoff_assignee_id' => agent_user.id, 'max_replies_per_conversation' => 10,
+                            'capabilities' => %w[handoff move_card])
+    expect(body['inboxes'].first).to include('id' => inbox.id, 'channel_type' => inbox.channel_type)
+    id = body['id']
+
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq([id])
+    expect(response.parsed_body['meta']).to include('max_knowledge' => 30_000, 'active_capabilities' => ['handoff'])
+  end
+
+  it 'updates the inboxes and deletes the agent' do
+    agent = create(:crm_ai_agent, account: account)
+    agent.crm_ai_agent_inboxes.create!(inbox: inbox)
+
+    patch "#{path}/#{agent.id}", params: { name: 'Luna 2', inbox_ids: [] }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']).to include('name' => 'Luna 2', 'inbox_ids' => [])
+
+    delete "#{path}/#{agent.id}", headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:no_content)
+    expect(CrmAiAgent.exists?(agent.id)).to be(false)
+  end
+
+  it 'rejects invalid data with a readable message' do
+    post path, params: { name: '', knowledge: 'a' * 30_001 }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to include(I18n.t('crm_ai_agents.errors.name_blank'))
+    expect(response.parsed_body['attributes']).to include('name', 'knowledge')
+  end
+
+  it 'refuses inboxes, teams and agents of another account and inboxes already taken' do
+    foreign_inbox = create(:inbox, account: other_account)
+    post path, params: { name: 'X', inbox_ids: [foreign_inbox.id] }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(CrmAiAgent.count).to eq(0)
+
+    post path, params: { name: 'X', handoff_team_id: create(:team, account: other_account).id }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    post path, params: { name: 'X', handoff_assignee_id: other_admin.id }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    create(:crm_ai_agent, account: account).crm_ai_agent_inboxes.create!(inbox: inbox)
+    post path, params: { name: 'Y', inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.inbox_taken'))
+  end
+
+  it 'keeps accounts apart and is only for administrators' do
+    agent = create(:crm_ai_agent, account: account)
+
+    get path, headers: agent_user.create_new_auth_token
+    expect(response).to have_http_status(:unauthorized)
+    post path, params: { name: 'X' }, headers: agent_user.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unauthorized)
+
+    get "/api/v1/accounts/#{other_account.id}/crm/ai_agents/#{agent.id}", headers: other_admin.create_new_auth_token
+    expect(response).to have_http_status(:not_found)
+    get "#{path}/#{agent.id}", headers: other_admin.create_new_auth_token
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'hides the agent sender bots from the bot screens' do
+    agent = create(:crm_ai_agent, account: account)
+    bot = create(:agent_bot, account: account)
+
+    get "/api/v1/accounts/#{account.id}/agent_bots", headers: admin.create_new_auth_token
+    expect(response.parsed_body.pluck('id')).to include(bot.id)
+    expect(response.parsed_body.pluck('id')).not_to include(agent.agent_bot_id)
+
+    get "/api/v1/accounts/#{account.id}/agent_bots/#{agent.agent_bot_id}", headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:not_found)
+  end
+end

@@ -1,0 +1,89 @@
+{
+  "CRM_AI": {
+    "TITLE": "IA do CRM",
+    "DESCRIPTION": "Ligue a IA usada pelos recursos do CRM, defina um orçamento mensal para esta conta e acompanhe o gasto. Nada é enviado ao cliente a partir daqui.",
+    "LOADING": "Carregando configurações...",
+    "LOAD_ERROR": "Não foi possível carregar as configurações da IA do CRM.",
+    "RETRY": "Tentar de novo",
+    "PROVIDER_MISSING": "Cadastre a chave de IA no Super Admin. Até lá nenhuma chamada de IA é feita.",
+    "SAVE": "Salvar",
+    "SAVED": "Configurações da IA do CRM salvas.",
+    "SAVE_ERROR": "Não foi possível salvar as configurações.",
+    "VALIDATION": {
+      "BUDGET": "Informe um orçamento mensal maior que zero, por exemplo 150,00.",
+      "THRESHOLD": "O limite de alerta deve ser um número inteiro entre 1 e 100."
+    },
+    "FORM": {
+      "ENABLED": "Usar IA no CRM",
+      "ENABLED_HELP": "Desligado por padrão. Desligado, ou sem orçamento, nenhuma chamada de IA é feita.",
+      "BUDGET_TITLE": "Orçamento mensal",
+      "BUDGET": "Orçamento por mês (R$)",
+      "BUDGET_PLACEHOLDER": "150,00",
+      "BUDGET_HELP": "Orçamento vazio significa nenhuma chamada de IA. O gasto é estimado e recomeça a cada mês do calendário.",
+      "THRESHOLD": "Alertar em (% do orçamento)",
+      "THRESHOLD_HELP": "Os administradores são avisados uma vez por mês quando o gasto chega a essa fração.",
+      "PROVIDER_TITLE": "Provedor e modelo",
+      "PROVIDER_HELP": "As chaves ficam no Super Admin. Deixe vazio para usar o padrão do Super Admin.",
+      "PROVIDER": "Provedor",
+      "MODEL": "Modelo",
+      "DEFAULT_OPTION": "Padrão do Super Admin"
+    },
+    "USAGE_CARD": {
+      "TITLE": "Gasto neste mês",
+      "PERCENT": "{percent}% usado",
+      "SPENT_OF": "{spent} de {budget}",
+      "SPENT_NO_BUDGET": "{spent} gastos",
+      "NO_BUDGET": "Sem orçamento definido: as chamadas de IA ficam bloqueadas.",
+      "OVER": "Orçamento esgotado: as chamadas de IA ficam bloqueadas até o próximo mês ou até aumentar o orçamento.",
+      "FEATURE_LINE": "{calls} chamadas · {cost}"
+    },
+    "FEATURES": {
+      "AGENT": "Agente de IA",
+      "ROUTER": "Roteador",
+      "REPLY_SUGGESTION": "Sugestão de resposta",
+      "CLASSIFY_REPLY": "Classificação de resposta"
+    },
+    "USAGE": {
+      "TITLE": "Uso recente",
+      "DESCRIPTION": "Últimas chamadas de IA desta conta. Prompts e respostas nunca são guardados.",
+      "REFRESH": "Atualizar",
+      "EMPTY": "Nenhuma chamada de IA ainda.",
+      "ERROR": "Não foi possível carregar o uso recente.",
+      "LOAD_MORE": "Carregar mais",
+      "TOKENS": "{input} entrada / {output} saída",
+      "COLUMNS": {
+        "TIME": "Quando",
+        "FEATURE": "Recurso",
+        "STATUS": "Status",
+        "MODEL": "Modelo",
+        "TOKENS": "Tokens",
+        "COST": "Custo",
+        "CONVERSATION": "Conversa"
+      },
+      "STATUS": {
+        "PENDING": "Em andamento",
+        "OK": "Concluída",
+        "ERROR": "Falhou",
+        "BLOCKED_BUDGET": "Bloqueada pelo orçamento",
+        "BLOCKED_DISABLED": "Bloqueada: IA desligada",
+        "BLOCKED_PROVIDER": "Bloqueada: sem chave de IA"
+      },
+      "ERROR_CODE": {
+        "RATE_LIMITED": "Limite de uso do provedor",
+        "UNAUTHORIZED": "Chave recusada pelo provedor",
+        "PAYMENT_REQUIRED": "Conta do provedor sem crédito",
+        "CONTEXT_TOO_LONG": "Texto longo demais para o modelo",
+        "CONTENT_FILTERED": "Bloqueada pelo filtro do provedor",
+        "PROVIDER_UNAVAILABLE": "Provedor indisponível",
+        "BAD_REQUEST": "Pedido recusado pelo provedor",
+        "MODEL_NOT_FOUND": "Modelo não encontrado",
+        "CONFIGURATION": "Problema na configuração do provedor",
+        "TIMEOUT": "O provedor demorou demais",
+        "CONNECTION_FAILED": "Não foi possível falar com o provedor",
+        "NO_BUDGET": "Sem orçamento definido",
+        "OVER_BUDGET": "Orçamento esgotado",
+        "OTHER": "Erro: {code}"
+      }
+    }
+  }
+}

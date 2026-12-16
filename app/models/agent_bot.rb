@@ -28,6 +28,8 @@ class AgentBot < ApplicationRecord
     account_id = account&.id
     where(account_id: [nil, account_id])
   }
+  # Hidden senders of CRM AI agents (see CrmAiAgent); managed only there.
+  scope :without_crm_ai_agents, -> { where.not('COALESCE(agent_bots.bot_config, \'{}\'::jsonb) ? :key', key: 'crm_ai_agent') }
 
   has_many :agent_bot_inboxes, dependent: :destroy_async
   has_many :inboxes, through: :agent_bot_inboxes
@@ -62,6 +64,10 @@ class AgentBot < ApplicationRecord
       name: name,
       type: 'agent_bot'
     }
+  end
+
+  def crm_ai_agent?
+    bot_config.is_a?(Hash) && bot_config['crm_ai_agent'].present?
   end
 
   def system_bot?
