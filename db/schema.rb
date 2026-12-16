@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_210000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1226,6 +1226,56 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
     t.index ["status"], name: "index_copilot_tool_calls_running", where: "((status)::text = 'running'::text)"
   end
 
+  create_table "crm_followup_flows", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 120, null: false
+    t.text "description"
+    t.boolean "active", default: false, null: false
+    t.string "trigger_type", limit: 40, null: false
+    t.jsonb "trigger_config", default: {}, null: false
+    t.jsonb "steps", default: [], null: false
+    t.boolean "stop_on_reply", default: true, null: false
+    t.bigint "created_by_id"
+    t.integer "runs_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_followup_flows_on_account_and_lower_name", unique: true
+    t.index ["account_id", "active", "trigger_type"], name: "index_crm_followup_flows_on_account_active_trigger"
+  end
+
+  create_table "crm_followup_run_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "run_id", null: false
+    t.string "step_id", limit: 40
+    t.string "kind", limit: 40, null: false
+    t.jsonb "detail", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["run_id", "created_at"], name: "index_crm_followup_run_events_on_run_id_and_created_at"
+  end
+
+  create_table "crm_followup_runs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "flow_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "contact_id"
+    t.integer "status", default: 0, null: false
+    t.jsonb "cursor", default: {}, null: false
+    t.datetime "wake_at"
+    t.jsonb "repeat_counts", default: {}, null: false
+    t.jsonb "state", default: {}, null: false
+    t.bigint "started_by_id"
+    t.string "start_reason", limit: 40
+    t.string "end_reason", limit: 60
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status"], name: "index_crm_followup_runs_on_account_id_and_status"
+    t.index ["conversation_id", "status"], name: "index_crm_followup_runs_on_conversation_id_and_status"
+    t.index ["flow_id", "conversation_id"], name: "index_crm_followup_runs_one_active_per_flow_and_conversation", unique: true, where: "(status = ANY (ARRAY[0, 1]))"
+    t.index ["flow_id", "created_at"], name: "index_crm_followup_runs_on_flow_id_and_created_at"
+    t.index ["status", "wake_at"], name: "index_crm_followup_runs_on_status_and_wake_at"
+  end
+
   create_table "crm_funnel_inboxes", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "funnel_id", null: false
@@ -2160,6 +2210,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
+  add_foreign_key "crm_followup_flows", "accounts", on_delete: :cascade
+  add_foreign_key "crm_followup_flows", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "crm_followup_run_events", "accounts", on_delete: :cascade
+  add_foreign_key "crm_followup_run_events", "crm_followup_runs", column: "run_id", on_delete: :cascade
+  add_foreign_key "crm_followup_runs", "accounts", on_delete: :cascade
+  add_foreign_key "crm_followup_runs", "contacts", on_delete: :nullify
+  add_foreign_key "crm_followup_runs", "conversations", on_delete: :cascade
+  add_foreign_key "crm_followup_runs", "crm_followup_flows", column: "flow_id", on_delete: :cascade
+  add_foreign_key "crm_followup_runs", "users", column: "started_by_id", on_delete: :nullify
   add_foreign_key "crm_funnel_inboxes", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "inboxes", on_delete: :cascade
