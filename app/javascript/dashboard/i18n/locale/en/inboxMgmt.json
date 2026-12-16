@@ -1312,7 +1312,7 @@
       "INBOX_IDENTIFIER_SUB_TEXT": "Use the `inbox_identifier` token shown here to authentication your API clients.",
       "FORWARD_EMAIL_TITLE": "Forward to Email",
       "FORWARD_EMAIL_SUB_TEXT": "Start forwarding your emails to the following email address.",
-      "FORWARD_EMAIL_NOT_CONFIGURED": "Forwarding emails to your inbox is currently disabled on this installation. To use this feature, it must be enabled by your administrator. Please get in touch with them to proceed.",
+      "FORWARD_EMAIL_NOT_CONFIGURED": "Forwarding to this inbox is not set up on this server. You don't need it to receive email: turn on IMAP below and the messages arrive straight from your mailbox. Forwarding only works after the server administrator configures inbound email.",
       "ALLOW_MESSAGES_AFTER_RESOLVED": "Allow messages after conversation resolved",
       "ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT": "Allow the end-users to send messages even after the conversation is resolved.",
       "WHATSAPP_SECTION_SUBHEADER": "This API Key is used for the integration with the WhatsApp APIs.",
@@ -1435,7 +1435,8 @@
         "LABEL": "Enable voice calling",
         "DESCRIPTION": "Allow agents to start and receive WhatsApp voice calls on this inbox. Available only on embedded-signup WhatsApp Cloud channels with calling permission granted by Meta."
       },
-      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Update Pre Chat Form Settings"
+      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Update Pre Chat Form Settings",
+      "FORWARD_EMAIL_NOT_CONFIGURED_IMAP_ON": "Forwarding to this inbox is not set up on this server, and you don't need it: this inbox already receives email through IMAP (below). Forwarding only works after the server administrator configures inbound email."
     },
     "HELP_CENTER": {
       "LABEL": "Help Center",
@@ -1630,7 +1631,7 @@
     "IMAP": {
       "TITLE": "IMAP",
       "SUBTITLE": "Set your IMAP details",
-      "NOTE_TEXT": "Configure IMAP to receive emails directly from your mailbox. Leave it disabled if you use email forwarding.",
+      "NOTE_TEXT": "Receives the emails of this mailbox. Use the details your email provider gives for IMAP (incoming mail).",
       "UPDATE": "Update IMAP settings",
       "TOGGLE_AVAILABILITY": "Enable IMAP configuration for this inbox",
       "TOGGLE_HELP": "Enabling IMAP will help the user to receive email",
@@ -1639,23 +1640,33 @@
         "ERROR_MESSAGE": "Unable to update IMAP settings"
       },
       "ADDRESS": {
-        "LABEL": "Address",
-        "PLACE_HOLDER": "Address (Eg: imap.gmail.com)"
+        "LABEL": "Server address",
+        "PLACE_HOLDER": "e.g. imap.hostinger.com",
+        "HELP": "IMAP (incoming) server of your email provider, without http:// or a port. E.g. imap.hostinger.com, imap.gmail.com."
       },
       "PORT": {
         "LABEL": "Port",
-        "PLACE_HOLDER": "Port"
+        "PLACE_HOLDER": "993",
+        "HELP": "993 with SSL on (recommended) or 143 with SSL off."
       },
       "LOGIN": {
-        "LABEL": "Login",
-        "PLACE_HOLDER": "Login"
+        "LABEL": "Username",
+        "PLACE_HOLDER": "e.g. support@yourdomain.com",
+        "HELP": "Usually the full address of this mailbox, e.g. support@yourdomain.com."
       },
       "PASSWORD": {
         "LABEL": "Password",
-        "PLACE_HOLDER": "Password"
+        "PLACE_HOLDER": "Mailbox password",
+        "HELP": "Password of this mailbox at your email provider (not your Chatwoot password). Gmail and Outlook ask for an app password."
       },
       "ENABLE_SSL": "Enable SSL",
-      "AUTH_MECHANISM": "Authentication"
+      "AUTH_MECHANISM": "Authentication",
+      "ENABLE_SSL_HELP": "Keep it on with port 993. Turn it off only if your provider uses port 143.",
+      "AUTH_MECHANISM_HELP": "How the username and password are sent. 'plain' or 'login' works with most providers; change it only if your provider asks.",
+      "WARNINGS": {
+        "PORT_143_WITH_SSL": "Port 143 is used without SSL. With SSL on, the usual port is 993.",
+        "PORT_993_WITHOUT_SSL": "Port 993 requires SSL. Turn SSL on or use port 143."
+      }
     },
     "MICROSOFT": {
       "TITLE": "Microsoft",
@@ -1663,7 +1674,7 @@
     },
     "SMTP": {
       "TITLE": "SMTP",
-      "SUBTITLE": "Set your SMTP details",
+      "SUBTITLE": "Sends the replies from this mailbox. Use the details your email provider gives for SMTP (outgoing mail).",
       "UPDATE": "Update SMTP settings",
       "TOGGLE_AVAILABILITY": "Enable SMTP configuration for this inbox",
       "TOGGLE_HELP": "Enabling SMTP will help the user to send email",
@@ -1672,30 +1683,42 @@
         "ERROR_MESSAGE": "Unable to update SMTP settings"
       },
       "ADDRESS": {
-        "LABEL": "Address",
-        "PLACE_HOLDER": "Address (Eg: smtp.gmail.com)"
+        "LABEL": "Server address",
+        "PLACE_HOLDER": "e.g. smtp.hostinger.com",
+        "HELP": "SMTP (outgoing) server of your email provider, without http:// or a port. E.g. smtp.hostinger.com, smtp.gmail.com."
       },
       "PORT": {
         "LABEL": "Port",
-        "PLACE_HOLDER": "Port"
+        "PLACE_HOLDER": "465 or 587",
+        "HELP": "465 uses SSL/TLS; 587 uses STARTTLS. The port changes when you change the encryption below."
       },
       "LOGIN": {
-        "LABEL": "Login",
-        "PLACE_HOLDER": "Login"
+        "LABEL": "Username",
+        "PLACE_HOLDER": "e.g. support@yourdomain.com",
+        "HELP": "Usually the full address of this mailbox, e.g. support@yourdomain.com."
       },
       "PASSWORD": {
         "LABEL": "Password",
-        "PLACE_HOLDER": "Password"
+        "PLACE_HOLDER": "Mailbox password",
+        "HELP": "Password of this mailbox at your email provider (not your Chatwoot password). Gmail and Outlook ask for an app password."
       },
       "DOMAIN": {
         "LABEL": "Domain",
-        "PLACE_HOLDER": "Domain"
+        "PLACE_HOLDER": "e.g. yourdomain.com",
+        "HELP": "Domain of this email address, the part after the @, e.g. yourdomain.com for support@yourdomain.com. It is used to greet the server."
       },
       "ENCRYPTION": "Encryption",
       "SSL_TLS": "SSL/TLS",
       "START_TLS": "STARTTLS",
-      "OPEN_SSL_VERIFY_MODE": "Open SSL Verify Mode",
-      "AUTH_MECHANISM": "Authentication"
+      "OPEN_SSL_VERIFY_MODE": "Certificate check",
+      "AUTH_MECHANISM": "Authentication",
+      "ENCRYPTION_HELP": "Use what your provider says: SSL/TLS with port 465 or STARTTLS with port 587.",
+      "OPEN_SSL_VERIFY_MODE_HELP": "'peer' checks the server certificate (safer, needs a valid certificate). 'none' accepts any certificate; use it only if the check fails. The other options are rarely needed.",
+      "AUTH_MECHANISM_HELP": "How the username and password are sent. 'login' or 'plain' works with most providers; change it only if your provider asks.",
+      "WARNINGS": {
+        "PORT_465_WITH_STARTTLS": "Port 465 uses SSL/TLS, not STARTTLS. Choose SSL/TLS below or use port 587; otherwise saving waits and fails.",
+        "PORT_587_WITH_SSL": "Port 587 uses STARTTLS, not SSL/TLS. Choose STARTTLS below or use port 465; otherwise saving fails."
+      }
     },
     "NOTE": "Note: ",
     "WIDGET_BUILDER": {

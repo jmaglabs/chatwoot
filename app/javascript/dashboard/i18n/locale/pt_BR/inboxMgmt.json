@@ -1312,7 +1312,7 @@
       "INBOX_IDENTIFIER_SUB_TEXT": "Use o token 'inbox_identifier' mostrado aqui para autenticar os seus clientes API.",
       "FORWARD_EMAIL_TITLE": "Encaminhar para o E-mail",
       "FORWARD_EMAIL_SUB_TEXT": "Comece a encaminhar seus e-mails para o seguinte endereço de e-mail.",
-      "FORWARD_EMAIL_NOT_CONFIGURED": "O encaminhamento de e-mails para sua caixa de entrada está desativado nesta instalação. Para utilizar esse recurso, ele deve ser habilitado pelo administrador. Entre em contato com um para prosseguir.",
+      "FORWARD_EMAIL_NOT_CONFIGURED": "O encaminhamento para esta caixa não está configurado neste servidor. Você não precisa dele para receber e-mails: ative o IMAP abaixo e as mensagens chegam direto da sua caixa de e-mail. O encaminhamento só funciona depois que o administrador do servidor configurar o recebimento de e-mails.",
       "ALLOW_MESSAGES_AFTER_RESOLVED": "Permitir mensagens após a resolução da conversa",
       "ALLOW_MESSAGES_AFTER_RESOLVED_SUB_TEXT": "Permite que os usuários finais enviem mensagens mesmo depois que a conversa for resolvida.",
       "WHATSAPP_SECTION_SUBHEADER": "Esta chave de API é usada para a integração com as APIs do WhatsApp.",
@@ -1435,7 +1435,8 @@
         "LABEL": "Ativar chamadas de voz",
         "DESCRIPTION": "Permita que os atendentes iniciem e recebam chamadas de voz do WhatsApp nesta caixa de entrada. Disponível apenas para canais do WhatsApp Cloud com cadastro incorporado e permissão de chamadas concedida pela Meta."
       },
-      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Atualizar configurações do Formulário Pre Chat"
+      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Atualizar configurações do Formulário Pre Chat",
+      "FORWARD_EMAIL_NOT_CONFIGURED_IMAP_ON": "O encaminhamento para esta caixa não está configurado neste servidor, e você não precisa dele: esta caixa já recebe e-mails pelo IMAP (abaixo). O encaminhamento só funciona depois que o administrador do servidor configurar o recebimento de e-mails."
     },
     "HELP_CENTER": {
       "LABEL": "Centro de Ajuda",
@@ -1630,7 +1631,7 @@
     "IMAP": {
       "TITLE": "IMAP",
       "SUBTITLE": "Defina seus dados IMAP",
-      "NOTE_TEXT": "Configure o IMAP para receber e-mails diretamente da sua caixa de entrada. Deixe essa opção desativada se você usa encaminhamento de e-mails.",
+      "NOTE_TEXT": "Recebe os e-mails desta caixa. Use os dados de IMAP (recebimento) que o seu provedor de e-mail informa.",
       "UPDATE": "Atualizar configurações do IMAP",
       "TOGGLE_AVAILABILITY": "Habilitar a configuração IMAP para esta caixa de entrada",
       "TOGGLE_HELP": "Ativar o IMAP ajudará o usuário a receber e-mails",
@@ -1639,23 +1640,33 @@
         "ERROR_MESSAGE": "Não é possível atualizar as configurações IMAP"
       },
       "ADDRESS": {
-        "LABEL": "Endereço",
-        "PLACE_HOLDER": "Endereço (Eg: imap.gmail.com)"
+        "LABEL": "Endereço do servidor",
+        "PLACE_HOLDER": "Ex.: imap.hostinger.com",
+        "HELP": "Servidor IMAP (recebimento) do seu provedor, sem http:// e sem porta. Ex.: imap.hostinger.com, imap.gmail.com."
       },
       "PORT": {
         "LABEL": "Porta",
-        "PLACE_HOLDER": "Porta"
+        "PLACE_HOLDER": "993",
+        "HELP": "993 com SSL ligado (recomendado) ou 143 com SSL desligado."
       },
       "LOGIN": {
-        "LABEL": "Entrar",
-        "PLACE_HOLDER": "Entrar"
+        "LABEL": "Usuário",
+        "PLACE_HOLDER": "Ex.: contato@seudominio.com.br",
+        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato@seudominio.com.br."
       },
       "PASSWORD": {
         "LABEL": "Senha",
-        "PLACE_HOLDER": "Senha"
+        "PLACE_HOLDER": "Senha da caixa de e-mail",
+        "HELP": "Senha desta caixa no seu provedor de e-mail (não é a senha do Chatwoot). Gmail e Outlook pedem uma senha de app."
       },
-      "ENABLE_SSL": "Habilitar o SSL",
-      "AUTH_MECHANISM": "Autenticação"
+      "ENABLE_SSL": "Usar SSL",
+      "AUTH_MECHANISM": "Autenticação",
+      "ENABLE_SSL_HELP": "Deixe ligado com a porta 993. Desligue só se o seu provedor usar a porta 143.",
+      "AUTH_MECHANISM_HELP": "Como o usuário e a senha são enviados. 'plain' ou 'login' funcionam na maioria dos provedores; troque só se o provedor pedir.",
+      "WARNINGS": {
+        "PORT_143_WITH_SSL": "A porta 143 é usada sem SSL. Com SSL ligado, a porta comum é a 993.",
+        "PORT_993_WITHOUT_SSL": "A porta 993 exige SSL. Ligue o SSL ou use a porta 143."
+      }
     },
     "MICROSOFT": {
       "TITLE": "Microsoft",
@@ -1663,7 +1674,7 @@
     },
     "SMTP": {
       "TITLE": "SMTP",
-      "SUBTITLE": "Defina seus detalhes do SMTP",
+      "SUBTITLE": "Envia as respostas desta caixa. Use os dados de SMTP (envio) que o seu provedor de e-mail informa.",
       "UPDATE": "Atualizar configurações de SMTP",
       "TOGGLE_AVAILABILITY": "Ativar a configuração SMTP para esta caixa de entrada",
       "TOGGLE_HELP": "Habilitar o SMTP ajudará o usuário a enviar e-mail",
@@ -1672,30 +1683,42 @@
         "ERROR_MESSAGE": "Não é possível atualizar as configurações de SMTP"
       },
       "ADDRESS": {
-        "LABEL": "Endereço",
-        "PLACE_HOLDER": "Endereço (Eg: smtp.gmail.com)"
+        "LABEL": "Endereço do servidor",
+        "PLACE_HOLDER": "Ex.: smtp.hostinger.com",
+        "HELP": "Servidor SMTP (envio) do seu provedor, sem http:// e sem porta. Ex.: smtp.hostinger.com, smtp.gmail.com."
       },
       "PORT": {
         "LABEL": "Porta",
-        "PLACE_HOLDER": "Porta"
+        "PLACE_HOLDER": "465 ou 587",
+        "HELP": "465 usa SSL/TLS; 587 usa STARTTLS. A porta muda sozinha quando você troca a criptografia abaixo."
       },
       "LOGIN": {
-        "LABEL": "Entrar",
-        "PLACE_HOLDER": "Entrar"
+        "LABEL": "Usuário",
+        "PLACE_HOLDER": "Ex.: contato@seudominio.com.br",
+        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato@seudominio.com.br."
       },
       "PASSWORD": {
         "LABEL": "Senha",
-        "PLACE_HOLDER": "Senha"
+        "PLACE_HOLDER": "Senha da caixa de e-mail",
+        "HELP": "Senha desta caixa no seu provedor de e-mail (não é a senha do Chatwoot). Gmail e Outlook pedem uma senha de app."
       },
       "DOMAIN": {
         "LABEL": "Domínio",
-        "PLACE_HOLDER": "Domínio"
+        "PLACE_HOLDER": "Ex.: seudominio.com.br",
+        "HELP": "Domínio deste e-mail, a parte depois do @, ex.: seudominio.com.br para contato@seudominio.com.br. Serve para se apresentar ao servidor."
       },
       "ENCRYPTION": "Criptografia",
       "SSL_TLS": "SSL/TLS",
       "START_TLS": "STARTTLS",
-      "OPEN_SSL_VERIFY_MODE": "Abrir modo de verificação SSL",
-      "AUTH_MECHANISM": "Autenticação"
+      "OPEN_SSL_VERIFY_MODE": "Verificação do certificado",
+      "AUTH_MECHANISM": "Autenticação",
+      "ENCRYPTION_HELP": "Use o que o seu provedor informa: SSL/TLS com a porta 465 ou STARTTLS com a porta 587.",
+      "OPEN_SSL_VERIFY_MODE_HELP": "'peer' confere o certificado do servidor (mais seguro, exige certificado válido). 'none' aceita qualquer certificado; use só se a conferência falhar. As outras opções raramente são necessárias.",
+      "AUTH_MECHANISM_HELP": "Como o usuário e a senha são enviados. 'login' ou 'plain' funcionam na maioria dos provedores; troque só se o provedor pedir.",
+      "WARNINGS": {
+        "PORT_465_WITH_STARTTLS": "A porta 465 usa SSL/TLS, não STARTTLS. Escolha SSL/TLS abaixo ou use a porta 587; senão o salvamento fica esperando e falha.",
+        "PORT_587_WITH_SSL": "A porta 587 usa STARTTLS, não SSL/TLS. Escolha STARTTLS abaixo ou use a porta 465; senão o salvamento falha."
+      }
     },
     "NOTE": "Nota: ",
     "WIDGET_BUILDER": {

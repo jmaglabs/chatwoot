@@ -324,17 +324,18 @@ pt_BR:
       bot_provider_conflict: 'Desconecte %{current_provider} antes de conectar %{requested_provider}'
       imap:
         socket_error: Por favor, verifique a conexão de rede, endereço IMAP e tente novamente.
-        no_response_error: Por favor, verifique as credenciais de IMAP e tente novamente.
+        no_response_error: 'O servidor IMAP recusou o acesso. Confira o usuário (normalmente o e-mail completo) e a senha da caixa de e-mail.'
         host_unreachable_error: Servidor inacessível, por favor, verifique o endereço e a porta de IMAP e tente novamente.
-        connection_timed_out_error: Tempo esgotado de conexão para %{address}:%{port}
+        connection_timed_out_error: 'O servidor IMAP %{address}:%{port} não respondeu a tempo. Confira o endereço e a porta: 993 com SSL ligado ou 143 com SSL desligado.'
         connection_closed_error: Conexão fechada.
         connection_error: Não foi possível conectar ao servidor IMAP. Confira o endereço e a porta do servidor IMAP.
-        ssl_error: Erro de SSL/TLS. Por favor, verifique suas configurações de criptografia.
+        ssl_error: 'Erro de SSL/TLS. Confira a opção SSL e a porta: 993 com SSL ligado ou 143 com SSL desligado.'
       smtp:
-        authentication_error: Autenticação SMTP falhou. Por favor, verifique suas credenciais de acesso.
+        authentication_error: 'O servidor SMTP recusou o usuário ou a senha. Use o e-mail completo da caixa e a senha dela no seu provedor de e-mail.'
         connection_error: Não foi possível conectar ao servidor SMTP. Por favor, verifique o endereço do servidor e a porta.
-        ssl_error: Erro de SSL/TLS. Por favor, verifique suas configurações de criptografia.
+        ssl_error: 'Erro de SSL/TLS. Confira se a criptografia combina com a porta (465 = SSL/TLS, 587 = STARTTLS). Se o certificado do servidor não for válido, use a verificação do certificado ''none''.'
         smtp_error: Erro no servidor SMTP. Por favor, verifique sua configuração e tente novamente.
+        timeout_error: 'O servidor SMTP %{address}:%{port} não respondeu a tempo. Confira o endereço e se a criptografia combina com a porta: 465 usa SSL/TLS e 587 usa STARTTLS.'
       validations:
         name: 'não deve iniciar ou terminar com símbolos e não deve ter os caracteres: < > / \ @.'
     custom_filters:

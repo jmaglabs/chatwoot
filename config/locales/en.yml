@@ -320,17 +320,18 @@ en:
       bot_provider_conflict: 'Disconnect %{current_provider} before connecting %{requested_provider}'
       imap:
         socket_error: Please check the network connection, IMAP address and try again.
-        no_response_error: Please check the IMAP credentials and try again.
+        no_response_error: 'The IMAP server refused the login. Check the username (usually the full email address) and the mailbox password.'
         host_unreachable_error: Host unreachable, Please check the IMAP address, IMAP port and try again.
-        connection_timed_out_error: Connection timed out for %{address}:%{port}
+        connection_timed_out_error: 'The IMAP server %{address}:%{port} did not answer in time. Check the address and the port: 993 with SSL on or 143 with SSL off.'
         connection_closed_error: Connection closed.
         connection_error: Could not connect to IMAP server. Please check the IMAP address and port.
-        ssl_error: SSL/TLS error. Please verify your encryption settings.
+        ssl_error: 'SSL/TLS error. Check the SSL option and the port: 993 with SSL on or 143 with SSL off.'
       smtp:
-        authentication_error: SMTP authentication failed. Please verify your login credentials.
+        authentication_error: 'The SMTP server refused the username or password. Use the full email address of the mailbox and its password at your email provider.'
         connection_error: Could not connect to SMTP server. Please check the server address and port.
-        ssl_error: SSL/TLS error. Please verify your encryption settings.
+        ssl_error: 'SSL/TLS error. Check that the encryption matches the port (465 = SSL/TLS, 587 = STARTTLS). If the server certificate is not valid, set the certificate check to ''none''.'
         smtp_error: SMTP server error. Please check your configuration and try again.
+        timeout_error: 'The SMTP server %{address}:%{port} did not answer in time. Check the address and whether the encryption matches the port: 465 uses SSL/TLS and 587 uses STARTTLS.'
       validations:
         name: should not start or end with symbols, and it should not have < > / \ @ characters.
     custom_filters:
