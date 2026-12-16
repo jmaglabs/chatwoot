@@ -10,11 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-<<<<<<< HEAD
 ActiveRecord::Schema[7.1].define(version: 2026_12_16_153000) do
-=======
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
->>>>>>> origin/develop
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1283,7 +1279,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
     t.index "account_id, lower((name)::text)", name: "index_crm_funnels_on_account_id_and_lower_name", unique: true
   end
 
-<<<<<<< HEAD
   create_table "crm_lead_source_events", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "lead_source_id", null: false
@@ -1319,7 +1314,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
     t.index ["inbox_id"], name: "index_crm_lead_sources_on_inbox_id"
     t.index ["stage_id"], name: "index_crm_lead_sources_on_stage_id"
     t.index ["token"], name: "index_crm_lead_sources_on_token", unique: true
-=======
+  end
+
   create_table "crm_outbound_messages", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -1363,7 +1359,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_crm_send_guards_on_account_id"
     t.index ["inbox_id"], name: "index_crm_send_guards_on_inbox_id", unique: true
->>>>>>> origin/develop
   end
 
   create_table "crm_task_stage_changes", force: :cascade do |t|
@@ -2257,7 +2252,6 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
   add_foreign_key "crm_funnel_stages", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnels", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnels", "users", column: "last_assigned_user_id", on_delete: :nullify
-<<<<<<< HEAD
   add_foreign_key "crm_lead_source_events", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_source_events", "contacts", on_delete: :nullify
   add_foreign_key "crm_lead_source_events", "crm_lead_sources", column: "lead_source_id", on_delete: :cascade
@@ -2267,14 +2261,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
   add_foreign_key "crm_lead_sources", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_lead_sources", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "users", column: "default_assignee_id", on_delete: :nullify
-=======
   add_foreign_key "crm_outbound_messages", "accounts", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "conversations", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "inboxes", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "messages", on_delete: :nullify
   add_foreign_key "crm_send_guards", "accounts", on_delete: :cascade
   add_foreign_key "crm_send_guards", "inboxes", on_delete: :cascade
->>>>>>> origin/develop
   add_foreign_key "crm_task_stage_changes", "accounts", on_delete: :cascade
   add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "from_stage_id", on_delete: :nullify
   add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "to_stage_id", on_delete: :cascade
