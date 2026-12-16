@@ -1,0 +1,15 @@
+json.id @guard.id
+json.inbox_id @guard.inbox_id
+json.enabled @guard.enabled
+json.min_interval_seconds @guard.min_interval_seconds
+json.random_delay_min_seconds @guard.random_delay_min_seconds
+json.random_delay_max_seconds @guard.random_delay_max_seconds
+json.window_start @guard.window_start
+json.window_end @guard.window_end
+json.window_days @guard.window_days
+json.timezone @guard.timezone
+json.effective_timezone @guard.effective_timezone
+json.hourly_cap @guard.hourly_cap
+json.daily_cap @guard.daily_cap
+json.max_bubble_chars @guard.max_bubble_chars
+json.updated_at @guard.updated_at&.iso8601

@@ -43,7 +43,53 @@ const EMAIL_WITH_FOLLOW_UP_CONTENT = `
 <p>Regards,</p>
 `;
 
+// Outlook desktop reply in Portuguese: the header block and the original
+// message come after the reply, as siblings.
+const OUTLOOK_PT_REPLY = `
+<div class="WordSection1">
+  <p class="MsoNormal">Segue o boleto.</p>
+  <p class="MsoNormal">Atenciosamente.</p>
+  <div style="border:none;border-top:solid #E1E1E1 1.0pt">
+    <p class="MsoNormal"><b>De:</b> Ana &lt;ana@cliente.com&gt;<br><b>Enviado:</b> segunda-feira, 15 de dezembro de 2026 10:00<br><b>Para:</b> contato@empresa.com<br><b>Assunto:</b> Boleto</p>
+  </div>
+  <p class="MsoNormal">Mensagem original da Ana</p>
+</div>
+`;
+
+const OUTLOOK_WEB_REPLY = `
+<div>Resposta nova</div>
+<hr>
+<div id="divRplyFwdMsg"><b>From:</b> Ana<br><b>Sent:</b> Monday</div>
+<div>Original message</div>
+`;
+
 describe('EmailQuoteExtractor', () => {
+  it('collapses the history of an Outlook reply in Portuguese', () => {
+    const cleaned = EmailQuoteExtractor.extractQuotes(OUTLOOK_PT_REPLY);
+
+    expect(cleaned).toContain('Segue o boleto.');
+    expect(cleaned).toContain('Atenciosamente.');
+    expect(cleaned).not.toContain('Enviado:');
+    expect(cleaned).not.toContain('Mensagem original da Ana');
+    expect(cleaned).not.toContain('border-top');
+    expect(EmailQuoteExtractor.hasQuotes(OUTLOOK_PT_REPLY)).toBe(true);
+  });
+
+  it('collapses the history after the Outlook web marker', () => {
+    const cleaned = EmailQuoteExtractor.extractQuotes(OUTLOOK_WEB_REPLY);
+
+    expect(cleaned).toContain('Resposta nova');
+    expect(cleaned).not.toContain('<hr>');
+    expect(cleaned).not.toContain('Original message');
+  });
+
+  it('keeps a forwarded header when nothing was written before it', () => {
+    const html = '<p><b>De:</b> Ana<br><b>Enviado:</b> hoje</p><p>Corpo</p>';
+
+    expect(EmailQuoteExtractor.hasQuotes(html)).toBe(false);
+    expect(EmailQuoteExtractor.extractQuotes(html)).toContain('Corpo');
+  });
+
   it('removes blockquote-based quotes from the email body', () => {
     const cleanedHtml = EmailQuoteExtractor.extractQuotes(SAMPLE_EMAIL_HTML);
 

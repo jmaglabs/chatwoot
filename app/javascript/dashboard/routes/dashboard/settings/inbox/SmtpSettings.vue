@@ -7,6 +7,10 @@ import { required, minLength } from '@vuelidate/validators';
 import InputRadioGroup from './components/InputRadioGroup.vue';
 import SingleSelectDropdown from './components/SingleSelectDropdown.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import {
+  smtpPortForEncryption,
+  smtpPortWarning,
+} from './helpers/mailServerPorts';
 
 export default {
   components: {
@@ -69,6 +73,19 @@ export default {
   },
   computed: {
     ...mapGetters({ uiFlags: 'inboxes/getUIFlags' }),
+    portWarning() {
+      const key = smtpPortWarning(this.port, {
+        ssl: this.ssl,
+        starttls: this.starttls,
+      });
+      if (key === 'PORT_465_WITH_STARTTLS') {
+        return this.$t('INBOX_MGMT.SMTP.WARNINGS.PORT_465_WITH_STARTTLS');
+      }
+      if (key === 'PORT_587_WITH_SSL') {
+        return this.$t('INBOX_MGMT.SMTP.WARNINGS.PORT_587_WITH_SSL');
+      }
+      return '';
+    },
   },
   watch: {
     inbox() {
@@ -120,6 +137,7 @@ export default {
         this.ssl = false;
         this.starttls = true;
       }
+      this.port = smtpPortForEncryption(this.port, encryption.id);
     },
     handleSSLModeChange(mode) {
       this.openSSLVerifyMode = mode;
@@ -162,7 +180,7 @@ export default {
     :help-text="$t('INBOX_MGMT.SMTP.SUBTITLE')"
     class="[&>div]:!items-start [&>div>label]:mt-1 mb-4"
   >
-    <form @submit.prevent="updateInbox">
+    <form autocomplete="off" @submit.prevent="updateInbox">
       <label for="toggle-enable-smtp">
         <input
           v-model="isSMTPEnabled"
@@ -180,6 +198,7 @@ export default {
           class="w-full"
           :label="$t('INBOX_MGMT.SMTP.ADDRESS.LABEL')"
           :placeholder="$t('INBOX_MGMT.SMTP.ADDRESS.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.SMTP.ADDRESS.HELP')"
           @blur="v$.address.$touch"
         />
         <woot-input
@@ -189,14 +208,24 @@ export default {
           class="w-full"
           :label="$t('INBOX_MGMT.SMTP.PORT.LABEL')"
           :placeholder="$t('INBOX_MGMT.SMTP.PORT.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.SMTP.PORT.HELP')"
           @blur="v$.port.$touch"
         />
+        <p
+          v-if="portWarning"
+          class="smtp-port-warning py-2 px-3 mb-4 bg-n-amber-3 outline-n-amber-4 text-n-amber-11 outline outline-1 -outline-offset-1 rounded-xl text-body-para"
+          role="alert"
+        >
+          {{ portWarning }}
+        </p>
         <woot-input
           v-model="login"
           :class="{ error: v$.login.$error }"
           class="w-full"
           :label="$t('INBOX_MGMT.SMTP.LOGIN.LABEL')"
           :placeholder="$t('INBOX_MGMT.SMTP.LOGIN.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.SMTP.LOGIN.HELP')"
+          autocomplete="off"
           @blur="v$.login.$touch"
         />
         <woot-input
@@ -205,6 +234,8 @@ export default {
           class="w-full"
           :label="$t('INBOX_MGMT.SMTP.PASSWORD.LABEL')"
           :placeholder="$t('INBOX_MGMT.SMTP.PASSWORD.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.SMTP.PASSWORD.HELP')"
+          autocomplete="new-password"
           type="password"
           @blur="v$.password.$touch"
         />
@@ -214,6 +245,8 @@ export default {
           class="w-full"
           :label="$t('INBOX_MGMT.SMTP.DOMAIN.LABEL')"
           :placeholder="$t('INBOX_MGMT.SMTP.DOMAIN.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.SMTP.DOMAIN.HELP')"
+          autocomplete="off"
           @blur="v$.domain.$touch"
         />
         <InputRadioGroup
@@ -221,6 +254,9 @@ export default {
           :items="encryptionProtocols"
           :action="handleEncryptionChange"
         />
+        <p class="help-text text-label-small">
+          {{ $t('INBOX_MGMT.SMTP.ENCRYPTION_HELP') }}
+        </p>
         <SingleSelectDropdown
           class="w-full"
           :label="$t('INBOX_MGMT.SMTP.OPEN_SSL_VERIFY_MODE')"
@@ -228,6 +264,9 @@ export default {
           :options="openSSLVerifyModes"
           :action="handleSSLModeChange"
         />
+        <p class="help-text text-label-small">
+          {{ $t('INBOX_MGMT.SMTP.OPEN_SSL_VERIFY_MODE_HELP') }}
+        </p>
         <SingleSelectDropdown
           class="w-full"
           :label="$t('INBOX_MGMT.SMTP.AUTH_MECHANISM')"
@@ -235,6 +274,9 @@ export default {
           :options="authMechanisms"
           :action="handleAuthMechanismChange"
         />
+        <p class="help-text text-label-small">
+          {{ $t('INBOX_MGMT.SMTP.AUTH_MECHANISM_HELP') }}
+        </p>
       </div>
       <NextButton
         type="submit"

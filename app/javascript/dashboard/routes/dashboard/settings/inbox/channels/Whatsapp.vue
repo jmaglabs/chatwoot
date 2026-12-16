@@ -7,6 +7,7 @@ import ThreeSixtyDialogWhatsapp from './360DialogWhatsapp.vue';
 import CloudWhatsapp from './CloudWhatsapp.vue';
 import WhatsappManualSetup from './WhatsappManualSetup.vue';
 import WhatsappEmbeddedSignup from './WhatsappEmbeddedSignup.vue';
+import WahaWhatsapp from './waha/WahaWhatsapp.vue';
 import ChannelSelector from 'dashboard/components/ChannelSelector.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -30,7 +31,16 @@ const PROVIDER_TYPES = {
   WHATSAPP_EMBEDDED: 'whatsapp_embedded',
   WHATSAPP_MANUAL: 'whatsapp_manual',
   THREE_SIXTY_DIALOG: '360dialog',
+  WAHA: 'waha',
+  // Steps of the picker: each one lists the providers of its group.
+  OFFICIAL: 'official',
+  UNOFFICIAL: 'unofficial',
 };
+
+// Only a flag reaches the browser: the WAHA URL and key stay in the Super Admin.
+const isWahaAvailable = computed(
+  () => window.chatwootConfig?.wahaEnabled === 'true'
+);
 
 const hasWhatsappAppId = computed(() => {
   return (
@@ -43,7 +53,20 @@ const selectedProvider = computed(() => route.query.provider);
 
 const showProviderSelection = computed(() => !selectedProvider.value);
 
-const showConfiguration = computed(() => Boolean(selectedProvider.value));
+const showOfficialSelection = computed(
+  () => selectedProvider.value === PROVIDER_TYPES.OFFICIAL
+);
+
+const showUnofficialSelection = computed(
+  () => selectedProvider.value === PROVIDER_TYPES.UNOFFICIAL
+);
+
+const showConfiguration = computed(
+  () =>
+    Boolean(selectedProvider.value) &&
+    !showOfficialSelection.value &&
+    !showUnofficialSelection.value
+);
 const isWhatsappEmbeddedSignupDisabled = computed(
   () => isMetaInboxCreationDisabled.value
 );
@@ -68,11 +91,9 @@ const shouldUseManualSetup = computed(
 
 const availableProviders = computed(() => [
   {
-    key: PROVIDER_TYPES.WHATSAPP,
-    title: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD'),
-    description: shouldUseManualSetup.value
-      ? t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_MANUAL_SETUP_DESC')
-      : t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_DESC'),
+    key: PROVIDER_TYPES.OFFICIAL,
+    title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.OFFICIAL'),
+    description: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.OFFICIAL_DESC'),
     icon: 'i-woot-whatsapp',
   },
   {
@@ -81,19 +102,81 @@ const availableProviders = computed(() => [
     description: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.TWILIO_DESC'),
     icon: 'i-woot-twilio',
   },
+  {
+    key: PROVIDER_TYPES.UNOFFICIAL,
+    title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.UNOFFICIAL'),
+    description: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.UNOFFICIAL_DESC'),
+    icon: 'i-lucide-qr-code',
+  },
 ]);
 
-const providerSelectionDescription = computed(() =>
-  shouldUseManualSetup.value
-    ? t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.RESTRICTION_DESCRIPTION')
-    : t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.DESCRIPTION')
-);
+// Embedded signup is offered only when the Meta app is set in the Super Admin;
+// otherwise its card stays visible but disabled, so admins know it exists.
+const officialProviders = computed(() => [
+  {
+    key: PROVIDER_TYPES.WHATSAPP,
+    title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.EMBEDDED'),
+    description: shouldUseManualSetup.value
+      ? t('INBOX_MGMT.ADD.WHATSAPP.PICKER.EMBEDDED_DISABLED')
+      : t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_DESC'),
+    icon: 'i-woot-whatsapp',
+    disabled: shouldUseManualSetup.value,
+    badge: shouldUseManualSetup.value
+      ? t('INBOX_MGMT.ADD.WHATSAPP.PICKER.DISABLED')
+      : '',
+  },
+  {
+    key: PROVIDER_TYPES.WHATSAPP_MANUAL,
+    title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.MANUAL'),
+    description: t(
+      'INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WHATSAPP_CLOUD_MANUAL_SETUP_DESC'
+    ),
+    icon: 'i-lucide-key-round',
+  },
+]);
+
+const unofficialProviders = computed(() => [
+  {
+    key: PROVIDER_TYPES.WAHA,
+    title: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA'),
+    description: isWahaAvailable.value
+      ? t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA_DESC')
+      : t('INBOX_MGMT.ADD.WHATSAPP.PICKER.WAHA_NOT_CONFIGURED'),
+    icon: 'i-woot-whatsapp',
+    disabled: !isWahaAvailable.value,
+    badge: isWahaAvailable.value
+      ? ''
+      : t('INBOX_MGMT.ADD.WHATSAPP.PICKER.NOT_CONFIGURED'),
+    badgeColor: 'amber',
+  },
+  // Not built yet: shown so admins know they are coming.
+  ...[
+    {
+      key: 'evolution_api',
+      title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.EVOLUTION_API'),
+    },
+    { key: 'z_api', title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.Z_API') },
+    { key: 'uazapi', title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.UAZAPI') },
+  ].map(provider => ({
+    ...provider,
+    description: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.COMING_SOON_DESC'),
+    icon: 'i-lucide-message-circle-more',
+    disabled: true,
+    badge: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.COMING_SOON'),
+  })),
+]);
 
 const selectProvider = providerValue => {
-  const targetProvider =
-    providerValue === PROVIDER_TYPES.WHATSAPP && shouldUseManualSetup.value
-      ? PROVIDER_TYPES.WHATSAPP_MANUAL
-      : providerValue;
+  // Without embedded signup there is nothing to choose: go straight to the manual setup.
+  const officialTarget = shouldUseManualSetup.value
+    ? PROVIDER_TYPES.WHATSAPP_MANUAL
+    : providerValue;
+  const targetProvider = [
+    PROVIDER_TYPES.WHATSAPP,
+    PROVIDER_TYPES.OFFICIAL,
+  ].includes(providerValue)
+    ? officialTarget
+    : providerValue;
 
   router.push({
     name: route.name,
@@ -114,6 +197,10 @@ const isManualSetup = computed(
   () =>
     showConfiguration.value && shouldShowCloudWhatsapp(selectedProvider.value)
 );
+
+const backToProviders = () => {
+  router.push({ name: route.name, params: route.params, query: {} });
+};
 
 const handleManualLinkClick = () => {
   selectProvider(PROVIDER_TYPES.WHATSAPP_MANUAL);
@@ -158,18 +245,70 @@ const handleManualLinkClick = () => {
           {{ $t('INBOX_MGMT.ADD.WHATSAPP.SELECT_PROVIDER.TITLE') }}
         </h1>
         <p class="text-sm leading-relaxed text-n-slate-11">
-          {{ providerSelectionDescription }}
+          {{ $t('INBOX_MGMT.ADD.WHATSAPP.PICKER.DESCRIPTION') }}
         </p>
       </div>
 
-      <div class="flex gap-6 justify-start">
+      <div
+        data-test-id="whatsapp-provider-grid"
+        class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"
+      >
         <ChannelSelector
           v-for="provider in availableProviders"
           :key="provider.key"
+          :data-provider="provider.key"
           :title="provider.title"
           :description="provider.description"
           :icon="provider.icon"
           @click="selectProvider(provider.key)"
+        />
+      </div>
+    </div>
+
+    <div v-else-if="showOfficialSelection || showUnofficialSelection">
+      <button
+        type="button"
+        class="flex items-center gap-1 mb-4 text-sm text-n-slate-11 hover:text-n-slate-12"
+        @click="backToProviders"
+      >
+        <Icon icon="i-lucide-arrow-left" class="size-4" />
+        {{ $t('INBOX_MGMT.ADD.WHATSAPP.PICKER.BACK') }}
+      </button>
+      <div class="mb-10 text-left">
+        <h1 class="mb-2 text-lg font-medium text-n-slate-12">
+          {{
+            showOfficialSelection
+              ? $t('INBOX_MGMT.ADD.WHATSAPP.PICKER.OFFICIAL_TITLE')
+              : $t('INBOX_MGMT.ADD.WHATSAPP.PICKER.UNOFFICIAL_TITLE')
+          }}
+        </h1>
+        <p class="text-sm leading-relaxed text-n-slate-11">
+          {{
+            showOfficialSelection
+              ? $t('INBOX_MGMT.ADD.WHATSAPP.PICKER.OFFICIAL_DESCRIPTION')
+              : $t('INBOX_MGMT.ADD.WHATSAPP.PICKER.UNOFFICIAL_DESCRIPTION')
+          }}
+        </p>
+      </div>
+
+      <div
+        data-test-id="whatsapp-provider-grid"
+        class="grid grid-cols-1 gap-6 sm:grid-cols-2"
+        :class="{ 'xl:grid-cols-4': showUnofficialSelection }"
+      >
+        <ChannelSelector
+          v-for="provider in showOfficialSelection
+            ? officialProviders
+            : unofficialProviders"
+          :key="provider.key"
+          :data-provider="provider.key"
+          :title="provider.title"
+          :description="provider.description"
+          :icon="provider.icon"
+          :badge="provider.badge"
+          :badge-color="provider.badgeColor"
+          :disabled="provider.disabled"
+          @click="provider.disabled || selectProvider(provider.key)"
         />
       </div>
     </div>
@@ -214,6 +353,11 @@ const handleManualLinkClick = () => {
         />
         <ThreeSixtyDialogWhatsapp
           v-else-if="selectedProvider === PROVIDER_TYPES.THREE_SIXTY_DIALOG"
+        />
+        <WahaWhatsapp
+          v-else-if="
+            selectedProvider === PROVIDER_TYPES.WAHA && isWahaAvailable
+          "
         />
         <CloudWhatsapp v-else />
       </div>

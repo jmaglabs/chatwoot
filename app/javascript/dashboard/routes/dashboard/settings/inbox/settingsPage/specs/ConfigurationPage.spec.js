@@ -56,6 +56,23 @@ describe('ConfigurationPage', () => {
     }
   );
 
+  it.each([false, true])(
+    'hides the forward-to-email block for email inboxes (forwarding_enabled %s)',
+    forwardingEnabled => {
+      const wrapper = mountComponent({
+        channel_type: 'Channel::Email',
+        imap_enabled: false,
+        forwarding_enabled: forwardingEnabled,
+        forward_to_email: 'abc123@example.test',
+      });
+
+      expect(wrapper.text()).not.toContain('FORWARD_EMAIL');
+      expect(wrapper.find('woot-code-stub').exists()).toBe(false);
+      expect(wrapper.find('.bg-n-amber-3').exists()).toBe(false);
+      expect(wrapper.findComponent(SmtpSettings).exists()).toBe(true);
+    }
+  );
+
   it('shows the WhatsApp reconfigure option for embedded signup inboxes without checking account feature flags', () => {
     const wrapper = mountComponent({
       channel_type: 'Channel::Whatsapp',

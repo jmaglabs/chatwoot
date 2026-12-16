@@ -123,6 +123,8 @@ class ActionCableConnector extends BaseActionCableConnector {
 
   onMessageUpdated = data => {
     this.app.$store.dispatch('updateMessage', data);
+    // A delivery status change (e.g. a failed email) shows in the mailbox.
+    this.notifyWebmail(data);
   };
 
   onPresenceUpdate = data => {

@@ -7,6 +7,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import EmailBody from 'dashboard/components-next/message/bubbles/Email/EmailBody.vue';
 import { REPLY_MODES } from '../helpers/recipients';
+import { deliveryErrorOf, deliveryErrorReason } from '../helpers/deliveryError';
 import {
   buildMessageBody,
   buildNoteHtml,
@@ -26,14 +27,25 @@ const props = defineProps({
   expanded: { type: Boolean, default: true },
   // Older messages fold into a one-line summary.
   collapsible: { type: Boolean, default: false },
+  // A retry of this failed message is being requested.
+  retrying: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['toggle', 'reply']);
+const emit = defineEmits(['toggle', 'reply', 'retry']);
 
 const { t, locale } = useI18n();
 
 const isNote = computed(() => isPrivateNote(props.message));
 const isFailed = computed(() => isFailedMessage(props.message));
+const deliveryError = computed(() => deliveryErrorOf(props.message));
+const failureReason = computed(() => {
+  const key = deliveryErrorReason(deliveryError.value);
+  return {
+    title: t(`WEBMAIL.THREAD.FAILED_REASONS.${key}.TITLE`),
+    help: t(`WEBMAIL.THREAD.FAILED_REASONS.${key}.HELP`),
+  };
+});
+const isFailureOpen = ref(false);
 const sender = computed(() => messageSender(props.message, props.thread));
 const senderName = computed(
   () => sender.value.name || sender.value.email || '?'
@@ -223,15 +235,26 @@ const reply = mode => {
             </span>
           </span>
         </component>
-        <span
+        <button
           v-if="isFailed"
-          class="inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-md bg-n-ruby-3 px-2 text-xs font-medium text-n-ruby-11"
-          :title="t('WEBMAIL.THREAD.FAILED_HINT')"
+          type="button"
+          class="inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-md bg-n-ruby-3 px-2 text-xs font-medium text-n-ruby-11 hover:bg-n-ruby-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-ruby-9"
+          :title="`${failureReason.title}. ${failureReason.help}`"
+          :aria-expanded="isFailureOpen"
+          :aria-controls="`message-failure-${message.id}`"
           data-test="message-failed"
+          @click="isFailureOpen = !isFailureOpen"
         >
           <span class="i-lucide-circle-alert size-3.5" aria-hidden="true" />
           {{ t('WEBMAIL.THREAD.FAILED') }}
-        </span>
+          <span
+            class="size-3.5"
+            :class="
+              isFailureOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'
+            "
+            aria-hidden="true"
+          />
+        </button>
         <time
           class="hidden flex-shrink-0 whitespace-nowrap pt-0.5 text-xs text-n-slate-11 sm:block"
           :datetime="isoDate"
@@ -281,6 +304,50 @@ const reply = mode => {
         {{ fullDate }}
       </time>
 
+      <section
+        v-if="isFailed && isFailureOpen"
+        :id="`message-failure-${message.id}`"
+        class="mx-4 mt-3 flex flex-col gap-2 rounded-lg border border-n-ruby-5 bg-n-ruby-2 px-3 py-2 text-sm text-n-slate-12"
+        role="region"
+        :aria-label="t('WEBMAIL.THREAD.FAILED_DETAILS')"
+        data-test="message-failure"
+      >
+        <p class="font-medium text-n-ruby-11" data-test="message-failure-title">
+          {{ failureReason.title }}
+        </p>
+        <p class="text-n-slate-11" data-test="message-failure-help">
+          {{ failureReason.help }}
+        </p>
+        <details v-if="deliveryError" class="text-xs text-n-slate-11">
+          <summary class="cursor-pointer">
+            {{ t('WEBMAIL.THREAD.FAILED_TECHNICAL') }}
+          </summary>
+          <code
+            class="mt-1 block whitespace-pre-wrap break-all"
+            data-test="message-failure-error"
+          >
+            {{ deliveryError }}
+          </code>
+        </details>
+        <div>
+          <Button
+            type="button"
+            icon="i-lucide-refresh-cw"
+            color="ruby"
+            size="xs"
+            :label="
+              retrying
+                ? t('WEBMAIL.THREAD.RETRYING')
+                : t('WEBMAIL.THREAD.RETRY')
+            "
+            :is-loading="retrying"
+            :disabled="retrying"
+            data-test="message-retry"
+            @click="emit('retry', message)"
+          />
+        </div>
+      </section>
+
       <div class="min-w-0 px-4 pb-4 pt-3 text-n-slate-12">
         <span
           v-if="isNote"
@@ -294,13 +361,18 @@ const reply = mode => {
           class="prose prose-bubble block"
           data-test="formatted-body"
         />
-        <EmailBody
+        <div
           v-else
-          :html="body.html"
-          :text="body.text"
-          :is-forwarded="body.isForwarded"
-          :render-key="String(message.id)"
-        />
+          :class="{ 'n-light-scope webmail-email-sheet': body.hasHtml }"
+          :data-test="body.hasHtml ? 'email-sheet' : 'email-text'"
+        >
+          <EmailBody
+            :html="body.html"
+            :text="body.text"
+            :is-forwarded="body.isForwarded"
+            :render-key="String(message.id)"
+          />
+        </div>
       </div>
 
       <section
@@ -354,3 +426,28 @@ const reply = mode => {
     </template>
   </article>
 </template>
+
+<style lang="scss">
+// HTML emails are designed for a white page (like Gmail): show them on a light
+// sheet with the light palette, so dark inline colors stay readable in dark
+// mode. Plain text emails follow the theme.
+.webmail-email-sheet {
+  color-scheme: light;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(var(--slate-4));
+  background: rgb(255 255 255);
+  color: rgb(var(--slate-12));
+  padding: 1rem 1.25rem;
+
+  .letter-render {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+</style>

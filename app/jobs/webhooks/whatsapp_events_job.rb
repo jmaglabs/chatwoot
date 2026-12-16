@@ -178,6 +178,8 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
 
   def channel_is_inactive?(channel)
     return true if channel.blank?
+    # WAHA events arrive through Webhooks::WahaEventsJob, never through the Meta/360dialog route.
+    return true if channel.waha?
     # Only skip for embedded signup when reauth is required; manual flow uses API keys and should still receive webhooks
     return true if channel.reauthorization_required? && embedded_signup_channel?(channel)
     return true unless channel.account.active?

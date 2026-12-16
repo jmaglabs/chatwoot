@@ -72,6 +72,8 @@ class ContactInbox < ApplicationRecord
 
   def validate_whatsapp_source_id
     return if WHATSAPP_CHANNEL_REGEX.match?(source_id)
+    # WAHA inboxes also talk to contacts whose phone WhatsApp hides behind a lid ("<digits>@lid").
+    return if inbox.channel.waha? && Whatsapp::Waha::ChatId.lid_source_id?(source_id)
 
     errors.add(:source_id, "invalid source id for whatsapp inbox. valid Regex #{WHATSAPP_CHANNEL_REGEX}")
   end
