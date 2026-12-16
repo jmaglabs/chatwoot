@@ -96,7 +96,9 @@ class Whatsapp::Waha::Client
     url = file_url(media_url)
     raise Error, 'Media URL outside the WAHA files API' if url.blank?
 
-    Down.download(url, headers: auth_headers, max_size: max_size, open_timeout: OPEN_TIMEOUT, read_timeout: SEND_TIMEOUT)
+    # No redirects: the API key must never follow the request to another address.
+    Down.download(url, headers: auth_headers, max_size: max_size, max_redirects: 0,
+                       open_timeout: OPEN_TIMEOUT, read_timeout: SEND_TIMEOUT)
   end
 
   private
@@ -110,7 +112,7 @@ class Whatsapp::Waha::Client
   end
 
   def request(method, path, body: nil, query: nil, timeout: READ_TIMEOUT)
-    options = { headers: request_headers, open_timeout: OPEN_TIMEOUT, read_timeout: timeout }
+    options = { headers: request_headers, open_timeout: OPEN_TIMEOUT, read_timeout: timeout, follow_redirects: false }
     options[:body] = body.to_json unless body.nil?
     options[:query] = query if query.present?
     response = HTTParty.public_send(method, "#{base_url}#{path}", options)

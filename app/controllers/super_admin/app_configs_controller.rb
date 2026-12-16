@@ -58,12 +58,18 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     api_key = values['WAHA_API_KEY'].presence || Whatsapp::Waha::Config.api_key
     version = Whatsapp::Waha::Client.new(base_url: values['WAHA_API_URL'], api_key: api_key).server_version
     details = version.is_a?(Hash) ? [version['version'], version['engine'], version['tier']].compact_blank.join(' · ') : ''
-    redirect_to super_admin_app_config_path(config: 'waha'), notice: t('super_admin.waha.test_success', details: details.presence || '-')
+    redirect_with_waha_test_result(:notice, 'test_success', details: details.presence || '-')
   rescue Whatsapp::Waha::Client::Error => e
-    redirect_to super_admin_app_config_path(config: 'waha'), alert: t('super_admin.waha.test_failure', error: e.message)
+    redirect_with_waha_test_result(:alert, 'test_failure', error: e.message)
   end
 
   private
+
+  # The flash partial renders HTML, and these texts come from the tested server: escape them.
+  def redirect_with_waha_test_result(type, key, **texts)
+    message = t("super_admin.waha.#{key}", **texts.transform_values { |text| ERB::Util.html_escape(text) })
+    redirect_to super_admin_app_config_path(config: 'waha'), flash: { type => message }
+  end
 
   def validate_config_payload
     return if params[:app_config].nil? || params[:app_config].is_a?(ActionController::Parameters)

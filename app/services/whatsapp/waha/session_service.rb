@@ -79,11 +79,7 @@ class Whatsapp::Waha::SessionService
     attributes.merge!(me_attributes(me_info)) if status == CONNECTED && me_info.present?
     channel.write_waha_state!(attributes)
 
-    if status == CONNECTED
-      channel.reauthorized!
-    elsif DISCONNECTED_STATUSES.include?(status)
-      channel.prompt_reauthorization!
-    end
+    update_reauthorization(status)
   end
 
   def webhook_url
@@ -127,6 +123,16 @@ class Whatsapp::Waha::SessionService
 
     apply_status!(info['status'], info['me'])
     info
+  end
+
+  # Acts only when the state flips: the QR screen polls every few seconds and WAHA repeats
+  # session.status, while prompt_reauthorization! emails the admins on every call.
+  def update_reauthorization(status)
+    if status == CONNECTED
+      channel.reauthorized! if channel.reauthorization_required?
+    elsif DISCONNECTED_STATUSES.include?(status)
+      channel.prompt_reauthorization! unless channel.reauthorization_required?
+    end
   end
 
   def record_error(error)

@@ -87,6 +87,25 @@ RSpec.describe 'Super Admin WAHA settings', type: :request do
       expect(saved_value('WAHA_API_KEY')).to be_nil
     end
 
+    it 'escapes HTML sent back by the tested server' do
+      stub_request(:get, 'https://waha.example.test/api/server/version')
+        .to_return(status: 500, body: { message: '<img src=x onerror=alert(1)>' }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+      post '/super_admin/app_config/test_waha', params: { app_config: { WAHA_API_URL: 'https://waha.example.test', WAHA_API_KEY: 'any-key' } }
+
+      expect(flash[:alert]).to include('&lt;img src=x onerror=alert(1)&gt;')
+      expect(flash[:alert]).not_to include('<img')
+    end
+
+    it 'escapes the version details shown on success' do
+      stub_request(:get, 'https://waha.example.test/api/server/version')
+        .to_return(status: 200, body: { version: '<b>1</b>' }.to_json, headers: { 'Content-Type' => 'application/json' })
+
+      post '/super_admin/app_config/test_waha', params: { app_config: { WAHA_API_URL: 'https://waha.example.test', WAHA_API_KEY: 'any-key' } }
+
+      expect(flash[:notice]).to include('&lt;b&gt;1&lt;/b&gt;')
+    end
+
     it 'asks for the settings when they are missing' do
       post '/super_admin/app_config/test_waha', params: { app_config: { WAHA_API_URL: '' } }
 

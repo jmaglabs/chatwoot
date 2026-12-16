@@ -65,6 +65,16 @@ RSpec.describe Whatsapp::Waha::Client do
     expect(file.read).to eq('jpeg-bytes')
   end
 
+  it 'does not follow redirects, so the key never leaves the WAHA server' do
+    stub_request(:get, 'https://waha.test/api/server/version').to_return(status: 302, headers: { 'Location' => 'https://evil.test/' })
+    stub_request(:get, 'https://waha.test/api/files/cw_1/ABC.jpeg').to_return(status: 302, headers: { 'Location' => 'https://evil.test/x' })
+    evil = stub_request(:get, %r{\Ahttps://evil\.test/})
+
+    expect { client.server_version }.to raise_error(Whatsapp::Waha::Client::Error, /HTTP 302/)
+    expect { client.download('https://waha.test/api/files/cw_1/ABC.jpeg', max_size: 1.megabyte) }.to raise_error(Down::Error)
+    expect(evil).not_to have_been_requested
+  end
+
   it 'does not download from outside the files API' do
     expect { client.download('https://evil.test/x.jpeg', max_size: 1.megabyte) }
       .to raise_error(Whatsapp::Waha::Client::Error, 'Media URL outside the WAHA files API')

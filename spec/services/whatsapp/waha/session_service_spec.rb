@@ -102,6 +102,28 @@ RSpec.describe Whatsapp::Waha::SessionService do
       expect(channel.reauthorization_required?).to be false
     end
 
+    it 'emails the admins once while the session stays down' do
+      expect do
+        2.times { service.apply_status!('FAILED') }
+        service.apply_status!('STOPPED')
+      end.to have_enqueued_mail(AdministratorNotifications::ChannelNotificationsMailer, :whatsapp_disconnect).once
+    end
+
+    it 'emails once while the QR screen polls a stopped session' do
+      stub_session('STOPPED')
+
+      expect { 2.times { service.state } }
+        .to have_enqueued_mail(AdministratorNotifications::ChannelNotificationsMailer, :whatsapp_disconnect).once
+    end
+
+    it 'leaves an authorized inbox alone while the session works' do
+      allow(channel).to receive(:reauthorized!)
+
+      service.apply_status!('WORKING')
+
+      expect(channel).not_to have_received(:reauthorized!)
+    end
+
     it 'ignores unknown statuses' do
       service.apply_status!('HACKED')
 
