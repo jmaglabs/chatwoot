@@ -55,6 +55,7 @@
       "SAVE_ERROR": "Could not save the reminder."
     },
     "PAGE": {
+      "DESCRIPTION": "Follow-ups scheduled on conversations, for you or created by you.",
       "SCOPES": {
         "MINE": "For me",
         "CREATED": "Created by me"

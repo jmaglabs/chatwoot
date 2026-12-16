@@ -6,6 +6,12 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import BaseTable from 'dashboard/components-next/table/BaseTable.vue';
+import BaseTableRow from 'dashboard/components-next/table/BaseTableRow.vue';
+import BaseTableCell from 'dashboard/components-next/table/BaseTableCell.vue';
+import CrmPageLayout from './components/CrmPageLayout.vue';
+import CrmEmptyState from './components/CrmEmptyState.vue';
 
 const { t } = useI18n();
 const { accountId, route, accountScopedRoute } = useAccount();
@@ -15,6 +21,18 @@ const status = ref('open');
 const nextPage = ref(null);
 const loadError = ref(false);
 const conversation = computed(() => route.query.conversation);
+const statuses = ['open', 'resolved'];
+const tabs = computed(() =>
+  statuses.map(key => ({
+    key,
+    label: t(key === 'open' ? 'CRM_CASES.OPEN' : 'CRM_CASES.RESOLVED'),
+  }))
+);
+const tableHeaders = computed(() => [
+  t('CRM_CASES.SUBJECT'),
+  t('CRM_CASES.CONVERSATION_HEADER'),
+  '',
+]);
 
 async function loadCases(page = 1) {
   if (page === 1) {
@@ -45,65 +63,66 @@ watch([accountId, status, conversation], () => loadCases(), {
 </script>
 
 <template>
-  <main class="flex min-w-0 flex-1 flex-col overflow-auto bg-n-background p-5">
-    <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="m-0 text-lg font-semibold text-n-slate-12">
-        {{ t('CRM_CASES.TITLE') }}
-      </h1>
-      <RouterLink
-        v-if="conversation"
-        :to="accountScopedRoute('crm_case_new', {}, { conversation })"
-        class="rounded-lg bg-n-brand px-3 py-2 text-sm text-white"
-      >
-        {{ t('CRM_CASES.NEW') }}
-      </RouterLink>
-    </header>
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-      <Button
-        v-for="filter in ['open', 'resolved']"
-        :key="filter"
-        :aria-pressed="status === filter"
-        :label="t(filter === 'open' ? 'CRM_CASES.OPEN' : 'CRM_CASES.RESOLVED')"
-        :variant="status === filter ? 'faded' : 'ghost'"
-        size="sm"
-        @click="status = filter"
+  <CrmPageLayout
+    :title="t('CRM_CASES.TITLE')"
+    :description="t('CRM_CASES.DESCRIPTION')"
+  >
+    <template #tabs>
+      <TabBar
+        :tabs="tabs"
+        :initial-active-tab="statuses.indexOf(status)"
+        @tab-changed="status = $event.key"
       />
       <RouterLink
         v-if="conversation"
         :to="accountScopedRoute('crm_cases')"
-        class="text-sm text-n-blue-11"
+        class="text-sm text-n-blue-11 hover:underline"
       >
         {{ t('CRM_CASES.ALL') }}
       </RouterLink>
-    </div>
-    <ul
-      v-if="rows.length"
-      class="m-0 list-none divide-y divide-n-weak rounded-xl border border-n-weak"
-    >
-      <li v-for="item in rows" :key="item.id">
-        <RouterLink
-          :to="
-            accountScopedRoute(
-              'crm_case',
-              { caseId: item.id },
-              { conversation }
-            )
-          "
-          class="flex justify-between gap-3 p-3 hover:bg-n-alpha-2"
-        >
-          <span class="font-medium text-n-slate-12">{{ item.title }}</span>
-          <span class="text-sm text-n-slate-11">
-            {{ t('CRM_CASES.CONVERSATION', { id: item.conversation_id }) }}
-          </span>
-        </RouterLink>
-      </li>
-    </ul>
-    <Spinner v-if="isPending" class="mt-4 self-center" />
-    <p v-else-if="!rows.length && !loadError" class="text-sm text-n-slate-11">
-      {{ t('CRM_CASES.EMPTY') }}
-    </p>
-    <template v-if="loadError">
-      <p role="alert" class="text-sm text-n-ruby-11">
+    </template>
+    <template v-if="conversation" #actions>
+      <RouterLink
+        :to="accountScopedRoute('crm_case_new', {}, { conversation })"
+        class="inline-flex items-center h-8 px-3 text-sm font-medium text-white rounded-lg bg-n-brand hover:bg-n-blue-10"
+      >
+        {{ t('CRM_CASES.NEW') }}
+      </RouterLink>
+    </template>
+
+    <BaseTable v-if="rows.length" :headers="tableHeaders" :items="rows">
+      <template #row="{ items }">
+        <BaseTableRow v-for="item in items" :key="item.id" :item="item">
+          <BaseTableCell class="w-full">
+            <RouterLink
+              :to="
+                accountScopedRoute(
+                  'crm_case',
+                  { caseId: item.id },
+                  { conversation }
+                )
+              "
+              class="font-medium break-words text-n-slate-12 hover:underline"
+            >
+              {{ item.title }}
+            </RouterLink>
+          </BaseTableCell>
+          <BaseTableCell class="whitespace-nowrap">
+            <span class="text-n-slate-11">
+              {{ t('CRM_CASES.CONVERSATION', { id: item.conversation_id }) }}
+            </span>
+          </BaseTableCell>
+          <BaseTableCell align="end">
+            <span
+              class="i-lucide-chevron-right size-4 text-n-slate-10 rtl:rotate-180"
+            />
+          </BaseTableCell>
+        </BaseTableRow>
+      </template>
+    </BaseTable>
+    <Spinner v-if="isPending" class="self-center" />
+    <template v-else-if="loadError">
+      <p role="alert" class="mb-0 text-sm text-n-ruby-11">
         {{ t('CRM_CASES.LOAD') }}
       </p>
       <Button
@@ -112,12 +131,18 @@ watch([accountId, status, conversation], () => loadCases(), {
         @click="loadCases()"
       />
     </template>
+    <CrmEmptyState
+      v-else-if="!rows.length"
+      icon="i-lucide-clipboard-list"
+      :title="t('CRM_CASES.EMPTY')"
+      :hint="t('CRM_CASES.EMPTY_HINT')"
+    />
     <Button
-      v-else-if="nextPage && !isPending"
+      v-else-if="nextPage"
       :label="t('CRM_CASES.MORE')"
       variant="ghost"
-      class="mt-3 self-center"
+      class="self-center"
       @click="loadCases(nextPage)"
     />
-  </main>
+  </CrmPageLayout>
 </template>

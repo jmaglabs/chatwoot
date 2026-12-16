@@ -19,6 +19,10 @@
     "RESOLVE_ERROR": "Não foi possível resolver o caso",
     "EMPTY": "Nenhum caso",
     "MORE": "Carregar mais",
-    "RETRY": "Tentar novamente"
+    "RETRY": "Tentar novamente",
+    "DESCRIPTION": "Pedidos que precisam de retorno da equipe, abertos a partir de uma conversa.",
+    "EMPTY_HINT": "Abra um caso pela conversa ou pelo radar de respostas quando a equipe precisar agir.",
+    "CONVERSATION_HEADER": "Conversa",
+    "NEW_DESCRIPTION": "Descreva o que a equipe precisa fazer. O caso fica ligado à conversa."
   }
 }

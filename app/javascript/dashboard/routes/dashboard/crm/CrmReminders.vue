@@ -7,6 +7,9 @@ import ConversationRemindersAPI from 'dashboard/api/conversationReminders';
 import { groupReminders } from './reminderHelpers';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import CrmPageLayout from './components/CrmPageLayout.vue';
+import CrmEmptyState from './components/CrmEmptyState.vue';
 import ReminderListRow from 'dashboard/components-next/ConversationReminders/ReminderListRow.vue';
 
 const { t } = useI18n();
@@ -18,6 +21,14 @@ const statusFilter = ref('pending');
 const rows = ref([]);
 const nextPage = ref(null);
 const loadError = ref(false);
+
+const toTabs = options =>
+  options.map(option => ({ key: option.value, label: option.label }));
+const indexOf = (options, value) =>
+  Math.max(
+    options.findIndex(option => option.value === value),
+    0
+  );
 
 const scopeOptions = computed(() => [
   { value: 'mine', label: t('CRM_REMINDERS.PAGE.SCOPES.MINE') },
@@ -75,44 +86,27 @@ watch([accountId, scope, statusFilter], () => load(), { immediate: true });
 </script>
 
 <template>
-  <main
-    class="flex min-w-0 flex-1 flex-col gap-4 overflow-auto bg-n-background p-5"
+  <CrmPageLayout
+    :title="t('CRM_REMINDERS.TITLE')"
+    :description="t('CRM_REMINDERS.PAGE.DESCRIPTION')"
   >
-    <h1 class="m-0 text-lg font-semibold text-n-slate-12">
-      {{ t('CRM_REMINDERS.TITLE') }}
-    </h1>
-
-    <div class="flex flex-wrap gap-4">
-      <div class="flex flex-wrap gap-2" role="group">
-        <Button
-          v-for="option in scopeOptions"
-          :key="option.value"
-          size="sm"
-          :variant="scope === option.value ? 'faded' : 'ghost'"
-          :color="scope === option.value ? 'blue' : 'slate'"
-          :aria-pressed="scope === option.value"
-          :label="option.label"
-          @click="scope = option.value"
-        />
-      </div>
-      <div class="flex flex-wrap gap-2" role="group">
-        <Button
-          v-for="option in statusOptions"
-          :key="option.value"
-          size="sm"
-          :variant="statusFilter === option.value ? 'faded' : 'ghost'"
-          :color="statusFilter === option.value ? 'blue' : 'slate'"
-          :aria-pressed="statusFilter === option.value"
-          :label="option.label"
-          @click="statusFilter = option.value"
-        />
-      </div>
-    </div>
+    <template #tabs>
+      <TabBar
+        :tabs="toTabs(scopeOptions)"
+        :initial-active-tab="indexOf(scopeOptions, scope)"
+        @tab-changed="scope = $event.key"
+      />
+      <TabBar
+        :tabs="toTabs(statusOptions)"
+        :initial-active-tab="indexOf(statusOptions, statusFilter)"
+        @tab-changed="statusFilter = $event.key"
+      />
+    </template>
 
     <Spinner v-if="isPending" class="self-center" />
 
     <template v-else-if="loadError">
-      <p role="alert" class="m-0 text-sm text-n-ruby-11">
+      <p role="alert" class="mb-0 text-sm text-n-ruby-11">
         {{ t('CRM_REMINDERS.LOAD_ERROR') }}
       </p>
       <Button
@@ -127,18 +121,18 @@ watch([accountId, scope, statusFilter], () => load(), { immediate: true });
         <section
           v-for="group in groups"
           :key="group.key"
-          class="flex flex-col gap-2"
+          class="flex flex-col gap-1"
         >
           <h2
-            class="m-0 text-sm font-semibold"
+            class="mb-0 text-heading-3"
             :class="
-              group.key === 'overdue' ? 'text-n-amber-11' : 'text-n-slate-11'
+              group.key === 'overdue' ? 'text-n-amber-11' : 'text-n-slate-12'
             "
           >
             {{ group.label }}
           </h2>
           <ul
-            class="m-0 list-none divide-y divide-n-weak rounded-xl border border-n-weak p-0"
+            class="m-0 p-0 list-none border-t divide-y divide-n-weak border-n-weak"
           >
             <ReminderListRow
               v-for="reminder in group.items"
@@ -151,7 +145,7 @@ watch([accountId, scope, statusFilter], () => load(), { immediate: true });
       </template>
       <ul
         v-else
-        class="m-0 list-none divide-y divide-n-weak rounded-xl border border-n-weak p-0"
+        class="m-0 p-0 list-none border-t divide-y divide-n-weak border-n-weak"
       >
         <ReminderListRow
           v-for="reminder in rows"
@@ -169,12 +163,14 @@ watch([accountId, scope, statusFilter], () => load(), { immediate: true });
       />
     </template>
 
-    <p v-else class="m-0 text-sm text-n-slate-11">
-      {{
+    <CrmEmptyState
+      v-else
+      icon="i-lucide-alarm-clock"
+      :title="
         statusFilter === 'pending'
           ? t('CRM_REMINDERS.EMPTY_PENDING')
           : t('CRM_REMINDERS.EMPTY_DONE')
-      }}
-    </p>
-  </main>
+      "
+    />
+  </CrmPageLayout>
 </template>

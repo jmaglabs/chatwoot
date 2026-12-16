@@ -19,6 +19,10 @@
     "RESOLVE_ERROR": "Could not resolve the case",
     "EMPTY": "No cases",
     "MORE": "Load more",
-    "RETRY": "Try again"
+    "RETRY": "Try again",
+    "DESCRIPTION": "Requests that need a follow-up from the team, opened from a conversation.",
+    "EMPTY_HINT": "Open a case from a conversation or from the response radar when the team needs to act.",
+    "CONVERSATION_HEADER": "Conversation",
+    "NEW_DESCRIPTION": "Describe what the team needs to do. The case stays linked to the conversation."
   }
 }

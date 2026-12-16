@@ -176,7 +176,7 @@ onMounted(() => {
 
 <template>
   <main
-    class="flex flex-col flex-1 h-full min-w-0 gap-3 px-5 pt-4 pb-3 overflow-hidden bg-n-background"
+    class="flex flex-col flex-1 h-full min-w-0 gap-3 px-5 pt-4 pb-3 overflow-hidden bg-n-surface-1"
   >
     <header class="flex flex-wrap items-center flex-shrink-0 gap-2">
       <FilterMenu

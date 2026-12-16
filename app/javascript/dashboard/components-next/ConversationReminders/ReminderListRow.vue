@@ -56,7 +56,7 @@ const contactName = computed(
 </script>
 
 <template>
-  <li class="flex flex-col gap-2 p-3">
+  <li class="flex flex-col gap-2 py-3">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="flex min-w-0 flex-col gap-1">
         <RouterLink
