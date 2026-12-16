@@ -875,6 +875,13 @@ en:
 
       Transcript:
       %{format_messages}
+  crm_send_stop:
+    errors:
+      too_many_keywords: 'Use at most %{count} exit keywords.'
+      keyword_too_long: 'Each exit keyword can have at most %{count} characters.'
+      keyword_invalid: 'Exit keywords need at least one letter or number.'
+      reason_too_long: 'The pause reason can have at most 255 characters.'
+      contact_not_in_account: 'This contact is not part of the account.'
   crm_send_guards:
     errors:
       interval_invalid: 'The minimum interval must be between 0 and 86400 seconds.'

@@ -879,6 +879,13 @@ pt_BR:
 
       Transcrição:
       %{format_messages}
+  crm_send_stop:
+    errors:
+      too_many_keywords: 'Use no máximo %{count} palavras de saída.'
+      keyword_too_long: 'Cada palavra de saída pode ter no máximo %{count} caracteres.'
+      keyword_invalid: 'As palavras de saída precisam ter pelo menos uma letra ou número.'
+      reason_too_long: 'O motivo da pausa pode ter no máximo 255 caracteres.'
+      contact_not_in_account: 'Este contato não faz parte da conta.'
   crm_send_guards:
     errors:
       interval_invalid: 'O intervalo mínimo precisa ficar entre 0 e 86400 segundos.'

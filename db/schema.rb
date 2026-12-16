@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_180000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1226,6 +1226,19 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
     t.index ["status"], name: "index_copilot_tool_calls_running", where: "((status)::text = 'running'::text)"
   end
 
+  create_table "crm_contact_opt_outs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.string "reason", limit: 20, null: false
+    t.string "keyword", limit: 60
+    t.bigint "source_message_id"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "contact_id"], name: "index_crm_contact_opt_outs_on_account_id_and_contact_id", unique: true
+    t.index ["contact_id"], name: "index_crm_contact_opt_outs_on_contact_id"
+  end
+
   create_table "crm_funnel_inboxes", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "funnel_id", null: false
@@ -1322,6 +1335,19 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_crm_send_guards_on_account_id"
     t.index ["inbox_id"], name: "index_crm_send_guards_on_inbox_id", unique: true
+  end
+
+  create_table "crm_send_settings", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "opt_out_keywords", default: ["SAIR", "PARAR", "STOP", "CANCELAR"], null: false, array: true
+    t.boolean "opt_out_enabled", default: true, null: false
+    t.boolean "paused", default: false, null: false
+    t.datetime "paused_at"
+    t.bigint "paused_by_id"
+    t.string "pause_reason", limit: 255
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_send_settings_on_account_id", unique: true
   end
 
   create_table "crm_task_stage_changes", force: :cascade do |t|
@@ -2205,6 +2231,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
+  add_foreign_key "crm_contact_opt_outs", "accounts", on_delete: :cascade
+  add_foreign_key "crm_contact_opt_outs", "contacts", on_delete: :cascade
+  add_foreign_key "crm_contact_opt_outs", "messages", column: "source_message_id", on_delete: :nullify
+  add_foreign_key "crm_contact_opt_outs", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_funnel_inboxes", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "inboxes", on_delete: :cascade
@@ -2221,6 +2251,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_143000) do
   add_foreign_key "crm_outbound_messages", "messages", on_delete: :nullify
   add_foreign_key "crm_send_guards", "accounts", on_delete: :cascade
   add_foreign_key "crm_send_guards", "inboxes", on_delete: :cascade
+  add_foreign_key "crm_send_settings", "accounts", on_delete: :cascade
+  add_foreign_key "crm_send_settings", "users", column: "paused_by_id", on_delete: :nullify
   add_foreign_key "crm_task_stage_changes", "accounts", on_delete: :cascade
   add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "from_stage_id", on_delete: :nullify
   add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "to_stage_id", on_delete: :cascade
