@@ -1,9 +1,13 @@
+// Pages that reload on every click (Super Admin) set this to `optional` before
+// the import, so text does not jump from the fallback font to Inter.
+$font-display: swap !default;
+
 // Inter Variable Font - Supports any weight from 100-900
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: $font-display;
   src: url('shared/assets/fonts/Inter/InterVariable.woff2') format('woff2');
 }
 
@@ -11,7 +15,7 @@
   font-family: 'Inter';
   font-style: italic;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: $font-display;
   src: url('shared/assets/fonts/Inter/InterVariable-Italic.woff2')
     format('woff2');
 }
