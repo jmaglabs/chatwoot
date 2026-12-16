@@ -25,9 +25,7 @@ const letterCssProperties = [
 ];
 
 const unquotedHTML = computed(() =>
-  props.isForwarded
-    ? props.html
-    : EmailQuoteExtractor.extractQuotes(props.html)
+  props.isForwarded ? props.html : EmailQuoteExtractor.extractQuotes(props.html)
 );
 
 const hasQuotedMessage = computed(
