@@ -76,7 +76,6 @@ export const ROUTABLE_EVENTS = [
 // Events that nothing sends yet (agenda comes in a later release). Their
 // routes can already be saved.
 export const ROUTABLE_EVENTS_COMING_SOON = [
-  'lead_received',
   'appointment_scheduled',
   'appointment_no_show',
 ];
