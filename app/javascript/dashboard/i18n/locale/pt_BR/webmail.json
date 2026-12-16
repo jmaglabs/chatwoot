@@ -5,7 +5,7 @@
       "SWITCHER_LABEL": "Conta de e-mail",
       "ALL": "Todas as contas",
       "ALL_DESCRIPTION": "{count} conta | {count} contas",
-      "UNREAD_BADGE": "{count} não lidos",
+      "UNREAD_BADGE": "{count} não lido | {count} não lidos",
       "RECONNECT": "Reconectar",
       "RECONNECT_HINT": "Esta conta parou de sincronizar. Entre de novo para receber e enviar e-mails.",
       "RECONNECT_AGENT_HINT": "Esta conta parou de sincronizar. Peça a um administrador para reconectar.",
@@ -28,7 +28,8 @@
       "ARCHIVED": "Arquivados",
       "DRAFTS": "Rascunhos",
       "SPAM": "Spam",
-      "TRASH": "Lixeira"
+      "TRASH": "Lixeira",
+      "CLOSE_MENU": "Fechar pastas"
     },
     "LABELS": {
       "TITLE": "Etiquetas",
@@ -40,7 +41,7 @@
     "LIST": {
       "SELECT_ALL": "Selecionar todos",
       "SELECT_THREAD": "Selecionar o e-mail “{subject}”",
-      "SELECTED": "{count} selecionados",
+      "SELECTED": "{count} selecionado | {count} selecionados",
       "REFRESH": "Atualizar",
       "MORE": "Mais ações",
       "PAGINATION": "{start}–{end} de {total}",
@@ -55,7 +56,8 @@
       "YESTERDAY": "Ontem",
       "MORE_LABELS": "+{count}",
       "LOAD_ERROR": "Não foi possível carregar os e-mails.",
-      "TRY_AGAIN": "Tentar de novo"
+      "TRY_AGAIN": "Tentar de novo",
+      "LOADING": "Carregando e-mails"
     },
     "EMPTY": {
       "INBOX": "Sua caixa de entrada está vazia. Os e-mails novos aparecem aqui.",
@@ -183,7 +185,8 @@
       "NO_RECIPIENTS": "(sem destinatários)",
       "NO_CONTENT": "(vazio)",
       "DELETE": "Apagar rascunho",
-      "DELETED": "Rascunho apagado"
+      "DELETED": "Rascunho apagado",
+      "LOAD_ERROR": "Não foi possível carregar os rascunhos."
     }
   }
 }

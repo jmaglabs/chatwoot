@@ -19,6 +19,10 @@ const isConversationRoute = computed(() => {
   const CONVERSATION_ROUTES = [
     'inbox_conversation',
     'webmail_conversation',
+    // Mailbox screens with send/reply buttons at the bottom.
+    'webmail_thread',
+    'webmail_label_thread',
+    'webmail_compose',
     'conversation_through_inbox',
     'conversations_through_label',
     'team_conversations_through_label',

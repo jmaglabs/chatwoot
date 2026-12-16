@@ -28,7 +28,8 @@
       "ARCHIVED": "Archived",
       "DRAFTS": "Drafts",
       "SPAM": "Spam",
-      "TRASH": "Trash"
+      "TRASH": "Trash",
+      "CLOSE_MENU": "Close folders"
     },
     "LABELS": {
       "TITLE": "Labels",
@@ -55,7 +56,8 @@
       "YESTERDAY": "Yesterday",
       "MORE_LABELS": "+{count}",
       "LOAD_ERROR": "Could not load the emails.",
-      "TRY_AGAIN": "Try again"
+      "TRY_AGAIN": "Try again",
+      "LOADING": "Loading emails"
     },
     "EMPTY": {
       "INBOX": "Your inbox is empty. New emails show up here.",
@@ -183,7 +185,8 @@
       "NO_RECIPIENTS": "(no recipients)",
       "NO_CONTENT": "(empty)",
       "DELETE": "Delete draft",
-      "DELETED": "Draft deleted"
+      "DELETED": "Draft deleted",
+      "LOAD_ERROR": "Could not load the drafts."
     }
   }
 }
