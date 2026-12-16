@@ -1,0 +1,45 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAccount } from 'dashboard/composables/useAccount';
+import CrmAiAPI from 'dashboard/api/crmAi';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+import { setupProblem } from '../helpers';
+
+// Tells the admin why agents will not answer: CRM AI off, no budget or no key.
+const { t } = useI18n();
+const { accountScopedRoute } = useAccount();
+
+const settings = ref(null);
+
+const problem = computed(() => setupProblem(settings.value));
+
+onMounted(async () => {
+  try {
+    const { data } = await CrmAiAPI.getSettings();
+    settings.value = data;
+  } catch (error) {
+    settings.value = null;
+  }
+});
+</script>
+
+<template>
+  <div
+    v-if="problem"
+    data-testid="ai-setup-warning"
+    role="status"
+    class="flex items-start gap-3 px-4 py-3 text-sm rounded-xl bg-n-amber-3 text-n-amber-12"
+  >
+    <Icon icon="i-lucide-triangle-alert" class="flex-shrink-0 mt-0.5 size-4" />
+    <p class="mb-0">
+      {{ t(`CRM_AI_AGENTS.SETUP.${problem}`) }}
+      <router-link
+        :to="accountScopedRoute('crm_ai_settings_index')"
+        class="font-medium underline"
+      >
+        {{ t('CRM_AI_AGENTS.SETUP.LINK') }}
+      </router-link>
+    </p>
+  </div>
+</template>

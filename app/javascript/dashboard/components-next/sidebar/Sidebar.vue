@@ -39,6 +39,7 @@ import {
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
 import { FUNNEL_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
+import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -701,6 +702,17 @@ const menuItems = computed(() => {
             icon: 'i-lucide-clipboard-list',
             to: accountScopedRoute('crm_cases'),
             activeOn: ['crm_cases', 'crm_case_new', 'crm_case'],
+          },
+        ]
+      : []),
+    ...(currentRole.value === 'administrator'
+      ? [
+          {
+            name: 'CRM AI Agents',
+            label: t('CRM_AI_AGENTS.SIDEBAR'),
+            icon: 'i-lucide-bot',
+            to: accountScopedRoute('crm_ai_agents_index'),
+            activeOn: AI_AGENT_ROUTE_NAMES,
           },
         ]
       : []),
