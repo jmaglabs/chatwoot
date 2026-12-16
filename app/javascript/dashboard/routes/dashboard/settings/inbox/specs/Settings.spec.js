@@ -33,4 +33,18 @@ describe('Inbox Settings', () => {
 
     expect(result).toBe(false);
   });
+
+  it('offers the safety brakes tab on every inbox', () => {
+    const tabs = Settings.computed.tabs.call({
+      $t: key => key,
+      accountId: 1,
+      inbox: {},
+      isFeatureEnabledonAccount: () => false,
+    });
+
+    expect(tabs.at(-1)).toEqual({
+      key: 'crm-send-guards',
+      name: 'CRM_SEND_GUARDS.TAB',
+    });
+  });
 });

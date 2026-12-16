@@ -880,6 +880,20 @@ en:
 
       Transcript:
       %{format_messages}
+  crm_send_guards:
+    errors:
+      interval_invalid: 'The minimum interval must be between 0 and 86400 seconds.'
+      random_delay_invalid: 'The random delay must be between 0 and 3600 seconds.'
+      random_delay_order: 'The longest random delay cannot be shorter than the shortest one.'
+      cap_invalid: 'Caps must be whole numbers greater than zero, or left empty.'
+      bubble_invalid: 'The maximum bubble size must be between 80 and 4000 characters, or left empty.'
+      window_incomplete: 'Fill in both the start and the end of the sending window, or leave both empty.'
+      window_time_invalid: 'Use the HH:MM format for the sending window.'
+      window_same_time: 'The sending window must end at a different time than it starts.'
+      window_days_blank: 'Choose at least one day of the week.'
+      window_days_invalid: 'Choose valid days of the week.'
+      timezone_invalid: 'Choose a valid time zone.'
+      inbox_not_in_account: 'This inbox is not part of the account.'
   crm_funnels:
     errors:
       name_blank: 'Enter a name for the funnel.'
@@ -1010,9 +1024,36 @@ en:
     webhook_audits:
       timestamp_format: '%Y-%m-%d %H:%M %Z'
       title: 'Webhook audit'
-      description: 'Inbound webhooks from the last 30 days. An HTTP response only confirms receipt. Background jobs are tracked separately. A completed job finished without a reported error.'
+      description: 'Inbound webhooks from the last 30 days. An HTTP response only confirms receipt. Background jobs are tracked separately. A completed job finished without a reported error. Open a row to see the raw request (URL, headers and body) and our answer; secrets such as tokens, signatures and passwords are replaced with [FILTRADO] before saving, and bodies over 256 KB are cut.'
       provider: 'Provider'
       filter: 'Filter'
+      view: 'View'
+      http_filter: 'HTTP'
+      http_ranges:
+        2xx: '2xx (success)'
+        3xx: '3xx (redirect)'
+        4xx: '4xx (rejected)'
+        5xx: '5xx (server error)'
+        none: 'No answer'
+      detail:
+        title: 'Webhook #%{id}'
+        description: 'Raw content as received or sent. Secrets (Authorization, cookies, signatures, tokens and passwords) were replaced with [FILTRADO] before saving. Kept for 30 days.'
+        back: 'Back to webhook audit'
+        request: 'Request'
+        response: 'Response'
+        ip: 'Source IP'
+        headers: 'Headers'
+        body: 'Body'
+        curl: 'cURL'
+        curl_hint: 'Filtered headers are left out; add them before running it.'
+        copy: 'Copy'
+        copied: 'Copied'
+        binary: 'Binary or media content (%{type}, %{size}): only the type and size are kept.'
+        truncated: 'Body cut at %{size}: the rest was not saved.'
+        no_body: 'No body.'
+        no_response: 'No answer recorded.'
+        no_content: 'No content recorded: this webhook came before content was saved.'
+        attempt: 'Attempt at %{at}'
       delivery: 'Delivery'
       received: 'Received at'
       status: 'Result'
@@ -1034,7 +1075,7 @@ en:
         tab: 'Received'
       outbound:
         tab: 'Sent'
-        description: 'Webhooks sent by Chatwoot in the last 30 days, one row per delivery. The HTTP code is the answer from the destination. Retries of the same delivery update the same row. The destination shows only the server, without the path, which can contain tokens.'
+        description: 'Webhooks sent by Chatwoot in the last 30 days, one row per delivery. The HTTP code is the answer from the destination. Retries of the same delivery update the same row. Open a row to see the URL, headers and body sent and the answer of each attempt (the last 10); secrets are replaced with [FILTRADO].'
         sent: 'Sent at'
         kind: 'Type'
         event: 'Event'

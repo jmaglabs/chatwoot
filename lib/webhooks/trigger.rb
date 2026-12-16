@@ -46,21 +46,26 @@ class Webhooks::Trigger
 
   def perform_request
     body = @payload.to_json
+    @sent = { headers: request_headers(body), body: body }
     SafeFetch.fetch(
       @url,
       method: :post,
       body: body,
-      headers: request_headers(body),
+      headers: @sent[:headers],
       open_timeout: webhook_timeout,
       read_timeout: webhook_timeout,
       validate_content_type: false
-    ) { |response| response.try(:status) }
+    ) do |response|
+      @answer = OutboundWebhooks::Audit.response_from(response)
+      response.try(:status)
+    end
   end
 
   def audit_attempt(state, started_at, http_status: nil, error: nil)
     @audit ||= OutboundWebhooks::Audit.new(kind: OutboundWebhooks::Audit.kind_for(@webhook_type, @payload),
                                            url: @url, payload: @payload, delivery_id: @delivery_id)
-    @audit.attempt(state, started_at: started_at, http_status: http_status, error: error)
+    @audit.attempt(state, started_at: started_at, http_status: http_status, error: error,
+                          exchange: { request: @sent, response: @answer })
   end
 
   def request_headers(body)

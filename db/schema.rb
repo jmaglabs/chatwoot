@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_190000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1279,6 +1279,51 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
     t.index "account_id, lower((name)::text)", name: "index_crm_funnels_on_account_id_and_lower_name", unique: true
   end
 
+  create_table "crm_outbound_messages", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "conversation_id", null: false
+    t.string "sender_type"
+    t.bigint "sender_id"
+    t.text "content", null: false
+    t.integer "bubble_index", default: 0, null: false
+    t.string "source_type", limit: 30, null: false
+    t.bigint "source_id"
+    t.integer "status", default: 0, null: false
+    t.datetime "scheduled_at", null: false
+    t.datetime "sent_at"
+    t.bigint "message_id"
+    t.string "error_code", limit: 60
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_outbound_messages_on_account_id"
+    t.index ["conversation_id"], name: "index_crm_outbound_messages_on_conversation_id"
+    t.index ["inbox_id", "status", "sent_at"], name: "index_crm_outbound_messages_on_inbox_id_and_status_and_sent_at"
+    t.index ["message_id"], name: "index_crm_outbound_messages_on_message_id"
+    t.index ["source_type", "source_id"], name: "index_crm_outbound_messages_on_source_type_and_source_id"
+    t.index ["status", "scheduled_at"], name: "index_crm_outbound_messages_on_status_and_scheduled_at"
+  end
+
+  create_table "crm_send_guards", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.integer "min_interval_seconds", default: 0, null: false
+    t.integer "random_delay_min_seconds", default: 0, null: false
+    t.integer "random_delay_max_seconds", default: 0, null: false
+    t.string "window_start", limit: 5
+    t.string "window_end", limit: 5
+    t.integer "window_days", default: [0, 1, 2, 3, 4, 5, 6], null: false, array: true
+    t.string "timezone"
+    t.integer "hourly_cap"
+    t.integer "daily_cap"
+    t.integer "max_bubble_chars"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_send_guards_on_account_id"
+    t.index ["inbox_id"], name: "index_crm_send_guards_on_inbox_id", unique: true
+  end
+
   create_table "crm_task_stage_changes", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "task_id", null: false
@@ -1535,6 +1580,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
     t.string "error_type"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "request_data"
+    t.jsonb "response_data"
     t.index ["created_at"], name: "index_inbound_webhook_deliveries_on_created_at"
     t.index ["provider", "id"], name: "index_inbound_webhook_deliveries_on_provider_and_id"
   end
@@ -1831,6 +1878,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
     t.integer "duration_ms"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "request_data"
+    t.jsonb "attempts_data"
     t.index ["created_at"], name: "index_outbound_webhook_deliveries_on_created_at"
     t.index ["delivery_id"], name: "index_outbound_webhook_deliveries_on_delivery_id", unique: true
     t.index ["kind", "id"], name: "index_outbound_webhook_deliveries_on_kind_and_id"
@@ -2170,6 +2219,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
   add_foreign_key "crm_funnel_stages", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnels", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnels", "users", column: "last_assigned_user_id", on_delete: :nullify
+  add_foreign_key "crm_outbound_messages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_outbound_messages", "conversations", on_delete: :cascade
+  add_foreign_key "crm_outbound_messages", "inboxes", on_delete: :cascade
+  add_foreign_key "crm_outbound_messages", "messages", on_delete: :nullify
+  add_foreign_key "crm_send_guards", "accounts", on_delete: :cascade
+  add_foreign_key "crm_send_guards", "inboxes", on_delete: :cascade
   add_foreign_key "crm_task_stage_changes", "accounts", on_delete: :cascade
   add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "from_stage_id", on_delete: :nullify
   add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "to_stage_id", on_delete: :cascade

@@ -249,7 +249,10 @@ const handleManualLinkClick = () => {
         </p>
       </div>
 
-      <div class="flex flex-wrap gap-6 justify-start">
+      <div
+        data-test-id="whatsapp-provider-grid"
+        class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"
+      >
         <ChannelSelector
           v-for="provider in availableProviders"
           :key="provider.key"
@@ -288,7 +291,11 @@ const handleManualLinkClick = () => {
         </p>
       </div>
 
-      <div class="flex flex-wrap gap-6 justify-start">
+      <div
+        data-test-id="whatsapp-provider-grid"
+        class="grid grid-cols-1 gap-6 sm:grid-cols-2"
+        :class="{ 'xl:grid-cols-4': showUnofficialSelection }"
+      >
         <ChannelSelector
           v-for="provider in showOfficialSelection
             ? officialProviders

@@ -400,6 +400,8 @@ Rails.application.routes.draw do
             post :register_webhook, on: :member
             post :reset_secret, on: :member
             post :rotate_hmac_token, on: :member
+            resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
+            resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
             if ChatwootApp.enterprise?
               resource :conference, only: %i[create destroy], controller: 'conference' do
                 get :token, on: :member
@@ -890,7 +892,7 @@ Rails.application.routes.draw do
       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
       resources :platform_banners
       resource :instance_status, only: [:show]
-      resources :webhook_audits, only: [:index]
+      resources :webhook_audits, only: [:index, :show]
 
       resources :search, only: [] do
         collection do
