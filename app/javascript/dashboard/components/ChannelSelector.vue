@@ -24,6 +24,15 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  // Short status next to the title, such as "Coming soon" or "Not configured".
+  badge: {
+    type: String,
+    default: '',
+  },
+  badgeColor: {
+    type: String,
+    default: 'slate',
+  },
 });
 
 const { t } = useI18n();
@@ -59,6 +68,7 @@ const { t } = useI18n();
           color="blue"
           compact
         />
+        <Label v-if="badge" :label="badge" :color="badgeColor" compact />
       </div>
       <p class="text-n-slate-11 text-start text-sm">
         {{ description }}
