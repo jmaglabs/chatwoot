@@ -1651,8 +1651,8 @@
       },
       "LOGIN": {
         "LABEL": "Usuário",
-        "PLACE_HOLDER": "Ex.: contato@seudominio.com.br",
-        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato@seudominio.com.br."
+        "PLACE_HOLDER": "Ex.: contato{'@'}seudominio.com.br",
+        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato{'@'}seudominio.com.br."
       },
       "PASSWORD": {
         "LABEL": "Senha",
@@ -1694,8 +1694,8 @@
       },
       "LOGIN": {
         "LABEL": "Usuário",
-        "PLACE_HOLDER": "Ex.: contato@seudominio.com.br",
-        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato@seudominio.com.br."
+        "PLACE_HOLDER": "Ex.: contato{'@'}seudominio.com.br",
+        "HELP": "Normalmente é o e-mail completo desta caixa, ex.: contato{'@'}seudominio.com.br."
       },
       "PASSWORD": {
         "LABEL": "Senha",
@@ -1705,7 +1705,7 @@
       "DOMAIN": {
         "LABEL": "Domínio",
         "PLACE_HOLDER": "Ex.: seudominio.com.br",
-        "HELP": "Domínio deste e-mail, a parte depois do @, ex.: seudominio.com.br para contato@seudominio.com.br. Serve para se apresentar ao servidor."
+        "HELP": "Domínio deste e-mail, a parte depois do {'@'}, ex.: seudominio.com.br para contato{'@'}seudominio.com.br. Serve para se apresentar ao servidor."
       },
       "ENCRYPTION": "Criptografia",
       "SSL_TLS": "SSL/TLS",

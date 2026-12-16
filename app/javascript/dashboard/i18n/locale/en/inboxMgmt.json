@@ -1651,8 +1651,8 @@
       },
       "LOGIN": {
         "LABEL": "Username",
-        "PLACE_HOLDER": "e.g. support@yourdomain.com",
-        "HELP": "Usually the full address of this mailbox, e.g. support@yourdomain.com."
+        "PLACE_HOLDER": "e.g. support{'@'}yourdomain.com",
+        "HELP": "Usually the full address of this mailbox, e.g. support{'@'}yourdomain.com."
       },
       "PASSWORD": {
         "LABEL": "Password",
@@ -1694,8 +1694,8 @@
       },
       "LOGIN": {
         "LABEL": "Username",
-        "PLACE_HOLDER": "e.g. support@yourdomain.com",
-        "HELP": "Usually the full address of this mailbox, e.g. support@yourdomain.com."
+        "PLACE_HOLDER": "e.g. support{'@'}yourdomain.com",
+        "HELP": "Usually the full address of this mailbox, e.g. support{'@'}yourdomain.com."
       },
       "PASSWORD": {
         "LABEL": "Password",
@@ -1705,7 +1705,7 @@
       "DOMAIN": {
         "LABEL": "Domain",
         "PLACE_HOLDER": "e.g. yourdomain.com",
-        "HELP": "Domain of this email address, the part after the @, e.g. yourdomain.com for support@yourdomain.com. It is used to greet the server."
+        "HELP": "Domain of this email address, the part after the {'@'}, e.g. yourdomain.com for support{'@'}yourdomain.com. It is used to greet the server."
       },
       "ENCRYPTION": "Encryption",
       "SSL_TLS": "SSL/TLS",
