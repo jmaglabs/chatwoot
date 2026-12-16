@@ -79,7 +79,7 @@
       <h2 class="mb-3 text-heading-2"><%= t("super_admin.settings.configure") %></h2>
       <div class="<%= feature_grid %>">
         <% settings_pages.each do |_feature_key, attrs| %>
-          <%= render "feature_card", attrs: attrs, url: super_admin_app_config_path(config: attrs['config_key']) %>
+          <%= render "feature_card", attrs: attrs, url: settings_page_url(attrs['config_key']) %>
         <% end %>
       </div>
     </div>

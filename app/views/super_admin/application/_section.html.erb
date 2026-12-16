@@ -1,5 +1,5 @@
 <%# A Settings or Monitor page. The sidebar carries the section's links from lg up; below that a picker opens them in a sheet. %>
-<%# locals: (title:, description: nil, icon: nil) -%>
+<%# locals: (title:, description: nil, icon: nil, back: nil) -%>
 <%
   section = section_nav
   # A page that is not in the list (a hidden or locked config) still gets a label for the picker.
@@ -13,6 +13,13 @@
     <span class="min-w-0 flex-1 truncate font-medium text-n-slate-12"><%= current[:label] %></span>
     <span class="i-lucide-chevrons-up-down size-4 shrink-0 text-n-slate-10"></span>
   </button>
+
+  <% if back %>
+    <%= link_to back[:url], class: "inline-flex items-center gap-1.5 text-body-main text-n-slate-11 hover:text-n-slate-12" do %>
+      <span class="i-lucide-arrow-left size-4"></span>
+      <%= back[:label] %>
+    <% end %>
+  <% end %>
 
   <header class="flex min-w-0 items-center gap-3">
     <% if icon %>

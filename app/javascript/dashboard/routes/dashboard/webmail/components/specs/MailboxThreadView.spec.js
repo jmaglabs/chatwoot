@@ -1,6 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import WebmailAPI from 'dashboard/api/webmail';
 import ConversationApi from 'dashboard/api/inbox/conversation';
+import MessageApi from 'dashboard/api/inbox/message';
 import { useAlert } from 'dashboard/composables';
 import MailboxThreadView from '../MailboxThreadView.vue';
 
@@ -26,17 +27,24 @@ vi.mock('dashboard/api/inbox/conversation', () => ({
   default: { markMessageRead: vi.fn() },
 }));
 
+vi.mock('dashboard/api/inbox/message', () => ({
+  default: { retry: vi.fn() },
+}));
+
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 const MailboxMessageCard = {
-  props: ['message', 'thread', 'expanded', 'collapsible'],
-  emits: ['toggle', 'reply'],
+  props: ['message', 'thread', 'expanded', 'collapsible', 'retrying'],
+  emits: ['toggle', 'reply', 'retry'],
   template: `
     <div
       :data-test="'card-' + message.id"
       :data-expanded="String(expanded)"
       :data-collapsible="String(collapsible)"
+      :data-status="message.status"
+      :data-retrying="String(retrying)"
     >
+      <button type="button" data-test="card-retry" @click="$emit('retry', message)" />
       <button type="button" data-test="card-toggle" @click="$emit('toggle')" />
       <button
         type="button"
@@ -349,18 +357,10 @@ describe('MailboxThreadView', () => {
       ]);
     });
 
-    it('opens the classic conversation view', async () => {
+    it('has no button to open the thread as a conversation', async () => {
       const wrapper = await mountView();
-      const link = wrapper
-        .findAllComponents(RouterLinkStub)
-        .find(
-          item => item.attributes('data-test') === 'thread-open-conversation'
-        );
 
-      expect(link.props('to')).toEqual({
-        name: 'webmail_conversation',
-        params: { accountId: 1, conversationId: 42 },
-      });
+      expect(find(wrapper, 'thread-open-conversation').exists()).toBe(false);
     });
 
     it('moves to the previous and next thread of the list', async () => {
@@ -447,6 +447,66 @@ describe('MailboxThreadView', () => {
 
       expect(useAlert).toHaveBeenCalledWith('WEBMAIL.DELETE.ERROR');
       expect(router.push).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('failed messages', () => {
+    const failedMessages = [
+      { id: 1, message_type: 0, content: 'Olá', private: false },
+      {
+        id: 5,
+        message_type: 1,
+        content: 'Teste',
+        private: false,
+        status: 'failed',
+        content_attributes: { external_error: 'SMTP is not configured' },
+      },
+    ];
+
+    it('asks the server to send the message again and refreshes it', async () => {
+      respondWith({}, failedMessages);
+      MessageApi.retry.mockResolvedValue({ data: {} });
+      const wrapper = await mountView();
+      WebmailAPI.getThread.mockClear();
+
+      await wrapper
+        .find('[data-test="card-5"] [data-test="card-retry"]')
+        .trigger('click');
+      await flushPromises();
+
+      expect(MessageApi.retry).toHaveBeenCalledWith(42, 5);
+      expect(useAlert).toHaveBeenCalledWith('WEBMAIL.THREAD.RETRY_QUEUED');
+      expect(WebmailAPI.getThread).toHaveBeenCalledWith(42);
+      expect(find(wrapper, 'card-5').attributes('data-retrying')).toBe('false');
+    });
+
+    it('shows the status as sent while the server works on it', async () => {
+      respondWith({}, failedMessages);
+      MessageApi.retry.mockResolvedValue({ data: {} });
+      const wrapper = await mountView();
+      WebmailAPI.getThread.mockReturnValue(new Promise(() => {}));
+
+      await wrapper
+        .find('[data-test="card-5"] [data-test="card-retry"]')
+        .trigger('click');
+      await flushPromises();
+
+      expect(find(wrapper, 'card-5').attributes('data-status')).toBe('sent');
+    });
+
+    it('tells the user when the retry could not be requested', async () => {
+      respondWith({}, failedMessages);
+      MessageApi.retry.mockRejectedValue(new Error('network'));
+      const wrapper = await mountView();
+
+      await wrapper
+        .find('[data-test="card-5"] [data-test="card-retry"]')
+        .trigger('click');
+      await flushPromises();
+
+      expect(useAlert).toHaveBeenCalledWith('WEBMAIL.THREAD.RETRY_ERROR');
+      expect(find(wrapper, 'card-5').attributes('data-status')).toBe('failed');
+      expect(find(wrapper, 'card-5').attributes('data-retrying')).toBe('false');
     });
   });
 

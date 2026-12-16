@@ -433,11 +433,13 @@ class Message < ApplicationRecord
     # if the sender is not a user, it's not a human response
     # if automation rule id is present, it's not a human response
     # if campaign id is present, it's not a human response
+    # automated CRM messages (Crm::Outbound) are not human responses either
     # external echo messages are responses sent from the native app (WhatsApp Business, Instagram)
     # forwarded emails go to a third party, not to the contact
     outgoing? &&
       !forwarded? &&
       content_attributes['automation_rule_id'].blank? &&
+      content_attributes['crm_outbound_id'].blank? &&
       additional_attributes['campaign_id'].blank? &&
       (sender.is_a?(User) || content_attributes['external_echo'].present?)
   end

@@ -1,0 +1,106 @@
+{
+  "CRM_SEND_GUARDS": {
+    "TAB": "Freios de segurança",
+    "TITLE": "Freios de segurança",
+    "DESCRIPTION": "Controle o ritmo das mensagens automáticas desta caixa: follow-ups, agentes de IA, campanhas e fontes de leads. Mensagens escritas pela equipe nunca ficam presas aqui.",
+    "LOADING": "Carregando freios de segurança…",
+    "LOAD_ERROR": "Não foi possível carregar os freios de segurança.",
+    "RETRY": "Tentar de novo",
+    "ENABLED": {
+      "LABEL": "Ligado",
+      "HELP": "Desligado, as mensagens automáticas saem na hora. Textos longos continuam sendo divididos em bolhas."
+    },
+    "PACING": {
+      "TITLE": "Ritmo",
+      "INTERVAL_LABEL": "Intervalo mínimo (segundos)",
+      "INTERVAL_HELP": "Menor espera entre duas mensagens automáticas desta caixa.",
+      "DELAY_MIN_LABEL": "Atraso aleatório, de (segundos)",
+      "DELAY_MAX_LABEL": "Atraso aleatório, até (segundos)",
+      "DELAY_HELP": "Soma uma espera sorteada a cada mensagem, para o ritmo parecer humano. Use 0 e 0 para não somar nada."
+    },
+    "WINDOW": {
+      "TITLE": "Janela de envio",
+      "HELP": "As mensagens automáticas só saem entre esses horários, nos dias marcados. Deixe os dois horários vazios para enviar a qualquer hora. Pode passar da meia-noite, como 22:00 às 06:00.",
+      "START": "Início",
+      "END": "Fim",
+      "DAYS": "Dias",
+      "TIMEZONE": "Fuso horário",
+      "TIMEZONE_PLACEHOLDER": "Escolha um fuso horário",
+      "TIMEZONE_HELP": "Fuso em uso agora: {timezone}."
+    },
+    "DAYS": {
+      "SUN": "Dom",
+      "MON": "Seg",
+      "TUE": "Ter",
+      "WED": "Qua",
+      "THU": "Qui",
+      "FRI": "Sex",
+      "SAT": "Sáb"
+    },
+    "CAPS": {
+      "TITLE": "Limites",
+      "HOURLY": "Máximo por hora",
+      "DAILY": "Máximo por dia",
+      "HELP": "Conta as mensagens automáticas enviadas ou na fila na última hora e nas últimas 24 horas. Deixe vazio para não limitar. O que passar do limite espera a próxima vaga.",
+      "NO_LIMIT": "Sem limite"
+    },
+    "BUBBLE": {
+      "TITLE": "Tamanho da bolha",
+      "LABEL": "Máximo de caracteres por bolha",
+      "HELP": "Textos maiores são divididos em várias bolhas, sem cortar palavras nem links. Entre 80 e 4000. Deixe vazio para nunca dividir.",
+      "PLACEHOLDER": "Não dividir"
+    },
+    "SAVE": "Salvar",
+    "SAVED": "Freios de segurança salvos.",
+    "SAVE_ERROR": "Não foi possível salvar os freios de segurança.",
+    "VALIDATION": {
+      "DELAY_ORDER": "O atraso aleatório \"até\" precisa ser igual ou maior que o \"de\".",
+      "WINDOW_INCOMPLETE": "Preencha os dois horários da janela, ou deixe os dois vazios.",
+      "WINDOW_SAME_TIME": "A janela precisa começar e terminar em horários diferentes.",
+      "DAYS_BLANK": "Escolha pelo menos um dia."
+    },
+    "QUEUE": {
+      "TITLE": "Fila de envios automáticos",
+      "DESCRIPTION": "As últimas mensagens automáticas desta caixa e o que aconteceu com cada uma.",
+      "REFRESH": "Atualizar",
+      "LOAD_MORE": "Carregar mais",
+      "EMPTY": "Nenhuma mensagem automática por enquanto.",
+      "ERROR": "Não foi possível carregar a fila.",
+      "FILTER_LABEL": "Filtrar por situação",
+      "FILTER_ALL": "Todas",
+      "PART": "parte {number}",
+      "COLUMNS": {
+        "STATUS": "Situação",
+        "CONVERSATION": "Conversa",
+        "CONTENT": "Mensagem",
+        "SOURCE": "Origem",
+        "TIME": "Quando"
+      },
+      "STATUS": {
+        "QUEUED": "Na fila",
+        "SENT": "Enviada",
+        "FAILED": "Falhou",
+        "CANCELLED": "Cancelada",
+        "SKIPPED": "Pulada"
+      },
+      "SOURCE": {
+        "FOLLOWUP": "Follow-up",
+        "AI_AGENT": "Agente de IA",
+        "CAMPAIGN": "Campanha",
+        "LEAD_SOURCE": "Fonte de leads",
+        "TEST": "Teste",
+        "OTHER": "Outra"
+      },
+      "ERROR_CODE": {
+        "CONVERSATION_MISSING": "A conversa foi apagada.",
+        "INBOX_CHANGED": "A conversa mudou de caixa.",
+        "INBOX_MISSING": "O canal da caixa não existe mais.",
+        "INBOX_DISCONNECTED": "A caixa está desconectada.",
+        "CONTACT_BLOCKED": "O contato está bloqueado.",
+        "MESSAGING_WINDOW_CLOSED": "A janela de resposta do canal está fechada.",
+        "MESSAGE_INVALID": "Não foi possível criar a mensagem.",
+        "OTHER": "Motivo: {code}"
+      }
+    }
+  }
+}

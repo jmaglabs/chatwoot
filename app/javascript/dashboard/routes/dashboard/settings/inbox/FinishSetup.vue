@@ -301,7 +301,6 @@ watch(
         </div>
         <EmailInboxFinish
           v-if="isAnEmailChannel && !currentInbox.provider"
-          :inbox="currentInbox"
           :inbox-id="$route.params.inbox_id"
         />
         <div

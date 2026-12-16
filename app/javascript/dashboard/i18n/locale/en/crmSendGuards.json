@@ -1,0 +1,106 @@
+{
+  "CRM_SEND_GUARDS": {
+    "TAB": "Safety brakes",
+    "TITLE": "Safety brakes",
+    "DESCRIPTION": "Control how fast automatic messages leave this inbox: follow-ups, AI agents, campaigns and lead sources. Messages typed by your team are never held.",
+    "LOADING": "Loading safety brakes…",
+    "LOAD_ERROR": "Could not load the safety brakes.",
+    "RETRY": "Try again",
+    "ENABLED": {
+      "LABEL": "On",
+      "HELP": "When off, automatic messages go out right away. Long texts are still split into bubbles."
+    },
+    "PACING": {
+      "TITLE": "Pace",
+      "INTERVAL_LABEL": "Minimum interval (seconds)",
+      "INTERVAL_HELP": "Shortest gap between two automatic messages from this inbox.",
+      "DELAY_MIN_LABEL": "Random delay, from (seconds)",
+      "DELAY_MAX_LABEL": "Random delay, up to (seconds)",
+      "DELAY_HELP": "Adds a random wait to each message so the rhythm looks human. Use 0 and 0 for no extra wait."
+    },
+    "WINDOW": {
+      "TITLE": "Sending window",
+      "HELP": "Automatic messages only go out between these hours, on the chosen days. Leave both times empty to send at any hour. A window that ends after midnight, like 22:00 to 06:00, is allowed.",
+      "START": "Starts at",
+      "END": "Ends at",
+      "DAYS": "Days",
+      "TIMEZONE": "Time zone",
+      "TIMEZONE_PLACEHOLDER": "Choose a time zone",
+      "TIMEZONE_HELP": "Currently using: {timezone}."
+    },
+    "DAYS": {
+      "SUN": "Sun",
+      "MON": "Mon",
+      "TUE": "Tue",
+      "WED": "Wed",
+      "THU": "Thu",
+      "FRI": "Fri",
+      "SAT": "Sat"
+    },
+    "CAPS": {
+      "TITLE": "Limits",
+      "HOURLY": "Max per hour",
+      "DAILY": "Max per day",
+      "HELP": "Counts automatic messages sent or waiting in the last hour and the last 24 hours. Leave empty for no limit. Extra messages wait for the next free slot.",
+      "NO_LIMIT": "No limit"
+    },
+    "BUBBLE": {
+      "TITLE": "Bubble size",
+      "LABEL": "Max characters per bubble",
+      "HELP": "Longer texts are split into several bubbles, without cutting words or links. Between 80 and 4000. Leave empty to never split.",
+      "PLACEHOLDER": "Do not split"
+    },
+    "SAVE": "Save",
+    "SAVED": "Safety brakes saved.",
+    "SAVE_ERROR": "Could not save the safety brakes.",
+    "VALIDATION": {
+      "DELAY_ORDER": "The random delay \"up to\" must be equal to or greater than \"from\".",
+      "WINDOW_INCOMPLETE": "Fill in both times of the window, or leave both empty.",
+      "WINDOW_SAME_TIME": "The window must start and end at different times.",
+      "DAYS_BLANK": "Choose at least one day."
+    },
+    "QUEUE": {
+      "TITLE": "Automatic sending queue",
+      "DESCRIPTION": "The latest automatic messages of this inbox and what happened to each one.",
+      "REFRESH": "Refresh",
+      "LOAD_MORE": "Load more",
+      "EMPTY": "No automatic messages yet.",
+      "ERROR": "Could not load the queue.",
+      "FILTER_LABEL": "Filter by status",
+      "FILTER_ALL": "All",
+      "PART": "part {number}",
+      "COLUMNS": {
+        "STATUS": "Status",
+        "CONVERSATION": "Conversation",
+        "CONTENT": "Message",
+        "SOURCE": "Origin",
+        "TIME": "When"
+      },
+      "STATUS": {
+        "QUEUED": "Waiting",
+        "SENT": "Sent",
+        "FAILED": "Failed",
+        "CANCELLED": "Cancelled",
+        "SKIPPED": "Skipped"
+      },
+      "SOURCE": {
+        "FOLLOWUP": "Follow-up",
+        "AI_AGENT": "AI agent",
+        "CAMPAIGN": "Campaign",
+        "LEAD_SOURCE": "Lead source",
+        "TEST": "Test",
+        "OTHER": "Other"
+      },
+      "ERROR_CODE": {
+        "CONVERSATION_MISSING": "The conversation was deleted.",
+        "INBOX_CHANGED": "The conversation moved to another inbox.",
+        "INBOX_MISSING": "The inbox channel is gone.",
+        "INBOX_DISCONNECTED": "The inbox is disconnected.",
+        "CONTACT_BLOCKED": "The contact is blocked.",
+        "MESSAGING_WINDOW_CLOSED": "The channel's reply window is closed.",
+        "MESSAGE_INVALID": "The message could not be created.",
+        "OTHER": "Reason: {code}"
+      }
+    }
+  }
+}
