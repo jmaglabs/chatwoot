@@ -361,13 +361,18 @@ const reply = mode => {
           class="prose prose-bubble block"
           data-test="formatted-body"
         />
-        <EmailBody
+        <div
           v-else
-          :html="body.html"
-          :text="body.text"
-          :is-forwarded="body.isForwarded"
-          :render-key="String(message.id)"
-        />
+          :class="{ 'n-light-scope webmail-email-sheet': body.hasHtml }"
+          :data-test="body.hasHtml ? 'email-sheet' : 'email-text'"
+        >
+          <EmailBody
+            :html="body.html"
+            :text="body.text"
+            :is-forwarded="body.isForwarded"
+            :render-key="String(message.id)"
+          />
+        </div>
       </div>
 
       <section
@@ -421,3 +426,28 @@ const reply = mode => {
     </template>
   </article>
 </template>
+
+<style lang="scss">
+// HTML emails are designed for a white page (like Gmail): show them on a light
+// sheet with the light palette, so dark inline colors stay readable in dark
+// mode. Plain text emails follow the theme.
+.webmail-email-sheet {
+  color-scheme: light;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(var(--slate-4));
+  background: rgb(255 255 255);
+  color: rgb(var(--slate-12));
+  padding: 1rem 1.25rem;
+
+  .letter-render {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+</style>

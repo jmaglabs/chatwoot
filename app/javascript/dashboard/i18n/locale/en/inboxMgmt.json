@@ -1458,8 +1458,7 @@
         "LABEL": "Enable voice calling",
         "DESCRIPTION": "Allow agents to start and receive WhatsApp voice calls on this inbox. Available only on embedded-signup WhatsApp Cloud channels with calling permission granted by Meta."
       },
-      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Update Pre Chat Form Settings",
-      "FORWARD_EMAIL_NOT_CONFIGURED_IMAP_ON": "Forwarding to this inbox is not set up on this server, and you don't need it: this inbox already receives email through IMAP (below). Forwarding only works after the server administrator configures inbound email."
+      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Update Pre Chat Form Settings"
     },
     "HELP_CENTER": {
       "LABEL": "Help Center",

@@ -1458,8 +1458,7 @@
         "LABEL": "Ativar chamadas de voz",
         "DESCRIPTION": "Permita que os atendentes iniciem e recebam chamadas de voz do WhatsApp nesta caixa de entrada. Disponível apenas para canais do WhatsApp Cloud com cadastro incorporado e permissão de chamadas concedida pela Meta."
       },
-      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Atualizar configurações do Formulário Pre Chat",
-      "FORWARD_EMAIL_NOT_CONFIGURED_IMAP_ON": "O encaminhamento para esta caixa não está configurado neste servidor, e você não precisa dele: esta caixa já recebe e-mails pelo IMAP (abaixo). O encaminhamento só funciona depois que o administrador do servidor configurar o recebimento de e-mails."
+      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Atualizar configurações do Formulário Pre Chat"
     },
     "HELP_CENTER": {
       "LABEL": "Centro de Ajuda",
