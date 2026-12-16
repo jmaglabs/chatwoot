@@ -216,8 +216,12 @@
       "TITLE": "Configurações do funil",
       "BACK_TO_BOARD": "Voltar ao quadro",
       "LOAD_ERROR": "Não foi possível carregar as configurações deste funil.",
+      "ID": "ID: {id}",
+      "COPY_ID": "Copiar o ID do funil",
+      "ID_COPIED": "ID copiado.",
+      "DANGER_ZONE": "Zona de perigo",
       "GENERAL": {
-        "TITLE": "Geral",
+        "TITLE": "Informações básicas",
         "NAME_LABEL": "Nome",
         "NAME_REQUIRED": "Informe um nome para o funil.",
         "DESCRIPTION_LABEL": "Descrição",

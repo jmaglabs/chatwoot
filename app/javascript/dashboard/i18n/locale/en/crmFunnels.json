@@ -216,8 +216,12 @@
       "TITLE": "Funnel settings",
       "BACK_TO_BOARD": "Back to the board",
       "LOAD_ERROR": "Could not load the settings of this funnel.",
+      "ID": "ID: {id}",
+      "COPY_ID": "Copy the funnel ID",
+      "ID_COPIED": "ID copied.",
+      "DANGER_ZONE": "Danger zone",
       "GENERAL": {
-        "TITLE": "General",
+        "TITLE": "Basic information",
         "NAME_LABEL": "Name",
         "NAME_REQUIRED": "Enter a name for the funnel.",
         "DESCRIPTION_LABEL": "Description",
