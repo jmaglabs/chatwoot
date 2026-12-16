@@ -71,6 +71,34 @@ describe('WhatsApp inbox setup', () => {
     ).toEqual(['official', 'twilio', 'unofficial']);
   });
 
+  it.each([
+    [{}, 'xl:grid-cols-3'],
+    [{ provider: 'official' }, 'sm:grid-cols-2'],
+    [{ provider: 'unofficial' }, 'xl:grid-cols-4'],
+  ])(
+    'lays the cards side by side in equal columns for %o',
+    (query, widestColumns) => {
+      const wrapper = mountSetup({ quickSetupEnabled: true, query });
+      const grid = wrapper.find('[data-test-id="whatsapp-provider-grid"]');
+
+      expect(grid.classes()).toEqual(
+        expect.arrayContaining(['grid', 'grid-cols-1', widestColumns])
+      );
+      expect(grid.classes()).not.toContain('flex-wrap');
+    }
+  );
+
+  it('keeps the official step at two columns', () => {
+    const wrapper = mountSetup({
+      quickSetupEnabled: true,
+      query: { provider: 'official' },
+    });
+    const grid = wrapper.find('[data-test-id="whatsapp-provider-grid"]');
+
+    expect(grid.classes()).not.toContain('xl:grid-cols-4');
+    expect(grid.classes()).not.toContain('xl:grid-cols-3');
+  });
+
   it('routes the official card straight to manual setup without embedded signup', () => {
     const wrapper = mountSetup({ quickSetupEnabled: false, query: {} });
 
