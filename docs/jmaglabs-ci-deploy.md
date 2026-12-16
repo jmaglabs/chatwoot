@@ -62,7 +62,13 @@ Antes das migrações, o App roda `docker/entrypoints/ce_release_backup.sh`:
 ### Configuração da stack (Portainer, uma vez)
 
 Mudanças feitas só pela API (`PUT /api/stacks/{id}`), com diff linha a linha conferido.
-Valores de ambiente não mudam.
+Valores de ambiente não mudam. Ordem:
+
+1. Primeiro build da `main` com este workflow (publica `main-ce`; ainda sem deploy).
+2. Cópia manual do banco; PUT da stack do App; conferir versão, `/api` e login; depois o
+   PUT da stack do Sidekiq.
+3. Só então criar os webhooks dos dois serviços e os secrets `PORTAINER_WEBHOOK_*`. Antes da
+   mudança da stack o App não faz a cópia automática, então o deploy não pode ligar.
 
 App (`chatwoot-ce-app`):
 
