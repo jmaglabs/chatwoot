@@ -920,6 +920,10 @@ pt_BR:
       assignee_not_allowed: 'Este agente não pode ser responsável por tarefas neste funil.'
       invalid_priority: 'Escolha uma prioridade válida.'
       invalid_due_at: 'Informe uma data de entrega válida.'
+      stage_meaning_invalid: 'Escolha um dos significados da lista.'
+      stage_ai_description_too_long: 'A descrição para a IA pode ter até 500 caracteres.'
+      route_event_invalid: 'Escolha um dos eventos da lista.'
+      route_stage_invalid: 'Cada evento precisa levar a uma etapa deste funil.'
   agent_capacity_policy:
     inbox_already_assigned: 'A caixa de entrada já foi atribuída a esta política'
   crm_followups:

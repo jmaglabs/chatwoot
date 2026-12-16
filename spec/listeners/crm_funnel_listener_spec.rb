@@ -269,4 +269,127 @@ describe CrmFunnelListener do
       end
     end
   end
+
+  describe 'event routes' do
+    let(:open_stage) { funnel.stages.second }
+    let!(:task) { create(:crm_task, funnel: funnel, stage: first_stage, conversation: conversation) }
+
+    def route_to(event, stage = open_stage)
+      funnel.update!(event_routes: { event => stage.id })
+    end
+
+    describe 'customer_replied' do
+      before { route_to('customer_replied') }
+
+      it 'moves the card when the customer sends a message' do
+        message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+
+        listener.message_created(event('message.created', message: message))
+
+        expect(task.reload.stage).to eq(open_stage)
+      end
+
+      it 'ignores agent replies, private notes and activity messages' do
+        [
+          { message_type: :outgoing },
+          { message_type: :incoming, private: true },
+          { message_type: :activity }
+        ].each do |attributes|
+          message = create(:message, account: account, inbox: inbox, conversation: conversation, **attributes)
+          listener.message_created(event('message.created', message: message))
+        end
+
+        expect(task.reload.stage).to eq(first_stage)
+      end
+
+      it 'runs from the real message event' do
+        perform_enqueued_jobs(only: EventDispatcherJob) do
+          create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+        end
+
+        expect(task.reload.stage).to eq(open_stage)
+      end
+    end
+
+    describe 'conversation_resolved' do
+      it 'moves the card when the conversation is resolved' do
+        route_to('conversation_resolved')
+
+        perform_enqueued_jobs(only: EventDispatcherJob) { conversation.update!(status: :resolved) }
+
+        expect(task.reload.stage).to eq(open_stage)
+      end
+
+      it 'lets the "win the card" automation run first and leaves the won card alone' do
+        route_to('conversation_resolved')
+        funnel.update!(win_task_on_conversation_resolved: true)
+
+        listener.conversation_resolved(event('conversation.resolved', conversation: conversation))
+
+        expect(task.reload.stage).to eq(funnel.won_stage)
+      end
+    end
+
+    describe 'conversation_reopened' do
+      before do
+        route_to('conversation_reopened')
+        task.place!(funnel.won_stage, 0)
+      end
+
+      it 'brings a closed card back when a resolved conversation opens again' do
+        conversation.update!(status: :resolved)
+
+        perform_enqueued_jobs(only: EventDispatcherJob) { conversation.update!(status: :open) }
+
+        expect(task.reload).to have_attributes(stage_id: open_stage.id, closed_at: nil)
+      end
+
+      it 'also counts resolved -> pending' do
+        listener.conversation_updated(event('conversation.updated', conversation: conversation,
+                                                                    changed_attributes: { 'status' => %w[resolved pending] }))
+
+        expect(task.reload.stage).to eq(open_stage)
+      end
+
+      it 'ignores other status changes and other updates' do
+        [{ 'status' => %w[pending open] }, { 'status' => %w[open resolved] }, { 'assignee_id' => [nil, 1] }, nil, %w[status]]
+          .each do |changes|
+          listener.conversation_updated(event('conversation.updated', conversation: conversation, changed_attributes: changes))
+        end
+
+        expect(task.reload.stage).to eq(funnel.won_stage)
+      end
+    end
+
+    describe 'case_opened' do
+      before { route_to('case_opened') }
+
+      it 'moves the card when a support case is opened in the conversation' do
+        perform_enqueued_jobs(only: EventDispatcherJob) do
+          SupportCase.create!(conversation: conversation, title: 'Pedido atrasado', details: 'Cliente sem resposta da entrega')
+        end
+
+        expect(task.reload.stage).to eq(open_stage)
+      end
+
+      it 'dispatches support_case.created after the case is saved' do
+        allow(Rails.configuration.dispatcher).to receive(:dispatch)
+
+        support_case = SupportCase.create!(conversation: conversation, title: 'Troca', details: 'Produto com defeito')
+
+        expect(Rails.configuration.dispatcher).to have_received(:dispatch)
+          .with(Events::Types::SUPPORT_CASE_CREATED, anything,
+                hash_including(support_case: support_case, conversation: conversation, account: account))
+      end
+    end
+
+    it 'does nothing without a route' do
+      message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+
+      listener.message_created(event('message.created', message: message))
+      listener.conversation_resolved(event('conversation.resolved', conversation: conversation))
+
+      expect(task.reload.stage).to eq(first_stage)
+    end
+  end
 end

@@ -18,7 +18,9 @@ const props = defineProps({
 const emit = defineEmits(['move', 'open', 'add', 'loadMore']);
 
 const { t } = useI18n();
-const { duration } = useFunnelFormat();
+const { duration, meaningLabel } = useFunnelFormat();
+
+const meaningText = computed(() => meaningLabel(props.stage.meaning));
 
 const hasMore = computed(() => props.column.tasks.length < props.column.total);
 
@@ -100,9 +102,20 @@ const onChange = event => {
         />
       </div>
       <div
-        v-if="avgTime || conversionRate !== null"
-        class="flex items-center gap-3 text-xs text-n-slate-11"
+        v-if="meaningText || avgTime || conversionRate !== null"
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-n-slate-11"
       >
+        <span
+          v-if="meaningText"
+          class="px-1.5 py-0.5 rounded-md bg-n-alpha-2 text-n-slate-11"
+          data-test="stage-meaning"
+          :title="
+            stage.ai_description ||
+            t('CRM_FUNNELS.BOARD.MEANING_TITLE', { meaning: meaningText })
+          "
+        >
+          {{ meaningText }}
+        </span>
         <span
           v-if="avgTime"
           class="inline-flex items-center gap-1"
