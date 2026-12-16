@@ -72,7 +72,7 @@ class Webhooks::OpenbotDelivery
 
   def retry_later(error)
     audit(:retrying, error: error)
-    raise RetryableError, error.message
+    raise RetryableError, failure_detail(error)
   end
 
   def audit(state, http_status: nil, error: nil)
@@ -113,10 +113,16 @@ class Webhooks::OpenbotDelivery
     configured&.positive? ? configured : 5
   end
 
-  # Only the HTTP answer or the error class: other messages can carry the URL, whose path identifies the routine.
+  # A remote reason phrase or network error may contain a private URL.
+  def failure_detail(error)
+    status = http_status(error) if error.is_a?(SafeFetch::HttpError)
+    return error.class.name unless status
+
+    [status, Rack::Utils::HTTP_STATUS_CODES[status]].compact.join(' ')
+  end
+
   def log_failure(error)
-    detail = error.is_a?(SafeFetch::HttpError) ? error.message : error.class.name
     Rails.logger.warn("[OpenBot webhook] webhook=#{@webhook.id} delivery=#{@delivery_id} " \
-                      "event=#{@payload['event']} not delivered: #{detail}")
+                      "event=#{@payload['event']} not delivered: #{failure_detail(error)}")
   end
 end
