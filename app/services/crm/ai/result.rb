@@ -2,7 +2,7 @@
 #   content        - reply text (nil unless ok)
 #   tool_calls     - [{ id:, name:, arguments: }] the model requested during the call
 #   blocked_reason - :disabled, :no_budget, :over_budget or :provider_missing
-#   error_code     - short provider error code (see Crm::Ai::Client::ERROR_CODES)
+#   error_code     - short provider error code (see Crm::Ai::Errors::CODES)
 #   usage          - the CrmAiUsage row recorded for the call
 class Crm::Ai::Result
   attr_reader :content, :tool_calls, :blocked_reason, :error_code, :usage
