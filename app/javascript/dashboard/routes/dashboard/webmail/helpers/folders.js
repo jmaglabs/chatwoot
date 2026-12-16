@@ -41,6 +41,28 @@ export const WEBMAIL_ROUTE_NAMES = [
   'webmail_conversation',
 ];
 
+export const ACTION_ICONS = {
+  archive: 'i-lucide-archive',
+  unarchive: 'i-lucide-archive-restore',
+  trash: 'i-lucide-trash-2',
+  restore: 'i-lucide-undo-2',
+  spam: 'i-lucide-shield-alert',
+  not_spam: 'i-lucide-shield-check',
+  read: 'i-lucide-mail-open',
+  unread: 'i-lucide-mail',
+  star: 'i-lucide-star',
+  unstar: 'i-lucide-star-off',
+  add_labels: 'i-lucide-tag',
+  remove_labels: 'i-lucide-tags',
+  delete_forever: 'i-lucide-trash',
+};
+
+// Actions that ask for a label before running.
+export const LABEL_ACTIONS = ['add_labels', 'remove_labels'];
+
+export const actionLabelKey = action =>
+  `WEBMAIL.ACTIONS.${String(action).toUpperCase()}`;
+
 // Actions shown as icon buttons (primary) and inside the "more" menu for the
 // selected threads of a folder. Names match the bulk endpoint actions.
 const COMMON_MORE_ACTIONS = [

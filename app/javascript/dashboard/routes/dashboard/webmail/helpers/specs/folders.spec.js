@@ -1,6 +1,9 @@
 import {
+  ACTION_ICONS,
+  LABEL_ACTIONS,
   MAILBOX_FOLDERS,
   WEBMAIL_ROUTE_NAMES,
+  actionLabelKey,
   apiFolderFor,
   buildListQuery,
   composeRoute,
@@ -207,6 +210,28 @@ describe('webmail folder helpers', () => {
       previousId: null,
       nextId: null,
     });
+  });
+
+  it('has an icon and an i18n key for every folder and thread action', () => {
+    const folderOptions = [
+      ...MAILBOX_FOLDERS.map(folder => ({ folder })),
+      { label: 'vip' },
+    ];
+    const actions = new Set(
+      folderOptions.flatMap(options => {
+        const { primary, more } = folderActions(options);
+        return [...primary, ...more];
+      })
+    );
+    threadActions({ mailbox_folder: 'trash', can_delete: true }).forEach(
+      action => actions.add(action)
+    );
+
+    actions.forEach(action => {
+      expect(ACTION_ICONS[action]).toBeTruthy();
+    });
+    expect(actionLabelKey('not_spam')).toBe('WEBMAIL.ACTIONS.NOT_SPAM');
+    expect(LABEL_ACTIONS).toEqual(['add_labels', 'remove_labels']);
   });
 
   it('lists every webmail route name including the classic view', () => {
