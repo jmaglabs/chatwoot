@@ -25,6 +25,14 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 
+vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    template:
+      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="actions" /></header>',
+  },
+}));
+
 enableAutoUnmount(afterEach);
 
 const SOURCES = [
@@ -71,9 +79,22 @@ describe('LeadSourcesPage', () => {
       'CRM_LEAD_SOURCES.LIST.INACTIVE'
     );
     expect(items[1].text()).toContain('CRM_LEAD_SOURCES.LIST.NEVER_RECEIVED');
-    expect(wrapper.findComponent(RouterLinkStub).props('to')).toEqual({
+    expect(items[0].findComponent(RouterLinkStub).props('to')).toEqual({
       name: ROUTES.LEAD_SOURCE,
       params: { accountId: 1, sourceId: 5 },
+    });
+  });
+
+  it('links back to the list of funnels', async () => {
+    CrmLeadSourcesAPI.get.mockResolvedValue({ data: { payload: [] } });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const back = wrapper.findComponent(RouterLinkStub);
+    expect(back.text()).toBe('CRM_LEAD_SOURCES.LIST.BACK');
+    expect(back.props('to')).toEqual({
+      name: ROUTES.MANAGE,
+      params: { accountId: 1 },
     });
   });
 

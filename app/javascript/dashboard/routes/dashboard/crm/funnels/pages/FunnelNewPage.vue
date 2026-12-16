@@ -9,6 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { apiErrorMessage } from '../composables/useFunnelBoard';
 import { ROUTES, TEMPLATE_ICONS, TEMPLATES } from '../helpers/constants';
 import { setLastFunnelId } from '../helpers/funnels';
@@ -91,115 +92,102 @@ const onSubmit = async () => {
 </script>
 
 <template>
-  <main class="flex flex-col flex-1 h-full min-w-0 overflow-y-auto">
-    <div class="flex flex-col w-full max-w-3xl gap-6 px-6 py-5 mx-auto">
-      <div>
+  <CrmPageLayout
+    :title="t('CRM_FUNNELS.NEW.TITLE')"
+    :back-url="accountScopedRoute(ROUTES.MANAGE)"
+    :back-label="t('CRM_FUNNELS.MANAGE.TITLE')"
+  >
+    <form class="flex flex-col gap-6" novalidate @submit.prevent="onSubmit">
+      <fieldset class="flex flex-col gap-2 p-0 m-0 border-0">
+        <legend class="mb-1 text-sm font-medium text-n-slate-12">
+          {{ t('CRM_FUNNELS.NEW.TEMPLATE_LABEL') }}
+        </legend>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label
+            v-for="item in templates"
+            :key="item.key"
+            class="relative flex items-start gap-3 p-3 border rounded-xl cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-n-brand"
+            :class="
+              template === item.key
+                ? 'border-n-brand bg-n-alpha-1'
+                : 'border-n-weak hover:bg-n-alpha-1'
+            "
+          >
+            <input
+              v-model="template"
+              type="radio"
+              name="crm-funnel-template"
+              class="sr-only"
+              :value="item.key"
+              :disabled="isSaving"
+            />
+            <span
+              class="flex items-center justify-center flex-shrink-0 rounded-lg size-8 bg-n-alpha-2"
+            >
+              <Icon :icon="item.icon" class="size-4 text-n-slate-12" />
+            </span>
+            <span class="flex flex-col min-w-0 gap-1">
+              <span class="text-sm font-medium text-n-slate-12">
+                {{ item.name }}
+              </span>
+              <span class="text-xs text-n-slate-11">{{ item.preview }}</span>
+            </span>
+            <Icon
+              v-if="template === item.key"
+              icon="i-lucide-circle-check"
+              class="flex-shrink-0 size-4 ms-auto text-n-brand"
+            />
+          </label>
+        </div>
+        <p class="text-xs text-n-slate-11 mb-0">
+          {{ t('CRM_FUNNELS.NEW.TEMPLATE_HINT') }}
+        </p>
+        <p v-if="templateError" class="text-sm text-n-ruby-9 mb-0">
+          {{ templateError }}
+        </p>
+      </fieldset>
+
+      <Input
+        id="crm-funnel-name"
+        v-model="name"
+        :label="t('CRM_FUNNELS.NEW.NAME_LABEL')"
+        :placeholder="t('CRM_FUNNELS.NEW.NAME_PLACEHOLDER')"
+        :message="nameError"
+        :message-type="nameError ? 'error' : 'info'"
+        :maxlength="NAME_MAX"
+        :disabled="isSaving"
+      />
+
+      <TextArea
+        id="crm-funnel-description"
+        v-model="description"
+        :label="t('CRM_FUNNELS.NEW.DESCRIPTION_LABEL')"
+        :placeholder="t('CRM_FUNNELS.NEW.DESCRIPTION_PLACEHOLDER')"
+        :max-length="DESCRIPTION_MAX"
+        :disabled="isSaving"
+        auto-height
+      />
+
+      <p v-if="saveError" role="alert" class="text-sm text-n-ruby-11 mb-0">
+        {{ saveError }}
+      </p>
+
+      <div class="flex items-center gap-2">
         <Button
-          :label="t('CRM_FUNNELS.MANAGE.TITLE')"
-          icon="i-lucide-arrow-left"
-          size="sm"
-          color="slate"
-          variant="ghost"
+          type="submit"
+          :label="t('CRM_FUNNELS.NEW.SUBMIT')"
+          :is-loading="isSaving"
+          :disabled="isSaving"
+        />
+        <Button
           type="button"
+          color="slate"
+          variant="faded"
+          :label="t('CRM_FUNNELS.CANCEL')"
+          :disabled="isSaving"
           @click="router.push(accountScopedRoute(ROUTES.MANAGE))"
         />
       </div>
-      <h1 class="text-xl font-medium text-n-slate-12 mb-0">
-        {{ t('CRM_FUNNELS.NEW.TITLE') }}
-      </h1>
-
-      <form class="flex flex-col gap-6" novalidate @submit.prevent="onSubmit">
-        <fieldset class="flex flex-col gap-2 p-0 m-0 border-0">
-          <legend class="mb-1 text-sm font-medium text-n-slate-12">
-            {{ t('CRM_FUNNELS.NEW.TEMPLATE_LABEL') }}
-          </legend>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label
-              v-for="item in templates"
-              :key="item.key"
-              class="relative flex items-start gap-3 p-3 border rounded-xl cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-n-brand"
-              :class="
-                template === item.key
-                  ? 'border-n-brand bg-n-alpha-1'
-                  : 'border-n-weak hover:bg-n-alpha-1'
-              "
-            >
-              <input
-                v-model="template"
-                type="radio"
-                name="crm-funnel-template"
-                class="sr-only"
-                :value="item.key"
-                :disabled="isSaving"
-              />
-              <span
-                class="flex items-center justify-center flex-shrink-0 rounded-lg size-8 bg-n-alpha-2"
-              >
-                <Icon :icon="item.icon" class="size-4 text-n-slate-12" />
-              </span>
-              <span class="flex flex-col min-w-0 gap-1">
-                <span class="text-sm font-medium text-n-slate-12">
-                  {{ item.name }}
-                </span>
-                <span class="text-xs text-n-slate-11">{{ item.preview }}</span>
-              </span>
-              <Icon
-                v-if="template === item.key"
-                icon="i-lucide-circle-check"
-                class="flex-shrink-0 size-4 ms-auto text-n-brand"
-              />
-            </label>
-          </div>
-          <p class="text-xs text-n-slate-11 mb-0">
-            {{ t('CRM_FUNNELS.NEW.TEMPLATE_HINT') }}
-          </p>
-          <p v-if="templateError" class="text-sm text-n-ruby-9 mb-0">
-            {{ templateError }}
-          </p>
-        </fieldset>
-
-        <Input
-          id="crm-funnel-name"
-          v-model="name"
-          :label="t('CRM_FUNNELS.NEW.NAME_LABEL')"
-          :placeholder="t('CRM_FUNNELS.NEW.NAME_PLACEHOLDER')"
-          :message="nameError"
-          :message-type="nameError ? 'error' : 'info'"
-          :maxlength="NAME_MAX"
-          :disabled="isSaving"
-        />
-
-        <TextArea
-          id="crm-funnel-description"
-          v-model="description"
-          :label="t('CRM_FUNNELS.NEW.DESCRIPTION_LABEL')"
-          :placeholder="t('CRM_FUNNELS.NEW.DESCRIPTION_PLACEHOLDER')"
-          :max-length="DESCRIPTION_MAX"
-          :disabled="isSaving"
-          auto-height
-        />
-
-        <p v-if="saveError" role="alert" class="text-sm text-n-ruby-11 mb-0">
-          {{ saveError }}
-        </p>
-
-        <div class="flex items-center gap-2">
-          <Button
-            type="submit"
-            :label="t('CRM_FUNNELS.NEW.SUBMIT')"
-            :is-loading="isSaving"
-            :disabled="isSaving"
-          />
-          <Button
-            type="button"
-            color="slate"
-            variant="faded"
-            :label="t('CRM_FUNNELS.CANCEL')"
-            :disabled="isSaving"
-            @click="router.push(accountScopedRoute(ROUTES.MANAGE))"
-          />
-        </div>
-      </form>
-    </div>
-  </main>
+    </form>
+  </CrmPageLayout>
 </template>

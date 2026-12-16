@@ -23,6 +23,13 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
   },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
+vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    template:
+      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="actions" /></header>',
+  },
+}));
 
 const agent = (overrides = {}) => ({
   id: 3,

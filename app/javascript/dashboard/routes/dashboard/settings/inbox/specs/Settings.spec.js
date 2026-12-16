@@ -47,4 +47,59 @@ describe('Inbox Settings', () => {
       name: 'CRM_SEND_GUARDS.TAB',
     });
   });
+
+  describe('tab opened from the URL', () => {
+    const toTabs = keys => keys.map(key => ({ key }));
+    const early = toTabs(['inbox-settings', 'crm-send-guards']);
+    const complete = toTabs([
+      'inbox-settings',
+      'bot-configuration',
+      'crm-send-guards',
+    ]);
+    const buildContext = tab => ({
+      $route: { params: { tab } },
+      tabs: early,
+      selectedTabIndex: 0,
+      pendingTabKey: '',
+      updateRouteWithoutRefresh: vi.fn(),
+    });
+    const loadFeatures = context => {
+      context.tabs = complete;
+      Settings.watch.tabs.call(context, complete, early);
+    };
+    const selectedKey = context => context.tabs[context.selectedTabIndex].key;
+
+    it('keeps the same tab when another one is added before it', () => {
+      const context = buildContext('crm-send-guards');
+      Settings.methods.setTabFromRouteParam.call(context);
+      loadFeatures(context);
+
+      expect(selectedKey(context)).toBe('crm-send-guards');
+    });
+
+    it('opens the tab once it becomes available', () => {
+      const context = buildContext('bot-configuration');
+      Settings.methods.setTabFromRouteParam.call(context);
+      expect(selectedKey(context)).toBe('inbox-settings');
+      loadFeatures(context);
+
+      expect(selectedKey(context)).toBe('bot-configuration');
+    });
+
+    it('does not override a tab chosen while the others load', () => {
+      const context = buildContext('bot-configuration');
+      Settings.methods.setTabFromRouteParam.call(context);
+      Settings.methods.onTabChange.call(context, 1);
+      loadFeatures(context);
+
+      expect(selectedKey(context)).toBe('crm-send-guards');
+    });
+
+    it('goes back to the first tab when the open one is removed', () => {
+      const context = { ...buildContext(), selectedTabIndex: 1 };
+      Settings.watch.tabs.call(context, early, complete);
+
+      expect(context.selectedTabIndex).toBe(0);
+    });
+  });
 });

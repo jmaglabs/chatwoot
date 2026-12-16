@@ -25,6 +25,14 @@ vi.mock('dashboard/api/crmFollowups', () => ({
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
+vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    template:
+      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="actions" /></header>',
+  },
+}));
+
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountScopedRoute: (name, params = {}) => ({
