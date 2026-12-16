@@ -12,6 +12,12 @@ captain:
   enabled: true
   icon: 'i-woot-captain text-n-violet-9'
   config_key: 'captain'
+branding:
+  name: 'Custom branding'
+  description: 'Name, logos and links shown in the dashboard, widget, help center and emails.'
+  enabled: true
+  icon: 'i-lucide-palette'
+  config_key: 'branding'
 
 # ------- Communication Channels ------- #
 live_chat:

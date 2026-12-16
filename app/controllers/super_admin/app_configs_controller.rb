@@ -17,6 +17,11 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     SHOPIFY_PARTNER_ACCESS_TOKEN
     SHOPIFY_PARTNER_API_VERSION
   ].freeze
+  # Nome, logos e links da instalação (marca própria). Logos e links aceitam caminho local ("/...") ou http(s).
+  BRANDING_CONFIGS = %w[INSTALLATION_NAME BRAND_NAME LOGO LOGO_DARK LOGO_THUMBNAIL BRAND_URL WIDGET_BRAND_URL
+                        TERMS_URL PRIVACY_URL DISPLAY_MANIFEST].freeze
+  BRANDING_ASSET_CONFIGS = %w[LOGO LOGO_DARK LOGO_THUMBNAIL].freeze
+  BRANDING_LINK_CONFIGS = %w[BRAND_URL WIDGET_BRAND_URL TERMS_URL PRIVACY_URL].freeze
   # Pages whose *_API_KEY values are never sent back to the browser; a blank field keeps the saved key.
   MASKED_KEY_CONFIGS = %w[captain waha].freeze
 
@@ -40,7 +45,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
   end
 
   def create
-    errors = shopify_partner_config_errors + stripe_config_errors + triage_provider_config_errors
+    errors = shopify_partner_config_errors + stripe_config_errors + triage_provider_config_errors + branding_config_errors
     editable_values.each do |key, value|
       break if errors.any?
 
@@ -116,6 +121,29 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     [t('super_admin.triage_provider.invalid_pricing')]
   end
 
+  def branding_config_errors
+    return [] unless @config == 'branding'
+
+    values = params.fetch(:app_config, ActionController::Parameters.new).permit(*BRANDING_CONFIGS)
+    errors = []
+    errors << t('super_admin.branding.errors.installation_name') if values.key?('INSTALLATION_NAME') && values['INSTALLATION_NAME'].blank?
+    invalid = (BRANDING_ASSET_CONFIGS + BRANDING_LINK_CONFIGS).select do |key|
+      values[key].present? && !valid_branding_url?(values[key], allow_path: BRANDING_ASSET_CONFIGS.include?(key))
+    end
+    errors << t('super_admin.branding.errors.invalid_url', fields: invalid.join(', ')) if invalid.any?
+    errors
+  end
+
+  def valid_branding_url?(value, allow_path:)
+    value = value.to_s.strip
+    return true if allow_path && value.start_with?('/') && !value.start_with?('//')
+
+    uri = URI.parse(value)
+    uri.is_a?(URI::HTTP) && uri.host.present?
+  rescue URI::InvalidURIError
+    false
+  end
+
   def stripe_config_errors
     return [] unless @config == 'stripe'
 
@@ -145,7 +173,8 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
       'whatsapp_embedded' => %w[WHATSAPP_APP_ID WHATSAPP_APP_SECRET WHATSAPP_CONFIGURATION_ID WHATSAPP_API_VERSION],
       'notion' => %w[NOTION_CLIENT_ID NOTION_CLIENT_SECRET],
       'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_REDIRECT_URI ENABLE_GOOGLE_OAUTH_LOGIN],
-      'captain' => captain_configs
+      'captain' => captain_configs,
+      'branding' => BRANDING_CONFIGS
     }
 
     @allowed_configs = mapping.fetch(@config, general_configs)

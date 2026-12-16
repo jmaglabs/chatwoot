@@ -70,6 +70,7 @@ class AutoAssignment::AssignmentService
     return nil if agents.nil?
 
     agents = filter_agents_by_rate_limit(agents)
+    agents = filter_agents_by_capacity(agents)
     return nil if agents.empty?
 
     round_robin_selector.select_agent(agents)
@@ -90,6 +91,17 @@ class AutoAssignment::AssignmentService
       rate_limiter = build_rate_limiter(agent_member.user)
       rate_limiter.within_limit?
     end
+  end
+
+  def filter_agents_by_capacity(agents)
+    return agents if agents.empty?
+
+    allowed = capacity_service.user_ids_with_capacity(agents.map(&:user_id))
+    agents.select { |agent_member| allowed.include?(agent_member.user_id) }
+  end
+
+  def capacity_service
+    @capacity_service ||= AutoAssignment::AgentCapacityService.new(inbox: inbox)
   end
 
   def assign_conversation(conversation, agent)

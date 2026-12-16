@@ -37,7 +37,6 @@ const IconStub = {
 
 const healthyData = {
   status: 'healthy',
-  voice_enabled: false,
   account: {
     sid: 'AC123',
     friendly_name: 'Acme Support',
@@ -222,10 +221,9 @@ describe('TwilioHealth', () => {
     const wrapper = mountHealth({
       healthData: {
         ...healthyData,
-        voice_enabled: true,
         sender: {
           ...healthyData.sender,
-          capabilities: { sms: true, mms: true, voice: false },
+          capabilities: { sms: false, mms: true, voice: true },
         },
       },
     });
@@ -233,33 +231,10 @@ describe('TwilioHealth', () => {
     const chips = wrapper
       .findAll('span')
       .filter(node => ['SMS', 'MMS', 'Voice'].includes(node.text()));
-    const classesFor = label =>
-      chips
-        .find(node => node.text() === label)
-        .classes()
-        .join(' ');
 
-    // MMS is never required by Chatwoot, so it is not listed at all.
-    expect(chips.map(node => node.text())).toEqual(['SMS', 'Voice']);
-    expect(classesFor('SMS')).toContain('text-n-teal-11');
-    expect(classesFor('Voice')).toContain('text-n-ruby-11');
-  });
-
-  it('greys out voice when the inbox does not use calling', () => {
-    const wrapper = mountHealth({
-      healthData: {
-        ...healthyData,
-        voice_enabled: false,
-        sender: {
-          ...healthyData.sender,
-          capabilities: { sms: true, voice: false },
-        },
-      },
-    });
-
-    const voice = wrapper.findAll('span').find(node => node.text() === 'Voice');
-
-    expect(voice.classes().join(' ')).toContain('text-n-slate-11');
+    // Only SMS is required by Chatwoot, so MMS and voice are not listed at all.
+    expect(chips.map(node => node.text())).toEqual(['SMS']);
+    expect(chips[0].classes().join(' ')).toContain('text-n-ruby-11');
   });
 
   it('hides the account cards when a restricted key cannot read the account', () => {

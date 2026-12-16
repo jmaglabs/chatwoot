@@ -9,15 +9,10 @@ import Icon from 'next/icon/Icon.vue';
 import NextButton from 'next/button/Button.vue';
 import Banner from 'next/banner/Banner.vue';
 import LoadingState from 'dashboard/components/widgets/LoadingState.vue';
-import InboxesAPI from 'dashboard/api/inboxes';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 import globalConstants from 'dashboard/constants/globals.js';
 
 const props = defineProps({
-  enableCallingOnComplete: {
-    type: Boolean,
-    default: false,
-  },
   isDisabled: {
     type: Boolean,
     default: false,
@@ -57,24 +52,8 @@ const benefits = computed(() => [
 
 const showLoader = computed(() => isAuthenticating.value || isProcessing.value);
 
-const enableCallingForInbox = async inboxId => {
-  try {
-    await InboxesAPI.enableWhatsappCalling(inboxId);
-  } catch (_) {
-    useAlert(
-      t('INBOX_MGMT.ADD.WHATSAPP.EMBEDDED_SIGNUP.CALLING_ENABLE_FAILED')
-    );
-  }
-};
-
 const handleSignupSuccess = async inboxData => {
   if (inboxData && inboxData.id) {
-    if (props.enableCallingOnComplete) {
-      processingMessage.value = t(
-        'INBOX_MGMT.ADD.WHATSAPP.EMBEDDED_SIGNUP.ENABLING_CALLING'
-      );
-      await enableCallingForInbox(inboxData.id);
-    }
     isProcessing.value = false;
     useAlert(t('INBOX_MGMT.FINISH.MESSAGE'));
     router.replace({

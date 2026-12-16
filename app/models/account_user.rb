@@ -27,11 +27,13 @@
 #
 
 class AccountUser < ApplicationRecord
+  audited associated_with: :account, only: %i[role availability user_id]
   include AvailabilityStatusable
 
   belongs_to :account
   belongs_to :user
   belongs_to :inviter, class_name: 'User', optional: true
+  belongs_to :agent_capacity_policy, optional: true
 
   enum :role, { agent: 0, administrator: 1 }
   enum :availability, { online: 0, offline: 1, busy: 2 }

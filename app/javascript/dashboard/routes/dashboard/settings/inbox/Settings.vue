@@ -20,15 +20,12 @@ import GoogleReauthorize from './channels/google/Reauthorize.vue';
 import WhatsappReauthorize from './channels/whatsapp/Reauthorize.vue';
 import WahaStatusField from './channels/waha/WahaStatusField.vue';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
-import InboxesAPI from 'dashboard/api/inboxes';
 import PreChatFormSettings from './PreChatForm/Settings.vue';
 import WeeklyAvailability from './components/WeeklyAvailability.vue';
 import GreetingsEditor from 'shared/components/GreetingsEditor.vue';
 import ConfigurationPage from './settingsPage/ConfigurationPage.vue';
 import BandwidthConfiguration from './settingsPage/BandwidthConfiguration.vue';
 import InboxReconnectionRequired from './components/InboxReconnectionRequired.vue';
-import VoiceConfigurationPage from './settingsPage/VoiceConfigurationPage.vue';
-import WhatsappCallingPage from './settingsPage/WhatsappCallingPage.vue';
 import CrmSendGuardsPage from './settingsPage/CrmSendGuardsPage.vue';
 import WhatsappVoiceCallsPage from './settingsPage/WhatsappVoiceCallsPage.vue';
 import CustomerSatisfactionPage from './settingsPage/CustomerSatisfactionPage.vue';
@@ -69,8 +66,6 @@ export default {
     ConfigurationPage,
     BandwidthConfiguration,
     InboxReconnectionRequired,
-    VoiceConfigurationPage,
-    WhatsappCallingPage,
     CrmSendGuardsPage,
     WhatsappVoiceCallsPage,
     CustomerSatisfactionPage,
@@ -134,7 +129,6 @@ export default {
       isLoadingHealth: false,
       healthError: null,
       isRegisteringWebhook: false,
-      isEnablingCalling: false,
       isTransferringWhatsAppToManual: false,
       widgetBubblePosition: 'right',
       widgetBubbleType: 'standard',
@@ -251,7 +245,7 @@ export default {
         ];
       }
 
-      // A Twilio SMS or voice inbox's webhooks are checked on its Health tab; Twilio WhatsApp
+      // A Twilio SMS inbox's webhooks are checked on its Health tab; Twilio WhatsApp
       // keeps this tab for template sync
       if (
         this.isATwilioWhatsAppChannel ||
@@ -302,41 +296,7 @@ export default {
         ];
       }
 
-      if (
-        this.isATwilioChannel &&
-        this.inbox.phone_number &&
-        this.inbox.medium === 'sms' &&
-        this.isFeatureEnabledonAccount(
-          this.accountId,
-          FEATURE_FLAGS.CHANNEL_VOICE
-        )
-      ) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'voice-configuration',
-            name: this.$t('INBOX_MGMT.TABS.CALLS'),
-          },
-        ];
-      }
-
-      if (
-        this.isAWhatsAppCloudChannel &&
-        this.isFeatureEnabledonAccount(
-          this.accountId,
-          FEATURE_FLAGS.CHANNEL_VOICE
-        )
-      ) {
-        visibleToAllChannelTabs = [
-          ...visibleToAllChannelTabs,
-          {
-            key: 'calls-configuration',
-            name: this.$t('INBOX_MGMT.TABS.CALLS'),
-          },
-        ];
-      }
-
-      // Received WhatsApp calls (JMAG Labs fork; independent of the Enterprise voice feature)
+      // Received WhatsApp calls
       if (this.isAWhatsAppCloudChannel) {
         visibleToAllChannelTabs = [
           ...visibleToAllChannelTabs,
@@ -365,12 +325,8 @@ export default {
       return this.$store.getters['inboxes/getInbox'](this.currentInboxId);
     },
     inboxIcon() {
-      const {
-        medium,
-        channel_type: type,
-        voice_enabled: voiceEnabled,
-      } = this.inbox;
-      return getInboxIconByType(type, medium, 'line', voiceEnabled);
+      const { medium, channel_type: type } = this.inbox;
+      return getInboxIconByType(type, medium, 'line');
     },
     bannerMaxWidth() {
       const narrowTabs = [
@@ -702,20 +658,6 @@ export default {
         this.isRegisteringWebhook = false;
       }
     },
-    async enableWhatsappCalling() {
-      try {
-        this.isEnablingCalling = true;
-        await InboxesAPI.enableWhatsappCalling(this.inbox.id);
-        await this.fetchHealthData();
-      } catch (error) {
-        useAlert(
-          error.response?.data?.error ||
-            this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE')
-        );
-      } finally {
-        this.isEnablingCalling = false;
-      }
-    },
     handleFeatureFlag(e) {
       this.selectedFeatureFlags = this.toggleInput(
         this.selectedFeatureFlags,
@@ -866,7 +808,6 @@ export default {
         <ChannelName
           :channel-type="inbox.channel_type"
           :medium="inbox.medium"
-          :voice-enabled="inbox.voice_enabled"
           class="shrink-0"
         />
         <template v-if="inboxIdentifier">
@@ -1548,28 +1489,6 @@ export default {
           />
           <ConfigurationPage v-else :inbox="inbox" />
         </div>
-        <div
-          v-if="selectedTabKey === 'voice-configuration'"
-          class="mx-6 max-w-4xl"
-        >
-          <VoiceConfigurationPage
-            :inbox="inbox"
-            @open-business-hours="
-              onTabChange(tabs.findIndex(tab => tab.key === 'business-hours'))
-            "
-          />
-        </div>
-        <div
-          v-if="selectedTabKey === 'calls-configuration'"
-          class="mx-6 max-w-4xl"
-        >
-          <WhatsappCallingPage
-            :inbox="inbox"
-            @open-business-hours="
-              onTabChange(tabs.findIndex(tab => tab.key === 'business-hours'))
-            "
-          />
-        </div>
         <div v-if="selectedTabKey === 'wa-voice-calls'" class="mx-6 max-w-4xl">
           <WhatsappVoiceCallsPage :key="inbox.id" :inbox="inbox" />
         </div>
@@ -1594,10 +1513,8 @@ export default {
             :health-error="healthError"
             :is-embedded-signup="isEmbeddedSignupWhatsApp"
             :is-registering-webhook="isRegisteringWebhook"
-            :is-enabling-calling="isEnablingCalling"
             @register-webhook="registerWebhook"
             @go-to-configuration="goToWhatsAppConfiguration"
-            @enable-calling="enableWhatsappCalling"
           />
         </div>
         <div v-if="selectedTabKey === 'twilio-health'">

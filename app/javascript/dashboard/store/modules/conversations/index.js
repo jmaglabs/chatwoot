@@ -6,7 +6,6 @@ import { MESSAGE_STATUS } from 'shared/constants/messages';
 import wootConstants from 'dashboard/constants/globals';
 import { BUS_EVENTS } from '../../../../shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
-import { CONTENT_TYPES } from 'dashboard/components-next/message/constants.js';
 
 const state = {
   allConversations: [],
@@ -383,23 +382,6 @@ export const mutations = {
     if (chat) {
       chat.meta.sender = payload;
     }
-  },
-
-  [types.UPDATE_MESSAGE_CALL_STATUS](
-    _state,
-    { conversationId, callStatus, callSid }
-  ) {
-    const chat = getConversationById(_state)(conversationId);
-    if (!chat) return;
-
-    const message = (chat.messages || []).find(
-      m =>
-        m.content_type === CONTENT_TYPES.VOICE_CALL &&
-        m.call?.provider_call_id === callSid
-    );
-    if (!message?.call) return;
-
-    message.call = { ...message.call, status: callStatus };
   },
 
   [types.SET_ACTIVE_INBOX](_state, inboxId) {

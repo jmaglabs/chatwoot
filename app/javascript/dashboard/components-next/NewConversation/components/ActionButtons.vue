@@ -29,7 +29,6 @@ const props = defineProps({
   isDropdownActive: { type: Boolean, default: false },
   messageSignature: { type: String, default: '' },
   inboxId: { type: Number, default: null },
-  voiceEnabled: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -84,9 +83,7 @@ const isRegularMessageMode = computed(() => {
 });
 
 const shouldShowSignatureButton = computed(() => {
-  return (
-    props.hasSelectedInbox && isRegularMessageMode.value && !props.voiceEnabled
-  );
+  return props.hasSelectedInbox && isRegularMessageMode.value;
 });
 
 const setSignature = () => {
@@ -110,7 +107,7 @@ watch(
   () => props.hasSelectedInbox,
   newValue => {
     nextTick(() => {
-      if (newValue && !props.voiceEnabled) setSignature();
+      if (newValue) setSignature();
     });
   },
   { immediate: true }

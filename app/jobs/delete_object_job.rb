@@ -7,11 +7,13 @@ class DeleteObjectJob < ApplicationJob
     # Pre-purge heavy associations for large objects to avoid
     # timeouts & race conditions due to destroy_async fan-out.
     purge_heavy_associations(object)
-    object.destroy!
+    AuditLogs::Recorder.with_actor(user, ip) { object.destroy! }
     process_post_deletion_tasks(object, user, ip)
   end
 
-  def process_post_deletion_tasks(object, user, ip); end
+  def process_post_deletion_tasks(object, user, ip)
+    AuditLogs::Recorder.conversation_deleted(object, user, ip) if object.is_a?(Conversation)
+  end
 
   private
 

@@ -28,7 +28,10 @@ class DeviseOverrides::SessionsController < DeviseTokenAuth::SessionsController
   end
 
   def render_create_success
-    track_user_session unless @impersonation
+    unless @impersonation
+      track_user_session
+      AuditLogs::Recorder.sign_in(@resource, request)
+    end
     if @backup_codes.present?
       render 'devise_overrides/sessions/create_with_backup_codes', formats: [:json]
     else

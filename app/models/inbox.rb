@@ -40,6 +40,7 @@
 #
 
 class Inbox < ApplicationRecord
+  audited associated_with: :account
   include Reportable
   include Avatarable
   include OutOfOffisable
@@ -77,6 +78,7 @@ class Inbox < ApplicationRecord
   has_one :inbox_assignment_policy, dependent: :destroy
   has_one :crm_send_guard, dependent: :destroy
   has_one :assignment_policy, through: :inbox_assignment_policy
+  has_many :inbox_capacity_limits, dependent: :destroy_async
   has_one :agent_bot_inbox, dependent: :destroy_async
   has_one :agent_bot, through: :agent_bot_inbox
   has_many :webhooks, dependent: :destroy_async
@@ -125,9 +127,7 @@ class Inbox < ApplicationRecord
   # when set, otherwise the account name, and only then the inbox name.
   def email_sender_business_name = sanitize_raw_name(business_name) || sanitize_raw_name(account&.name) || sanitized_name
 
-  def sms?
-    channel_type == 'Channel::Sms'
-  end
+  def sms? = channel_type == 'Channel::Sms'
 
   def facebook?
     channel_type == 'Channel::FacebookPage'
@@ -206,7 +206,7 @@ class Inbox < ApplicationRecord
   end
 
   def member_ids_with_assignment_capacity
-    members.ids
+    AutoAssignment::AgentCapacityService.new(inbox: self).user_ids_with_capacity(members.ids)
   end
 
   def auto_assignment_v2_enabled?

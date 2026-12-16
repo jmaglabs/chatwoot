@@ -20,11 +20,6 @@ const inboxes = [
     channel_type: 'Channel::TwilioSms',
     medium: 'whatsapp',
   },
-  {
-    name: 'Voice',
-    channel_type: 'Channel::TwilioSms',
-    voice_enabled: true,
-  },
   { name: 'Website', channel_type: 'Channel::WebWidget' },
 ];
 

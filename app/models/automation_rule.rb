@@ -22,6 +22,8 @@
 #  index_automation_rules_on_monitor_id  (monitor_id)
 #
 class AutomationRule < ApplicationRecord
+  # Condições e ações podem ter URLs com credenciais: registra a mudança, sem o valor.
+  audited associated_with: :account, redacted: %i[conditions actions]
   include Rails.application.routes.url_helpers
   include Reauthorizable
 

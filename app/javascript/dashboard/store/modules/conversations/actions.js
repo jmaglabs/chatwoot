@@ -17,16 +17,6 @@ import messageReadActions from './actions/messageReadActions';
 import messageTranslateActions from './actions/messageTranslateActions';
 import * as Sentry from '@sentry/vue';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
-import {
-  handleVoiceCallCreated,
-  handleVoiceCallUpdated,
-  syncConversationCallVisibility,
-} from 'dashboard/helper/voice';
-import { applyRoleFilter } from './helpers';
-import {
-  getUserPermissions,
-  getUserRole,
-} from 'dashboard/helper/permissionsHelper';
 
 // Page size MessageFinder uses when walking backwards through a conversation.
 const MESSAGES_PER_PAGE = 20;
@@ -452,7 +442,7 @@ const actions = {
     return data;
   },
 
-  addMessage({ commit, dispatch, rootGetters }, message) {
+  addMessage({ commit, dispatch }, message) {
     commit(types.ADD_MESSAGE, message);
     if (message.message_type === MESSAGE_TYPE.INCOMING) {
       commit(types.SET_CONVERSATION_CAN_REPLY, {
@@ -462,14 +452,9 @@ const actions = {
       commit(types.ADD_CONVERSATION_ATTACHMENTS, message);
       dispatch('autoTranslateMessages', message.conversation_id);
     }
-    handleVoiceCallCreated(
-      message,
-      rootGetters?.getCurrentUserID,
-      rootGetters?.getCurrentUserReceivesCalls
-    );
   },
 
-  updateMessage({ commit, dispatch, rootGetters, state }, message) {
+  updateMessage({ commit, dispatch, state }, message) {
     commit(types.ADD_MESSAGE, message);
 
     const contactInfoRequest =
@@ -487,13 +472,6 @@ const actions = {
         }
       );
     }
-
-    handleVoiceCallUpdated(
-      commit,
-      message,
-      rootGetters?.getCurrentUserID,
-      rootGetters?.getCurrentUserReceivesCalls
-    );
   },
 
   deleteMessage: async function deleteLabels(
@@ -553,24 +531,10 @@ const actions = {
     }
   },
 
-  updateConversation({ commit, dispatch, rootGetters }, conversation) {
+  updateConversation({ commit, dispatch }, conversation) {
     const sender = conversation.meta?.sender;
 
     commit(types.UPDATE_CONVERSATION, conversation);
-    syncConversationCallVisibility(
-      conversation,
-      rootGetters?.getCurrentUserID,
-      () => {
-        const currentUser = rootGetters.getCurrentUser;
-        const accountId = rootGetters.getCurrentAccountId;
-        return applyRoleFilter(
-          conversation,
-          getUserRole(currentUser, accountId),
-          getUserPermissions(currentUser, accountId),
-          rootGetters.getCurrentUserID
-        );
-      }
-    );
     // The contact language can change after a message arrived; the action skips anything already handled.
     dispatch('autoTranslateMessages', conversation.id);
 

@@ -346,6 +346,13 @@ Rails.application.routes.draw do
             resources :inboxes, only: [:index, :create, :destroy], module: :assignment_policies
           end
 
+          resources :agent_capacity_policies, only: [:index, :show, :create, :update, :destroy] do
+            scope module: :agent_capacity_policies do
+              resources :users, only: [:index, :create, :destroy]
+              resources :inbox_limits, only: [:create, :update, :destroy]
+            end
+          end
+
           resources :inboxes, only: [] do
             resource :assignment_policy, only: [:show, :create, :destroy], module: :inboxes
           end
@@ -388,6 +395,7 @@ Rails.application.routes.draw do
           end
 
           resources :webhooks, only: [:index, :create, :update, :destroy]
+          resources :audit_logs, only: [:index]
           namespace :integrations do
             resource :stripe, controller: 'stripe', only: [:show, :destroy] do
               post :auth
@@ -722,6 +730,7 @@ Rails.application.routes.draw do
       resources :accounts, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         post :seed, on: :member
         post :reset_cache, on: :member
+        patch :branding, on: :member
       end
       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         delete :avatar, on: :member, action: :destroy_avatar

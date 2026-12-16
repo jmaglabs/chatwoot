@@ -1085,6 +1085,35 @@ pt_BR:
     app_configs:
       saved: 'Configurações salvas com sucesso.'
       restart_required: 'Reinicie os processos web e worker do Chatwoot para aplicar esta alteração em todos os lugares.'
+    branding:
+      preview: 'Prévia:'
+      per_account_hint: 'Para esconder o "Feito com" no widget, na central de ajuda e no rodapé dos e-mails de uma conta, ative o recurso "Disable branding" na página da conta.'
+      per_account_link: 'Abrir contas'
+      errors:
+        installation_name: 'Informe o nome da instalação.'
+        invalid_url: 'Endereço inválido em %{fields}. Use um link http(s) completo; logos também aceitam caminho local começando com "/".'
+      fields:
+        installation_name: 'Nome da instalação'
+        brand_name: 'Nome da marca'
+        logo: 'Logo'
+        logo_dark: 'Logo no modo escuro'
+        logo_thumbnail: 'Ícone (favicon)'
+        brand_url: 'Link da marca nos e-mails'
+        widget_brand_url: 'Link da marca no widget'
+        terms_url: 'Link dos termos de uso'
+        privacy_url: 'Link da política de privacidade'
+        display_manifest: 'Mostrar metadados do Chatwoot'
+      hints:
+        installation_name: 'Aparece no título das abas, no painel e na central de ajuda.'
+        brand_name: 'Aparece no rodapé dos e-mails e no "Feito com" do widget. Deixe em branco para esconder o rodapé dos e-mails em toda a instalação.'
+        logo: 'Logo do painel e da tela de login. Link http(s) ou caminho local, como /brand-assets/logo.svg.'
+        logo_dark: 'Versão do logo para o modo escuro.'
+        logo_thumbnail: 'Ícone quadrado (512 x 512 px) usado como favicon e no "Feito com".'
+        brand_url: 'Para onde o nome da marca leva no rodapé dos e-mails.'
+        widget_brand_url: 'Para onde o "Feito com" do widget leva.'
+        terms_url: 'Mostrado na tela de cadastro.'
+        privacy_url: 'Mostrado no app.'
+        display_manifest: 'Mostra favicons e avisos de versão padrão do Chatwoot.'
     waha:
       feature_description: 'Conecte números de WhatsApp pelo seu próprio servidor WAHA (WhatsApp HTTP API) lendo um QR Code.'
       test_connection: 'Testar conexão'
@@ -1244,6 +1273,13 @@ pt_BR:
         unknown_user: 'Usuário desconhecido'
         empty: 'Nenhum histórico de suspensão registrado.'
     accounts:
+      branding:
+        title: 'Marca da plataforma'
+        shown_description: 'O widget, a central de ajuda e os e-mails desta conta mostram "Feito com" e o nome da marca.'
+        hidden_description: 'O "Feito com" e o rodapé de marca estão escondidos nesta conta.'
+        hide_button: 'Esconder marca'
+        show_button: 'Mostrar marca'
+        saved: 'Marca da conta atualizada.'
       users: 'Usuários'
       conversations: 'Conversas'
       maintenance: 'Manutenção'
@@ -1335,6 +1371,9 @@ pt_BR:
       plan: 'Plano'
       shortcuts: 'Atalhos'
     feature_catalog:
+      branding:
+        name: 'Marca personalizada'
+        description: 'Nome, logos e links mostrados no painel, no widget, na central de ajuda e nos e-mails.'
       help_center:
         name: 'Central de ajuda'
         description: 'Permite que os agentes escrevam artigos de ajuda e os publiquem em um portal.'

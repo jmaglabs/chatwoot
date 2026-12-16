@@ -50,7 +50,6 @@ const mockStore = createStore({
             14: {
               id: 14,
               channel_type: INBOX_TYPES.TWILIO,
-              voice_enabled: true,
             },
             15: { id: 15, channel_type: INBOX_TYPES.TIKTOK },
           };
@@ -216,12 +215,6 @@ describe('useInbox', () => {
       });
       expect(wrapper.vm.isAnInstagramChannel).toBe(true);
 
-      // Test Voice (Twilio with voice_enabled)
-      wrapper = mount(createTestComponent(14), {
-        global: { plugins: [mockStore] },
-      });
-      expect(wrapper.vm.voiceCallEnabled).toBe(true);
-
       // Test Tiktok
       wrapper = mount(createTestComponent(15), {
         global: { plugins: [mockStore] },
@@ -280,8 +273,6 @@ describe('useInbox', () => {
         'isAnEmailChannel',
         'isAnInstagramChannel',
         'isATiktokChannel',
-        'voiceCallEnabled',
-        'voiceCallProvider',
       ];
 
       expectedProperties.forEach(prop => {

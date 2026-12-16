@@ -40,19 +40,6 @@ export default {
     isSLAEnabled() {
       return this.isFeatureEnabledonAccount(this.accountId, FEATURE_FLAGS.SLA);
     },
-    // Missed-call notifications are produced only where phones are rung for calls
-    isMissedCallNotificationEnabled() {
-      return (
-        this.isFeatureEnabledonAccount(
-          this.accountId,
-          FEATURE_FLAGS.CHANNEL_VOICE
-        ) &&
-        this.isFeatureEnabledonAccount(
-          this.accountId,
-          FEATURE_FLAGS.MOBILE_VOICE_PUSH
-        )
-      );
-    },
     filteredNotificationTypes() {
       return this.notificationTypes.filter(notification => {
         if (
@@ -62,12 +49,6 @@ export default {
             'sla_missed_next_response',
             'sla_missed_resolution',
           ].includes(notification.value)
-        ) {
-          return false;
-        }
-        if (
-          !this.isMissedCallNotificationEnabled &&
-          notification.value === 'voice_call_missed'
         ) {
           return false;
         }

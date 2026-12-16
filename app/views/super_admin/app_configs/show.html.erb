@@ -19,6 +19,9 @@
         <% if @config == 'captain' %>
           <% label = t("super_admin.triage_provider.fields.#{key.downcase}", default: label) %>
           <% description = t("super_admin.triage_provider.hints.#{key.downcase}", default: description.to_s) %>
+        <% elsif @config == 'branding' %>
+          <% label = t("super_admin.branding.fields.#{key.downcase}", default: label) %>
+          <% description = t("super_admin.branding.hints.#{key.downcase}", default: description.to_s) %>
         <% elsif @config == 'waha' %>
           <% label = t("super_admin.waha.fields.#{key.downcase}", default: label) %>
           <% description = t("super_admin.waha.hints.#{key.downcase}", default: description.to_s) %>
@@ -66,7 +69,20 @@
             <% else %>
               <%= form.text_field "app_config[#{key}]", value: @app_config[key], id: field_id, class: ui(:input) %>
             <% end %>
+            <% if @config == 'branding' && SuperAdmin::AppConfigsController::BRANDING_ASSET_CONFIGS.include?(key) && @app_config[key].present? %>
+              <div class="mt-2 flex items-center gap-2 text-label-small text-n-slate-11">
+                <span><%= t("super_admin.branding.preview") %></span>
+                <img src="<%= @app_config[key] %>" alt="<%= label %>" class="h-8 max-w-[10rem] rounded border border-n-weak bg-n-solid-2 object-contain p-1">
+              </div>
+            <% end %>
           </fieldset>
+        </div>
+      <% end %>
+
+      <% if @config == 'branding' %>
+        <div class="px-5 py-4 text-label-small text-n-slate-11" data-branding-per-account>
+          <%= t("super_admin.branding.per_account_hint") %>
+          <%= link_to t("super_admin.branding.per_account_link"), super_admin_accounts_path, class: "font-medium text-n-blue-11 hover:underline" %>
         </div>
       <% end %>
 

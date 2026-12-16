@@ -18,6 +18,15 @@ class ApplicationController < ActionController::Base
     Current.user = @user
   end
 
+  # Usado pelo gem audited (config/initializers/audited.rb) para gravar o autor
+  # de cada alteração. Só usuários do painel entram como autor; bots e sistema
+  # ficam sem autor.
+  def audit_actor
+    actor = Current.user if respond_to?(:authenticate_by_access_token?, true) && authenticate_by_access_token?
+    actor ||= current_user
+    actor.is_a?(User) ? actor : nil
+  end
+
   def pundit_user
     {
       user: Current.user,
