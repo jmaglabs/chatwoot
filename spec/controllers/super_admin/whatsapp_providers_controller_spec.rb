@@ -1,0 +1,109 @@
+require 'rails_helper'
+
+RSpec.describe 'Super Admin WhatsApp providers page', type: :request do
+  let(:super_admin) { create(:super_admin) }
+  let(:hub_path) { super_admin_whatsapp_providers_path }
+
+  before do |example|
+    GlobalConfig.clear_cache
+    sign_in(super_admin, scope: :super_admin) unless example.metadata[:signed_out]
+  end
+
+  after { GlobalConfig.clear_cache }
+
+  def page
+    Nokogiri::HTML(response.body)
+  end
+
+  def provider_card(key)
+    page.at_css("[data-whatsapp-provider='#{key}']")
+  end
+
+  describe 'GET /super_admin/settings/whatsapp' do
+    it 'links the official (Meta) and WAHA cards to their existing settings pages' do
+      get hub_path
+
+      expect(response).to have_http_status(:success)
+      expect(provider_card('meta')['href']).to eq(super_admin_app_config_path(config: 'whatsapp_embedded'))
+      expect(provider_card('meta').text).to include(I18n.t('super_admin.whatsapp_providers.providers.meta.name'))
+      expect(provider_card('waha')['href']).to eq(super_admin_app_config_path(config: 'waha'))
+    end
+
+    it 'shows Evolution API, Z-API and Uazapi as coming soon, without a link' do
+      get hub_path
+
+      %w[evolution_api z_api uazapi].each do |key|
+        card = provider_card(key)
+        expect(card.name).to eq('div')
+        expect(card['href']).to be_nil
+        expect(card.text).to include(I18n.t("super_admin.whatsapp_providers.providers.#{key}.name"),
+                                     I18n.t('super_admin.whatsapp_providers.coming_soon'))
+      end
+    end
+
+    it 'tells which providers are configured' do
+      create(:installation_config, name: 'WAHA_ENABLED', value: true)
+      create(:installation_config, name: 'WAHA_API_URL', value: 'https://waha.example.test')
+      create(:installation_config, name: 'WAHA_API_KEY', value: 'fake-key')
+
+      get hub_path
+
+      expect(provider_card('waha').text).to include(I18n.t('super_admin.whatsapp_providers.configured'))
+      expect(provider_card('meta').text).to include(I18n.t('super_admin.whatsapp_providers.not_configured'))
+    end
+
+    it 'never shows the saved WAHA key' do
+      create(:installation_config, name: 'WAHA_API_KEY', value: 'saved-secret-key-123')
+
+      get hub_path
+
+      expect(response.body).not_to include('saved-secret-key-123')
+    end
+
+    it 'needs a signed in super admin', :signed_out do
+      get hub_path
+
+      expect(response).to have_http_status(:redirect)
+    end
+  end
+
+  describe 'settings navigation' do
+    it 'shows WhatsApp instead of WAHA in the sidebar, active on the providers page' do
+      get hub_path
+
+      item = page.css('a').find { |link| link['href'] == hub_path && link.text.strip == I18n.t('super_admin.whatsapp_providers.title') }
+      expect(item).to be_present
+      expect(page.css('a').map { |link| link.text.strip }).not_to include('WAHA')
+    end
+
+    it 'sends the WAHA and WhatsApp Embedded cards and links of the overview to the providers page' do
+      get super_admin_settings_path
+
+      expect(response.body).to include(hub_path)
+      expect(response.body).not_to include(super_admin_app_config_path(config: 'waha'))
+      expect(response.body).not_to include(super_admin_app_config_path(config: 'whatsapp_embedded'))
+    end
+
+    it 'keeps the other settings pages linked directly' do
+      get super_admin_settings_path
+
+      expect(response.body).to include(super_admin_app_config_path(config: 'email'))
+    end
+
+    it 'gives the WAHA and WhatsApp Embedded pages a link back to the providers page' do
+      %w[waha whatsapp_embedded].each do |config|
+        get super_admin_app_config_path(config: config)
+
+        expect(response).to have_http_status(:success)
+        back = page.css('a').find { |link| link['href'] == hub_path && link.at_css('.i-lucide-arrow-left') }
+        expect(back).to be_present
+      end
+    end
+
+    it 'leaves other settings pages without that link' do
+      get super_admin_app_config_path(config: 'email')
+
+      expect(page.css('a').select { |link| link['href'] == hub_path && link.at_css('.i-lucide-arrow-left') }).to be_empty
+    end
+  end
+end

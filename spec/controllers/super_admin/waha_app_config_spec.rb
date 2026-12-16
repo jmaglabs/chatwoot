@@ -27,10 +27,10 @@ RSpec.describe 'Super Admin WAHA settings', type: :request do
       expect(response.body).not_to include('saved-secret-key-123')
     end
 
-    it 'is listed in the channels settings' do
+    it 'is reached from the WhatsApp page of the channels settings' do
       get '/super_admin/app_config?config=waha'
 
-      expect(response.body).to include(super_admin_app_config_path(config: 'waha'))
+      expect(response.body).to include(super_admin_whatsapp_providers_path)
     end
   end
 

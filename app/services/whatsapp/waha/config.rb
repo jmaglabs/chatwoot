@@ -1,5 +1,5 @@
 # Installation wide settings of the WAHA (WhatsApp HTTP API) provider, kept in the Super Admin
-# (Settings > Channels > WAHA). Inboxes never store the server URL or the API key: every call reads
+# (Settings > WhatsApp > WAHA). Inboxes never store the server URL or the API key: every call reads
 # them from here, so rotating the key in the Super Admin applies to all WAHA inboxes at once.
 class Whatsapp::Waha::Config
   KEYS = %w[WAHA_ENABLED WAHA_API_URL WAHA_API_KEY].freeze
