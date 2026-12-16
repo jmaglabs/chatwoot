@@ -1170,7 +1170,7 @@ pt_BR:
         platform_apps: 'Aplicativos da plataforma'
         platform_banners: 'Banners da plataforma'
       label: 'Super Administrador'
-      suffix: 'Console do Super Administrador'
+      suffix: 'Console do Super Admin'
       back: 'Anterior'
       groups:
         manage: 'Gerenciar'
