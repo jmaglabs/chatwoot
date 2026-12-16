@@ -50,6 +50,7 @@ import teamMembers from './modules/teamMembers';
 import teams from './modules/teams';
 import userNotificationSettings from './modules/userNotificationSettings';
 import webhooks from './modules/webhooks';
+import webmail from './modules/webmail';
 import captainAgentSessions from './captain/agentSessions';
 import captainAssistants from './captain/assistant';
 import captainDocuments from './captain/document';
@@ -117,6 +118,7 @@ export default createStore({
     teams,
     userNotificationSettings,
     webhooks,
+    webmail,
     captainAgentSessions,
     captainAssistants,
     captainDocuments,

@@ -1,0 +1,356 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { vOnClickOutside } from '@vueuse/components';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import EmailBody from 'dashboard/components-next/message/bubbles/Email/EmailBody.vue';
+import { REPLY_MODES } from '../helpers/recipients';
+import {
+  buildMessageBody,
+  buildNoteHtml,
+  formatAddressList,
+  isFailedMessage,
+  isPrivateNote,
+  messageRecipients,
+  messageSender,
+  messageSummary,
+  splitAttachments,
+} from '../helpers/messageFormat';
+import { formatFullDate, formatListDate } from '../helpers/threadFormat';
+
+const props = defineProps({
+  message: { type: Object, required: true },
+  thread: { type: Object, required: true },
+  expanded: { type: Boolean, default: true },
+  // Older messages fold into a one-line summary.
+  collapsible: { type: Boolean, default: false },
+});
+
+const emit = defineEmits(['toggle', 'reply']);
+
+const { t, locale } = useI18n();
+
+const isNote = computed(() => isPrivateNote(props.message));
+const isFailed = computed(() => isFailedMessage(props.message));
+const sender = computed(() => messageSender(props.message, props.thread));
+const senderName = computed(
+  () => sender.value.name || sender.value.email || '?'
+);
+
+const body = computed(() => buildMessageBody(props.message));
+const noteHtml = computed(() =>
+  isNote.value ? buildNoteHtml(props.message) : ''
+);
+const summary = computed(() => messageSummary(props.message));
+const attachments = computed(() => splitAttachments(props.message.attachments));
+const hasAttachments = computed(
+  () => attachments.value.images.length + attachments.value.files.length > 0
+);
+
+const recipientLine = computed(() => {
+  if (isNote.value) return '';
+  const options = {
+    ownEmails: [props.thread.inbox_email].filter(Boolean),
+    meLabel: t('WEBMAIL.THREAD.ME'),
+  };
+  const { to, cc, bcc } = messageRecipients(props.message, props.thread);
+  const parts = [];
+  if (to.length) {
+    parts.push(
+      t('WEBMAIL.THREAD.TO', { list: formatAddressList(to, options) })
+    );
+  }
+  if (cc.length) {
+    parts.push(
+      t('WEBMAIL.THREAD.CC', { list: formatAddressList(cc, options) })
+    );
+  }
+  if (bcc.length) {
+    parts.push(
+      t('WEBMAIL.THREAD.BCC', { list: formatAddressList(bcc, options) })
+    );
+  }
+  return parts.join(', ');
+});
+
+const fullDate = computed(() =>
+  formatFullDate(props.message.created_at, { locale: locale.value })
+);
+const shortDate = computed(() =>
+  formatListDate(props.message.created_at, {
+    locale: locale.value,
+    yesterdayLabel: t('WEBMAIL.LIST.YESTERDAY'),
+  })
+);
+const isoDate = computed(() => {
+  const seconds = Number(props.message.created_at);
+  return seconds ? new Date(seconds * 1000).toISOString() : '';
+});
+
+const isMenuOpen = ref(false);
+const moreItems = computed(() => [
+  {
+    label: t('WEBMAIL.THREAD.REPLY_ALL'),
+    action: REPLY_MODES.REPLY_ALL,
+    value: REPLY_MODES.REPLY_ALL,
+    icon: 'i-lucide-reply-all',
+  },
+  {
+    label: t('WEBMAIL.THREAD.FORWARD'),
+    action: REPLY_MODES.FORWARD,
+    value: REPLY_MODES.FORWARD,
+    icon: 'i-lucide-forward',
+  },
+]);
+
+const reply = mode => {
+  isMenuOpen.value = false;
+  emit('reply', { mode, message: props.message });
+};
+</script>
+
+<template>
+  <article
+    class="rounded-xl border border-n-weak"
+    :class="isNote ? 'bg-n-alpha-1' : 'bg-n-solid-1'"
+    :data-test="`message-${message.id}`"
+  >
+    <button
+      v-if="!expanded"
+      type="button"
+      class="flex w-full min-w-0 items-center gap-3 rounded-xl px-4 py-3 text-start hover:bg-n-alpha-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+      :aria-label="t('WEBMAIL.THREAD.EXPAND', { name: senderName })"
+      :aria-expanded="false"
+      data-test="message-expand"
+      @click="emit('toggle')"
+    >
+      <span
+        v-if="isNote"
+        class="i-lucide-lock size-4 flex-shrink-0 text-n-slate-10"
+        aria-hidden="true"
+      />
+      <Avatar
+        v-else
+        :name="senderName"
+        :src="sender.avatarUrl"
+        :size="24"
+        rounded-full
+      />
+      <span class="flex-shrink-0 text-sm font-medium text-n-slate-12">
+        {{ isNote ? t('WEBMAIL.THREAD.PRIVATE_NOTE') : senderName }}
+      </span>
+      <span class="min-w-0 flex-1 truncate text-sm text-n-slate-11">
+        {{ summary }}
+      </span>
+      <span
+        v-if="hasAttachments"
+        class="i-lucide-paperclip size-4 flex-shrink-0 text-n-slate-10"
+        aria-hidden="true"
+      />
+      <time
+        class="flex-shrink-0 whitespace-nowrap text-xs text-n-slate-11"
+        :datetime="isoDate"
+        :title="fullDate"
+      >
+        {{ shortDate }}
+      </time>
+    </button>
+
+    <template v-else>
+      <header class="flex items-start gap-3 px-4 pt-4">
+        <component
+          :is="collapsible ? 'button' : 'div'"
+          v-bind="
+            collapsible
+              ? { type: 'button', 'aria-expanded': true, title: summary }
+              : {}
+          "
+          class="flex min-w-0 flex-1 items-start gap-3 text-start"
+          :class="{
+            'rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand':
+              collapsible,
+          }"
+          data-test="message-header"
+          @click="collapsible && emit('toggle')"
+        >
+          <span
+            v-if="isNote"
+            class="grid size-9 flex-shrink-0 place-items-center rounded-full bg-n-alpha-2"
+            aria-hidden="true"
+          >
+            <span class="i-lucide-lock size-4 text-n-slate-11" />
+          </span>
+          <Avatar
+            v-else
+            :name="senderName"
+            :src="sender.avatarUrl"
+            :size="36"
+            rounded-full
+          />
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span
+              v-if="isNote"
+              class="flex flex-wrap items-baseline gap-x-2 text-sm"
+              data-test="private-note-title"
+            >
+              <span class="font-medium text-n-slate-12">
+                {{ t('WEBMAIL.THREAD.PRIVATE_NOTE') }}
+              </span>
+              <span class="text-n-slate-11">
+                {{ t('WEBMAIL.THREAD.PRIVATE_NOTE_BY', { name: senderName }) }}
+              </span>
+            </span>
+            <span
+              v-else
+              class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm"
+            >
+              <span class="font-medium text-n-slate-12">{{ senderName }}</span>
+              <span
+                v-if="sender.email && sender.email !== senderName"
+                class="min-w-0 truncate text-n-slate-11"
+              >
+                &lt;{{ sender.email }}&gt;
+              </span>
+            </span>
+            <span
+              v-if="recipientLine"
+              class="truncate text-sm text-n-slate-11"
+              data-test="message-recipients"
+            >
+              {{ recipientLine }}
+            </span>
+          </span>
+        </component>
+        <span
+          v-if="isFailed"
+          class="inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-md bg-n-ruby-3 px-2 text-xs font-medium text-n-ruby-11"
+          :title="t('WEBMAIL.THREAD.FAILED_HINT')"
+          data-test="message-failed"
+        >
+          <span class="i-lucide-circle-alert size-3.5" aria-hidden="true" />
+          {{ t('WEBMAIL.THREAD.FAILED') }}
+        </span>
+        <time
+          class="hidden flex-shrink-0 whitespace-nowrap pt-0.5 text-xs text-n-slate-11 sm:block"
+          :datetime="isoDate"
+          :title="fullDate"
+        >
+          {{ fullDate }}
+        </time>
+        <div v-if="!isNote" class="flex flex-shrink-0 items-center gap-0.5">
+          <Button
+            type="button"
+            icon="i-lucide-reply"
+            variant="ghost"
+            color="slate"
+            size="xs"
+            :aria-label="t('WEBMAIL.THREAD.REPLY')"
+            :title="t('WEBMAIL.THREAD.REPLY')"
+            data-test="message-reply"
+            @click="reply(REPLY_MODES.REPLY)"
+          />
+          <div v-on-click-outside="() => (isMenuOpen = false)" class="relative">
+            <Button
+              type="button"
+              icon="i-lucide-ellipsis-vertical"
+              variant="ghost"
+              color="slate"
+              size="xs"
+              :aria-label="t('WEBMAIL.THREAD.MESSAGE_ACTIONS')"
+              :title="t('WEBMAIL.THREAD.MESSAGE_ACTIONS')"
+              :aria-expanded="isMenuOpen"
+              data-test="message-more"
+              @click="isMenuOpen = !isMenuOpen"
+            />
+            <DropdownMenu
+              v-if="isMenuOpen"
+              :menu-items="moreItems"
+              class="top-full mt-1 min-w-48 ltr:right-0 rtl:left-0"
+              data-test="message-more-menu"
+              @action="reply($event.action)"
+            />
+          </div>
+        </div>
+      </header>
+      <time
+        class="block px-4 pt-1 text-xs text-n-slate-11 sm:hidden"
+        :datetime="isoDate"
+      >
+        {{ fullDate }}
+      </time>
+
+      <div class="min-w-0 px-4 pb-4 pt-3 text-n-slate-12">
+        <span
+          v-if="isNote"
+          v-dompurify-html="noteHtml"
+          class="prose prose-bubble block"
+          data-test="note-body"
+        />
+        <span
+          v-else-if="body.formattedHtml"
+          v-dompurify-html="body.formattedHtml"
+          class="prose prose-bubble block"
+          data-test="formatted-body"
+        />
+        <EmailBody
+          v-else
+          :html="body.html"
+          :text="body.text"
+          :is-forwarded="body.isForwarded"
+          :render-key="String(message.id)"
+        />
+      </div>
+
+      <section
+        v-if="hasAttachments"
+        class="flex flex-col gap-3 border-t border-n-weak px-4 py-3"
+        :aria-label="t('WEBMAIL.THREAD.ATTACHMENTS')"
+        data-test="message-attachments"
+      >
+        <ul v-if="attachments.images.length" class="flex flex-wrap gap-2">
+          <li v-for="image in attachments.images" :key="image.id">
+            <a
+              :href="image.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="block overflow-hidden rounded-lg border border-n-weak focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+              :title="t('WEBMAIL.THREAD.OPEN_ATTACHMENT', { name: image.name })"
+            >
+              <img
+                :src="image.thumbUrl"
+                :alt="image.name"
+                loading="lazy"
+                class="size-24 object-cover"
+              />
+            </a>
+          </li>
+        </ul>
+        <ul v-if="attachments.files.length" class="flex flex-wrap gap-2">
+          <li v-for="file in attachments.files" :key="file.id">
+            <a
+              :href="file.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              download
+              class="inline-flex h-9 max-w-64 items-center gap-2 rounded-lg border border-n-weak bg-n-alpha-1 px-3 text-sm text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+              :title="t('WEBMAIL.THREAD.OPEN_ATTACHMENT', { name: file.name })"
+              data-test="attachment-file"
+            >
+              <span
+                class="i-lucide-file size-4 flex-shrink-0 text-n-slate-11"
+                aria-hidden="true"
+              />
+              <span class="min-w-0 truncate">{{ file.name }}</span>
+              <span
+                class="i-lucide-download size-4 flex-shrink-0 text-n-slate-11"
+                aria-hidden="true"
+              />
+            </a>
+          </li>
+        </ul>
+      </section>
+    </template>
+  </article>
+</template>

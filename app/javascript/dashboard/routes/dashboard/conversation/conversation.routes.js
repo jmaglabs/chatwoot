@@ -66,13 +66,8 @@ export default {
         return { inboxId: 0, conversationId: route.params.conversation_id };
       },
     },
-    {
-      path: frontendURL('accounts/:accountId/webmail'),
-      name: 'webmail_dashboard',
-      meta: { permissions: CONVERSATION_PERMISSIONS },
-      component: ConversationView,
-      props: () => ({ conversationType: 'webmail' }),
-    },
+    // The mailbox itself lives in ../webmail/webmail.routes.js. This classic
+    // view stays for "Abrir como conversa" and email notifications.
     {
       path: frontendURL(
         'accounts/:accountId/webmail/conversations/:conversationId'

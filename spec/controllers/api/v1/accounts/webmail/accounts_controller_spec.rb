@@ -1,0 +1,65 @@
+require 'rails_helper'
+
+RSpec.describe 'Webmail accounts API', :webmail, type: :request do
+  let(:account) { create(:account) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:agent) { create(:user, account: account, role: :agent) }
+  let!(:inbox) { create(:channel_email, account: account, email: 'sales@acme.test').inbox }
+  let!(:other_inbox) { create(:channel_email, account: account, email: 'support@acme.test').inbox }
+  let(:path) { webmail_path(account, 'accounts') }
+
+  before do
+    create(:inbox_member, user: agent, inbox: inbox)
+    create(:inbox, account: account)
+    create(:channel_email, account: create(:account))
+  end
+
+  it 'rejects unauthenticated requests and users of other accounts' do
+    get path, as: :json
+    expect(response).to have_http_status(:unauthorized)
+
+    get path, headers: create(:user, account: create(:account)).create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'lists every email inbox of the account for administrators with Entrada unread counts' do
+    2.times { create_webmail_thread(inbox: inbox) }
+    create_webmail_thread(inbox: inbox, read: true)
+    create_webmail_thread(inbox: inbox, status: :resolved)
+    MailboxThreadState.move!(conversation: create_webmail_thread(inbox: inbox), folder: 'spam')
+    create_webmail_thread(inbox: other_inbox, status: :snoozed)
+
+    get path, headers: admin.create_new_auth_token, as: :json
+
+    expected = [
+      { 'id' => inbox.id, 'name' => inbox.name, 'email' => 'sales@acme.test', 'unread_count' => 2, 'needs_reconnect' => false },
+      { 'id' => other_inbox.id, 'name' => other_inbox.name, 'email' => 'support@acme.test', 'unread_count' => 1, 'needs_reconnect' => false }
+    ].sort_by { |item| [item['name'], item['id']] }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['payload']).to eq(expected)
+    expect(response.parsed_body['meta']).to eq('total_unread' => 3, 'can_connect' => true)
+  end
+
+  it 'lists only member inboxes for agents and hides the connect action' do
+    create_webmail_thread(inbox: other_inbox)
+
+    get path, headers: agent.create_new_auth_token, as: :json
+
+    expect(response.parsed_body['payload'].pluck('id')).to eq([inbox.id])
+    expect(response.parsed_body['meta']).to eq('total_unread' => 0, 'can_connect' => false)
+  end
+
+  it 'flags inboxes that need a new sign-in' do
+    legacy_google = create(:channel_email, :imap_email, account: account).inbox
+    imap = create(:channel_email, account: account, imap_enabled: true, imap_address: 'imap.acme.test').inbox
+    imap.channel.prompt_reauthorization!
+
+    get path, headers: admin.create_new_auth_token, as: :json
+
+    flags = response.parsed_body['payload'].to_h { |item| [item['id'], item['needs_reconnect']] }
+    expect(flags).to include(legacy_google.id => true, imap.id => true, inbox.id => false)
+  ensure
+    imap&.channel&.reauthorized!
+  end
+end

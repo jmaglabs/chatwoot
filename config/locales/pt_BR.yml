@@ -819,6 +819,20 @@ pt_BR:
     policy_actor: 'Sistema de Automação via %{policy_name}'
   automation:
     system_name: 'Sistema de Automação'
+  webmail:
+    errors:
+      invalid_folder: 'Esta pasta não existe.'
+      invalid_action: 'Esta ação não está disponível.'
+      invalid_labels: 'Escolha etiquetas que já existem.'
+      missing_threads: 'Selecione pelo menos um e-mail.'
+      delete_only_from_trash: 'Só é possível excluir de vez os e-mails que estão na lixeira.'
+      missing_inbox: 'Escolha a conta de e-mail de envio.'
+      missing_recipient: 'Informe pelo menos um destinatário.'
+      too_many_recipients: 'Use no máximo 50 endereços em cada campo.'
+      invalid_email: 'Confira os endereços de e-mail: um deles não é válido.'
+      missing_subject: 'Informe o assunto.'
+      subject_too_long: 'O assunto está longo demais.'
+      missing_content: 'Escreva uma mensagem ou anexe um arquivo.'
   crm:
     no_message: 'Nenhuma mensagem na conversa'
     attachment: '[Anexo: %{type}]'
