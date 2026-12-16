@@ -1657,6 +1657,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.string "error_type"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "request_data"
+    t.jsonb "response_data"
     t.index ["created_at"], name: "index_inbound_webhook_deliveries_on_created_at"
     t.index ["provider", "id"], name: "index_inbound_webhook_deliveries_on_provider_and_id"
   end
@@ -1953,6 +1955,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.integer "duration_ms"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "request_data"
+    t.jsonb "attempts_data"
     t.index ["created_at"], name: "index_outbound_webhook_deliveries_on_created_at"
     t.index ["delivery_id"], name: "index_outbound_webhook_deliveries_on_delivery_id", unique: true
     t.index ["kind", "id"], name: "index_outbound_webhook_deliveries_on_kind_and_id"

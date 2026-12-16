@@ -1,0 +1,16 @@
+<%# locals: (headers:) -%>
+<% if headers.present? %>
+  <div class="overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
+    <table class="w-full text-start text-xs">
+      <caption class="px-4 pt-3 text-start text-sm font-medium text-n-slate-12"><%= t("super_admin.webhook_audits.detail.headers") %></caption>
+      <tbody class="divide-y divide-n-weak font-mono">
+        <% headers.sort.each do |name, value| %>
+          <tr>
+            <th scope="row" class="whitespace-nowrap px-4 py-2 text-start align-top font-medium text-n-slate-11"><%= name %></th>
+            <td class="break-all px-4 py-2 <%= value == WebhookAudits::Content::FILTERED ? "text-n-amber-11" : "text-n-slate-12" %>"><%= value %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

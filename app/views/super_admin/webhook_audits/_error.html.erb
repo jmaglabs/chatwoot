@@ -1,0 +1,6 @@
+<%# locals: (error:) -%>
+<% if error.present? %>
+  <p class="rounded-xl border border-n-ruby-6 bg-n-ruby-3 px-4 py-3 font-mono text-xs text-n-ruby-11">
+    <%= error["class"] %><%= ": #{error["message"]}" if error["message"].present? %>
+  </p>
+<% end %>
