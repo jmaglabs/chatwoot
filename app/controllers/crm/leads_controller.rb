@@ -48,7 +48,7 @@ class Crm::LeadsController < ActionController::API
 
   # The body is not parsed before the source is known.
   def fetch_lead_source
-    token = request.path_parameters[:token].to_s
+    token = request.get_header(LeadIntakePath::KEY)&.call.to_s
     @lead_source = CrmLeadSource.find_by(token: token, active: true) if token.match?(TOKEN_FORMAT)
     head :not_found if @lead_source.blank?
   end

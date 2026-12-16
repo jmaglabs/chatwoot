@@ -344,7 +344,10 @@ class Rack::Attack
     next unless req.post?
 
     match_data = CRM_LEAD_INTAKE_PATH.match(req.path_without_extensions)
-    Digest::SHA256.hexdigest(match_data[:token]) if match_data.present?
+    next unless match_data
+
+    token = req.env[LeadIntakePath::KEY]&.call || match_data[:token]
+    Digest::SHA256.hexdigest(token)
   end
 
   ##-----------------------------------------------##

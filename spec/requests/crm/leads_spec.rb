@@ -117,6 +117,34 @@ RSpec.describe 'Lead source public address', type: :request do
 
       # (Chatwoot core still logs the e-mail when it queues the Gravatar job of
       # any new contact.)
+      it 'masks accepted and unknown credentials before request logging' do
+        invalid = 'InvalidMarker1234567890123456'
+        post path, params: { nome: 'SensitiveMarker' }
+        expect(response).to have_http_status(:created)
+        expect(request.path).to eq(LeadIntakePath::MASK)
+        post "/crm/leads/#{invalid}", params: { nome: 'SensitiveMarker' }
+        expect(response).to have_http_status(:not_found)
+        expect(request.filtered_path).to eq(LeadIntakePath::MASK)
+        expect(log.string).to include('Crm::LeadsController')
+        [invalid, source.token, 'SensitiveMarker'].each { |marker| expect(log.string).not_to include(marker) }
+      end
+
+      it 'keeps the token throttle distinct and the blocked log masked' do
+        env = Rack::MockRequest.env_for(path, method: 'POST', params: { nome: 'SensitiveMarker' })
+        env['action_dispatch.remote_ip'] = '203.0.113.7'
+        handler = lambda do |masked|
+          req = Rack::Attack::Request.new(masked)
+          key = Rack::Attack.throttles.fetch('crm/leads/token').block.call(req)
+          expect(key).to eq(Digest::SHA256.hexdigest(source.token))
+          ActiveSupport::Notifications.instrument('throttle.rack_attack', request: req)
+          [429, {}, []]
+        end
+        expect(LeadIntakePath.new(handler).call(env).first).to eq(429)
+        expect(log.string).to include('[Rack::Attack][Blocked]', LeadIntakePath::MASK)
+        expect(log.string).not_to include(source.token)
+        expect(log.string).not_to include('SensitiveMarker')
+      end
+
       it 'does not write the lead fields to the log' do
         post path, params: { nome: 'Nome Secreto', telefone: '11987654321' }.to_json,
                    headers: { 'CONTENT_TYPE' => 'application/json' }

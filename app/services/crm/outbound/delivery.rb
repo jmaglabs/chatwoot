@@ -91,7 +91,7 @@ class Crm::Outbound::Delivery
   end
 
   def next_allowed_time
-    [scheduler.plan(1).first, now + 1.second].max
+    [scheduler.delivery_time, now].max
   end
 
   def deliver!
