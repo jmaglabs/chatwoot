@@ -8,9 +8,9 @@ module SafeFetch
   DEFAULT_READ_TIMEOUT = 20
   DEFAULT_MAX_BYTES_FALLBACK_MB = 40
 
-  Result = Data.define(:tempfile, :filename, :content_type, :status) do
-    # status: the HTTP code of the answer, kept for the outbound webhook audit.
-    def initialize(tempfile:, filename:, content_type:, status: nil)
+  Result = Data.define(:tempfile, :filename, :content_type, :status, :headers) do
+    # status and headers: the HTTP code and headers of the answer, kept for the outbound webhook audit.
+    def initialize(tempfile:, filename:, content_type:, status: nil, headers: nil)
       super
     end
 
@@ -23,7 +23,19 @@ module SafeFetch
   class InvalidUrlError < Error; end
   class UnsafeUrlError < Error; end
   class FetchError < Error; end
-  class HttpError < Error; end
+
+  # status, headers and the start of the body of the refused answer, kept for the outbound webhook audit.
+  class HttpError < Error
+    attr_reader :status, :response_headers, :response_body
+
+    def initialize(message = nil, status: nil, response_headers: nil, response_body: nil)
+      super(message)
+      @status = status
+      @response_headers = response_headers
+      @response_body = response_body
+    end
+  end
+
   class FileTooLargeError < Error; end
   class UnsupportedContentTypeError < Error; end
   class UnsupportedMethodError < Error; end

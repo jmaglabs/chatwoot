@@ -1,0 +1,14 @@
+<%# A block of text with a Copiar button. JSON is colored. %>
+<%# locals: (title:, text:, id:, hint: nil, json: false, warning: nil) -%>
+<div class="rounded-xl border border-n-weak bg-n-solid-1">
+  <div class="flex flex-wrap items-center gap-2 border-b border-n-weak px-4 py-2">
+    <span class="text-sm font-medium text-n-slate-12"><%= title %></span>
+    <% if hint.present? %><span class="text-xs text-n-slate-11"><%= hint %></span><% end %>
+    <button type="button" class="ms-auto rounded-lg border border-n-weak px-2.5 py-1 text-xs hover:bg-n-alpha-2" data-copy-source="<%= id %>"
+            data-copied-label="<%= t("super_admin.webhook_audits.detail.copied") %>"><%= t("super_admin.webhook_audits.detail.copy") %></button>
+  </div>
+  <% if warning %>
+    <p class="border-b border-n-weak bg-n-amber-3 px-4 py-2 text-xs text-n-amber-11"><%= warning %></p>
+  <% end %>
+  <pre id="<%= id %>" class="max-h-[32rem] overflow-auto whitespace-pre-wrap break-all p-4 font-mono text-xs text-n-slate-12"><%= json ? highlighted_json(text) : text %></pre>
+</div>
