@@ -215,6 +215,23 @@ describe('ActionCableConnector - Copilot Tests', () => {
       );
     });
 
+    it('tells the mailbox about message status changes in email inboxes', () => {
+      const data = {
+        account_id: 1,
+        id: 7,
+        inbox_id: 3,
+        conversation_id: 10,
+        status: 'failed',
+      };
+
+      actionCable.onReceived({ event: 'message.updated', data });
+
+      expect(emitter.emit).toHaveBeenCalledWith(
+        BUS_EVENTS.WEBMAIL_UPDATED,
+        data
+      );
+    });
+
     it('ignores events from other channels', () => {
       actionCable.onReceived({
         event: 'conversation.read',

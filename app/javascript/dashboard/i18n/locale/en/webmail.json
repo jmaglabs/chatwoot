@@ -88,7 +88,6 @@
       "ADD_LABELS": "Add label",
       "REMOVE_LABELS": "Remove label",
       "DELETE_FOREVER": "Delete forever",
-      "OPEN_AS_CONVERSATION": "Open as conversation",
       "PREVIOUS_THREAD": "Previous email",
       "NEXT_THREAD": "Next email",
       "ERROR": "Could not complete this action. Try again."
@@ -135,6 +134,46 @@
       "OPEN_ATTACHMENT": "Open {name}",
       "FAILED": "Not delivered",
       "FAILED_HINT": "This message could not be delivered.",
+      "FAILED_DETAILS": "Why this message was not delivered",
+      "FAILED_TECHNICAL": "Technical detail",
+      "RETRY": "Try sending again",
+      "RETRYING": "Sending again…",
+      "RETRY_QUEUED": "Sending again. The status updates on its own.",
+      "RETRY_ERROR": "Could not send this message again. Try again.",
+      "FAILED_REASONS": {
+        "NOT_CONFIGURED": {
+          "TITLE": "SMTP not configured",
+          "HELP": "This inbox had no outgoing (SMTP) server saved when the message was sent. Set up SMTP in Settings › Inboxes › this inbox › Configuration, then try sending again."
+        },
+        "TIMEOUT": {
+          "TITLE": "Timed out",
+          "HELP": "The SMTP server did not answer in time. Check the SMTP address and port; if they are right, the server may be slow or down."
+        },
+        "ENCRYPTION": {
+          "TITLE": "Port and encryption do not match",
+          "HELP": "The secure connection to the SMTP server failed. Usually port 465 uses SSL/TLS and port 587 uses STARTTLS; check that the port and the encryption match."
+        },
+        "AUTHENTICATION": {
+          "TITLE": "Sign-in refused",
+          "HELP": "The SMTP server refused the username or password. Check the login (usually the full email address) and the password; Gmail and Outlook may need an app password."
+        },
+        "CONNECTION": {
+          "TITLE": "Could not reach the SMTP server",
+          "HELP": "The connection to the SMTP server failed. Check the server address and port."
+        },
+        "RECIPIENT": {
+          "TITLE": "Recipient refused",
+          "HELP": "The server refused the recipient address. Check that the address is spelled right and that the mailbox exists."
+        },
+        "REJECTED": {
+          "TITLE": "Refused by the server",
+          "HELP": "The SMTP server refused the message. See the technical detail below."
+        },
+        "UNKNOWN": {
+          "TITLE": "Reason not identified",
+          "HELP": "The message was not delivered and the reason was not saved or not recognized. Check the SMTP settings of this inbox and try sending again."
+        }
+      },
       "TRUNCATED": "Only the latest {count} messages of this conversation are shown."
     },
     "COMPOSER": {
