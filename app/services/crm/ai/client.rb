@@ -86,26 +86,46 @@ class Crm::Ai::Client
                 temperature: temperature, max_tokens: max_tokens }
     raise ArgumentError, 'messages or prompt is required' if request[:history].empty? && prompt.blank?
 
-    reason = blocked_reason(estimate_cents(request))
+    reason, reservation = reserve(estimate_cents(request))
     return blocked(reason) if reason
 
-    call_provider(request)
+    call_provider(request, reservation)
   end
 
   private
 
-  def call_provider(request)
+  # Budget check and reservation in one step, under a row lock on the account
+  # settings: the estimate is saved as a 'pending' usage row (it counts as
+  # spent), so calls running at the same time see each other and cannot pass
+  # the ceiling together. The row gets the real cost when the call ends.
+  def reserve(estimated_cents)
+    return [blocked_reason(estimated_cents), nil] unless settings.persisted?
+
+    settings.with_lock do
+      budget.reload
+      reason = blocked_reason(estimated_cents)
+      next [reason, nil] if reason
+
+      [nil, CrmAiUsage.create!(usage_identity.merge(status: 'pending', cost_cents: estimated_cents))]
+    end
+  end
+
+  def call_provider(request, reservation)
     started = monotonic_now
     llm = nil
     llm = build_chat(request)
     first_new_message = llm.messages.length
     response = send_request(llm, request[:prompt])
-    usage = record_usage('ok', llm: llm, response: response, latency_ms: elapsed_ms(started))
+    usage = record_usage('ok', llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
     Crm::Ai::Result.success(content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message), usage: usage)
   rescue *PROVIDER_ERRORS => e
     Rails.logger.warn("CRM AI #{feature} call failed for account #{account.id}: #{e.class}")
-    usage = record_usage('error', llm: llm, error_code: error_code_for(e), latency_ms: elapsed_ms(started))
+    usage = record_usage('error', llm: llm, error_code: error_code_for(e), latency_ms: elapsed_ms(started), reservation: reservation)
     Crm::Ai::Result.failure(usage.error_code, usage: usage)
+  rescue StandardError
+    # Programming errors still raise, but never leave the estimate reserved.
+    reservation&.update!(status: 'error', error_code: 'internal', cost_cents: 0) if reservation&.status == 'pending'
+    raise
   end
 
   def build_chat(request)
@@ -142,17 +162,21 @@ class Crm::Ai::Client
     Crm::Ai::Result.blocked(reason, usage: usage)
   end
 
-  def record_usage(status, llm: nil, response: nil, error_code: nil, latency_ms: nil)
+  def record_usage(status, llm: nil, response: nil, error_code: nil, latency_ms: nil, reservation: nil) # rubocop:disable Metrics/ParameterLists
     input_tokens, output_tokens = token_counts(llm, response)
-    model = provider.model if provider.configured?
+    model = usage_identity[:model]
     cost = model ? Crm::Ai::Pricing.cost_cents(model: model, input_tokens: input_tokens, output_tokens: output_tokens) : 0
-    usage = CrmAiUsage.create!(
-      account: account, feature: feature, source_type: source_type, source_id: source_id, conversation_id: @conversation&.id,
-      provider: (provider.provider if provider.configured?), model: model, input_tokens: input_tokens, output_tokens: output_tokens,
-      cost_cents: cost, status: status, error_code: error_code, latency_ms: latency_ms
-    )
+    attributes = { input_tokens: input_tokens, output_tokens: output_tokens, cost_cents: cost, status: status,
+                   error_code: error_code, latency_ms: latency_ms }
+    usage = reservation ? reservation.tap { |row| row.update!(attributes) } : CrmAiUsage.create!(usage_identity.merge(attributes))
     budget.reload.check_threshold! if cost.positive?
     usage
+  end
+
+  def usage_identity
+    configured = provider.configured?
+    { account: account, feature: feature, source_type: source_type, source_id: source_id, conversation_id: @conversation&.id,
+      provider: (provider.provider if configured), model: (provider.model if configured) }
   end
 
   def token_counts(llm, response)

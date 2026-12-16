@@ -119,6 +119,59 @@ RSpec.describe Crm::Ai::Client do
     end
   end
 
+  describe 'budget reservation' do
+    before do
+      register_provider_key
+      stub_provider_chat
+    end
+
+    it 'counts calls still running as spent' do
+      create(:crm_ai_usage, account: account, status: 'pending', cost_cents: 9_999.8)
+
+      result = client.chat(prompt: 'Oi')
+
+      expect(result.blocked_reason).to eq(:over_budget)
+    end
+
+    it 'holds the estimate while the call runs and settles the same row with the real cost' do
+      stub_llm_reply
+      seen = nil
+      original_reply = llm.method(:ask)
+      allow(llm).to receive(:ask) do |prompt|
+        seen = CrmAiUsage.where(account_id: account.id).pluck(:status, :cost_cents)
+        original_reply.call(prompt)
+      end
+
+      result = nil
+      expect { result = client.chat(prompt: 'Qual o horário?', max_tokens: 400) }.to change(CrmAiUsage, :count).by(1)
+
+      expect(seen.size).to eq(1)
+      expect(seen.first.first).to eq('pending')
+      expect(seen.first.last).to be_positive
+      expect(result.usage.reload).to have_attributes(status: 'ok', cost_cents: BigDecimal('0.162'))
+    end
+
+    it 'lets the second of two concurrent calls see the first reservation' do
+      stub_llm_reply
+      estimate = client.send(:estimate_cents, { history: [], prompt: 'Oi', system: nil, tools: [], max_tokens: nil })
+      create(:crm_ai_usage, account: account, status: 'ok', cost_cents: 10_000 - (estimate * 1.5))
+
+      first_reason, first_row = client.send(:reserve, estimate)
+      second_reason, second_row = described_class.new(account: account, feature: 'agent').send(:reserve, estimate)
+
+      expect([first_reason, first_row&.status]).to eq([nil, 'pending'])
+      expect([second_reason, second_row]).to eq([:over_budget, nil])
+    end
+
+    it 'releases the reservation when the call raises a programming error' do
+      stub_llm_builder(0, 0)
+      allow(llm).to receive(:ask).and_raise(NoMethodError, 'boom')
+
+      expect { client.chat(prompt: 'Oi') }.to raise_error(NoMethodError)
+      expect(CrmAiUsage.last).to have_attributes(status: 'error', error_code: 'internal', cost_cents: 0)
+    end
+  end
+
   describe 'successful calls' do
     before do
       register_provider_key

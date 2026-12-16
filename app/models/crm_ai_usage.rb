@@ -21,7 +21,8 @@
 # One row per CRM AI call attempt: tokens, estimated cost (account currency
 # cents, 6 decimals) and outcome. Prompt and response text are never stored.
 class CrmAiUsage < ApplicationRecord
-  STATUSES = %w[ok error blocked_budget blocked_disabled blocked_provider].freeze
+  # pending = budget reserved for a call still running (see Crm::Ai::Client).
+  STATUSES = %w[pending ok error blocked_budget blocked_disabled blocked_provider].freeze
   BLOCKED_STATUSES = %w[blocked_budget blocked_disabled blocked_provider].freeze
   # Features known today; later PRs may add more (same format).
   FEATURES = %w[agent router reply_suggestion classify_reply test].freeze
