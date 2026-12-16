@@ -165,7 +165,11 @@ export default {
 </script>
 
 <template>
-  <ReportHeader :header-title="reportTitle" :has-back-button="hasBackButton">
+  <ReportHeader
+    :header-title="reportTitle"
+    :has-back-button="hasBackButton"
+    :show-channel-scope="type !== 'inbox'"
+  >
     <V4Button
       :label="downloadButtonLabel"
       icon="i-ph-download-simple"

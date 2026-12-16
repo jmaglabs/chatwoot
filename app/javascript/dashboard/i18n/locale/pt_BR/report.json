@@ -781,9 +781,15 @@
       "OFFLINE": "Desconectado"
     }
   },
+  "REPORT_CHANNEL_SCOPE": {
+    "LABEL": "Mostrar nos relatórios",
+    "CHANNELS": "Canais",
+    "EMAIL": "E-mail",
+    "ALL": "Todos"
+  },
   "DAYS_OF_WEEK": {
     "SUNDAY": "Domingo",
-    "MONDAY": "Segunda-Feira",
+    "MONDAY": "Segunda-feira",
     "TUESDAY": "Terça-feira",
     "WEDNESDAY": "Quarta-feira",
     "THURSDAY": "Quinta-feira",

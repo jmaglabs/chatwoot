@@ -1,5 +1,6 @@
 /* global axios */
 import ApiClient from './ApiClient';
+import { getReportChannelScope } from '../helper/reportChannelScope';
 
 const getTimeOffset = () => -new Date().getTimezoneOffset() / 60;
 
@@ -20,6 +21,7 @@ class ReportsAPI extends ApiClient {
   }) {
     return axios.get(`${this.url}`, {
       params: {
+        channel_scope: getReportChannelScope(),
         metric,
         since: from,
         until: to,
@@ -48,6 +50,7 @@ class ReportsAPI extends ApiClient {
   }) {
     const requestConfig = {
       params: {
+        channel_scope: getReportChannelScope(),
         metric,
         bucket_timestamp: bucketTimestamp,
         since: from,
@@ -73,6 +76,7 @@ class ReportsAPI extends ApiClient {
   getSummary(since, until, type = 'account', id, groupBy, businessHours) {
     return axios.get(`${this.url}/summary`, {
       params: {
+        channel_scope: getReportChannelScope(),
         since,
         until,
         type,
@@ -87,6 +91,7 @@ class ReportsAPI extends ApiClient {
   getConversationMetric(type = 'account', page = 1) {
     return axios.get(`${this.url}/conversations`, {
       params: {
+        channel_scope: getReportChannelScope(),
         type,
         page,
       },
@@ -95,43 +100,72 @@ class ReportsAPI extends ApiClient {
 
   getAgentReports({ from: since, to: until, businessHours }) {
     return axios.get(`${this.url}/agents`, {
-      params: { since, until, business_hours: businessHours },
+      params: {
+        channel_scope: getReportChannelScope(),
+        since,
+        until,
+        business_hours: businessHours,
+      },
     });
   }
 
   getConversationTrafficCSV({ daysBefore = 6 } = {}) {
     return axios.get(`${this.url}/conversation_traffic`, {
-      params: { timezone_offset: getTimeOffset(), days_before: daysBefore },
+      params: {
+        channel_scope: getReportChannelScope(),
+        timezone_offset: getTimeOffset(),
+        days_before: daysBefore,
+      },
     });
   }
 
   getLabelReports({ from: since, to: until, businessHours }) {
     return axios.get(`${this.url}/labels`, {
-      params: { since, until, business_hours: businessHours },
+      params: {
+        channel_scope: getReportChannelScope(),
+        since,
+        until,
+        business_hours: businessHours,
+      },
     });
   }
 
   getInboxReports({ from: since, to: until, businessHours }) {
     return axios.get(`${this.url}/inboxes`, {
-      params: { since, until, business_hours: businessHours },
+      params: {
+        channel_scope: getReportChannelScope(),
+        since,
+        until,
+        business_hours: businessHours,
+      },
     });
   }
 
   getTeamReports({ from: since, to: until, businessHours }) {
     return axios.get(`${this.url}/teams`, {
-      params: { since, until, business_hours: businessHours },
+      params: {
+        channel_scope: getReportChannelScope(),
+        since,
+        until,
+        business_hours: businessHours,
+      },
     });
   }
 
   getBotMetrics({ from, to } = {}) {
     return axios.get(`${this.url}/bot_metrics`, {
-      params: { since: from, until: to },
+      params: {
+        channel_scope: getReportChannelScope(),
+        since: from,
+        until: to,
+      },
     });
   }
 
   getBotSummary({ from, to, groupBy, businessHours } = {}) {
     return axios.get(`${this.url}/bot_summary`, {
       params: {
+        channel_scope: getReportChannelScope(),
         since: from,
         until: to,
         type: 'account',

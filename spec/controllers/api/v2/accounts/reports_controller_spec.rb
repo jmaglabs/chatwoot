@@ -197,6 +197,48 @@ RSpec.describe Api::V2::Accounts::ReportsController, type: :request do
     end
   end
 
+  describe 'channel_scope on reports' do
+    let(:email_inbox) { create(:channel_email, account: account).inbox }
+    let(:range_params) { { since: 2.days.ago.to_i.to_s, until: 1.day.from_now.to_i.to_s } }
+
+    before do
+      create(:conversation, account: account, inbox: inbox)
+      create(:conversation, account: account, inbox: email_inbox)
+      imported = create(:conversation, account: account, inbox: email_inbox)
+      create(:message, account: account, inbox: email_inbox, conversation: imported, message_type: :incoming,
+                       content_attributes: { email: { date: 1.year.ago.iso8601 } })
+    end
+
+    def summary_count(extra = {})
+      get "/api/v2/accounts/#{account.id}/reports/summary",
+          params: range_params.merge(type: 'account').merge(extra),
+          headers: admin.create_new_auth_token, as: :json
+      response.parsed_body['conversations_count']
+    end
+
+    def timeseries_total(extra = {})
+      get "/api/v2/accounts/#{account.id}/reports",
+          params: range_params.merge(metric: 'conversations_count', type: 'account', group_by: 'hour').merge(extra),
+          headers: admin.create_new_auth_token, as: :json
+      response.parsed_body.sum { |entry| entry['value'] }
+    end
+
+    it 'counts only conversation channels by default' do
+      expect(summary_count).to eq(1)
+      expect(timeseries_total).to eq(1)
+    end
+
+    it 'counts email inboxes on request and never the imported history' do
+      expect(summary_count(channel_scope: 'email')).to eq(1)
+      expect(summary_count(channel_scope: 'all')).to eq(2)
+      expect(timeseries_total(channel_scope: 'all')).to eq(2)
+    end
+
+    it 'shows a chosen email inbox whatever the mode' do
+      expect(summary_count(type: 'inbox', id: email_inbox.id)).to eq(1)
+    end
+  end
+
   describe 'GET /api/v2/accounts/{account.id}/reports/inbox_label_matrix' do
     let!(:inbox_one) { create(:inbox, account: account, name: 'Email Support') }
     let!(:label_one) { create(:label, account: account, title: 'bug') }

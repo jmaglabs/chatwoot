@@ -1,6 +1,7 @@
 class Api::V2::Accounts::ReportsController < Api::V1::Accounts::BaseController
   include Api::V2::Accounts::ReportsHelper
   include Api::V2::Accounts::HeatmapHelper
+  include ReportChannelScoping
 
   before_action :check_authorization
 
@@ -102,9 +103,7 @@ class Api::V2::Accounts::ReportsController < Api::V1::Accounts::BaseController
     render layout: false, template: template, formats: [:csv]
   end
 
-  def check_authorization
-    authorize :report, :view?
-  end
+  def check_authorization = authorize(:report, :view?)
 
   def common_params
     {

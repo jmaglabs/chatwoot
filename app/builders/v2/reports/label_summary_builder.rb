@@ -54,6 +54,7 @@ class V2::Reports::LabelSummaryBuilder < V2::Reports::BaseSummaryBuilder
   def build_conversation_filter
     conversation_filter = { account_id: account.id }
     conversation_filter[:created_at] = range if range.present?
+    conversation_filter[:id] = Reports::ChannelScope.conversations(account).select(:id) if Reports::ChannelScope.current
 
     conversation_filter
   end
@@ -68,15 +69,15 @@ class V2::Reports::LabelSummaryBuilder < V2::Reports::BaseSummaryBuilder
     reporting_event_filter = { name: 'conversation_resolved', account_id: account.id }
     reporting_event_filter[:created_at] = range if range.present?
 
-    ReportingEvent
-      .joins(conversation: { taggings: :tag })
-      .where(
-        reporting_event_filter.merge(
-          taggings: { taggable_type: 'Conversation', context: 'labels' }
-        )
-      )
-      .group('tags.name')
-      .count
+    Reports::ChannelScope.filter(ReportingEvent.all, account: account)
+                         .joins(conversation: { taggings: :tag })
+                         .where(
+                           reporting_event_filter.merge(
+                             taggings: { taggable_type: 'Conversation', context: 'labels' }
+                           )
+                         )
+                         .group('tags.name')
+                         .count
   end
 
   def fetch_counts(conversation_filter)

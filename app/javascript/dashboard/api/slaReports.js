@@ -1,5 +1,6 @@
 /* global axios */
 import ApiClient from './ApiClient';
+import { getReportChannelScope } from '../helper/reportChannelScope';
 
 class SLAReportsAPI extends ApiClient {
   constructor() {
@@ -18,6 +19,7 @@ class SLAReportsAPI extends ApiClient {
   } = {}) {
     return axios.get(this.url, {
       params: {
+        channel_scope: getReportChannelScope(),
         since: from,
         until: to,
         assigned_agent_id,
@@ -41,6 +43,7 @@ class SLAReportsAPI extends ApiClient {
   } = {}) {
     return axios.get(`${this.url}/download`, {
       params: {
+        channel_scope: getReportChannelScope(),
         since: from,
         until: to,
         assigned_agent_id,
@@ -63,6 +66,7 @@ class SLAReportsAPI extends ApiClient {
   } = {}) {
     return axios.get(`${this.url}/metrics`, {
       params: {
+        channel_scope: getReportChannelScope(),
         since: from,
         until: to,
         assigned_agent_id,
