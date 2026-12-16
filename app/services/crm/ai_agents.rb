@@ -2,19 +2,25 @@
 # to a human when needed. See CrmAiAgent, Crm::AiAgents::Responder.
 #
 # Every message the AI sends to the customer goes through Crm::Outbound
-# (source_type ai_agent, source_id = the customer message it answers), so the
-# inbox safety brakes (CrmSendGuard) and the bubble size apply to it.
+# (source_id = the customer message it answers), so the inbox safety brakes
+# (CrmSendGuard) and the bubble size apply to it. AI answers use source_type
+# ai_agent and are dropped at delivery when a human took the conversation; the
+# configured handoff message uses ai_handoff, so it still reaches the customer.
 module Crm::AiAgents
   NOTE_SOURCE_PREFIX = 'crm-ai-agent-handoff-'.freeze
   OUTBOUND_SOURCE = 'ai_agent'.freeze
+  HANDOFF_SOURCE = 'ai_handoff'.freeze
+  OUTBOUND_SOURCES = [OUTBOUND_SOURCE, HANDOFF_SOURCE].freeze
+  HUMAN_TOOK_OVER = 'human_took_over'.freeze
 
   def self.active_for_inbox?(inbox)
     CrmAiAgent.active_for(inbox).present?
   end
 
-  # Queued AI rows of a conversation (sent or still waiting count as answered).
+  # AI rows of a conversation, answers and handoff messages (sent or still
+  # waiting count as answered).
   def self.outbound_rows(conversation)
-    CrmOutboundMessage.where(conversation_id: conversation.id, source_type: OUTBOUND_SOURCE)
+    CrmOutboundMessage.where(conversation_id: conversation.id, source_type: OUTBOUND_SOURCES)
   end
 
   # True when the customer message already has an AI answer, sent or queued.
@@ -23,15 +29,28 @@ module Crm::AiAgents
   end
 
   # Queues an AI message to the customer. Returns the queued rows.
-  def self.send_to_customer(agent:, conversation:, content:, source_message_id:)
-    Crm::Outbound.enqueue(conversation: conversation, content: content.to_s.strip, source_type: OUTBOUND_SOURCE,
+  # handoff: true for the configured handoff message (sent even after a person
+  # takes the conversation, since it announces that person).
+  def self.send_to_customer(agent:, conversation:, content:, source_message_id:, handoff: false)
+    Crm::Outbound.enqueue(conversation: conversation, content: content.to_s.strip,
+                          source_type: handoff ? HANDOFF_SOURCE : OUTBOUND_SOURCE,
                           source_id: source_message_id, sender: agent.agent_bot)
+  end
+
+  # Why a queued AI answer must not go out any more, or nil: a person is
+  # assigned, the AI was paused (handoff or human reply) or the conversation
+  # was closed after the answer entered the queue.
+  def self.delivery_skip_reason(conversation)
+    return HUMAN_TOOK_OVER if conversation.assignee_id.present? || CrmAiHandoff.paused_for?(conversation)
+    return 'conversation_closed' if conversation.resolved? || conversation.snoozed?
+
+    nil
   end
 
   # Drops AI bubbles still waiting in the queue (a human took over or the
   # conversation was handed off). Returns how many were cancelled.
   def self.cancel_queued(conversation)
     cancelled = CrmOutboundMessage.statuses[:cancelled]
-    outbound_rows(conversation).queued.update_all(status: cancelled, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    outbound_rows(conversation).where(source_type: OUTBOUND_SOURCE).queued.update_all(status: cancelled, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
 end
