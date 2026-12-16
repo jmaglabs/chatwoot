@@ -56,9 +56,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Tirar o código enterprise (edição CE)
-        run: rm -rf enterprise spec/enterprise
-
       - name: Marcar a edição CE na imagem
         run: echo -en '\nENV CW_EDITION="ce"' >> docker/Dockerfile
 

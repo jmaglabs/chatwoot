@@ -68,5 +68,3 @@ class Api::V2::AccountsController < Api::BaseController
     raise ActionController::InvalidAuthenticityToken, 'Invalid Captcha' unless ChatwootCaptcha.new(params[:h_captcha_client_response]).valid?
   end
 end
-
-Api::V2::AccountsController.prepend_mod_with('Api::V2::AccountsController')

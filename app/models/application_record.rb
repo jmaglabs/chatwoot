@@ -52,5 +52,3 @@ class ApplicationRecord < ActiveRecord::Base
     end
   end
 end
-
-ApplicationRecord.prepend_mod_with('ApplicationRecord')

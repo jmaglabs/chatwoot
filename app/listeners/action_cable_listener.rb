@@ -234,5 +234,3 @@ class ActionCableListener < BaseListener
     payload
   end
 end
-
-ActionCableListener.prepend_mod_with('ActionCableListener')

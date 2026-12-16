@@ -40,5 +40,3 @@ class InboxMember < ApplicationRecord
     ::Conversations::UnreadCounts::FilteredCountInvalidator.new(inbox&.account).user_visibility_changed!(user_id: user_id)
   end
 end
-
-InboxMember.include_mod_with('Audit::InboxMember')

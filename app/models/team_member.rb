@@ -27,5 +27,3 @@ class TeamMember < ApplicationRecord
     ::Conversations::UnreadCounts::FilteredCountInvalidator.new(team&.account).user_visibility_changed!(user_id: user_id)
   end
 end
-
-TeamMember.include_mod_with('Audit::TeamMember')

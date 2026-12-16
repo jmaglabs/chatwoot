@@ -10,15 +10,6 @@ class Captain::BaseTaskService
   TOKEN_LIMIT = 400_000
   GPT_MODEL = Llm::Config::DEFAULT_MODEL
 
-  # Prepend enterprise module to subclasses when they're defined.
-  # This ensures the enterprise perform wrapper is applied even when
-  # subclasses define their own perform method, since prepend puts
-  # the module before the class in the ancestor chain.
-  def self.inherited(subclass)
-    super
-    subclass.prepend_mod_with('Captain::BaseTaskService')
-  end
-
   pattr_initialize [:account!, { conversation_display_id: nil }]
 
   private
@@ -38,8 +29,6 @@ class Captain::BaseTaskService
   end
 
   def make_api_call(messages:, model: nil, feature: nil, schema: nil, tools: [])
-    # Community edition prerequisite checks
-    # Enterprise module handles these with more specific error messages (cloud vs self-hosted)
     return { error: I18n.t('captain.disabled'), error_code: 403 } unless captain_tasks_enabled?
     return { error: I18n.t('captain.api_key_missing'), error_code: 401 } unless api_key_configured?
 
@@ -159,11 +148,7 @@ class Captain::BaseTaskService
     account.feature_enabled?('captain_tasks')
   end
 
-  # Extension point consulted by the Enterprise quota wrapper. Subclasses
-  # whose calls should not consume captain_responses should override this to
-  # return false. When false, the wrapper neither blocks the call on an
-  # exhausted captain_responses quota nor decrements it on success — the call
-  # participates in the quota system in neither direction.
+  # Calls made with an integration hook's own key do not count as account usage.
   def counts_toward_usage?
     llm_credential&.dig(:source) != :hook
   end
@@ -235,4 +220,3 @@ class Captain::BaseTaskService
     user_msg ? user_msg[:content] : nil
   end
 end
-Captain::BaseTaskService.prepend_mod_with('Captain::BaseTaskService')

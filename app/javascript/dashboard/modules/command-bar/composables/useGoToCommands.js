@@ -11,7 +11,6 @@ import {
 import { isUpgradePageBypassRoute } from 'dashboard/helper/routeHelpers';
 
 const SECTION_GENERAL = 'COMMAND_BAR.SECTIONS.GENERAL';
-const SECTION_CAPTAIN = 'SIDEBAR.CAPTAIN';
 const SECTION_HELP_CENTER = 'SIDEBAR.HELP_CENTER.TITLE';
 const SECTION_REPORTS = 'COMMAND_BAR.SECTIONS.REPORTS';
 const SECTION_SETTINGS = 'COMMAND_BAR.SECTIONS.SETTINGS';
@@ -75,77 +74,6 @@ const GO_TO_COMMANDS = [
     section: SECTION_GENERAL,
     icon: 'i-lucide-building-2',
     routeName: 'companies_dashboard_index',
-  },
-  {
-    id: 'goto_captain',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN',
-    section: SECTION_CAPTAIN,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_assistants_overview_index' },
-  },
-  {
-    id: 'goto_captain_faqs',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN_FAQS',
-    section: SECTION_CAPTAIN,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_assistants_responses_index' },
-  },
-  {
-    id: 'goto_captain_documents',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN_DOCUMENTS',
-    section: SECTION_CAPTAIN,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_assistants_documents_index' },
-  },
-  {
-    id: 'goto_captain_scenarios',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN_SCENARIOS',
-    section: SECTION_CAPTAIN,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_assistants_scenarios_index' },
-  },
-  {
-    id: 'goto_captain_playground',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN_PLAYGROUND',
-    section: SECTION_CAPTAIN,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_assistants_playground_index' },
-  },
-  {
-    id: 'goto_captain_inboxes',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN_INBOXES',
-    section: SECTION_CAPTAIN,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_assistants_inboxes_index' },
-  },
-  {
-    id: 'goto_captain_tools',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN_TOOLS',
-    section: SECTION_CAPTAIN,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_tools_index' },
-  },
-  {
-    id: 'goto_captain_settings',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CAPTAIN_SETTINGS',
-    section: SECTION_CAPTAIN,
-    icon: 'i-woot-captain',
-    routeName: 'captain_assistants_index',
-    params: { navigationPath: 'captain_assistants_settings_index' },
-  },
-  {
-    id: 'goto_calls_dashboard',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_CALLS_DASHBOARD',
-    section: SECTION_GENERAL,
-    icon: 'i-lucide-phone',
-    routeName: 'calls_dashboard_index',
   },
   {
     id: 'goto_campaigns',
@@ -272,13 +200,6 @@ const GO_TO_COMMANDS = [
     routeName: 'canned_list',
   },
   {
-    id: 'open_sla_settings',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_SLA',
-    section: SECTION_SETTINGS,
-    icon: 'i-lucide-clock-alert',
-    routeName: 'sla_list',
-  },
-  {
     id: 'open_conversation_workflow_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_CONVERSATION_WORKFLOW',
     section: SECTION_SETTINGS,
@@ -305,27 +226,6 @@ const GO_TO_COMMANDS = [
     section: SECTION_SETTINGS,
     icon: 'i-lucide-briefcase',
     routeName: 'auditlogs_list',
-  },
-  {
-    id: 'open_custom_role_settings',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_CUSTOM_ROLES',
-    section: SECTION_SETTINGS,
-    icon: 'i-lucide-shield-plus',
-    routeName: 'custom_roles_list',
-  },
-  {
-    id: 'open_security_settings',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_SECURITY',
-    section: SECTION_SETTINGS,
-    icon: 'i-lucide-shield',
-    routeName: 'security_settings_index',
-  },
-  {
-    id: 'open_billing_settings',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_BILLING',
-    section: SECTION_SETTINGS,
-    icon: 'i-lucide-credit-card',
-    routeName: 'billing_settings_index',
   },
   {
     id: 'open_account_settings',
@@ -397,20 +297,6 @@ const GO_TO_COMMANDS = [
     section: SECTION_REPORTS,
     icon: 'i-lucide-bot',
     routeName: 'bot_reports',
-  },
-  {
-    id: 'open_sla_reports',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_SLA_REPORTS',
-    section: SECTION_REPORTS,
-    icon: 'i-lucide-clock-alert',
-    routeName: 'sla_reports',
-  },
-  {
-    id: 'open_monitor_reports',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_MONITOR_REPORTS',
-    section: SECTION_REPORTS,
-    icon: 'i-lucide-activity',
-    routeName: 'monitor_reports_index',
   },
 ];
 

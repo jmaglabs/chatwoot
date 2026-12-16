@@ -155,5 +155,3 @@ class Whatsapp::OneoffCampaignService
     channel.is_a?(Channel::Whatsapp) && channel.provider == 'whatsapp_cloud'
   end
 end
-
-Whatsapp::OneoffCampaignService.prepend_mod_with('Whatsapp::OneoffCampaignService')

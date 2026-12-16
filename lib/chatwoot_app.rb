@@ -11,44 +11,30 @@ module ChatwootApp
     100_000
   end
 
+  # Este fork é só a edição Community: o código Enterprise foi removido.
+  # Mantido porque migrações antigas ainda perguntam por ele.
   def self.enterprise?
-    return if ENV.fetch('DISABLE_ENTERPRISE', false)
-
-    @enterprise ||= root.join('enterprise').exist?
+    false
   end
 
   def self.chatwoot_cloud?
-    enterprise? && GlobalConfig.get_value('DEPLOYMENT_ENV') == 'cloud'
+    false
   end
 
   def self.self_hosted_enterprise?
-    enterprise? && !chatwoot_cloud? && GlobalConfig.get_value('INSTALLATION_PRICING_PLAN') == 'enterprise'
+    false
   end
 
   def self.self_hosted_paid?
-    enterprise? && !chatwoot_cloud? && %w[premium enterprise].include?(ChatwootHub.pricing_plan)
-  end
-
-  def self.custom?
-    @custom ||= root.join('custom').exist?
+    false
   end
 
   def self.help_center_root
     ENV.fetch('HELPCENTER_URL', nil) || ENV.fetch('FRONTEND_URL', nil)
   end
 
-  def self.extensions
-    if custom?
-      %w[enterprise custom]
-    elsif enterprise?
-      %w[enterprise]
-    else
-      %w[]
-    end
-  end
-
   def self.advanced_search_allowed?
-    enterprise? && ENV.fetch('OPENSEARCH_URL', nil).present?
+    false
   end
 
   def self.otel_enabled?

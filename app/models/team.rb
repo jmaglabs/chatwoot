@@ -85,5 +85,3 @@ class Team < ApplicationRecord
     invalidator.users_visibility_changed!(user_ids: @filtered_unread_count_member_ids)
   end
 end
-
-Team.include_mod_with('Audit::Team')

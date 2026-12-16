@@ -104,5 +104,3 @@ class WidgetsController < ActionController::Base
     origin.blank? || origin == 'null' || origin&.start_with?('file://')
   end
 end
-
-WidgetsController.prepend_mod_with('WidgetsController')

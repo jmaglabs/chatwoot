@@ -244,9 +244,3 @@ class Account < ApplicationRecord
     ActiveRecord::Base.connection.exec_query("drop sequence IF EXISTS conv_dpid_seq_#{id}")
   end
 end
-
-Account.prepend_mod_with('Account')
-Account.prepend_mod_with('Account::PlanUsageAndLimits')
-Account.include_mod_with('AccountBillingIdentity')
-Account.include_mod_with('Concerns::Account')
-Account.include_mod_with('Audit::Account')

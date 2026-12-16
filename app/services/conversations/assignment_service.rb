@@ -58,5 +58,3 @@ class Conversations::AssignmentService
     assignee_type.to_s == 'AgentBot'
   end
 end
-
-Conversations::AssignmentService.prepend_mod_with('Conversations::AssignmentService')

@@ -283,7 +283,3 @@ class Inbox < ApplicationRecord
     ['Channel::Email', 'Channel::Api', 'Channel::WebWidget'].include?(channel_type)
   end
 end
-
-Inbox.prepend_mod_with('Inbox')
-Inbox.include_mod_with('Audit::Inbox')
-Inbox.include_mod_with('Concerns::Inbox')

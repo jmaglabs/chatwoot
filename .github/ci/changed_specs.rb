@@ -7,7 +7,7 @@
 #
 # backend: specs RSpec de app/, lib/ e views, mais os specs alterados.
 # frontend: specs Vitest vizinhos dos arquivos de app/javascript, mais os specs alterados.
-# Só imprime arquivos que existem. Código enterprise fica de fora (o CI roda a edição CE).
+# Só imprime arquivos que existem.
 
 mode = ARGV.fetch(0, 'backend')
 changed = $stdin.read.split("\n").map(&:strip).reject(&:empty?).uniq
@@ -16,8 +16,6 @@ found = Set.new
 add = ->(path) { found << path if File.file?(path) }
 
 backend = lambda do |path|
-  return if path.start_with?('enterprise/', 'spec/enterprise/')
-
   add.call('spec/migrations/create_conversation_reminders_spec.rb') if path == 'db/schema.rb' || path.end_with?('_create_conversation_reminders.rb')
 
   if path.start_with?('spec/') && path.end_with?('_spec.rb')

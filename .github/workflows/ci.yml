@@ -74,7 +74,7 @@ jobs:
             : > "$changed"
           fi
           ruby .github/ci/changed_specs.rb backend < "$changed" > "$RUNNER_TEMP/specs.txt"
-          grep -E '\.(rb|rake)$|^Gemfile$' "$changed" | grep -vE '^(enterprise|spec/enterprise)/' \
+          grep -E '\.(rb|rake)$|^Gemfile$' "$changed" \
             | while read -r f; do [ -f "$f" ] && echo "$f"; done > "$RUNNER_TEMP/rubocop.txt" || true
           backend_files=$(grep -E '^(app/|lib/|config/|db/|spec/|Gemfile|\.rubocop|\.ruby-version|\.github/ci/|\.github/workflows/ci\.yml)' "$changed" \
             | grep -vE '^(app/javascript/|spec/javascript/)' || true)
@@ -94,10 +94,6 @@ jobs:
       - name: Nada de backend neste PR
         if: steps.changes.outputs.relevant != 'true'
         run: echo "::notice::Nenhum arquivo de backend mudou. Testes de backend dispensados."
-
-      - name: Tirar o código enterprise (edição CE)
-        if: steps.changes.outputs.relevant == 'true'
-        run: rm -rf enterprise spec/enterprise
 
       - uses: ruby/setup-ruby@v1
         if: steps.changes.outputs.relevant == 'true'

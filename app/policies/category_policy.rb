@@ -27,5 +27,3 @@ class CategoryPolicy < ApplicationPolicy
     @account_user.administrator?
   end
 end
-
-CategoryPolicy.prepend_mod_with('CategoryPolicy')
