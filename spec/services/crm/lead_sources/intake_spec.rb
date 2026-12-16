@@ -1,0 +1,272 @@
+require 'rails_helper'
+
+RSpec.describe Crm::LeadSources::Intake do
+  let(:account) { create(:account, locale: 'pt_BR') }
+  let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
+  let(:stage) { funnel.stages.second }
+  let(:source) { create(:crm_lead_source, :active, funnel: funnel, account: account, stage: stage, name: 'Site') }
+  let(:ip) { '203.0.113.9' }
+
+  # Accepts a hash or keywords with string keys: intake('nome' => 'Ana').
+  def intake(params = nil, test: false, **fields)
+    described_class.new(source, params || fields, remote_ip: ip, test: test).perform
+  end
+
+  describe 'a JSON lead' do
+    let(:params) do
+      { 'name' => 'Maria Souza', 'email' => 'Maria@Example.com', 'phone' => '(11) 98765-4321',
+        'message' => 'Quero um orçamento', 'empresa' => 'Acme', 'utm_source' => 'google' }
+    end
+
+    it 'creates the contact and the card in the chosen stage' do
+      result = intake(params)
+
+      expect(result).to be_ok
+      contact = result.contact
+      expect(contact).to have_attributes(account_id: account.id, name: 'Maria Souza', email: 'maria@example.com',
+                                         phone_number: '+5511987654321', contact_type: 'lead')
+      task = result.task
+      expect(task).to have_attributes(funnel_id: funnel.id, stage_id: stage.id, contact_id: contact.id,
+                                      title: 'Lead: Maria Souza', position: 0, conversation_id: nil)
+      expect(task.description).to include('Quero um orçamento', 'empresa: Acme', 'utm_source: google', 'Site')
+      expect(task.description).not_to include('Maria@Example.com')
+    end
+
+    it 'logs the delivery and bumps the counters' do
+      freeze_time do
+        result = intake(params)
+
+        event = result.event
+        expect(event).to have_attributes(status: 'accepted', error_code: nil, contact_id: result.contact.id,
+                                         task_id: result.task.id, account_id: account.id)
+        expect(event.remote_ip_hash).to eq(CrmLeadSourceEvent.hash_ip(ip))
+        expect(event.remote_ip_hash).not_to include(ip)
+        expect(event.payload_excerpt['empresa']).to eq('Acme')
+        expect(source.reload).to have_attributes(received_count: 1, last_received_at: Time.current)
+      end
+    end
+
+    it 'dispatches crm.lead_received with the lead' do
+      allow(Rails.configuration.dispatcher).to receive(:dispatch)
+
+      result = intake(params)
+
+      expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
+        Events::Types::CRM_LEAD_RECEIVED, anything,
+        hash_including(lead_source: source, task: result.task, contact: result.contact, conversation: nil, account: account)
+      )
+    end
+
+    it 'asks the funnel event routes to place the card when they exist' do
+      router = class_double(Class.new { def self.call(**); end })
+      allow(router).to receive(:call)
+      stub_const('Crm::Funnels::EventRouter', router)
+
+      result = intake(params)
+
+      expect(router).to have_received(:call).with(event: 'lead_received', task: result.task)
+    end
+  end
+
+  describe 'a form post' do
+    it 'reads the Portuguese keys sent by HTML forms' do
+      params = ActionController::Parameters.new(
+        'nome' => 'João', 'e-mail' => 'joao@example.com', 'whatsapp' => '+55 21 99876-5432', 'mensagem' => 'Olá'
+      )
+
+      result = intake(params)
+
+      expect(result.contact).to have_attributes(name: 'João', email: 'joao@example.com', phone_number: '+5521998765432')
+      expect(result.task.description).to start_with('Olá')
+    end
+
+    it 'ignores files sent in multipart forms' do
+      file = Rack::Test::UploadedFile.new(StringIO.new('conteúdo'), 'text/plain', original_filename: 'cv.txt')
+
+      result = intake('nome' => 'Ana', 'anexo' => file)
+
+      expect(result).to be_ok
+      expect(result.event.payload_excerpt.keys).to eq(['nome'])
+    end
+  end
+
+  describe 'field mapping' do
+    it 'follows the mapped paths, nested ones included' do
+      source.update!(field_mapping: { 'name' => 'lead.full', 'email' => 'contact.email', 'title' => 'assunto_x',
+                                      'value' => 'orcamento', 'notes' => 'obs' })
+
+      result = intake('lead' => { 'full' => 'Carla Dias' }, 'contact' => { 'email' => 'carla@example.com' },
+                      'assunto_x' => 'Plano anual', 'orcamento' => '1500', 'obs' => 'Ligar à tarde')
+
+      expect(result.contact).to have_attributes(name: 'Carla Dias', email: 'carla@example.com')
+      expect(result.task.title).to eq('Plano anual')
+      expect(result.task.description).to include('Ligar à tarde', 'Valor: 1500')
+    end
+
+    it 'falls back to the common keys when the mapped key is empty' do
+      source.update!(field_mapping: { 'email' => 'mail_principal' })
+
+      result = intake('email' => 'pedro@example.com')
+
+      expect(result.contact.email).to eq('pedro@example.com')
+      expect(result.contact.name).to eq('pedro')
+      expect(result.task.title).to eq('Lead: pedro@example.com')
+    end
+  end
+
+  describe 'contact matching' do
+    it 'finds the contact by e-mail without case and fills the missing phone' do
+      contact = create(:contact, account: account, name: 'Maria', email: 'maria@example.com', phone_number: nil)
+
+      result = intake('nome' => 'Outro nome', 'email' => 'MARIA@example.com', 'telefone' => '11987654321')
+
+      expect(result.contact).to eq(contact)
+      expect(contact.reload).to have_attributes(name: 'Maria', phone_number: '+5511987654321')
+      expect(Contact.where(account_id: account.id).count).to eq(1)
+    end
+
+    it 'finds the contact by phone when the e-mail is new' do
+      contact = create(:contact, account: account, email: 'velho@example.com', phone_number: '+5511987654321')
+
+      result = intake('email' => 'novo@example.com', 'phone' => '+55 (11) 98765-4321')
+
+      expect(result.contact).to eq(contact)
+      expect(contact.reload.email).to eq('velho@example.com')
+    end
+
+    it 'never matches contacts of another account' do
+      other_contact = create(:contact, email: 'maria@example.com', phone_number: '+5511987654321')
+
+      result = intake('email' => 'maria@example.com', 'phone' => '11987654321')
+
+      expect(result.contact).not_to eq(other_contact)
+      expect(result.contact.account_id).to eq(account.id)
+      expect(other_contact.reload.account_id).not_to eq(account.id)
+    end
+
+    it 'keeps phones it cannot read on the card instead of the contact' do
+      result = intake('nome' => 'Bia', 'telefone' => '123')
+
+      expect(result.contact.phone_number).to be_nil
+      expect(result.task.description).to include('Telefone enviado (não reconhecido): 123')
+    end
+  end
+
+  describe 'with an inbox' do
+    let(:inbox) { create(:channel_api, account: account).inbox }
+
+    before { source.update!(inbox: inbox) }
+
+    it 'opens a conversation for the contact without sending any message' do
+      result = intake('nome' => 'Rita', 'email' => 'rita@example.com')
+
+      conversation = result.conversation
+      expect(conversation).to have_attributes(inbox_id: inbox.id, contact_id: result.contact.id, account_id: account.id)
+      expect(result.task.conversation).to eq(conversation)
+      expect(conversation.messages.outgoing).to be_empty
+    end
+
+    it 'still creates the card when the inbox cannot hold the conversation' do
+      whatsapp_inbox = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false).inbox
+      source.update!(inbox: whatsapp_inbox)
+
+      result = intake('nome' => 'Sem telefone', 'email' => 'semfone@example.com')
+
+      expect(result).to be_ok
+      expect(result.conversation).to be_nil
+      expect(result.task.contact).to eq(result.contact)
+      expect(result.event.error_code).to eq('conversation_not_created')
+    end
+  end
+
+  describe 'labels' do
+    let(:inbox) { create(:channel_api, account: account).inbox }
+
+    before do
+      create(:label, account: account, title: 'site')
+      create(:label, account: account, title: 'orcamento')
+      source.update!(inbox: inbox, labels: %w[site orcamento])
+    end
+
+    it 'labels the conversation and the contact' do
+      result = intake('nome' => 'Lia', 'email' => 'lia@example.com')
+
+      expect(result.conversation.reload.label_list).to contain_exactly('site', 'orcamento')
+      expect(result.contact.reload.label_list).to contain_exactly('site', 'orcamento')
+    end
+  end
+
+  describe 'assignee' do
+    let(:admin) { create(:user, account: account, role: :administrator) }
+    let(:member) { create(:user, account: account, role: :agent) }
+
+    before { create(:crm_funnel_member, funnel: funnel, user: member) }
+
+    it 'uses the default assignee of the source' do
+      source.update!(default_assignee: admin)
+
+      expect(intake('nome' => 'Lia').task.assignee).to eq(admin)
+    end
+
+    it 'uses the funnel round robin when the funnel assigns cards' do
+      funnel.update!(auto_assign_task: true)
+
+      expect(intake('nome' => 'Lia').task.assignee).to eq(member)
+    end
+
+    it 'leaves the card without assignee otherwise' do
+      expect(intake('nome' => 'Lia').task.assignee).to be_nil
+    end
+  end
+
+  describe 'rejected deliveries' do
+    it 'refuses a lead without name, e-mail or phone' do
+      allow(Rails.configuration.dispatcher).to receive(:dispatch)
+
+      result = nil
+      expect { result = intake('mensagem' => 'Oi', 'email' => 'invalido') }.not_to change(CrmTask, :count)
+
+      expect(result).not_to be_ok
+      expect(result.error_code).to eq('missing_contact_data')
+      expect(result.event).to have_attributes(status: 'rejected', error_code: 'missing_contact_data', task_id: nil)
+      expect(source.reload.received_count).to eq(0)
+      expect(Contact.where(account_id: account.id)).to be_empty
+      expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with(Events::Types::CRM_LEAD_RECEIVED, any_args)
+    end
+
+    it 'refuses leads when the stage is gone and the funnel has no open stage' do
+      allow(source).to receive(:target_stage).and_return(nil)
+
+      result = intake('nome' => 'Ana')
+
+      expect(result.error_code).to eq('stage_missing')
+    end
+
+    it 'falls back to the first open stage when the chosen stage was deleted' do
+      source.update_columns(stage_id: nil) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(intake('nome' => 'Ana').task.stage).to eq(funnel.stages.first)
+    end
+  end
+
+  describe 'test mode' do
+    it 'creates the test lead with the test status, even when the source is off' do
+      source.update!(active: false)
+
+      result = intake({}, test: true)
+
+      expect(result).to be_ok
+      expect(result.task.title).to eq('Lead de teste')
+      expect(result.contact.name).to eq('Lead de teste')
+      expect(result.event.status).to eq('test')
+      expect(source.reload.received_count).to eq(0)
+    end
+
+    it 'reuses the same test contact' do
+      first = intake({}, test: true)
+      second = intake({}, test: true)
+
+      expect(second.contact).to eq(first.contact)
+    end
+  end
+end

@@ -1332,6 +1332,43 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_210000) do
     t.index "account_id, lower((name)::text)", name: "index_crm_funnels_on_account_id_and_lower_name", unique: true
   end
 
+  create_table "crm_lead_source_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "lead_source_id", null: false
+    t.integer "status", default: 0, null: false
+    t.jsonb "payload_excerpt", default: {}, null: false
+    t.string "error_code", limit: 60
+    t.bigint "contact_id"
+    t.bigint "task_id"
+    t.string "remote_ip_hash", limit: 64
+    t.datetime "created_at", null: false
+    t.index ["account_id"], name: "index_crm_lead_source_events_on_account_id"
+    t.index ["created_at"], name: "index_crm_lead_source_events_on_created_at"
+    t.index ["lead_source_id", "created_at"], name: "index_crm_lead_source_events_on_lead_source_id_and_created_at"
+  end
+
+  create_table "crm_lead_sources", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 120, null: false
+    t.bigint "funnel_id", null: false
+    t.bigint "stage_id"
+    t.bigint "inbox_id"
+    t.bigint "default_assignee_id"
+    t.string "labels", default: [], null: false, array: true
+    t.string "token", null: false
+    t.boolean "active", default: false, null: false
+    t.jsonb "field_mapping", default: {}, null: false
+    t.integer "received_count", default: 0, null: false
+    t.datetime "last_received_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_lead_sources_on_account_id_and_lower_name", unique: true
+    t.index ["funnel_id"], name: "index_crm_lead_sources_on_funnel_id"
+    t.index ["inbox_id"], name: "index_crm_lead_sources_on_inbox_id"
+    t.index ["stage_id"], name: "index_crm_lead_sources_on_stage_id"
+    t.index ["token"], name: "index_crm_lead_sources_on_token", unique: true
+  end
+
   create_table "crm_outbound_messages", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -2277,6 +2314,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_210000) do
   add_foreign_key "crm_funnel_stages", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnels", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnels", "users", column: "last_assigned_user_id", on_delete: :nullify
+  add_foreign_key "crm_lead_source_events", "accounts", on_delete: :cascade
+  add_foreign_key "crm_lead_source_events", "contacts", on_delete: :nullify
+  add_foreign_key "crm_lead_source_events", "crm_lead_sources", column: "lead_source_id", on_delete: :cascade
+  add_foreign_key "crm_lead_source_events", "crm_tasks", column: "task_id", on_delete: :nullify
+  add_foreign_key "crm_lead_sources", "accounts", on_delete: :cascade
+  add_foreign_key "crm_lead_sources", "crm_funnel_stages", column: "stage_id", on_delete: :nullify
+  add_foreign_key "crm_lead_sources", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_lead_sources", "inboxes", on_delete: :nullify
+  add_foreign_key "crm_lead_sources", "users", column: "default_assignee_id", on_delete: :nullify
   add_foreign_key "crm_outbound_messages", "accounts", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "conversations", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "inboxes", on_delete: :cascade

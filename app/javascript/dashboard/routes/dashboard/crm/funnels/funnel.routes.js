@@ -31,6 +31,24 @@ export const routes = [
     component: () => import('./pages/FunnelNewPage.vue'),
   },
   {
+    path: 'crm/funnels/lead-sources',
+    name: ROUTES.LEAD_SOURCES,
+    meta: administrators,
+    component: () => import('./pages/LeadSourcesPage.vue'),
+  },
+  {
+    path: 'crm/funnels/lead-sources/new',
+    name: ROUTES.LEAD_SOURCE_NEW,
+    meta: administrators,
+    component: () => import('./pages/LeadSourcePage.vue'),
+  },
+  {
+    path: 'crm/funnels/lead-sources/:sourceId(\\d+)',
+    name: ROUTES.LEAD_SOURCE,
+    meta: administrators,
+    component: () => import('./pages/LeadSourcePage.vue'),
+  },
+  {
     path: FUNNEL,
     name: ROUTES.BOARD,
     meta: everyone,

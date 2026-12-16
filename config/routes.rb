@@ -176,6 +176,13 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
+            resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :test, action: :send_test
+                post :regenerate_token
+                get :events
+              end
+            end
             resources :funnels, only: [:index, :show, :create, :update, :destroy] do
               resources :stages, only: [:index, :create, :update, :destroy] do
                 post :reorder, on: :collection
@@ -800,6 +807,8 @@ Rails.application.routes.draw do
   mount Integrations::Facebook::WebhookServer, at: 'bot'
   get 'webhooks/twitter', to: 'api/v1/webhooks#twitter_crc'
   post 'webhooks/twitter', to: 'api/v1/webhooks#twitter_events'
+  # Lead sources ("Fontes de captação"): public address that receives leads.
+  post 'crm/leads/:token', to: 'crm/leads#create', as: :crm_lead_intake, format: false
   post 'webhooks/line/:line_channel_id', to: 'webhooks/line#process_payload'
   post 'webhooks/telegram/:bot_token', to: 'webhooks/telegram#process_payload'
   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'

@@ -924,6 +924,32 @@ pt_BR:
       stage_ai_description_too_long: 'A descrição para a IA pode ter até 500 caracteres.'
       route_event_invalid: 'Escolha um dos eventos da lista.'
       route_stage_invalid: 'Cada evento precisa levar a uma etapa deste funil.'
+  crm_lead_sources:
+    errors:
+      name_blank: 'Informe um nome para a fonte de captação.'
+      name_too_long: 'O nome pode ter até 120 caracteres.'
+      name_taken: 'Já existe uma fonte de captação com este nome.'
+      funnel_not_found: 'Escolha um dos seus funis.'
+      stage_blank: 'Escolha a etapa onde os novos leads entram.'
+      stage_not_in_funnel: 'Escolha uma etapa deste funil.'
+      inbox_not_found: 'Escolha uma das suas caixas de entrada.'
+      inbox_not_supported: 'Esta caixa de entrada não recebe leads. Escolha uma caixa de API, site, e-mail, WhatsApp ou SMS.'
+      assignee_not_allowed: 'Este agente não pode ser responsável por tarefas deste funil.'
+      label_not_found: 'Escolha etiquetas que existem nesta conta.'
+      too_many_labels: 'Escolha até 20 etiquetas.'
+      field_mapping_invalid: 'Confira o mapeamento: use só nome, e-mail, telefone, título, valor e observações, cada um com o nome de um campo.'
+      intake:
+        missing_contact_data: 'O lead precisa ter nome, e-mail ou telefone.'
+        invalid_payload: 'Não foi possível ler os dados enviados.'
+        stage_missing: 'A etapa desta fonte foi excluída. Escolha outra etapa.'
+    intake:
+      title: 'Lead: %{name}'
+      value: 'Valor: %{value}'
+      other_fields: 'Outros campos:'
+      source: 'Recebido pela fonte de captação "%{name}".'
+      raw_email: 'E-mail enviado (inválido): %{value}'
+      raw_phone: 'Telefone enviado (não reconhecido): %{value}'
+      test_notes: 'Este é um lead de teste enviado pela tela da fonte de captação. Pode excluir.'
   agent_capacity_policy:
     inbox_already_assigned: 'A caixa de entrada já foi atribuída a esta política'
   crm_followups:
