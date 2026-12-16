@@ -107,6 +107,18 @@ class WebhookListener < BaseListener
     deliver_account_webhooks(payload, account)
   end
 
+  def crm_task_created(event)
+    task = event.data[:task]
+    payload = Crm::Funnels::TaskWebhookPayload.new(task: task, event: __method__.to_s).perform
+    deliver_account_webhooks(payload, task.account)
+  end
+
+  def crm_task_stage_changed(event)
+    task = event.data[:task]
+    payload = Crm::Funnels::TaskWebhookPayload.new(task: task, event: __method__.to_s, previous_stage: event.data[:previous_stage]).perform
+    deliver_account_webhooks(payload, task.account)
+  end
+
   def conversation_typing_on(event)
     handle_typing_status(__method__.to_s, event)
   end
