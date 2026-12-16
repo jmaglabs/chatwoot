@@ -21,13 +21,22 @@ RSpec.describe SafeFetch do
         )
       end
 
-      it 'yields a Result with tempfile, filename, and content_type' do
+      it 'yields a Result with tempfile, filename, content_type and status' do
         described_class.fetch(url) do |result|
           expect(result.tempfile).to be_a(Tempfile)
           expect(result.filename).to eq('image.png')
           expect(result.content_type).to eq('image/png')
+          expect(result.status).to eq(200)
           expect(result.tempfile.size).to be > 0
         end
+      end
+
+      it 'reports the HTTP code of a webhook answer' do
+        stub_request(:post, 'http://example.com/hook').to_return(status: 202)
+
+        status = described_class.fetch('http://example.com/hook', method: :post, body: '{}', validate_content_type: false, &:status)
+
+        expect(status).to eq(202)
       end
 
       it 'closes the tempfile after the block returns' do

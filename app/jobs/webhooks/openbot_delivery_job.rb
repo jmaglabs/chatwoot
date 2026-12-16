@@ -4,6 +4,7 @@ class Webhooks::OpenbotDeliveryJob < ApplicationJob
   # OpenBot asks for a retry with 503 and on timeouts; about 16 minutes of attempts in total.
   retry_on Webhooks::OpenbotDelivery::RetryableError, wait: :polynomially_longer, attempts: 6 do |job, error|
     webhook_id, payload, delivery_id = job.arguments
+    OutboundWebhooks::Audit.give_up(delivery_id)
     event = payload.is_a?(Hash) ? (payload[:event] || payload['event']) : nil
     Rails.logger.warn("[OpenBot webhook] webhook=#{webhook_id} delivery=#{delivery_id} event=#{event} gave up after retries: #{error.message}")
   end

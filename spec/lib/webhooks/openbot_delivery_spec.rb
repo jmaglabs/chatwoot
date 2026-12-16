@@ -69,6 +69,33 @@ describe Webhooks::OpenbotDelivery do
     end
   end
 
+  describe 'outbound audit' do
+    it 'records the delivery with the OpenBot answer and without the payload, path or secret' do
+      allow(SafeFetch).to receive(:fetch)
+        .and_yield(SafeFetch::Result.new(tempfile: nil, filename: nil, content_type: nil, status: 202))
+
+      delivery.perform
+
+      audit = OutboundWebhookDelivery.sole
+      expect(audit).to have_attributes(delivery_id: delivery_id, kind: 'openbot_webhook', event: 'message_created',
+                                       account_id: account.id, host: 'signal.example.com', state: 'delivered',
+                                       http_status: 202, attempts: 1)
+      expect(audit.attributes.to_s).not_to include('v1/webhooks', 'Olá', secret)
+    end
+
+    it 'keeps a retry and the final answer of the same delivery on one row' do
+      allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('503 Service Unavailable'))
+      expect { delivery.perform }.to raise_error(described_class::RetryableError)
+      expect(OutboundWebhookDelivery.sole).to have_attributes(state: 'retrying', http_status: 503, attempts: 1)
+
+      allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('401 Unauthorized'))
+      delivery.perform
+
+      expect(OutboundWebhookDelivery.sole).to have_attributes(state: 'failed', http_status: 401, attempts: 2,
+                                                              error_type: 'SafeFetch::HttpError')
+    end
+  end
+
   describe '#request_body' do
     it 'keeps the body under the OpenBot size limit by dropping e-mail bodies first' do
       big_payload = payload.merge(content: 'a' * 30_000, content_attributes: { email: { html_content: { full: 'b' * 600_000 } } })

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_022500) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_030000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1660,6 +1660,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_022500) do
     t.index ["secondary_actor_type", "secondary_actor_id"], name: "uniq_secondary_actor_per_account_notifications"
     t.index ["user_id", "account_id", "snoozed_until", "read_at"], name: "idx_notifications_performance"
     t.index ["user_id"], name: "index_notifications_on_user_id"
+  end
+
+  create_table "outbound_webhook_deliveries", force: :cascade do |t|
+    t.string "delivery_id", limit: 64, null: false
+    t.string "kind", limit: 30, null: false
+    t.string "event", limit: 80
+    t.bigint "account_id"
+    t.string "host"
+    t.integer "state", limit: 2, default: 0, null: false
+    t.integer "http_status", limit: 2
+    t.string "error_type"
+    t.integer "attempts", limit: 2, default: 1, null: false
+    t.integer "duration_ms"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_outbound_webhook_deliveries_on_created_at"
+    t.index ["delivery_id"], name: "index_outbound_webhook_deliveries_on_delivery_id", unique: true
+    t.index ["kind", "id"], name: "index_outbound_webhook_deliveries_on_kind_and_id"
   end
 
   create_table "platform_app_permissibles", force: :cascade do |t|

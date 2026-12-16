@@ -50,4 +50,16 @@ RSpec.describe Webhooks::OpenbotDeliveryJob do
 
     expect(described_class).to have_been_enqueued.with(webhook.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
   end
+
+  it 'marks the audited delivery as failed when OpenBot keeps asking for a retry' do
+    allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('503 Service Unavailable'))
+    allow(Rails.logger).to receive(:warn)
+
+    perform_enqueued_jobs do
+      described_class.perform_later(webhook.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
+    end
+
+    expect(OutboundWebhookDelivery.sole).to have_attributes(delivery_id: 'delivery-1', kind: 'openbot_webhook', state: 'failed',
+                                                            attempts: 6, http_status: 503)
+  end
 end

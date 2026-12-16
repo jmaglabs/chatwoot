@@ -925,6 +925,32 @@ pt_BR:
         processing: 'Processando'
         processed: 'Processado'
         failed: 'Falhou na última tentativa'
+      direction: 'Direção dos webhooks'
+      inbound:
+        tab: 'Recebidos'
+      outbound:
+        tab: 'Enviados'
+        description: 'Webhooks enviados pelo Chatwoot nos últimos 30 dias, uma linha por envio. O código HTTP é a resposta do destino. Novas tentativas do mesmo envio atualizam a mesma linha. O destino mostra só o servidor, sem o caminho, que pode conter tokens.'
+        sent: 'Enviado em'
+        kind: 'Tipo'
+        event: 'Evento'
+        account: 'Conta'
+        destination: 'Destino'
+        attempts: 'Tentativas'
+        duration: 'Tempo (ms)'
+        empty: 'Nenhum envio registrado.'
+        kinds:
+          account_webhook: 'Webhook da conta'
+          openbot_webhook: 'Webhook da conta (OpenBot)'
+          api_inbox_webhook: 'Caixa de entrada API'
+          agent_bot_webhook: 'Agente bot'
+          automation_webhook: 'Automação'
+          macro_webhook: 'Macro'
+          installation_webhook: 'Instalação (conta criada)'
+        states:
+          delivered: 'Entregue'
+          retrying: 'Aguardando nova tentativa'
+          failed: 'Falhou'
     billing:
       past_due: O pagamento da sua instalação está em atraso. Atualize a forma de pagamento ou pague a fatura pendente para evitar o cancelamento da assinatura.
       resolve_payment: Resolver pagamento

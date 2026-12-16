@@ -21,23 +21,12 @@ class Webhooks::OpenbotDelivery
   end
 
   def perform
-    body = request_body
-    SafeFetch.fetch(
-      @webhook.url,
-      method: :post,
-      body: body,
-      headers: request_headers(body),
-      open_timeout: timeout,
-      read_timeout: timeout,
-      validate_content_type: false
-    ) { |_response| nil }
-  rescue SafeFetch::HttpError => e
-    raise RetryableError, e.message if retryable_status?(http_status(e))
-
-    log_failure(e)
-  rescue SafeFetch::FetchError => e
-    raise RetryableError, e.message
+    @started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    audit(:delivered, http_status: send_request)
   rescue SafeFetch::Error => e
+    retry_later(e) if retryable?(e)
+
+    audit(:failed, error: e)
     log_failure(e)
   end
 
@@ -61,6 +50,36 @@ class Webhooks::OpenbotDelivery
   end
 
   private
+
+  def send_request
+    body = request_body
+    SafeFetch.fetch(
+      @webhook.url,
+      method: :post,
+      body: body,
+      headers: request_headers(body),
+      open_timeout: timeout,
+      read_timeout: timeout,
+      validate_content_type: false
+    ) { |response| response.try(:status) }
+  end
+
+  def retryable?(error)
+    return true if error.is_a?(SafeFetch::FetchError)
+
+    error.is_a?(SafeFetch::HttpError) && retryable_status?(http_status(error))
+  end
+
+  def retry_later(error)
+    audit(:retrying, error: error)
+    raise RetryableError, error.message
+  end
+
+  def audit(state, http_status: nil, error: nil)
+    @audit ||= OutboundWebhooks::Audit.new(kind: :openbot_webhook, url: @webhook.url, payload: @payload,
+                                           delivery_id: @delivery_id, account_id: @webhook.account_id)
+    @audit.attempt(state, started_at: @started_at, http_status: http_status, error: error)
+  end
 
   def envelope(data)
     { type: @payload['event'], occurredAt: @occurred_at, data: data }
