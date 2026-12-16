@@ -6,14 +6,15 @@ class Webmail::ThreadRowsLoader
   VISIBLE_MESSAGE_TYPES = [0, 1].freeze
 
   Row = Struct.new(:conversation, :snippet, :unread, :messages_count, :has_attachments, :starred, :mailbox_folder,
-                   :last_outgoing_at, keyword_init: true)
+                   :last_outgoing_at, :last_message_at, keyword_init: true)
 
   STATS_COLUMNS = [
     'messages.conversation_id',
     'COUNT(*) FILTER (WHERE messages.message_type IN (0, 1) AND messages.private = FALSE)',
     'BOOL_OR(messages.message_type = 0 AND (conversations.agent_last_seen_at IS NULL ' \
     'OR messages.created_at > conversations.agent_last_seen_at))',
-    'MAX(messages.created_at) FILTER (WHERE messages.message_type = 1 AND messages.private = FALSE)'
+    'MAX(messages.created_at) FILTER (WHERE messages.message_type = 1 AND messages.private = FALSE)',
+    "MAX(#{Webmail::MailDate::MESSAGE_SQL}) FILTER (WHERE #{Webmail::MailDate::VISIBLE_MESSAGE})"
   ].freeze
 
   def initialize(conversations:, user:)
@@ -35,7 +36,7 @@ class Webmail::ThreadRowsLoader
   private
 
   def build_row(conversation)
-    count, unread, last_outgoing_at = stats.fetch(conversation.id, [0, false, nil])
+    count, unread, last_outgoing_at, last_message_at = stats.fetch(conversation.id, [0, false, nil, nil])
     Row.new(
       conversation: conversation,
       snippet: self.class.snippet_from(snippets[conversation.id]),
@@ -44,7 +45,8 @@ class Webmail::ThreadRowsLoader
       has_attachments: attachment_conversation_ids.include?(conversation.id),
       starred: starred_ids.include?(conversation.id),
       mailbox_folder: states[conversation.id],
-      last_outgoing_at: last_outgoing_at
+      last_outgoing_at: last_outgoing_at,
+      last_message_at: last_message_at
     )
   end
 
@@ -53,13 +55,13 @@ class Webmail::ThreadRowsLoader
                       .where(conversation_id: @ids)
                       .group('messages.conversation_id')
                       .pluck(*STATS_COLUMNS.map { |column| Arel.sql(column) })
-                      .to_h { |id, count, unread, last_outgoing_at| [id, [count, unread, last_outgoing_at]] }
+                      .to_h { |id, *values| [id, values] }
   end
 
   def snippets
     @snippets ||= Message.where(conversation_id: @ids, message_type: VISIBLE_MESSAGE_TYPES, private: false)
                          .select('DISTINCT ON (messages.conversation_id) messages.conversation_id, LEFT(messages.content, 600) AS snippet_source')
-                         .reorder(Arel.sql('messages.conversation_id, messages.created_at DESC, messages.id DESC'))
+                         .reorder(Arel.sql("messages.conversation_id, #{Webmail::MailDate::MESSAGE_SQL} DESC, messages.id DESC"))
                          .to_h { |message| [message.conversation_id, message.snippet_source] }
   end
 

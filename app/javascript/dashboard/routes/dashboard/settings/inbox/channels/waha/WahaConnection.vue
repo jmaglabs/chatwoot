@@ -18,11 +18,19 @@ const props = defineProps({
 const emit = defineEmits(['connected']);
 
 const POLL_INTERVAL = 3000;
-// WAHA rotates the QR code about every 20 s; the countdown restarts on each new image.
-const QR_TTL_SECONDS = 30;
-// Automatic renewals per screen. WAHA gives up after a few unread codes, so stop and
-// leave the button instead of restarting the session forever.
-const MAX_AUTO_RENEWALS = 5;
+// WhatsApp keeps the first linking code for 60 s and each next one for 20 s. WAHA swaps
+// the image by itself; the countdown restarts on every new image and learns the real
+// interval from the swaps it sees.
+const FIRST_QR_TTL_SECONDS = 60;
+const NEXT_QR_TTL_SECONDS = 20;
+const MIN_QR_TTL_SECONDS = 10;
+const MAX_QR_TTL_SECONDS = 90;
+// The screen sees a new image up to one poll late: wait this long past zero before
+// asking for a fresh session.
+const EXPIRY_GRACE_SECONDS = 6;
+// After the last code WhatsApp drops the session; it is restarted this many times per
+// screen (about 25 minutes), then rotation stops until "Refresh QR code" is clicked.
+const MAX_AUTO_RENEWALS = 10;
 const NEEDS_START = ['STOPPED', 'FAILED', 'MISSING'];
 // WAHA may still report the old status right after a start; give it time before retrying.
 const RESTART_COOLDOWN_MS = 10000;
@@ -43,9 +51,13 @@ const session = ref(null);
 const loadError = ref('');
 const isReconnecting = ref(false);
 const isDisconnecting = ref(false);
-const qrSecondsLeft = ref(QR_TTL_SECONDS);
+const qrTtl = ref(FIRST_QR_TTL_SECONDS);
+const qrSecondsLeft = ref(FIRST_QR_TTL_SECONDS);
 const autoRenewals = ref(0);
 let lastRenewAt = 0;
+let qrsSinceStart = 0;
+let lastQrChangeAt = 0;
+let overdueSeconds = 0;
 
 const status = computed(() => session.value?.status || '');
 const isConnected = computed(() => session.value?.connected === true);
@@ -68,6 +80,13 @@ const errorMessage = computed(
 const qrCode = computed(() => session.value?.qr_code || '');
 const autoRenewExhausted = computed(
   () => autoRenewals.value >= MAX_AUTO_RENEWALS
+);
+const qrTimeLeft = computed(() => {
+  const seconds = Math.max(qrSecondsLeft.value, 0);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+});
+const qrProgress = computed(() =>
+  Math.round((Math.max(qrSecondsLeft.value, 0) / qrTtl.value) * 100)
 );
 const isPreparingQr = computed(
   () =>
@@ -92,10 +111,22 @@ const fetchSession = async () => {
 };
 
 // Asks Chatwoot (which talks to WAHA) for a fresh QR code without an alert.
-const renewQr = async () => {
-  if (isReconnecting.value || autoRenewExhausted.value) return;
-  autoRenewals.value += 1;
+const restartCountdown = ttl => {
+  qrTtl.value = ttl;
+  qrSecondsLeft.value = ttl;
+  overdueSeconds = 0;
+};
+
+// Asks Chatwoot (which talks to WAHA) for a fresh QR code without an alert. A manual
+// refresh starts the automatic rotation over.
+const renewQr = async ({ manual = false } = {}) => {
+  if (isReconnecting.value) return;
+  if (manual) autoRenewals.value = 0;
+  else if (autoRenewExhausted.value) return;
+  else autoRenewals.value += 1;
   lastRenewAt = Date.now();
+  qrsSinceStart = 0;
+  lastQrChangeAt = 0;
   isReconnecting.value = true;
   try {
     const { data } = await WhatsappChannelAPI.reconnectWahaSession(
@@ -108,9 +139,11 @@ const renewQr = async () => {
       error?.response?.data?.message || t('INBOX_MGMT.WAHA.ACTION_ERROR');
   } finally {
     isReconnecting.value = false;
-    qrSecondsLeft.value = QR_TTL_SECONDS;
+    restartCountdown(FIRST_QR_TTL_SECONDS);
   }
 };
+
+const refreshQr = () => renewQr({ manual: true });
 
 const startIfNeeded = async () => {
   if (!props.autoStart || !NEEDS_START.includes(status.value)) return;
@@ -148,18 +181,31 @@ const runAction = async (request, loadingRef, successMessage) => {
 const { pause: stopCountdown, resume: startCountdown } = useIntervalFn(
   () => {
     if (!props.autoStart || !qrCode.value || isConnected.value) return;
+    if (isReconnecting.value) return;
     if (qrSecondsLeft.value > 0) {
       qrSecondsLeft.value -= 1;
       return;
     }
-    renewQr();
+    overdueSeconds += 1;
+    if (overdueSeconds >= EXPIRY_GRACE_SECONDS) renewQr();
   },
   1000,
   { immediate: false }
 );
 
+const nextQrTtl = () => {
+  if (qrsSinceStart === 0) return FIRST_QR_TTL_SECONDS;
+  if (qrsSinceStart === 1 || !lastQrChangeAt) return NEXT_QR_TTL_SECONDS;
+  // From the third image on, use the interval WAHA really keeps between two codes.
+  const measured = Math.round((Date.now() - lastQrChangeAt) / 1000);
+  return Math.min(Math.max(measured, MIN_QR_TTL_SECONDS), MAX_QR_TTL_SECONDS);
+};
+
 watch(qrCode, (current, previous) => {
-  if (current && current !== previous) qrSecondsLeft.value = QR_TTL_SECONDS;
+  if (!current || current === previous) return;
+  restartCountdown(nextQrTtl());
+  qrsSinceStart += 1;
+  lastQrChangeAt = Date.now();
 });
 
 watch(isConnected, connected => {
@@ -168,7 +214,7 @@ watch(isConnected, connected => {
 
 const reconnect = () => {
   autoRenewals.value = 0;
-  qrSecondsLeft.value = QR_TTL_SECONDS;
+  restartCountdown(FIRST_QR_TTL_SECONDS);
   return runAction(
     WhatsappChannelAPI.reconnectWahaSession,
     isReconnecting,
@@ -240,17 +286,40 @@ defineExpose({ fetchSession });
         data-test-id="waha-qr"
         class="size-64 rounded-lg border border-n-weak bg-white p-2"
       />
-      <p
-        v-if="autoStart"
-        data-test-id="waha-qr-countdown"
-        class="text-sm text-n-slate-11"
-      >
-        {{
-          qrSecondsLeft > 0
-            ? t('INBOX_MGMT.WAHA.QR_EXPIRES_IN', { seconds: qrSecondsLeft })
-            : t('INBOX_MGMT.WAHA.QR_RENEWING')
-        }}
-      </p>
+      <div v-if="autoStart" class="flex flex-col gap-1.5 w-64">
+        <div
+          class="h-1.5 w-full overflow-hidden rounded-full bg-n-alpha-2"
+          role="progressbar"
+          aria-valuemin="0"
+          :aria-valuemax="qrTtl"
+          :aria-valuenow="Math.max(qrSecondsLeft, 0)"
+        >
+          <div
+            data-test-id="waha-qr-progress"
+            class="h-full rounded-full transition-all duration-1000 ease-linear"
+            :class="qrSecondsLeft > 10 ? 'bg-n-teal-9' : 'bg-n-amber-9'"
+            :style="{ width: `${qrProgress}%` }"
+          />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <p data-test-id="waha-qr-countdown" class="text-sm text-n-slate-11">
+            {{
+              qrSecondsLeft > 0 && !isReconnecting
+                ? t('INBOX_MGMT.WAHA.QR_EXPIRES_IN', { time: qrTimeLeft })
+                : t('INBOX_MGMT.WAHA.QR_RENEWING')
+            }}
+          </p>
+          <Button
+            :label="t('INBOX_MGMT.WAHA.REFRESH_QR')"
+            icon="i-lucide-refresh-cw"
+            size="sm"
+            link
+            :disabled="isReconnecting"
+            data-test-id="waha-refresh-qr"
+            @click="refreshQr"
+          />
+        </div>
+      </div>
     </div>
 
     <div
@@ -268,9 +337,21 @@ defineExpose({ fetchSession });
       {{ t('INBOX_MGMT.WAHA.QR_EXPIRED') }}
     </Banner>
 
+    <Button
+      v-if="autoStart && !isConnected && !qrCode && !isPreparingQr"
+      :label="t('INBOX_MGMT.WAHA.REFRESH_QR')"
+      icon="i-lucide-refresh-cw"
+      size="sm"
+      link
+      class="self-start"
+      :is-loading="isReconnecting"
+      data-test-id="waha-refresh-qr"
+      @click="refreshQr"
+    />
+
     <div class="flex flex-wrap gap-2">
       <Button
-        v-if="!isConnected"
+        v-if="!isConnected && !autoStart"
         :label="t('INBOX_MGMT.WAHA.RECONNECT')"
         :is-loading="isReconnecting"
         data-test-id="waha-reconnect"

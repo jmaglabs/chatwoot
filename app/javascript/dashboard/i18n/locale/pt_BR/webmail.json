@@ -59,6 +59,26 @@
       "TRY_AGAIN": "Tentar de novo",
       "LOADING": "Carregando e-mails"
     },
+    "SYNC": {
+      "TITLE": "Sincronização do e-mail",
+      "LAST": "Última sincronização: {ago} ({time})",
+      "LAST_FOR": "{account}: última sincronização {ago} ({time})",
+      "NEVER": "Ainda não sincronizou",
+      "NEVER_FOR": "{account}: ainda não sincronizou",
+      "JUST_NOW": "agora mesmo",
+      "FAILED": "A última sincronização falhou ({time}): {reason}.",
+      "FAILED_FOR": "{account}: a última sincronização falhou ({time}): {reason}.",
+      "REFRESH": "Atualizar a lista",
+      "REASONS": {
+        "AUTH": "o servidor recusou o usuário ou a senha. Confira a senha (ou a senha de app) nas configurações da caixa",
+        "REAUTHORIZATION": "a conta precisa ser conectada de novo",
+        "CONNECTION": "não foi possível conectar ao servidor IMAP. Confira o endereço e a porta",
+        "TIMEOUT": "o servidor IMAP não respondeu a tempo",
+        "SSL": "falhou a conexão segura (SSL/TLS) com o servidor IMAP",
+        "SERVER": "o servidor IMAP recusou o pedido",
+        "UNKNOWN": "erro inesperado ao buscar os e-mails"
+      }
+    },
     "EMPTY": {
       "INBOX": "Sua caixa de entrada está vazia. Os e-mails novos aparecem aqui.",
       "STARRED": "Nenhum e-mail com estrela. Use a estrela para guardar aqui os e-mails importantes.",

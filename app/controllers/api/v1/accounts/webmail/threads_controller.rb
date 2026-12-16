@@ -20,7 +20,7 @@ class Api::V1::Accounts::Webmail::ThreadsController < Api::V1::Accounts::Webmail
     @messages = @thread.messages
                        .where.not(message_type: :activity)
                        .includes(:conversation, :sender, attachments: { file_attachment: :blob })
-                       .reorder(created_at: :desc, id: :desc)
+                       .reorder(Arel.sql("#{::Webmail::MailDate::MESSAGE_SQL} DESC, messages.id DESC"))
                        .limit(MAX_THREAD_MESSAGES)
                        .to_a.reverse
     @can_delete = webmail_access.administrator? && @row.mailbox_folder == 'trash'
