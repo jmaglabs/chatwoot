@@ -1,4 +1,5 @@
 class Webhooks::OpenbotDeliveryJob < ApplicationJob
+  self.log_arguments = false
   queue_as :medium
 
   # OpenBot asks for a retry with 503 and on timeouts; about 16 minutes of attempts in total.

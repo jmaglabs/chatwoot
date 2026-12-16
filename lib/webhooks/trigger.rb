@@ -30,7 +30,7 @@ class Webhooks::Trigger
   rescue StandardError => e
     if retryable_agent_bot_error?(e)
       audit_attempt(:retrying, started_at, error: e)
-      raise RetryableError.new(status: http_status(e), message: e.message)
+      raise RetryableError.new(status: http_status(e), message: "HTTP #{http_status(e)}")
     end
 
     audit_attempt(:failed, started_at, error: e)
@@ -39,7 +39,7 @@ class Webhooks::Trigger
 
   def handle_failure(error)
     handle_error(error)
-    Rails.logger.warn "Exception: Invalid webhook URL #{@url} : #{error.message}"
+    Rails.logger.warn("[Webhook] delivery=#{@delivery_id} failed #{error.class.name}")
   end
 
   private
