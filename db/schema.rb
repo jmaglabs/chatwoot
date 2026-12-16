@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_231500) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_231501) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1423,6 +1423,47 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_231500) do
     t.index "account_id, lower((name)::text)", name: "index_crm_funnels_on_account_id_and_lower_name", unique: true
   end
 
+  create_table "crm_lead_marks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.boolean "active", default: true, null: false
+    t.string "origin", limit: 20, null: false
+    t.string "origin_name", limit: 120
+    t.bigint "rule_id"
+    t.bigint "lead_source_id"
+    t.bigint "marked_by_id"
+    t.datetime "marked_at", null: false
+    t.bigint "unmarked_by_id"
+    t.datetime "unmarked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "active", "marked_at"], name: "index_crm_lead_marks_on_account_id_and_active_and_marked_at"
+    t.index ["contact_id"], name: "index_crm_lead_marks_on_contact_id", unique: true
+    t.index ["lead_source_id"], name: "index_crm_lead_marks_on_lead_source_id"
+    t.index ["rule_id"], name: "index_crm_lead_marks_on_rule_id"
+  end
+
+  create_table "crm_lead_rules", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 120, null: false
+    t.boolean "active", default: false, null: false
+    t.string "condition_type", limit: 20, null: false
+    t.bigint "inbox_id"
+    t.bigint "label_id"
+    t.bigint "lead_source_id"
+    t.string "keyword", limit: 255
+    t.bigint "funnel_id"
+    t.bigint "stage_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_lead_rules_on_account_id_and_lower_name", unique: true
+    t.index ["funnel_id"], name: "index_crm_lead_rules_on_funnel_id"
+    t.index ["inbox_id"], name: "index_crm_lead_rules_on_inbox_id"
+    t.index ["label_id"], name: "index_crm_lead_rules_on_label_id"
+    t.index ["lead_source_id"], name: "index_crm_lead_rules_on_lead_source_id"
+    t.index ["stage_id"], name: "index_crm_lead_rules_on_stage_id"
+  end
+
   create_table "crm_lead_source_events", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "lead_source_id", null: false
@@ -2465,6 +2506,18 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_231500) do
   add_foreign_key "crm_funnel_stages", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnels", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnels", "users", column: "last_assigned_user_id", on_delete: :nullify
+  add_foreign_key "crm_lead_marks", "accounts", on_delete: :cascade
+  add_foreign_key "crm_lead_marks", "contacts", on_delete: :cascade
+  add_foreign_key "crm_lead_marks", "crm_lead_rules", column: "rule_id", on_delete: :nullify
+  add_foreign_key "crm_lead_marks", "crm_lead_sources", column: "lead_source_id", on_delete: :nullify
+  add_foreign_key "crm_lead_marks", "users", column: "marked_by_id", on_delete: :nullify
+  add_foreign_key "crm_lead_marks", "users", column: "unmarked_by_id", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "accounts", on_delete: :cascade
+  add_foreign_key "crm_lead_rules", "crm_funnel_stages", column: "stage_id", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "crm_funnels", column: "funnel_id", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "crm_lead_sources", column: "lead_source_id", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "inboxes", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "labels", on_delete: :nullify
   add_foreign_key "crm_lead_source_events", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_source_events", "contacts", on_delete: :nullify
   add_foreign_key "crm_lead_source_events", "crm_lead_sources", column: "lead_source_id", on_delete: :cascade

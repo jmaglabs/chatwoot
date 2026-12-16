@@ -80,6 +80,25 @@ describe ContactMergeAction do
       end
     end
 
+    context 'when the contacts have a lead mark' do
+      it 'moves the mark to the base contact' do
+        mark = create(:crm_lead_mark, account: account, contact: mergee_contact)
+
+        contact_merge
+
+        expect(CrmLeadMark.sole).to have_attributes(id: mark.id, contact_id: base_contact.id, active: true)
+      end
+
+      it 'keeps the choice of the base contact, even when it was unmarked by hand' do
+        create(:crm_lead_mark, account: account, contact: mergee_contact)
+        mark = create(:crm_lead_mark, account: account, contact: base_contact, active: false)
+
+        contact_merge
+
+        expect(CrmLeadMark.sole).to have_attributes(id: mark.id, active: false)
+      end
+    end
+
     context 'when mergee contact has a higher contact type' do
       let(:mergee_contact) { create(:contact, account: account, email: 'new@new.com', contact_type: :customer) }
 

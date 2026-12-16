@@ -11,6 +11,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   sort_on :company_name, internal_name: :order_on_company_name, type: :scope, scope_params: [:direction]
   sort_on :city, internal_name: :order_on_city, type: :scope, scope_params: [:direction]
   sort_on :country, internal_name: :order_on_country_name, type: :scope, scope_params: [:direction]
+  include CrmLeadsList
 
   RESULTS_PER_PAGE = 15
 
@@ -27,7 +28,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def search
     render json: { error: 'Specify search string with parameter q' }, status: :unprocessable_entity if params[:q].blank? && return
 
-    contacts = Current.account.contacts.where(
+    contacts = leads_or(Current.account.contacts).where(
       'name ILIKE :search OR email ILIKE :search OR phone_number ILIKE :search OR contacts.identifier LIKE :search',
       search: "%#{params[:q].strip}%"
     )
@@ -126,7 +127,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   def resolved_contacts
     return @resolved_contacts if @resolved_contacts
 
-    @resolved_contacts = Current.account.contacts.resolved_contacts(use_crm_v2: Current.account.feature_enabled?('crm_v2'))
+    @resolved_contacts = leads_or(Current.account.contacts.resolved_contacts(use_crm_v2: Current.account.feature_enabled?('crm_v2')))
 
     @resolved_contacts = @resolved_contacts.tagged_with(params[:labels], any: true) if params[:labels].present?
     @resolved_contacts
@@ -141,7 +142,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     includes_hash = { avatar_attachment: [:blob] }
     includes_hash[:contact_inboxes] = { inbox: :channel } if @include_contact_inboxes
 
-    filtrate(contacts)
+    with_lead_mark(filtrate(contacts))
       .includes(includes_hash)
       .page(@current_page)
       .per(RESULTS_PER_PAGE)
@@ -153,7 +154,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
 
     # Calculate offset manually to fetch one extra record for has_more check
     offset = (@current_page.to_i - 1) * RESULTS_PER_PAGE
-    results = filtrate(contacts)
+    results = with_lead_mark(filtrate(contacts))
               .includes(includes_hash)
               .offset(offset)
               .limit(RESULTS_PER_PAGE + 1)

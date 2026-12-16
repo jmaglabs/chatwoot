@@ -48,6 +48,19 @@ describe('#mutations', () => {
   });
 
   describe('#EDIT_CONTACT', () => {
+    it('keeps the lead mark, which only comes with the Leads list', () => {
+      const leadMark = { origin: 'manual' };
+      const state = {
+        records: { 1: { id: 1, name: 'contact1', lead_mark: leadMark } },
+      };
+      mutations[types.EDIT_CONTACT](state, { id: 1, name: 'contact2' });
+      expect(state.records[1]).toEqual({
+        id: 1,
+        name: 'contact2',
+        lead_mark: leadMark,
+      });
+    });
+
     it('update contact', () => {
       const state = {
         records: {

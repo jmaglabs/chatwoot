@@ -9,6 +9,7 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
 import ContactDeleteSection from 'dashboard/components-next/Contacts/ContactsCard/ContactDeleteSection.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import LeadMarkInfo from './LeadMarkInfo.vue';
 import countries from 'shared/constants/countries';
 
 const props = defineProps({
@@ -20,6 +21,7 @@ const props = defineProps({
   phoneNumber: { type: String, default: '' },
   thumbnail: { type: String, default: '' },
   availabilityStatus: { type: String, default: null },
+  leadMark: { type: Object, default: null },
   isExpanded: { type: Boolean, default: false },
   isUpdating: { type: Boolean, default: false },
   selectable: { type: Boolean, default: false },
@@ -195,6 +197,7 @@ const handleAvatarHover = isHovered => {
               @click="onClickViewDetails"
             />
           </div>
+          <LeadMarkInfo v-if="leadMark" :lead-mark="leadMark" />
         </div>
       </div>
 

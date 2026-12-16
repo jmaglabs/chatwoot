@@ -960,6 +960,20 @@ en:
       stage_ai_description_too_long: 'The description for the AI can have up to 500 characters.'
       route_event_invalid: 'Choose one of the available events.'
       route_stage_invalid: 'Each event must go to a stage of this funnel.'
+  crm_leads:
+    errors:
+      name_blank: 'Enter a name for the rule.'
+      name_too_long: 'The name can have up to 120 characters.'
+      name_taken: 'There is already a rule with this name.'
+      condition_invalid: 'Choose a condition from the list.'
+      keyword_too_long: 'The text can have up to 255 characters.'
+      inbox_required: 'Choose an inbox of this account.'
+      label_required: 'Choose a label of this account.'
+      lead_source_required: 'Choose a lead source of this account.'
+      first_message_required: 'Enter the text the first message must have.'
+      funnel_not_found: 'Choose one of your funnels.'
+      stage_not_in_funnel: 'Choose a stage of this funnel.'
+      contact_not_in_account: 'The contact does not belong to this account.'
   crm_lead_sources:
     errors:
       name_blank: 'Enter a name for the lead source.'

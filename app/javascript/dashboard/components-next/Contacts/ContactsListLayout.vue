@@ -23,6 +23,7 @@ const props = defineProps({
   useInfiniteScroll: { type: Boolean, default: false },
   hasMore: { type: Boolean, default: false },
   isLoadingMore: { type: Boolean, default: false },
+  isLeadsView: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -93,6 +94,7 @@ const showPagination = computed(() => {
         :has-applied-filters="hasAppliedFilters"
         :is-label-view="isLabelView"
         :is-active-view="isActiveView"
+        :is-leads-view="isLeadsView"
         @update:sort="emit('update:sort', $event)"
         @search="emit('search', $event)"
         @apply-filter="emit('applyFilter', $event)"

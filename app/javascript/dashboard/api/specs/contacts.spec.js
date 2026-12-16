@@ -43,6 +43,38 @@ describe('#ContactsAPI', () => {
       });
     });
 
+    it('asks only for leads on the Leads page', () => {
+      contactAPI.get(1, 'name', '', { leads: true });
+      contactAPI.search('ana', 1, 'name', '', { leads: true });
+      contactAPI.filter(1, 'name', { payload: [] }, { leads: true });
+
+      const params = expect.objectContaining({ leads: true });
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v1/contacts',
+        expect.objectContaining({ params })
+      );
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v1/contacts/search',
+        expect.objectContaining({ params })
+      );
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/contacts/filter',
+        { payload: [] },
+        expect.objectContaining({ params })
+      );
+    });
+
+    it('reads, marks and unmarks the lead of a contact', () => {
+      contactAPI.getLead(1);
+      contactAPI.markAsLead(1);
+      contactAPI.unmarkAsLead(1);
+
+      const url = '/api/v1/contacts/1/crm_lead';
+      expect(axiosMock.get).toHaveBeenCalledWith(url);
+      expect(axiosMock.post).toHaveBeenCalledWith(url);
+      expect(axiosMock.delete).toHaveBeenCalledWith(url);
+    });
+
     it('#getConversations', () => {
       contactAPI.getConversations(1);
       expect(axiosMock.get).toHaveBeenCalledWith(

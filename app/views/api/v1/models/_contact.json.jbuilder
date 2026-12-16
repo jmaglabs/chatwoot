@@ -19,3 +19,9 @@ if defined?(with_contact_inboxes) && with_contact_inboxes.present?
     end
   end
 end
+# only the leads list asks for it (contacts endpoints with leads=true)
+if defined?(with_crm_lead) && with_crm_lead && resource.crm_lead_mark
+  json.lead_mark do
+    json.partial! 'api/v1/models/crm_lead_mark', formats: [:json], lead_mark: resource.crm_lead_mark
+  end
+end

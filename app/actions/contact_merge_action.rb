@@ -15,6 +15,7 @@ class ContactMergeAction
       merge_contact_notes
       merge_calls
       merge_crm_opt_out
+      merge_crm_lead_mark
       merge_and_remove_mergee_contact
     end
     @base_contact
@@ -57,6 +58,13 @@ class ContactMergeAction
     return if CrmContactOptOut.opted_out?(@base_contact)
 
     CrmContactOptOut.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
+  end
+
+  # The base contact keeps its own mark (or its "not a lead" choice).
+  def merge_crm_lead_mark
+    return if CrmLeadMark.exists?(contact_id: @base_contact.id)
+
+    CrmLeadMark.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
   end
 
   def merge_and_remove_mergee_contact

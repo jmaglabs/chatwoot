@@ -19,6 +19,7 @@ import ComposeConversation from 'dashboard/components-next/NewConversation/Compo
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
+import ContactLeadToggle from './ContactLeadToggle.vue';
 import ContactOptOutToggle from './ContactOptOutToggle.vue';
 
 export default {
@@ -34,6 +35,7 @@ export default {
     ContactDeleteModal,
     InlineInput,
     Flag,
+    ContactLeadToggle,
     ContactOptOutToggle,
   },
   props: {
@@ -382,6 +384,11 @@ export default {
           </template>
         </ContactDeleteModal>
       </div>
+      <ContactLeadToggle
+        v-if="contact.id"
+        :contact-id="contact.id"
+        class="mt-1"
+      />
       <ContactOptOutToggle
         v-if="contact.id"
         :contact-id="contact.id"

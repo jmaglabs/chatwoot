@@ -106,6 +106,12 @@ Rails.application.routes.draw do
                 get :events
               end
             end
+            resources :lead_rules, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                get :existing_contacts
+                post :existing_contacts, action: :mark_existing_contacts
+              end
+            end
             resources :funnels, only: [:index, :show, :create, :update, :destroy] do
               resources :stages, only: [:index, :create, :update, :destroy] do
                 post :reorder, on: :collection
@@ -247,6 +253,7 @@ Rails.application.routes.draw do
               resources :labels, only: [:create, :index]
               resources :notes
               resource :crm_opt_out, only: [:show, :create, :destroy]
+              resource :crm_lead, only: [:show, :create, :destroy]
               get :attachments, to: 'attachments#index'
             end
           end
