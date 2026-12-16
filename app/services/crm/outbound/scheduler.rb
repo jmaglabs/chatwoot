@@ -28,15 +28,18 @@ class Crm::Outbound::Scheduler
     end
   end
 
-  # Whether a queued bubble may leave right now: inside the window and below
-  # the caps, counting only what was actually sent.
-  def allowed_now?
-    return false unless window_open?(@now)
-
-    CAPS.none? do |field, period|
-      cap = @guard.public_send(field)
-      cap.present? && sent_count_since(@now - period) >= cap
+  # Recheck under the inbox lock. Later reservations must not push a
+  # delayed job to the back of the queue. Random delay was applied at enqueue.
+  def delivery_time
+    @delivery_time ||= begin
+      sent = inbox_rows.sent.where('sent_at > ?', @now - 24.hours).pluck(:sent_at)
+      time = sent.empty? ? @now : [@now, sent.max + @guard.min_interval_seconds.seconds].max
+      next_window_time(push_for_caps(time, sent))
     end
+  end
+
+  def allowed_now?
+    delivery_time <= @now && window_open?(@now)
   end
 
   def window_open?(time)
@@ -93,17 +96,17 @@ class Crm::Outbound::Scheduler
     @rng.rand(@guard.random_delay_min_seconds..@guard.random_delay_max_seconds).seconds
   end
 
-  def push_for_caps(time)
+  def push_for_caps(time, times = busy_times)
     CAPS.reduce(time) do |current, (field, period)|
       cap = @guard.public_send(field)
-      cap.present? ? push_for_cap(current, cap, period) : current
+      cap.present? ? push_for_cap(current, cap, period, times) : current
     end
   end
 
   # Rolling window (time - period, time]: if it already holds `cap` bubbles,
   # wait until enough of them fall out of it.
-  def push_for_cap(time, cap, period)
-    in_period = busy_times.select { |busy| busy > time - period && busy <= time }.sort
+  def push_for_cap(time, cap, period, times)
+    in_period = times.select { |busy| busy > time - period && busy <= time }.sort
     return time if in_period.size < cap
 
     in_period[in_period.size - cap] + period
@@ -114,10 +117,6 @@ class Crm::Outbound::Scheduler
                               .where('COALESCE(crm_outbound_messages.sent_at, crm_outbound_messages.scheduled_at) > ?', @now - 1.day)
                               .pluck(:status, :sent_at, :scheduled_at)
                               .map { |status, sent_at, scheduled_at| status == 'sent' ? sent_at : scheduled_at }
-  end
-
-  def sent_count_since(time)
-    inbox_rows.sent.where('crm_outbound_messages.sent_at > ?', time).count
   end
 
   def inbox_rows
