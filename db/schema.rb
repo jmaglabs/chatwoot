@@ -1303,6 +1303,19 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.index ["source_type", "source_id"], name: "index_crm_ai_usages_on_source_type_and_source_id"
   end
 
+  create_table "crm_contact_opt_outs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.string "reason", limit: 20, null: false
+    t.string "keyword", limit: 60
+    t.bigint "source_message_id"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "contact_id"], name: "index_crm_contact_opt_outs_on_account_id_and_contact_id", unique: true
+    t.index ["contact_id"], name: "index_crm_contact_opt_outs_on_contact_id"
+  end
+
   create_table "crm_followup_flows", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", limit: 120, null: false
@@ -1490,6 +1503,19 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_crm_send_guards_on_account_id"
     t.index ["inbox_id"], name: "index_crm_send_guards_on_inbox_id", unique: true
+  end
+
+  create_table "crm_send_settings", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "opt_out_keywords", default: ["SAIR", "PARAR", "STOP", "CANCELAR"], null: false, array: true
+    t.boolean "opt_out_enabled", default: true, null: false
+    t.boolean "paused", default: false, null: false
+    t.datetime "paused_at"
+    t.bigint "paused_by_id"
+    t.string "pause_reason", limit: 255
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_send_settings_on_account_id", unique: true
   end
 
   create_table "crm_task_stage_changes", force: :cascade do |t|
@@ -2384,6 +2410,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_contact_opt_outs", "accounts", on_delete: :cascade
+  add_foreign_key "crm_contact_opt_outs", "contacts", on_delete: :cascade
+  add_foreign_key "crm_contact_opt_outs", "messages", column: "source_message_id", on_delete: :nullify
+  add_foreign_key "crm_contact_opt_outs", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_followup_flows", "accounts", on_delete: :cascade
   add_foreign_key "crm_followup_flows", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_followup_run_events", "accounts", on_delete: :cascade
@@ -2418,6 +2448,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
   add_foreign_key "crm_outbound_messages", "messages", on_delete: :nullify
   add_foreign_key "crm_send_guards", "accounts", on_delete: :cascade
   add_foreign_key "crm_send_guards", "inboxes", on_delete: :cascade
+  add_foreign_key "crm_send_settings", "accounts", on_delete: :cascade
+  add_foreign_key "crm_send_settings", "users", column: "paused_by_id", on_delete: :nullify
   add_foreign_key "crm_task_stage_changes", "accounts", on_delete: :cascade
   add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "from_stage_id", on_delete: :nullify
   add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "to_stage_id", on_delete: :cascade

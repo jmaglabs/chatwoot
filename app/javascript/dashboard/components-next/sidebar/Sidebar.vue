@@ -998,6 +998,12 @@ const menuItems = computed(() => {
           to: accountScopedRoute('settings_inbox_list'),
         },
         {
+          name: 'Settings Automated Sends',
+          label: t('CRM_SEND_STOP.SIDEBAR'),
+          icon: 'i-lucide-octagon-pause',
+          to: accountScopedRoute('crm_send_stop_settings'),
+        },
+        {
           name: 'Settings Templates',
           label: t('SIDEBAR.WHATSAPP_TEMPLATES'),
           icon: 'i-lucide-layout-template',

@@ -99,6 +99,8 @@
         "CONTACT_BLOCKED": "The contact is blocked.",
         "MESSAGING_WINDOW_CLOSED": "The channel's reply window is closed.",
         "MESSAGE_INVALID": "The message could not be created.",
+        "CONTACT_OPTED_OUT": "The customer asked not to get automated messages.",
+        "ACCOUNT_PAUSED": "Automated sends of the account were paused.",
         "OTHER": "Reason: {code}"
       }
     }

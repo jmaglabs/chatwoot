@@ -2,8 +2,9 @@
 #
 # Under the inbox guard lock and the row lock it:
 # - ignores rows that are no longer queued or that were moved to later;
-# - skips (status skipped + error_code) when the conversation is gone or the
-#   inbox cannot send to it any more;
+# - skips (status skipped + error_code) when the account is paused, the
+#   contact opted out, the conversation is gone or the inbox cannot send to it
+#   any more (a skipped bubble is never sent later);
 # - waits for older queued bubbles of the same conversation, so they keep order;
 # - checks the guard again: outside the window or over a cap it reschedules,
 #   it never drops the bubble;
@@ -56,10 +57,15 @@ class Crm::Outbound::Delivery
     deliver!
   end
 
+  # The account pause and the contact opt-out (Crm::SendStop) are checked
+  # again here: they may have been turned on after the bubble was queued.
   def skip_reason
+    return Crm::SendStop::ACCOUNT_PAUSED if CrmSendSetting.paused?(@outbound.account_id)
+
     conversation = @outbound.conversation
     return 'conversation_missing' if conversation.nil?
     return 'inbox_changed' if conversation.inbox_id != @outbound.inbox_id
+    return Crm::SendStop::CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
 
     inbox_skip_reason(conversation) || followup_skip_reason(conversation)
   end

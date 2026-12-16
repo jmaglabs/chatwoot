@@ -182,6 +182,7 @@ Rails.application.routes.draw do
             resources :ai_handoffs, only: [:index] do
               post :resolve, on: :member
             end
+            resource :send_settings, only: [:show, :update]
             resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
               member do
                 post :test, action: :send_test
@@ -348,6 +349,7 @@ Rails.application.routes.draw do
               resources :contact_inboxes, only: [:create]
               resources :labels, only: [:create, :index]
               resources :notes
+              resource :crm_opt_out, only: [:show, :create, :destroy]
               get :attachments, to: 'attachments#index'
               post :call, on: :member, to: 'calls#create' if ChatwootApp.enterprise?
             end

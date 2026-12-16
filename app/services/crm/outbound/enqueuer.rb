@@ -15,6 +15,9 @@ class Crm::Outbound::Enqueuer
     bubbles = Crm::Outbound::BubbleSplitter.call(@content, guard&.max_bubble_chars)
     return [] if bubbles.empty?
 
+    stop_reason = Crm::SendStop.blocked_reason(@conversation)
+    return create_skipped_rows(bubbles, stop_reason) if stop_reason
+
     rows = CrmOutboundMessage.transaction { create_rows(bubbles) }
     rows.each { |row| Crm::OutboundDeliveryJob.set(wait_until: row.scheduled_at).perform_later(row.id) }
     rows
@@ -31,18 +34,34 @@ class Crm::Outbound::Enqueuer
   def create_rows(bubbles)
     times = schedule(bubbles.size)
     bubbles.each_with_index.map do |text, index|
-      CrmOutboundMessage.create!(
-        account_id: @conversation.account_id,
-        inbox_id: @conversation.inbox_id,
-        conversation: @conversation,
-        sender: @sender,
-        content: text,
-        bubble_index: index,
-        source_type: @source_type,
-        source_id: @source_id,
-        scheduled_at: times[index]
-      )
+      CrmOutboundMessage.create!(row_attributes(text, index).merge(scheduled_at: times[index]))
     end
+  end
+
+  # Account paused or contact opted out (Crm::SendStop): the bubbles are kept
+  # as `skipped` with the reason, so the caller and the queue screen can see
+  # why nothing went out. No delivery job, no guard lock, and they never count
+  # towards the inbox caps. They are not sent later, even if the pause is lifted.
+  def create_skipped_rows(bubbles, reason)
+    now = Time.current
+    CrmOutboundMessage.transaction do
+      bubbles.each_with_index.map do |text, index|
+        CrmOutboundMessage.create!(row_attributes(text, index).merge(scheduled_at: now, status: :skipped, error_code: reason))
+      end
+    end
+  end
+
+  def row_attributes(text, index)
+    {
+      account_id: @conversation.account_id,
+      inbox_id: @conversation.inbox_id,
+      conversation: @conversation,
+      sender: @sender,
+      content: text,
+      bubble_index: index,
+      source_type: @source_type,
+      source_id: @source_id
+    }
   end
 
   # Without an enabled guard every bubble is due now; the delivery job keeps
