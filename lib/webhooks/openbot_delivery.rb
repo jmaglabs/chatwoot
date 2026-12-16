@@ -1,0 +1,103 @@
+# Sends one Chatwoot event to an OpenBot routine webhook.
+#
+# Body: { "type": <event>, "occurredAt": <ISO 8601>, "data": <Chatwoot payload> }
+# Headers: x-openbot-timestamp, x-openbot-delivery-id and
+# x-openbot-signature = "sha256=" + HMAC-SHA256(secret, "<timestamp>.<delivery id>.<raw body>").
+# Each attempt signs again with a new timestamp and keeps the same delivery id, so OpenBot can drop duplicates.
+class Webhooks::OpenbotDelivery
+  MAX_BODY_BYTES = 524_288
+  MAX_TEXT_LENGTH = 20_000
+  RETRYABLE_STATUSES = [408, 425, 429].freeze
+  CONVERSATION_KEYS = %w[id display_id inbox_id status].freeze
+  IDENTIFIER_KEYS = %w[event id account inbox sender message_type created_at].freeze
+
+  class RetryableError < StandardError; end
+
+  def initialize(webhook, payload, delivery_id:, occurred_at:)
+    @webhook = webhook
+    @payload = payload.to_h.deep_stringify_keys
+    @delivery_id = delivery_id
+    @occurred_at = occurred_at
+  end
+
+  def perform
+    body = request_body
+    SafeFetch.fetch(
+      @webhook.url,
+      method: :post,
+      body: body,
+      headers: request_headers(body),
+      open_timeout: timeout,
+      read_timeout: timeout,
+      validate_content_type: false
+    ) { |_response| nil }
+  rescue SafeFetch::HttpError => e
+    raise RetryableError, e.message if retryable_status?(http_status(e))
+
+    log_failure(e)
+  rescue SafeFetch::FetchError => e
+    raise RetryableError, e.message
+  rescue SafeFetch::Error => e
+    log_failure(e)
+  end
+
+  def request_body
+    [@payload, trimmed(@payload), identifiers(@payload)].each_with_index do |data, index|
+      body = envelope(index.zero? ? data : data.merge('truncated' => true)).to_json
+      return body if body.bytesize <= MAX_BODY_BYTES
+    end
+    envelope('event' => @payload['event'], 'truncated' => true).to_json
+  end
+
+  def request_headers(body)
+    timestamp = Time.now.to_i.to_s
+    {
+      'Content-Type' => 'application/json',
+      'Accept' => 'application/json',
+      'x-openbot-timestamp' => timestamp,
+      'x-openbot-delivery-id' => @delivery_id,
+      'x-openbot-signature' => "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', @webhook.secret, "#{timestamp}.#{@delivery_id}.#{body}")}"
+    }
+  end
+
+  private
+
+  def envelope(data)
+    { type: @payload['event'], occurredAt: @occurred_at, data: data }
+  end
+
+  # Drops e-mail bodies kept in content_attributes and cuts very long texts.
+  def trimmed(value)
+    case value
+    when Hash then value.except('content_attributes').transform_values { |item| trimmed(item) }
+    when Array then value.map { |item| trimmed(item) }
+    when String then value.length > MAX_TEXT_LENGTH ? value[0, MAX_TEXT_LENGTH] : value
+    else value
+    end
+  end
+
+  def identifiers(data)
+    conversation = data['conversation'].is_a?(Hash) ? data['conversation'].slice(*CONVERSATION_KEYS) : nil
+    data.slice(*IDENTIFIER_KEYS).merge('conversation' => conversation).compact
+  end
+
+  def retryable_status?(status)
+    status.present? && (status >= 500 || RETRYABLE_STATUSES.include?(status))
+  end
+
+  def http_status(error)
+    error.message.to_s[/\A(\d{3})\b/, 1]&.to_i
+  end
+
+  def timeout
+    configured = GlobalConfig.get_value('WEBHOOK_TIMEOUT').presence&.to_i
+    configured&.positive? ? configured : 5
+  end
+
+  # Only the HTTP answer or the error class: other messages can carry the URL, whose path identifies the routine.
+  def log_failure(error)
+    detail = error.is_a?(SafeFetch::HttpError) ? error.message : error.class.name
+    Rails.logger.warn("[OpenBot webhook] webhook=#{@webhook.id} delivery=#{@delivery_id} " \
+                      "event=#{@payload['event']} not delivered: #{detail}")
+  end
+end

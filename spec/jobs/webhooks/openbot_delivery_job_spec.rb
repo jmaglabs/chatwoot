@@ -1,0 +1,53 @@
+require 'rails_helper'
+
+RSpec.describe Webhooks::OpenbotDeliveryJob do
+  include ActiveJob::TestHelper
+
+  let(:account) { create(:account) }
+  let(:webhook) { create(:webhook, account: account, payload_format: :openbot, signing_secret: 'openbot-signing-secret-0123456789') }
+  let(:payload) { { event: 'conversation_created', id: 1 } }
+  let(:delivery) { instance_double(Webhooks::OpenbotDelivery, perform: nil) }
+
+  it 'is queued on the medium queue' do
+    expect { described_class.perform_later(webhook.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z') }
+      .to have_enqueued_job(described_class).on_queue('medium')
+  end
+
+  it 'sends with the secret read at send time' do
+    allow(Webhooks::OpenbotDelivery).to receive(:new).and_return(delivery)
+
+    described_class.perform_now(webhook.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
+
+    expect(Webhooks::OpenbotDelivery).to have_received(:new)
+      .with(webhook, payload, delivery_id: 'delivery-1', occurred_at: '2026-12-16T02:30:00.000Z')
+    expect(delivery).to have_received(:perform)
+  end
+
+  it 'skips a deleted webhook' do
+    allow(Webhooks::OpenbotDelivery).to receive(:new)
+    webhook_id = webhook.id
+    webhook.destroy!
+
+    described_class.perform_now(webhook_id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
+
+    expect(Webhooks::OpenbotDelivery).not_to have_received(:new)
+  end
+
+  it 'skips a webhook that went back to the Chatwoot format' do
+    allow(Webhooks::OpenbotDelivery).to receive(:new)
+    webhook.update!(payload_format: :chatwoot)
+
+    described_class.perform_now(webhook.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
+
+    expect(Webhooks::OpenbotDelivery).not_to have_received(:new)
+  end
+
+  it 'retries with the same delivery id when OpenBot asks for it' do
+    allow(Webhooks::OpenbotDelivery).to receive(:new).and_return(delivery)
+    allow(delivery).to receive(:perform).and_raise(Webhooks::OpenbotDelivery::RetryableError, '503 Service Unavailable')
+
+    described_class.perform_now(webhook.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
+
+    expect(described_class).to have_been_enqueued.with(webhook.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
+  end
+end

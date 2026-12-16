@@ -162,6 +162,8 @@ pt_BR:
       presence: não pode ficar em branco
     webhook:
       invalid: Eventos inválidos
+      signing_secret_required: Cole o segredo de assinatura criado no OpenBot para usar o formato OpenBot
+      signing_secret_length: O segredo de assinatura precisa ter entre %{min} e %{max} caracteres
     signup:
       disposable_email: Não permitimos e-mails descartáveis
       blocked_domain: Este domínio não é permitido. Se você acredita que isso é um erro, por favor contate o suporte.

@@ -152,6 +152,8 @@ en:
       presence: must not be blank
     webhook:
       invalid: Invalid events
+      signing_secret_required: Paste the signing secret created in OpenBot to use the OpenBot format
+      signing_secret_length: The signing secret must have between %{min} and %{max} characters
     signup:
       disposable_email: We do not allow disposable emails
       blocked_domain: This domain is not allowed. If you believe this is a mistake, please contact support.

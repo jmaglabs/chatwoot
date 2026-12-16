@@ -48,6 +48,12 @@ const subscribedEvents = computed(() => {
           <template v-else>
             {{ webhook.url }}
           </template>
+          <span
+            v-if="webhook.payload_format === 'openbot'"
+            class="px-1.5 py-0.5 text-xs font-medium rounded-md h-fit bg-n-alpha-2 text-n-slate-12"
+          >
+            {{ $t('INTEGRATION_SETTINGS.WEBHOOK.FORM.PAYLOAD_FORMAT.OPENBOT') }}
+          </span>
         </div>
         <div class="block mt-1 text-sm text-n-slate-11">
           <span class="font-medium">
