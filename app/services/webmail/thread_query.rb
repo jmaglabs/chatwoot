@@ -39,6 +39,9 @@ class Webmail::ThreadQuery
      AND messages.message_type = 1 AND messages.private = FALSE) DESC NULLS LAST, conversations.id DESC
   SQL
 
+  # Newest email first by the date on the email, not the import time.
+  LAST_MESSAGE_AT = "#{Webmail::MailDate::THREAD_SQL} DESC NULLS LAST, conversations.last_activity_at DESC, conversations.id DESC".freeze
+
   class InvalidFolder < StandardError; end
 
   attr_reader :access, :folder, :inbox, :label, :query
@@ -77,6 +80,6 @@ class Webmail::ThreadQuery
   def apply_order(scope)
     return scope.order(Arel.sql(LAST_OUTGOING_AT)) if folder == 'sent'
 
-    scope.order(last_activity_at: :desc, id: :desc)
+    scope.order(Arel.sql(LAST_MESSAGE_AT))
   end
 end

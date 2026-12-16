@@ -11,6 +11,7 @@ import AutomationsSection from '../components/settings/AutomationsSection.vue';
 import GeneralSection from '../components/settings/GeneralSection.vue';
 import InboxesSection from '../components/settings/InboxesSection.vue';
 import MembersSection from '../components/settings/MembersSection.vue';
+import RoutesSection from '../components/settings/RoutesSection.vue';
 import StagesSection from '../components/settings/StagesSection.vue';
 import { ROUTES, SETTINGS_SECTIONS } from '../helpers/constants';
 
@@ -26,6 +27,7 @@ const SECTION_COMPONENTS = {
   members: MembersSection,
   inboxes: InboxesSection,
   automations: AutomationsSection,
+  routes: RoutesSection,
 };
 
 const funnel = ref(null);
@@ -47,6 +49,7 @@ const sectionTitles = () => ({
   members: t('CRM_FUNNELS.SETTINGS.MEMBERS.TITLE'),
   inboxes: t('CRM_FUNNELS.SETTINGS.INBOXES.TITLE'),
   automations: t('CRM_FUNNELS.SETTINGS.AUTOMATIONS.TITLE'),
+  routes: t('CRM_FUNNELS.SETTINGS.ROUTES.TITLE'),
 });
 
 const tabs = computed(() => {

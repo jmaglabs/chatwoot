@@ -83,11 +83,24 @@ export const truncateSnippet = (text, length = SNIPPET_LENGTH) => {
 // Sent shows who the thread was sent to; every other folder shows the sender.
 export const isRecipientView = folder => folder === 'sent';
 
+// last_message_at is the date written on the newest email (its Date header);
+// last_activity_at is when Chatwoot saved it, kept for older API answers.
 export const threadTimestamp = (thread = {}, folder = null) => {
   if (isRecipientView(folder) && thread.last_outgoing_at) {
     return thread.last_outgoing_at;
   }
-  return thread.last_activity_at;
+  return thread.last_message_at || thread.last_activity_at;
+};
+
+// Date of one message in unix seconds: the Date header of the email when it
+// is valid and not later than the import, else the time Chatwoot saved it.
+// Emails imported from an existing mailbox all share the import time.
+export const messageTimestamp = (message = {}) => {
+  const createdAt = Number(message.created_at) || null;
+  const header = Date.parse(message.content_attributes?.email?.date || '');
+  if (Number.isNaN(header)) return createdAt;
+  const seconds = Math.floor(header / 1000);
+  return createdAt && seconds > createdAt ? createdAt : seconds;
 };
 
 export const buildThreadRow = (

@@ -1334,6 +1334,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.integer "kind", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "meaning", limit: 40
+    t.text "ai_description"
     t.index ["account_id"], name: "index_crm_funnel_stages_on_account_id"
     t.index ["funnel_id", "position"], name: "index_crm_funnel_stages_on_funnel_id_and_position"
     t.index ["funnel_id"], name: "index_crm_funnel_stages_one_lost_per_funnel", unique: true, where: "(kind = 2)"
@@ -1353,6 +1355,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.bigint "last_assigned_user_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "event_routes", default: {}, null: false
     t.index "account_id, lower((name)::text)", name: "index_crm_funnels_on_account_id_and_lower_name", unique: true
   end
 

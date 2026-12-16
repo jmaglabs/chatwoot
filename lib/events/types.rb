@@ -78,4 +78,7 @@ module Events::Types
 
   # crm ai events
   CRM_AI_BUDGET_THRESHOLD_REACHED = 'crm_ai.budget_threshold_reached'
+
+  # support case events
+  SUPPORT_CASE_CREATED = 'support_case.created'
 end

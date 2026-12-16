@@ -50,6 +50,24 @@ RSpec.describe 'Webmail accounts API', :webmail, type: :request do
     expect(response.parsed_body['meta']).to eq('total_unread' => 0, 'can_connect' => false)
   end
 
+  it 'adds the last IMAP sync of IMAP inboxes only' do
+    imap = create(:channel_email, :imap_email, account: account).inbox
+    travel_to(Time.zone.parse('2026-12-16 13:00:00 UTC')) { Webmail::SyncStatus.record_success(imap) }
+    travel_to(Time.zone.parse('2026-12-16 13:05:00 UTC')) { Webmail::SyncStatus.record_failure(imap, 'auth') }
+
+    get path, headers: admin.create_new_auth_token, as: :json
+
+    items = response.parsed_body['payload'].index_by { |item| item['id'] }
+    expect(items[imap.id]['sync']).to eq(
+      'last_success_at' => Time.zone.parse('2026-12-16 13:00:00 UTC').to_i,
+      'last_error_at' => Time.zone.parse('2026-12-16 13:05:00 UTC').to_i,
+      'error' => 'auth'
+    )
+    expect(items[inbox.id]).not_to have_key('sync')
+  ensure
+    Redis::Alfred.delete(format(Webmail::SyncStatus::KEY, inbox_id: imap.id)) if imap
+  end
+
   it 'flags inboxes that need a new sign-in' do
     legacy_google = create(:channel_email, :imap_email, account: account).inbox
     imap = create(:channel_email, account: account, imap_enabled: true, imap_address: 'imap.acme.test').inbox
