@@ -39,6 +39,8 @@ import {
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
 import { FUNNEL_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
+import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
+import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -681,6 +683,18 @@ const menuItems = computed(() => {
             to: accountScopedRoute('crm_funnels'),
             activeOn: FUNNEL_ROUTE_NAMES,
           },
+          // Follow-up flows are set up by administrators only.
+          ...(currentRole.value === 'administrator'
+            ? [
+                {
+                  name: 'CRM Followups',
+                  label: t('CRM_FOLLOWUPS.SIDEBAR'),
+                  icon: 'i-lucide-workflow',
+                  to: accountScopedRoute('crm_followups'),
+                  activeOn: FOLLOWUP_ROUTE_NAMES,
+                },
+              ]
+            : []),
           {
             name: 'CRM Radar',
             label: t('CRM_RADAR.TITLE'),
@@ -701,6 +715,17 @@ const menuItems = computed(() => {
             icon: 'i-lucide-clipboard-list',
             to: accountScopedRoute('crm_cases'),
             activeOn: ['crm_cases', 'crm_case_new', 'crm_case'],
+          },
+        ]
+      : []),
+    ...(currentRole.value === 'administrator'
+      ? [
+          {
+            name: 'CRM AI Agents',
+            label: t('CRM_AI_AGENTS.SIDEBAR'),
+            icon: 'i-lucide-bot',
+            to: accountScopedRoute('crm_ai_agents_index'),
+            activeOn: AI_AGENT_ROUTE_NAMES,
           },
         ]
       : []),
@@ -973,6 +998,12 @@ const menuItems = computed(() => {
           to: accountScopedRoute('settings_inbox_list'),
         },
         {
+          name: 'Settings Automated Sends',
+          label: t('CRM_SEND_STOP.SIDEBAR'),
+          icon: 'i-lucide-octagon-pause',
+          to: accountScopedRoute('crm_send_stop_settings'),
+        },
+        {
           name: 'Settings Templates',
           label: t('SIDEBAR.WHATSAPP_TEMPLATES'),
           icon: 'i-lucide-layout-template',
@@ -1007,6 +1038,12 @@ const menuItems = computed(() => {
           label: t('SIDEBAR.COPILOT'),
           icon: 'i-woot-captain',
           to: accountScopedRoute('copilot_settings_index'),
+        },
+        {
+          name: 'Settings CRM AI',
+          label: t('SIDEBAR.CRM_AI'),
+          icon: 'i-lucide-sparkles',
+          to: accountScopedRoute('crm_ai_settings_index'),
         },
         {
           name: 'Settings Macros',

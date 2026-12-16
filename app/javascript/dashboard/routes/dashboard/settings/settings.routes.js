@@ -28,7 +28,9 @@ import security from './security/security.routes';
 import conversationWorkflow from './conversationWorkflow/conversationWorkflow.routes';
 import captain from './captain/captain.routes';
 import copilot from './copilot/copilot.routes';
+import crmAi from './crmAi/crmAi.routes';
 import data from './data/data.routes';
+import crmSendStop from './crmSendStop/crmSendStop.routes';
 
 export default {
   routes: [
@@ -73,5 +75,7 @@ export default {
     ...conversationWorkflow.routes,
     ...captain.routes,
     ...copilot.routes,
+    ...crmAi.routes,
+    ...crmSendStop.routes,
   ],
 };

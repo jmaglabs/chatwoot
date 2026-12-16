@@ -3,7 +3,7 @@ class Api::V1::Accounts::AgentBotsController < Api::V1::Accounts::BaseController
   before_action :agent_bot, except: [:index, :create]
 
   def index
-    @agent_bots = AgentBot.accessible_to(Current.account)
+    @agent_bots = AgentBot.accessible_to(Current.account).without_crm_ai_agents
   end
 
   def show; end
@@ -40,8 +40,8 @@ class Api::V1::Accounts::AgentBotsController < Api::V1::Accounts::BaseController
   private
 
   def agent_bot
-    @agent_bot = AgentBot.accessible_to(Current.account).find(params[:id]) if params[:action] == 'show'
-    @agent_bot ||= Current.account.agent_bots.find(params[:id])
+    @agent_bot = AgentBot.accessible_to(Current.account).without_crm_ai_agents.find(params[:id]) if params[:action] == 'show'
+    @agent_bot ||= Current.account.agent_bots.without_crm_ai_agents.find(params[:id])
   end
 
   def permitted_params

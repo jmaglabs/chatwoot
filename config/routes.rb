@@ -176,6 +176,20 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
+            resource :ai_settings, only: [:show, :update]
+            resources :ai_usages, only: [:index]
+            resources :ai_agents, only: [:index, :show, :create, :update, :destroy]
+            resources :ai_handoffs, only: [:index] do
+              post :resolve, on: :member
+            end
+            resource :send_settings, only: [:show, :update]
+            resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :test, action: :send_test
+                post :regenerate_token
+                get :events
+              end
+            end
             resources :funnels, only: [:index, :show, :create, :update, :destroy] do
               resources :stages, only: [:index, :create, :update, :destroy] do
                 post :reorder, on: :collection
@@ -185,6 +199,12 @@ Rails.application.routes.draw do
               resource :metrics, only: [:show]
               resources :tasks, only: [:index, :show, :create, :update, :destroy] do
                 post :move, on: :member
+              end
+            end
+            resources :followup_flows, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :duplicate
+                get :runs
               end
             end
           end
@@ -248,6 +268,9 @@ Rails.application.routes.draw do
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]
+              resources :crm_followup_runs, only: [:index, :create] do
+                post :cancel, on: :member
+              end
               resource :participants, only: [:show, :create, :update, :destroy]
               resources :reminders, only: [:index, :create, :update, :destroy] do
                 post :complete, on: :member
@@ -326,6 +349,7 @@ Rails.application.routes.draw do
               resources :contact_inboxes, only: [:create]
               resources :labels, only: [:create, :index]
               resources :notes
+              resource :crm_opt_out, only: [:show, :create, :destroy]
               get :attachments, to: 'attachments#index'
               post :call, on: :member, to: 'calls#create' if ChatwootApp.enterprise?
             end
@@ -794,6 +818,8 @@ Rails.application.routes.draw do
   mount Integrations::Facebook::WebhookServer, at: 'bot'
   get 'webhooks/twitter', to: 'api/v1/webhooks#twitter_crc'
   post 'webhooks/twitter', to: 'api/v1/webhooks#twitter_events'
+  # Lead sources ("Fontes de captação"): public address that receives leads.
+  post 'crm/leads/:token', to: 'crm/leads#create', as: :crm_lead_intake, format: false
   post 'webhooks/line/:line_channel_id', to: 'webhooks/line#process_payload'
   post 'webhooks/telegram/:bot_token', to: 'webhooks/telegram#process_payload'
   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'

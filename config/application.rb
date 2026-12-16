@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'boot'
+require_relative '../lib/lead_intake_path'
 
 require 'rails/all'
 
@@ -75,6 +76,7 @@ module Chatwoot
     # Disable PDF/video preview generation as we don't use them
     config.active_storage.previewers = []
 
+    config.middleware.insert_before 0, LeadIntakePath
     config.middleware.insert_after ActionDispatch::DebugExceptions, InboundWebhooks::RequestAudit
 
     # Compress JSON responses. Sits outside Rack::ETag so ETags and 304s are computed on the uncompressed body.

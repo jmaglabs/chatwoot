@@ -38,4 +38,13 @@ RSpec.context 'with valid schedule.yml' do
       end
     end
   end
+
+  describe 'crm follow-up jobs' do
+    let(:schedule) { Sidekiq::Cron::Support.load_yaml(ERB.new(Rails.root.join('config/schedule.yml').read).result) }
+
+    it 'wakes the runs every minute and scans for silence every 5 minutes' do
+      expect(schedule['crm_followups_tick_job']).to include('cron' => '* * * * *', 'class' => 'Crm::Followups::TickJob')
+      expect(schedule['crm_followups_silence_scan_job']).to include('cron' => '*/5 * * * *', 'class' => 'Crm::Followups::SilenceScanJob')
+    end
+  end
 end

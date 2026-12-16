@@ -75,4 +75,13 @@ module Events::Types
   CRM_TASK_UPDATED = 'crm.task_updated'
   CRM_TASK_STAGE_CHANGED = 'crm.task_stage_changed'
   CRM_TASK_DELETED = 'crm.task_deleted'
+
+  # crm ai events
+  CRM_AI_BUDGET_THRESHOLD_REACHED = 'crm_ai.budget_threshold_reached'
+
+  # crm lead source events
+  CRM_LEAD_RECEIVED = 'crm.lead_received'
+
+  # support case events
+  SUPPORT_CASE_CREATED = 'support_case.created'
 end

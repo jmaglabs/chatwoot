@@ -103,7 +103,17 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     invalid_model = SupportTriage::Provider::PROVIDERS.each_value.any? do |_key, name|
       values[name].present? && !SupportTriage::Provider::MODEL_FORMAT.match?(values[name])
     end
-    invalid_model ? [t('super_admin.triage_provider.invalid_model')] : []
+    errors = invalid_model ? [t('super_admin.triage_provider.invalid_model')] : []
+    errors + crm_ai_pricing_errors
+  end
+
+  def crm_ai_pricing_errors
+    raw = params.fetch(:app_config, ActionController::Parameters.new)[Crm::Ai::Pricing::CONFIG_KEY]
+    return [] if raw.blank?
+
+    JSON.parse(raw.to_s).is_a?(Hash) ? [] : [t('super_admin.triage_provider.invalid_pricing')]
+  rescue JSON::ParserError
+    [t('super_admin.triage_provider.invalid_pricing')]
   end
 
   def stripe_config_errors
@@ -135,11 +145,16 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
       'whatsapp_embedded' => %w[WHATSAPP_APP_ID WHATSAPP_APP_SECRET WHATSAPP_CONFIGURATION_ID WHATSAPP_API_VERSION],
       'notion' => %w[NOTION_CLIENT_ID NOTION_CLIENT_SECRET],
       'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_REDIRECT_URI ENABLE_GOOGLE_OAUTH_LOGIN],
-      'captain' => SupportTriage::Provider::SETTINGS + %w[CAPTAIN_OPEN_AI_ENDPOINT
-                                                          CAPTAIN_OPENROUTER_API_KEY CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT]
+      'captain' => captain_configs
     }
 
     @allowed_configs = mapping.fetch(@config, general_configs)
+  end
+
+  def captain_configs
+    SupportTriage::Provider::SETTINGS +
+      %w[CAPTAIN_OPEN_AI_ENDPOINT CAPTAIN_OPENROUTER_API_KEY CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT] +
+      [Crm::Ai::Pricing::CONFIG_KEY]
   end
 
   def shopify_partner_config_errors

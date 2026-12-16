@@ -41,6 +41,8 @@ const ERROR_CODES = [
   'contact_blocked',
   'messaging_window_closed',
   'message_invalid',
+  'contact_opted_out',
+  'account_paused',
 ];
 // Red only for failures, amber only for what is still waiting.
 const STATUS_CLASSES = {

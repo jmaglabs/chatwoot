@@ -14,6 +14,7 @@ class ContactMergeAction
       merge_contact_inboxes
       merge_contact_notes
       merge_calls
+      merge_crm_opt_out
       merge_and_remove_mergee_contact
     end
     @base_contact
@@ -49,6 +50,13 @@ class ContactMergeAction
 
   def merge_calls
     # overridden in enterprise/app/actions/enterprise/contact_merge_action.rb
+  end
+
+  # A customer who asked to stop automated messages keeps that choice after a merge.
+  def merge_crm_opt_out
+    return if CrmContactOptOut.opted_out?(@base_contact)
+
+    CrmContactOptOut.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
   end
 
   def merge_and_remove_mergee_contact

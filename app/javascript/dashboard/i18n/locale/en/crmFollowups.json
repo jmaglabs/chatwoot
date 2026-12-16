@@ -1,0 +1,303 @@
+{
+  "CRM_FOLLOWUPS": {
+    "SIDEBAR": "Follow-ups",
+    "BACK": "Back to follow-ups",
+    "RETRY": "Try again",
+    "CANCEL": "Cancel",
+    "ON": "On",
+    "OFF": "Off",
+    "SELECT_PLACEHOLDER": "Choose...",
+    "GENERIC_ERROR": "Something went wrong. Please try again.",
+    "SAVED": "Follow-up saved",
+    "ACTIVATED": "Follow-up turned on",
+    "DEACTIVATED": "Follow-up turned off",
+    "DUPLICATED": "Copy created. It starts turned off.",
+    "DELETED": "Follow-up deleted",
+    "STEP_TYPES": {
+      "wait": "Wait",
+      "send_message": "Send message",
+      "condition": "Condition",
+      "classify_reply": "Read the reply",
+      "action": "Action",
+      "repeat": "Repeat",
+      "end": "End"
+    },
+    "TRIGGERS": {
+      "manual": "Started by hand",
+      "silence": "Customer silent",
+      "stage_entered": "Card entered a stage",
+      "case_opened": "Case opened",
+      "lead_received": "Lead received",
+      "appointment_no_show": "Missed appointment",
+      "COMING_SOON": "{name} (coming soon)"
+    },
+    "TRIGGER": {
+      "TITLE": "When it starts",
+      "EDIT": "Edit when it starts",
+      "STARTS_WHEN": "Starts when",
+      "STOPS_ON_REPLY": "Stops when the customer replies",
+      "KEEPS_ON_REPLY": "Keeps going when the customer replies",
+      "TYPE": "Start when",
+      "HINTS": {
+        "manual": "An agent starts it from the conversation sidebar.",
+        "silence": "Starts when the customer has not written for some time and the last message was ours.",
+        "stage_entered": "Starts when a card of the conversation enters the chosen stage.",
+        "case_opened": "Starts when a case is opened for the conversation.",
+        "lead_received": "Starts when a lead arrives with a conversation. Test leads never start it.",
+        "appointment_no_show": "The agenda does not send this yet. You can already prepare the flow."
+      },
+      "SILENCE_HOURS": "Hours without a reply",
+      "SILENCE_HOURS_HINT": "Between {min} and {max} hours.",
+      "INBOXES": "Only in these inboxes",
+      "INBOXES_HINT": "Leave all unchecked to watch every inbox.",
+      "LEAD_SOURCE": "Lead source",
+      "ANY_SOURCE": "Any lead source",
+      "STOP_ON_REPLY": "Stop when the customer replies",
+      "STOP_ON_REPLY_HINT": "Messages still waiting to be sent are cancelled too.",
+      "SUMMARY": {
+        "silence": "The customer is silent for 1 hour | The customer is silent for {count} hours",
+        "stage_entered": "A card enters {stage}",
+        "lead_source": "A lead arrives from {name}",
+        "lead_received": "A lead arrives from any source",
+        "manual": "An agent starts it in the conversation",
+        "case_opened": "A case is opened",
+        "appointment_no_show": "The customer misses an appointment (coming soon)"
+      }
+    },
+    "UNITS": {
+      "minutes": "Minutes",
+      "hours": "Hours",
+      "days": "Days"
+    },
+    "UNITS_COUNT": {
+      "minutes": "1 minute | {count} minutes",
+      "hours": "1 hour | {count} hours",
+      "days": "1 day | {count} days"
+    },
+    "RULES": {
+      "replied": "The customer replied",
+      "has_label": "The conversation has a label",
+      "in_stage": "The card is in a stage",
+      "conversation_status": "The conversation status is"
+    },
+    "CONVERSATION_STATUSES": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "pending": "Pending",
+      "snoozed": "Snoozed"
+    },
+    "ACTION_KINDS": {
+      "move_stage": "Move the card to a stage",
+      "add_label": "Add a label",
+      "assign": "Assign",
+      "resolve": "Resolve the conversation",
+      "open_case": "Open a case"
+    },
+    "CLASSIFY_MODES": {
+      "keywords": "Keywords",
+      "ai": "AI (not available yet)"
+    },
+    "VARIABLES": {
+      "contact_name": "Customer name",
+      "contact_first_name": "Customer first name",
+      "agent_name": "Agent name",
+      "inbox_name": "Inbox name"
+    },
+    "BRANCHES": {
+      "YES": "Yes",
+      "NO": "No",
+      "OTHER": "Anything else",
+      "NO_REPLY": "No reply",
+      "UNNAMED": "No name"
+    },
+    "SUMMARY": {
+      "WAIT": "Wait {duration}",
+      "CLASSIFY": "Waits up to {duration} for a reply",
+      "CONDITION_REPLIED": "Did the customer reply?",
+      "CONDITION_LABEL": "Does the conversation have the label {label}?",
+      "CONDITION_STAGE": "Is the card in {stage}?",
+      "CONDITION_STATUS": "Is the conversation {status}?",
+      "ACTION_MOVE": "Move the card to {stage}",
+      "ACTION_LABEL": "Add the label {label}",
+      "ACTION_ASSIGN": "Assign to {name}",
+      "ACTION_RESOLVE": "Resolve the conversation",
+      "ACTION_CASE": "Open the case \"{title}\"",
+      "REPEAT": "Goes back to {step} (once) | Goes back to {step} (up to {count} times)",
+      "END": "The flow ends here"
+    },
+    "EDITOR": {
+      "WAIT_HINT": "The flow pauses for this time before the next step.",
+      "AMOUNT": "Amount",
+      "UNIT": "Unit",
+      "MESSAGE": "Message",
+      "MESSAGE_PLACEHOLDER": "Hi! Just checking in to see if you have any questions.",
+      "VARIABLES": "Insert",
+      "MESSAGE_HINT": "Sent in the conversation through the send queue, respecting the sending rules.",
+      "CONDITION_HINT": "Checks the conversation now and follows the Yes or No path.",
+      "RULE": "Check",
+      "LABEL": "Label",
+      "STATUS": "Status",
+      "CLASSIFY_HINT": "Waits for the customer's reply and follows the path of the first category found in it.",
+      "MODE": "How to read",
+      "MODE_AI_HINT": "AI reading is not available yet: every reply goes to \"Anything else\".",
+      "WAIT_UP_TO": "Wait for the reply up to",
+      "CATEGORIES": "Categories",
+      "CATEGORIES_HINT": "Each category gets its own path. Replies without any keyword go to \"Anything else\".",
+      "CATEGORY_NAME": "Category name",
+      "CATEGORY_PLACEHOLDER": "Example: Interested",
+      "REMOVE_CATEGORY": "Remove category",
+      "KEYWORDS": "Keywords (separated by commas)",
+      "KEYWORDS_PLACEHOLDER": "yes, I want, let's go",
+      "ADD_CATEGORY": "Add category",
+      "ACTION": "What to do",
+      "ASSIGN_TO": "Assign to",
+      "ASSIGN_USER": "Agent",
+      "ASSIGN_TEAM": "Team",
+      "RESOLVE_HINT": "The conversation is marked as resolved. Other follow-ups of this conversation stop.",
+      "CASE_TITLE": "Case title",
+      "CASE_TITLE_PLACEHOLDER": "Example: Customer did not reply",
+      "REPEAT_HINT": "Goes back to an earlier step of this path and runs it again.",
+      "REPEAT_TARGET": "Go back to",
+      "REPEAT_NO_TARGETS": "Add a step before this one to be able to go back to it.",
+      "REPEAT_TIMES": "How many times",
+      "REPEAT_TIMES_HINT": "Between {min} and {max}. After that the flow goes on to the next step.",
+      "END_HINT": "The flow ends here and nothing else is done.",
+      "FUNNEL": "Funnel",
+      "STAGE": "Stage"
+    },
+    "BUILDER": {
+      "NEW_TITLE": "New follow-up",
+      "EDIT_TITLE": "Edit follow-up",
+      "UNSAVED": "Unsaved changes",
+      "SAVE": "Save",
+      "ACTIVATE": "Save and turn on",
+      "DEACTIVATE": "Turn off",
+      "TAB_FLOW": "Flow",
+      "TAB_RUNS": "Runs",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "Example: Quote without reply",
+      "DESCRIPTION": "Description (optional)",
+      "DESCRIPTION_PLACEHOLDER": "What this follow-up is for",
+      "EMPTY_FLOW": "No steps yet. Use the + button to add the first one.",
+      "EMPTY_BRANCH": "Nothing here: the flow ends on this path.",
+      "ADD_STEP": "Add step",
+      "TOO_MANY_STEPS": "A flow can have up to {max} steps.",
+      "EDIT_STEP": "Edit step: {type}",
+      "INCOMPLETE": "Fill in this step",
+      "MOVE_UP": "Move up",
+      "MOVE_DOWN": "Move down",
+      "DUPLICATE_STEP": "Duplicate step",
+      "DELETE_STEP": "Delete step",
+      "DONE": "Done",
+      "FIX_ERRORS": "Some steps need fixing. Look for the red messages.",
+      "LOAD_ERROR": "Could not load this follow-up.",
+      "NOT_FOUND": "This follow-up does not exist anymore."
+    },
+    "CONFIRM": {
+      "ACTIVATE": {
+        "TITLE": "Turn on this follow-up?",
+        "DESCRIPTION": "Once on, it will send messages to customers by itself whenever it starts.",
+        "CONFIRM": "Turn on"
+      },
+      "SAVE_ACTIVE": {
+        "TITLE": "Save changes?",
+        "DESCRIPTION": "This follow-up is on. The changes apply right away, including to customers already in the flow.",
+        "CONFIRM": "Save"
+      },
+      "DEACTIVATE": {
+        "TITLE": "Turn off this follow-up?",
+        "DESCRIPTION": "Runs in progress are cancelled and messages still waiting are not sent.",
+        "CONFIRM": "Turn off"
+      }
+    },
+    "DELETE": {
+      "TITLE": "Delete this follow-up?",
+      "DESCRIPTION": "\"{name}\" and its history will be deleted. Runs in progress are cancelled.",
+      "CONFIRM": "Delete"
+    },
+    "LIST": {
+      "TITLE": "Follow-ups",
+      "DESCRIPTION": "Automatic message flows that follow up with customers. They start turned off.",
+      "CREATE": "New follow-up",
+      "EMPTY": "No follow-ups yet.",
+      "LOAD_ERROR": "Could not load the follow-ups.",
+      "ACTIVE_RUNS": "No runs in progress | 1 run in progress | {count} runs in progress",
+      "UPDATED_AT": "Changed {time}",
+      "TOGGLE": "Turn {name} on or off",
+      "DUPLICATE": "Duplicate",
+      "DELETE": "Delete"
+    },
+    "PANEL": {
+      "TITLE": "Follow-ups",
+      "LOAD_ERROR": "Could not load the follow-ups.",
+      "EMPTY": "No follow-up running in this conversation.",
+      "CURRENT_STEP": "Now: {step}",
+      "STARTING": "Starting",
+      "NEXT_ACTION": "Next action {time}",
+      "CANCEL_RUN": "Cancel",
+      "CANCELLED": "Follow-up cancelled",
+      "NO_FLOWS": "No follow-up is turned on.",
+      "FLOW_LABEL": "Start a follow-up",
+      "START": "Start follow-up",
+      "STARTED": "Follow-up started",
+      "START_HINT": "It may send messages to this customer."
+    },
+    "RUNS": {
+      "DESCRIPTION": "Last conversations that went through this follow-up.",
+      "RELOAD": "Reload",
+      "LOAD_ERROR": "Could not load the runs.",
+      "EMPTY": "This follow-up has not run yet.",
+      "CONVERSATION": "Conversation #{id}",
+      "WAITING_UNTIL": "Waiting until {time}",
+      "SHOW_TIMELINE": "Show history",
+      "HIDE_TIMELINE": "Hide history"
+    },
+    "RUN_STATUSES": {
+      "running": "Running",
+      "waiting": "Waiting",
+      "completed": "Finished",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "START_REASONS": {
+      "manual": "started by an agent",
+      "silence": "customer silent",
+      "stage_entered": "card entered the stage",
+      "case_opened": "case opened",
+      "lead_received": "lead received",
+      "appointment_no_show": "missed appointment"
+    },
+    "END_REASONS": {
+      "customer_replied": "The customer replied",
+      "flow_deactivated": "The follow-up was turned off",
+      "flow_deleted": "The follow-up was deleted",
+      "account_mismatch": "The conversation belongs to another account",
+      "flow_finished": "All steps done",
+      "step_removed": "The current step was removed from the flow",
+      "too_many_steps": "Stopped for safety: too many steps in a row",
+      "end_step": "Reached an End step",
+      "conversation_resolved": "The conversation was resolved",
+      "cancelled_by_agent": "Cancelled by an agent",
+      "error": "Unexpected error"
+    },
+    "EVENTS": {
+      "started": "Started ({reason})",
+      "wait_started": "Waiting until {time}",
+      "wait_finished": "Wait finished",
+      "reply_awaited": "Waiting for a reply until {time}",
+      "no_reply": "No reply in time",
+      "message_queued": "Message sent to the queue: {preview}",
+      "message_skipped": "Empty message skipped",
+      "condition_yes": "Condition checked: yes",
+      "condition_no": "Condition checked: no",
+      "reply_classified": "Reply read as: {category}",
+      "action_done": "Done: {action}",
+      "action_failed": "Could not do: {action}",
+      "repeat_jump": "Went back (time {count} of {max})",
+      "repeat_exhausted": "Repeat limit reached, moving on",
+      "completed": "Finished. {reason}",
+      "cancelled": "Cancelled. {reason}",
+      "failed": "Failed. {reason}"
+    }
+  }
+}

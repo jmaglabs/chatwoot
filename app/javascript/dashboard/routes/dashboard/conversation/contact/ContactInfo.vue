@@ -20,6 +20,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import VoiceCallButton from 'dashboard/components-next/Contacts/VoiceCallButton.vue';
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
+import ContactOptOutToggle from './ContactOptOutToggle.vue';
 
 export default {
   components: {
@@ -35,6 +36,7 @@ export default {
     VoiceCallButton,
     InlineInput,
     Flag,
+    ContactOptOutToggle,
   },
   props: {
     contact: {
@@ -393,6 +395,11 @@ export default {
           </template>
         </ContactDeleteModal>
       </div>
+      <ContactOptOutToggle
+        v-if="contact.id"
+        :contact-id="contact.id"
+        class="mt-1"
+      />
       <EditContact
         :show="showEditModal"
         :contact="contact"

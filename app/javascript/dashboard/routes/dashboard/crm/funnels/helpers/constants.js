@@ -8,6 +8,9 @@ export const ROUTES = {
   STAGE: 'crm_funnel_stage',
   TASK_NEW: 'crm_funnel_task_new',
   TASK: 'crm_funnel_task',
+  LEAD_SOURCES: 'crm_lead_sources',
+  LEAD_SOURCE_NEW: 'crm_lead_source_new',
+  LEAD_SOURCE: 'crm_lead_source',
 };
 
 export const FUNNEL_ROUTE_NAMES = Object.values(ROUTES);
@@ -42,6 +45,41 @@ export const AUTOMATION_FLAGS = [
 
 export const STAGE_KINDS = ['open', 'won', 'lost'];
 
+// Same list as CrmFunnelStage::MEANINGS: what a stage means for the business.
+export const STAGE_MEANINGS = [
+  'new_lead',
+  'contacted',
+  'qualified',
+  'proposal',
+  'negotiation',
+  'scheduled',
+  'became_customer',
+  'gave_up',
+  'no_response',
+  'no_show',
+];
+
+export const AI_DESCRIPTION_MAX = 500;
+
+// Same list as CrmFunnel::ROUTABLE_EVENTS, in display order.
+export const ROUTABLE_EVENTS = [
+  'lead_received',
+  'customer_replied',
+  'conversation_resolved',
+  'conversation_reopened',
+  'case_opened',
+  'followup_no_reply',
+  'appointment_scheduled',
+  'appointment_no_show',
+];
+
+// Events that nothing sends yet (agenda comes in a later release). Their
+// routes can already be saved.
+export const ROUTABLE_EVENTS_COMING_SOON = [
+  'appointment_scheduled',
+  'appointment_no_show',
+];
+
 // Same palette as CrmFunnelStage::PALETTE. Red and amber stay out on purpose:
 // they only mean failure and pending in the UI.
 export const STAGE_COLORS = [
@@ -65,11 +103,14 @@ export const SEARCH_DEBOUNCE_MS = 300;
 
 export const LAST_FUNNEL_STORAGE_KEY = 'crmLastFunnel';
 
-// Sections of the funnel settings screen, in display order.
+// Sections of the funnel settings page, stacked in this order. Old links
+// with ?section=<key> scroll to the matching section.
 export const SETTINGS_SECTIONS = [
   'general',
   'stages',
   'members',
   'inboxes',
   'automations',
+  'routes',
+  'danger',
 ];

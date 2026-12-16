@@ -20,7 +20,9 @@ class AsyncDispatcher < BaseDispatcher
       Conversations::UnreadCounts::Listener.instance,
       ReportingEventListener.instance,
       WebhookListener.instance,
-      CrmFunnelListener.instance
+      CrmFunnelListener.instance,
+      CrmSendStopListener.instance,
+      CrmFollowupListener.instance
     ]
   end
 end

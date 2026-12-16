@@ -20,6 +20,18 @@
       "WON": "Won",
       "LOST": "Lost"
     },
+    "MEANINGS": {
+      "NEW_LEAD": "New lead",
+      "CONTACTED": "Contacted",
+      "QUALIFIED": "Qualified",
+      "PROPOSAL": "Proposal",
+      "NEGOTIATION": "Negotiation",
+      "SCHEDULED": "Scheduled",
+      "BECAME_CUSTOMER": "Became a customer",
+      "GAVE_UP": "Gave up",
+      "NO_RESPONSE": "No response",
+      "NO_SHOW": "Did not show up"
+    },
     "TIME": {
       "AGO": {
         "NOW": "just now",
@@ -106,7 +118,8 @@
       "CONVERSION": "{rate}% move on",
       "CONVERSION_TITLE": "Tasks that entered this stage in the period and moved further",
       "WON_BADGE": "Won",
-      "LOST_BADGE": "Lost"
+      "LOST_BADGE": "Lost",
+      "MEANING_TITLE": "Meaning of this stage: {meaning}"
     },
     "FILTERS": {
       "SEARCH_PLACEHOLDER": "Search title, contact name or email",
@@ -203,8 +216,12 @@
       "TITLE": "Funnel settings",
       "BACK_TO_BOARD": "Back to the board",
       "LOAD_ERROR": "Could not load the settings of this funnel.",
+      "ID": "ID: {id}",
+      "COPY_ID": "Copy the funnel ID",
+      "ID_COPIED": "ID copied.",
+      "DANGER_ZONE": "Danger zone",
       "GENERAL": {
-        "TITLE": "General",
+        "TITLE": "Basic information",
         "NAME_LABEL": "Name",
         "NAME_REQUIRED": "Enter a name for the funnel.",
         "DESCRIPTION_LABEL": "Description",
@@ -225,6 +242,12 @@
         "KIND_LABEL": "Type",
         "KIND_REQUIRED": "Choose a type.",
         "KIND_HINT": "Open stages hold the work in progress. Tasks that reach the won or lost stage count as closed.",
+        "MEANING_LABEL": "Meaning",
+        "MEANING_NONE": "No meaning",
+        "MEANING_HINT": "What this stage means for your business, whatever its name. Automations and the AI use it.",
+        "AI_DESCRIPTION_LABEL": "Description for the AI",
+        "AI_DESCRIPTION_PLACEHOLDER": "For example: the customer received the proposal and has not answered yet.",
+        "AI_DESCRIPTION_HINT": "In your own words, when should a card be in this stage? The AI reads this text.",
         "COLOR_LABEL": "Color",
         "COLOR_HINT": "Without a choice, the stage is gray.",
         "COLORS": {
@@ -293,6 +316,51 @@
         "WIN_TASK_ON_CONVERSATION_RESOLVED": {
           "LABEL": "Win the task when the conversation is resolved",
           "HINT": "Resolving the conversation moves its open task to the won stage."
+        }
+      },
+      "ROUTES": {
+        "TITLE": "Where the card goes",
+        "DESCRIPTION": "Choose the stage the conversation card moves to when something happens. With no choice, the card stays where it is. Won or lost cards only move back when the conversation is reopened.",
+        "DO_NOTHING": "Do not move",
+        "SELECT_LABEL": "Stage for “{event}”",
+        "COMING_SOON": "Coming soon",
+        "COMING_SOON_HINT": "Nothing sends this event yet. The choice is saved and starts working when it is available.",
+        "SAVE": "Save",
+        "SAVED": "Saved.",
+        "NO_STAGES": "This funnel has no stages yet.",
+        "EVENTS": {
+          "LEAD_RECEIVED": {
+            "LABEL": "Lead received",
+            "HINT": "A lead arrives from a lead source."
+          },
+          "CUSTOMER_REPLIED": {
+            "LABEL": "Customer replied",
+            "HINT": "The customer sends a message in the conversation."
+          },
+          "CONVERSATION_RESOLVED": {
+            "LABEL": "Conversation resolved",
+            "HINT": "Someone resolves the conversation."
+          },
+          "CONVERSATION_REOPENED": {
+            "LABEL": "Conversation reopened",
+            "HINT": "A resolved conversation is opened again."
+          },
+          "CASE_OPENED": {
+            "LABEL": "Case opened",
+            "HINT": "A support case is opened for the conversation."
+          },
+          "FOLLOWUP_NO_REPLY": {
+            "LABEL": "No reply to the follow-up",
+            "HINT": "The customer did not answer a follow-up."
+          },
+          "APPOINTMENT_SCHEDULED": {
+            "LABEL": "Appointment booked",
+            "HINT": "An appointment is booked for the customer."
+          },
+          "APPOINTMENT_NO_SHOW": {
+            "LABEL": "Missed appointment",
+            "HINT": "The customer did not show up for the appointment."
+          }
         }
       },
       "DELETE": {

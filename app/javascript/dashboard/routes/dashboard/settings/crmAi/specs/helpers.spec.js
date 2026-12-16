@@ -1,0 +1,44 @@
+import {
+  centsToInput,
+  formatCents,
+  parseMoneyToCents,
+  usageLevel,
+} from '../helpers';
+
+describe('CRM AI money helpers', () => {
+  it.each([
+    ['', null],
+    ['  ', null],
+    ['150', 15000],
+    ['150,5', 15050],
+    ['150.50', 15050],
+    ['1.234,56', 123456],
+    ['R$ 1.234,56', 123456],
+    ['1.234.567', 123456700],
+  ])('parses %j into %j cents', (value, cents) => {
+    expect(parseMoneyToCents(value)).toBe(cents);
+  });
+
+  it.each(['abc', '-10', '1,234', '10.123'])('rejects %j', value => {
+    expect(parseMoneyToCents(value)).toBeNaN();
+  });
+
+  it('formats cents for the input in each locale', () => {
+    expect(centsToInput(15050, 'pt_BR')).toBe('150,50');
+    expect(centsToInput(15050, 'en')).toBe('150.50');
+    expect(centsToInput(null, 'en')).toBe('');
+  });
+
+  it('formats cents as reais', () => {
+    expect(formatCents(15050, 'pt_BR')).toMatch(/R\$\s150,50/);
+    expect(formatCents(0.162, 'en', { maxDigits: 4 })).toBe('R$0.0016');
+  });
+
+  it('picks the bar level from the threshold', () => {
+    expect(usageLevel(null, 80)).toBe('none');
+    expect(usageLevel(79.9, 80)).toBe('ok');
+    expect(usageLevel(80, 80)).toBe('alert');
+    expect(usageLevel(100, 80)).toBe('over');
+    expect(usageLevel(130, 80)).toBe('over');
+  });
+});
