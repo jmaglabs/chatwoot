@@ -879,6 +879,20 @@ pt_BR:
 
       Transcrição:
       %{format_messages}
+  crm_send_guards:
+    errors:
+      interval_invalid: 'O intervalo mínimo precisa ficar entre 0 e 86400 segundos.'
+      random_delay_invalid: 'O atraso aleatório precisa ficar entre 0 e 3600 segundos.'
+      random_delay_order: 'O atraso máximo não pode ser menor que o mínimo.'
+      cap_invalid: 'Os tetos precisam ser números inteiros maiores que zero, ou ficar vazios.'
+      bubble_invalid: 'O tamanho máximo da bolha precisa ficar entre 80 e 4000 caracteres, ou ficar vazio.'
+      window_incomplete: 'Preencha o início e o fim da janela de envio, ou deixe os dois vazios.'
+      window_time_invalid: 'Use o formato HH:MM na janela de envio.'
+      window_same_time: 'A janela de envio precisa terminar em um horário diferente do início.'
+      window_days_blank: 'Escolha pelo menos um dia da semana.'
+      window_days_invalid: 'Escolha dias da semana válidos.'
+      timezone_invalid: 'Escolha um fuso horário válido.'
+      inbox_not_in_account: 'Esta caixa de entrada não faz parte da conta.'
   crm_funnels:
     errors:
       name_blank: 'Informe um nome para o funil.'

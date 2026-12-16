@@ -1,0 +1,124 @@
+# Delivers one queued bubble, once. Called by Crm::OutboundDeliveryJob.
+#
+# Under the inbox guard lock and the row lock it:
+# - ignores rows that are no longer queued or that were moved to later;
+# - skips (status skipped + error_code) when the conversation is gone or the
+#   inbox cannot send to it any more;
+# - waits for older queued bubbles of the same conversation, so they keep order;
+# - checks the guard again: outside the window or over a cap it reschedules,
+#   it never drops the bubble;
+# - otherwise creates the outgoing message like Chatwoot automations do and
+#   marks the row as sent.
+class Crm::Outbound::Delivery
+  EARLY_TOLERANCE = 5.seconds
+  ORDER_RETRY = 2.seconds
+
+  attr_reader :retry_at
+
+  def initialize(outbound_id)
+    @outbound_id = outbound_id
+  end
+
+  # Returns the row (reloaded) or nil when it does not exist.
+  def perform
+    inbox_id = CrmOutboundMessage.where(id: @outbound_id).pick(:inbox_id)
+    return if inbox_id.nil?
+
+    CrmOutboundMessage.transaction do
+      @guard = CrmSendGuard.lock.find_by(inbox_id: inbox_id)
+      @outbound = CrmOutboundMessage.lock.find_by(id: @outbound_id)
+      process if @outbound&.queued? && due?
+    end
+    Crm::OutboundDeliveryJob.set(wait_until: retry_at).perform_later(@outbound_id) if retry_at
+    @outbound
+  rescue ActiveRecord::RecordInvalid => e
+    fail!(e)
+  end
+
+  private
+
+  def now
+    @now ||= Time.current
+  end
+
+  def due?
+    @outbound.scheduled_at <= now + EARLY_TOLERANCE
+  end
+
+  def process
+    reason = skip_reason
+    return skip!(reason) if reason
+
+    blocker = older_queued_bubble
+    return reschedule!([blocker.scheduled_at, now].max + ORDER_RETRY) if blocker
+    return reschedule!(next_allowed_time) if @guard&.enabled? && !scheduler.allowed_now?
+
+    deliver!
+  end
+
+  def skip_reason
+    conversation = @outbound.conversation
+    return 'conversation_missing' if conversation.nil?
+    return 'inbox_changed' if conversation.inbox_id != @outbound.inbox_id
+
+    inbox_skip_reason(conversation)
+  end
+
+  def inbox_skip_reason(conversation)
+    channel = conversation.inbox&.channel
+    return 'inbox_missing' if channel.nil?
+    return 'inbox_disconnected' if disconnected?(channel)
+    return 'contact_blocked' if conversation.contact&.blocked?
+    return 'messaging_window_closed' unless conversation.can_reply?
+
+    nil
+  end
+
+  def disconnected?(channel)
+    channel.respond_to?(:reauthorization_required?) && channel.reauthorization_required?
+  end
+
+  def older_queued_bubble
+    CrmOutboundMessage.queued
+                      .where(conversation_id: @outbound.conversation_id)
+                      .where('crm_outbound_messages.id < ?', @outbound.id)
+                      .order(:id)
+                      .first
+  end
+
+  def scheduler
+    @scheduler ||= Crm::Outbound::Scheduler.new(@guard, now: now, exclude_id: @outbound.id)
+  end
+
+  def next_allowed_time
+    [scheduler.plan(1).first, now + 1.second].max
+  end
+
+  def deliver!
+    message = @outbound.conversation.messages.create!(
+      message_type: :outgoing,
+      account_id: @outbound.account_id,
+      inbox_id: @outbound.inbox_id,
+      content: @outbound.content,
+      sender: @outbound.sender,
+      content_attributes: { crm_outbound_id: @outbound.id }
+    )
+    @outbound.update!(status: :sent, sent_at: Time.current, message: message, error_code: nil)
+  end
+
+  def reschedule!(time)
+    @outbound.update!(scheduled_at: time)
+    @retry_at = time
+  end
+
+  def skip!(reason)
+    @outbound.update!(status: :skipped, error_code: reason)
+  end
+
+  def fail!(error)
+    Rails.logger.warn("[Crm::Outbound] bubble #{@outbound_id} failed: #{error.message}")
+    CrmOutboundMessage.queued.where(id: @outbound_id)
+                      .update_all(status: CrmOutboundMessage.statuses[:failed], error_code: 'message_invalid', updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    CrmOutboundMessage.find_by(id: @outbound_id)
+  end
+end

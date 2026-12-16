@@ -875,6 +875,20 @@ en:
 
       Transcript:
       %{format_messages}
+  crm_send_guards:
+    errors:
+      interval_invalid: 'The minimum interval must be between 0 and 86400 seconds.'
+      random_delay_invalid: 'The random delay must be between 0 and 3600 seconds.'
+      random_delay_order: 'The longest random delay cannot be shorter than the shortest one.'
+      cap_invalid: 'Caps must be whole numbers greater than zero, or left empty.'
+      bubble_invalid: 'The maximum bubble size must be between 80 and 4000 characters, or left empty.'
+      window_incomplete: 'Fill in both the start and the end of the sending window, or leave both empty.'
+      window_time_invalid: 'Use the HH:MM format for the sending window.'
+      window_same_time: 'The sending window must end at a different time than it starts.'
+      window_days_blank: 'Choose at least one day of the week.'
+      window_days_invalid: 'Choose valid days of the week.'
+      timezone_invalid: 'Choose a valid time zone.'
+      inbox_not_in_account: 'This inbox is not part of the account.'
   crm_funnels:
     errors:
       name_blank: 'Enter a name for the funnel.'
