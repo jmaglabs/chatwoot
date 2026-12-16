@@ -2,10 +2,13 @@
 #
 #   Crm::Funnels::EventRouter.call(event: :customer_replied, conversation: conversation)
 #   Crm::Funnels::EventRouter.call(event: 'lead_received', task: task)
+#   Crm::Funnels::EventRouter.call(event: :customer_replied, conversation: c, unless_routed: 'conversation_reopened')
 #
 # With a conversation, every card of that conversation is checked (one per
 # funnel); with a task, only that card. Rules:
 # - funnels without a route for the event are left alone;
+# - with `unless_routed:`, funnels that also route that other event are left
+#   alone (it owns the move, e.g. a reply that reopened the conversation);
 # - a card already in the target stage is not touched (idempotent);
 # - closed cards (won/lost) only move on `conversation_reopened`.
 #
@@ -17,14 +20,15 @@ class Crm::Funnels::EventRouter
   EVENTS = CrmFunnel::ROUTABLE_EVENTS
   REOPEN_EVENT = 'conversation_reopened'.freeze
 
-  def self.call(event:, conversation: nil, task: nil)
-    new(event: event, conversation: conversation, task: task).call
+  def self.call(event:, conversation: nil, task: nil, unless_routed: nil)
+    new(event: event, conversation: conversation, task: task, unless_routed: unless_routed).call
   end
 
-  def initialize(event:, conversation: nil, task: nil)
+  def initialize(event:, conversation: nil, task: nil, unless_routed: nil)
     @event = event.to_s
     @conversation = conversation
     @task = task
+    @unless_routed = unless_routed.presence&.to_s
   end
 
   def call
@@ -44,10 +48,11 @@ class Crm::Funnels::EventRouter
     scope = base_scope
     return [] if scope.nil?
 
-    scope.joins(:funnel)
-         .where('crm_funnels.account_id = crm_tasks.account_id')
-         .where('(crm_funnels.event_routes ->> :event) IS NOT NULL', event: @event)
-         .includes(:funnel, :stage).order(:id).to_a
+    scope = scope.joins(:funnel)
+                 .where('crm_funnels.account_id = crm_tasks.account_id')
+                 .where('(crm_funnels.event_routes ->> :event) IS NOT NULL', event: @event)
+    scope = scope.where('(crm_funnels.event_routes ->> :other) IS NULL', other: @unless_routed) if @unless_routed
+    scope.includes(:funnel, :stage).order(:id).to_a
   end
 
   def base_scope

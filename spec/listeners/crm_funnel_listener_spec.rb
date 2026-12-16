@@ -367,6 +367,21 @@ describe CrmFunnelListener do
           expect(task.reload.stage).to eq(funnel.public_send(closing_stage))
         end
       end
+
+      [true, false].each do |reverse|
+        it "moves an open card by the reply route without a reopening route, reversed: #{reverse}" do
+          route_to('customer_replied')
+          expect { replay_reopening(reverse) }.to change(task.stage_changes, :count).by(1)
+          expect(task.reload.stage).to eq(open_stage)
+        end
+
+        it "lets the reopening route own an open card, reversed: #{reverse}" do
+          third_stage = create(:crm_funnel_stage, funnel: funnel, name: 'Retorno', position: 4)
+          funnel.update!(event_routes: { 'conversation_reopened' => third_stage.id, 'customer_replied' => open_stage.id })
+          replay_reopening(reverse)
+          expect(task.reload.stage).to eq(third_stage)
+        end
+      end
     end
 
     describe 'conversation_reopened' do

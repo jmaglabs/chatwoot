@@ -20,15 +20,16 @@ class CrmFunnelListener < BaseListener
     route_event(:conversation_reopened, event.data[:conversation])
   end
 
-  # Only public messages from the customer count as a reply.
+  # Only public messages from the customer count as a reply. When the reply
+  # reopened a resolved conversation, funnels with a `conversation_reopened`
+  # route leave the move to that event (whichever job runs first); the other
+  # funnels still follow `customer_replied`.
   def message_created(event)
-    # The status event owns this transition, whichever job runs first.
-    return if event.data[:reopened_conversation]
-
     message = event.data[:message]
     return unless message&.incoming? && !message.private?
 
-    route_event(:customer_replied, message.conversation)
+    skip = event.data[:reopened_conversation] ? Crm::Funnels::EventRouter::REOPEN_EVENT : nil
+    route_event(:customer_replied, message.conversation, unless_routed: skip)
   end
 
   def support_case_created(event)
@@ -54,10 +55,10 @@ class CrmFunnelListener < BaseListener
 
   private
 
-  def route_event(name, conversation)
+  def route_event(name, conversation, unless_routed: nil)
     return if conversation.blank?
 
-    Crm::Funnels::EventRouter.call(event: name, conversation: conversation)
+    Crm::Funnels::EventRouter.call(event: name, conversation: conversation, unless_routed: unless_routed)
   end
 
   def status_change(changed_attributes)
