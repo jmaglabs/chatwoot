@@ -123,6 +123,8 @@ export default {
       selectedFeatureFlags: [],
       replyTime: '',
       selectedTabIndex: 0,
+      // Tab asked for in the URL that is not available yet
+      pendingTabKey: '',
       selectedPortalSlug: '',
       showBusinessNameInput: false,
       healthData: null,
@@ -485,6 +487,18 @@ export default {
       },
       immediate: true,
     },
+    // Some tabs only appear once the account features load, which shifts the others
+    tabs(newTabs, oldTabs) {
+      const findIndex = key => newTabs.findIndex(tab => tab.key === key);
+      const pendingIndex = findIndex(this.pendingTabKey);
+      if (pendingIndex !== -1) {
+        this.selectedTabIndex = pendingIndex;
+        this.pendingTabKey = '';
+        return;
+      }
+      const currentKey = oldTabs[this.selectedTabIndex]?.key;
+      this.selectedTabIndex = Math.max(findIndex(currentKey), 0);
+    },
   },
   mounted() {
     this.fetchSharedData();
@@ -672,6 +686,7 @@ export default {
       return [...selected, current];
     },
     onTabChange(selectedTabIndex) {
+      this.pendingTabKey = '';
       this.selectedTabIndex = selectedTabIndex;
       this.updateRouteWithoutRefresh(selectedTabIndex);
     },
@@ -690,11 +705,13 @@ export default {
     },
     setTabFromRouteParam() {
       const { tab: tabParam } = this.$route.params;
+      this.pendingTabKey = '';
       if (!tabParam) {
         this.selectedTabIndex = 0;
         return;
       }
       const tabIndex = this.tabs.findIndex(tab => tab.key === tabParam);
+      if (tabIndex === -1) this.pendingTabKey = tabParam;
       this.selectedTabIndex = tabIndex === -1 ? 0 : tabIndex;
     },
     async updateInbox() {
