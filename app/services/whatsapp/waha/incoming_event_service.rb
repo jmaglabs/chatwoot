@@ -1,9 +1,11 @@
 # Turns WAHA webhook events into Chatwoot data:
 # - message / message.any: see Whatsapp::Waha::IncomingMessageService;
+# - message.edited / message.revoked: see Whatsapp::Waha::MessageUpdateService;
 # - message.ack: delivery and read receipts of messages sent from Chatwoot;
 # - session.status: connection state of the inbox.
 class Whatsapp::Waha::IncomingEventService
   MESSAGE_EVENTS = %w[message message.any].freeze
+  UPDATE_EVENTS = %w[message.edited message.revoked].freeze
   # https://waha.devlike.pro/docs/how-to/events/#messageack
   ACK_STATUSES = { -1 => :failed, 1 => :sent, 2 => :delivered, 3 => :read, 4 => :read }.freeze
 
@@ -13,7 +15,11 @@ class Whatsapp::Waha::IncomingEventService
     payload = event.is_a?(Hash) ? event['payload'] : nil
     return unless payload.is_a?(Hash)
 
-    payload['fromMe'] ? payload['to'] : payload['from']
+    return payload['from'] unless payload['fromMe']
+
+    # WEBJS sends a message typed on the phone from the linked account to the contact; GOWS and
+    # NOWEB keep the contact chat in "from" and leave "to" empty on one to one chats.
+    payload['to'].presence || payload['from']
   end
 
   def initialize(channel:, event:)
@@ -24,6 +30,7 @@ class Whatsapp::Waha::IncomingEventService
   def perform
     case event['event']
     when *MESSAGE_EVENTS then Whatsapp::Waha::IncomingMessageService.new(channel: channel, event: event).perform
+    when *UPDATE_EVENTS then Whatsapp::Waha::MessageUpdateService.new(channel: channel, event: event).perform
     when 'message.ack' then process_ack
     when 'session.status' then channel.waha_session_service.apply_status!(payload['status'].to_s, event['me'])
     end
