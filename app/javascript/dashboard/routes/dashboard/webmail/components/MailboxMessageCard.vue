@@ -24,6 +24,8 @@ import {
   formatListDate,
   messageTimestamp,
 } from '../helpers/threadFormat';
+import { adaptEmailHtmlForDark } from '../helpers/darkEmail';
+import { useDarkTheme } from '../helpers/useDarkTheme';
 
 const props = defineProps({
   message: { type: Object, required: true },
@@ -60,6 +62,19 @@ const noteHtml = computed(() =>
   isNote.value ? buildNoteHtml(props.message) : ''
 );
 const summary = computed(() => messageSummary(props.message));
+
+// HTML emails: light mode keeps the light sheet; dark mode shows them in the
+// theme (light backgrounds and dark text neutralized), with "View original"
+// to see this message on the light sheet with its own colors.
+const isDarkTheme = useDarkTheme();
+const showOriginal = ref(false);
+const useSheet = computed(
+  () => body.value.hasHtml && (!isDarkTheme.value || showOriginal.value)
+);
+const isThemedHtml = computed(() => body.value.hasHtml && !useSheet.value);
+const emailHtml = computed(() =>
+  isThemedHtml.value ? adaptEmailHtmlForDark(body.value.html) : body.value.html
+);
 const attachments = computed(() => splitAttachments(props.message.attachments));
 const hasAttachments = computed(
   () => attachments.value.images.length + attachments.value.files.length > 0
@@ -365,18 +380,48 @@ const reply = mode => {
           class="prose prose-bubble block"
           data-test="formatted-body"
         />
-        <div
-          v-else
-          :class="{ 'n-light-scope webmail-email-sheet': body.hasHtml }"
-          :data-test="body.hasHtml ? 'email-sheet' : 'email-text'"
-        >
-          <EmailBody
-            :html="body.html"
-            :text="body.text"
-            :is-forwarded="body.isForwarded"
-            :render-key="String(message.id)"
-          />
-        </div>
+        <template v-else>
+          <div
+            :class="{
+              'n-light-scope webmail-email-sheet': useSheet,
+              'webmail-email-themed': isThemedHtml,
+            }"
+            :data-test="
+              useSheet
+                ? 'email-sheet'
+                : isThemedHtml
+                  ? 'email-themed'
+                  : 'email-text'
+            "
+          >
+            <EmailBody
+              :html="emailHtml"
+              :text="body.text"
+              :is-forwarded="body.isForwarded"
+              :render-key="`${message.id}-${isThemedHtml ? 'dark' : 'sheet'}`"
+            />
+          </div>
+          <button
+            v-if="body.hasHtml && isDarkTheme"
+            type="button"
+            class="mt-2 inline-flex items-center gap-1 rounded px-1 text-xs text-n-slate-11 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+            :title="showOriginal ? '' : t('WEBMAIL.THREAD.VIEW_ORIGINAL_HINT')"
+            :aria-pressed="showOriginal"
+            data-test="email-view-original"
+            @click="showOriginal = !showOriginal"
+          >
+            <span
+              class="size-3.5"
+              :class="showOriginal ? 'i-lucide-moon' : 'i-lucide-sun'"
+              aria-hidden="true"
+            />
+            {{
+              showOriginal
+                ? t('WEBMAIL.THREAD.VIEW_THEMED')
+                : t('WEBMAIL.THREAD.VIEW_ORIGINAL')
+            }}
+          </button>
+        </template>
       </div>
 
       <section
@@ -447,6 +492,39 @@ const reply = mode => {
   .letter-render {
     font-size: 0.9375rem;
     line-height: 1.6;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+// Dark mode: the HTML email follows the theme. darkEmail.js already dropped
+// light backgrounds and dark text; here the base text, links and tables get
+// the theme colors. Images are never inverted.
+.webmail-email-themed {
+  overflow-x: auto;
+  color: rgb(var(--slate-12));
+
+  .letter-render {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: rgb(var(--slate-12));
+    background: transparent;
+  }
+
+  a {
+    color: rgb(var(--blue-11));
+  }
+
+  td,
+  th {
+    border-color: rgb(var(--slate-6));
+  }
+
+  hr {
+    border-color: rgb(var(--slate-6));
   }
 
   img {

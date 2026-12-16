@@ -194,6 +194,9 @@
           "HELP": "A mensagem não foi entregue e o motivo não foi gravado ou não foi reconhecido. Confira a configuração SMTP desta caixa e tente reenviar."
         }
       },
+      "VIEW_ORIGINAL": "Ver original",
+      "VIEW_ORIGINAL_HINT": "Mostra esta mensagem na folha clara, com as cores originais.",
+      "VIEW_THEMED": "Voltar ao tema escuro",
       "TRUNCATED": "Só as {count} mensagens mais recentes desta conversa aparecem aqui."
     },
     "COMPOSER": {

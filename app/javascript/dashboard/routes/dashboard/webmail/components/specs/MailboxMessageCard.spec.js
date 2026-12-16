@@ -171,4 +171,66 @@ describe('MailboxMessageCard email body', () => {
     expect(body.classes()).not.toContain('n-light-scope');
     expect(body.find('.letter-render').text()).toContain('Só texto');
   });
+
+  describe('in dark mode', () => {
+    beforeEach(() => document.body.classList.add('dark'));
+    afterEach(() => document.body.classList.remove('dark'));
+
+    const htmlEmail = () =>
+      incoming({
+        html_content: { full: DARK_INLINE_HTML },
+        text_content: { full: 'Frase principal' },
+      });
+
+    it('shows an html email in the theme with neutralized colors', () => {
+      const wrapper = mountWithBody(htmlEmail());
+
+      expect(find(wrapper, 'email-sheet').exists()).toBe(false);
+      const themed = find(wrapper, 'email-themed');
+      expect(themed.classes()).toContain('webmail-email-themed');
+      expect(themed.classes()).not.toContain('n-light-scope');
+      const rendered = themed.find('.letter-render');
+      expect(rendered.text()).toContain('Frase principal');
+      expect(rendered.text()).toContain('Atenciosamente.');
+      expect(rendered.html()).not.toContain('#1f1f1f');
+      expect(rendered.html()).not.toContain('background:white');
+      expect(rendered.find('img').exists()).toBe(true);
+      expect(rendered.html()).not.toContain('<script');
+    });
+
+    it('shows the original on the light sheet on request', async () => {
+      const wrapper = mountWithBody(htmlEmail());
+      const toggle = find(wrapper, 'email-view-original');
+      expect(toggle.text()).toBe('Ver original');
+
+      await toggle.trigger('click');
+
+      const sheet = find(wrapper, 'email-sheet');
+      expect(sheet.classes()).toContain('n-light-scope');
+      expect(sheet.find('.letter-render').html()).toContain('color:#1f1f1f');
+      expect(find(wrapper, 'email-view-original').text()).toBe(
+        'Voltar ao tema escuro'
+      );
+    });
+
+    it('keeps a text only email in the theme without the toggle', () => {
+      const wrapper = mountWithBody(
+        incoming({ text_content: { full: 'Só texto' } })
+      );
+
+      expect(find(wrapper, 'email-text').exists()).toBe(true);
+      expect(find(wrapper, 'email-view-original').exists()).toBe(false);
+    });
+  });
+
+  it('has no view original toggle in light mode', () => {
+    const wrapper = mountWithBody(
+      incoming({
+        html_content: { full: DARK_INLINE_HTML },
+        text_content: { full: 'Frase principal' },
+      })
+    );
+
+    expect(find(wrapper, 'email-view-original').exists()).toBe(false);
+  });
 });
