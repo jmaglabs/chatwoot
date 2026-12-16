@@ -15,8 +15,11 @@
 #  index_team_members_on_user_id              (user_id)
 #
 class TeamMember < ApplicationRecord
+  audited associated_with: :account, only: %i[team_id user_id]
+
   belongs_to :user
   belongs_to :team
+  delegate :account, to: :team, allow_nil: true
   validates :user_id, uniqueness: { scope: :team_id }
 
   after_commit :invalidate_filtered_unread_count_visibility, on: [:create, :destroy]

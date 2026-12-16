@@ -27,6 +27,7 @@
 #
 
 class AccountUser < ApplicationRecord
+  audited associated_with: :account, only: %i[role availability user_id]
   include AvailabilityStatusable
 
   belongs_to :account

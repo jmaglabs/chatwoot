@@ -15,12 +15,15 @@
 #
 
 class InboxMember < ApplicationRecord
+  audited associated_with: :account, only: %i[inbox_id user_id]
+
   validates :inbox_id, presence: true
   validates :user_id, presence: true
   validates :user_id, uniqueness: { scope: :inbox_id }
 
   belongs_to :user
   belongs_to :inbox
+  delegate :account, to: :inbox, allow_nil: true
 
   after_create :add_agent_to_round_robin
   after_destroy :remove_agent_from_round_robin

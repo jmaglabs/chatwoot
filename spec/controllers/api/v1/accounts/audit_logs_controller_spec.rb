@@ -1,0 +1,86 @@
+require 'rails_helper'
+
+RSpec.describe 'Audit Logs API', type: :request do
+  let(:account) { create(:account) }
+  let(:administrator) { create(:user, account: account, role: :administrator, name: 'Ana Admin') }
+  let(:agent) { create(:user, account: account, role: :agent) }
+  let(:path) { "/api/v1/accounts/#{account.id}/audit_logs" }
+
+  def logs
+    response.parsed_body.fetch('audit_logs')
+  end
+
+  describe 'GET /api/v1/accounts/:account_id/audit_logs' do
+    it 'rejects anonymous requests' do
+      get path, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'rejects agents' do
+      get path, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    context 'when an administrator changes the account through the API' do
+      let(:headers) { administrator.create_new_auth_token }
+
+      before do
+        headers # cria o administrador antes de limpar
+        Audited::Audit.delete_all
+        webhook = { url: 'https://hooks.example.com/in?token=supersecret', subscriptions: ['message_created'] }
+        post "/api/v1/accounts/#{account.id}/webhooks", headers: headers, params: { webhook: webhook }, as: :json
+        post "/api/v1/accounts/#{account.id}/teams", headers: headers, params: { name: 'suporte' }, as: :json
+      end
+
+      it 'lists the changes newest first, with author and IP, scoped to the account' do
+        create(:team, account: create(:account), name: 'outra conta')
+
+        get path, headers: headers, as: :json
+
+        expect(response).to have_http_status(:success)
+        body = response.parsed_body
+        expect(body.slice('current_page', 'per_page', 'total_entries')).to eq('current_page' => 1, 'per_page' => 25, 'total_entries' => 2)
+        expect(logs.pluck('auditable_type', 'action')).to eq([%w[Team create], %w[Webhook create]])
+        expect(logs.first['user_id']).to eq(administrator.id)
+        expect(logs.first['remote_address']).to be_present
+        expect(logs.first['created_at']).to be_a(Integer)
+      end
+
+      it 'never exposes the webhook URL or secret' do
+        get path, headers: headers, as: :json
+
+        expect(response.body).not_to include('supersecret')
+        webhook_log = logs.find { |log| log['auditable_type'] == 'Webhook' }
+        expect(webhook_log['audited_changes']['url']).to eq('[REDACTED]')
+      end
+
+      it 'filters by type, text, period and sort order' do
+        get path, headers: headers, params: { types: ['Team'] }
+        expect(logs.pluck('auditable_type')).to eq(['Team'])
+
+        get path, headers: headers, params: { q: 'suporte' }
+        expect(logs.pluck('auditable_type')).to eq(['Team'])
+
+        get path, headers: headers, params: { q: 'Ana Admin' }
+        expect(logs.size).to eq(2)
+
+        get path, headers: headers, params: { since: 2.days.ago.to_i, until: 1.day.ago.to_i }
+        expect(logs).to be_empty
+
+        get path, headers: headers, params: { sort: 'asc' }
+        expect(logs.pluck('auditable_type')).to eq(%w[Webhook Team])
+      end
+    end
+
+    it 'shows the account user link so the panel can name the agent' do
+      account_user = agent.account_users.first
+      account_user.update!(role: :administrator)
+
+      get path, headers: administrator.create_new_auth_token, as: :json
+
+      log = logs.find { |entry| entry['auditable_type'] == 'AccountUser' && entry['action'] == 'update' }
+      expect(log['auditable']).to eq('id' => account_user.id, 'user_id' => agent.id)
+      expect(log['audited_changes']).to eq('role' => [0, 1]) # o painel traduz o enum
+    end
+  end
+end

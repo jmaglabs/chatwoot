@@ -1,0 +1,45 @@
+# Registros de auditoria que não nascem de um callback de modelo:
+# entrada no painel e exclusão de conversa (feita em job, fora da requisição).
+class AuditLogs::Recorder
+  class << self
+    # Um registro por conta do usuário, para cada administrador ver só a sua conta.
+    def sign_in(user, request)
+      user.account_users.pluck(:account_id).each do |account_id|
+        write(user, account_id: account_id, user: user, action: 'sign_in',
+                    audited_changes: {}, remote_address: request&.remote_ip, request_uuid: request&.uuid)
+      end
+    end
+
+    def conversation_deleted(conversation, user, ip)
+      write(conversation, account_id: conversation.account_id, user: user, action: 'destroy',
+                          audited_changes: { 'display_id' => conversation.display_id, 'inbox_id' => conversation.inbox_id },
+                          remote_address: ip)
+    end
+
+    # Alterações feitas dentro de um job ficam com o autor e o IP da requisição original.
+    def with_actor(user, ip)
+      store = Audited.store
+      previous = store.slice(:audited_user, :current_remote_address)
+      store[:audited_user] = user if user.is_a?(User)
+      store[:current_remote_address] = ip if ip.present?
+      yield
+    ensure
+      store.delete(:audited_user)
+      store.delete(:current_remote_address)
+      store.merge!(previous)
+    end
+
+    private
+
+    # details: audited_changes, remote_address e request_uuid
+    def write(auditable, account_id:, user:, action:, **details)
+      Audited::Audit.create!(
+        auditable_type: auditable.class.name, auditable_id: auditable.id,
+        associated_type: 'Account', associated_id: account_id,
+        user: user.is_a?(User) ? user : nil, action: action, **details
+      )
+    rescue StandardError => e
+      Rails.logger.warn("Audit log not recorded (#{action}): #{e.class}")
+    end
+  end
+end
