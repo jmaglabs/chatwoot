@@ -183,7 +183,9 @@
             "INBOX_UPDATED": "Caixa de entrada atualizada",
             "ARTICLE_CREATED": "Artigo da Central de Ajuda criado",
             "ARTICLE_UPDATED": "Artigo da Central de Ajuda atualizado",
-            "ARTICLE_DELETED": "Artigo da Central de Ajuda excluído"
+            "ARTICLE_DELETED": "Artigo da Central de Ajuda excluído",
+            "CRM_TASK_CREATED": "Tarefa de funil criada",
+            "CRM_TASK_STAGE_CHANGED": "Tarefa de funil mudou de etapa"
           }
         },
         "NAME": {

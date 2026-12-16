@@ -24,6 +24,8 @@ const SUPPORTED_WEBHOOK_EVENTS = [
   'article_created',
   'article_updated',
   'article_deleted',
+  'crm_task_created',
+  'crm_task_stage_changed',
 ];
 
 export default {
