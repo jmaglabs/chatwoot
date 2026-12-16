@@ -1,7 +1,10 @@
 // scss-lint:disable PropertySortOrder
 @layer base {
   // NEXT COLORS START
-  :root {
+  // .n-light-scope keeps the light palette inside it in dark mode (e.g. the
+  // sheet where Webmail shows HTML emails).
+  :root,
+  .n-light-scope {
     // slate
     --slate-1: 252 252 253;
     --slate-2: 249 249 251;

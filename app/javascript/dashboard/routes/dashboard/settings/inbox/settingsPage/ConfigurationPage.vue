@@ -17,6 +17,7 @@ import TextArea from 'next/textarea/TextArea.vue';
 import { sanitizeAllowedDomains } from 'dashboard/helper/URLHelper';
 import WhatsappBusinessManagementToken from './WhatsappBusinessManagementToken.vue';
 import HmacSecretKey from './components/HmacSecretKey.vue';
+import WahaConnection from '../channels/waha/WahaConnection.vue';
 
 export default {
   components: {
@@ -30,6 +31,7 @@ export default {
     TextArea,
     WhatsappBusinessManagementToken,
     HmacSecretKey,
+    WahaConnection,
   },
   mixins: [inboxMixin],
   props: {
@@ -77,9 +79,6 @@ export default {
     },
     showWhatsAppReconfigure() {
       return this.isEmbeddedSignupWhatsApp;
-    },
-    isForwardingEnabled() {
-      return !!this.inbox.forwarding_enabled;
     },
   },
   watch: {
@@ -390,31 +389,17 @@ export default {
     </SettingsFieldSection>
   </div>
   <div v-else-if="isAnEmailChannel">
-    <div>
-      <SettingsFieldSection
-        :label="$t('INBOX_MGMT.SETTINGS_POPUP.FORWARD_EMAIL_TITLE')"
-        :help-text="
-          isForwardingEnabled
-            ? $t('INBOX_MGMT.SETTINGS_POPUP.FORWARD_EMAIL_SUB_TEXT')
-            : ''
-        "
-      >
-        <woot-code
-          v-if="isForwardingEnabled"
-          :script="inbox.forward_to_email"
-        />
-        <div
-          v-else
-          class="py-2 px-3 bg-n-amber-3 outline-n-amber-4 text-n-amber-11 outline outline-1 -outline-offset-1 rounded-xl"
-        >
-          <p class="text-body-para mb-0">
-            {{ $t('INBOX_MGMT.SETTINGS_POPUP.FORWARD_EMAIL_NOT_CONFIGURED') }}
-          </p>
-        </div>
-      </SettingsFieldSection>
-    </div>
+    <!-- Forward-to-email is hidden on purpose: this install receives mail only through IMAP. -->
     <ImapSettings :inbox="inbox" />
     <SmtpSettings :inbox="inbox" />
+  </div>
+  <div v-else-if="isAWahaWhatsAppChannel">
+    <SettingsFieldSection
+      :label="$t('INBOX_MGMT.WAHA.SETTINGS_TITLE')"
+      :help-text="$t('INBOX_MGMT.WAHA.SETTINGS_DESCRIPTION')"
+    >
+      <WahaConnection :inbox-id="inbox.id" :phone-number="inbox.phone_number" />
+    </SettingsFieldSection>
   </div>
   <div v-else-if="isAWhatsAppChannel && !isATwilioChannel">
     <div v-if="inbox.provider_config">

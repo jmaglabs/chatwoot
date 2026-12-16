@@ -33,6 +33,7 @@ describe('webmail message helpers', () => {
       expect(body.html).toBe('<p>Oi <b>time</b></p>');
       expect(body.text).toBe('Oi time');
       expect(body.formattedHtml).toBe('');
+      expect(body.hasHtml).toBe(true);
     });
 
     it('turns the plain text part into safe html', () => {
@@ -44,6 +45,7 @@ describe('webmail message helpers', () => {
       });
 
       expect(body.html).toBe('linha 1<br>se x &lt; 5');
+      expect(body.hasHtml).toBe(false);
     });
 
     it('renders markdown of replies written in Chatwoot', () => {

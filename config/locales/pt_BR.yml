@@ -288,6 +288,9 @@ pt_BR:
       message_outside_messaging_window: 'A mensagem não foi enviada porque a janela de atendimento de 24 horas do WhatsApp foi encerrada e nenhum parâmetro de modelo foi fornecido. Envie uma mensagem de modelo aprovada.'
       authentication_template_requires_phone: 'Os modelos de autenticação exigem um número de telefone do WhatsApp e não podem ser enviados a um contato que tenha apenas BSUID.'
       template_category_required_for_bsuid: 'Não foi possível verificar a categoria do modelo para este contato que tem apenas BSUID.'
+      waha:
+        not_configured: 'O WAHA não está configurado. Peça ao Super Admin para configurá-lo em Configurações > WhatsApp > WAHA.'
+        templates_unsupported: 'Caixas de entrada WAHA não usam modelos do WhatsApp. Envie uma mensagem comum.'
       contact_info_request:
         unsupported_provider: 'No momento, as solicitações de informações de contato estão disponíveis apenas para caixas de entrada do WhatsApp Cloud.'
         phone_already_available: 'Este contato já tem um número de telefone.'
@@ -321,17 +324,18 @@ pt_BR:
       bot_provider_conflict: 'Desconecte %{current_provider} antes de conectar %{requested_provider}'
       imap:
         socket_error: Por favor, verifique a conexão de rede, endereço IMAP e tente novamente.
-        no_response_error: Por favor, verifique as credenciais de IMAP e tente novamente.
+        no_response_error: 'O servidor IMAP recusou o acesso. Confira o usuário (normalmente o e-mail completo) e a senha da caixa de e-mail.'
         host_unreachable_error: Servidor inacessível, por favor, verifique o endereço e a porta de IMAP e tente novamente.
-        connection_timed_out_error: Tempo esgotado de conexão para %{address}:%{port}
+        connection_timed_out_error: 'O servidor IMAP %{address}:%{port} não respondeu a tempo. Confira o endereço e a porta: 993 com SSL ligado ou 143 com SSL desligado.'
         connection_closed_error: Conexão fechada.
         connection_error: Não foi possível conectar ao servidor IMAP. Confira o endereço e a porta do servidor IMAP.
-        ssl_error: Erro de SSL/TLS. Por favor, verifique suas configurações de criptografia.
+        ssl_error: 'Erro de SSL/TLS. Confira a opção SSL e a porta: 993 com SSL ligado ou 143 com SSL desligado.'
       smtp:
-        authentication_error: Autenticação SMTP falhou. Por favor, verifique suas credenciais de acesso.
+        authentication_error: 'O servidor SMTP recusou o usuário ou a senha. Use o e-mail completo da caixa e a senha dela no seu provedor de e-mail.'
         connection_error: Não foi possível conectar ao servidor SMTP. Por favor, verifique o endereço do servidor e a porta.
-        ssl_error: Erro de SSL/TLS. Por favor, verifique suas configurações de criptografia.
+        ssl_error: 'Erro de SSL/TLS. Confira se a criptografia combina com a porta (465 = SSL/TLS, 587 = STARTTLS). Se o certificado do servidor não for válido, use a verificação do certificado ''none''.'
         smtp_error: Erro no servidor SMTP. Por favor, verifique sua configuração e tente novamente.
+        timeout_error: 'O servidor SMTP %{address}:%{port} não respondeu a tempo. Confira o endereço e se a criptografia combina com a porta: 465 usa SSL/TLS e 587 usa STARTTLS.'
       validations:
         name: 'não deve iniciar ou terminar com símbolos e não deve ter os caracteres: < > / \ @.'
     custom_filters:
@@ -470,6 +474,7 @@ pt_BR:
       instagram_shared_post_content: 'Post compartilhado'
       deleted: Esta mensagem foi excluída
       whatsapp:
+        waha_media_unavailable: '[Mídia indisponível]'
         list_button_label: 'Escolha um item'
         call_permission_request_body: 'Gostaríamos de ligar para você em relação à sua conversa.'
         flow_response: 'Enviou uma resposta de um Flow'
@@ -907,6 +912,20 @@ pt_BR:
       threshold_invalid: 'O alerta precisa ficar entre 1% e 100%.'
       provider_invalid: 'Escolha OpenAI, Anthropic ou Gemini, ou deixe vazio para usar o padrão do Super Admin.'
       model_invalid: 'Informe o identificador do modelo sem espaços.'
+  crm_send_guards:
+    errors:
+      interval_invalid: 'O intervalo mínimo precisa ficar entre 0 e 86400 segundos.'
+      random_delay_invalid: 'O atraso aleatório precisa ficar entre 0 e 3600 segundos.'
+      random_delay_order: 'O atraso máximo não pode ser menor que o mínimo.'
+      cap_invalid: 'Os tetos precisam ser números inteiros maiores que zero, ou ficar vazios.'
+      bubble_invalid: 'O tamanho máximo da bolha precisa ficar entre 80 e 4000 caracteres, ou ficar vazio.'
+      window_incomplete: 'Preencha o início e o fim da janela de envio, ou deixe os dois vazios.'
+      window_time_invalid: 'Use o formato HH:MM na janela de envio.'
+      window_same_time: 'A janela de envio precisa terminar em um horário diferente do início.'
+      window_days_blank: 'Escolha pelo menos um dia da semana.'
+      window_days_invalid: 'Escolha dias da semana válidos.'
+      timezone_invalid: 'Escolha um fuso horário válido.'
+      inbox_not_in_account: 'Esta caixa de entrada não faz parte da conta.'
   crm_funnels:
     errors:
       name_blank: 'Informe um nome para o funil.'
@@ -973,6 +992,41 @@ pt_BR:
     app_configs:
       saved: 'Configurações salvas com sucesso.'
       restart_required: 'Reinicie os processos web e worker do Chatwoot para aplicar esta alteração em todos os lugares.'
+    waha:
+      feature_description: 'Conecte números de WhatsApp pelo seu próprio servidor WAHA (WhatsApp HTTP API) lendo um QR Code.'
+      test_connection: 'Testar conexão'
+      test_success: 'Conexão com o WAHA funcionando (%{details}).'
+      test_failure: 'Não foi possível conectar ao WAHA: %{error}'
+      fields:
+        waha_enabled: 'Ativar WAHA'
+        waha_api_url: 'URL do servidor WAHA'
+        waha_api_key: 'Chave de API do WAHA'
+      hints:
+        waha_enabled: 'Mostra a opção WAHA (QR Code) ao criar caixas de entrada do WhatsApp. Precisa da URL e da chave abaixo.'
+        waha_api_url: 'Endereço do seu servidor WAHA, por exemplo https://waha.exemplo.com. O Chatwoot precisa alcançá-lo, e o WAHA precisa alcançar o Chatwoot.'
+        waha_api_key: 'Valor de WAHA_API_KEY no seu servidor WAHA, enviado no cabeçalho X-Api-Key.'
+    whatsapp_providers:
+      title: 'WhatsApp'
+      description: 'Escolha como as caixas de entrada do WhatsApp se conectam. Cada provedor tem as próprias configurações.'
+      configured: 'Configurado'
+      not_configured: 'Não configurado'
+      coming_soon: 'Em breve'
+      providers:
+        meta:
+          name: 'Oficial (Meta)'
+          description: 'WhatsApp Business Platform (API de Nuvem) com Cadastro incorporado.'
+        waha:
+          name: 'WAHA'
+          description: 'Conecte números pelo seu próprio servidor WAHA (WhatsApp HTTP API) lendo um QR Code.'
+        evolution_api:
+          name: 'Evolution API'
+          description: 'Conecte números por um servidor Evolution API.'
+        z_api:
+          name: 'Z-API'
+          description: 'Conecte números por uma conta Z-API.'
+        uazapi:
+          name: 'Uazapi'
+          description: 'Conecte números por um servidor Uazapi.'
     triage_provider:
       description: 'Escolha o provedor do piloto de triagem da Community Edition.'
       saved_key: 'Chave salva. Deixe em branco para mantê-la.'

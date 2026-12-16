@@ -2,7 +2,8 @@
 #
 # - Push na main: gera a imagem amd64, publica docker.io/jmaglabs/chatwoot:main-ce e :sha-<12>-ce e
 #   troca a produção pelo webhook do Portainer (primeiro o App, depois o Sidekiq).
-# - Publicação restrita à main e ao repositório privado do Docker Hub.
+# - Publicação restrita à main do repositório jmaglabs/chatwoot (público desde 16/12/2026,
+#   decisão do usuário "Tudo público"; forks não publicam).
 # - Disparo manual na main com "deploy_tag": não gera imagem; só põe no ar uma tag já
 #   publicada no Docker Hub.
 #
@@ -42,7 +43,7 @@ jobs:
   build:
     name: Gerar e publicar a imagem
     if: >-
-      github.ref == 'refs/heads/main' && github.event.repository.private == true &&
+      github.ref == 'refs/heads/main' && github.repository == 'jmaglabs/chatwoot' &&
       (github.event_name == 'push' || inputs.deploy_tag == '')
     permissions:
       contents: read
@@ -96,12 +97,6 @@ jobs:
             bundle check
           '
 
-      - name: Exigir repositório privado no Docker Hub antes de enviar a aplicação
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: bash .github/ci/check_private_image.sh
-
       - name: Entrar no Docker Hub
         uses: docker/login-action@v3
         with:
@@ -141,7 +136,7 @@ jobs:
     name: Pôr no ar (produção)
     needs: build
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && github.event.repository.private == true &&
+      !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'jmaglabs/chatwoot' &&
       (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.deploy_tag != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 25

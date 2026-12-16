@@ -284,6 +284,9 @@ en:
       message_outside_messaging_window: 'Message not sent because the WhatsApp 24-hour customer service window is closed and no template parameters were provided. Send an approved template message instead.'
       authentication_template_requires_phone: 'Authentication templates require a WhatsApp phone number and cannot be sent to a BSUID-only contact.'
       template_category_required_for_bsuid: 'Template category could not be verified for this BSUID-only contact.'
+      waha:
+        not_configured: 'WAHA is not configured. Ask your Super Admin to set it up in Settings > WhatsApp > WAHA.'
+        templates_unsupported: 'WAHA inboxes do not support WhatsApp templates. Send a regular message instead.'
       contact_info_request:
         unsupported_provider: 'Contact information requests are currently available only for WhatsApp Cloud inboxes.'
         phone_already_available: 'This contact already has a phone number.'
@@ -317,17 +320,18 @@ en:
       bot_provider_conflict: 'Disconnect %{current_provider} before connecting %{requested_provider}'
       imap:
         socket_error: Please check the network connection, IMAP address and try again.
-        no_response_error: Please check the IMAP credentials and try again.
+        no_response_error: 'The IMAP server refused the login. Check the username (usually the full email address) and the mailbox password.'
         host_unreachable_error: Host unreachable, Please check the IMAP address, IMAP port and try again.
-        connection_timed_out_error: Connection timed out for %{address}:%{port}
+        connection_timed_out_error: 'The IMAP server %{address}:%{port} did not answer in time. Check the address and the port: 993 with SSL on or 143 with SSL off.'
         connection_closed_error: Connection closed.
         connection_error: Could not connect to IMAP server. Please check the IMAP address and port.
-        ssl_error: SSL/TLS error. Please verify your encryption settings.
+        ssl_error: 'SSL/TLS error. Check the SSL option and the port: 993 with SSL on or 143 with SSL off.'
       smtp:
-        authentication_error: SMTP authentication failed. Please verify your login credentials.
+        authentication_error: 'The SMTP server refused the username or password. Use the full email address of the mailbox and its password at your email provider.'
         connection_error: Could not connect to SMTP server. Please check the server address and port.
-        ssl_error: SSL/TLS error. Please verify your encryption settings.
+        ssl_error: 'SSL/TLS error. Check that the encryption matches the port (465 = SSL/TLS, 587 = STARTTLS). If the server certificate is not valid, set the certificate check to ''none''.'
         smtp_error: SMTP server error. Please check your configuration and try again.
+        timeout_error: 'The SMTP server %{address}:%{port} did not answer in time. Check the address and whether the encryption matches the port: 465 uses SSL/TLS and 587 uses STARTTLS.'
       validations:
         name: should not start or end with symbols, and it should not have < > / \ @ characters.
     custom_filters:
@@ -466,6 +470,7 @@ en:
       instagram_shared_post_content: 'Shared post'
       deleted: This message was deleted
       whatsapp:
+        waha_media_unavailable: '[Media not available]'
         list_button_label: 'Choose an item'
         call_permission_request_body: 'We would like to call you regarding your conversation.'
         flow_response: 'Submitted a flow response'
@@ -903,6 +908,20 @@ en:
       threshold_invalid: 'The alert threshold must be between 1% and 100%.'
       provider_invalid: 'Choose OpenAI, Anthropic or Gemini, or leave it empty to use the Super Admin default.'
       model_invalid: 'Enter a valid model identifier without spaces.'
+  crm_send_guards:
+    errors:
+      interval_invalid: 'The minimum interval must be between 0 and 86400 seconds.'
+      random_delay_invalid: 'The random delay must be between 0 and 3600 seconds.'
+      random_delay_order: 'The longest random delay cannot be shorter than the shortest one.'
+      cap_invalid: 'Caps must be whole numbers greater than zero, or left empty.'
+      bubble_invalid: 'The maximum bubble size must be between 80 and 4000 characters, or left empty.'
+      window_incomplete: 'Fill in both the start and the end of the sending window, or leave both empty.'
+      window_time_invalid: 'Use the HH:MM format for the sending window.'
+      window_same_time: 'The sending window must end at a different time than it starts.'
+      window_days_blank: 'Choose at least one day of the week.'
+      window_days_invalid: 'Choose valid days of the week.'
+      timezone_invalid: 'Choose a valid time zone.'
+      inbox_not_in_account: 'This inbox is not part of the account.'
   crm_funnels:
     errors:
       name_blank: 'Enter a name for the funnel.'
@@ -970,6 +989,41 @@ en:
     app_configs:
       saved: 'Settings saved successfully.'
       restart_required: 'Restart Chatwoot web and worker processes to apply this change everywhere.'
+    waha:
+      feature_description: 'Connect WhatsApp numbers through your own WAHA (WhatsApp HTTP API) server by scanning a QR code.'
+      test_connection: 'Test connection'
+      test_success: 'Connected to WAHA (%{details}).'
+      test_failure: 'Could not connect to WAHA: %{error}'
+      fields:
+        waha_enabled: 'Enable WAHA'
+        waha_api_url: 'WAHA server URL'
+        waha_api_key: 'WAHA API key'
+      hints:
+        waha_enabled: 'Shows the WAHA (QR Code) option when creating WhatsApp inboxes. Needs the URL and the key below.'
+        waha_api_url: 'Address of your WAHA server, for example https://waha.example.com. Chatwoot must reach it and WAHA must reach Chatwoot.'
+        waha_api_key: 'Value of WAHA_API_KEY on your WAHA server, sent in the X-Api-Key header.'
+    whatsapp_providers:
+      title: 'WhatsApp'
+      description: 'Choose how WhatsApp inboxes connect. Each provider has its own settings.'
+      configured: 'Configured'
+      not_configured: 'Not configured'
+      coming_soon: 'Coming soon'
+      providers:
+        meta:
+          name: 'Official (Meta)'
+          description: 'WhatsApp Business Platform (Cloud API) with Embedded Signup.'
+        waha:
+          name: 'WAHA'
+          description: 'Connect numbers through your own WAHA (WhatsApp HTTP API) server by scanning a QR code.'
+        evolution_api:
+          name: 'Evolution API'
+          description: 'Connect numbers through an Evolution API server.'
+        z_api:
+          name: 'Z-API'
+          description: 'Connect numbers through a Z-API account.'
+        uazapi:
+          name: 'Uazapi'
+          description: 'Connect numbers through a Uazapi server.'
     triage_provider:
       description: 'Choose the provider for the Community Edition triage pilot.'
       saved_key: 'Key saved. Leave blank to keep it.'

@@ -91,6 +91,12 @@ export default {
         this.whatsAppAPIProvider === 'default'
       );
     },
+    isAWahaWhatsAppChannel() {
+      return (
+        this.channelType === INBOX_TYPES.WHATSAPP &&
+        this.whatsAppAPIProvider === 'waha'
+      );
+    },
     chatAdditionalAttributes() {
       const { additional_attributes: additionalAttributes } = this.chat || {};
       return additionalAttributes || {};

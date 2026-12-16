@@ -33,6 +33,7 @@ const FEATURE_LABELS = {
   classify_reply: () => t('CRM_AI.FEATURES.CLASSIFY_REPLY'),
 };
 const STATUS_LABELS = {
+  pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),
   ok: () => t('CRM_AI.USAGE.STATUS.OK'),
   error: () => t('CRM_AI.USAGE.STATUS.ERROR'),
   blocked_budget: () => t('CRM_AI.USAGE.STATUS.BLOCKED_BUDGET'),

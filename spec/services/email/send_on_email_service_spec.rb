@@ -132,8 +132,75 @@ describe Email::SendOnEmailService do
         service.perform
 
         expect(message.reload.status).to eq('failed')
-        expect(message.reload.external_error).to eq(error_message)
+        expect(message.reload.external_error).to eq("StandardError: #{error_message}")
       end
+    end
+
+    context 'when the SMTP server echoes the password back' do
+      let(:email_channel) { create(:channel_email, account: account, smtp_enabled: true, smtp_password: 'super-secret-pw') }
+      let(:exception_tracker) { instance_double(ChatwootExceptionTracker, capture_exception: true) }
+
+      before do
+        allow(mailer_context).to receive(:email_reply).with(message).and_return(delivery)
+        allow(delivery).to receive(:deliver_now)
+          .and_raise(Net::SMTPAuthenticationError.new('535 5.7.8 bad credentials for super-secret-pw'))
+        allow(ChatwootExceptionTracker).to receive(:new).and_return(exception_tracker)
+      end
+
+      it 'saves the error without the password' do
+        service.perform
+
+        error = message.reload.external_error
+        expect(message.status).to eq('failed')
+        expect(error).to include('Net::SMTPAuthenticationError', '535 5.7.8')
+        expect(error).not_to include('super-secret-pw')
+      end
+    end
+
+    context 'when there is no SMTP to send with' do
+      before do
+        allow(mailer_context).to receive(:email_reply).with(message).and_return(delivery)
+        allow(delivery).to receive(:deliver_now).and_return(nil)
+      end
+
+      it 'marks the message as failed with a clear error' do
+        service.perform
+
+        expect(message.reload.status).to eq('failed')
+        expect(message.external_error).to eq(described_class::SMTP_NOT_CONFIGURED_ERROR)
+        expect(message.source_id).to be_nil
+      end
+    end
+  end
+
+  describe '#perform when the mailer swallows an SMTP error' do
+    let(:mailer_context) { instance_double(ConversationReplyMailer) }
+    let(:delivery) { instance_double(ActionMailer::MessageDelivery) }
+
+    before do
+      allow(ConversationReplyMailer).to receive(:with).with(account: message.account).and_return(mailer_context)
+      allow(mailer_context).to receive(:email_reply).with(message).and_return(delivery)
+      allow(delivery).to receive(:deliver_now).and_return(true)
+    end
+
+    it 'marks the message as failed' do
+      service.perform
+
+      expect(message.reload.status).to eq('failed')
+      expect(message.external_error).to eq(described_class::SMTP_REFUSED_ERROR)
+    end
+  end
+
+  describe '#perform without any SMTP configured', type: :mailer do
+    let(:email_channel) { create(:channel_email, account: account, smtp_enabled: false) }
+
+    it 'marks the message as failed instead of leaving it as sent' do
+      with_modified_env SMTP_ADDRESS: nil do
+        service.perform
+      end
+
+      expect(message.reload.status).to eq('failed')
+      expect(message.external_error).to eq(described_class::SMTP_NOT_CONFIGURED_ERROR)
     end
   end
 end

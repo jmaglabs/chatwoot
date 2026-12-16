@@ -61,6 +61,7 @@
         "CONVERSATION": "Conversation"
       },
       "STATUS": {
+        "PENDING": "In progress",
         "OK": "Done",
         "ERROR": "Failed",
         "BLOCKED_BUDGET": "Blocked by budget",

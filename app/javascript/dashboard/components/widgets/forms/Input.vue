@@ -33,6 +33,10 @@ export default {
       type: Boolean,
       default: false,
     },
+    autocomplete: {
+      type: String,
+      default: undefined,
+    },
     styles: {
       type: Object,
       default: () => {},
@@ -67,6 +71,7 @@ export default {
       :type="type"
       :placeholder="placeholder"
       :readonly="readonly"
+      :autocomplete="autocomplete"
       :style="styles"
       @input="onChange"
       @blur="onBlur"
