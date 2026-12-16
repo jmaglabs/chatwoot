@@ -11,13 +11,16 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
     fetch_mails_with_lock(channel, interval)
   rescue *ExceptionList::IMAP_EXCEPTIONS => e
     Rails.logger.error "Authorization error for email channel - #{channel.inbox.id} : #{e.message}"
+    record_sync_failure(channel, e)
   rescue IOError, OpenSSL::SSL::SSLError, Net::IMAP::NoResponseError, Net::IMAP::BadResponseError, Net::IMAP::InvalidResponseError,
          Net::IMAP::ResponseParseError, Net::IMAP::ResponseReadError, Net::IMAP::ResponseTooLargeError => e
     Rails.logger.error "Error for email channel - #{channel.inbox.id} : #{e.message}"
+    record_sync_failure(channel, e)
   rescue LockAcquisitionError
     Rails.logger.error "Lock failed for #{channel.inbox.id}"
   rescue StandardError => e
     handle_unexpected_error(e, channel)
+    record_sync_failure(channel, e)
   end
 
   private
@@ -46,14 +49,22 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
     duration = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at).round(1)
     if success
       Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Job completed for inbox #{inbox_id} in #{duration}s"
+      Webmail::SyncStatus.record_success(channel.inbox)
     else
       Rails.logger.error "[IMAP::FETCH_EMAIL_SERVICE] Job completed with authorization error for inbox #{inbox_id} in #{duration}s"
+      Webmail::SyncStatus.record_failure(channel.inbox, 'auth')
     end
   end
 
   def log_skipped_fetch(channel)
     Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Skipping fetch for #{channel.inbox.id} : " \
                       "imap_enabled: #{channel.imap_enabled?}, reauthorization_required: #{channel.reauthorization_required?}"
+    # A channel waiting for a new login has not synced; the mailbox says why.
+    Webmail::SyncStatus.record_failure(channel.inbox, 'reauthorization') if channel.imap_enabled? && channel.reauthorization_required?
+  end
+
+  def record_sync_failure(channel, error)
+    Webmail::SyncStatus.record_failure(channel.inbox, Webmail::SyncStatus.reason_for(error))
   end
 
   def process_email_for_channel(channel, interval)

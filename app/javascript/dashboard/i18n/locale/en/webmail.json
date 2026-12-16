@@ -59,6 +59,26 @@
       "TRY_AGAIN": "Try again",
       "LOADING": "Loading emails"
     },
+    "SYNC": {
+      "TITLE": "Email sync",
+      "LAST": "Last synced: {ago} ({time})",
+      "LAST_FOR": "{account}: last synced {ago} ({time})",
+      "NEVER": "Not synced yet",
+      "NEVER_FOR": "{account}: not synced yet",
+      "JUST_NOW": "just now",
+      "FAILED": "The last sync failed ({time}): {reason}.",
+      "FAILED_FOR": "{account}: the last sync failed ({time}): {reason}.",
+      "REFRESH": "Refresh the list",
+      "REASONS": {
+        "AUTH": "the server refused the username or password. Check the password (or app password) in the inbox settings",
+        "REAUTHORIZATION": "the account needs to be connected again",
+        "CONNECTION": "could not connect to the IMAP server. Check the address and port",
+        "TIMEOUT": "the IMAP server did not answer in time",
+        "SSL": "the secure connection (SSL/TLS) to the IMAP server failed",
+        "SERVER": "the IMAP server refused the request",
+        "UNKNOWN": "unexpected error while fetching emails"
+      }
+    },
     "EMPTY": {
       "INBOX": "Your inbox is empty. New emails show up here.",
       "STARRED": "No starred emails. Use the star to keep important emails here.",

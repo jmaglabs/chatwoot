@@ -78,4 +78,7 @@ module Events::Types
 
   # crm lead source events
   CRM_LEAD_RECEIVED = 'crm.lead_received'
+
+  # support case events
+  SUPPORT_CASE_CREATED = 'support_case.created'
 end

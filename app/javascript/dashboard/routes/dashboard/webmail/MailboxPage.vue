@@ -31,6 +31,9 @@ import {
 // Realtime events come in bursts (message + conversation update), so the
 // mailbox refreshes once after they settle.
 const REALTIME_DEBOUNCE_MS = 1000;
+// The last IMAP sync under the list comes with the accounts; IMAP runs every
+// minute, so the accounts reload at the same pace while the page is visible.
+const ACCOUNTS_POLL_MS = 60 * 1000;
 
 const { t } = useI18n();
 const route = useRoute();
@@ -104,6 +107,12 @@ const isReady = computed(() => isSelectionResolved.value && hasAccounts.value);
 // "Todas as contas" with more than one account: rows show their account.
 const showInbox = computed(
   () => !selectedInboxId.value && accounts.value.length > 1
+);
+
+const syncAccounts = computed(() =>
+  selectedInboxId.value
+    ? accounts.value.filter(account => account.id === selectedInboxId.value)
+    : accounts.value
 );
 
 const onSelectInbox = inboxId => {
@@ -320,7 +329,12 @@ useEmitter(BUS_EVENTS.WEBMAIL_UPDATED, (data = {}) => {
   applyRealtimeChanges();
 });
 
+const accountsPoll = setInterval(() => {
+  if (document.visibilityState === 'visible') fetchAccounts();
+}, ACCOUNTS_POLL_MS);
+
 onBeforeUnmount(() => {
+  clearInterval(accountsPoll);
   isUnmounted = true;
 });
 </script>
@@ -545,6 +559,7 @@ onBeforeUnmount(() => {
           :has-error="hasError"
           :show-inbox="showInbox"
           :labels="labels"
+          :sync-accounts="syncAccounts"
           @refresh="onRefresh"
           @changed="refreshAll"
           @patch="onPatch"

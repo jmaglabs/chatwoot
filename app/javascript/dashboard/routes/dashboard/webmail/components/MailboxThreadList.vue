@@ -7,6 +7,7 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import MailboxThreadRow from './MailboxThreadRow.vue';
 import MailboxLabelMenu from './MailboxLabelMenu.vue';
+import MailboxSyncFooter from './MailboxSyncFooter.vue';
 import { useMailboxSelection } from '../composables/useMailboxSelection';
 import { useMailboxActions } from '../composables/useMailboxActions';
 import {
@@ -38,6 +39,8 @@ const props = defineProps({
   // "Todas as contas": rows show which account they belong to.
   showInbox: { type: Boolean, default: false },
   labels: { type: Array, default: () => [] },
+  // Accounts whose last IMAP sync shows under the list.
+  syncAccounts: { type: Array, default: () => [] },
 });
 
 // changed: an action worked, the page refreshes list and counts.
@@ -60,6 +63,10 @@ const {
   toggleAll,
   clear,
 } = useMailboxSelection(threadList);
+
+const hasSyncStatus = computed(() =>
+  props.syncAccounts.some(account => account?.sync)
+);
 
 const labelColors = computed(() =>
   Object.fromEntries(props.labels.map(label => [label.title, label.color]))
@@ -364,5 +371,12 @@ const showSkeleton = computed(() => props.isLoading && !rows.value.length);
         />
       </ul>
     </div>
+    <MailboxSyncFooter
+      v-if="hasSyncStatus"
+      :accounts="syncAccounts"
+      :show-account="showInbox"
+      :is-loading="isLoading"
+      @refresh="emit('refresh')"
+    />
   </section>
 </template>

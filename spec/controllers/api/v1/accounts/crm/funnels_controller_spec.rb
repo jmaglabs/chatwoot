@@ -135,6 +135,81 @@ RSpec.describe 'CRM funnels API', type: :request do
     end
   end
 
+  describe 'event routes' do
+    let(:funnel_path) { "#{crm_path}/funnels/#{funnel.id}" }
+    let(:stage) { funnel.stages.second }
+
+    it 'starts empty in the funnel data' do
+      get funnel_path, headers: member.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['event_routes']).to eq({})
+    end
+
+    it 'replaces the routes, ignoring events without a stage' do
+      funnel.update!(event_routes: { 'lead_received' => funnel.stages.first.id })
+
+      patch funnel_path, params: { event_routes: { customer_replied: stage.id.to_s, case_opened: stage.id, conversation_resolved: '' } },
+                         headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['event_routes']).to eq('customer_replied' => stage.id, 'case_opened' => stage.id)
+      expect(funnel.reload.event_routes).to eq('customer_replied' => stage.id, 'case_opened' => stage.id)
+    end
+
+    it 'clears every route with an empty map' do
+      funnel.update!(event_routes: { 'lead_received' => stage.id })
+
+      patch funnel_path, params: { event_routes: {} }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(funnel.reload.event_routes).to eq({})
+
+      funnel.update!(event_routes: { 'lead_received' => stage.id })
+      patch funnel_path, params: { event_routes: { lead_received: nil } }, headers: admin.create_new_auth_token, as: :json
+
+      expect(funnel.reload.event_routes).to eq({})
+    end
+
+    it 'keeps the routes when the field is not sent' do
+      funnel.update!(event_routes: { 'lead_received' => stage.id })
+
+      patch funnel_path, params: { name: 'Outro nome' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(funnel.reload.event_routes).to eq('lead_received' => stage.id)
+    end
+
+    it 'refuses unknown events and stages of other funnels or accounts' do
+      other_stage = create(:crm_funnel, :with_stages, account: account).stages.first
+      foreign_stage = create(:crm_funnel, :with_stages).stages.first
+
+      [{ message_deleted: stage.id }, { case_opened: other_stage.id }, { case_opened: foreign_stage.id }].each do |routes|
+        patch funnel_path, params: { event_routes: routes }, headers: admin.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['attributes']).to eq(['event_routes'])
+      end
+      expect(funnel.reload.event_routes).to eq({})
+    end
+
+    it 'is not allowed for members, non-members, other accounts or anonymous users' do
+      routes = { event_routes: { case_opened: stage.id } }
+
+      patch funnel_path, params: routes, headers: member.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      patch funnel_path, params: routes, headers: outsider.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+
+      patch funnel_path, params: routes, headers: other_admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      patch funnel_path, params: routes, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      expect(funnel.reload.event_routes).to eq({})
+    end
+  end
+
   describe 'DELETE /api/v1/accounts/:account_id/crm/funnels/:id' do
     it 'deletes the funnel with its cards' do
       create(:crm_task, funnel: funnel, stage: funnel.stages.first)

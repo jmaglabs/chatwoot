@@ -921,6 +921,10 @@ en:
       assignee_not_allowed: 'This agent cannot be responsible for tasks in this funnel.'
       invalid_priority: 'Choose a valid priority.'
       invalid_due_at: 'Enter a valid due date.'
+      stage_meaning_invalid: 'Choose one of the available meanings.'
+      stage_ai_description_too_long: 'The description for the AI can have up to 500 characters.'
+      route_event_invalid: 'Choose one of the available events.'
+      route_stage_invalid: 'Each event must go to a stage of this funnel.'
   crm_lead_sources:
     errors:
       name_blank: 'Enter a name for the lead source.'

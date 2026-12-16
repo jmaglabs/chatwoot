@@ -6,7 +6,8 @@ import {
   secondsSince,
 } from '../helpers/time';
 
-// Short, translated texts for durations, dates, priorities and stage kinds.
+// Short, translated texts for durations, dates, priorities, stage kinds and
+// stage meanings.
 export const useFunnelFormat = () => {
   const { t, locale } = useI18n();
 
@@ -44,6 +45,20 @@ export const useFunnelFormat = () => {
       lost: t('CRM_FUNNELS.KINDS.LOST'),
     })[kind] || '';
 
+  const meaningLabel = meaning =>
+    ({
+      new_lead: t('CRM_FUNNELS.MEANINGS.NEW_LEAD'),
+      contacted: t('CRM_FUNNELS.MEANINGS.CONTACTED'),
+      qualified: t('CRM_FUNNELS.MEANINGS.QUALIFIED'),
+      proposal: t('CRM_FUNNELS.MEANINGS.PROPOSAL'),
+      negotiation: t('CRM_FUNNELS.MEANINGS.NEGOTIATION'),
+      scheduled: t('CRM_FUNNELS.MEANINGS.SCHEDULED'),
+      became_customer: t('CRM_FUNNELS.MEANINGS.BECAME_CUSTOMER'),
+      gave_up: t('CRM_FUNNELS.MEANINGS.GAVE_UP'),
+      no_response: t('CRM_FUNNELS.MEANINGS.NO_RESPONSE'),
+      no_show: t('CRM_FUNNELS.MEANINGS.NO_SHOW'),
+    })[meaning] || '';
+
   return {
     duration,
     timeAgo,
@@ -51,5 +66,6 @@ export const useFunnelFormat = () => {
     dateTime: isoDate => formatDateTime(locale.value, isoDate),
     priorityLabel,
     kindLabel,
+    meaningLabel,
   };
 };

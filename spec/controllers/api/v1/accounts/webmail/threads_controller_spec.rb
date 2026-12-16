@@ -10,6 +10,12 @@ RSpec.describe 'Webmail threads API', :webmail, type: :request do
 
   before { create(:inbox_member, user: agent, inbox: inbox) }
 
+  def set_mail_date(thread, date)
+    thread.messages.where(message_type: :incoming).find_each do |message|
+      message.update_columns(content_attributes: message.content_attributes.merge('email' => { 'date' => date })) # rubocop:disable Rails/SkipsModelValidations
+    end
+  end
+
   def list(user, params = {})
     get path, params: params, headers: user.create_new_auth_token, as: :json
   end
@@ -37,6 +43,29 @@ RSpec.describe 'Webmail threads API', :webmail, type: :request do
       expect(response).to have_http_status(:ok)
       expect(payload_ids).to eq([newer.display_id, older.display_id])
       expect(response.parsed_body['meta']).to include('total' => 2, 'page' => 1, 'per_page' => 25)
+    end
+
+    it 'dates and orders threads by the Date header of the email, not the import time' do
+      imported_at = 10.minutes.ago
+      old_mail = create_webmail_thread(inbox: inbox, at: imported_at)
+      new_mail = create_webmail_thread(inbox: inbox, at: imported_at - 1.minute)
+      future = create_webmail_thread(inbox: inbox, at: imported_at - 2.minutes)
+      broken = create_webmail_thread(inbox: inbox, at: 3.days.ago)
+      old_date = 2.days.ago.change(usec: 0)
+      new_date = 1.day.ago.change(usec: 0)
+      set_mail_date(old_mail, old_date.in_time_zone('America/Sao_Paulo').iso8601(3))
+      set_mail_date(new_mail, new_date.iso8601(3))
+      set_mail_date(future, 2.days.from_now.iso8601(3))
+      set_mail_date(broken, 'yesterday at noon')
+
+      list(admin)
+
+      rows = response.parsed_body['payload'].index_by { |row| row['id'] }
+      expect(payload_ids).to eq([future.display_id, new_mail.display_id, old_mail.display_id, broken.display_id])
+      expect(rows[old_mail.display_id]['last_message_at']).to eq(old_date.to_i)
+      expect(rows[new_mail.display_id]['last_message_at']).to eq(new_date.to_i)
+      expect(rows[future.display_id]['last_message_at']).to eq(future.messages.first.created_at.to_i)
+      expect(rows[broken.display_id]['last_message_at']).to eq(broken.messages.first.created_at.to_i)
     end
 
     it 'returns the row details without leaking other users stars' do
@@ -226,6 +255,18 @@ RSpec.describe 'Webmail threads API', :webmail, type: :request do
       expect(body['messages'].pluck('message_type')).to eq([0, 1, 1])
       expect(body['messages'].last).to include('id' => note.id, 'private' => true)
       expect(body['messages'].first['sender']).to include('email' => thread.contact.email)
+    end
+
+    it 'orders the messages of a thread by the Date header of each email' do
+      thread = create_webmail_thread(inbox: inbox, at: 5.minutes.ago)
+      first = thread.messages.first
+      reply = create(:message, account: account, inbox: inbox, conversation: thread, message_type: :incoming, created_at: 6.minutes.ago)
+      first.update_columns(content_attributes: { email: { date: '2026-12-15T10:00:00.000Z' } }) # rubocop:disable Rails/SkipsModelValidations
+      reply.update_columns(content_attributes: { email: { date: '2026-12-15T11:00:00.000Z' } }) # rubocop:disable Rails/SkipsModelValidations
+
+      get "#{path}/#{thread.display_id}", headers: agent.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['messages'].pluck('id')).to eq([first.id, reply.id])
     end
 
     it 'returns 404 outside the user inboxes and for non email conversations' do
