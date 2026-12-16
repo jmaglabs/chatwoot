@@ -75,4 +75,7 @@ module Events::Types
   CRM_TASK_UPDATED = 'crm.task_updated'
   CRM_TASK_STAGE_CHANGED = 'crm.task_stage_changed'
   CRM_TASK_DELETED = 'crm.task_deleted'
+
+  # support case events
+  SUPPORT_CASE_CREATED = 'support_case.created'
 end

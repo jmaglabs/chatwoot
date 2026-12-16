@@ -47,4 +47,55 @@ RSpec.describe CrmFunnelStage do
 
     expect { stage.destroy }.to raise_error(ActiveRecord::DeleteRestrictionError)
   end
+
+  describe 'meaning and description for the AI' do
+    it 'starts without a meaning and turns blank values into nil' do
+      stage = create(:crm_funnel_stage, funnel: funnel, meaning: '', ai_description: '  ')
+
+      expect(stage.reload).to have_attributes(meaning: nil, ai_description: nil)
+    end
+
+    it 'accepts only the fixed meanings' do
+      described_class::MEANINGS.each do |meaning|
+        expect(build(:crm_funnel_stage, funnel: funnel, meaning: meaning)).to be_valid
+      end
+
+      stage = build(:crm_funnel_stage, funnel: funnel, meaning: 'won')
+      expect(stage).not_to be_valid
+      expect(stage.errors[:meaning]).to include(I18n.t('crm_funnels.errors.stage_meaning_invalid'))
+    end
+
+    it 'limits the description for the AI to 500 characters' do
+      expect(build(:crm_funnel_stage, funnel: funnel, ai_description: 'a' * 500)).to be_valid
+
+      stage = build(:crm_funnel_stage, funnel: funnel, ai_description: 'a' * 501)
+      expect(stage).not_to be_valid
+      expect(stage.errors[:ai_description]).to include(I18n.t('crm_funnels.errors.stage_ai_description_too_long'))
+    end
+
+    it 'sends both in the event data' do
+      stage = create(:crm_funnel_stage, funnel: funnel, meaning: 'proposal', ai_description: 'Proposta enviada ao cliente')
+
+      expect(stage.push_event_data).to include(meaning: 'proposal', ai_description: 'Proposta enviada ao cliente')
+    end
+  end
+
+  describe 'event routes' do
+    let(:funnel) { create(:crm_funnel, :with_stages) }
+    let(:stage) { funnel.stages.second }
+
+    it 'removes the routes to a deleted stage and keeps the others' do
+      funnel.update!(event_routes: { 'customer_replied' => stage.id, 'case_opened' => funnel.stages.first.id })
+
+      stage.destroy!
+
+      expect(funnel.reload.event_routes).to eq('case_opened' => funnel.stages.first.id)
+    end
+
+    it 'leaves the funnel alone when the stage had no route' do
+      funnel.update!(event_routes: { 'case_opened' => funnel.stages.first.id })
+
+      expect { stage.destroy! }.not_to(change { funnel.reload.updated_at })
+    end
+  end
 end

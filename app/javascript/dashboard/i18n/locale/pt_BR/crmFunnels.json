@@ -20,6 +20,18 @@
       "WON": "Ganho",
       "LOST": "Perdido"
     },
+    "MEANINGS": {
+      "NEW_LEAD": "Novo lead",
+      "CONTACTED": "Contatado",
+      "QUALIFIED": "Qualificado",
+      "PROPOSAL": "Proposta",
+      "NEGOTIATION": "Negociação",
+      "SCHEDULED": "Agendado",
+      "BECAME_CUSTOMER": "Virou cliente",
+      "GAVE_UP": "Desistiu",
+      "NO_RESPONSE": "Sem resposta",
+      "NO_SHOW": "Não compareceu"
+    },
     "TIME": {
       "AGO": {
         "NOW": "agora",
@@ -106,7 +118,8 @@
       "CONVERSION": "{rate}% avançam",
       "CONVERSION_TITLE": "Tarefas que entraram nesta etapa no período e seguiram adiante",
       "WON_BADGE": "Ganho",
-      "LOST_BADGE": "Perdido"
+      "LOST_BADGE": "Perdido",
+      "MEANING_TITLE": "Significado desta etapa: {meaning}"
     },
     "FILTERS": {
       "SEARCH_PLACEHOLDER": "Buscar por título, nome ou e-mail do contato",
@@ -225,6 +238,12 @@
         "KIND_LABEL": "Tipo",
         "KIND_REQUIRED": "Escolha um tipo.",
         "KIND_HINT": "Etapas em aberto guardam o trabalho em andamento. Tarefas que chegam à etapa de ganho ou de perda contam como encerradas.",
+        "MEANING_LABEL": "Significado",
+        "MEANING_NONE": "Sem significado",
+        "MEANING_HINT": "O que esta etapa quer dizer para o seu negócio, seja qual for o nome. As automações e a IA usam isso.",
+        "AI_DESCRIPTION_LABEL": "Descrição para a IA",
+        "AI_DESCRIPTION_PLACEHOLDER": "Por exemplo: o cliente recebeu a proposta e ainda não respondeu.",
+        "AI_DESCRIPTION_HINT": "Com suas palavras: quando um card deve ficar nesta etapa? A IA lê este texto.",
         "COLOR_LABEL": "Cor",
         "COLOR_HINT": "Sem escolha, a etapa fica cinza.",
         "COLORS": {
@@ -293,6 +312,51 @@
         "WIN_TASK_ON_CONVERSATION_RESOLVED": {
           "LABEL": "Ganhar a tarefa quando a conversa for resolvida",
           "HINT": "Resolver a conversa move a tarefa aberta para a etapa de ganho."
+        }
+      },
+      "ROUTES": {
+        "TITLE": "Para onde o card vai",
+        "DESCRIPTION": "Escolha para qual etapa o card da conversa vai quando algo acontece. Sem escolha, o card fica onde está. Cards ganhos ou perdidos só voltam quando a conversa é reaberta.",
+        "DO_NOTHING": "Não mover",
+        "SELECT_LABEL": "Etapa para “{event}”",
+        "COMING_SOON": "Em breve",
+        "COMING_SOON_HINT": "Ainda nada envia este evento. A escolha fica salva e começa a valer quando ele estiver disponível.",
+        "SAVE": "Salvar",
+        "SAVED": "Salvo.",
+        "NO_STAGES": "Este funil ainda não tem etapas.",
+        "EVENTS": {
+          "LEAD_RECEIVED": {
+            "LABEL": "Lead recebido",
+            "HINT": "Chega um lead por uma fonte de captação."
+          },
+          "CUSTOMER_REPLIED": {
+            "LABEL": "Cliente respondeu",
+            "HINT": "O cliente manda uma mensagem na conversa."
+          },
+          "CONVERSATION_RESOLVED": {
+            "LABEL": "Conversa resolvida",
+            "HINT": "Alguém resolve a conversa."
+          },
+          "CONVERSATION_REOPENED": {
+            "LABEL": "Conversa reaberta",
+            "HINT": "Uma conversa resolvida volta a ficar aberta."
+          },
+          "CASE_OPENED": {
+            "LABEL": "Caso aberto",
+            "HINT": "Um caso de suporte é aberto para a conversa."
+          },
+          "FOLLOWUP_NO_REPLY": {
+            "LABEL": "Sem resposta ao follow-up",
+            "HINT": "O cliente não respondeu a um follow-up."
+          },
+          "APPOINTMENT_SCHEDULED": {
+            "LABEL": "Atendimento agendado",
+            "HINT": "Um horário é marcado para o cliente."
+          },
+          "APPOINTMENT_NO_SHOW": {
+            "LABEL": "Faltou ao agendamento",
+            "HINT": "O cliente não compareceu ao horário marcado."
+          }
         }
       },
       "DELETE": {

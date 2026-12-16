@@ -10,6 +10,7 @@ class SupportCase < ApplicationRecord
   validates :title, presence: true, length: { maximum: 160 }
   validates :details, presence: true, length: { maximum: 4000 }
   validates :resolution, presence: true, length: { maximum: 4000 }, if: :resolved_at?
+  after_create_commit :dispatch_created_event
   after_update_commit :enqueue_pilot_reply, if: :saved_change_to_resolved_at?
 
   def resolve!(resolution:, user:)
@@ -24,6 +25,13 @@ class SupportCase < ApplicationRecord
   end
 
   private
+
+  def dispatch_created_event
+    Rails.configuration.dispatcher.dispatch(
+      Events::Types::SUPPORT_CASE_CREATED, Time.zone.now,
+      support_case: self, conversation: conversation, account: conversation.account, performed_by: Current.executed_by
+    )
+  end
 
   def enqueue_pilot_reply
     return unless source_message_id? && resolved_at?
