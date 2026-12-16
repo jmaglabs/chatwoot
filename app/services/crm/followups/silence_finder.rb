@@ -1,6 +1,10 @@
 # Open conversations of the flow's account (and inboxes, when chosen) where the
 # last public message is ours and is older than the flow's silence hours.
 #
+# Only conversations whose silence time ended after the flow was turned on
+# count (last message + silence hours >= activated_at): turning a flow on never
+# sweeps the conversations that were already quiet before.
+#
 # A conversation is skipped while the flow runs on it and also when the flow
 # already ran there after the customer's last message: the customer has to
 # write again before the same flow can start again, so a flow never chases its
@@ -13,12 +17,12 @@ class Crm::Followups::SilenceFinder
 
   def conversation_ids(limit:)
     hours = @flow.config_id('silence_hours')
-    return [] if hours.nil? || limit <= 0
+    return [] if hours.nil? || limit <= 0 || @flow.activated_at.nil?
 
     scope = Conversation.where(account_id: @flow.account_id, status: Conversation.statuses[:open])
     scope = scope.where(inbox_id: @flow.inbox_ids) if @flow.inbox_ids.any?
     scope.joins(last_message_join)
-         .where(last_message: { message_type: Message.message_types[:outgoing], created_at: ..(@now - hours.hours) })
+         .where(last_message: { message_type: Message.message_types[:outgoing], created_at: silence_window(hours) })
          .where.not(run_exists_sql)
          .order('last_message.created_at ASC, conversations.id ASC')
          .limit(limit)
@@ -26,6 +30,12 @@ class Crm::Followups::SilenceFinder
   end
 
   private
+
+  # Our last message must be old enough, but its silence time must end after
+  # the flow was turned on.
+  def silence_window(hours)
+    (@flow.activated_at - hours.hours)..(@now - hours.hours)
+  end
 
   def public_types
     [Message.message_types[:incoming], Message.message_types[:outgoing]]

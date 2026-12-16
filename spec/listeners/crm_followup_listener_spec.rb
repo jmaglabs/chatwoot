@@ -50,6 +50,20 @@ describe CrmFollowupListener do
 
       expect(CrmFollowupRun.count).to eq(0)
     end
+
+    it 'only counts cards that entered the stage after the flow was turned on' do
+      flow.update!(active: false)
+      queued_before = Events::Base.new('crm.task_stage_changed', Time.zone.now, task: task, account: account)
+      travel(1.minute) { flow.update!(active: true) }
+
+      listener.crm_task_stage_changed(queued_before)
+      expect(CrmFollowupRun.count).to eq(0)
+
+      travel(2.minutes) do
+        listener.crm_task_stage_changed(Events::Base.new('crm.task_stage_changed', Time.zone.now.iso8601(6), task: task, account: account))
+      end
+      expect(CrmFollowupRun.pluck(:flow_id)).to eq([flow.id])
+    end
   end
 
   describe 'case_opened' do
@@ -91,6 +105,20 @@ describe CrmFollowupListener do
       listener.crm_lead_received(event('crm.lead_received', conversation: conversation, lead_source: lead_source, account: account))
 
       expect(CrmFollowupRun.pluck(:flow_id)).to eq([chosen.id])
+    end
+
+    it 'ignores leads and cases that arrived before the flow was turned on' do
+      lead_flow = flow_for('lead_received')
+      case_flow = flow_for('case_opened')
+      support_case = SupportCase.create!(conversation: conversation, title: 'Troca', details: 'Produto com defeito')
+      before = 1.minute.ago
+
+      lead_event = Events::Base.new('crm.lead_received', before, conversation: conversation, lead_source: nil, account: account)
+
+      listener.crm_lead_received(lead_event)
+      listener.support_case_created(Events::Base.new('support_case.created', before, support_case: support_case))
+
+      expect(CrmFollowupRun.where(flow_id: [lead_flow.id, case_flow.id]).count).to eq(0)
     end
 
     it 'ignores test leads' do

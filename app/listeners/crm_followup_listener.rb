@@ -22,21 +22,31 @@ class CrmFollowupListener < BaseListener
   end
 
   def crm_task_created(event)
-    Crm::Followups::Triggers.stage_entered(event.data[:task], performed_by: event.data[:performed_by])
+    Crm::Followups::Triggers.stage_entered(event.data[:task], performed_by: event.data[:performed_by], occurred_at: occurred_at(event))
   end
 
   def crm_task_stage_changed(event)
-    Crm::Followups::Triggers.stage_entered(event.data[:task], performed_by: event.data[:performed_by])
+    Crm::Followups::Triggers.stage_entered(event.data[:task], performed_by: event.data[:performed_by], occurred_at: occurred_at(event))
   end
 
   def support_case_created(event)
-    Crm::Followups::Triggers.case_opened(event.data[:support_case], performed_by: event.data[:performed_by])
+    Crm::Followups::Triggers.case_opened(event.data[:support_case], performed_by: event.data[:performed_by], occurred_at: occurred_at(event))
   end
 
   # Test leads sent from the lead source settings never start follow-ups.
   def crm_lead_received(event)
     return if event.data[:test]
 
-    Crm::Followups::Triggers.lead_received(conversation: event.data[:conversation], lead_source: event.data[:lead_source])
+    Crm::Followups::Triggers.lead_received(conversation: event.data[:conversation], lead_source: event.data[:lead_source],
+                                           occurred_at: occurred_at(event))
+  end
+
+  private
+
+  # When the event happened (events may be handled later by a queue).
+  def occurred_at(event)
+    time = event.timestamp
+    time = Time.zone.parse(time) if time.is_a?(String)
+    time || Time.current
   end
 end

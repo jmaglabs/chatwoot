@@ -1231,6 +1231,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_210000) do
     t.string "name", limit: 120, null: false
     t.text "description"
     t.boolean "active", default: false, null: false
+    t.datetime "activated_at"
     t.string "trigger_type", limit: 40, null: false
     t.jsonb "trigger_config", default: {}, null: false
     t.jsonb "steps", default: [], null: false

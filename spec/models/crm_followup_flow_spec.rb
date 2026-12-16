@@ -80,4 +80,43 @@ RSpec.describe CrmFollowupFlow do
     expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'flow_deactivated')
     expect(Crm::Outbound).to have_received(:cancel).with(source_type: 'followup', source_id: run.id)
   end
+
+  describe 'activation time' do
+    let(:flow) { create(:crm_followup_flow) }
+
+    it 'is set when the flow is turned on, cleared when turned off and renewed on the next activation' do
+      expect(flow.activated_at).to be_nil
+
+      freeze_time do
+        flow.update!(active: true)
+        expect(flow.activated_at).to eq(Time.current)
+      end
+
+      flow.update!(active: false)
+      expect(flow.activated_at).to be_nil
+
+      travel(1.day) do
+        flow.update!(active: true)
+        expect(flow.activated_at).to be_within(1.second).of(Time.current)
+      end
+    end
+
+    it 'keeps the activation time when other fields change' do
+      flow.update!(active: true)
+      activated_at = flow.activated_at
+
+      travel(1.hour) { flow.update!(name: 'Outro nome') }
+
+      expect(flow.reload.activated_at).to be_within(1.second).of(activated_at)
+    end
+
+    it 'only enrolls events that happened after the activation' do
+      flow.update!(active: true)
+
+      expect(flow.enrolls_events_at?(1.minute.ago)).to be(false)
+      expect(flow.enrolls_events_at?(1.minute.from_now)).to be(true)
+      flow.update!(active: false)
+      expect(flow.enrolls_events_at?(1.minute.from_now)).to be(false)
+    end
+  end
 end

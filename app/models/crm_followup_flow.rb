@@ -3,6 +3,7 @@
 # Table name: crm_followup_flows
 #
 #  id             :bigint           not null, primary key
+#  activated_at   :datetime
 #  active         :boolean          default(FALSE), not null
 #  description    :text
 #  name           :string(120)      not null
@@ -43,6 +44,7 @@ class CrmFollowupFlow < ApplicationRecord
   validate :steps_present_when_active
 
   before_validation :normalize
+  before_save :track_activation
   before_destroy :cancel_active_runs_before_destroy
   after_update_commit :cancel_runs_when_deactivated, if: -> { saved_change_to_active? && !active? }
 
@@ -70,6 +72,13 @@ class CrmFollowupFlow < ApplicationRecord
     Array(config_value('inbox_ids')).filter_map { |id| Crm::Followups::StepsValidator.integer(id) }
   end
 
+  # Automatic triggers only enroll conversations for events that happened
+  # after the flow was turned on, so turning a flow on never sweeps the
+  # conversations that were already waiting.
+  def enrolls_events_at?(time)
+    active? && activated_at.present? && time.present? && time >= activated_at
+  end
+
   def active_runs
     runs.active
   end
@@ -85,6 +94,16 @@ class CrmFollowupFlow < ApplicationRecord
     self.name = name.squish if name.present?
     self.trigger_config = {} unless trigger_config.is_a?(Hash)
     self.steps = [] if steps.nil?
+  end
+
+  def track_activation
+    return unless will_save_change_to_active?
+
+    if active?
+      self.activated_at = Time.current unless will_save_change_to_activated_at?
+    else
+      self.activated_at = nil
+    end
   end
 
   def validate_trigger_config

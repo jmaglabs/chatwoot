@@ -13,6 +13,9 @@ class CreateCrmFollowups < ActiveRecord::Migration[8.0]
       t.string :name, limit: 120, null: false
       t.text :description
       t.boolean :active, null: false, default: false
+      # When the flow was last turned on: automatic triggers only enroll
+      # conversations whose event happened after it.
+      t.datetime :activated_at
       t.string :trigger_type, limit: 40, null: false
       t.jsonb :trigger_config, null: false, default: {}
       t.jsonb :steps, null: false, default: []

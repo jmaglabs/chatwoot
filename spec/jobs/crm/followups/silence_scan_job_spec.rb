@@ -4,7 +4,8 @@ RSpec.describe Crm::Followups::SilenceScanJob do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
   let!(:flow) do
-    create(:crm_followup_flow, :active, account: account, trigger_type: 'silence', trigger_config: { 'silence_hours' => 24 })
+    create(:crm_followup_flow, :active, account: account, trigger_type: 'silence', trigger_config: { 'silence_hours' => 24 },
+                                        activated_at: 3.days.ago)
   end
 
   def conversation_with(last_type, ago, inbox: self.inbox, status: :open)
@@ -77,5 +78,41 @@ RSpec.describe Crm::Followups::SilenceScanJob do
     described_class.perform_now
 
     expect(CrmFollowupRun.count).to eq(1)
+  end
+
+  describe 'when the flow was just turned on' do
+    before do
+      flow.update!(active: false)
+      flow.update!(active: true)
+    end
+
+    it 'does not sweep the conversations that were already silent' do
+      conversation_with(:outgoing, 30.hours.ago)
+      conversation_with(:outgoing, 10.days.ago)
+
+      described_class.perform_now
+
+      expect(CrmFollowupRun.count).to eq(0)
+    end
+
+    it 'enrolls the conversations whose silence time ends after it was turned on' do
+      conversation_with(:outgoing, 30.hours.ago)
+      later = conversation_with(:outgoing, 20.hours.ago)
+
+      travel(5.hours) { described_class.perform_now }
+
+      expect(CrmFollowupRun.pluck(:conversation_id)).to eq([later.id])
+    end
+  end
+
+  it 'starts at most PER_FLOW_MAX runs per flow in one scan' do
+    stub_const("#{described_class}::PER_FLOW_MAX", 1)
+    other_flow = create(:crm_followup_flow, :active, account: account, trigger_type: 'silence',
+                                                     trigger_config: { 'silence_hours' => 24 }, activated_at: 3.days.ago)
+    2.times { conversation_with(:outgoing, 30.hours.ago) }
+
+    described_class.perform_now
+
+    expect(CrmFollowupRun.group(:flow_id).count).to eq(flow.id => 1, other_flow.id => 1)
   end
 end
