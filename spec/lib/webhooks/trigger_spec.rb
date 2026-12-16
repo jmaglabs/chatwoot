@@ -175,6 +175,52 @@ describe Webhooks::Trigger do
     end
   end
 
+  describe 'outbound audit' do
+    let(:audit_url) { 'https://hooks.example.com/fixture-path?token=fixture-token' }
+    let(:answer) { SafeFetch::Result.new(tempfile: nil, filename: nil, content_type: nil, status: 204) }
+
+    it 'records a delivered webhook with the answer code and without the payload' do
+      allow(SafeFetch).to receive(:fetch).and_yield(answer)
+      payload = { event: 'message_created', account: { id: account.id }, content: 'fixture-content' }
+
+      trigger.execute(audit_url, payload, :account_webhook, delivery_id: 'fixture-delivery')
+
+      delivery = OutboundWebhookDelivery.sole
+      expect(delivery).to have_attributes(delivery_id: 'fixture-delivery', kind: 'account_webhook', event: 'message_created',
+                                          account_id: account.id, host: 'hooks.example.com', state: 'delivered',
+                                          http_status: 204, attempts: 1)
+      expect(delivery.attributes.to_s).not_to include('fixture-path', 'fixture-token', 'fixture-content')
+    end
+
+    it 'records a failed macro webhook with its HTTP code and error class' do
+      allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('404 Not Found'))
+
+      trigger.execute(audit_url, { event: 'macro.executed', account: { id: account.id } }, :account_webhook)
+
+      expect(OutboundWebhookDelivery.sole).to have_attributes(kind: 'macro_webhook', state: 'failed', http_status: 404,
+                                                              error_type: 'SafeFetch::HttpError')
+    end
+
+    it 'counts the retries of an agent bot delivery on the same row' do
+      allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('500 Internal Server Error'))
+
+      2.times do
+        expect { trigger.execute(audit_url, payload, :agent_bot_webhook, delivery_id: 'bot-delivery') }
+          .to raise_error(Webhooks::Trigger::RetryableError)
+      end
+
+      expect(OutboundWebhookDelivery.sole).to have_attributes(kind: 'agent_bot_webhook', state: 'retrying', attempts: 2,
+                                                              http_status: 500)
+    end
+
+    it 'keeps sending when the audit cannot be written' do
+      allow(OutboundWebhookDelivery).to receive(:upsert).and_raise(ActiveRecord::StatementInvalid, 'fixture failure')
+      expect(SafeFetch).to receive(:fetch).and_yield(answer)
+
+      expect { trigger.execute(audit_url, payload, :account_webhook) }.not_to raise_error
+    end
+  end
+
   describe 'request headers' do
     let(:payload) { { event: 'message_created' } }
     let(:body) { payload.to_json }

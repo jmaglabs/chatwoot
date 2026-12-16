@@ -1,0 +1,55 @@
+<% scope = "super_admin.webhook_audits.outbound" %>
+<% select_class = "rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2" %>
+<%= form_with url: super_admin_webhook_audits_path, method: :get, class: "flex flex-wrap items-center gap-3" do |form| %>
+  <%= form.hidden_field :direction, value: "outbound" %>
+  <%= form.label :kind, t("#{scope}.kind"), class: "text-body-main" %>
+  <%= form.select :kind, options_for_select(@kinds.map { |kind| [t("#{scope}.kinds.#{kind}"), kind] }, @kind),
+                  { include_blank: t("super_admin.filters.all") }, class: select_class %>
+  <%= form.label :state, t("super_admin.webhook_audits.status"), class: "text-body-main" %>
+  <%= form.select :state, options_for_select(@states.map { |state| [t("#{scope}.states.#{state}"), state] }, @state),
+                  { include_blank: t("super_admin.filters.all") }, class: select_class %>
+  <%= form.submit t("super_admin.webhook_audits.filter"), class: "rounded-lg bg-n-blue-9 px-3 py-2 text-white" %>
+<% end %>
+<div class="overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
+  <table class="w-full text-start text-sm">
+    <thead class="border-b border-n-weak text-n-slate-11">
+      <tr>
+        <% [t("super_admin.webhook_audits.delivery"), t("#{scope}.sent"), t("#{scope}.kind"), t("#{scope}.event"),
+            t("#{scope}.account"), t("#{scope}.destination"), t("super_admin.webhook_audits.status"),
+            t("super_admin.webhook_audits.http"), t("#{scope}.attempts"), t("#{scope}.duration"),
+            t("super_admin.webhook_audits.error")].each do |column| %>
+          <th scope="col" class="whitespace-nowrap px-4 py-3 text-start"><%= column %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-n-weak">
+      <% @deliveries.each do |delivery| %>
+        <tr>
+          <td class="px-4 py-3">
+            <span class="block"><%= delivery.id %></span>
+            <span class="block whitespace-nowrap font-mono text-xs text-n-slate-10"><%= delivery.delivery_id %></span>
+          </td>
+          <td class="whitespace-nowrap px-4 py-3"><%= l(delivery.created_at, format: t("super_admin.webhook_audits.timestamp_format")) %></td>
+          <td class="whitespace-nowrap px-4 py-3"><%= t("#{scope}.kinds.#{delivery.kind}", default: delivery.kind.to_s.titleize) %></td>
+          <td class="px-4 py-3 font-mono text-xs"><%= delivery.event || "—" %></td>
+          <td class="px-4 py-3">
+            <%= delivery.account_id ? link_to(delivery.account_id, super_admin_account_path(delivery.account_id), class: "text-n-blue-11 hover:underline") : "—" %>
+          </td>
+          <td class="px-4 py-3"><%= delivery.host || "—" %></td>
+          <td class="whitespace-nowrap px-4 py-3">
+            <%= render "badge", label: t("#{scope}.states.#{delivery.state}"),
+                       tone: { "delivered" => :success, "failed" => :danger }.fetch(delivery.state, :warning) %>
+          </td>
+          <td class="px-4 py-3"><%= delivery.http_status || "—" %></td>
+          <td class="px-4 py-3"><%= delivery.attempts %></td>
+          <td class="whitespace-nowrap px-4 py-3"><%= delivery.duration_ms || "—" %></td>
+          <td class="px-4 py-3"><%= delivery.error_type || "—" %></td>
+        </tr>
+      <% end %>
+      <% if @deliveries.empty? %>
+        <tr><td colspan="11" class="px-4 py-8 text-center text-n-slate-11"><%= t("#{scope}.empty") %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<%= paginate @deliveries %>

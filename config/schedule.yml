@@ -49,6 +49,11 @@ prune_inbound_webhook_deliveries_job:
   class: 'Internal::PruneInboundWebhookDeliveriesJob'
   queue: scheduled_jobs
 
+prune_outbound_webhook_deliveries_job:
+  cron: '23 * * * *'
+  class: 'Internal::PruneOutboundWebhookDeliveriesJob'
+  queue: scheduled_jobs
+
 # executed daily at 2230 UTC
 # which is our lowest traffic time
 remove_stale_contact_inboxes_job.rb:

@@ -1,6 +1,6 @@
 <script>
 import { useVuelidate } from '@vuelidate/core';
-import { required, url, minLength } from '@vuelidate/validators';
+import { required, requiredIf, url, minLength } from '@vuelidate/validators';
 import wootConstants from 'dashboard/constants/globals';
 import { getI18nKey } from 'dashboard/routes/dashboard/settings/helper/settingsHelper';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -28,6 +28,9 @@ const SUPPORTED_WEBHOOK_EVENTS = [
   'crm_task_stage_changed',
 ];
 
+// Same minimum as the Webhook model.
+const SIGNING_SECRET_MIN_LENGTH = 16;
+
 export default {
   components: {
     NextButton,
@@ -50,15 +53,21 @@ export default {
   setup() {
     return { v$: useVuelidate() };
   },
-  validations: {
-    url: {
-      required,
-      minLength: minLength(7),
-      url,
-    },
-    subscriptions: {
-      required,
-    },
+  validations() {
+    return {
+      url: {
+        required,
+        minLength: minLength(7),
+        url,
+      },
+      subscriptions: {
+        required,
+      },
+      signingSecret: {
+        required: requiredIf(() => this.needsSigningSecret),
+        minLength: minLength(SIGNING_SECRET_MIN_LENGTH),
+      },
+    };
   },
   data() {
     const { inboxEventsEnabled } = useConfig();
@@ -66,6 +75,8 @@ export default {
       url: this.value.url || '',
       name: this.value.name || '',
       subscriptions: this.value.subscriptions || [],
+      payloadFormat: this.value.payload_format || 'chatwoot',
+      signingSecret: '',
       secretVisible: false,
       supportedWebhookEvents: inboxEventsEnabled
         ? [...SUPPORTED_WEBHOOK_EVENTS, 'inbox_updated']
@@ -73,8 +84,40 @@ export default {
     };
   },
   computed: {
+    isOpenbotFormat() {
+      return this.payloadFormat === 'openbot';
+    },
     hasSecret() {
-      return !!this.value.secret;
+      return !!this.value.secret && !this.isOpenbotFormat;
+    },
+    // OpenBot only knows the secret created in the routine, so it must be pasted when the format is chosen.
+    needsSigningSecret() {
+      return this.isOpenbotFormat && this.value.payload_format !== 'openbot';
+    },
+    payloadFormatOptions() {
+      return [
+        {
+          value: 'chatwoot',
+          label: this.$t(
+            'INTEGRATION_SETTINGS.WEBHOOK.FORM.PAYLOAD_FORMAT.CHATWOOT'
+          ),
+        },
+        {
+          value: 'openbot',
+          label: this.$t(
+            'INTEGRATION_SETTINGS.WEBHOOK.FORM.PAYLOAD_FORMAT.OPENBOT'
+          ),
+        },
+      ];
+    },
+    signingSecretPlaceholder() {
+      return this.needsSigningSecret
+        ? this.$t(
+            'INTEGRATION_SETTINGS.WEBHOOK.FORM.SIGNING_SECRET.PLACEHOLDER'
+          )
+        : this.$t(
+            'INTEGRATION_SETTINGS.WEBHOOK.FORM.SIGNING_SECRET.KEEP_PLACEHOLDER'
+          );
     },
     webhookURLInputPlaceholder() {
       return this.$t(
@@ -90,11 +133,18 @@ export default {
   },
   methods: {
     onSubmit() {
-      this.$emit('submit', {
+      const webhook = {
         url: this.url,
         name: this.name,
         subscriptions: this.subscriptions,
-      });
+        payload_format: this.payloadFormat,
+      };
+      // A blank field keeps the saved secret.
+      const signingSecret = this.signingSecret.trim();
+      if (this.isOpenbotFormat && signingSecret) {
+        webhook.signing_secret = signingSecret;
+      }
+      this.$emit('submit', webhook);
     },
     async copySecret() {
       await copyTextToClipboard(this.value.secret);
@@ -129,6 +179,35 @@ export default {
           name="name"
           :placeholder="webhookNameInputPlaceholder"
         />
+      </label>
+      <label>
+        {{ $t('INTEGRATION_SETTINGS.WEBHOOK.FORM.PAYLOAD_FORMAT.LABEL') }}
+        <select v-model="payloadFormat" name="payload_format" class="!mb-1">
+          <option
+            v-for="option in payloadFormatOptions"
+            :key="option.value"
+            :value="option.value"
+          >
+            {{ option.label }}
+          </option>
+        </select>
+        <p class="mt-0 mb-4 text-xs text-n-slate-11">
+          {{ $t('INTEGRATION_SETTINGS.WEBHOOK.FORM.PAYLOAD_FORMAT.HELP') }}
+        </p>
+      </label>
+      <label v-if="isOpenbotFormat" :class="{ error: v$.signingSecret.$error }">
+        {{ $t('INTEGRATION_SETTINGS.WEBHOOK.FORM.SIGNING_SECRET.LABEL') }}
+        <input
+          v-model="signingSecret"
+          type="password"
+          name="signing_secret"
+          autocomplete="new-password"
+          :placeholder="signingSecretPlaceholder"
+          @input="v$.signingSecret.$touch"
+        />
+        <span v-if="v$.signingSecret.$error" class="message">
+          {{ $t('INTEGRATION_SETTINGS.WEBHOOK.FORM.SIGNING_SECRET.ERROR') }}
+        </span>
       </label>
       <label v-if="hasSecret" class="mb-4">
         {{ $t('INTEGRATION_SETTINGS.WEBHOOK.SECRET.LABEL') }}

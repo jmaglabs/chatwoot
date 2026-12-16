@@ -197,6 +197,18 @@
           "PLACEHOLDER": "Exemplo: {webhookExampleURL}",
           "ERROR": "Por favor, insira uma URL válida"
         },
+        "PAYLOAD_FORMAT": {
+          "LABEL": "Formato do envio",
+          "CHATWOOT": "Chatwoot (padrão)",
+          "OPENBOT": "OpenBot",
+          "HELP": "Escolha OpenBot para enviar os eventos ao webhook de uma rotina do OpenBot. Cada envio é assinado com o segredo criado na rotina."
+        },
+        "SIGNING_SECRET": {
+          "LABEL": "Segredo de assinatura do OpenBot",
+          "PLACEHOLDER": "Cole o segredo criado na rotina do OpenBot",
+          "KEEP_PLACEHOLDER": "Deixe em branco para manter o segredo salvo",
+          "ERROR": "Cole um segredo com pelo menos 16 caracteres"
+        },
         "EDIT_SUBMIT": "Atualizar webhook",
         "ADD_SUBMIT": "Criar webhook"
       },

@@ -152,6 +152,8 @@ en:
       presence: must not be blank
     webhook:
       invalid: Invalid events
+      signing_secret_required: Paste the signing secret created in OpenBot to use the OpenBot format
+      signing_secret_length: The signing secret must have between %{min} and %{max} characters
     signup:
       disposable_email: We do not allow disposable emails
       blocked_domain: This domain is not allowed. If you believe this is a mistake, please contact support.
@@ -946,6 +948,32 @@ en:
         processing: 'Processing'
         processed: 'Processed'
         failed: 'Failed on the latest attempt'
+      direction: 'Webhook direction'
+      inbound:
+        tab: 'Received'
+      outbound:
+        tab: 'Sent'
+        description: 'Webhooks sent by Chatwoot in the last 30 days, one row per delivery. The HTTP code is the answer from the destination. Retries of the same delivery update the same row. The destination shows only the server, without the path, which can contain tokens.'
+        sent: 'Sent at'
+        kind: 'Type'
+        event: 'Event'
+        account: 'Account'
+        destination: 'Destination'
+        attempts: 'Attempts'
+        duration: 'Time (ms)'
+        empty: 'No deliveries recorded.'
+        kinds:
+          account_webhook: 'Account webhook'
+          openbot_webhook: 'Account webhook (OpenBot)'
+          api_inbox_webhook: 'API inbox'
+          agent_bot_webhook: 'Agent bot'
+          automation_webhook: 'Automation'
+          macro_webhook: 'Macro'
+          installation_webhook: 'Installation (account created)'
+        states:
+          delivered: 'Delivered'
+          retrying: 'Waiting for a retry'
+          failed: 'Failed'
     billing:
       past_due: Your installation payment is past due. Update your payment method or pay the outstanding invoice to avoid subscription cancellation.
       resolve_payment: Resolve payment

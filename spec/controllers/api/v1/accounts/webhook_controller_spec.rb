@@ -79,6 +79,33 @@ RSpec.describe 'Webhooks API', type: :request do
         expect(response.parsed_body['payload']['webhook']['url']).to eql 'https://hello.com'
       end
 
+      it 'creates an OpenBot webhook without returning its secret' do
+        post "/api/v1/accounts/#{account.id}/webhooks",
+             params: { webhook: { url: 'https://signal.example.com/v1/webhooks/abc', payload_format: 'openbot',
+                                  signing_secret: 'openbot-signing-secret-0123456789', subscriptions: ['message_created'] } },
+             headers: administrator.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        body = response.parsed_body['payload']['webhook']
+        expect(body).to include('payload_format' => 'openbot', 'signing_secret_set' => true)
+        expect(body).not_to have_key('secret')
+        expect(response.body).not_to include('openbot-signing-secret-0123456789')
+        expect(account.webhooks.last.secret).to eq('openbot-signing-secret-0123456789')
+      end
+
+      it 'refuses an OpenBot webhook without the signing secret' do
+        post "/api/v1/accounts/#{account.id}/webhooks",
+             params: { webhook: { url: 'https://signal.example.com/v1/webhooks/abc', payload_format: 'openbot',
+                                  subscriptions: ['message_created'] } },
+             headers: administrator.create_new_auth_token,
+             as: :json
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to eq(I18n.t('errors.webhook.signing_secret_required'))
+        expect(account.webhooks.count).to eq(0)
+      end
+
       it 'rejects a future inbox ID before it can disclose another account inbox' do
         victim_account = create(:account)
         headers = administrator.create_new_auth_token
@@ -230,6 +257,20 @@ RSpec.describe 'Webhooks API', type: :request do
         expect(response).to have_http_status(:success)
         expect(response.parsed_body['payload']['webhook']['url']).to eql 'https://hello.com'
         expect(response.parsed_body['payload']['webhook']['name']).to eql 'Another Webhook'
+      end
+
+      it 'keeps the OpenBot secret when the form sends it blank' do
+        openbot_webhook = create(:webhook, account: account, url: 'https://signal.example.com/v1/webhooks/abc',
+                                           payload_format: :openbot, signing_secret: 'openbot-signing-secret-0123456789')
+
+        put "/api/v1/accounts/#{account.id}/webhooks/#{openbot_webhook.id}",
+            params: { webhook: { name: 'Nova', signing_secret: '' } },
+            headers: administrator.create_new_auth_token,
+            as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(openbot_webhook.reload.name).to eq('Nova')
+        expect(openbot_webhook.secret).to eq('openbot-signing-secret-0123456789')
       end
     end
   end
