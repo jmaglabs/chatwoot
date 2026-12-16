@@ -25,7 +25,7 @@ RSpec.describe 'Crm::Outbound with the send stop rules' do # rubocop:disable RSp
   end
 
   def enqueue(content = 'Oi! Tudo bem?')
-    Crm::Outbound.enqueue(conversation: conversation, content: content, source_type: 'followup', source_id: 7, sender: agent)
+    Crm::Outbound.enqueue(conversation: conversation, content: content, source_type: 'test', source_id: 7, sender: agent)
   end
 
   def deliver(row)
@@ -63,7 +63,7 @@ RSpec.describe 'Crm::Outbound with the send stop rules' do # rubocop:disable RSp
 
       expect(rows.size).to eq(1)
       expect(rows.first).to have_attributes(status: 'skipped', error_code: 'contact_opted_out', content: 'Oi! Tudo bem?',
-                                            source_type: 'followup', source_id: 7, scheduled_at: now)
+                                            source_type: 'test', source_id: 7, scheduled_at: now)
       expect(rows.first).to be_persisted
     end
 
