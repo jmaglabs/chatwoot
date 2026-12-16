@@ -1,0 +1,303 @@
+{
+  "CRM_FOLLOWUPS": {
+    "SIDEBAR": "Follow-ups",
+    "BACK": "Voltar para follow-ups",
+    "RETRY": "Tentar de novo",
+    "CANCEL": "Cancelar",
+    "ON": "Ligado",
+    "OFF": "Desligado",
+    "SELECT_PLACEHOLDER": "Escolha...",
+    "GENERIC_ERROR": "Algo deu errado. Tente de novo.",
+    "SAVED": "Follow-up salvo",
+    "ACTIVATED": "Follow-up ligado",
+    "DEACTIVATED": "Follow-up desligado",
+    "DUPLICATED": "Cópia criada. Ela começa desligada.",
+    "DELETED": "Follow-up apagado",
+    "STEP_TYPES": {
+      "wait": "Esperar",
+      "send_message": "Enviar mensagem",
+      "condition": "Condição",
+      "classify_reply": "Ler a resposta",
+      "action": "Ação",
+      "repeat": "Repetir",
+      "end": "Encerrar"
+    },
+    "TRIGGERS": {
+      "manual": "Iniciado à mão",
+      "silence": "Cliente em silêncio",
+      "stage_entered": "Card entrou em uma etapa",
+      "case_opened": "Caso aberto",
+      "lead_received": "Lead recebido",
+      "appointment_no_show": "Faltou ao agendamento",
+      "COMING_SOON": "{name} (em breve)"
+    },
+    "TRIGGER": {
+      "TITLE": "Quando começa",
+      "EDIT": "Editar quando começa",
+      "STARTS_WHEN": "Começa quando",
+      "STOPS_ON_REPLY": "Para quando o cliente responder",
+      "KEEPS_ON_REPLY": "Continua mesmo se o cliente responder",
+      "TYPE": "Começar quando",
+      "HINTS": {
+        "manual": "Um atendente inicia pela lateral da conversa.",
+        "silence": "Começa quando o cliente fica um tempo sem escrever e a última mensagem foi nossa.",
+        "stage_entered": "Começa quando um card da conversa entra na etapa escolhida.",
+        "case_opened": "Começa quando um caso é aberto para a conversa.",
+        "lead_received": "Começa quando chega um lead com conversa. Leads de teste nunca iniciam.",
+        "appointment_no_show": "A agenda ainda não envia isso. Você já pode preparar o fluxo."
+      },
+      "SILENCE_HOURS": "Horas sem resposta",
+      "SILENCE_HOURS_HINT": "Entre {min} e {max} horas.",
+      "INBOXES": "Só nestas caixas de entrada",
+      "INBOXES_HINT": "Deixe tudo desmarcado para olhar todas as caixas.",
+      "LEAD_SOURCE": "Fonte de captação",
+      "ANY_SOURCE": "Qualquer fonte de captação",
+      "STOP_ON_REPLY": "Parar quando o cliente responder",
+      "STOP_ON_REPLY_HINT": "Mensagens que ainda iam sair também são canceladas.",
+      "SUMMARY": {
+        "silence": "O cliente fica 1 hora sem responder | O cliente fica {count} horas sem responder",
+        "stage_entered": "Um card entra em {stage}",
+        "lead_source": "Chega um lead de {name}",
+        "lead_received": "Chega um lead de qualquer fonte",
+        "manual": "Um atendente inicia na conversa",
+        "case_opened": "Um caso é aberto",
+        "appointment_no_show": "O cliente falta ao agendamento (em breve)"
+      }
+    },
+    "UNITS": {
+      "minutes": "Minutos",
+      "hours": "Horas",
+      "days": "Dias"
+    },
+    "UNITS_COUNT": {
+      "minutes": "1 minuto | {count} minutos",
+      "hours": "1 hora | {count} horas",
+      "days": "1 dia | {count} dias"
+    },
+    "RULES": {
+      "replied": "O cliente respondeu",
+      "has_label": "A conversa tem uma etiqueta",
+      "in_stage": "O card está em uma etapa",
+      "conversation_status": "O status da conversa é"
+    },
+    "CONVERSATION_STATUSES": {
+      "open": "Aberta",
+      "resolved": "Resolvida",
+      "pending": "Pendente",
+      "snoozed": "Adiada"
+    },
+    "ACTION_KINDS": {
+      "move_stage": "Mover o card para uma etapa",
+      "add_label": "Adicionar etiqueta",
+      "assign": "Atribuir",
+      "resolve": "Resolver a conversa",
+      "open_case": "Abrir um caso"
+    },
+    "CLASSIFY_MODES": {
+      "keywords": "Palavras-chave",
+      "ai": "IA (ainda não disponível)"
+    },
+    "VARIABLES": {
+      "contact_name": "Nome do cliente",
+      "contact_first_name": "Primeiro nome do cliente",
+      "agent_name": "Nome do atendente",
+      "inbox_name": "Nome da caixa de entrada"
+    },
+    "BRANCHES": {
+      "YES": "Sim",
+      "NO": "Não",
+      "OTHER": "Qualquer outra coisa",
+      "NO_REPLY": "Sem resposta",
+      "UNNAMED": "Sem nome"
+    },
+    "SUMMARY": {
+      "WAIT": "Espera {duration}",
+      "CLASSIFY": "Espera até {duration} por uma resposta",
+      "CONDITION_REPLIED": "O cliente respondeu?",
+      "CONDITION_LABEL": "A conversa tem a etiqueta {label}?",
+      "CONDITION_STAGE": "O card está em {stage}?",
+      "CONDITION_STATUS": "A conversa está {status}?",
+      "ACTION_MOVE": "Move o card para {stage}",
+      "ACTION_LABEL": "Adiciona a etiqueta {label}",
+      "ACTION_ASSIGN": "Atribui para {name}",
+      "ACTION_RESOLVE": "Resolve a conversa",
+      "ACTION_CASE": "Abre o caso \"{title}\"",
+      "REPEAT": "Volta para {step} (1 vez) | Volta para {step} (até {count} vezes)",
+      "END": "O fluxo termina aqui"
+    },
+    "EDITOR": {
+      "WAIT_HINT": "O fluxo fica parado por esse tempo antes do próximo passo.",
+      "AMOUNT": "Quantidade",
+      "UNIT": "Unidade",
+      "MESSAGE": "Mensagem",
+      "MESSAGE_PLACEHOLDER": "Oi! Passando para saber se ficou alguma dúvida.",
+      "VARIABLES": "Inserir",
+      "MESSAGE_HINT": "Enviada na conversa pela fila de envio, respeitando as regras de envio.",
+      "CONDITION_HINT": "Confere a conversa agora e segue pelo caminho Sim ou Não.",
+      "RULE": "Conferir",
+      "LABEL": "Etiqueta",
+      "STATUS": "Status",
+      "CLASSIFY_HINT": "Espera a resposta do cliente e segue pelo caminho da categoria encontrada nela.",
+      "MODE": "Como ler",
+      "MODE_AI_HINT": "A leitura por IA ainda não está disponível: toda resposta vai para \"Qualquer outra coisa\".",
+      "WAIT_UP_TO": "Esperar a resposta por até",
+      "CATEGORIES": "Categorias",
+      "CATEGORIES_HINT": "Cada categoria ganha um caminho. Respostas sem nenhuma palavra-chave vão para \"Qualquer outra coisa\".",
+      "CATEGORY_NAME": "Nome da categoria",
+      "CATEGORY_PLACEHOLDER": "Exemplo: Interessado",
+      "REMOVE_CATEGORY": "Remover categoria",
+      "KEYWORDS": "Palavras-chave (separadas por vírgula)",
+      "KEYWORDS_PLACEHOLDER": "sim, quero, vamos",
+      "ADD_CATEGORY": "Adicionar categoria",
+      "ACTION": "O que fazer",
+      "ASSIGN_TO": "Atribuir para",
+      "ASSIGN_USER": "Atendente",
+      "ASSIGN_TEAM": "Time",
+      "RESOLVE_HINT": "A conversa é marcada como resolvida. Outros follow-ups desta conversa param.",
+      "CASE_TITLE": "Título do caso",
+      "CASE_TITLE_PLACEHOLDER": "Exemplo: Cliente não respondeu",
+      "REPEAT_HINT": "Volta para um passo anterior deste caminho e roda de novo.",
+      "REPEAT_TARGET": "Voltar para",
+      "REPEAT_NO_TARGETS": "Adicione um passo antes deste para poder voltar até ele.",
+      "REPEAT_TIMES": "Quantas vezes",
+      "REPEAT_TIMES_HINT": "Entre {min} e {max}. Depois disso o fluxo segue para o próximo passo.",
+      "END_HINT": "O fluxo termina aqui e nada mais é feito.",
+      "FUNNEL": "Funil",
+      "STAGE": "Etapa"
+    },
+    "BUILDER": {
+      "NEW_TITLE": "Novo follow-up",
+      "EDIT_TITLE": "Editar follow-up",
+      "UNSAVED": "Alterações não salvas",
+      "SAVE": "Salvar",
+      "ACTIVATE": "Salvar e ligar",
+      "DEACTIVATE": "Desligar",
+      "TAB_FLOW": "Fluxo",
+      "TAB_RUNS": "Execuções",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "Exemplo: Orçamento sem resposta",
+      "DESCRIPTION": "Descrição (opcional)",
+      "DESCRIPTION_PLACEHOLDER": "Para que serve este follow-up",
+      "EMPTY_FLOW": "Nenhum passo ainda. Use o botão + para adicionar o primeiro.",
+      "EMPTY_BRANCH": "Nada aqui: o fluxo termina neste caminho.",
+      "ADD_STEP": "Adicionar passo",
+      "TOO_MANY_STEPS": "Um fluxo pode ter até {max} passos.",
+      "EDIT_STEP": "Editar passo: {type}",
+      "INCOMPLETE": "Preencha este passo",
+      "MOVE_UP": "Subir",
+      "MOVE_DOWN": "Descer",
+      "DUPLICATE_STEP": "Duplicar passo",
+      "DELETE_STEP": "Apagar passo",
+      "DONE": "Pronto",
+      "FIX_ERRORS": "Alguns passos precisam de ajuste. Veja as mensagens em vermelho.",
+      "LOAD_ERROR": "Não foi possível carregar este follow-up.",
+      "NOT_FOUND": "Este follow-up não existe mais."
+    },
+    "CONFIRM": {
+      "ACTIVATE": {
+        "TITLE": "Ligar este follow-up?",
+        "DESCRIPTION": "Depois de ligado, ele vai enviar mensagens para clientes sozinho sempre que começar.",
+        "CONFIRM": "Ligar"
+      },
+      "SAVE_ACTIVE": {
+        "TITLE": "Salvar alterações?",
+        "DESCRIPTION": "Este follow-up está ligado. As mudanças valem na hora, inclusive para clientes que já estão no fluxo.",
+        "CONFIRM": "Salvar"
+      },
+      "DEACTIVATE": {
+        "TITLE": "Desligar este follow-up?",
+        "DESCRIPTION": "As execuções em andamento são canceladas e as mensagens que ainda iam sair não são enviadas.",
+        "CONFIRM": "Desligar"
+      }
+    },
+    "DELETE": {
+      "TITLE": "Apagar este follow-up?",
+      "DESCRIPTION": "\"{name}\" e o histórico dele serão apagados. As execuções em andamento são canceladas.",
+      "CONFIRM": "Apagar"
+    },
+    "LIST": {
+      "TITLE": "Follow-ups",
+      "DESCRIPTION": "Fluxos automáticos de mensagens para acompanhar clientes. Eles nascem desligados.",
+      "CREATE": "Novo follow-up",
+      "EMPTY": "Nenhum follow-up ainda.",
+      "LOAD_ERROR": "Não foi possível carregar os follow-ups.",
+      "ACTIVE_RUNS": "Nenhuma execução em andamento | 1 execução em andamento | {count} execuções em andamento",
+      "UPDATED_AT": "Alterado em {time}",
+      "TOGGLE": "Ligar ou desligar {name}",
+      "DUPLICATE": "Duplicar",
+      "DELETE": "Apagar"
+    },
+    "PANEL": {
+      "TITLE": "Follow-ups",
+      "LOAD_ERROR": "Não foi possível carregar os follow-ups.",
+      "EMPTY": "Nenhum follow-up rodando nesta conversa.",
+      "CURRENT_STEP": "Agora: {step}",
+      "STARTING": "Começando",
+      "NEXT_ACTION": "Próxima ação em {time}",
+      "CANCEL_RUN": "Cancelar",
+      "CANCELLED": "Follow-up cancelado",
+      "NO_FLOWS": "Nenhum follow-up está ligado.",
+      "FLOW_LABEL": "Iniciar um follow-up",
+      "START": "Iniciar follow-up",
+      "STARTED": "Follow-up iniciado",
+      "START_HINT": "Ele pode enviar mensagens para este cliente."
+    },
+    "RUNS": {
+      "DESCRIPTION": "Últimas conversas que passaram por este follow-up.",
+      "RELOAD": "Atualizar",
+      "LOAD_ERROR": "Não foi possível carregar as execuções.",
+      "EMPTY": "Este follow-up ainda não rodou.",
+      "CONVERSATION": "Conversa #{id}",
+      "WAITING_UNTIL": "Esperando até {time}",
+      "SHOW_TIMELINE": "Ver histórico",
+      "HIDE_TIMELINE": "Esconder histórico"
+    },
+    "RUN_STATUSES": {
+      "running": "Rodando",
+      "waiting": "Esperando",
+      "completed": "Concluído",
+      "cancelled": "Cancelado",
+      "failed": "Falhou"
+    },
+    "START_REASONS": {
+      "manual": "iniciado por um atendente",
+      "silence": "cliente em silêncio",
+      "stage_entered": "card entrou na etapa",
+      "case_opened": "caso aberto",
+      "lead_received": "lead recebido",
+      "appointment_no_show": "falta no agendamento"
+    },
+    "END_REASONS": {
+      "customer_replied": "O cliente respondeu",
+      "flow_deactivated": "O follow-up foi desligado",
+      "flow_deleted": "O follow-up foi apagado",
+      "account_mismatch": "A conversa é de outra conta",
+      "flow_finished": "Todos os passos feitos",
+      "step_removed": "O passo atual foi removido do fluxo",
+      "too_many_steps": "Parado por segurança: passos demais seguidos",
+      "end_step": "Chegou em um passo Encerrar",
+      "conversation_resolved": "A conversa foi resolvida",
+      "cancelled_by_agent": "Cancelado por um atendente",
+      "error": "Erro inesperado"
+    },
+    "EVENTS": {
+      "started": "Começou ({reason})",
+      "wait_started": "Esperando até {time}",
+      "wait_finished": "Espera terminou",
+      "reply_awaited": "Esperando resposta até {time}",
+      "no_reply": "Sem resposta no prazo",
+      "message_queued": "Mensagem enviada para a fila: {preview}",
+      "message_skipped": "Mensagem vazia pulada",
+      "condition_yes": "Condição conferida: sim",
+      "condition_no": "Condição conferida: não",
+      "reply_classified": "Resposta lida como: {category}",
+      "action_done": "Feito: {action}",
+      "action_failed": "Não foi possível: {action}",
+      "repeat_jump": "Voltou (vez {count} de {max})",
+      "repeat_exhausted": "Limite de repetições atingido, seguindo em frente",
+      "completed": "Concluído. {reason}",
+      "cancelled": "Cancelado. {reason}",
+      "failed": "Falhou. {reason}"
+    }
+  }
+}

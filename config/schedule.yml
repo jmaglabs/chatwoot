@@ -44,6 +44,20 @@ trigger_conversation_reminders_job:
   class: 'ConversationReminders::TriggerDueJob'
   queue: scheduled_jobs
 
+# executed every minute
+# wakes the CRM follow-up runs whose wait is over
+crm_followups_tick_job:
+  cron: '* * * * *'
+  class: 'Crm::Followups::TickJob'
+  queue: scheduled_jobs
+
+# executed every 5 minutes
+# starts the CRM follow-up flows with the silence trigger
+crm_followups_silence_scan_job:
+  cron: '*/5 * * * *'
+  class: 'Crm::Followups::SilenceScanJob'
+  queue: scheduled_jobs
+
 # executed At every minute..
 # delivers automated CRM bubbles whose scheduled job was lost
 crm_outbound_sweep_job:
