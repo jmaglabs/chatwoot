@@ -5,6 +5,7 @@ json.payload @inboxes do |inbox|
   json.email channel.try(:email)
   json.unread_count @unread_counts[inbox.id] || 0
   json.needs_reconnect Webmail::Access.needs_reconnect?(inbox)
+  json.sync Webmail::SyncStatus.for(inbox) if channel.is_a?(Channel::Email) && channel.imap_enabled?
 end
 
 json.meta do

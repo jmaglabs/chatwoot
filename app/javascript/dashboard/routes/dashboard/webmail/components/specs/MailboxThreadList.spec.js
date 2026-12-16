@@ -116,6 +116,31 @@ describe('MailboxThreadList', () => {
     WebmailAPI.bulkUpdate.mockResolvedValue({ data: {} });
   });
 
+  describe('sync footer', () => {
+    it('shows the last sync under the list and refreshes from it', async () => {
+      const wrapper = mountList({
+        syncAccounts: [
+          {
+            id: 4,
+            email: 'suporte@empresa.test',
+            sync: { last_success_at: null, last_error_at: 1, error: 'ssl' },
+          },
+        ],
+      });
+
+      const footer = find(wrapper, 'sync-footer');
+      expect(footer.text()).toContain('Ainda não sincronizou');
+      expect(footer.text()).toContain('conexão segura (SSL/TLS)');
+      await find(wrapper, 'sync-refresh').trigger('click');
+      expect(wrapper.emitted('refresh')).toHaveLength(1);
+    });
+
+    it('has no footer for accounts without IMAP', () => {
+      const wrapper = mountList({ syncAccounts: [{ id: 4 }] });
+      expect(find(wrapper, 'sync-footer').exists()).toBe(false);
+    });
+  });
+
   describe('rows', () => {
     it('shows sender, subject, snippet, attachments and unread state', () => {
       const wrapper = mountList();
