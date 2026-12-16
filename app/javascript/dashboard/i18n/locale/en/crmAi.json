@@ -1,0 +1,88 @@
+{
+  "CRM_AI": {
+    "TITLE": "CRM AI",
+    "DESCRIPTION": "Turn on the AI used by CRM features, set a monthly budget for this account and follow the spending. Nothing is sent to customers from here.",
+    "LOADING": "Loading settings...",
+    "LOAD_ERROR": "Could not load the CRM AI settings.",
+    "RETRY": "Try again",
+    "PROVIDER_MISSING": "Register the AI key in Super Admin. Until then no AI call is made.",
+    "SAVE": "Save",
+    "SAVED": "CRM AI settings saved.",
+    "SAVE_ERROR": "Could not save the settings.",
+    "VALIDATION": {
+      "BUDGET": "Enter a monthly budget greater than zero, for example 150,00.",
+      "THRESHOLD": "The alert threshold must be a whole number between 1 and 100."
+    },
+    "FORM": {
+      "ENABLED": "Use AI in the CRM",
+      "ENABLED_HELP": "Off by default. While off, or without a budget, no AI call is made.",
+      "BUDGET_TITLE": "Monthly budget",
+      "BUDGET": "Budget per month (R$)",
+      "BUDGET_PLACEHOLDER": "150,00",
+      "BUDGET_HELP": "Empty budget means no AI calls. Spending is estimated and resets each calendar month.",
+      "THRESHOLD": "Alert at (% of the budget)",
+      "THRESHOLD_HELP": "Administrators are warned once a month when spending reaches this share.",
+      "PROVIDER_TITLE": "Provider and model",
+      "PROVIDER_HELP": "Keys are managed in Super Admin. Leave empty to use the Super Admin default.",
+      "PROVIDER": "Provider",
+      "MODEL": "Model",
+      "DEFAULT_OPTION": "Super Admin default"
+    },
+    "USAGE_CARD": {
+      "TITLE": "Spending this month",
+      "PERCENT": "{percent}% used",
+      "SPENT_OF": "{spent} of {budget}",
+      "SPENT_NO_BUDGET": "{spent} spent",
+      "NO_BUDGET": "No budget set: AI calls stay blocked.",
+      "OVER": "Budget used up: AI calls are blocked until next month or a higher budget.",
+      "FEATURE_LINE": "{calls} calls · {cost}"
+    },
+    "FEATURES": {
+      "AGENT": "AI agent",
+      "ROUTER": "Router",
+      "REPLY_SUGGESTION": "Reply suggestion",
+      "CLASSIFY_REPLY": "Reply classification"
+    },
+    "USAGE": {
+      "TITLE": "Recent usage",
+      "DESCRIPTION": "Latest AI calls of this account. Prompts and answers are never stored.",
+      "REFRESH": "Refresh",
+      "EMPTY": "No AI calls yet.",
+      "ERROR": "Could not load the recent usage.",
+      "LOAD_MORE": "Load more",
+      "TOKENS": "{input} in / {output} out",
+      "COLUMNS": {
+        "TIME": "When",
+        "FEATURE": "Feature",
+        "STATUS": "Status",
+        "MODEL": "Model",
+        "TOKENS": "Tokens",
+        "COST": "Cost",
+        "CONVERSATION": "Conversation"
+      },
+      "STATUS": {
+        "OK": "Done",
+        "ERROR": "Failed",
+        "BLOCKED_BUDGET": "Blocked by budget",
+        "BLOCKED_DISABLED": "Blocked: AI off",
+        "BLOCKED_PROVIDER": "Blocked: no AI key"
+      },
+      "ERROR_CODE": {
+        "RATE_LIMITED": "Provider rate limit",
+        "UNAUTHORIZED": "Key rejected by the provider",
+        "PAYMENT_REQUIRED": "Provider account without credit",
+        "CONTEXT_TOO_LONG": "Text too long for the model",
+        "CONTENT_FILTERED": "Blocked by the provider filter",
+        "PROVIDER_UNAVAILABLE": "Provider unavailable",
+        "BAD_REQUEST": "Request refused by the provider",
+        "MODEL_NOT_FOUND": "Model not found",
+        "CONFIGURATION": "Provider configuration problem",
+        "TIMEOUT": "Provider took too long",
+        "CONNECTION_FAILED": "Could not reach the provider",
+        "NO_BUDGET": "No budget set",
+        "OVER_BUDGET": "Budget used up",
+        "OTHER": "Error: {code}"
+      }
+    }
+  }
+}
