@@ -6,6 +6,10 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import Input from 'dashboard/components-next/input/Input.vue';
+import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import CardLayout from 'dashboard/components-next/CardLayout.vue';
+import CrmPageLayout from './components/CrmPageLayout.vue';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -19,6 +23,10 @@ const saving = ref(false);
 const error = ref('');
 const caseId = computed(() => route.params.caseId);
 const conversation = computed(() => route.query.conversation);
+const pageTitle = computed(() => {
+  if (item.value) return item.value.title;
+  return caseId.value ? '' : t('CRM_CASES.NEW');
+});
 
 watch(
   [accountId, caseId],
@@ -84,85 +92,105 @@ async function save() {
 </script>
 
 <template>
-  <main
-    class="flex min-w-0 flex-1 flex-col gap-4 overflow-auto bg-n-background p-5"
+  <CrmPageLayout
+    :title="pageTitle"
+    :description="!caseId ? t('CRM_CASES.NEW_DESCRIPTION') : ''"
+    :back-url="accountScopedRoute('crm_cases', {}, { conversation })"
+    :back-label="t('CRM_CASES.BACK')"
   >
-    <RouterLink
-      :to="accountScopedRoute('crm_cases', {}, { conversation })"
-      class="self-start text-sm text-n-blue-11"
-    >
-      {{ t('CRM_CASES.BACK') }}
-    </RouterLink>
-    <Spinner v-if="loading" class="self-center" />
-    <p v-if="error" role="alert" class="m-0 text-sm text-n-ruby-11">
-      {{ t(error) }}
-    </p>
-    <form
-      v-if="!caseId && conversation"
-      class="flex max-w-xl flex-col gap-3"
-      @submit.prevent="save"
-    >
-      <h1 class="m-0 text-lg font-semibold">{{ t('CRM_CASES.NEW') }}</h1>
-      <label>
-        {{ t('CRM_CASES.SUBJECT') }}
-        <input v-model="title" required maxlength="160" type="text" />
-      </label>
-      <label>
-        {{ t('CRM_CASES.DETAILS') }}
-        <textarea v-model="details" required maxlength="4000" rows="5" />
-      </label>
-      <Button
-        type="submit"
-        class="self-start"
-        :disabled="saving || !title.trim() || !details.trim()"
-        :is-loading="saving"
-        :label="t('CRM_CASES.SAVE')"
-      />
-    </form>
-    <section v-if="item" class="flex max-w-xl flex-col gap-4">
-      <h1 class="m-0 break-words text-lg font-semibold">{{ item.title }}</h1>
+    <template v-if="item" #meta>
       <RouterLink
         :to="
           accountScopedRoute('inbox_conversation', {
             conversation_id: item.conversation_id,
           })
         "
-        class="self-start text-sm text-n-blue-11"
+        class="self-start text-sm text-n-blue-11 hover:underline"
       >
         {{ t('CRM_CASES.CONVERSATION', { id: item.conversation_id }) }}
       </RouterLink>
-      <p class="m-0 whitespace-pre-wrap break-words">{{ item.details }}</p>
-      <template v-if="item.resolved_at">
-        <h2 class="m-0 text-sm font-semibold">
-          {{
-            t(
-              item.pilot_origin
-                ? 'CRM_CASES.PILOT_RESPONSE'
-                : 'CRM_CASES.RESOLUTION'
-            )
-          }}
-        </h2>
-        <p class="m-0 whitespace-pre-wrap break-words">{{ item.resolution }}</p>
-      </template>
-      <form v-else class="flex flex-col gap-3" @submit.prevent="save">
-        <label>
-          {{ t('CRM_CASES.RESOLUTION') }}
-          <textarea v-model="resolution" required maxlength="4000" rows="4" />
-        </label>
+    </template>
+    <Spinner v-if="loading" class="self-center" />
+    <p v-if="error" role="alert" class="mb-0 text-sm text-n-ruby-11">
+      {{ t(error) }}
+    </p>
+    <CardLayout v-if="!caseId && conversation">
+      <form class="flex flex-col gap-4" @submit.prevent="save">
+        <Input
+          v-model="title"
+          :label="t('CRM_CASES.SUBJECT')"
+          required
+          maxlength="160"
+        />
+        <TextArea
+          v-model="details"
+          :label="t('CRM_CASES.DETAILS')"
+          :max-length="4000"
+          show-character-count
+          auto-height
+          min-height="8rem"
+        />
         <Button
           type="submit"
           class="self-start"
-          :disabled="saving || !resolution.trim()"
+          :disabled="saving || !title.trim() || !details.trim()"
           :is-loading="saving"
-          :label="
-            t(
-              item.pilot_origin
-                ? 'CRM_CASES.PILOT_RESOLVE'
-                : 'CRM_CASES.RESOLVE'
-            )
-          "
+          :label="t('CRM_CASES.SAVE')"
         />
       </form>
-    </section>
-  </main>
+    </CardLayout>
+    <template v-if="item">
+      <CardLayout>
+        <h2 class="mb-0 text-heading-3 text-n-slate-12">
+          {{ t('CRM_CASES.DETAILS') }}
+        </h2>
+        <p
+          class="mb-0 whitespace-pre-wrap break-words text-body-main text-n-slate-12"
+        >
+          {{ item.details }}
+        </p>
+      </CardLayout>
+      <CardLayout>
+        <template v-if="item.resolved_at">
+          <h2 class="mb-0 text-heading-3 text-n-slate-12">
+            {{
+              t(
+                item.pilot_origin
+                  ? 'CRM_CASES.PILOT_RESPONSE'
+                  : 'CRM_CASES.RESOLUTION'
+              )
+            }}
+          </h2>
+          <p
+            class="mb-0 whitespace-pre-wrap break-words text-body-main text-n-slate-12"
+          >
+            {{ item.resolution }}
+          </p>
+        </template>
+        <form v-else class="flex flex-col gap-4" @submit.prevent="save">
+          <TextArea
+            v-model="resolution"
+            :label="t('CRM_CASES.RESOLUTION')"
+            :max-length="4000"
+            show-character-count
+            auto-height
+            min-height="6rem"
+          />
+          <Button
+            type="submit"
+            class="self-start"
+            :disabled="saving || !resolution.trim()"
+            :is-loading="saving"
+            :label="
+              t(
+                item.pilot_origin
+                  ? 'CRM_CASES.PILOT_RESOLVE'
+                  : 'CRM_CASES.RESOLVE'
+              )
+            "
+          />
+        </form>
+      </CardLayout>
+    </template>
+  </CrmPageLayout>
 </template>

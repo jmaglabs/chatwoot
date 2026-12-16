@@ -18,6 +18,14 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 
+vi.mock('../settings/components/BaseSettingsHeader.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    template:
+      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="meta" /><slot name="tabs" /><slot name="actions" /></header>',
+  },
+}));
+
 withFullI18n();
 
 describe('Pilot case details', () => {

@@ -51,7 +51,7 @@ onMounted(load);
 
 <template>
   <main
-    class="flex flex-col items-center justify-center flex-1 min-w-0 gap-4 p-6 overflow-auto bg-n-background"
+    class="flex flex-col items-center justify-center flex-1 min-w-0 gap-4 p-6 overflow-auto bg-n-surface-1"
   >
     <Spinner v-if="isLoading" />
     <template v-else-if="hasError">
