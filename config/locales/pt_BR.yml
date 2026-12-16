@@ -884,6 +884,28 @@ pt_BR:
 
       Transcrição:
       %{format_messages}
+  crm_ai_agents:
+    errors:
+      name_blank: 'Informe um nome para o agente de IA.'
+      name_long: 'O nome pode ter até 80 caracteres.'
+      instructions_long: 'As instruções podem ter até 8.000 caracteres.'
+      knowledge_long: 'O conhecimento pode ter até 30.000 caracteres.'
+      handoff_message_long: 'A mensagem de transferência pode ter até 1.000 caracteres.'
+      reply_limit_invalid: 'O limite de respostas precisa ser um número inteiro de 1 a 200.'
+      capability_invalid: 'Capacidade desconhecida.'
+      team_invalid: 'Escolha um time desta conta.'
+      assignee_invalid: 'Escolha um agente desta conta.'
+      invalid_inbox: 'Escolha caixas de entrada desta conta.'
+      inbox_taken: 'Uma das caixas de entrada já tem outro agente de IA.'
+    handoff:
+      note: 'O agente de IA %{agent} passou esta conversa para uma pessoa. Motivo: %{reason}.'
+      summary: 'Resumo'
+      reasons:
+        requested_by_ai: 'a IA não conseguiu ajudar'
+        customer_asked: 'o cliente pediu uma pessoa'
+        ai_unavailable: 'a IA está indisponível (desligada, sem orçamento, sem chave ou erro do provedor)'
+        reply_limit: 'limite de respostas atingido'
+        manual: 'uma pessoa assumiu'
   crm_ai_settings:
     errors:
       budget_invalid: 'O orçamento mensal precisa ser maior que zero (até R$ 1.000.000) ou ficar vazio.'

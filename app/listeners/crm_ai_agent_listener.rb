@@ -1,0 +1,49 @@
+# Wires CRM AI agents to conversation events: customer messages schedule an
+# answer, a human public reply takes the conversation over (pausing the AI),
+# and resolving a conversation gives it back to the AI for the next contact.
+class CrmAiAgentListener < BaseListener
+  def message_created(event)
+    message = extract_message_and_account(event)[0]
+    return if message.private? || message.inbox.nil?
+
+    if message.incoming?
+      schedule_answer(message)
+    elsif message.outgoing? && message.sender_type == 'User'
+      human_takeover(message)
+    end
+  rescue StandardError => e
+    report(e)
+  end
+
+  def conversation_resolved(event)
+    conversation = extract_conversation_and_account(event)[0]
+    CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each(&:release!)
+  rescue StandardError => e
+    report(e)
+  end
+
+  private
+
+  # Runs inside the message/conversation commit: never break the caller.
+  def report(error)
+    ChatwootExceptionTracker.new(error).capture_exception
+  end
+
+  def schedule_answer(message)
+    return if message.content.blank?
+    return unless Crm::AiAgents.active_for_inbox?(message.inbox)
+
+    Crm::AiAgents::MessageJob.set(wait: Crm::AiAgents::MessageJob::DEBOUNCE).perform_later(message.id)
+  end
+
+  def human_takeover(message)
+    agent = CrmAiAgent.active_for(message.inbox)
+    return if agent.nil?
+
+    Crm::AiAgents.cancel_queued(message.conversation)
+    return if CrmAiHandoff.paused_for?(message.conversation)
+
+    CrmAiHandoff.create!(account_id: message.account_id, conversation_id: message.conversation_id, crm_ai_agent: agent,
+                         reason: 'manual', status: 'acknowledged', acknowledged_by: message.sender, acknowledged_at: Time.current)
+  end
+end

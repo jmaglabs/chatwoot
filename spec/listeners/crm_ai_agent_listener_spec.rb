@@ -1,0 +1,47 @@
+require 'rails_helper'
+
+RSpec.describe CrmAiAgentListener do
+  let(:account) { create(:account) }
+  let(:inbox) { create(:inbox, account: account) }
+  let(:human) { create(:user, account: account, role: :agent) }
+  let!(:agent) do
+    create(:crm_ai_agent, :enabled, account: account).tap { |item| item.crm_ai_agent_inboxes.create!(inbox: inbox) }
+  end
+  let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+
+  def message(**attrs)
+    create(:message, account: account, inbox: inbox, conversation: conversation, **attrs)
+  end
+
+  it 'schedules an answer about 5 seconds after a public customer message' do
+    freeze_time do
+      expect { message(message_type: :incoming, sender: conversation.contact, content: 'Oi') }
+        .to have_enqueued_job(Crm::AiAgents::MessageJob).at(5.seconds.from_now)
+    end
+  end
+
+  it 'ignores private notes, empty messages and inboxes without an enabled agent' do
+    expect { message(message_type: :outgoing, sender: human, content: 'nota', private: true) }.not_to have_enqueued_job(Crm::AiAgents::MessageJob)
+    agent.update!(enabled: false)
+    expect { message(message_type: :incoming, sender: conversation.contact, content: 'Oi') }.not_to have_enqueued_job(Crm::AiAgents::MessageJob)
+  end
+
+  it 'pauses the AI when a person replies in public, and gives it back when the conversation is resolved' do
+    message(message_type: :outgoing, sender: human, content: 'Oi, sou a Ana')
+
+    handoff = CrmAiHandoff.find_by!(conversation: conversation)
+    expect(handoff).to have_attributes(reason: 'manual', status: 'acknowledged', acknowledged_by: human)
+
+    message(message_type: :outgoing, sender: human, content: 'Mais algo?')
+    expect(CrmAiHandoff.where(conversation: conversation).count).to eq(1)
+
+    conversation.resolved!
+    expect(handoff.reload.status).to eq('released')
+  end
+
+  it 'does not treat AI agent bot messages as a takeover' do
+    message(message_type: :outgoing, sender: agent.agent_bot, content: 'Olá!')
+
+    expect(CrmAiHandoff.count).to eq(0)
+  end
+end

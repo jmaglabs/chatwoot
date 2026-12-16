@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_210000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1226,6 +1226,50 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_210000) do
     t.index ["status"], name: "index_copilot_tool_calls_running", where: "((status)::text = 'running'::text)"
   end
 
+  create_table "crm_ai_agent_inboxes", force: :cascade do |t|
+    t.bigint "crm_ai_agent_id", null: false
+    t.bigint "inbox_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["crm_ai_agent_id"], name: "index_crm_ai_agent_inboxes_on_crm_ai_agent_id"
+    t.index ["inbox_id"], name: "index_crm_ai_agent_inboxes_on_inbox_id", unique: true
+  end
+
+  create_table "crm_ai_agents", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 80, null: false
+    t.boolean "enabled", default: false, null: false
+    t.text "instructions"
+    t.text "knowledge"
+    t.jsonb "capabilities", default: ["handoff"], null: false
+    t.bigint "handoff_team_id"
+    t.bigint "handoff_assignee_id"
+    t.text "handoff_message"
+    t.integer "max_replies_per_conversation", default: 20, null: false
+    t.bigint "agent_bot_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
+  end
+
+  create_table "crm_ai_handoffs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "crm_ai_agent_id"
+    t.string "reason", limit: 30, null: false
+    t.string "status", limit: 20, default: "open", null: false
+    t.text "summary"
+    t.bigint "acknowledged_by_id"
+    t.datetime "acknowledged_at"
+    t.bigint "released_by_id"
+    t.datetime "released_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status", "created_at"], name: "index_crm_ai_handoffs_on_account_id_and_status_and_created_at"
+    t.index ["conversation_id"], name: "index_crm_ai_handoffs_on_conversation_id"
+    t.index ["crm_ai_agent_id"], name: "index_crm_ai_handoffs_on_crm_ai_agent_id"
+  end
+
   create_table "crm_ai_settings", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.boolean "enabled", default: false, null: false
@@ -2333,6 +2377,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_210000) do
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
+  add_foreign_key "crm_ai_agent_inboxes", "crm_ai_agents", on_delete: :cascade
+  add_foreign_key "crm_ai_agent_inboxes", "inboxes", on_delete: :cascade
+  add_foreign_key "crm_ai_agents", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
   add_foreign_key "crm_followup_flows", "accounts", on_delete: :cascade
