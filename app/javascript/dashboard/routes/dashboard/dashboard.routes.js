@@ -19,6 +19,7 @@ import OnboardingAccountDetails from './onboarding/Index.vue';
 import OnboardingInboxSetup from './onboarding/InboxSetup.vue';
 import { routes as supportCaseRoutes } from './crm/supportCaseRoutes';
 import { routes as funnelRoutes } from './crm/funnels/funnel.routes';
+import { routes as followupRoutes } from './crm/followups/followup.routes';
 
 export default {
   routes: [
@@ -45,6 +46,7 @@ export default {
         ...campaignsRoutes.routes,
         ...supportCaseRoutes,
         ...funnelRoutes,
+        ...followupRoutes,
         {
           path: 'crm/radar',
           name: 'crm_radar',

@@ -1,0 +1,404 @@
+require 'rails_helper'
+
+RSpec.describe Crm::Followups::Runner do
+  let(:account) { create(:account) }
+  let(:inbox) { create(:inbox, account: account, name: 'Loja') }
+  let(:contact) { create(:contact, account: account, name: 'Ana Ribeiro') }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: contact) }
+  let(:steps) { [] }
+  let(:stop_on_reply) { true }
+  let(:flow) { create(:crm_followup_flow, :active, account: account, steps: steps, stop_on_reply: stop_on_reply) }
+  let(:start) { Time.zone.parse('2026-12-01 10:00:00') }
+  let(:run) do
+    travel_to(start) do
+      create(:crm_followup_run, flow: flow, conversation: conversation, cursor: { 'step_id' => flow.tree.first_step_id })
+    end
+  end
+
+  before do
+    allow(Crm::Outbound).to receive(:enqueue).and_return([:bubble])
+    allow(Crm::Outbound).to receive(:cancel)
+    allow(Crm::Funnels::EventRouter).to receive(:call)
+  end
+
+  def advance(at = start)
+    described_class.new(run).advance!(now: at)
+    run.reload
+  end
+
+  def reply(content, at)
+    message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming,
+                               content: content, created_at: at)
+    described_class.new(run.reload).handle_reply!(message, now: at)
+    run.reload
+  end
+
+  def kinds
+    run.events.reload.map(&:kind)
+  end
+
+  def wait(id, amount = 1, unit = 'days')
+    { 'id' => id, 'type' => 'wait', 'amount' => amount, 'unit' => unit }
+  end
+
+  def say(id, content = "msg #{id}")
+    { 'id' => id, 'type' => 'send_message', 'content' => content }
+  end
+
+  def classify(id, wait_days: 2, mode: 'keywords', branches: {})
+    {
+      'id' => id, 'type' => 'classify_reply', 'mode' => mode, 'wait_up_to' => { 'amount' => wait_days, 'unit' => 'days' },
+      'categories' => [
+        { 'key' => 'yes', 'label' => 'Quer', 'keywords' => %w[sim quero] },
+        { 'key' => 'no', 'label' => 'Não quer', 'keywords' => ['nao', 'não quero mais'] }
+      ],
+      'branches' => { 'yes' => [], 'no' => [], 'other' => [], 'no_reply' => [] }.merge(branches)
+    }
+  end
+
+  describe 'send_message' do
+    let(:steps) { [say('m1', 'Oi {{contact.first_name}} , aqui é da {{inbox.name}}!')] }
+
+    it 'queues the rendered message through Crm::Outbound with no sender and completes' do
+      advance
+
+      expect(Crm::Outbound).to have_received(:enqueue)
+        .with(conversation: conversation, content: 'Oi Ana, aqui é da Loja!', source_type: 'followup', source_id: run.id)
+      expect(run).to have_attributes(status: 'completed', end_reason: 'flow_finished', ended_at: start)
+      expect(kinds).to eq(%w[message_queued completed])
+      expect(run.events.first.detail).to include('preview' => 'Oi Ana, aqui é da Loja!', 'bubbles' => 1)
+    end
+
+    it 'tells the event router when the customer never replied' do
+      advance
+
+      expect(Crm::Funnels::EventRouter).to have_received(:call).with(event: 'followup_no_reply', conversation: conversation)
+    end
+  end
+
+  describe 'outbound integration' do
+    let(:steps) { [say('m1', 'Oi {{contact.first_name}}!'), wait('w1'), say('m2', 'Ainda por aí?')] }
+
+    before do
+      allow(Crm::Outbound).to receive(:enqueue).and_call_original
+      allow(Crm::Outbound).to receive(:cancel).and_call_original
+    end
+
+    it 'queues real bubbles for the run and cancels the waiting ones when the customer replies' do
+      advance
+
+      queued = CrmOutboundMessage.where(source_type: 'followup', source_id: run.id)
+      expect(queued.pluck(:content, :conversation_id, :sender_id)).to eq([['Oi Ana!', conversation.id, nil]])
+      expect(Crm::OutboundDeliveryJob).to have_been_enqueued.with(queued.first.id)
+
+      reply('oi', start + 1.minute)
+
+      expect(run.status).to eq('cancelled')
+      expect(queued.first.reload.status).to eq('cancelled')
+    end
+  end
+
+  describe 'wait' do
+    let(:steps) { [wait('w1', 2, 'hours'), say('m1')] }
+
+    it 'waits, ignores early wake-ups and goes on when the time is up' do
+      advance
+      expect(run).to have_attributes(status: 'waiting', wake_at: start + 2.hours, cursor_step_id: 'w1')
+      expect(Crm::Outbound).not_to have_received(:enqueue)
+
+      advance(start + 1.hour)
+      expect(run.status).to eq('waiting')
+
+      advance(start + 2.hours)
+      expect(run.status).to eq('completed')
+      expect(kinds).to eq(%w[wait_started wait_finished message_queued completed])
+      expect(Crm::Outbound).to have_received(:enqueue).once
+    end
+
+    it 'is idempotent once the run ended' do
+      advance
+      advance(start + 2.hours)
+      advance(start + 3.hours)
+
+      expect(Crm::Outbound).to have_received(:enqueue).once
+      expect(kinds.count('completed')).to eq(1)
+    end
+  end
+
+  describe 'condition' do
+    let(:steps) do
+      [{ 'id' => 'c1', 'type' => 'condition', 'rule' => 'has_label', 'label' => 'vip',
+         'yes' => [say('vip')], 'no' => [say('normal'), { 'id' => 'e1', 'type' => 'end' }] }, say('after')]
+    end
+
+    it 'follows the "no" path' do
+      advance
+
+      expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['normal'])
+      expect(run.end_reason).to eq('end_step')
+      expect(run.events.find_by(kind: 'condition_checked').detail).to eq('rule' => 'has_label', 'result' => false)
+    end
+
+    it 'follows the "yes" path and continues after the condition' do
+      conversation.add_labels(['vip'])
+
+      advance
+
+      expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(%w[vip after])
+      expect(run.end_reason).to eq('flow_finished')
+    end
+
+    context 'with the replied rule' do
+      let(:stop_on_reply) { false }
+      let(:steps) do
+        [wait('w1'), { 'id' => 'c1', 'type' => 'condition', 'rule' => 'replied', 'yes' => [say('thanks')], 'no' => [say('nudge')] }]
+      end
+
+      it 'sees replies sent after the run started' do
+        advance
+        reply('oi', start + 1.hour)
+        advance(start + 1.day)
+
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['thanks'])
+        expect(Crm::Funnels::EventRouter).not_to have_received(:call)
+      end
+    end
+
+    context 'with in_stage and conversation_status' do
+      let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
+      let(:steps) do
+        [{ 'id' => 'c1', 'type' => 'condition', 'rule' => 'in_stage', 'funnel_id' => funnel.id,
+           'stage_id' => funnel.stages.second.id, 'yes' => [say('in_stage')], 'no' => [] },
+         { 'id' => 'c2', 'type' => 'condition', 'rule' => 'conversation_status', 'status' => 'open',
+           'yes' => [say('open')], 'no' => [] }]
+      end
+
+      it 'checks the card stage and the conversation status' do
+        create(:crm_task, funnel: funnel, stage: funnel.stages.second, conversation: conversation)
+
+        advance
+
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(%w[in_stage open])
+      end
+    end
+  end
+
+  describe 'classify_reply' do
+    let(:steps) do
+      [say('ask'), classify('r1', branches: { 'yes' => [say('great')], 'no' => [say('ok_bye')],
+                                              'other' => [say('human')], 'no_reply' => [say('still_there')] })]
+    end
+
+    it 'waits for the reply up to the configured time' do
+      advance
+
+      expect(run).to have_attributes(status: 'waiting', wake_at: start + 2.days, cursor_step_id: 'r1')
+      expect(kinds).to eq(%w[message_queued reply_awaited])
+    end
+
+    it 'classifies by keyword ignoring case and accents and follows the branch' do
+      advance
+      reply('NAO QUERO MAIS, obrigado', start + 3.hours)
+
+      expect(run.status).to eq('completed')
+      expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(%w[ask ok_bye])
+      expect(run.events.find_by(kind: 'reply_classified').detail).to include('category' => 'no', 'label' => 'Não quer', 'mode' => 'keywords')
+      expect(run.state).to include('last_category' => 'no')
+      expect(Crm::Funnels::EventRouter).not_to have_received(:call)
+    end
+
+    it 'only matches whole words' do
+      advance
+      reply('Assim fica difícil', start + 3.hours)
+
+      expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(%w[ask human])
+    end
+
+    it 'takes the no_reply path when nobody answers in time' do
+      advance
+      advance(start + 2.days)
+
+      expect(kinds).to eq(%w[message_queued reply_awaited no_reply message_queued completed])
+      expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(%w[ask still_there])
+      expect(Crm::Funnels::EventRouter).to have_received(:call).with(event: 'followup_no_reply', conversation: conversation)
+    end
+
+    it 'does not cancel the run for messages in the same burst as the classified reply' do
+      flow.update!(steps: [classify('r1', branches: { 'yes' => [wait('w2', 1, 'hours'), say('later')] })])
+      advance
+      reply('sim', start + 1.hour)
+      reply('quero sim, pode mandar', start + 1.hour + 30.seconds)
+
+      expect(run.status).to eq('waiting')
+
+      reply('e o preço?', start + 1.hour + 10.minutes)
+      expect(run).to have_attributes(status: 'cancelled', end_reason: 'customer_replied')
+    end
+
+    context 'with the ai mode (not available yet)' do
+      let(:steps) { [classify('r1', mode: 'ai', branches: { 'other' => [say('human')] })] }
+
+      it 'sends the reply to "other"' do
+        advance
+        reply('sim', start + 1.hour)
+
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['human'])
+      end
+    end
+  end
+
+  describe 'stop on reply' do
+    let(:steps) { [wait('w1'), say('m1')] }
+
+    it 'cancels the run and its queued messages when the customer answers' do
+      advance
+      reply('oi, voltei', start + 2.hours)
+
+      expect(run).to have_attributes(status: 'cancelled', end_reason: 'customer_replied', wake_at: nil)
+      expect(Crm::Outbound).to have_received(:cancel).with(source_type: 'followup', source_id: run.id)
+      advance(start + 2.days)
+      expect(Crm::Outbound).not_to have_received(:enqueue)
+    end
+
+    it 'ignores messages older than the run' do
+      advance
+      reply('antigo', start - 1.hour)
+
+      expect(run.status).to eq('waiting')
+    end
+
+    context 'when switched off' do
+      let(:stop_on_reply) { false }
+
+      it 'keeps going' do
+        advance
+        reply('oi', start + 2.hours)
+        advance(start + 1.day)
+
+        expect(run.status).to eq('completed')
+        expect(Crm::Outbound).to have_received(:enqueue).once
+      end
+    end
+  end
+
+  describe 'repeat' do
+    let(:steps) do
+      [say('nudge'), wait('w1', 1, 'hours'),
+       { 'id' => 'rp', 'type' => 'repeat', 'target_step_id' => 'nudge', 'max_times' => 2 }, say('last')]
+    end
+
+    it 'goes back up to max_times and then continues' do
+      advance
+      advance(start + 1.hour)
+      advance(start + 2.hours)
+      advance(start + 3.hours)
+
+      expect(run.status).to eq('completed')
+      expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(%w[nudge nudge nudge last])
+      expect(run.repeat_counts).to eq('rp' => 2)
+      expect(kinds.count('repeat_jump')).to eq(2)
+      expect(kinds).to include('repeat_exhausted')
+    end
+  end
+
+  describe 'action' do
+    let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
+    let(:agent) { create(:user, account: account, role: :agent) }
+
+    def action(id, attributes)
+      { 'id' => id, 'type' => 'action' }.merge(attributes)
+    end
+
+    context 'with every action' do
+      let(:steps) do
+        [action('a1', 'kind' => 'move_stage', 'funnel_id' => funnel.id, 'stage_id' => funnel.stages.second.id),
+         action('a2', 'kind' => 'add_label', 'label' => 'sem_resposta'),
+         action('a3', 'kind' => 'assign', 'user_id' => agent.id),
+         action('a4', 'kind' => 'open_case', 'title' => 'Cliente sumiu'),
+         action('a5', 'kind' => 'resolve')]
+      end
+
+      before { create(:inbox_member, inbox: inbox, user: agent) }
+
+      it 'acts on the conversation of the run' do
+        advance
+
+        task = CrmTask.find_by(conversation_id: conversation.id)
+        expect(task).to have_attributes(funnel_id: funnel.id, stage_id: funnel.stages.second.id, account_id: account.id)
+        conversation.reload
+        expect(conversation.label_list).to include('sem_resposta')
+        expect(conversation.assignee).to eq(agent)
+        expect(conversation).to be_resolved
+        expect(SupportCase.find_by(conversation_id: conversation.id)).to have_attributes(title: 'Cliente sumiu')
+        expect(kinds.count('action_done')).to eq(5)
+        expect(run.status).to eq('completed')
+      end
+    end
+
+    context 'when the action cannot be done' do
+      let(:steps) do
+        [action('a1', 'kind' => 'move_stage', 'funnel_id' => funnel.id, 'stage_id' => funnel.stages.second.id), say('m1')]
+      end
+
+      it 'records the failure and goes on' do
+        flow
+        funnel.stages.second.update_columns(funnel_id: create(:crm_funnel, account: account).id) # rubocop:disable Rails/SkipsModelValidations
+
+        advance
+
+        expect(run.events.find_by(kind: 'action_failed').detail).to include('kind' => 'move_stage', 'error' => 'stage_missing')
+        expect(run.status).to eq('completed')
+        expect(Crm::Outbound).to have_received(:enqueue).once
+      end
+    end
+
+    context 'with a team' do
+      let(:team) { create(:team, account: account) }
+      let(:steps) { [action('a1', 'kind' => 'assign', 'team_id' => team.id)] }
+
+      it 'assigns the team' do
+        advance
+
+        expect(conversation.reload.team).to eq(team)
+      end
+    end
+  end
+
+  describe 'safety' do
+    let(:steps) { [wait('w1'), say('m1')] }
+
+    it 'cancels the run when the flow was switched off' do
+      advance
+      flow.update_columns(active: false) # rubocop:disable Rails/SkipsModelValidations
+      advance(start + 1.day)
+
+      expect(run).to have_attributes(status: 'cancelled', end_reason: 'flow_deactivated')
+      expect(Crm::Outbound).not_to have_received(:enqueue)
+    end
+
+    it 'fails the run when its step was removed from the flow' do
+      advance
+      flow.update!(steps: [say('other')])
+      advance(start + 1.day)
+
+      expect(run).to have_attributes(status: 'failed', end_reason: 'step_removed')
+    end
+
+    it 'never works on a conversation of another account' do
+      run.update_columns(conversation_id: create(:conversation).id) # rubocop:disable Rails/SkipsModelValidations
+
+      advance
+
+      expect(run).to have_attributes(status: 'failed', end_reason: 'account_mismatch')
+      expect(Crm::Outbound).not_to have_received(:enqueue)
+    end
+
+    it 'cancels on request and cancels the queued messages' do
+      advance
+      described_class.new(run).cancel!('cancelled_by_agent')
+
+      expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'cancelled_by_agent')
+      expect(Crm::Outbound).to have_received(:cancel).with(source_type: 'followup', source_id: run.id)
+    end
+  end
+end

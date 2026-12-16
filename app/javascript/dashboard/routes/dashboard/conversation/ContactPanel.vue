@@ -29,6 +29,7 @@ import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/I
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 import StripeCustomer from 'dashboard/components/widgets/conversation/StripeCustomer.vue';
 import ConversationFunnels from 'dashboard/routes/dashboard/crm/funnels/components/ConversationFunnels.vue';
+import ConversationFollowups from 'dashboard/routes/dashboard/crm/followups/components/ConversationFollowups.vue';
 
 const props = defineProps({
   conversationId: {
@@ -173,6 +174,10 @@ onMounted(() => {
       {{ $t('CRM_CASES.TITLE') }}
     </RouterLink>
     <ConversationFunnels
+      v-if="['administrator', 'agent'].includes(casesRole)"
+      :conversation-id="conversationId"
+    />
+    <ConversationFollowups
       v-if="['administrator', 'agent'].includes(casesRole)"
       :conversation-id="conversationId"
     />

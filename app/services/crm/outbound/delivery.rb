@@ -67,7 +67,24 @@ class Crm::Outbound::Delivery
     return 'inbox_changed' if conversation.inbox_id != @outbound.inbox_id
     return Crm::SendStop::CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
 
-    inbox_skip_reason(conversation)
+    inbox_skip_reason(conversation) || followup_skip_reason(conversation)
+  end
+
+  # The reply job may still be behind this delivery in the queue.
+  def followup_skip_reason(conversation)
+    return unless @outbound.source_type == 'followup'
+
+    run = CrmFollowupRun.active.find_by(id: @outbound.source_id, account_id: @outbound.account_id, conversation_id: conversation.id)
+    return 'flow_inactive' unless run&.flow&.active?
+    return unless run.flow.stop_on_reply
+
+    'customer_replied' if customer_replied?(run, conversation)
+  end
+
+  def customer_replied?(run, conversation)
+    classified = run.state_value('classified_at')
+    since = classified ? Time.zone.parse(classified) + Crm::Followups::Runner::REPLY_BURST_WINDOW : run.created_at
+    conversation.messages.incoming.exists?(private: false, created_at: since..)
   end
 
   def inbox_skip_reason(conversation)
