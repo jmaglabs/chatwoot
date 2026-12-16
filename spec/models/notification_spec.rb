@@ -191,6 +191,48 @@ has been assigned to you"
     end
   end
 
+  context 'when notification type is conversation_reminder' do
+    let(:conversation) { create(:conversation) }
+    let(:creator) { create(:user, account: conversation.account, role: :administrator) }
+    let(:target) { create(:user, account: conversation.account, role: :administrator) }
+    let(:reminder) do
+      create(:conversation_reminder, conversation: conversation, target_user: target, created_by: creator, note: note)
+    end
+    let(:notification) do
+      create(:notification, notification_type: 'conversation_reminder', primary_actor: conversation,
+                            secondary_actor: reminder, user: target, account: conversation.account)
+    end
+
+    context 'with a note and a different creator' do
+      let(:note) { 'Ligar para confirmar o orçamento' }
+
+      it 'uses the reminder title' do
+        expect(notification.push_message_title).to eq("Reminder for conversation ##{conversation.display_id}")
+      end
+
+      it 'prefixes the body with the creator name' do
+        expect(notification.push_message_body).to eq("#{creator.name}: #{note}")
+      end
+    end
+
+    context 'when the target created the reminder' do
+      let(:creator) { target }
+      let(:note) { 'Retornar contato' }
+
+      it 'does not prefix the body with the creator name' do
+        expect(notification.push_message_body).to eq(note)
+      end
+    end
+
+    context 'without a note' do
+      let(:note) { '' }
+
+      it 'uses the fallback body' do
+        expect(notification.push_message_body).to eq('Pick up this conversation again')
+      end
+    end
+  end
+
   context 'when primary actor is deleted' do
     let!(:conversation) { create(:conversation) }
 

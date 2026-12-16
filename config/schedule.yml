@@ -39,6 +39,12 @@ voice_ringing_timeout_job:
   queue: scheduled_jobs
 
 # executed At every minute..
+trigger_conversation_reminders_job:
+  cron: '* * * * *'
+  class: 'ConversationReminders::TriggerDueJob'
+  queue: scheduled_jobs
+
+# executed At every minute..
 trigger_imap_email_inboxes_job:
   cron: '*/1 * * * *'
   class: 'Inboxes::FetchImapEmailInboxesJob'
@@ -47,6 +53,11 @@ trigger_imap_email_inboxes_job:
 prune_inbound_webhook_deliveries_job:
   cron: '18 * * * *'
   class: 'Internal::PruneInboundWebhookDeliveriesJob'
+  queue: scheduled_jobs
+
+prune_outbound_webhook_deliveries_job:
+  cron: '23 * * * *'
+  class: 'Internal::PruneOutboundWebhookDeliveriesJob'
   queue: scheduled_jobs
 
 # executed daily at 2230 UTC

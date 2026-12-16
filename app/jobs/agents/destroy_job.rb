@@ -7,6 +7,7 @@ class Agents::DestroyJob < ApplicationJob
       remove_user_from_teams(account, user)
       remove_user_from_inboxes(account, user)
       unassign_conversations(account, user)
+      remove_user_from_crm_funnels(account, user)
     end
   end
 
@@ -27,6 +28,12 @@ class Agents::DestroyJob < ApplicationJob
   def destroy_notification_setting(account, user)
     setting = user.notification_settings.find_by(account_id: account.id)
     setting&.destroy!
+  end
+
+  def remove_user_from_crm_funnels(account, user)
+    CrmFunnelMember.where(account_id: account.id, user_id: user.id).delete_all
+    CrmFunnel.where(account_id: account.id, last_assigned_user_id: user.id).update_all(last_assigned_user_id: nil) # rubocop:disable Rails/SkipsModelValidations
+    CrmTask.where(account_id: account.id, assignee_id: user.id).update_all(assignee_id: nil) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def unassign_conversations(account, user)

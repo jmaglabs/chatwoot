@@ -1,0 +1,216 @@
+# CI do fork JMAG Labs (edição CE).
+#
+# - PR para develop ou main: lint e testes só do que mudou (cada job tem no máximo 15 min).
+# - Push na develop que muda dependências, ou disparo manual: só aquece o cache e confere
+#   se a aplicação carrega. Os PRs reaproveitam esse cache.
+#
+# A seleção dos testes fica em .github/ci/changed_specs.rb.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+    paths:
+      - Gemfile.lock
+      - pnpm-lock.yaml
+      - .ruby-version
+      - .nvmrc
+      - .github/workflows/ci.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CW_EDITION: ce
+  RAILS_ENV: test
+
+jobs:
+  backend:
+    name: Backend (RSpec, Rubocop, Zeitwerk)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ''
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --mount type=tmpfs,destination=/var/lib/postgresql/data
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:alpine
+        ports:
+          - 6379:6379
+        options: --entrypoint redis-server
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Listar o que mudou
+        id: changes
+        run: |
+          changed="$RUNNER_TEMP/changed.txt"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only HEAD^1 HEAD > "$changed"
+          else
+            : > "$changed"
+          fi
+          ruby .github/ci/changed_specs.rb backend < "$changed" > "$RUNNER_TEMP/specs.txt"
+          grep -E '\.(rb|rake)$|^Gemfile$' "$changed" | grep -vE '^(enterprise|spec/enterprise)/' \
+            | while read -r f; do [ -f "$f" ] && echo "$f"; done > "$RUNNER_TEMP/rubocop.txt" || true
+          backend_files=$(grep -E '^(app/|lib/|config/|db/|spec/|Gemfile|\.rubocop|\.ruby-version|\.github/ci/|\.github/workflows/ci\.yml)' "$changed" \
+            | grep -vE '^(app/javascript/|spec/javascript/)' || true)
+          relevant=false
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || [ -n "$backend_files" ]; then
+            relevant=true
+          fi
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          echo "specs=$(wc -l < "$RUNNER_TEMP/specs.txt" | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Backend"
+            echo "Arquivos alterados: $(wc -l < "$changed" | tr -d ' ')"
+            echo "Specs escolhidos: $(wc -l < "$RUNNER_TEMP/specs.txt" | tr -d ' ')"
+            sed 's/^/- /' "$RUNNER_TEMP/specs.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Nada de backend neste PR
+        if: steps.changes.outputs.relevant != 'true'
+        run: echo "::notice::Nenhum arquivo de backend mudou. Testes de backend dispensados."
+
+      - name: Tirar o código enterprise (edição CE)
+        if: steps.changes.outputs.relevant == 'true'
+        run: rm -rf enterprise spec/enterprise
+
+      - uses: ruby/setup-ruby@v1
+        if: steps.changes.outputs.relevant == 'true'
+        with:
+          bundler-cache: true
+
+      - name: Instalar libvips
+        if: steps.changes.outputs.relevant == 'true' && steps.changes.outputs.specs != '0'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libvips42t64
+
+      - name: Criar o banco de teste
+        if: steps.changes.outputs.relevant == 'true'
+        run: bundle exec rails db:create db:schema:load
+
+      - name: Conferir se o schema.rb tem todas as migrações
+        if: steps.changes.outputs.relevant == 'true'
+        run: |
+          pending=$(bundle exec rails db:migrate:status | awk '$1 == "down"')
+          if [ -n "$pending" ]; then
+            echo "::error::Há migração fora do db/schema.rb. Rode a migração e suba o schema.rb junto."
+            echo "$pending"
+            exit 1
+          fi
+
+      - name: Conferir o carregamento das classes (Zeitwerk)
+        if: steps.changes.outputs.relevant == 'true'
+        run: bundle exec rails zeitwerk:check
+
+      - name: Rubocop nos arquivos alterados
+        if: steps.changes.outputs.relevant == 'true'
+        run: |
+          if [ -s "$RUNNER_TEMP/rubocop.txt" ]; then
+            xargs bundle exec rubocop --force-exclusion < "$RUNNER_TEMP/rubocop.txt"
+          else
+            echo "Nenhum arquivo Ruby alterado."
+          fi
+
+      - name: RSpec dos arquivos alterados
+        if: steps.changes.outputs.relevant == 'true' && steps.changes.outputs.specs != '0'
+        run: xargs bundle exec rspec -r ./.github/ci/vite_stub.rb --format progress < "$RUNNER_TEMP/specs.txt"
+
+      - name: Guardar o log do Rails se falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rails-log
+          path: log
+          retention-days: 3
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend (ESLint, Vitest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Listar o que mudou
+        id: changes
+        run: |
+          changed="$RUNNER_TEMP/changed.txt"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only HEAD^1 HEAD > "$changed"
+          else
+            : > "$changed"
+          fi
+          ruby .github/ci/changed_specs.rb frontend < "$changed" > "$RUNNER_TEMP/specs.txt"
+          grep -E '^app/.*\.(js|vue)$' "$changed" \
+            | while read -r f; do [ -f "$f" ] && echo "$f"; done > "$RUNNER_TEMP/eslint.txt" || true
+          relevant=false
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || \
+             grep -qE '^(app/javascript/|package\.json|pnpm-lock\.yaml|\.eslintrc|vite\.config|vitest\.config|tailwind\.config|postcss\.config|theme/|\.nvmrc|\.github/ci/|\.github/workflows/ci\.yml)' "$changed"; then
+            relevant=true
+          fi
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          echo "specs=$(wc -l < "$RUNNER_TEMP/specs.txt" | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Frontend"
+            echo "Specs escolhidos: $(wc -l < "$RUNNER_TEMP/specs.txt" | tr -d ' ')"
+            sed 's/^/- /' "$RUNNER_TEMP/specs.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Nada de frontend neste PR
+        if: steps.changes.outputs.relevant != 'true'
+        run: echo "::notice::Nenhum arquivo de frontend mudou. Testes de frontend dispensados."
+
+      - uses: pnpm/action-setup@v4
+        if: steps.changes.outputs.relevant == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.changes.outputs.relevant == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependências
+        if: steps.changes.outputs.relevant == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: ESLint nos arquivos alterados
+        if: steps.changes.outputs.relevant == 'true'
+        run: |
+          if [ -s "$RUNNER_TEMP/eslint.txt" ]; then
+            xargs pnpm exec eslint < "$RUNNER_TEMP/eslint.txt"
+          else
+            echo "Nenhum arquivo JS ou Vue alterado."
+          fi
+
+      - name: Vitest dos arquivos alterados
+        if: steps.changes.outputs.relevant == 'true' && steps.changes.outputs.specs != '0'
+        env:
+          TZ: UTC
+        run: xargs pnpm exec vitest --no-watch --no-cache --no-coverage < "$RUNNER_TEMP/specs.txt"

@@ -1,0 +1,74 @@
+{
+  "CRM_REMINDERS": {
+    "TITLE": "Lembretes",
+    "NEW": "Novo lembrete",
+    "EMPTY_PANEL": "Nenhum lembrete nesta conversa.",
+    "EMPTY_PENDING": "Nenhum lembrete pendente. Crie um pelo painel lateral da conversa.",
+    "EMPTY_DONE": "Nenhum lembrete concluído.",
+    "LOAD_ERROR": "Não foi possível carregar os lembretes.",
+    "ACTION_ERROR": "Não foi possível atualizar este lembrete.",
+    "DELETE_ERROR": "Não foi possível excluir este lembrete.",
+    "RETRY": "Tentar novamente",
+    "MORE": "Carregar mais",
+    "CONVERSATION": "Conversa #{id}",
+    "FOR_WHO": "Para: {name}",
+    "CREATED_BY": "Criado por {name}",
+    "STATUS": {
+      "SCHEDULED": "Agendado",
+      "OVERDUE": "Atrasado",
+      "DONE": "Concluído",
+      "CANCELLED": "Cancelado",
+      "REASON_CUSTOMER_REPLIED": "o cliente respondeu",
+      "REASON_NO_ACCESS": "sem acesso à conversa"
+    },
+    "ACTIONS": {
+      "COMPLETE": "Concluir",
+      "SNOOZE": "Adiar",
+      "SNOOZE_ONE_HOUR": "1 hora",
+      "SNOOZE_TOMORROW": "Amanhã às 9h",
+      "SNOOZE_CUSTOM": "Escolher data e hora",
+      "EDIT": "Editar",
+      "DELETE": "Excluir",
+      "CANCEL": "Cancelar"
+    },
+    "DELETE_CONFIRM": {
+      "TITLE": "Excluir este lembrete?",
+      "CONFIRM": "Excluir"
+    },
+    "DIALOG": {
+      "NEW_TITLE": "Novo lembrete",
+      "EDIT_TITLE": "Editar lembrete",
+      "WHEN": "Quando",
+      "IN_ONE_HOUR": "Em 1 hora",
+      "TOMORROW_NINE": "Amanhã às 9h",
+      "MONDAY_NINE": "Segunda às 9h",
+      "DATE_TIME": "Data e hora",
+      "FOR_WHO": "Para quem",
+      "SELECT": "Selecione…",
+      "ME": "Eu ({name})",
+      "NOTE": "Anotação",
+      "NOTE_PLACEHOLDER": "Ex.: ligar para confirmar o orçamento",
+      "CANCEL_ON_REPLY": "Cancelar se o cliente responder antes",
+      "SAVE": "Salvar lembrete",
+      "CANCEL": "Cancelar",
+      "REQUIRED": "Escolha a data e hora e para quem é o lembrete.",
+      "SAVE_ERROR": "Não foi possível salvar o lembrete."
+    },
+    "PAGE": {
+      "SCOPES": {
+        "MINE": "Para mim",
+        "CREATED": "Criados por mim"
+      },
+      "STATUS_FILTERS": {
+        "PENDING": "Pendentes",
+        "DONE": "Concluídos"
+      },
+      "GROUPS": {
+        "OVERDUE": "Atrasados",
+        "TODAY": "Hoje",
+        "UPCOMING": "Próximos"
+      }
+    },
+    "RADAR_ACTION": "Lembrar"
+  }
+}

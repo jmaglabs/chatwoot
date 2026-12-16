@@ -183,7 +183,9 @@
             "INBOX_UPDATED": "Inbox updated",
             "ARTICLE_CREATED": "Help center article created",
             "ARTICLE_UPDATED": "Help center article updated",
-            "ARTICLE_DELETED": "Help center article deleted"
+            "ARTICLE_DELETED": "Help center article deleted",
+            "CRM_TASK_CREATED": "Funnel task created",
+            "CRM_TASK_STAGE_CHANGED": "Funnel task moved to another stage"
           }
         },
         "NAME": {
@@ -194,6 +196,18 @@
           "LABEL": "Webhook URL",
           "PLACEHOLDER": "Example: {webhookExampleURL}",
           "ERROR": "Please enter a valid URL"
+        },
+        "PAYLOAD_FORMAT": {
+          "LABEL": "Payload format",
+          "CHATWOOT": "Chatwoot (default)",
+          "OPENBOT": "OpenBot",
+          "HELP": "Choose OpenBot to send the events to the webhook of an OpenBot routine. Each request is signed with the secret created in the routine."
+        },
+        "SIGNING_SECRET": {
+          "LABEL": "OpenBot signing secret",
+          "PLACEHOLDER": "Paste the secret created in the OpenBot routine",
+          "KEEP_PLACEHOLDER": "Leave blank to keep the saved secret",
+          "ERROR": "Paste a secret with at least 16 characters"
         },
         "EDIT_SUBMIT": "Update webhook",
         "ADD_SUBMIT": "Create webhook"

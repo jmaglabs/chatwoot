@@ -30,12 +30,30 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  activerecord:
+    models:
+      conversation_reminder:
+        one: 'reminder'
+        other: 'reminders'
+    attributes:
+      conversation_reminder:
+        remind_at: 'Date and time'
+        user: 'For whom'
+        note: 'Note'
+        cancel_on_reply: 'Cancel if the customer replies'
   conversation:
     invalid_list_filters: "Invalid conversation filters."
   crm_triage:
     case_title: "CRM pilot: human review requested"
     human_review: "I’ve asked the team to check this and will follow up here when I have an answer."
   mailers:
+    conversation_reminder:
+      subject: '%{agent}, reminder for conversation #%{display_id}'
+      greeting: 'Hi %{agent},'
+      intro: 'There is a reminder for you on conversation #%{display_id} in %{inbox_name}.'
+      note_label: 'Note'
+      no_note: 'Pick up this conversation again'
+      action: 'Open conversation'
     data_export:
       subject: "Your %{type} export is ready"
       types:
@@ -141,6 +159,12 @@ en:
     account_user:
       no_work_preference: Receive conversations or Receive voice calls must stay on
       invalid_work_preference: Receive conversations and Receive voice calls must be true or false
+    conversation_reminder:
+      remind_at_too_soon: 'Choose a time at least 1 minute from now'
+      remind_at_too_far: 'Choose a time up to 366 days from now'
+      user_without_access: 'This person does not have access to this conversation'
+      pending_limit: 'This conversation already has 50 pending reminders'
+      not_editable: 'This reminder can no longer be changed'
     account:
       not_authorized: You are not authorized to access this account
       email_limit_exceeded: The daily email limit for this account has been reached
@@ -152,6 +176,8 @@ en:
       presence: must not be blank
     webhook:
       invalid: Invalid events
+      signing_secret_required: Paste the signing secret created in OpenBot to use the OpenBot format
+      signing_secret_length: The signing secret must have between %{min} and %{max} characters
     signup:
       disposable_email: We do not allow disposable emails
       blocked_domain: This domain is not allowed. If you believe this is a mistake, please contact support.
@@ -425,6 +451,9 @@ en:
       sla_missed_next_response: 'SLA target next response missed for conversation (#%{display_id})'
       sla_missed_resolution: 'SLA target resolution missed for conversation (#%{display_id})'
       voice_call_missed: 'Missed call · %{inbox_name}'
+      conversation_reminder: 'Reminder for conversation #%{display_id}'
+    conversation_reminder:
+      no_note: 'Pick up this conversation again'
     attachment: 'Attachment'
     no_content: 'No content'
   conversations:
@@ -812,6 +841,20 @@ en:
     policy_actor: 'Automation System via %{policy_name}'
   automation:
     system_name: 'Automation System'
+  webmail:
+    errors:
+      invalid_folder: 'This folder does not exist.'
+      invalid_action: 'This action is not available.'
+      invalid_labels: 'Choose labels that already exist.'
+      missing_threads: 'Select at least one email.'
+      delete_only_from_trash: 'Only emails in the trash can be deleted for good.'
+      missing_inbox: 'Choose the email account to send from.'
+      missing_recipient: 'Add at least one recipient.'
+      too_many_recipients: 'Use at most 50 addresses in each field.'
+      invalid_email: 'Check the email addresses: one of them is not valid.'
+      missing_subject: 'Add a subject.'
+      subject_too_long: 'The subject is too long.'
+      missing_content: 'Write a message or attach a file.'
   crm:
     no_message: 'No messages in conversation'
     attachment: '[Attachment: %{type}]'
@@ -832,6 +875,33 @@ en:
 
       Transcript:
       %{format_messages}
+  crm_funnels:
+    errors:
+      name_blank: 'Enter a name for the funnel.'
+      name_too_long: 'The funnel name can have up to 120 characters.'
+      name_taken: 'There is already a funnel with this name.'
+      description_too_long: 'The description is too long.'
+      invalid_template: 'Choose one of the available templates.'
+      stage_name_blank: 'Enter a name for the stage.'
+      stage_name_too_long: 'The stage name can have up to 80 characters.'
+      stage_color_invalid: 'Choose a valid color.'
+      won_stage_taken: 'This funnel already has a won stage.'
+      lost_stage_taken: 'This funnel already has a lost stage.'
+      stage_has_tasks: 'This stage still has tasks. Choose where to move them before deleting it.'
+      move_target_invalid: 'Choose another stage of this funnel to receive the tasks.'
+      last_stage: 'A funnel needs at least one stage.'
+      reorder_invalid: 'The list of stages does not match this funnel. Reload the page and try again.'
+      member_not_in_account: 'This agent is not part of the account.'
+      inbox_not_in_account: 'This inbox is not part of the account.'
+      title_blank: 'Enter a title for the task.'
+      title_too_long: 'The title can have up to 255 characters.'
+      conversation_taken: 'This conversation already has a task in this funnel.'
+      stage_not_in_funnel: 'Choose a stage from this funnel.'
+      conversation_not_found: 'Conversation not found.'
+      contact_not_found: 'Contact not found.'
+      assignee_not_allowed: 'This agent cannot be responsible for tasks in this funnel.'
+      invalid_priority: 'Choose a valid priority.'
+      invalid_due_at: 'Enter a valid due date.'
   agent_capacity_policy:
     inbox_already_assigned: 'Inbox has already been assigned to this policy'
   portals:
@@ -919,6 +989,32 @@ en:
         processing: 'Processing'
         processed: 'Processed'
         failed: 'Failed on the latest attempt'
+      direction: 'Webhook direction'
+      inbound:
+        tab: 'Received'
+      outbound:
+        tab: 'Sent'
+        description: 'Webhooks sent by Chatwoot in the last 30 days, one row per delivery. The HTTP code is the answer from the destination. Retries of the same delivery update the same row. The destination shows only the server, without the path, which can contain tokens.'
+        sent: 'Sent at'
+        kind: 'Type'
+        event: 'Event'
+        account: 'Account'
+        destination: 'Destination'
+        attempts: 'Attempts'
+        duration: 'Time (ms)'
+        empty: 'No deliveries recorded.'
+        kinds:
+          account_webhook: 'Account webhook'
+          openbot_webhook: 'Account webhook (OpenBot)'
+          api_inbox_webhook: 'API inbox'
+          agent_bot_webhook: 'Agent bot'
+          automation_webhook: 'Automation'
+          macro_webhook: 'Macro'
+          installation_webhook: 'Installation (account created)'
+        states:
+          delivered: 'Delivered'
+          retrying: 'Waiting for a retry'
+          failed: 'Failed'
     billing:
       past_due: Your installation payment is past due. Update your payment method or pay the outstanding invoice to avoid subscription cancellation.
       resolve_payment: Resolve payment
@@ -1229,6 +1325,7 @@ en:
         sla_missed_next_response: 'A conversation misses next response SLA'
         sla_missed_resolution: 'A conversation misses resolution SLA'
         voice_call_missed: 'A call the user was rung for is missed'
+        conversation_reminder: 'A conversation reminder is due'
       push:
         real_push_warning: 'This sends a real push to every selected device. Use only when diagnosing a reported issue.'
         title_label: 'Title'

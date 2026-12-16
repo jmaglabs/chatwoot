@@ -1,0 +1,75 @@
+export const ROUTES = {
+  INDEX: 'crm_funnels',
+  MANAGE: 'crm_funnels_manage',
+  NEW: 'crm_funnels_new',
+  BOARD: 'crm_funnel',
+  SETTINGS: 'crm_funnel_settings',
+  STAGE_NEW: 'crm_funnel_stage_new',
+  STAGE: 'crm_funnel_stage',
+  TASK_NEW: 'crm_funnel_task_new',
+  TASK: 'crm_funnel_task',
+};
+
+export const FUNNEL_ROUTE_NAMES = Object.values(ROUTES);
+
+export const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+
+export const NO_VALUE = 'none';
+
+export const PRIORITY_ICONS = {
+  low: 'i-lucide-signal-low',
+  medium: 'i-lucide-signal-medium',
+  high: 'i-lucide-signal-high',
+  urgent: 'i-lucide-signal',
+};
+
+export const TEMPLATES = ['blank', 'sales', 'support', 'recruitment'];
+
+export const TEMPLATE_ICONS = {
+  blank: 'i-lucide-square-dashed',
+  sales: 'i-lucide-briefcase',
+  support: 'i-lucide-headset',
+  recruitment: 'i-lucide-user-plus',
+};
+
+export const AUTOMATION_FLAGS = [
+  'auto_create_tasks',
+  'auto_assign_task',
+  'auto_assign_conversation',
+  'resolve_conversation_on_task_done',
+  'win_task_on_conversation_resolved',
+];
+
+export const STAGE_KINDS = ['open', 'won', 'lost'];
+
+// Same palette as CrmFunnelStage::PALETTE. Red and amber stay out on purpose:
+// they only mean failure and pending in the UI.
+export const STAGE_COLORS = [
+  '#64748B',
+  '#3B82F6',
+  '#6366F1',
+  '#8B5CF6',
+  '#D946EF',
+  '#06B6D4',
+  '#14B8A6',
+  '#22C55E',
+];
+
+export const METRIC_PERIODS = [7, 30, 90];
+export const DEFAULT_METRIC_PERIOD = 30;
+
+// Metrics are recalculated a little after a change on the board, once.
+export const METRICS_REFRESH_DELAY_MS = 3000;
+
+export const SEARCH_DEBOUNCE_MS = 300;
+
+export const LAST_FUNNEL_STORAGE_KEY = 'crmLastFunnel';
+
+// Sections of the funnel settings screen, in display order.
+export const SETTINGS_SECTIONS = [
+  'general',
+  'stages',
+  'members',
+  'inboxes',
+  'automations',
+];

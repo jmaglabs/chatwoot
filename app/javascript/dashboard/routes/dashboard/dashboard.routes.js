@@ -5,6 +5,7 @@ import { routes as callRoutes } from './calls/routes';
 import { routes as contactRoutes } from './contacts/routes';
 import { routes as companyRoutes } from './companies/routes';
 import { routes as inboxRoutes } from './inbox/routes';
+import { routes as webmailRoutes } from './webmail/webmail.routes';
 import { frontendURL } from '../../helper/URLHelper';
 import helpcenterRoutes from './helpcenter/helpcenter.routes';
 import campaignsRoutes from './campaigns/campaigns.routes';
@@ -17,6 +18,7 @@ import ShopifySelectAccount from './shopify/SelectAccount.vue';
 import OnboardingAccountDetails from './onboarding/Index.vue';
 import OnboardingInboxSetup from './onboarding/InboxSetup.vue';
 import { routes as supportCaseRoutes } from './crm/supportCaseRoutes';
+import { routes as funnelRoutes } from './crm/funnels/funnel.routes';
 
 export default {
   routes: [
@@ -32,6 +34,7 @@ export default {
         ...captainRoutes,
         ...copilotRoutes,
         ...inboxRoutes,
+        ...webmailRoutes,
         ...conversation.routes,
         ...settings.routes,
         ...callRoutes,
@@ -41,17 +44,18 @@ export default {
         ...helpcenterRoutes.routes,
         ...campaignsRoutes.routes,
         ...supportCaseRoutes,
-        {
-          path: 'crm/kanban',
-          name: 'crm_kanban',
-          meta: { permissions: ['administrator', 'agent'] },
-          component: () => import('./crm/KanbanBoard.vue'),
-        },
+        ...funnelRoutes,
         {
           path: 'crm/radar',
           name: 'crm_radar',
           meta: { permissions: ['administrator', 'agent'] },
           component: () => import('./crm/CrmRadar.vue'),
+        },
+        {
+          path: 'crm/reminders',
+          name: 'crm_reminders',
+          meta: { permissions: ['administrator', 'agent'] },
+          component: () => import('./crm/CrmReminders.vue'),
         },
       ],
     },

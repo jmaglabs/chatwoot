@@ -158,7 +158,8 @@
         "SLA_MISSED_FIRST_RESPONSE": "Enviar notificações por e-mail quando uma conversa perder a primeira resposta SLA",
         "SLA_MISSED_NEXT_RESPONSE": "Enviar notificações por e-mail quando uma conversa perder o próximo SLA de resposta",
         "SLA_MISSED_RESOLUTION": "Enviar notificações por e-mail quando uma conversa perder o SLA de resolução",
-        "VOICE_CALL_MISSED": "Enviar notificações por e-mail quando você perder uma chamada"
+        "VOICE_CALL_MISSED": "Enviar notificações por e-mail quando você perder uma chamada",
+        "CONVERSATION_REMINDER": "Enviar notificações por e-mail quando um lembrete vencer"
       },
       "NOTIFICATIONS": {
         "TITLE": "Preferências de notificação",
@@ -174,7 +175,8 @@
           "SLA_MISSED_FIRST_RESPONSE": "Uma conversa perde o SLA de primeira resposta",
           "SLA_MISSED_NEXT_RESPONSE": "Uma conversa perde o SLA da próxima resposta",
           "SLA_MISSED_RESOLUTION": "Uma conversa perde o SLA de resolução",
-          "VOICE_CALL_MISSED": "Você perdeu uma chamada"
+          "VOICE_CALL_MISSED": "Você perdeu uma chamada",
+          "CONVERSATION_REMINDER": "Você tem um lembrete em uma conversa"
         },
         "BROWSER_PERMISSION": "Ative notificações push em seu navegador para poder recebê-las"
       },
@@ -195,7 +197,8 @@
         "SLA_MISSED_FIRST_RESPONSE": "Enviar notificações quando uma conversa perder a primeira resposta SLA",
         "SLA_MISSED_NEXT_RESPONSE": "Enviar notificações quando uma conversa perder a próxima resposta SLA",
         "SLA_MISSED_RESOLUTION": "Enviar notificações quando uma conversa perder resolução de resolução SLA",
-        "VOICE_CALL_MISSED": "Enviar notificações push quando você perder uma chamada"
+        "VOICE_CALL_MISSED": "Enviar notificações push quando você perder uma chamada",
+        "CONVERSATION_REMINDER": "Enviar notificações push quando um lembrete vencer"
       },
       "PROFILE_IMAGE": {
         "LABEL": "Imagem do Perfil"
@@ -318,7 +321,6 @@
   },
   "SIDEBAR": {
     "WEBMAIL": "Webmail",
-    "ALL_EMAIL_INBOXES": "Todas as caixas de e-mail",
     "NO_ITEMS": "Nenhum item",
     "CURRENTLY_VIEWING_ACCOUNT": "Visualização atual:",
     "SWITCH": "Trocar",

@@ -17,6 +17,7 @@ import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
 import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
 import ContactNotes from './contact/ContactNotes.vue';
+import ConversationReminders from './contact/ConversationReminders.vue';
 import ConversationInfo from './ConversationInfo.vue';
 import CustomAttributes from './customAttributes/CustomAttributes.vue';
 import SharedFiles from './SharedFiles.vue';
@@ -27,6 +28,7 @@ import SidebarActionsHeader from 'dashboard/components-next/SidebarActionsHeader
 import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/IssuesList.vue';
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 import StripeCustomer from 'dashboard/components/widgets/conversation/StripeCustomer.vue';
+import ConversationFunnels from 'dashboard/routes/dashboard/crm/funnels/components/ConversationFunnels.vue';
 
 const props = defineProps({
   conversationId: {
@@ -170,6 +172,10 @@ onMounted(() => {
       <span class="i-lucide-clipboard-list size-4" />
       {{ $t('CRM_CASES.TITLE') }}
     </RouterLink>
+    <ConversationFunnels
+      v-if="['administrator', 'agent'].includes(casesRole)"
+      :conversation-id="conversationId"
+    />
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"
@@ -351,6 +357,26 @@ onMounted(() => {
               "
             >
               <ContactNotes :contact-id="contactId" />
+            </AccordionItem>
+          </div>
+          <div v-else-if="element.name === 'conversation_reminders'">
+            <AccordionItem
+              :title="
+                $t('CONVERSATION_SIDEBAR.ACCORDION.CONVERSATION_REMINDERS')
+              "
+              :is-open="
+                isContactSidebarItemOpen('is_conversation_reminders_open')
+              "
+              compact
+              @toggle="
+                value =>
+                  toggleSidebarUIState('is_conversation_reminders_open', value)
+              "
+            >
+              <ConversationReminders
+                :conversation-id="conversationId"
+                :inbox-id="inboxId"
+              />
             </AccordionItem>
           </div>
           <div v-else-if="element.name === 'shared_files'">

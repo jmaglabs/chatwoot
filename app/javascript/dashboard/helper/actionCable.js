@@ -11,7 +11,7 @@ import {
   handleWhatsappRemoteEnd,
   isLocalWhatsappCall,
 } from 'dashboard/composables/useWhatsappCallSession';
-import { VOICE_CALL_PROVIDERS } from 'dashboard/helper/inbox';
+import { INBOX_TYPES, VOICE_CALL_PROVIDERS } from 'dashboard/helper/inbox';
 import { markCallDismissed, isLocalCall } from 'dashboard/helper/voice';
 import { VOICE_CALL_DIRECTION } from 'dashboard/components-next/message/constants';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -75,6 +75,9 @@ class ActionCableConnector extends BaseActionCableConnector {
       'voice_call.outbound_connected': this.onVoiceCallOutboundConnected,
       'voice_call.outbound_accepted': this.onVoiceCallOutboundAccepted,
       'voice_call.ended': this.onVoiceCallEnded,
+      'crm.task_created': this.onCrmTaskCreated,
+      'crm.task_updated': this.onCrmTaskUpdated,
+      'crm.task_deleted': this.onCrmTaskDeleted,
     };
   }
 
@@ -91,6 +94,22 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onArticleBulkActionCompleted = () => {
     emitter.emit(BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED);
+  };
+
+  // Funnel boards and the conversation "Funnels" section patch their own state.
+  // eslint-disable-next-line class-methods-use-this
+  onCrmTaskCreated = data => {
+    emitter.emit(BUS_EVENTS.CRM_TASK_CREATED, data);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onCrmTaskUpdated = data => {
+    emitter.emit(BUS_EVENTS.CRM_TASK_UPDATED, data);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onCrmTaskDeleted = data => {
+    emitter.emit(BUS_EVENTS.CRM_TASK_DELETED, data);
   };
 
   // eslint-disable-next-line class-methods-use-this
@@ -139,6 +158,17 @@ class ActionCableConnector extends BaseActionCableConnector {
   onConversationCreated = data => {
     this.app.$store.dispatch('addConversation', data);
     this.fetchConversationStats();
+    this.notifyWebmail(data);
+  };
+
+  // The Webmail mailbox has its own lists, so it only needs to know that
+  // something changed in an email inbox and refreshes itself.
+  notifyWebmail = data => {
+    const getInbox = this.app.$store.getters['inboxes/getInbox'];
+    const inbox = getInbox?.(data?.inbox_id);
+    if (inbox?.channel_type !== INBOX_TYPES.EMAIL) return;
+
+    emitter.emit(BUS_EVENTS.WEBMAIL_UPDATED, data);
   };
 
   onConversationBotHandoff = data => {
@@ -197,6 +227,7 @@ class ActionCableConnector extends BaseActionCableConnector {
 
   onConversationRead = data => {
     this.app.$store.dispatch('updateConversation', data);
+    this.notifyWebmail(data);
   };
 
   // eslint-disable-next-line class-methods-use-this
@@ -213,6 +244,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       lastActivityAt,
       conversationId,
     });
+    this.notifyWebmail(data);
   };
 
   // eslint-disable-next-line class-methods-use-this
@@ -221,11 +253,13 @@ class ActionCableConnector extends BaseActionCableConnector {
   onStatusChange = data => {
     this.app.$store.dispatch('updateConversation', data);
     this.fetchConversationStats();
+    this.notifyWebmail(data);
   };
 
   onConversationUpdated = data => {
     this.app.$store.dispatch('updateConversation', data);
     this.fetchConversationStats();
+    this.notifyWebmail(data);
   };
 
   onConversationUnreadCountChanged = () => {

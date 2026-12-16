@@ -4,6 +4,8 @@ import { withFullI18n } from 'test-i18n';
 import CrmRadarAPI from 'dashboard/api/crmRadar';
 import CrmRadar from './CrmRadar.vue';
 
+const reminderMocks = vi.hoisted(() => ({ open: vi.fn() }));
+
 vi.mock('dashboard/api/crmRadar', () => ({ default: { list: vi.fn() } }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -11,6 +13,17 @@ vi.mock('dashboard/composables/useAccount', () => ({
     accountScopedRoute: (name, params, query) => ({ name, params, query }),
   }),
 }));
+vi.mock(
+  'dashboard/components-next/ConversationReminders/ReminderDialog.vue',
+  () => ({
+    default: {
+      name: 'ReminderDialog',
+      props: ['conversationId', 'inboxId'],
+      template: '<div />',
+      methods: { open: reminderMocks.open },
+    },
+  })
+);
 
 withFullI18n();
 
@@ -23,6 +36,7 @@ describe('Response radar', () => {
             {
               id: 34,
               contact_name: 'Cliente teste',
+              inbox_id: 7,
               waiting_since: '2026-12-14T13:00:00Z',
             },
           ],
@@ -43,6 +57,16 @@ describe('Response radar', () => {
       params: {},
       query: { conversation: 34 },
     });
+
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === 'Remind')
+      .trigger('click');
+    await flushPromises();
+    const dialog = wrapper.findComponent({ name: 'ReminderDialog' });
+    expect(dialog.props('conversationId')).toBe(34);
+    expect(dialog.props('inboxId')).toBe(7);
+    expect(reminderMocks.open).toHaveBeenCalled();
 
     await wrapper.get('select').setValue('48');
     await flushPromises();

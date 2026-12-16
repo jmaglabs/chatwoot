@@ -1,153 +1,239 @@
-# Publish the JMAG Labs Community Edition image on demand.
-
+# Imagem Docker da edição CE (JMAG Labs) e deploy automático da main.
+#
+# - Push na main: gera a imagem amd64, publica ghcr.io/jmaglabs/chatwoot-ce:main-ce e :sha-<12>-ce e
+#   troca a produção pelo webhook do Portainer (primeiro o App, depois o Sidekiq).
+# - Publicação restrita à main e ao pacote privado do GitHub.
+# - Disparo manual na main com "deploy_tag": não gera imagem; só põe no ar uma tag já
+#   publicada no GHCR. A volta ao registro antigo exige restaurar as stacks.
+#
+# Segurança da troca (configurada na stack do Portainer):
+# - O App faz a cópia do banco antes das migrações (docker/entrypoints/ce_release_backup.sh).
+# - Healthcheck em /health e update_config com failure_action: rollback: se a versão nova
+#   não ficar saudável, o Swarm volta sozinho para a anterior.
+#
+# O build tem limite de 40 min (exceção documentada: é geração de imagem, não teste).
+# Os testes ficam no ci.yml, com limite de 15 min por job.
 name: Publish Chatwoot CE docker images
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy_tag:
+        description: 'Só na main: tag já publicada no GHCR (sha-<12>-ce)'
+        required: false
+        default: ''
 
 env:
-  DOCKER_REPO: jmaglabs/chatwoot
+  DOCKER_REPO: ghcr.io/jmaglabs/chatwoot-ce
+  PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
 
 permissions:
   contents: read
 
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux/amd64
-            runner: ubuntu-latest
-          - platform: linux/arm64
-            runner: ubuntu-22.04-arm
-    runs-on: ${{ matrix.runner }}
-    env:
-      GIT_REF: ${{ github.head_ref || github.ref_name }}
+    name: Gerar e publicar a imagem
+    if: >-
+      github.ref == 'refs/heads/main' && github.event.repository.private == true &&
+      (github.event_name == 'push' || inputs.deploy_tag == '')
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      sha_tag: ${{ steps.tags.outputs.sha_tag }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Prepare
+      - name: Tirar o código enterprise (edição CE)
+        run: rm -rf enterprise spec/enterprise
+
+      - name: Marcar a edição CE na imagem
+        run: echo -en '\nENV CW_EDITION="ce"' >> docker/Dockerfile
+
+      - name: Definir as tags
+        id: tags
         run: |
-          platform=${{ matrix.platform }}
-          echo "PLATFORM_PAIR=${platform//\//-}" >> $GITHUB_ENV
+          short=$(echo "$GITHUB_SHA" | cut -c1-12)
+          echo "sha_tag=sha-$short-ce" >> "$GITHUB_OUTPUT"
+          {
+            echo "tags<<EOF"
+            echo "$DOCKER_REPO:main-ce"
+            echo "$DOCKER_REPO:sha-$short-ce"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Strip enterprise code
-        run: |
-          rm -rf enterprise
-          rm -rf spec/enterprise
+      - uses: docker/setup-buildx-action@v3
 
-      - name: Set Chatwoot edition
-        run: |
-          echo -en '\nENV CW_EDITION="ce"' >> docker/Dockerfile
-
-      - name: Set Docker Tags
-        run: |
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
-          if [ "${{ github.ref_name }}" = "master" ]; then
-            echo "DOCKER_TAG=${DOCKER_REPO}:latest-ce" >> $GITHUB_ENV
-          else
-            echo "DOCKER_TAG=${DOCKER_REPO}:${SANITIZED_REF}-ce" >> $GITHUB_ENV
-          fi
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build local image for verification
+      - name: Gerar a imagem para conferência
         uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/Dockerfile
-          platforms: ${{ matrix.platform }}
+          platforms: linux/amd64
           load: true
           tags: chatwoot-ce:smoke
+          cache-from: type=gha,scope=chatwoot-ce
 
-      - name: Verify the image starts and has its runtime dependencies
+      - name: Conferir commit, cópia do banco e dependências da imagem
         run: |
           docker run --rm --env EXPECTED_COMMIT="$GITHUB_SHA" chatwoot-ce:smoke sh -ec '
             test "$(cat /app/.git_sha)" = "$EXPECTED_COMMIT"
+            test -x /app/docker/entrypoints/ce_release_backup.sh
+            command -v pg_dump >/dev/null
+            command -v wget >/dev/null
             bundle check
           '
 
-      - name: Login to DockerHub
+      - name: Entrar no registro do GitHub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push by digest
-        id: build
+      - name: Exigir pacote privado antes de enviar a aplicação
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/ci/check_private_image.sh
+
+      - name: Publicar a imagem
+        id: push
         uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/Dockerfile
-          platforms: ${{ matrix.platform }}
+          platforms: linux/amd64
           push: true
-          outputs: type=image,name=${{ env.DOCKER_REPO }},push-by-digest=true,name-canonical=true,push=true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=chatwoot-ce
+          cache-to: type=gha,scope=chatwoot-ce,mode=max
 
-      - name: Export digest
+      - name: Resumo
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+          DIGEST: ${{ steps.push.outputs.digest }}
         run: |
-          mkdir -p ${{ runner.temp }}/digests
-          digest="${{ steps.build.outputs.digest }}"
-          touch "${{ runner.temp }}/digests/${digest#sha256:}"
+          {
+            echo "### Imagem publicada"
+            echo "Commit: \`$GITHUB_SHA\`"
+            echo "Digest: \`$DIGEST\`"
+            echo "$TAGS" | sed 's/^/- `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload digest
-        uses: actions/upload-artifact@v4
-        with:
-          name: digests-${{ env.PLATFORM_PAIR }}
-          path: ${{ runner.temp }}/digests/*
-          if-no-files-found: error
-          retention-days: 1
-
-  merge:
-    runs-on: ubuntu-latest
-    needs:
-      - build
+  deploy:
+    name: Pôr no ar (produção)
+    needs: build
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event.repository.private == true &&
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' && inputs.deploy_tag != ''))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      APP_HOOK: ${{ secrets.PORTAINER_WEBHOOK_APP }}
+      SIDEKIQ_HOOK: ${{ secrets.PORTAINER_WEBHOOK_SIDEKIQ }}
     steps:
-      - name: Download digests
-        uses: actions/download-artifact@v4
-        with:
-          path: ${{ runner.temp }}/digests
-          pattern: digests-*
-          merge-multiple: true
-
-      - name: Login to DockerHub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Create manifest list and push
-        working-directory: ${{ runner.temp }}/digests
+      - name: Escolher a versão
+        id: target
         env:
-          GIT_REF: ${{ github.head_ref || github.ref_name }}
+          DEPLOY_TAG: ${{ inputs.deploy_tag }}
+          BUILT_TAG: ${{ needs.build.outputs.sha_tag }}
         run: |
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
-          if [ "${{ github.ref_name }}" = "master" ]; then
-            TAG="${DOCKER_REPO}:latest-ce"
-          else
-            TAG="${DOCKER_REPO}:${SANITIZED_REF}-ce"
+          tag="${DEPLOY_TAG:-$BUILT_TAG}"
+          if ! echo "$tag" | grep -qE '^sha-[0-9a-f]{12}-ce$'; then
+            echo "::error::Tag inválida ($tag). Use sha-<12 primeiros caracteres do commit>-ce."
+            exit 1
           fi
-          
-          docker buildx imagetools create -t $TAG \
-            $(printf '${{ env.DOCKER_REPO }}@sha256:%s ' *)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "short=$(echo "$tag" | cut -d- -f2)" >> "$GITHUB_OUTPUT"
 
-      - name: Inspect image
-        env:
-          GIT_REF: ${{ github.head_ref || github.ref_name }}
+      - name: Conferir se o deploy está configurado
+        id: config
         run: |
-          SANITIZED_REF=$(echo "$GIT_REF" | sed 's/\//-/g')
-          if [ "${{ github.ref_name }}" = "master" ]; then
-            TAG="${DOCKER_REPO}:latest-ce"
+          if [ -z "$APP_HOOK" ] || [ -z "$SIDEKIQ_HOOK" ] || [ -z "$PRODUCTION_URL" ]; then
+            echo "::warning::Faltam os secrets PORTAINER_WEBHOOK_APP e PORTAINER_WEBHOOK_SIDEKIQ ou a variável PRODUCTION_URL. Imagem publicada, produção não trocada."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
           else
-            TAG="${DOCKER_REPO}:${SANITIZED_REF}-ce"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-          
-          docker buildx imagetools inspect $TAG
+
+      - name: Anotar a versão no ar antes da troca
+        id: before
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          sha=$(curl -fsS --max-time 30 "$PRODUCTION_URL/app/login" | grep -oE '"GIT_SHA":"[0-9a-f]{7,40}"' | head -1 | cut -d'"' -f4 || true)
+          echo "sha=${sha:-desconhecida}" >> "$GITHUB_OUTPUT"
+          echo "Versão no ar antes da troca: ${sha:-desconhecida}"
+
+      - name: Trocar o App e esperar a versão nova responder
+        if: steps.config.outputs.ready == 'true'
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+          EXPECTED: ${{ steps.target.outputs.short }}
+        run: |
+          curl -fsS --max-time 120 -X POST "$APP_HOOK?tag=$TAG" -o /dev/null
+          echo "Webhook do App aceito. Esperando o App responder com $EXPECTED (até 15 min)..."
+          deadline=$(( $(date +%s) + 900 ))
+          while :; do
+            sha=$(curl -fsS --max-time 20 "$PRODUCTION_URL/app/login" 2>/dev/null | grep -oE '"GIT_SHA":"[0-9a-f]{7,40}"' | head -1 | cut -d'"' -f4 || true)
+            if [ -n "$sha" ] && [ "${sha#"$EXPECTED"}" != "$sha" ]; then
+              api=$(curl -fsS --max-time 20 "$PRODUCTION_URL/api" 2>/dev/null || true)
+              if echo "$api" | grep -q '"queue_services":"ok"' && echo "$api" | grep -q '"data_services":"ok"'; then
+                echo "App no ar com $sha; banco e Redis ok."
+                break
+              fi
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::O App não respondeu com a versão $EXPECTED em 15 min (no ar: ${sha:-sem resposta}). Se a versão nova falhou, o Swarm volta sozinho para a anterior; confira o serviço no Portainer."
+              exit 1
+            fi
+            sleep 15
+          done
+
+      - name: Trocar o Sidekiq
+        if: steps.config.outputs.ready == 'true'
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          curl -fsS --max-time 120 -X POST "$SIDEKIQ_HOOK?tag=$TAG" -o /dev/null
+          echo "Webhook do Sidekiq aceito. Esperando 90 s e conferindo o App de novo..."
+          sleep 90
+          api=$(curl -fsS --max-time 20 "$PRODUCTION_URL/api")
+          echo "$api" | grep -q '"data_services":"ok"'
+
+      - name: Resumo
+        if: always() && steps.config.outputs.ready == 'true'
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+          BEFORE: ${{ steps.before.outputs.sha }}
+        run: |
+          after=$(curl -fsS --max-time 30 "$PRODUCTION_URL/app/login" | grep -oE '"GIT_SHA":"[0-9a-f]{7,40}"' | head -1 | cut -d'"' -f4 || true)
+          {
+            echo "### Produção"
+            echo "| | Commit |"
+            echo "|---|---|"
+            echo "| Antes | \`$BEFORE\` |"
+            echo "| Agora | \`${after:-sem resposta}\` |"
+            echo
+            echo "Imagem pedida: \`$DOCKER_REPO:$TAG\`"
+            echo
+            echo "Para voltar: Actions > Publish Chatwoot CE docker images > Run workflow (main) com"
+            echo "deploy_tag = \`sha-$(echo "$BEFORE" | cut -c1-12)-ce\`."
+          } >> "$GITHUB_STEP_SUMMARY"

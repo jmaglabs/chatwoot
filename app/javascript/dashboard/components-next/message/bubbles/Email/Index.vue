@@ -1,15 +1,13 @@
 <script setup>
 import { computed, useTemplateRef, ref, onMounted } from 'vue';
-import { Letter } from 'vue-letter';
 import { sanitizeTextForRender } from '@chatwoot/utils';
-import { allowedCssProperties } from 'lettersanitizer';
 
 import Icon from 'next/icon/Icon.vue';
-import { EmailQuoteExtractor } from 'dashboard/helper/emailQuoteExtractor.js';
 import FormattedContent from 'next/message/bubbles/Text/FormattedContent.vue';
 import BaseBubble from 'next/message/bubbles/Base.vue';
 import AttachmentChips from 'next/message/chips/AttachmentChips.vue';
 import EmailMeta from './EmailMeta.vue';
+import EmailBody from './EmailBody.vue';
 import TranslationToggle from 'dashboard/components-next/message/TranslationToggle.vue';
 
 import { useMessageContext } from '../../provider.js';
@@ -28,7 +26,6 @@ const {
 
 const isExpandable = ref(false);
 const isExpanded = ref(false);
-const showQuotedMessage = ref(false);
 const contentContainer = useTemplateRef('contentContainer');
 
 onMounted(() => {
@@ -79,16 +76,6 @@ const fullHTML = computed(() =>
 
 const isForwarded = computed(
   () => !!contentAttributes.value?.forwardedMessageId
-);
-
-const unquotedHTML = computed(() =>
-  isForwarded.value
-    ? fullHTML.value
-    : EmailQuoteExtractor.extractQuotes(fullHTML.value)
-);
-
-const hasQuotedMessage = computed(
-  () => !isForwarded.value && EmailQuoteExtractor.hasQuotes(fullHTML.value)
 );
 
 // Ensure unique keys for <Letter> when toggling between original and translated views.
@@ -150,51 +137,13 @@ const handleSeeOriginal = () => {
           class="text-n-slate-12"
           :content="messageContent"
         />
-        <template v-else>
-          <Letter
-            v-if="showQuotedMessage"
-            :key="`letter-quoted-${translationKeySuffix}`"
-            class-name="prose prose-bubble !max-w-none letter-render"
-            :allowed-css-properties="[
-              ...allowedCssProperties,
-              'transform',
-              'transform-origin',
-            ]"
-            :html="fullHTML"
-            :text="textToShow"
-          />
-          <Letter
-            v-else
-            :key="`letter-unquoted-${translationKeySuffix}`"
-            class-name="prose prose-bubble !max-w-none letter-render"
-            :html="unquotedHTML"
-            :allowed-css-properties="[
-              ...allowedCssProperties,
-              'transform',
-              'transform-origin',
-            ]"
-            :text="textToShow"
-          />
-        </template>
-        <button
-          v-if="hasQuotedMessage"
-          class="text-n-slate-11 px-1 leading-none text-sm bg-n-alpha-black2 text-center flex items-center gap-1 mt-2"
-          @click="showQuotedMessage = !showQuotedMessage"
-        >
-          <template v-if="showQuotedMessage">
-            {{ $t('CHAT_LIST.HIDE_QUOTED_TEXT') }}
-          </template>
-          <template v-else>
-            {{ $t('CHAT_LIST.SHOW_QUOTED_TEXT') }}
-          </template>
-          <Icon
-            :icon="
-              showQuotedMessage
-                ? 'i-lucide-chevron-up'
-                : 'i-lucide-chevron-down'
-            "
-          />
-        </button>
+        <EmailBody
+          v-else
+          :html="fullHTML"
+          :text="textToShow"
+          :is-forwarded="isForwarded"
+          :render-key="translationKeySuffix"
+        />
       </div>
     </section>
     <TranslationToggle
@@ -211,27 +160,3 @@ const handleSeeOriginal = () => {
     </section>
   </BaseBubble>
 </template>
-
-<style lang="scss">
-// Tailwind resets break the rendering of google drive link in Gmail messages
-// This fixes it using https://developer.mozilla.org/en-US/docs/Web/CSS/Attribute_selectors
-
-.letter-render [class*='gmail_drive_chip'] {
-  box-sizing: initial;
-  @apply bg-n-slate-4 border-n-slate-6 rounded-md !important;
-
-  a {
-    @apply text-n-slate-12 !important;
-
-    img {
-      display: inline-block;
-    }
-  }
-}
-
-// Email clients (Gmail, Outlook) hardcode dir="ltr" on wrapper elements.
-// In RTL apps this forces email content LTR regardless of actual text.
-[dir='rtl'] .letter-render [dir='ltr'] {
-  direction: inherit;
-}
-</style>

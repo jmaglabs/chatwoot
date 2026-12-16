@@ -3,6 +3,7 @@ import ActionCableConnector from '../actionCable';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
+import DashboardAudioNotificationHelper from '../AudioAlerts/DashboardAudioNotificationHelper';
 
 vi.mock('shared/helpers/mitt', () => ({
   emitter: {
@@ -129,6 +130,32 @@ describe('ActionCableConnector - Copilot Tests', () => {
     });
   });
 
+  describe('crm funnel task events', () => {
+    it.each([
+      ['crm.task_created', BUS_EVENTS.CRM_TASK_CREATED],
+      ['crm.task_updated', BUS_EVENTS.CRM_TASK_UPDATED],
+      ['crm.task_deleted', BUS_EVENTS.CRM_TASK_DELETED],
+    ])('passes %s on to the funnel board', (event, busEvent) => {
+      const data = { account_id: 1, funnel_id: 3, task: { id: 9 } };
+
+      actionCable.onReceived({ event, data });
+
+      expect(emitter.emit).toHaveBeenCalledWith(busEvent, data);
+    });
+
+    it('ignores task events of another account', () => {
+      actionCable.onReceived({
+        event: 'crm.task_updated',
+        data: { account_id: 2, funnel_id: 3, task: { id: 9 } },
+      });
+
+      expect(emitter.emit).not.toHaveBeenCalledWith(
+        BUS_EVENTS.CRM_TASK_UPDATED,
+        expect.anything()
+      );
+    });
+  });
+
   describe('article.bulk_action_completed', () => {
     it('tells the article list that the background work is done', () => {
       actionCable.onReceived({
@@ -138,6 +165,79 @@ describe('ActionCableConnector - Copilot Tests', () => {
 
       expect(emitter.emit).toHaveBeenCalledWith(
         BUS_EVENTS.ARTICLE_BULK_ACTION_COMPLETED
+      );
+    });
+  });
+
+  describe('webmail updates', () => {
+    const inboxes = {
+      3: { id: 3, channel_type: 'Channel::Email' },
+      4: { id: 4, channel_type: 'Channel::WebWidget' },
+    };
+
+    beforeEach(() => {
+      store.$store.getters['inboxes/getInbox'] = id => inboxes[id] || {};
+    });
+
+    it.each([
+      'conversation.created',
+      'conversation.status_changed',
+      'conversation.read',
+      'conversation.updated',
+    ])('tells the mailbox about %s in email inboxes', event => {
+      const data = { account_id: 1, id: 10, inbox_id: 3 };
+
+      actionCable.onReceived({ event, data });
+
+      expect(emitter.emit).toHaveBeenCalledWith(
+        BUS_EVENTS.WEBMAIL_UPDATED,
+        data
+      );
+    });
+
+    it('tells the mailbox about new messages in email inboxes', () => {
+      vi.spyOn(
+        DashboardAudioNotificationHelper,
+        'onNewMessage'
+      ).mockReturnValue(undefined);
+      const data = {
+        account_id: 1,
+        inbox_id: 3,
+        conversation_id: 10,
+        conversation: { last_activity_at: 1 },
+      };
+
+      actionCable.onMessageCreated(data);
+
+      expect(emitter.emit).toHaveBeenCalledWith(
+        BUS_EVENTS.WEBMAIL_UPDATED,
+        data
+      );
+    });
+
+    it('ignores events from other channels', () => {
+      actionCable.onReceived({
+        event: 'conversation.read',
+        data: { account_id: 1, id: 11, inbox_id: 4 },
+      });
+
+      expect(emitter.emit).not.toHaveBeenCalledWith(
+        BUS_EVENTS.WEBMAIL_UPDATED,
+        expect.anything()
+      );
+    });
+
+    it('ignores events when inboxes are not loaded', () => {
+      delete store.$store.getters['inboxes/getInbox'];
+
+      actionCable.onReceived({
+        event: 'conversation.read',
+        data: { account_id: 1, id: 11, inbox_id: 3 },
+      });
+
+      expect(emitter.emit).not.toHaveBeenCalledWith(
+        BUS_EVENTS.WEBMAIL_UPDATED,
+        expect.anything()
       );
     });
   });

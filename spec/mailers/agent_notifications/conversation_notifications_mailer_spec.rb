@@ -196,4 +196,36 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
       expect(mail.body.decoded).to include("Hi #{escaped_agent_html_name},")
     end
   end
+
+  describe 'conversation_reminder' do
+    let(:note) { '<b>Ligar</b> & confirmar' }
+    let(:reminder) { build(:conversation_reminder, conversation: conversation, user: agent, created_by: agent, note: note) }
+    let(:mail) { described_class.with(account: account).conversation_reminder(conversation, agent, reminder).deliver_now }
+
+    it 'renders the subject and receiver' do
+      expect(mail.subject).to eq("#{agent.available_name}, reminder for conversation ##{conversation.display_id}")
+      expect(mail.to).to eq([agent.email])
+    end
+
+    it 'escapes the note in the body' do
+      body = mail.body.decoded
+
+      expect(body).to include('&lt;b&gt;Ligar&lt;/b&gt; &amp; confirmar')
+      expect(body).not_to include('<b>Ligar</b>')
+    end
+
+    it 'uses the fallback text when there is no note' do
+      reminder.note = ''
+
+      expect(mail.body.decoded).to include('Pick up this conversation again')
+    end
+
+    it 'uses the account locale' do
+      account.update!(locale: 'pt_BR')
+      reminder.note = 'Retornar contato'
+
+      expect(mail.subject).to eq("#{agent.available_name}, lembrete da conversa ##{conversation.display_id}")
+      expect(mail.body.decoded).to include('Há um lembrete para você na conversa')
+    end
+  end
 end

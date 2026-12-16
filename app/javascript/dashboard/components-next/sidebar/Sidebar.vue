@@ -13,6 +13,13 @@ import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { useWindowSize, useEventListener } from '@vueuse/core';
+import { debounce } from '@chatwoot/utils';
+import { useEmitter } from 'dashboard/composables/emitter';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import {
+  WEBMAIL_ROUTES,
+  WEBMAIL_ROUTE_NAMES,
+} from 'dashboard/routes/dashboard/webmail/helpers/folders';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
@@ -31,6 +38,7 @@ import {
   resolveSidebarSort,
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
+import { FUNNEL_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -342,6 +350,27 @@ const webmailUnreadCount = computed(() =>
   )
 );
 
+const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
+
+// The Webmail badge counts unread emails of the accounts the user can open.
+const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
+  if (currentAccountId && hasEmail) store.dispatch('webmail/fetchAccounts');
+};
+
+watch([accountId, hasEmailInboxes], fetchWebmailAccounts, {
+  immediate: true,
+});
+
+// Realtime events arrive in bursts (message + conversation update); the
+// badge refreshes once after they settle.
+const WEBMAIL_BADGE_REFRESH_MS = 1000;
+const refreshWebmailBadge = debounce(
+  () => fetchWebmailAccounts([accountId.value, hasEmailInboxes.value]),
+  WEBMAIL_BADGE_REFRESH_MS
+);
+
+useEmitter(BUS_EVENTS.WEBMAIL_UPDATED, refreshWebmailBadge);
+
 const inboxMenuItem = inbox => ({
   name: `${inbox.name}-${inbox.id}`,
   label: inbox.name,
@@ -632,28 +661,25 @@ const menuItems = computed(() => {
         ]
       : []),
     {
+      // One entry: the mailbox switches between email accounts itself.
       name: 'Webmail',
       label: t('SIDEBAR.WEBMAIL'),
       icon: 'i-lucide-mail',
-      children: [
-        {
-          name: 'All mail',
-          label: t('SIDEBAR.ALL_EMAIL_INBOXES'),
-          badgeCount: webmailUnreadCount.value,
-          to: accountScopedRoute('webmail_dashboard'),
-          activeOn: ['webmail_conversation'],
-        },
-        ...emailInboxes.value.map(inboxMenuItem),
-      ],
+      to: accountScopedRoute(WEBMAIL_ROUTES.DASHBOARD),
+      activeOn: WEBMAIL_ROUTE_NAMES,
+      getterKeys: {
+        count: 'webmail/getTotalUnread',
+      },
     },
     ...(['administrator', 'agent'].includes(currentRole.value)
       ? [
           {
-            name: 'CRM Kanban',
-            label: t('CRM_KANBAN.TITLE'),
-            icon: 'i-lucide-columns-3',
-            to: accountScopedRoute('crm_kanban'),
-            activeOn: ['crm_kanban'],
+            // Opens the last funnel used, or the first one available.
+            name: 'CRM Funnels',
+            label: t('CRM_FUNNELS.SIDEBAR'),
+            icon: 'i-lucide-square-kanban',
+            to: accountScopedRoute('crm_funnels'),
+            activeOn: FUNNEL_ROUTE_NAMES,
           },
           {
             name: 'CRM Radar',
@@ -661,6 +687,13 @@ const menuItems = computed(() => {
             icon: 'i-lucide-radar',
             to: accountScopedRoute('crm_radar'),
             activeOn: ['crm_radar'],
+          },
+          {
+            name: 'CRM Reminders',
+            label: t('CRM_REMINDERS.TITLE'),
+            icon: 'i-lucide-alarm-clock',
+            to: accountScopedRoute('crm_reminders'),
+            activeOn: ['crm_reminders'],
           },
           {
             name: 'CRM Cases',

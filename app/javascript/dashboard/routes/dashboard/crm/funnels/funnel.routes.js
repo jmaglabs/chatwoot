@@ -1,0 +1,69 @@
+import { ROUTES } from './helpers/constants';
+
+const everyone = { permissions: ['administrator', 'agent'] };
+const administrators = { permissions: ['administrator'] };
+
+const FUNNEL = 'crm/funnels/:funnelId(\\d+)';
+
+export const routes = [
+  // The old sales board now opens the funnels.
+  {
+    path: 'crm/kanban',
+    name: 'crm_kanban',
+    redirect: { name: ROUTES.INDEX },
+  },
+  {
+    path: 'crm/funnels',
+    name: ROUTES.INDEX,
+    meta: everyone,
+    component: () => import('./pages/FunnelsIndexPage.vue'),
+  },
+  {
+    path: 'crm/funnels/manage',
+    name: ROUTES.MANAGE,
+    meta: administrators,
+    component: () => import('./pages/FunnelsManagePage.vue'),
+  },
+  {
+    path: 'crm/funnels/new',
+    name: ROUTES.NEW,
+    meta: administrators,
+    component: () => import('./pages/FunnelNewPage.vue'),
+  },
+  {
+    path: FUNNEL,
+    name: ROUTES.BOARD,
+    meta: everyone,
+    component: () => import('./pages/FunnelBoardPage.vue'),
+  },
+  {
+    path: `${FUNNEL}/settings`,
+    name: ROUTES.SETTINGS,
+    meta: administrators,
+    component: () => import('./pages/FunnelSettingsPage.vue'),
+  },
+  {
+    path: `${FUNNEL}/settings/stages/new`,
+    name: ROUTES.STAGE_NEW,
+    meta: administrators,
+    component: () => import('./pages/StagePage.vue'),
+  },
+  {
+    path: `${FUNNEL}/settings/stages/:stageId(\\d+)`,
+    name: ROUTES.STAGE,
+    meta: administrators,
+    component: () => import('./pages/StagePage.vue'),
+  },
+  {
+    path: `${FUNNEL}/tasks/new`,
+    name: ROUTES.TASK_NEW,
+    meta: everyone,
+    component: () => import('./pages/TaskPage.vue'),
+  },
+  {
+    path: `${FUNNEL}/tasks/:taskId(\\d+)`,
+    name: ROUTES.TASK,
+    meta: everyone,
+    component: () => import('./pages/TaskPage.vue'),
+  },
+];

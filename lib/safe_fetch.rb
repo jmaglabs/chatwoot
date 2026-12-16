@@ -8,7 +8,12 @@ module SafeFetch
   DEFAULT_READ_TIMEOUT = 20
   DEFAULT_MAX_BYTES_FALLBACK_MB = 40
 
-  Result = Data.define(:tempfile, :filename, :content_type) do
+  Result = Data.define(:tempfile, :filename, :content_type, :status) do
+    # status: the HTTP code of the answer, kept for the outbound webhook audit.
+    def initialize(tempfile:, filename:, content_type:, status: nil)
+      super
+    end
+
     def original_filename
       filename
     end
