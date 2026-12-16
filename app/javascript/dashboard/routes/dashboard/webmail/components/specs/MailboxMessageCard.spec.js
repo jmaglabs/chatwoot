@@ -1,0 +1,112 @@
+import { mount } from '@vue/test-utils';
+import { withFullI18n } from 'test-i18n';
+import MailboxMessageCard from '../MailboxMessageCard.vue';
+
+withFullI18n('pt_BR');
+
+const thread = {
+  id: 41,
+  inbox_email: 'contato@empresa.com',
+  inbox_name: 'Contato',
+  contact: { name: 'Ana', email: 'ana@cliente.com' },
+};
+
+const failedMessage = (
+  externalError = 'SMTP is not configured for this inbox.'
+) => ({
+  id: 9,
+  message_type: 1,
+  content: 'Teste',
+  private: false,
+  status: 'failed',
+  created_at: 1765900000,
+  content_attributes: { external_error: externalError },
+});
+
+const mountCard = (props = {}) =>
+  mount(MailboxMessageCard, {
+    props: { message: failedMessage(), thread, ...props },
+    global: {
+      directives: { dompurifyHtml: () => {} },
+      stubs: {
+        Avatar: true,
+        EmailBody: true,
+        DropdownMenu: true,
+        Button: {
+          props: ['label', 'disabled', 'isLoading'],
+          emits: ['click'],
+          template:
+            '<button type="button" :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>',
+        },
+      },
+    },
+  });
+
+const find = (wrapper, dataTest) => wrapper.find(`[data-test="${dataTest}"]`);
+
+describe('MailboxMessageCard failed delivery', () => {
+  it('explains the reason on hover', () => {
+    const badge = find(mountCard(), 'message-failed');
+
+    expect(badge.text()).toContain('Não entregue');
+    expect(badge.attributes('title')).toContain('SMTP não configurado');
+  });
+
+  it('opens the reason, the technical detail and the retry button on click', async () => {
+    const wrapper = mountCard({
+      message: failedMessage(
+        'Net::SMTPAuthenticationError: 535 5.7.8 Username and Password not accepted'
+      ),
+    });
+    expect(find(wrapper, 'message-failure').exists()).toBe(false);
+
+    await find(wrapper, 'message-failed').trigger('click');
+
+    expect(find(wrapper, 'message-failed').attributes('aria-expanded')).toBe(
+      'true'
+    );
+    expect(find(wrapper, 'message-failure-title').text()).toBe(
+      'Autenticação recusada'
+    );
+    expect(find(wrapper, 'message-failure-error').text()).toContain(
+      '535 5.7.8'
+    );
+    expect(find(wrapper, 'message-retry').text()).toBe('Tentar reenviar');
+  });
+
+  it('asks to send the message again', async () => {
+    const wrapper = mountCard();
+    await find(wrapper, 'message-failed').trigger('click');
+
+    await find(wrapper, 'message-retry').trigger('click');
+
+    expect(wrapper.emitted('retry')).toEqual([[failedMessage()]]);
+  });
+
+  it('locks the retry button while the request is on its way', async () => {
+    const wrapper = mountCard({ retrying: true });
+    await find(wrapper, 'message-failed').trigger('click');
+
+    const button = find(wrapper, 'message-retry');
+    expect(button.text()).toBe('Reenviando…');
+    expect(button.attributes('disabled')).toBeDefined();
+  });
+
+  it('explains when no reason was saved', async () => {
+    const wrapper = mountCard({ message: failedMessage('') });
+    await find(wrapper, 'message-failed').trigger('click');
+
+    expect(find(wrapper, 'message-failure-title').text()).toBe(
+      'Motivo não identificado'
+    );
+    expect(find(wrapper, 'message-failure-error').exists()).toBe(false);
+  });
+
+  it('shows no delivery problem for a sent message', () => {
+    const wrapper = mountCard({
+      message: { ...failedMessage(), status: 'sent' },
+    });
+
+    expect(find(wrapper, 'message-failed').exists()).toBe(false);
+  });
+});

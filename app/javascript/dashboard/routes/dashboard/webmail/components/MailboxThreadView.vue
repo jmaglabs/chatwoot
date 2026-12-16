@@ -6,6 +6,7 @@ import { vOnClickOutside } from '@vueuse/components';
 import { useAlert } from 'dashboard/composables';
 import WebmailAPI from 'dashboard/api/webmail';
 import ConversationApi from 'dashboard/api/inbox/conversation';
+import MessageApi from 'dashboard/api/inbox/message';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Label from 'dashboard/components-next/label/Label.vue';
@@ -154,11 +155,6 @@ const openNeighbor = threadId => {
   if (threadId) router.push(routeForThread(threadId));
 };
 
-const conversationRoute = computed(() => ({
-  name: 'webmail_conversation',
-  params: { accountId: props.accountId, conversationId: props.threadId },
-}));
-
 const subject = computed(
   () => thread.value?.subject?.trim() || t('WEBMAIL.LIST.NO_SUBJECT')
 );
@@ -226,6 +222,28 @@ const onReplySent = () => {
   clearDraftQuery();
   load({ silent: true });
   emit('changed', { action: 'reply', ids: ids.value });
+};
+
+// Failed messages whose retry request is on its way.
+const retryingIds = ref(new Set());
+
+const retryMessage = async message => {
+  if (retryingIds.value.has(message.id)) return;
+  retryingIds.value = new Set([...retryingIds.value, message.id]);
+  try {
+    await MessageApi.retry(props.threadId, message.id);
+    messages.value = messages.value.map(item =>
+      item.id === message.id ? { ...item, status: 'sent' } : item
+    );
+    useAlert(t('WEBMAIL.THREAD.RETRY_QUEUED'));
+    load({ silent: true });
+  } catch (error) {
+    useAlert(serverErrorMessage(error, t('WEBMAIL.THREAD.RETRY_ERROR')));
+  } finally {
+    const next = new Set(retryingIds.value);
+    next.delete(message.id);
+    retryingIds.value = next;
+  }
 };
 
 const restoreDraft = async draftId => {
@@ -433,15 +451,6 @@ const bottomActions = [
             @select="onLabelPicked"
           />
         </div>
-        <router-link
-          :to="conversationRoute"
-          class="grid size-8 flex-shrink-0 place-items-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-          :aria-label="t('WEBMAIL.ACTIONS.OPEN_AS_CONVERSATION')"
-          :title="t('WEBMAIL.ACTIONS.OPEN_AS_CONVERSATION')"
-          data-test="thread-open-conversation"
-        >
-          <span class="i-lucide-external-link size-4" aria-hidden="true" />
-        </router-link>
       </template>
       <div class="flex items-center gap-1 ltr:ml-auto rtl:mr-auto">
         <Button
@@ -572,8 +581,10 @@ const bottomActions = [
           :thread="thread"
           :expanded="isExpanded(message)"
           :collapsible="message.id !== lastMessageId"
+          :retrying="retryingIds.has(message.id)"
           @toggle="toggleMessage(message)"
           @reply="openReply"
+          @retry="retryMessage"
         />
 
         <MailboxReplyComposer
