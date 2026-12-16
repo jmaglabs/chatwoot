@@ -16,6 +16,14 @@ class ApplicationMailer < ActionMailer::Base
     end
   end
 
+  # Marca do rodapé (layout mailer/base). Conta com o recurso disable_branding fica sem o rodapé "enviado por".
+  # Só o rodapé usa isto; textos como "Welcome to <marca>" continuam com o nome da marca.
+  def self.branding_config
+    config = GlobalConfig.get('BRAND_NAME', 'BRAND_URL')
+    config['BRAND_NAME'] = '' if Current.account&.feature_enabled?('disable_branding')
+    config
+  end
+
   rescue_from(*ExceptionList::SMTP_EXCEPTIONS, with: :handle_smtp_exceptions)
 
   def smtp_config_set_or_development?
@@ -54,7 +62,7 @@ class ApplicationMailer < ActionMailer::Base
   def liquid_locals
     # expose variables you want to be exposed in liquid
     locals = {
-      global_config: GlobalConfig.get('BRAND_NAME', 'BRAND_URL'),
+      global_config: ApplicationMailer.branding_config,
       action_url: @action_url
     }
 

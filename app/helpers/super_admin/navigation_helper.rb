@@ -24,7 +24,7 @@ module SuperAdmin::NavigationHelper
 
   # Heading each feature's page sits under in the settings list. Pages not listed stay at the top.
   SETTINGS_GROUPS = {
-    'super_admin.navigation.settings_groups.product' => %w[captain],
+    'super_admin.navigation.settings_groups.product' => %w[branding captain],
     'super_admin.navigation.settings_groups.channels' => %w[email messenger instagram tiktok waha],
     'super_admin.navigation.settings_groups.authentication' => %w[google microsoft],
     'super_admin.navigation.settings_groups.integrations' => %w[stripe linear notion slack whatsapp_embedded shopify]

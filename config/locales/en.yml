@@ -1082,6 +1082,35 @@ en:
     app_configs:
       saved: 'Settings saved successfully.'
       restart_required: 'Restart Chatwoot web and worker processes to apply this change everywhere.'
+    branding:
+      preview: 'Preview:'
+      per_account_hint: 'To hide the "Powered by" in the widget, the help center and the email footer of one account, turn on the "Disable branding" feature on that account page.'
+      per_account_link: 'Open accounts'
+      errors:
+        installation_name: 'Enter the installation name.'
+        invalid_url: 'Invalid address in %{fields}. Use a full http(s) link; logos also accept a local path starting with "/".'
+      fields:
+        installation_name: 'Installation name'
+        brand_name: 'Brand name'
+        logo: 'Logo'
+        logo_dark: 'Dark mode logo'
+        logo_thumbnail: 'Icon (favicon)'
+        brand_url: 'Brand link in emails'
+        widget_brand_url: 'Brand link in the widget'
+        terms_url: 'Terms of service link'
+        privacy_url: 'Privacy policy link'
+        display_manifest: 'Show Chatwoot metadata'
+      hints:
+        installation_name: 'Shown in the tab title, the dashboard and the help center.'
+        brand_name: 'Shown in the email footer and the widget "Powered by". Leave it blank to hide the email footer for the whole installation.'
+        logo: 'Dashboard and login logo. An http(s) link or a local path such as /brand-assets/logo.svg.'
+        logo_dark: 'Logo version for dark mode.'
+        logo_thumbnail: 'Square icon (512 x 512 px) used as favicon and in "Powered by".'
+        brand_url: 'Where the brand name in the email footer links to.'
+        widget_brand_url: 'Where the widget "Powered by" links to.'
+        terms_url: 'Shown on the signup page.'
+        privacy_url: 'Shown in the app.'
+        display_manifest: 'Shows the default Chatwoot favicons and version warnings.'
     waha:
       feature_description: 'Connect WhatsApp numbers through your own WAHA (WhatsApp HTTP API) server by scanning a QR code.'
       test_connection: 'Test connection'
@@ -1241,6 +1270,13 @@ en:
         unknown_user: 'Unknown user'
         empty: 'No suspension history recorded.'
     accounts:
+      branding:
+        title: 'Platform branding'
+        shown_description: 'The widget, help center and emails of this account show "Powered by" and the brand name.'
+        hidden_description: '"Powered by" and the brand footer are hidden for this account.'
+        hide_button: 'Hide branding'
+        show_button: 'Show branding'
+        saved: 'Account branding updated.'
       users: 'Users'
       conversations: 'Conversations'
       maintenance: 'Maintenance'
