@@ -450,3 +450,20 @@ initializeToasts();
 clearSuppressionParam();
 initializePageProgress();
 initializeCommandBar();
+
+// Copies the text of the block named by `data-copy-source` (webhook audit bodies and cURL).
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-copy-source]');
+  if (!button || button.disabled) return;
+  const source = document.getElementById(button.dataset.copySource);
+  if (!source) return;
+  const label = button.textContent;
+  navigator.clipboard.writeText(source.textContent).then(() => {
+    button.disabled = true;
+    button.textContent = button.dataset.copiedLabel || label;
+    setTimeout(() => {
+      button.textContent = label;
+      button.disabled = false;
+    }, 1500);
+  });
+});

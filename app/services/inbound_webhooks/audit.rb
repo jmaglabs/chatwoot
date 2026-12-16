@@ -1,11 +1,12 @@
 class InboundWebhooks::Audit
   class << self
-    def receive(provider)
-      safely { InboundWebhookDelivery.create!(provider: provider) }
+    def receive(provider, request_data = nil)
+      safely { InboundWebhookDelivery.create!(provider: provider, request_data: request_data) }
     end
 
-    def respond(delivery, status, error = nil)
-      safely { delivery.update!(http_status: status, error_type: error&.class&.name) }
+    def respond(delivery, status, error = nil, response_data: nil)
+      response_data = (response_data || { 'status' => status }).merge('error' => WebhookAudits::Content.error(error)).compact
+      safely { delivery.update!(http_status: status, error_type: error&.class&.name, response_data: response_data) }
     end
 
     def track_job(delivery_id, job)
