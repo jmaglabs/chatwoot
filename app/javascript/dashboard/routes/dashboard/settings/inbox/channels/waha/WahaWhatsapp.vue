@@ -67,6 +67,7 @@ const goToAgents = () => {
     <WahaConnection
       :inbox-id="createdInbox.id"
       :phone-number="phoneNumber"
+      auto-start
       @connected="isConnected = true"
     />
     <div class="flex gap-2 border-t border-n-weak pt-5">
