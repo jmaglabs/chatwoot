@@ -76,6 +76,28 @@ RSpec.describe Crm::Followups::Runner do
     end
   end
 
+  describe 'outbound integration' do
+    let(:steps) { [say('m1', 'Oi {{contact.first_name}}!'), wait('w1'), say('m2', 'Ainda por aí?')] }
+
+    before do
+      allow(Crm::Outbound).to receive(:enqueue).and_call_original
+      allow(Crm::Outbound).to receive(:cancel).and_call_original
+    end
+
+    it 'queues real bubbles for the run and cancels the waiting ones when the customer replies' do
+      advance
+
+      queued = CrmOutboundMessage.where(source_type: 'followup', source_id: run.id)
+      expect(queued.pluck(:content, :conversation_id, :sender_id)).to eq([['Oi Ana!', conversation.id, nil]])
+      expect(Crm::OutboundDeliveryJob).to have_been_enqueued.with(queued.first.id)
+
+      reply('oi', start + 1.minute)
+
+      expect(run.status).to eq('cancelled')
+      expect(queued.first.reload.status).to eq('cancelled')
+    end
+  end
+
   describe 'wait' do
     let(:steps) { [wait('w1', 2, 'hours'), say('m1')] }
 

@@ -59,9 +59,18 @@ describe CrmFollowupListener do
       create(:crm_followup_flow, :active, trigger_type: 'case_opened')
       support_case = SupportCase.create!(conversation: conversation, title: 'Troca', details: 'Produto com defeito')
 
-      listener.support_case_created(event('support_case.created', support_case: support_case))
+      listener.support_case_created(event('support_case.created', support_case: support_case, conversation: conversation))
 
       expect(CrmFollowupRun.pluck(:flow_id, :start_reason)).to eq([[flow.id, 'case_opened']])
+    end
+
+    it 'does not start the flow that opened the case' do
+      flow = flow_for('case_opened')
+      support_case = SupportCase.create!(conversation: conversation, title: 'Troca', details: 'Produto com defeito')
+
+      listener.support_case_created(event('support_case.created', support_case: support_case, performed_by: flow))
+
+      expect(CrmFollowupRun.count).to eq(0)
     end
   end
 

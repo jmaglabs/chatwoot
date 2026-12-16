@@ -10,15 +10,16 @@ class Crm::Followups::Triggers
         flow.config_id('stage_id') == task.stage_id && flow.config_id('funnel_id') == task.funnel_id
       end
       # A flow that moved the card itself does not start again because of it.
-      flows.reject! { |flow| performed_by.is_a?(CrmFollowupFlow) && performed_by.id == flow.id }
-      start_all(flows, task.conversation, 'stage_entered')
+      start_all(without_flow(flows, performed_by), task.conversation, 'stage_entered')
     end
 
-    def case_opened(support_case)
+    # A support case was opened (a flow that opened it does not start again).
+    def case_opened(support_case, performed_by: nil)
       conversation = support_case&.conversation
       return if conversation.nil?
 
-      start_all(flows_for(conversation.account_id, 'case_opened'), conversation, 'case_opened')
+      flows = flows_for(conversation.account_id, 'case_opened')
+      start_all(without_flow(flows, performed_by), conversation, 'case_opened')
     end
 
     def lead_received(conversation:, lead_source: nil)
@@ -32,6 +33,12 @@ class Crm::Followups::Triggers
     end
 
     private
+
+    def without_flow(flows, performed_by)
+      return flows unless performed_by.is_a?(CrmFollowupFlow)
+
+      flows.reject { |flow| flow.id == performed_by.id }
+    end
 
     def flows_for(account_id, trigger_type)
       CrmFollowupFlow.active.triggered_by(trigger_type).where(account_id: account_id).order(:id).to_a

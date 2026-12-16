@@ -30,7 +30,7 @@ class CrmFollowupListener < BaseListener
   end
 
   def support_case_created(event)
-    Crm::Followups::Triggers.case_opened(event.data[:support_case])
+    Crm::Followups::Triggers.case_opened(event.data[:support_case], performed_by: event.data[:performed_by])
   end
 
   def crm_lead_received(event)
