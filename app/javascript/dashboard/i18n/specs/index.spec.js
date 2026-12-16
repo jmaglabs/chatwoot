@@ -1,4 +1,5 @@
 import languagesConfig from '../../../../../config/initializers/languages.rb?raw';
+import { createI18n } from 'vue-i18n';
 import messages from '../index';
 
 const localeFiles = import.meta.glob('../locale/*/*.json', {
@@ -25,5 +26,43 @@ describe('dashboard i18n', () => {
         expect(messages[locale][key], `${path} ${key}`).toEqual(value);
       });
     });
+  });
+
+  it('compiles every message of the bundled locales without syntax errors', () => {
+    const leaves = (node, prefix = '') =>
+      Object.entries(node).flatMap(([key, value]) => {
+        const path = prefix ? `${prefix}.${key}` : key;
+        if (value && typeof value === 'object') return leaves(value, path);
+        return typeof value === 'string' ? [path] : [];
+      });
+    const errors = [];
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(error => errors.push(String(error)));
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    ['en', 'pt_BR'].forEach(locale => {
+      const i18n = createI18n({
+        legacy: false,
+        locale,
+        messages: { [locale]: messages[locale] },
+        missingWarn: false,
+        fallbackWarn: false,
+      });
+      leaves(messages[locale]).forEach(key => {
+        const before = errors.length;
+        try {
+          // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+          i18n.global.t(key);
+        } catch (error) {
+          errors.push(String(error));
+        }
+        if (errors.length > before) errors.push(`  in ${locale}: ${key}`);
+      });
+    });
+
+    errorSpy.mockRestore();
+    warnSpy.mockRestore();
+    expect(errors).toEqual([]);
   });
 });

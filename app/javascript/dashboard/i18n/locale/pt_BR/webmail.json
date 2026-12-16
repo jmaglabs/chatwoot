@@ -88,7 +88,6 @@
       "ADD_LABELS": "Adicionar etiqueta",
       "REMOVE_LABELS": "Remover etiqueta",
       "DELETE_FOREVER": "Excluir para sempre",
-      "OPEN_AS_CONVERSATION": "Abrir como conversa",
       "PREVIOUS_THREAD": "E-mail anterior",
       "NEXT_THREAD": "Próximo e-mail",
       "ERROR": "Não foi possível concluir esta ação. Tente de novo."
@@ -135,6 +134,46 @@
       "OPEN_ATTACHMENT": "Abrir {name}",
       "FAILED": "Não entregue",
       "FAILED_HINT": "Não foi possível entregar esta mensagem.",
+      "FAILED_DETAILS": "Por que esta mensagem não foi entregue",
+      "FAILED_TECHNICAL": "Detalhe técnico",
+      "RETRY": "Tentar reenviar",
+      "RETRYING": "Reenviando…",
+      "RETRY_QUEUED": "Reenvio pedido. O status atualiza sozinho.",
+      "RETRY_ERROR": "Não foi possível reenviar esta mensagem. Tente de novo.",
+      "FAILED_REASONS": {
+        "NOT_CONFIGURED": {
+          "TITLE": "SMTP não configurado",
+          "HELP": "Esta caixa não tinha um servidor de envio (SMTP) salvo quando a mensagem saiu. Configure o SMTP em Configurações › Caixas de entrada › esta caixa › Configuração e tente reenviar."
+        },
+        "TIMEOUT": {
+          "TITLE": "Tempo esgotado",
+          "HELP": "O servidor SMTP não respondeu a tempo. Confira o endereço e a porta do SMTP; se estiverem certos, o servidor pode estar lento ou fora do ar."
+        },
+        "ENCRYPTION": {
+          "TITLE": "Porta e criptografia não combinam",
+          "HELP": "A conexão segura com o servidor SMTP falhou. Em geral, a porta 465 usa SSL/TLS e a 587 usa STARTTLS; confira se a porta e a criptografia combinam."
+        },
+        "AUTHENTICATION": {
+          "TITLE": "Autenticação recusada",
+          "HELP": "O servidor SMTP recusou o usuário ou a senha. Confira o login (normalmente o e-mail completo) e a senha; Gmail e Outlook podem pedir uma senha de app."
+        },
+        "CONNECTION": {
+          "TITLE": "Sem conexão com o servidor SMTP",
+          "HELP": "Não foi possível conectar ao servidor SMTP. Confira o endereço do servidor e a porta."
+        },
+        "RECIPIENT": {
+          "TITLE": "Destinatário recusado",
+          "HELP": "O servidor recusou o endereço do destinatário. Confira se o e-mail está escrito certo e se a caixa existe."
+        },
+        "REJECTED": {
+          "TITLE": "Recusado pelo servidor",
+          "HELP": "O servidor SMTP recusou a mensagem. Veja o detalhe técnico abaixo."
+        },
+        "UNKNOWN": {
+          "TITLE": "Motivo não identificado",
+          "HELP": "A mensagem não foi entregue e o motivo não foi gravado ou não foi reconhecido. Confira a configuração SMTP desta caixa e tente reenviar."
+        }
+      },
       "TRUNCATED": "Só as {count} mensagens mais recentes desta conversa aparecem aqui."
     },
     "COMPOSER": {

@@ -6,6 +6,7 @@ import { useVuelidate } from '@vuelidate/core';
 import { required, minLength } from '@vuelidate/validators';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import SingleSelectDropdown from './components/SingleSelectDropdown.vue';
+import { imapPortForSsl, imapPortWarning } from './helpers/mailServerPorts';
 
 export default {
   components: {
@@ -46,6 +47,16 @@ export default {
   },
   computed: {
     ...mapGetters({ uiFlags: 'inboxes/getUIFlags' }),
+    portWarning() {
+      const key = imapPortWarning(this.port, this.isSSLEnabled);
+      if (key === 'PORT_143_WITH_SSL') {
+        return this.$t('INBOX_MGMT.IMAP.WARNINGS.PORT_143_WITH_SSL');
+      }
+      if (key === 'PORT_993_WITHOUT_SSL') {
+        return this.$t('INBOX_MGMT.IMAP.WARNINGS.PORT_993_WITHOUT_SSL');
+      }
+      return '';
+    },
   },
   watch: {
     inbox() {
@@ -97,6 +108,9 @@ export default {
         useAlert(error.message);
       }
     },
+    handleSSLChange(sslEnabled) {
+      this.port = imapPortForSsl(this.port, sslEnabled);
+    },
     handleAuthMechanismChange(mode) {
       this.authMechanism = mode;
     },
@@ -110,7 +124,7 @@ export default {
     :help-text="$t('INBOX_MGMT.IMAP.NOTE_TEXT')"
     class="[&>div]:!items-start [&>div>label]:mt-1 mb-4"
   >
-    <form @submit.prevent="updateInbox">
+    <form autocomplete="off" @submit.prevent="updateInbox">
       <label for="toggle-imap-enable">
         <input
           v-model="isIMAPEnabled"
@@ -128,6 +142,7 @@ export default {
           class="w-full"
           :label="$t('INBOX_MGMT.IMAP.ADDRESS.LABEL')"
           :placeholder="$t('INBOX_MGMT.IMAP.ADDRESS.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.IMAP.ADDRESS.HELP')"
           @blur="v$.address.$touch"
         />
         <woot-input
@@ -137,14 +152,24 @@ export default {
           class="w-full"
           :label="$t('INBOX_MGMT.IMAP.PORT.LABEL')"
           :placeholder="$t('INBOX_MGMT.IMAP.PORT.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.IMAP.PORT.HELP')"
           @blur="v$.port.$touch"
         />
+        <p
+          v-if="portWarning"
+          class="imap-port-warning py-2 px-3 mb-4 bg-n-amber-3 outline-n-amber-4 text-n-amber-11 outline outline-1 -outline-offset-1 rounded-xl text-body-para"
+          role="alert"
+        >
+          {{ portWarning }}
+        </p>
         <woot-input
           v-model="login"
           :class="{ error: v$.login.$error }"
           class="w-full"
           :label="$t('INBOX_MGMT.IMAP.LOGIN.LABEL')"
           :placeholder="$t('INBOX_MGMT.IMAP.LOGIN.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.IMAP.LOGIN.HELP')"
+          autocomplete="off"
           @blur="v$.login.$touch"
         />
         <woot-input
@@ -153,6 +178,8 @@ export default {
           class="w-full"
           :label="$t('INBOX_MGMT.IMAP.PASSWORD.LABEL')"
           :placeholder="$t('INBOX_MGMT.IMAP.PASSWORD.PLACE_HOLDER')"
+          :help-text="$t('INBOX_MGMT.IMAP.PASSWORD.HELP')"
+          autocomplete="new-password"
           type="password"
           @blur="v$.password.$touch"
         />
@@ -162,9 +189,13 @@ export default {
             type="checkbox"
             class="ltr:mr-2 rtl:ml-2"
             name="toggle-enable-ssl"
+            @change="handleSSLChange($event.target.checked)"
           />
           {{ $t('INBOX_MGMT.IMAP.ENABLE_SSL') }}
         </label>
+        <p class="help-text text-label-small">
+          {{ $t('INBOX_MGMT.IMAP.ENABLE_SSL_HELP') }}
+        </p>
         <SingleSelectDropdown
           class="w-full"
           :label="$t('INBOX_MGMT.IMAP.AUTH_MECHANISM')"
@@ -172,6 +203,9 @@ export default {
           :options="authMechanisms"
           :action="handleAuthMechanismChange"
         />
+        <p class="help-text text-label-small">
+          {{ $t('INBOX_MGMT.IMAP.AUTH_MECHANISM_HELP') }}
+        </p>
       </div>
       <NextButton
         type="submit"
