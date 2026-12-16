@@ -15,27 +15,6 @@ class Crm::Ai::Client
   CHARS_PER_TOKEN = 3
   TOKENS_PER_TOOL = 200
   ROLES = %w[system user assistant].freeze
-  ERROR_CODES = [
-    [RubyLLM::RateLimitError, 'rate_limited'],
-    [RubyLLM::UnauthorizedError, 'unauthorized'],
-    [RubyLLM::ForbiddenError, 'unauthorized'],
-    [RubyLLM::PaymentRequiredError, 'payment_required'],
-    [RubyLLM::ContextLengthExceededError, 'context_too_long'],
-    [RubyLLM::ContentFilterError, 'content_filtered'],
-    [RubyLLM::OverloadedError, 'provider_unavailable'],
-    [RubyLLM::ServiceUnavailableError, 'provider_unavailable'],
-    [RubyLLM::ServerError, 'provider_unavailable'],
-    [RubyLLM::BadRequestError, 'bad_request'],
-    [RubyLLM::ModelNotFoundError, 'model_not_found'],
-    [RubyLLM::ConfigurationError, 'configuration'],
-    [Faraday::TimeoutError, 'timeout'],
-    [Timeout::Error, 'timeout'],
-    [Faraday::ConnectionFailed, 'connection_failed']
-  ].freeze
-  PROVIDER_ERRORS = [
-    RubyLLM::Error, RubyLLM::ModelNotFoundError, RubyLLM::ConfigurationError,
-    Faraday::Error, Timeout::Error, JSON::ParserError
-  ].freeze
   BLOCKED_STATUSES = {
     disabled: 'blocked_disabled', no_budget: 'blocked_budget',
     over_budget: 'blocked_budget', provider_missing: 'blocked_provider'
@@ -118,14 +97,18 @@ class Crm::Ai::Client
     response = send_request(llm, request[:prompt])
     usage = record_usage('ok', llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
     Crm::Ai::Result.success(content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message), usage: usage)
-  rescue *PROVIDER_ERRORS => e
+  rescue *Crm::Ai::Errors::PROVIDER => e
     Rails.logger.warn("CRM AI #{feature} call failed for account #{account.id}: #{e.class}")
-    usage = record_usage('error', llm: llm, error_code: error_code_for(e), latency_ms: elapsed_ms(started), reservation: reservation)
+    usage = record_usage('error', llm: llm, error_code: Crm::Ai::Errors.code_for(e), latency_ms: elapsed_ms(started), reservation: reservation)
     Crm::Ai::Result.failure(usage.error_code, usage: usage)
   rescue StandardError
-    # Programming errors still raise, but never leave the estimate reserved.
-    reservation&.update!(status: 'error', error_code: 'internal', cost_cents: 0) if reservation&.status == 'pending'
+    release(reservation)
     raise
+  end
+
+  # Programming errors still raise, but never leave the estimate reserved.
+  def release(reservation)
+    reservation.update!(status: 'error', error_code: 'internal', cost_cents: 0) if reservation&.status == 'pending'
   end
 
   def build_chat(request)
@@ -201,10 +184,6 @@ class Crm::Ai::Client
     llm.messages.drop(index).select(&:tool_call?).flat_map do |message|
       message.tool_calls.values.map { |call| { id: call.id, name: call.name, arguments: call.arguments } }
     end
-  end
-
-  def error_code_for(error)
-    ERROR_CODES.find { |klass, _code| error.is_a?(klass) }&.last || 'provider_error'
   end
 
   def normalize_messages(messages)
