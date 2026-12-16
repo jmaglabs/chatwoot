@@ -55,11 +55,6 @@ class Channel::TwilioSms < ApplicationRecord
     medium == 'sms' ? 'Twilio SMS' : 'Whatsapp'
   end
 
-  # Mutes only the incoming side of calling; default on, so only an explicit false disables inbound.
-  def inbound_calls_enabled?
-    provider_config['inbound_calls_enabled'] != false
-  end
-
   def webhook_signature_enforced?(endpoint)
     provider_config["#{endpoint}_signature_enforced"] == true
   end

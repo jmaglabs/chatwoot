@@ -66,32 +66,10 @@ describe('FinishSetup', () => {
     mocks.toDataURL.mockResolvedValue('data:image/png;base64,qr');
   });
 
-  it('does not show SMS setup guidance for a Twilio voice inbox', async () => {
-    mocks.inbox = {
-      channel_type: INBOX_TYPES.TWILIO,
-      medium: 'sms',
-      voice_enabled: true,
-      phone_number: '+15555550100',
-      callback_webhook_url: 'https://example.com/twilio/callback',
-    };
-
-    const wrapper = mountComponent();
-    await flushPromises();
-
-    expect(wrapper.text()).not.toContain(
-      'INBOX_MGMT.FINISH.SMS_QR_INSTRUCTION'
-    );
-    expect(wrapper.text()).not.toContain(
-      'INBOX_MGMT.FINISH.TWILIO_CALLBACK_FALLBACK'
-    );
-    expect(mocks.toDataURL).not.toHaveBeenCalledWith('sms:+15555550100');
-  });
-
   it('shows QR and callback fallback guidance for Twilio SMS', async () => {
     mocks.inbox = {
       channel_type: INBOX_TYPES.TWILIO,
       medium: 'sms',
-      voice_enabled: false,
       phone_number: '+15555550100',
       callback_webhook_url: 'https://example.com/twilio/callback',
     };

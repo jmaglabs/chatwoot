@@ -59,27 +59,27 @@ RSpec.describe 'Super Admin accounts API', type: :request do
       context 'with a hidden feature' do
         before { sign_in(super_admin, scope: :super_admin) }
 
-        def update_with_voice_channel
+        def update_with_visible_feature
           patch "/super_admin/accounts/#{account.id}",
                 params: {
                   account: { name: account.name, locale: account.locale, status: account.status },
-                  enabled_features: { feature_channel_voice: true }
+                  enabled_features: { feature_channel_email: true }
                 }
         end
 
-        it 'keeps Calls on mobile on when the form is saved' do
+        it 'keeps a hidden feature on when the form is saved' do
           account.enable_features!('mobile_voice_push')
 
-          update_with_voice_channel
+          update_with_visible_feature
 
-          expect(account.reload.feature_enabled?('channel_voice')).to be true
+          expect(account.reload.feature_enabled?('channel_email')).to be true
           expect(account.feature_enabled?('mobile_voice_push')).to be true
         end
 
-        it 'keeps Calls on mobile off when the form is saved' do
+        it 'keeps a hidden feature off when the form is saved' do
           account.disable_features!('mobile_voice_push')
 
-          update_with_voice_channel
+          update_with_visible_feature
 
           expect(account.reload.feature_enabled?('mobile_voice_push')).to be false
         end

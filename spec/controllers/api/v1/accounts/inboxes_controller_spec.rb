@@ -2183,7 +2183,6 @@ RSpec.describe 'Inboxes API', type: :request do
       expect(response).to have_http_status(:success)
       expect(response.parsed_body).to include(
         'status' => 'misconfigured',
-        'voice_enabled' => false,
         'account' => { 'sid' => 'AC123', 'friendly_name' => 'Acme Support', 'status' => 'active', 'type' => 'Trial' }
       )
       expect(response.parsed_body['sender']).to include('type' => 'phone_number', 'label' => twilio_channel.phone_number)

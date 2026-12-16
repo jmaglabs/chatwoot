@@ -17,7 +17,6 @@ import ContactMergeModal from 'dashboard/modules/contact/ContactMergeModal.vue';
 import ContactDeleteModal from 'dashboard/modules/contact/ContactDeleteModal.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import VoiceCallButton from 'dashboard/components-next/Contacts/VoiceCallButton.vue';
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
 import ContactOptOutToggle from './ContactOptOutToggle.vue';
@@ -33,7 +32,6 @@ export default {
     SocialProfileLinks,
     ContactMergeModal,
     ContactDeleteModal,
-    VoiceCallButton,
     InlineInput,
     Flag,
     ContactOptOutToggle,
@@ -66,7 +64,6 @@ export default {
   computed: {
     ...mapGetters({
       uiFlags: 'contacts/getUIFlags',
-      currentChat: 'getSelectedChat',
       isFeatureEnabledOnAccount: 'accounts/isFeatureEnabledonAccount',
     }),
     hasCompaniesFeature() {
@@ -347,16 +344,6 @@ export default {
           </template>
         </ComposeConversation>
         <ViewAllConversations />
-        <VoiceCallButton
-          :phone="contact.phone_number"
-          :contact-id="contact.id"
-          :conversation-id="currentChat?.id"
-          icon="i-ph-phone"
-          sm
-          faded
-          slate
-          :tooltip-label="$t('CONTACT_PANEL.CALL')"
-        />
         <NextButton
           v-tooltip.top-end="$t('EDIT_CONTACT.BUTTON_LABEL')"
           icon="i-ph-pencil-simple"

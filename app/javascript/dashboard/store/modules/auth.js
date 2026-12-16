@@ -60,13 +60,6 @@ export const getters = {
     return $getters.getCurrentAccount.accepts_calls;
   },
 
-  getCurrentUserReceivesCalls($state, $getters) {
-    return (
-      $getters.getCurrentUserAvailability === 'online' &&
-      $getters.getCurrentUserAcceptsCalls
-    );
-  },
-
   getCurrentAccountId(_, __, rootState) {
     if (rootState.route.params && rootState.route.params.accountId) {
       return Number(rootState.route.params.accountId);

@@ -73,15 +73,11 @@ const shouldShowWhatsAppQr = computed(() => {
 });
 
 const shouldShowSmsQr = computed(() => {
-  return (
-    isATwilioSMSChannel.value &&
-    !currentInbox.value?.voice_enabled &&
-    Boolean(currentInbox.value?.phone_number)
-  );
+  return isATwilioSMSChannel.value && Boolean(currentInbox.value?.phone_number);
 });
 
 const shouldShowTwilioCallbackFallback = computed(() => {
-  return isATwilioChannel.value && !currentInbox.value?.voice_enabled;
+  return isATwilioChannel.value;
 });
 
 const shouldShowBandwidthCallback = computed(() => {

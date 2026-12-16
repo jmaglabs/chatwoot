@@ -170,6 +170,7 @@
 - name: channel_voice
   display_name: Voice Channel
   enabled: false
+  deprecated: true
 - name: notion_integration
   display_name: Notion Integration
   enabled: false
@@ -285,8 +286,9 @@
   column: feature_flags_ext_1
 - name: mobile_voice_push
   display_name: Calls on mobile
-  enabled: true
+  enabled: false
   hidden: true
+  deprecated: true
   column: feature_flags_ext_1
 - name: auto_translate
   display_name: Auto Translate
