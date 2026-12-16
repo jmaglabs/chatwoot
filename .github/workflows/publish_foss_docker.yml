@@ -11,7 +11,9 @@
 # - Healthcheck em /health e update_config com failure_action: rollback: se a versão nova
 #   não ficar saudável, o Swarm volta sozinho para a anterior.
 #
-# O build tem limite de 40 min (exceção documentada: é geração de imagem, não teste).
+# O build tem limite de 90 min (exceção documentada: é geração de imagem, não teste).
+# Sem cache, o bundle install compila gems nativas e passa de 40 min no runner padrão;
+# a primeira geração já grava o cache (type=gha) para as próximas ficarem rápidas.
 # Os testes ficam no ci.yml, com limite de 15 min por job.
 name: Publish Chatwoot CE docker images
 
@@ -45,7 +47,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 90
     outputs:
       sha_tag: ${{ steps.tags.outputs.sha_tag }}
     steps:
@@ -82,6 +84,7 @@ jobs:
           load: true
           tags: chatwoot-ce:smoke
           cache-from: type=gha,scope=chatwoot-ce
+          cache-to: type=gha,scope=chatwoot-ce,mode=max
 
       - name: Conferir commit, cópia do banco e dependências da imagem
         run: |
