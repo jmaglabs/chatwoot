@@ -28,7 +28,10 @@ master.key
 *.rdb
 
 # Ignore env files
-.env
+.env*
+!.env.example
+*.key
+*.pem
 
 public/uploads
 public/packs*
