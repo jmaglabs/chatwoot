@@ -134,12 +134,13 @@ RSpec.describe Crm::Ai::Client do
     end
 
     it 'holds the estimate while the call runs and settles the same row with the real cost' do
-      stub_llm_reply
+      stub_llm_builder(1_200, 300)
       seen = nil
-      original_reply = llm.method(:ask)
+      reply = RubyLLM::Message.new(role: :assistant, content: 'Das 9h às 18h.', input_tokens: 1_200, output_tokens: 300)
       allow(llm).to receive(:ask) do |prompt|
         seen = CrmAiUsage.where(account_id: account.id).pluck(:status, :cost_cents)
-        original_reply.call(prompt)
+        llm_messages.push(RubyLLM::Message.new(role: :user, content: prompt), reply)
+        reply
       end
 
       result = nil
