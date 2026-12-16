@@ -120,7 +120,7 @@ class CrmFollowupFlow < ApplicationRecord
     return if raw.blank?
 
     lead_source_id = config_id('lead_source_id')
-    valid = lead_source_id && (!defined?(CrmLeadSource) || CrmLeadSource.exists?(account_id: account_id, id: lead_source_id))
+    valid = lead_source_id && CrmLeadSource.exists?(account_id: account_id, id: lead_source_id)
     errors.add(:trigger_config, I18n.t('crm_followups.errors.lead_source_invalid')) unless valid
   end
 

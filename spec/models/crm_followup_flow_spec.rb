@@ -44,6 +44,18 @@ RSpec.describe CrmFollowupFlow do
     expect(flow).to be_valid
   end
 
+  it 'accepts only lead sources of the account for lead_received' do
+    mine = create(:crm_lead_source, funnel: create(:crm_funnel, :with_stages, account: account))
+    other = create(:crm_lead_source)
+    flow = build(:crm_followup_flow, account: account, trigger_type: 'lead_received', trigger_config: { 'lead_source_id' => other.id })
+
+    expect(flow).not_to be_valid
+    flow.trigger_config = { 'lead_source_id' => mine.id }
+    expect(flow).to be_valid
+    flow.trigger_config = {}
+    expect(flow).to be_valid
+  end
+
   it 'exposes step errors with step ids' do
     flow = build(:crm_followup_flow, account: account, steps: [{ 'id' => 'm', 'type' => 'send_message', 'content' => '' }])
 

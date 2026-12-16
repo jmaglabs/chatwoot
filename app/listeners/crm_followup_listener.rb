@@ -33,7 +33,10 @@ class CrmFollowupListener < BaseListener
     Crm::Followups::Triggers.case_opened(event.data[:support_case], performed_by: event.data[:performed_by])
   end
 
+  # Test leads sent from the lead source settings never start follow-ups.
   def crm_lead_received(event)
+    return if event.data[:test]
+
     Crm::Followups::Triggers.lead_received(conversation: event.data[:conversation], lead_source: event.data[:lead_source])
   end
 end

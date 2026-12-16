@@ -83,6 +83,23 @@ describe CrmFollowupListener do
 
       expect(CrmFollowupRun.pluck(:flow_id)).to eq([any_source.id])
     end
+
+    it 'starts the flow tied to the lead source that received the lead' do
+      lead_source = create(:crm_lead_source, funnel: create(:crm_funnel, :with_stages, account: account))
+      chosen = flow_for('lead_received', { 'lead_source_id' => lead_source.id })
+
+      listener.crm_lead_received(event('crm.lead_received', conversation: conversation, lead_source: lead_source, account: account))
+
+      expect(CrmFollowupRun.pluck(:flow_id)).to eq([chosen.id])
+    end
+
+    it 'ignores test leads' do
+      flow_for('lead_received')
+
+      expect do
+        listener.crm_lead_received(event('crm.lead_received', conversation: conversation, lead_source: nil, account: account, test: true))
+      end.not_to change(CrmFollowupRun, :count)
+    end
   end
 
   describe 'replies' do
