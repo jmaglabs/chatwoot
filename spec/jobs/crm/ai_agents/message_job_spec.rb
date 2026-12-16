@@ -9,7 +9,7 @@ RSpec.describe Crm::AiAgents::MessageJob do
   let(:pilot_bot) { create(:agent_bot, account: account, outgoing_url: nil) }
   let(:client) { instance_double(Crm::Ai::Client) }
   let!(:agent) do
-    create(:crm_ai_agent, :enabled, account: account).tap { |item| item.crm_ai_agent_inboxes.create!(inbox: inbox) }
+    create(:crm_ai_agent, account: account).tap { |item| item.crm_ai_agent_inboxes.create!(inbox: inbox) }
   end
 
   around do |example|
@@ -37,8 +37,8 @@ RSpec.describe Crm::AiAgents::MessageJob do
     expect(SupportCase.where(conversation: conversation)).to be_empty
   end
 
-  it 'lets the pilot work again when the AI agent is off' do
-    agent.update!(enabled: false)
+  it 'lets the pilot work again when the AI agent leaves the inbox' do
+    agent.crm_ai_agent_inboxes.destroy_all
     conversation = create(:conversation, account: account, inbox: inbox, status: :pending)
     message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming,
                                sender: conversation.contact, content: 'Preciso de ajuda')

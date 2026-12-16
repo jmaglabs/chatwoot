@@ -893,6 +893,10 @@ en:
       assignee_invalid: 'Choose an agent of this account.'
       invalid_inbox: 'Choose inboxes of this account.'
       inbox_taken: 'One of the inboxes already has another AI agent.'
+      role_invalid: 'Choose the agent role: triage or specialist.'
+      routing_description_long: 'The "when to call this agent" text can have up to 500 characters.'
+      triage_taken: 'This inbox already has a triage agent. Each inbox can have only one.'
+      route_invalid: 'Choose other AI agents of this account to receive the conversation.'
     handoff:
       note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
       summary: 'Summary'
@@ -902,6 +906,8 @@ en:
         ai_unavailable: 'the AI is unavailable (off, no budget, no key or provider error)'
         reply_limit: 'reply limit reached'
         manual: 'a person took over'
+    transfer:
+      note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'
   crm_ai_settings:
     errors:
       budget_invalid: 'The monthly budget must be greater than zero (up to R$ 1,000,000), or left empty.'

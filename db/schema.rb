@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_231501) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_020000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1231,14 +1231,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_231501) do
     t.bigint "inbox_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["crm_ai_agent_id", "inbox_id"], name: "index_crm_ai_agent_inboxes_on_agent_and_inbox", unique: true
     t.index ["crm_ai_agent_id"], name: "index_crm_ai_agent_inboxes_on_crm_ai_agent_id"
-    t.index ["inbox_id"], name: "index_crm_ai_agent_inboxes_on_inbox_id", unique: true
+    t.index ["inbox_id"], name: "index_crm_ai_agent_inboxes_on_inbox_id"
+  end
+
+  create_table "crm_ai_agent_routes", force: :cascade do |t|
+    t.bigint "crm_ai_agent_id", null: false
+    t.bigint "target_agent_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["crm_ai_agent_id", "target_agent_id"], name: "index_crm_ai_agent_routes_on_agent_and_target", unique: true
+    t.index ["crm_ai_agent_id"], name: "index_crm_ai_agent_routes_on_crm_ai_agent_id"
+    t.index ["target_agent_id"], name: "index_crm_ai_agent_routes_on_target_agent_id"
   end
 
   create_table "crm_ai_agents", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", limit: 80, null: false
-    t.boolean "enabled", default: false, null: false
+    t.boolean "enabled", default: true, null: false
     t.text "instructions"
     t.text "knowledge"
     t.jsonb "capabilities", default: ["handoff"], null: false
@@ -1249,7 +1260,20 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_231501) do
     t.bigint "agent_bot_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "role", limit: 20, default: "specialist", null: false
+    t.text "routing_description"
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
+  end
+
+  create_table "crm_ai_conversation_agents", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "crm_ai_agent_id", null: false
+    t.bigint "routed_from_agent_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_crm_ai_conversation_agents_on_conversation_id", unique: true
+    t.index ["crm_ai_agent_id"], name: "index_crm_ai_conversation_agents_on_crm_ai_agent_id"
   end
 
   create_table "crm_ai_handoffs", force: :cascade do |t|
@@ -1272,7 +1296,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_231501) do
 
   create_table "crm_ai_settings", force: :cascade do |t|
     t.bigint "account_id", null: false
-    t.boolean "enabled", default: false, null: false
+    t.boolean "enabled", default: true, null: false
     t.integer "monthly_budget_cents"
     t.string "provider", limit: 20
     t.string "model", limit: 120
@@ -2478,6 +2502,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_231501) do
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "inboxes", on_delete: :cascade
+  add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", column: "target_agent_id", on_delete: :cascade
+  add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", on_delete: :cascade
+  add_foreign_key "crm_ai_conversation_agents", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_conversation_agents", "conversations", on_delete: :cascade
+  add_foreign_key "crm_ai_conversation_agents", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade

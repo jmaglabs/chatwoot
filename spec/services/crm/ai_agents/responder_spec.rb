@@ -8,7 +8,7 @@ RSpec.describe Crm::AiAgents::Responder do
   let(:human) { create(:user, account: account, role: :agent) }
   let(:team) { create(:team, account: account) }
   let!(:agent) do
-    create(:crm_ai_agent, :enabled, account: account, name: 'Luna', max_replies_per_conversation: 3).tap do |item|
+    create(:crm_ai_agent, account: account, name: 'Luna', max_replies_per_conversation: 3).tap do |item|
       item.crm_ai_agent_inboxes.create!(inbox: inbox)
     end
   end
@@ -80,7 +80,7 @@ RSpec.describe Crm::AiAgents::Responder do
     conversation.update!(assignee: human)
     respond(message)
     conversation.update!(assignee: nil)
-    agent.update!(enabled: false)
+    agent.crm_ai_agent_inboxes.destroy_all
     respond(message)
 
     expect(client).not_to have_received(:chat)
@@ -239,6 +239,77 @@ RSpec.describe Crm::AiAgents::Responder do
       expect(bot_replies).to be_empty
       expect(conversation.messages.where(private: true, sender: bot).count).to eq(1)
       expect(conversation.messages.pluck(:content)).not_to include('Texto interno do modelo.')
+    end
+  end
+
+  describe 'passing the conversation to another AI agent' do
+    let!(:finance) do
+      create(:crm_ai_agent, account: account, name: 'Financeiro', routing_description: 'Boletos e pagamentos',
+                            instructions: 'Fale de boletos.')
+    end
+
+    def transfer_call(target_id)
+      { id: 't1', name: 'transfer_to_agent', arguments: { 'agent_id' => target_id.to_s, 'summary' => 'Quer a 2a via do boleto' } }
+    end
+
+    before do
+      agent.update!(role: 'triage')
+      agent.routes.create!(target_agent: finance)
+    end
+
+    it 'lets the target answer the same message and never sends the router text' do
+      allow(client).to receive(:chat).and_return(success('Texto do roteador.', tool_calls: [transfer_call(finance.id)]),
+                                                 success('Seu boleto vence dia 10.'), success('Enviei por e-mail.'))
+
+      message = customer_says('Preciso do boleto')
+      respond(message)
+
+      expect(client).to have_received(:chat).with(hash_including(system: a_string_including("id #{finance.id}", 'Boletos e pagamentos'),
+                                                                 tools: [Crm::AiAgents::HandoffTool, Crm::AiAgents::TransferTool]))
+      expect(client).to have_received(:chat).with(hash_including(system: a_string_including('Fale de boletos.'),
+                                                                 tools: [Crm::AiAgents::HandoffTool]))
+      expect(conversation.messages.outgoing.where(private: false).pluck(:content)).to eq(['Seu boleto vence dia 10.'])
+      expect(conversation.messages.where(private: true, sender: bot).last.content).to include('Financeiro', 'Quer a 2a via do boleto')
+      expect(ai_rows.pluck(:source_id, :sender_id)).to eq([[message.id, finance.agent_bot_id]])
+      expect(CrmAiConversationAgent.find_by!(conversation: conversation)).to have_attributes(crm_ai_agent_id: finance.id,
+                                                                                             routed_from_agent_id: agent.id)
+      expect(conversation.messages.pluck(:content)).not_to include('Texto do roteador.')
+    end
+
+    it 'keeps the agent the conversation was passed to for the next customer message' do
+      allow(client).to receive(:chat).and_return(success('Texto do roteador.', tool_calls: [transfer_call(finance.id)]),
+                                                 success('Seu boleto vence dia 10.'), success('Enviei por e-mail.'))
+
+      respond(customer_says('Preciso do boleto'))
+      respond(customer_says('Pode mandar por e-mail?'))
+      expect(client).to have_received(:chat).exactly(3).times
+      expect(conversation.messages.outgoing.where(private: false, sender: finance.agent_bot).pluck(:content))
+        .to eq(['Seu boleto vence dia 10.', 'Enviei por e-mail.'])
+    end
+
+    it 'hands off to people when the model names an agent it cannot pass to' do
+      outsider = create(:crm_ai_agent, account: account)
+      allow(client).to receive(:chat).and_return(success('Texto do roteador.', tool_calls: [transfer_call(outsider.id)]))
+
+      respond(customer_says('Preciso do boleto'))
+
+      expect(CrmAiHandoff.find_by!(conversation: conversation)).to have_attributes(reason: 'ai_unavailable', summary: 'invalid_transfer')
+      expect(CrmAiConversationAgent.where(conversation: conversation)).to be_empty
+      expect(conversation.messages.outgoing.where(private: false)).to be_empty
+    end
+
+    it 'stops passing after the transfer limit and answers with the last agent' do
+      finance.routes.create!(target_agent: agent)
+      allow(client).to receive(:chat) do |**args|
+        target = args[:system].include?('Fale de boletos.') ? agent : finance
+        success('Posso ajudar?', tool_calls: [transfer_call(target.id)])
+      end
+
+      respond(customer_says('Oi'))
+
+      expect(client).to have_received(:chat).exactly(described_class::MAX_TRANSFERS + 1).times
+      expect(conversation.messages.outgoing.where(private: false).pluck(:content)).to eq(['Posso ajudar?'])
+      expect(conversation.messages.where(private: true).count).to eq(described_class::MAX_TRANSFERS)
     end
   end
 end

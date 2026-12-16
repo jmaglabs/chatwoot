@@ -4,7 +4,7 @@
 #
 #  id                      :bigint           not null, primary key
 #  alert_threshold_percent :integer          default(80), not null
-#  enabled                 :boolean          default(FALSE), not null
+#  enabled                 :boolean          default(TRUE), not null
 #  model                   :string(120)
 #  monthly_budget_cents    :integer
 #  provider                :string(20)
