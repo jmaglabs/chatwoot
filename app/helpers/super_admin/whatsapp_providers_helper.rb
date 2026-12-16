@@ -25,7 +25,7 @@ module SuperAdmin::WhatsappProvidersHelper
   def self.configured?(config_key)
     case config_key
     when 'waha' then Whatsapp::Waha::Config.available?
-    when 'whatsapp_embedded' then GlobalConfig.get('WHATSAPP_APP_ID', 'WHATSAPP_CONFIGURATION_ID').values.all?(&:present?)
+    when 'whatsapp_embedded' then GlobalConfig.get('WHATSAPP_APP_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_CONFIGURATION_ID').values.all?(&:present?)
     end
   end
 

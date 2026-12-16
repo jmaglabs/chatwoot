@@ -52,6 +52,22 @@ RSpec.describe 'Super Admin WhatsApp providers page', type: :request do
       expect(provider_card('meta').text).to include(I18n.t('super_admin.whatsapp_providers.not_configured'))
     end
 
+    it 'shows the official (Meta) card as configured only with app id, app secret and configuration id' do
+      create(:installation_config, name: 'WHATSAPP_APP_ID', value: 'fake-app-id')
+      create(:installation_config, name: 'WHATSAPP_CONFIGURATION_ID', value: 'fake-configuration-id')
+
+      get hub_path
+      expect(provider_card('meta').text).to include(I18n.t('super_admin.whatsapp_providers.not_configured'))
+
+      create(:installation_config, name: 'WHATSAPP_APP_SECRET', value: 'fake-app-secret')
+      GlobalConfig.clear_cache
+
+      get hub_path
+      expect(provider_card('meta').text).to include(I18n.t('super_admin.whatsapp_providers.configured'))
+      expect(provider_card('meta').text).not_to include(I18n.t('super_admin.whatsapp_providers.not_configured'))
+      expect(response.body).not_to include('fake-app-secret')
+    end
+
     it 'never shows the saved WAHA key' do
       create(:installation_config, name: 'WAHA_API_KEY', value: 'saved-secret-key-123')
 
