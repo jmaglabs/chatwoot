@@ -110,3 +110,65 @@ describe('MailboxMessageCard failed delivery', () => {
     expect(find(wrapper, 'message-failed').exists()).toBe(false);
   });
 });
+
+describe('MailboxMessageCard email body', () => {
+  // Dark inline colors, white highlights and a script, like the Outlook email
+  // that was unreadable in dark mode.
+  const DARK_INLINE_HTML =
+    '<p style="color:#1f1f1f">Frase principal</p>' +
+    '<p><span style="background:white">Atenciosamente.</span></p>' +
+    '<img src="https://example.com/logo.png" width="900">' +
+    '<script>window.hacked = true</script>';
+
+  const incoming = email => ({
+    id: 5,
+    message_type: 0,
+    content: 'Frase principal',
+    private: false,
+    status: 'sent',
+    created_at: 1765900000,
+    content_attributes: { email },
+  });
+
+  const mountWithBody = message =>
+    mount(MailboxMessageCard, {
+      props: { message, thread },
+      global: {
+        directives: { dompurifyHtml: () => {} },
+        stubs: { Avatar: true, DropdownMenu: true, Icon: true },
+      },
+    });
+
+  it('shows an html email on a light sheet with its own colors', () => {
+    const wrapper = mountWithBody(
+      incoming({
+        html_content: { full: DARK_INLINE_HTML },
+        text_content: { full: 'Frase principal' },
+      })
+    );
+
+    const sheet = find(wrapper, 'email-sheet');
+    expect(sheet.exists()).toBe(true);
+    expect(sheet.classes()).toEqual(
+      expect.arrayContaining(['n-light-scope', 'webmail-email-sheet'])
+    );
+    const rendered = sheet.find('.letter-render');
+    expect(rendered.text()).toContain('Frase principal');
+    expect(rendered.text()).toContain('Atenciosamente.');
+    expect(rendered.html()).toContain('color:#1f1f1f');
+    expect(rendered.find('img').exists()).toBe(true);
+    expect(rendered.html()).not.toContain('<script');
+    expect(window.hacked).toBeUndefined();
+  });
+
+  it('keeps a text only email in the theme', () => {
+    const wrapper = mountWithBody(
+      incoming({ text_content: { full: 'Só texto\nsegunda linha' } })
+    );
+
+    expect(find(wrapper, 'email-sheet').exists()).toBe(false);
+    const body = find(wrapper, 'email-text');
+    expect(body.classes()).not.toContain('n-light-scope');
+    expect(body.find('.letter-render').text()).toContain('Só texto');
+  });
+});
