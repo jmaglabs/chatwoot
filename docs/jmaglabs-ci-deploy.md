@@ -13,6 +13,10 @@ Regra do projeto: o servidor é só produção. Teste roda no GitHub Actions; o 
    (`.github/workflows/publish_foss_docker.yml`) gera a imagem amd64, publica
    `jmaglabs/chatwoot:main-ce` e `jmaglabs/chatwoot:sha-<12>-ce` no Docker Hub (repositório privado) e troca a produção.
 
+O build tem limite de 90 min: sem cache, a primeira geração (gems nativas no `bundle install`)
+passa de 40 min no runner padrão. A geração de conferência já grava o cache do GitHub Actions,
+então as próximas só refazem as camadas que mudaram.
+
 O build só publica na `main` do repositório privado. A imagem leva o código da aplicação:
 antes de enviar, o workflow pergunta à API do Docker Hub se `jmaglabs/chatwoot` é privado
 (`.github/ci/check_private_image.sh`). Se faltar secret, a consulta falhar ou o repositório
