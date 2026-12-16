@@ -103,7 +103,8 @@ export const SEARCH_DEBOUNCE_MS = 300;
 
 export const LAST_FUNNEL_STORAGE_KEY = 'crmLastFunnel';
 
-// Sections of the funnel settings screen, in display order.
+// Sections of the funnel settings page, stacked in this order. Old links
+// with ?section=<key> scroll to the matching section.
 export const SETTINGS_SECTIONS = [
   'general',
   'stages',
@@ -111,4 +112,5 @@ export const SETTINGS_SECTIONS = [
   'inboxes',
   'automations',
   'routes',
+  'danger',
 ];
