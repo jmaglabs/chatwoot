@@ -10,12 +10,12 @@ class V2::Reports::ChannelSummaryBuilder
   private
 
   def conversations_by_channel_and_status
-    account.conversations
-           .joins(:inbox)
-           .where(created_at: range)
-           .group('inboxes.channel_type', 'conversations.status')
-           .count
-           .each_with_object({}) do |((channel_type, status), count), grouped|
+    Reports::ChannelScope.filter(account.conversations, account: account)
+                         .joins(:inbox)
+                         .where(created_at: range)
+                         .group('inboxes.channel_type', 'conversations.status')
+                         .count
+                         .each_with_object({}) do |((channel_type, status), count), grouped|
       grouped[channel_type] ||= {}
       grouped[channel_type][status] = count
     end

@@ -41,6 +41,15 @@ describe NotificationListener do
         listener.conversation_created(event)
         expect(notification_setting.user.notifications.count).to eq(0)
       end
+
+      it 'does not notify a new email conversation, which shows up in the Webmail' do
+        email_inbox = create(:channel_email, account: account).inbox
+        create(:inbox_member, user: first_agent, inbox: email_inbox)
+        mail = create(:conversation, account: account, inbox: email_inbox)
+
+        listener.conversation_created(Events::Base.new(event_name, Time.zone.now, conversation: mail))
+        expect(first_agent.notifications.count).to eq(0)
+      end
     end
   end
 

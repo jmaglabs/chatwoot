@@ -77,6 +77,20 @@ describe SearchService do
       end
     end
 
+    context 'when the match is in an email inbox' do
+      it 'leaves email conversations and messages to the Webmail search' do
+        email_inbox = create(:channel_email, account: account).inbox
+        create(:inbox_member, user: user, inbox: email_inbox)
+        mail = create(:conversation, contact: harry, inbox: email_inbox, account: account)
+        create(:message, account: account, inbox: email_inbox, conversation: mail, content: 'Harry Potter by email')
+
+        result = described_class.new(current_user: user, current_account: account, params: { q: 'Harry' }, search_type: 'all').perform
+
+        expect(result[:conversations].map(&:id)).to contain_exactly(conversation.id)
+        expect(result[:messages].map(&:inbox_id).uniq).to eq([inbox.id])
+      end
+    end
+
     context 'when message search' do
       let!(:message2) { create(:message, account: account, inbox: inbox, content: 'harry is cool') }
 
@@ -415,14 +429,15 @@ describe SearchService do
         described_class.new(current_user: admin_user, current_account: account, params: params, search_type: search_type)
       end
 
-      it 'does not filter by inbox_id' do
+      it 'does not filter by accessible inbox_id, only leaves email inboxes out' do
         # Testing the private method itself seems like the best way to ensure
         # that the inboxes are not added to the search query
         base_query = admin_search.send(:message_base_query)
 
         # Should only have the time filter, not inbox filter
         expect(base_query.to_sql).to include('created_at >= ')
-        expect(base_query.to_sql).not_to include('inbox_id')
+        expect(base_query.to_sql).not_to include('"messages"."inbox_id" IN')
+        expect(base_query.to_sql).to include('"messages"."inbox_id" NOT IN')
       end
     end
 
@@ -455,7 +470,8 @@ describe SearchService do
 
           # Should only have the time filter, not inbox filter
           expect(base_query.to_sql).to include('created_at >= ')
-          expect(base_query.to_sql).not_to include('inbox_id')
+          expect(base_query.to_sql).not_to include('"messages"."inbox_id" IN')
+          expect(base_query.to_sql).to include('"messages"."inbox_id" NOT IN')
         end
       end
     end

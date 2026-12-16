@@ -856,6 +856,12 @@
       "OFFLINE": "Offline"
     }
   },
+  "REPORT_CHANNEL_SCOPE": {
+    "LABEL": "Show in reports",
+    "CHANNELS": "Channels",
+    "EMAIL": "Email",
+    "ALL": "All"
+  },
   "DAYS_OF_WEEK": {
     "SUNDAY": "Sunday",
     "MONDAY": "Monday",

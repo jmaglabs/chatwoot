@@ -3,12 +3,12 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { formatTime } from '@chatwoot/utils';
-import format from 'date-fns/format';
 import fromUnixTime from 'date-fns/fromUnixTime';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import TimeAgo from 'dashboard/components/ui/TimeAgo.vue';
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
 import { dynamicTime, shortTimestamp } from 'shared/helpers/timeHelper';
+import { formatReportDate } from '../helpers/reportDates';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 
 const props = defineProps({
@@ -18,7 +18,7 @@ const props = defineProps({
   },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const { getPlainText } = useMessageFormatter();
 
@@ -35,7 +35,11 @@ const messageDirection = computed(() => message.value.message_type);
 const formatTimestamp = timestamp => {
   if (!timestamp) return '';
 
-  return format(fromUnixTime(timestamp), 'dd MMM yyyy, h:mm a');
+  return formatReportDate(
+    fromUnixTime(timestamp),
+    locale.value,
+    'mediumDateTime'
+  );
 };
 
 const compactTimestamp = timestamp => {

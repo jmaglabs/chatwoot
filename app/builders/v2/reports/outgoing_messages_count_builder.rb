@@ -14,7 +14,7 @@ class V2::Reports::OutgoingMessagesCountBuilder
   private
 
   def base_messages
-    account.messages.outgoing.unscope(:order).where(created_at: range)
+    Reports::ChannelScope.filter(account.messages.outgoing.unscope(:order).where(created_at: range), account: account)
   end
 
   def build_by_agent

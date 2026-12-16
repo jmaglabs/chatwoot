@@ -61,25 +61,25 @@ class V2::Reports::DrilldownBuilder
   end
 
   def message_scope
-    scope.messages
-         .where(account_id: account.id, created_at: bucket_range)
-         .public_send(MESSAGE_METRICS.fetch(metric))
-         .includes(:sender, conversation: [:assignee, :contact, :inbox])
-         .reorder(created_at: :desc)
+    channel_filter(scope.messages)
+      .where(account_id: account.id, created_at: bucket_range)
+      .public_send(MESSAGE_METRICS.fetch(metric))
+      .includes(:sender, conversation: [:assignee, :contact, :inbox])
+      .reorder(created_at: :desc)
   end
 
   def conversation_scope
-    scope.conversations
-         .where(account_id: account.id, created_at: bucket_range)
-         .includes(:assignee, :contact, :inbox)
-         .order(created_at: :desc)
+    channel_filter(scope.conversations)
+      .where(account_id: account.id, created_at: bucket_range)
+      .includes(:assignee, :contact, :inbox)
+      .order(created_at: :desc)
   end
 
   def reporting_event_scope
-    events = scope.reporting_events
-                  .where(account_id: account.id, name: raw_event_name, created_at: bucket_range)
-                  .includes(:user, :inbox, conversation: [:assignee, :contact, :inbox])
-                  .order(created_at: :desc)
+    events = channel_filter(scope.reporting_events)
+             .where(account_id: account.id, name: raw_event_name, created_at: bucket_range)
+             .includes(:user, :inbox, conversation: [:assignee, :contact, :inbox])
+             .order(created_at: :desc)
 
     if raw_count_strategy == :exclude_bot_handoffs
       events = events.where.not(conversation_id: bot_handoff_conversation_ids_subquery)
@@ -91,10 +91,10 @@ class V2::Reports::DrilldownBuilder
   end
 
   def bot_handoff_conversation_ids_subquery
-    scope.reporting_events
-         .where(account_id: account.id, name: :conversation_bot_handoff, created_at: range)
-         .where.not(conversation_id: nil)
-         .select(:conversation_id)
+    channel_filter(scope.reporting_events)
+      .where(account_id: account.id, name: :conversation_bot_handoff, created_at: range)
+      .where.not(conversation_id: nil)
+      .select(:conversation_id)
   end
 
   def distinct_conversation_event_ids(events)
@@ -144,6 +144,10 @@ class V2::Reports::DrilldownBuilder
     else
       raise ArgumentError, "Unsupported drilldown dimension type: #{dimension_type}"
     end
+  end
+
+  def channel_filter(relation)
+    Reports::ChannelScope.filter(relation, account: account, inbox_selected: dimension_type == 'inbox')
   end
 
   def inbox = @inbox ||= account.inboxes.find(params[:id])

@@ -1,5 +1,6 @@
 <script setup>
 import BackButton from 'dashboard/components/widgets/BackButton.vue';
+import ReportChannelScopeSwitch from './ReportChannelScopeSwitch.vue';
 
 defineProps({
   headerTitle: {
@@ -13,6 +14,10 @@ defineProps({
   hasBackButton: {
     type: Boolean,
     default: false,
+  },
+  showChannelScope: {
+    type: Boolean,
+    default: true,
   },
 });
 </script>
@@ -39,7 +44,8 @@ defineProps({
           </p>
         </div>
       </div>
-      <div class="flex-shrink-0">
+      <div class="flex flex-wrap items-center justify-end gap-3 flex-shrink-0">
+        <ReportChannelScopeSwitch v-if="showChannelScope" />
         <slot />
       </div>
     </div>

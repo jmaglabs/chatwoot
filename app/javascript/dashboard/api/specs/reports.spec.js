@@ -45,6 +45,7 @@ describe('#Reports API', () => {
       });
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v2/reports', {
         params: {
+          channel_scope: 'channels',
           business_hours: undefined,
           group_by: undefined,
           id: undefined,
@@ -61,6 +62,7 @@ describe('#Reports API', () => {
       reportsAPI.getSummary(1621103400, 1621621800);
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v2/reports/summary', {
         params: {
+          channel_scope: 'channels',
           business_hours: undefined,
           group_by: undefined,
           id: undefined,
@@ -87,6 +89,7 @@ describe('#Reports API', () => {
       });
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v2/reports/drilldown', {
         params: {
+          channel_scope: 'channels',
           metric: 'incoming_messages_count',
           bucket_timestamp: 1621103400,
           since: 1621103400,
@@ -113,6 +116,7 @@ describe('#Reports API', () => {
 
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v2/reports/drilldown', {
         params: {
+          channel_scope: 'channels',
           metric: 'incoming_messages_count',
           bucket_timestamp: 1621103400,
           since: undefined,
@@ -137,6 +141,7 @@ describe('#Reports API', () => {
       });
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v2/reports/agents', {
         params: {
+          channel_scope: 'channels',
           since: 1621103400,
           until: 1621621800,
           business_hours: true,
@@ -148,6 +153,7 @@ describe('#Reports API', () => {
       reportsAPI.getLabelReports({ from: 1621103400, to: 1621621800 });
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v2/reports/labels', {
         params: {
+          channel_scope: 'channels',
           since: 1621103400,
           until: 1621621800,
         },
@@ -158,6 +164,7 @@ describe('#Reports API', () => {
       reportsAPI.getInboxReports({ from: 1621103400, to: 1621621800 });
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v2/reports/inboxes', {
         params: {
+          channel_scope: 'channels',
           since: 1621103400,
           until: 1621621800,
         },
@@ -168,6 +175,7 @@ describe('#Reports API', () => {
       reportsAPI.getTeamReports({ from: 1621103400, to: 1621621800 });
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v2/reports/teams', {
         params: {
+          channel_scope: 'channels',
           since: 1621103400,
           until: 1621621800,
         },
@@ -180,6 +188,7 @@ describe('#Reports API', () => {
         '/api/v2/reports/bot_metrics',
         {
           params: {
+            channel_scope: 'channels',
             since: 1621103400,
             until: 1621621800,
           },
@@ -198,6 +207,7 @@ describe('#Reports API', () => {
         '/api/v2/reports/bot_summary',
         {
           params: {
+            channel_scope: 'channels',
             since: 1621103400,
             until: 1621621800,
             type: 'account',
@@ -214,6 +224,7 @@ describe('#Reports API', () => {
         '/api/v2/reports/conversations',
         {
           params: {
+            channel_scope: 'channels',
             type: 'account',
             page: 1,
           },

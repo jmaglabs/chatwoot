@@ -15,6 +15,11 @@ import CmdBarConversationSnooze from 'dashboard/routes/dashboard/commands/CmdBar
 import { emitter } from 'shared/helpers/mitt';
 import SidepanelSwitch from 'dashboard/components-next/Conversation/SidepanelSwitch.vue';
 import ConversationSidebar from 'dashboard/components/widgets/conversation/ConversationSidebar.vue';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import {
+  webmailInboxRoute,
+  webmailThreadRoute,
+} from '../webmail/helpers/folders';
 
 export default {
   components: {
@@ -83,7 +88,11 @@ export default {
     ...mapGetters({
       chatList: 'getAllConversations',
       currentChat: 'getSelectedChat',
+      getInbox: 'inboxes/getInbox',
     }),
+    isWebmailView() {
+      return this.conversationType === wootConstants.CONVERSATION_TYPE.WEBMAIL;
+    },
     showConversationList() {
       return this.isOnExpandedLayout ? !this.conversationId : true;
     },
@@ -120,6 +129,11 @@ export default {
     this.$store.dispatch('portals/index');
     this.initialize();
     this.$watch('$store.state.route', () => this.initialize());
+    // Inboxes can load after the page opens a direct link.
+    this.$watch(
+      () => this.isEmailInbox(this.inboxId),
+      isEmail => isEmail && this.redirectEmailInbox()
+    );
     this.$watch('chatList.length', () => {
       this.setActiveChat();
     });
@@ -130,8 +144,55 @@ export default {
       this.fetchConversationIfUnavailable();
     },
     initialize() {
+      if (this.redirectEmailInbox()) return;
       this.$store.dispatch('setActiveInbox', this.inboxId);
       this.setActiveChat();
+    },
+    isEmailInbox(inboxId) {
+      return this.getInbox(Number(inboxId))?.channel_type === INBOX_TYPES.EMAIL;
+    },
+    // Email inboxes and conversations live in the Webmail: a direct link to
+    // them in the conversation screens opens the Webmail instead.
+    redirectEmailInbox() {
+      if (
+        this.isWebmailView ||
+        !this.inboxId ||
+        !this.isEmailInbox(this.inboxId)
+      )
+        return false;
+      if (this.conversationId) {
+        this.$router.replace(
+          webmailThreadRoute({
+            accountId: this.accountId,
+            conversationId: this.conversationId,
+            inboxId: this.inboxId,
+          })
+        );
+      } else {
+        this.$router.replace(
+          webmailInboxRoute({
+            accountId: this.accountId,
+            inboxId: this.inboxId,
+          })
+        );
+      }
+      return true;
+    },
+    redirectEmailConversation(conversation) {
+      if (this.isWebmailView) return false;
+      const isEmail =
+        conversation.meta?.channel === INBOX_TYPES.EMAIL ||
+        this.isEmailInbox(conversation.inbox_id);
+      if (!isEmail) return false;
+
+      this.$router.replace(
+        webmailThreadRoute({
+          accountId: this.accountId,
+          conversationId: conversation.id,
+          inboxId: conversation.inbox_id,
+        })
+      );
+      return true;
     },
     toggleConversationLayout() {
       const { LAYOUT_TYPES } = wootConstants;
@@ -173,6 +234,7 @@ export default {
         ) {
           return;
         }
+        if (this.redirectEmailConversation(selectedConversation)) return;
         const { messageId } = this.$route.query;
         this.$store
           .dispatch('setActiveChat', {

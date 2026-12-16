@@ -23,7 +23,8 @@ class V2::Reports::BotMetricsBuilder
   end
 
   def bot_conversations
-    @bot_conversations ||= account.conversations.where(inbox_id: bot_activated_inbox_ids).where(created_at: range)
+    @bot_conversations ||= Reports::ChannelScope.filter(account.conversations, account: account)
+                                                .where(inbox_id: bot_activated_inbox_ids).where(created_at: range)
   end
 
   def bot_messages
@@ -34,16 +35,20 @@ class V2::Reports::BotMetricsBuilder
 
   def bot_resolutions_count
     # Exclude conversations that also had a handoff in the same range — handoff wins
-    account.reporting_events.joins(:conversation).select(:conversation_id)
-           .where(account_id: account.id, name: :conversation_bot_resolved, created_at: range)
-           .where.not(conversation_id: bot_handoff_conversation_ids_subquery)
-           .distinct.count
+    bot_reporting_events.joins(:conversation).select(:conversation_id)
+                        .where(account_id: account.id, name: :conversation_bot_resolved, created_at: range)
+                        .where.not(conversation_id: bot_handoff_conversation_ids_subquery)
+                        .distinct.count
   end
 
   def bot_handoffs_count
-    account.reporting_events.joins(:conversation).select(:conversation_id)
-           .where(account_id: account.id, name: :conversation_bot_handoff, created_at: range)
-           .distinct.count
+    bot_reporting_events.joins(:conversation).select(:conversation_id)
+                        .where(account_id: account.id, name: :conversation_bot_handoff, created_at: range)
+                        .distinct.count
+  end
+
+  def bot_reporting_events
+    Reports::ChannelScope.filter(account.reporting_events, account: account)
   end
 
   def bot_handoff_conversation_ids_subquery

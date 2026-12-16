@@ -2,11 +2,11 @@
 import { computed } from 'vue';
 import { HeatmapChart } from '@chatwoot/viz';
 
-import format from 'date-fns/format';
 import getDay from 'date-fns/getDay';
 
 import { groupHeatmapByDay } from 'helpers/ReportsDataHelper';
 import { useI18n } from 'vue-i18n';
+import { formatReportDate } from '../../helpers/reportDates';
 
 const props = defineProps({
   heatmapData: {
@@ -36,10 +36,10 @@ const props = defineProps({
   },
 });
 const emit = defineEmits(['cellClick']);
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 function formatDate(dateString) {
-  return format(new Date(dateString), 'MMM d, yyyy');
+  return formatReportDate(new Date(dateString), locale.value);
 }
 
 const DAYS_OF_WEEK = [
@@ -149,10 +149,21 @@ const colorSchemeClass = computed(() => {
     :quantiles="QUANTILES"
     :cell-min-width="24"
     :gap="5"
-    :row-label-width="96"
+    :row-label-width="128"
     zero-color="rgb(var(--solid-2))"
-    class="[--cw-viz-heatmap-level-0-color:rgb(var(--slate-2))] [--cw-viz-heatmap-cell-border-color:rgb(var(--border-strong))] [--cw-viz-heatmap-label-color:rgb(var(--slate-11))] [--cw-viz-heatmap-label-background:rgb(var(--solid-2))] [--cw-viz-heatmap-row-title-color:rgb(var(--slate-12))] [--cw-viz-heatmap-column-label-color:rgb(var(--slate-12))] [--cw-viz-heatmap-tooltip-border-color:rgb(var(--border-strong))] [--cw-viz-heatmap-tooltip-color:rgb(var(--slate-12))] [--cw-viz-heatmap-tooltip-background:rgb(var(--solid-2))] [--cw-viz-heatmap-tooltip-label-color:rgb(var(--slate-11))]"
+    class="report-heatmap [--cw-viz-heatmap-level-0-color:rgb(var(--slate-2))] [--cw-viz-heatmap-cell-border-color:rgb(var(--border-strong))] [--cw-viz-heatmap-label-color:rgb(var(--slate-11))] [--cw-viz-heatmap-label-background:rgb(var(--solid-2))] [--cw-viz-heatmap-row-title-color:rgb(var(--slate-12))] [--cw-viz-heatmap-column-label-color:rgb(var(--slate-12))] [--cw-viz-heatmap-tooltip-border-color:rgb(var(--border-strong))] [--cw-viz-heatmap-tooltip-color:rgb(var(--slate-12))] [--cw-viz-heatmap-tooltip-background:rgb(var(--solid-2))] [--cw-viz-heatmap-tooltip-label-color:rgb(var(--slate-11))]"
     :class="colorSchemeClass"
     @item-click="({ item }) => emit('cellClick', item)"
   />
 </template>
+
+<style scoped>
+/* Day names stay on one line, so "Segunda-feira" never breaks over the date below it */
+.report-heatmap :deep(.cw-viz-heatmap__row-label strong),
+.report-heatmap :deep(.cw-viz-heatmap__row-label span) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

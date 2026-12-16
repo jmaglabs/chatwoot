@@ -232,6 +232,28 @@ describe('ActionCableConnector - Copilot Tests', () => {
       );
     });
 
+    it('keeps new email conversations out of the conversation lists', () => {
+      const data = { account_id: 1, id: 10, inbox_id: 3 };
+
+      actionCable.onReceived({ event: 'webmail.conversation_created', data });
+      actionCable.onReceived({ event: 'conversation.created', data });
+
+      expect(mockDispatch).not.toHaveBeenCalledWith('addConversation', data);
+      expect(emitter.emit).toHaveBeenCalledTimes(2);
+      expect(emitter.emit).toHaveBeenCalledWith(
+        BUS_EVENTS.WEBMAIL_UPDATED,
+        data
+      );
+    });
+
+    it('adds new channel conversations to the conversation lists', () => {
+      const data = { account_id: 1, id: 11, inbox_id: 4 };
+
+      actionCable.onReceived({ event: 'conversation.created', data });
+
+      expect(mockDispatch).toHaveBeenCalledWith('addConversation', data);
+    });
+
     it('ignores events from other channels', () => {
       actionCable.onReceived({
         event: 'conversation.read',

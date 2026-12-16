@@ -38,6 +38,7 @@ describe('ReportContainer.vue', () => {
       },
       global: {
         mocks: {
+          $i18n: { locale: 'pt_BR' },
           $t: (key, params) =>
             params?.count === undefined ? key : `${key}:${params.count}`,
           $store: {
@@ -109,7 +110,7 @@ describe('ReportContainer.vue', () => {
     expect(drawer.props()).toMatchObject({
       metric: 'conversations_count',
       metricName: 'REPORT.METRICS.CONVERSATIONS.NAME',
-      bucketLabel: '15-May',
+      bucketLabel: '15 de mai.',
       bucketTimestamp: 1621103400,
       from: 1621103400,
       to: 1621621800,

@@ -84,6 +84,12 @@ class V2::ReportBuilder
        reply_time].include?(params[:metric])
   end
 
+  # Used by ReportHelper. Reports::ChannelScope; a report about one chosen inbox shows that inbox in any channel mode
+  def channel_filter(relation) = Reports::ChannelScope.filter(relation, account: account, inbox_selected: params[:type].to_s == 'inbox')
+  def report_conversations = channel_filter(scope.conversations)
+  def report_messages = channel_filter(scope.messages)
+  def report_events = channel_filter(scope.reporting_events)
+
   def inbox
     @inbox ||= account.inboxes.find(params[:id])
   end
@@ -127,7 +133,7 @@ class V2::ReportBuilder
   end
 
   def live_conversations
-    @open_conversations = scope.conversations.where(account_id: @account.id).open
+    @open_conversations = report_conversations.where(account_id: @account.id).open
     metric = {
       open: @open_conversations.count,
       unattended: @open_conversations.unattended.count

@@ -46,6 +46,29 @@ RSpec.describe 'Conversation list scope', type: :request do
     expect(response.parsed_body['payload']).to be_empty
   end
 
+  it 'leaves email conversations out of every conversation list by default' do
+    chat = create(:conversation, account: account, inbox: inbox, status: :open)
+    mail = create(:conversation, account: account, inbox: email_inbox, status: :open)
+    [chat, mail].each do |conversation|
+      create(:conversation_participant, conversation: conversation, user: agent, account: account)
+      create(:mention, conversation: conversation, user: agent, account: account)
+    end
+
+    %w[participating mention unattended].each do |conversation_type|
+      get path, params: { conversation_type: conversation_type }, headers: headers.dup, as: :json
+      expect(response.parsed_body.dig('data', 'payload').pluck('id')).to eq([chat.display_id]), conversation_type
+    end
+
+    get path, params: { inbox_id: email_inbox.id }, headers: headers.dup, as: :json
+    expect(response.parsed_body.dig('data', 'payload')).to be_empty
+
+    get "#{path}/meta", headers: headers.dup, as: :json
+    expect(response.parsed_body.dig('meta', 'all_count')).to eq(1)
+
+    post "#{path}/filter", params: { payload: [] }, headers: headers.dup, as: :json
+    expect(response.parsed_body['payload'].pluck('id')).to eq([chat.display_id])
+  end
+
   it 'returns a validation error for an unknown scope' do
     get path, params: { channel_scope: 'unknown' }, headers: headers.dup, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
