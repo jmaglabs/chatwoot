@@ -179,7 +179,7 @@ describe Webhooks::Trigger do
     let(:audit_url) { 'https://hooks.example.com/fixture-path?token=fixture-token' }
     let(:answer) { SafeFetch::Result.new(tempfile: nil, filename: nil, content_type: nil, status: 204) }
 
-    it 'records a delivered webhook with the answer code and without the payload' do
+    it 'records a delivered webhook with the answer, the request sent and the token filtered' do
       allow(SafeFetch).to receive(:fetch).and_yield(answer)
       payload = { event: 'message_created', account: { id: account.id }, content: 'fixture-content' }
 
@@ -189,7 +189,10 @@ describe Webhooks::Trigger do
       expect(delivery).to have_attributes(delivery_id: 'fixture-delivery', kind: 'account_webhook', event: 'message_created',
                                           account_id: account.id, host: 'hooks.example.com', state: 'delivered',
                                           http_status: 204, attempts: 1)
-      expect(delivery.attributes.to_s).not_to include('fixture-path', 'fixture-token', 'fixture-content')
+      expect(delivery.request_data['url']).to eq('https://hooks.example.com/fixture-path?token=[FILTRADO]')
+      expect(delivery.request_data.dig('body', 'text')).to include('fixture-content')
+      expect(delivery.attempts_data.sole).to include('state' => 'delivered', 'http_status' => 204)
+      expect(delivery.attributes.to_s).not_to include('fixture-token')
     end
 
     it 'records a failed macro webhook with its HTTP code and error class' do

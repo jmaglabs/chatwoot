@@ -8,6 +8,9 @@
   <%= form.label :state, t("super_admin.webhook_audits.status"), class: "text-body-main" %>
   <%= form.select :state, options_for_select(@states.map { |state| [t("#{scope}.states.#{state}"), state] }, @state),
                   { include_blank: t("super_admin.filters.all") }, class: select_class %>
+  <%= form.label :http, t("super_admin.webhook_audits.http_filter"), class: "text-body-main" %>
+  <%= form.select :http, options_for_select(@http_ranges.map { |range| [t("super_admin.webhook_audits.http_ranges.#{range}"), range] }, @http),
+                  { include_blank: t("super_admin.filters.all") }, class: "rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2" %>
   <%= form.submit t("super_admin.webhook_audits.filter"), class: "rounded-lg bg-n-blue-9 px-3 py-2 text-white" %>
 <% end %>
 <div class="overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
@@ -17,14 +20,15 @@
         <% [t("super_admin.webhook_audits.delivery"), t("#{scope}.sent"), t("#{scope}.kind"), t("#{scope}.event"),
             t("#{scope}.account"), t("#{scope}.destination"), t("super_admin.webhook_audits.status"),
             t("super_admin.webhook_audits.http"), t("#{scope}.attempts"), t("#{scope}.duration"),
-            t("super_admin.webhook_audits.error")].each do |column| %>
+            t("super_admin.webhook_audits.error"), ""].each do |column| %>
           <th scope="col" class="whitespace-nowrap px-4 py-3 text-start"><%= column %></th>
         <% end %>
       </tr>
     </thead>
     <tbody class="divide-y divide-n-weak">
       <% @deliveries.each do |delivery| %>
-        <tr>
+        <% detail_url = super_admin_webhook_audit_path(delivery, direction: "outbound") %>
+        <tr data-row-url="<%= detail_url %>" tabindex="0" class="cursor-pointer hover:bg-n-alpha-2">
           <td class="px-4 py-3">
             <span class="block"><%= delivery.id %></span>
             <span class="block whitespace-nowrap font-mono text-xs text-n-slate-10"><%= delivery.delivery_id %></span>
@@ -44,10 +48,11 @@
           <td class="px-4 py-3"><%= delivery.attempts %></td>
           <td class="whitespace-nowrap px-4 py-3"><%= delivery.duration_ms || "—" %></td>
           <td class="px-4 py-3"><%= delivery.error_type || "—" %></td>
+          <td class="px-4 py-3"><%= link_to t("super_admin.webhook_audits.view"), detail_url, class: "text-n-blue-11 hover:underline" %></td>
         </tr>
       <% end %>
       <% if @deliveries.empty? %>
-        <tr><td colspan="11" class="px-4 py-8 text-center text-n-slate-11"><%= t("#{scope}.empty") %></td></tr>
+        <tr><td colspan="12" class="px-4 py-8 text-center text-n-slate-11"><%= t("#{scope}.empty") %></td></tr>
       <% end %>
     </tbody>
   </table>

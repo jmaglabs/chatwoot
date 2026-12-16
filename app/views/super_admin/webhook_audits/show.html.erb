@@ -1,0 +1,92 @@
+<%# One audited webhook: summary, then the raw request and the answer, secrets already filtered. %>
+<% scope = "super_admin.webhook_audits" %>
+<% content_for(:title) { t("#{scope}.detail.title", id: @delivery.id) } %>
+<%
+  outbound = @direction == "outbound"
+  request_data = @delivery.request_data
+  attempts = outbound ? Array(@delivery.attempts_data).reverse : []
+  status_label, status_tone = webhook_audit_status(@delivery)
+  tabs = [
+    { key: "request", label: t("#{scope}.detail.request"), icon: "i-lucide-arrow-down-to-line" },
+    { key: "response", label: t("#{scope}.detail.response"), icon: "i-lucide-arrow-up-from-line",
+      count: (attempts.size if outbound && attempts.size > 1) }
+  ]
+  active = active_tab(tabs)
+  facts = [
+    [t("#{scope}.delivery"), @delivery.id],
+    [t(outbound ? "#{scope}.outbound.sent" : "#{scope}.received"), l(@delivery.created_at, format: t("#{scope}.timestamp_format"))],
+    (outbound ? [t("#{scope}.outbound.kind"), t("#{scope}.outbound.kinds.#{@delivery.kind}", default: @delivery.kind.to_s.titleize)] :
+                [t("#{scope}.provider"), t("#{scope}.providers.#{@delivery.provider}", default: @delivery.provider.titleize)]),
+    ([t("#{scope}.outbound.event"), @delivery.event || "—"] if outbound),
+    [t("#{scope}.http"), @delivery.http_status || "—"],
+    ([t("#{scope}.detail.ip"), request_data&.dig("ip") || "—"] unless outbound),
+    ([t("#{scope}.outbound.attempts"), @delivery.attempts] if outbound),
+    [t("#{scope}.error"), (outbound ? @delivery.error_type : @delivery.audit_error_type) || "—"]
+  ].compact
+%>
+<%= render "section", title: t("#{scope}.detail.title", id: @delivery.id), description: t("#{scope}.detail.description"),
+           back: { url: super_admin_webhook_audits_path(direction: @direction), label: t("#{scope}.detail.back") } do %>
+  <div class="rounded-xl border border-n-weak bg-n-solid-1 p-4">
+    <div class="mb-3"><%= render "badge", label: status_label, tone: status_tone %></div>
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+      <% facts.each do |label, value| %>
+        <div>
+          <dt class="text-n-slate-11"><%= label %></dt>
+          <dd class="break-all font-medium text-n-slate-12"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+
+  <% if request_data.blank? && attempts.empty? && @delivery.try(:response_data).blank? %>
+    <p class="rounded-xl border border-n-weak bg-n-solid-1 p-4 text-n-slate-11"><%= t("#{scope}.detail.no_content") %></p>
+  <% else %>
+    <%= render "tabs", tabs: tabs, active: active %>
+
+    <div role="tabpanel" id="panel-request" aria-labelledby="tab-request" data-tab-panel="request" class="space-y-4" <%= "hidden" unless active == "request" %>>
+      <% if request_data.present? %>
+        <div class="rounded-xl border border-n-weak bg-n-solid-1 p-4 font-mono text-xs break-all">
+          <span class="font-semibold"><%= request_data["method"] %></span> <%= request_data["url"] %>
+        </div>
+        <%= render "headers", headers: request_data["headers"] %>
+        <%= render "body", body: request_data["body"], id: "request-body" %>
+        <%= render "code", title: t("#{scope}.detail.curl"), text: webhook_curl(request_data), id: "request-curl",
+                           hint: t("#{scope}.detail.curl_hint") %>
+      <% else %>
+        <p class="text-n-slate-11"><%= t("#{scope}.detail.no_content") %></p>
+      <% end %>
+    </div>
+
+    <div role="tabpanel" id="panel-response" aria-labelledby="tab-response" data-tab-panel="response" class="space-y-6" <%= "hidden" unless active == "response" %>>
+      <% if outbound %>
+        <% attempts.each_with_index do |attempt, index| %>
+          <section class="space-y-3">
+            <h3 class="flex flex-wrap items-center gap-2 text-heading-3 text-n-slate-12">
+              <%= t("#{scope}.detail.attempt", at: l(Time.zone.parse(attempt["at"].to_s), format: t("#{scope}.timestamp_format"))) %>
+              <%= render "badge", label: t("#{scope}.outbound.states.#{attempt["state"]}", default: attempt["state"].to_s),
+                                  tone: { "delivered" => :success, "failed" => :danger }.fetch(attempt["state"], :warning) %>
+              <span class="text-sm font-normal text-n-slate-11">HTTP <%= attempt["http_status"] || "—" %> · <%= attempt["duration_ms"] || "—" %> ms</span>
+            </h3>
+            <%= render "error", error: attempt["error"] %>
+            <% if attempt["response"].present? %>
+              <%= render "headers", headers: attempt["response"]["headers"] %>
+              <%= render "body", body: attempt["response"]["body"], id: "attempt-#{index}-body" %>
+            <% else %>
+              <p class="text-sm text-n-slate-11"><%= t("#{scope}.detail.no_response") %></p>
+            <% end %>
+          </section>
+        <% end %>
+        <% if attempts.empty? %>
+          <p class="text-n-slate-11"><%= t("#{scope}.detail.no_content") %></p>
+        <% end %>
+      <% elsif (response_data = @delivery.response_data).present? %>
+        <div class="rounded-xl border border-n-weak bg-n-solid-1 p-4 font-mono text-xs">HTTP <%= response_data["status"] || "—" %></div>
+        <%= render "error", error: response_data["error"] %>
+        <%= render "headers", headers: response_data["headers"] %>
+        <%= render "body", body: response_data["body"], id: "response-body" %>
+      <% else %>
+        <p class="text-n-slate-11"><%= t("#{scope}.detail.no_response") %></p>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>
