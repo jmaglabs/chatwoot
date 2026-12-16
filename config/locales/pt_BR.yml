@@ -322,6 +322,8 @@ pt_BR:
       invalid_api_key: 'A chave da API da OpenAI é inválida ou revogada. Por favor, verifique sua chave no seu painel da OpenAI.'
     inboxes:
       bot_provider_conflict: 'Desconecte %{current_provider} antes de conectar %{requested_provider}'
+      crm_ai_agents_provider: 'Agentes de IA internos'
+      internal_bot_not_allowed: 'O robô interno de um agente de IA não pode ser conectado como robô externo.'
       imap:
         socket_error: Por favor, verifique a conexão de rede, endereço IMAP e tente novamente.
         no_response_error: 'O servidor IMAP recusou o acesso. Confira o usuário (normalmente o e-mail completo) e a senha da caixa de e-mail.'

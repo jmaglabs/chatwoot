@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -8,11 +8,14 @@ import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { ROUTES, apiErrorMessage, toggledIds } from '../helpers';
 
-// AI agents that answer in one inbox (inbox settings, AI agents tab).
-// Checking an agent links it right away: there is no on/off switch.
+// Internal AI agents that answer in one inbox (inbox settings, automation
+// tab). Checking an agent links it right away: there is no on/off switch.
+// While the inbox uses an external bot the list is locked (one mode per inbox).
 const props = defineProps({
   inboxId: { type: [Number, String], required: true },
+  locked: { type: Boolean, default: false },
 });
+const emit = defineEmits(['linkedCount']);
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
@@ -27,6 +30,8 @@ const revision = ref(0);
 
 const inboxId = () => Number(props.inboxId);
 const isLinked = agent => (agent.inbox_ids || []).includes(inboxId());
+const linkedCount = computed(() => agents.value.filter(isLinked).length);
+watch(linkedCount, count => emit('linkedCount', count), { immediate: true });
 
 const load = async () => {
   isLoading.value = true;
@@ -62,6 +67,34 @@ const toggle = async (agent, checked) => {
     busyId.value = null;
   }
 };
+
+// Removes every internal agent from this inbox (before an external bot).
+const unlinkAll = async () => {
+  errorMessage.value = '';
+  try {
+    const updated = await Promise.all(
+      agents.value.filter(isLinked).map(agent =>
+        CrmAiAgentsAPI.update(agent.id, {
+          inbox_ids: toggledIds(agent.inbox_ids, inboxId(), false),
+        })
+      )
+    );
+    const byId = Object.fromEntries(
+      updated.map(({ data }) => [data.payload.id, data.payload])
+    );
+    agents.value = agents.value.map(item => byId[item.id] || item);
+    return true;
+  } catch (error) {
+    errorMessage.value = apiErrorMessage(
+      error,
+      t('CRM_AI_AGENTS.GENERIC_ERROR')
+    );
+    await load();
+    return false;
+  }
+};
+
+defineExpose({ unlinkAll });
 
 const roleLabel = agent =>
   agent.role === 'triage'
@@ -106,7 +139,7 @@ onMounted(load);
           >
             <Checkbox
               :model-value="isLinked(agent)"
-              :disabled="busyId === agent.id"
+              :disabled="locked || busyId === agent.id"
               @update:model-value="checked => toggle(agent, checked)"
             />
             <span class="flex flex-col min-w-0">

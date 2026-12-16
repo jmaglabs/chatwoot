@@ -64,6 +64,15 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(response).to have_http_status(:unprocessable_entity)
   end
 
+  it 'refuses an inbox that uses an external bot (one mode per inbox)' do
+    AgentBotInbox.create!(inbox: inbox, agent_bot: create(:agent_bot, account: account))
+    post path, params: { name: 'Y', inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to include('Agent Bot')
+    expect(CrmAiAgent.count).to eq(0)
+  end
+
   it 'allows several agents in an inbox but only one triage agent' do
     create(:crm_ai_agent, account: account, role: 'triage').crm_ai_agent_inboxes.create!(inbox: inbox)
     post path, params: { name: 'Y', inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json

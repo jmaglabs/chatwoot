@@ -31,9 +31,6 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
   },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
-vi.mock('../components/WebhookBotsPanel.vue', () => ({
-  default: { template: '<section data-testid="webhook-panel-stub" />' },
-}));
 vi.mock('../../../settings/crmAi/Index.vue', () => ({
   default: { template: '<section data-testid="costs-stub" />' },
 }));
@@ -106,7 +103,7 @@ describe('AI agents list', () => {
     CrmAiAPI.getSettings.mockResolvedValue({ data: readySettings });
   });
 
-  it('lists agents with role, inboxes and routes, plus the webhook bots, and no setup warning when AI is ready', async () => {
+  it('lists agents with role, inboxes and routes, and no setup warning when AI is ready', async () => {
     const wrapper = await mountPage();
     const rows = wrapper.findAll('[data-testid="ai-agent-row"]');
 
@@ -125,9 +122,6 @@ describe('AI agents list', () => {
       false
     );
     expect(rows[0].text()).not.toContain('CRM_AI_AGENTS.LIST.ON');
-    expect(wrapper.find('[data-testid="webhook-panel-stub"]').exists()).toBe(
-      true
-    );
     expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
       false
     );

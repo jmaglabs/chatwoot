@@ -1,6 +1,8 @@
 # Agentes de IA unificados: several agents per inbox (one triage agent that
 # routes to specialists), links agent -> agent, the agent currently handling
 # each conversation, and no on/off switch (an agent acts where it is linked).
+# Each inbox uses internal AI agents or an external bot, never both: inboxes
+# that have an external bot today keep it and lose their internal agent links.
 class UnifyCrmAiAgents < ActiveRecord::Migration[7.1]
   def up
     add_column :crm_ai_agents, :role, :string, limit: 20, null: false, default: 'specialist'
@@ -16,6 +18,7 @@ class UnifyCrmAiAgents < ActiveRecord::Migration[7.1]
 
     create_routes
     create_conversation_agents
+    keep_external_bots
   end
 
   def down
@@ -36,6 +39,17 @@ class UnifyCrmAiAgents < ActiveRecord::Migration[7.1]
   end
 
   private
+
+  def keep_external_bots
+    execute <<~SQL.squish
+      DELETE FROM crm_ai_agent_inboxes WHERE inbox_id IN (
+        SELECT abi.inbox_id FROM agent_bot_inboxes abi JOIN agent_bots ab ON ab.id = abi.agent_bot_id
+        WHERE abi.status = 0 AND NOT (COALESCE(ab.bot_config, '{}'::jsonb) ? 'crm_ai_agent')
+        UNION
+        SELECT inbox_id FROM integrations_hooks WHERE app_id = 'dialogflow' AND status = 1 AND inbox_id IS NOT NULL
+      )
+    SQL
+  end
 
   def create_routes
     create_table :crm_ai_agent_routes do |t|

@@ -15,6 +15,7 @@ class AgentBotInbox < ApplicationRecord
   validates :inbox_id, presence: true
   validates :agent_bot_id, presence: true
   validate :ensure_exclusive_bot_provider, if: :active?
+  validate :ensure_external_bot
   before_validation :ensure_account_id
 
   belongs_to :inbox
@@ -27,6 +28,12 @@ class AgentBotInbox < ApplicationRecord
   def ensure_exclusive_bot_provider
     provider = inbox&.conflicting_bot_provider(:agent_bot)
     errors.add(:base, I18n.t('errors.inboxes.bot_provider_conflict', current_provider: provider, requested_provider: 'Agent Bot')) if provider
+  end
+
+  # The hidden bots of internal AI agents only sign their messages; they are
+  # never connected to an inbox as an external bot.
+  def ensure_external_bot
+    errors.add(:agent_bot_id, I18n.t('errors.inboxes.internal_bot_not_allowed')) if agent_bot&.crm_ai_agent?
   end
 
   def ensure_account_id

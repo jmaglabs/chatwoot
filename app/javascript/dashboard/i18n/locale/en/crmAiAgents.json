@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "AI Agents",
     "TITLE": "AI Agents",
-    "DESCRIPTION": "AI agents answer customers in the inboxes and email inboxes they are linked to. An inbox can have several: one triage agent, which answers first and passes the conversation to the right specialist (for example finance), and any number of specialists.",
+    "DESCRIPTION": "Internal AI agents answer customers in the inboxes and emails they are linked to. An inbox can have several: one triage agent, which answers first and passes the conversation to the right specialist (e.g. finance), and as many specialists as you want. Each inbox uses internal agents or an external bot (Settings > Bots), never both.",
     "LOAD_ERROR": "Could not load the AI agents.",
     "RETRY": "Try again",
     "CANCEL": "Cancel",
@@ -89,23 +89,27 @@
       "TRIAGE": "Triage",
       "SPECIALIST": "Specialist"
     },
-    "WEBHOOKS": {
-      "TITLE": "External bots (webhook)",
-      "DESCRIPTION": "Your own bots, in another system, that receive conversations by webhook. Link a bot to an inbox in the inbox AI agents tab.",
-      "ADD": "Connect external bot",
-      "EMPTY": "No external bots.",
-      "BADGE": "Webhook",
-      "EDIT": "Edit",
-      "DELETE": "Delete"
-    },
     "INBOX": {
-      "TITLE": "AI agents of this inbox",
+      "TITLE": "Internal AI agents of this inbox",
       "DESC": "Check the agents that answer here. With a triage agent, it answers first and passes the conversation to the others.",
       "EMPTY": "No AI agents in this account yet.",
       "MANAGE": "Manage AI agents",
       "SAVED": "Inbox AI agents updated.",
-      "WEBHOOK_TITLE": "External bot (webhook)",
-      "WEBHOOK_DESC": "Optional: your own bot, in another system, that receives this inbox conversations by webhook."
+      "UNLINKED": "Internal agents removed from this inbox.",
+      "EXTERNAL_TITLE": "External bot",
+      "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in Settings > Bots.",
+      "MODE": {
+        "TITLE": "Who answers automatically in this inbox",
+        "DESC": "Choose one mode. Both are never active at the same time.",
+        "CRM_AI_AGENTS": "Internal AI agents",
+        "CRM_AI_AGENTS_HELP": "The system AI agents answer here (several per inbox, with triage and specialists).",
+        "EXTERNAL_BOT": "External bot",
+        "EXTERNAL_BOT_HELP": "A bot of yours answers through webhook, API or MCP (Claude, Codex and others).",
+        "ACTIVE": "In use",
+        "BOT_IN_USE": "This inbox uses the external bot \"{name}\". Disconnect the bot to use internal agents.",
+        "AGENTS_IN_USE": "This inbox uses {count} internal AI agent(s). Remove them from this inbox to connect an external bot.",
+        "UNLINK_AGENTS": "Remove internal agents from this inbox"
+      }
     }
   }
 }

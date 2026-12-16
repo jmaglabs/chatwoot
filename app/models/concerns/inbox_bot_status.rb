@@ -5,9 +5,19 @@ module InboxBotStatus
     external_bot_active? || crm_ai_agent_active?
   end
 
-  # An enabled CRM AI agent answers here, so new conversations start pending.
+  # An internal AI agent answers here, so new conversations start pending.
   def crm_ai_agent_active?
     CrmAiAgent.active_for(self).present?
+  end
+
+  # Automation mode of the inbox. An inbox uses either internal AI agents or
+  # an external bot (Agent Bot or Dialogflow), never both: 'crm_ai_agents',
+  # 'external_bot' or nil when nothing answers automatically.
+  def automation_mode
+    return 'external_bot' if external_bot_active?
+    return 'crm_ai_agents' if crm_ai_agents_linked?
+
+    nil
   end
 
   def external_bot_active?
@@ -17,8 +27,13 @@ module InboxBotStatus
   def conflicting_bot_provider(provider)
     return 'Agent Bot' if provider != :agent_bot && agent_bot_active?
     return 'Dialogflow' if provider != :dialogflow && dialogflow_active?
+    return I18n.t('errors.inboxes.crm_ai_agents_provider') if provider != :crm_ai_agents && crm_ai_agents_linked?
 
     nil
+  end
+
+  def crm_ai_agents_linked?
+    CrmAiAgentInbox.exists?(inbox_id: id)
   end
 
   private

@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "Agentes de IA",
     "TITLE": "Agentes de IA",
-    "DESCRIPTION": "Agentes de IA respondem clientes nas caixas de entrada e e-mails onde estão vinculados. Uma caixa pode ter vários: um de triagem, que atende primeiro e passa a conversa para o especialista certo (ex.: financeiro), e quantos especialistas quiser.",
+    "DESCRIPTION": "Agentes de IA internos respondem clientes nas caixas de entrada e e-mails onde estão vinculados. Uma caixa pode ter vários: um de triagem, que atende primeiro e passa a conversa para o especialista certo (ex.: financeiro), e quantos especialistas quiser. Cada caixa usa agentes internos ou um robô externo (Configurações > Robôs), nunca os dois.",
     "LOAD_ERROR": "Não foi possível carregar os agentes de IA.",
     "RETRY": "Tentar de novo",
     "CANCEL": "Cancelar",
@@ -89,23 +89,27 @@
       "TRIAGE": "Triagem",
       "SPECIALIST": "Especialista"
     },
-    "WEBHOOKS": {
-      "TITLE": "Robôs externos (webhook)",
-      "DESCRIPTION": "Robôs seus, de outro sistema, que recebem as conversas por webhook. Vincule um robô a uma caixa na aba Agentes de IA da caixa de entrada.",
-      "ADD": "Conectar robô externo",
-      "EMPTY": "Nenhum robô externo.",
-      "BADGE": "Webhook",
-      "EDIT": "Editar",
-      "DELETE": "Excluir"
-    },
     "INBOX": {
-      "TITLE": "Agentes de IA desta caixa",
+      "TITLE": "Agentes de IA internos desta caixa",
       "DESC": "Marque os agentes que atendem aqui. Com um agente de triagem, ele responde primeiro e passa a conversa para os outros.",
       "EMPTY": "Nenhum agente de IA nesta conta ainda.",
       "MANAGE": "Gerenciar agentes de IA",
       "SAVED": "Agentes de IA da caixa atualizados.",
-      "WEBHOOK_TITLE": "Robô externo (webhook)",
-      "WEBHOOK_DESC": "Opcional: um robô seu, de outro sistema, que recebe as conversas desta caixa por webhook."
+      "UNLINKED": "Agentes internos removidos desta caixa.",
+      "EXTERNAL_TITLE": "Robô externo",
+      "EXTERNAL_DESC": "Um robô seu (webhook, API ou MCP: Claude, Codex e outros) que atende as conversas desta caixa. Cadastre e veja como conectar em Configurações > Robôs.",
+      "MODE": {
+        "TITLE": "Quem atende automaticamente nesta caixa",
+        "DESC": "Escolha um modo. Os dois nunca ficam ativos ao mesmo tempo.",
+        "CRM_AI_AGENTS": "Agentes de IA internos",
+        "CRM_AI_AGENTS_HELP": "Os agentes de IA do sistema respondem aqui (vários por caixa, com triagem e especialistas).",
+        "EXTERNAL_BOT": "Robô externo",
+        "EXTERNAL_BOT_HELP": "Um robô seu atende por webhook, API ou MCP (Claude, Codex e outros).",
+        "ACTIVE": "Em uso",
+        "BOT_IN_USE": "Esta caixa usa o robô externo \"{name}\". Desconecte o robô para usar os agentes internos.",
+        "AGENTS_IN_USE": "Esta caixa usa {count} agente(s) de IA interno(s). Remova-os desta caixa para conectar um robô externo.",
+        "UNLINK_AGENTS": "Remover agentes internos desta caixa"
+      }
     }
   }
 }

@@ -318,6 +318,8 @@ en:
       invalid_api_key: 'OpenAI API key is invalid or revoked. Please check your key in your OpenAI dashboard.'
     inboxes:
       bot_provider_conflict: 'Disconnect %{current_provider} before connecting %{requested_provider}'
+      crm_ai_agents_provider: 'internal AI agents'
+      internal_bot_not_allowed: 'The internal bot of an AI agent cannot be connected as an external bot.'
       imap:
         socket_error: Please check the network connection, IMAP address and try again.
         no_response_error: 'The IMAP server refused the login. Check the username (usually the full email address) and the mailbox password.'

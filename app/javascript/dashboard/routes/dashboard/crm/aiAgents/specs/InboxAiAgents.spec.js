@@ -33,9 +33,9 @@ const agents = [
   },
 ];
 
-const mountPanel = async () => {
+const mountPanel = async (props = {}) => {
   const wrapper = mount(InboxAiAgents, {
-    props: { inboxId: '7' },
+    props: { inboxId: '7', ...props },
     global: { stubs: { RouterLink: RouterLinkStub, Spinner: true } },
   });
   await flushPromises();
@@ -114,5 +114,26 @@ describe('AI agents of an inbox', () => {
     expect(wrapper.find('[data-testid="inbox-ai-agents-empty"]').exists()).toBe(
       true
     );
+  });
+
+  it('reports how many agents are linked and locks the list while a bot is in use', async () => {
+    const wrapper = await mountPanel({ locked: true });
+
+    expect(wrapper.emitted('linkedCount').at(-1)).toEqual([1]);
+    expect(checkbox(wrapper, 0).element.disabled).toBe(true);
+    expect(checkbox(wrapper, 1).element.disabled).toBe(true);
+  });
+
+  it('removes every internal agent from the inbox on request', async () => {
+    CrmAiAgentsAPI.update.mockResolvedValueOnce({
+      data: { payload: { ...agents[0], inbox_ids: [] } },
+    });
+    const wrapper = await mountPanel();
+
+    await expect(wrapper.vm.unlinkAll()).resolves.toBe(true);
+    await flushPromises();
+    expect(CrmAiAgentsAPI.update).toHaveBeenCalledTimes(1);
+    expect(CrmAiAgentsAPI.update).toHaveBeenCalledWith(3, { inbox_ids: [] });
+    expect(wrapper.emitted('linkedCount').at(-1)).toEqual([0]);
   });
 });

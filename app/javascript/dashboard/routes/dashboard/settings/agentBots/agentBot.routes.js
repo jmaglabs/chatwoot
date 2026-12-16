@@ -1,19 +1,27 @@
+import { FEATURE_FLAGS } from '../../../../featureFlags';
+import Bot from './Index.vue';
 import { frontendURL } from '../../../../helper/URLHelper';
+import SettingsWrapper from '../SettingsWrapper.vue';
 
-// External webhook bots are managed with the AI agents (Agents tab), so the
-// account has a single place for automated answers. The old Settings address
-// still works and lands there.
 export default {
   routes: [
     {
       path: frontendURL('accounts/:accountId/settings/agent-bots'),
-      name: 'agent_bots',
-      meta: { permissions: ['administrator'] },
-      redirect: to => ({
-        name: 'crm_ai_agents_index',
-        params: { accountId: to.params.accountId },
-        query: { tab: 'agents' },
-      }),
+      meta: {
+        permissions: ['administrator'],
+      },
+      component: SettingsWrapper,
+      children: [
+        {
+          path: '',
+          name: 'agent_bots',
+          component: Bot,
+          meta: {
+            featureFlag: FEATURE_FLAGS.AGENT_BOTS,
+            permissions: ['administrator'],
+          },
+        },
+      ],
     },
   ],
 };

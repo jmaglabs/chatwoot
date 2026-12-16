@@ -8,7 +8,6 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
-import WebhookBotsPanel from '../components/WebhookBotsPanel.vue';
 import CrmAiCosts from '../../../settings/crmAi/Index.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import {
@@ -19,9 +18,9 @@ import {
   channelName,
 } from '../helpers';
 
-// One place for automated answers: AI agents (triage and specialists) with
-// the external webhook bots, the conversations they passed to people, and
-// the account AI costs and budget.
+// Internal AI agents (triage and specialists), the conversations they passed
+// to people, and the account AI costs and budget. External bots (webhook,
+// API or MCP) stay in Settings > Bots; each inbox uses one or the other.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -274,8 +273,6 @@ onMounted(load);
           </li>
         </ul>
       </section>
-
-      <WebhookBotsPanel />
     </template>
 
     <section v-else class="flex flex-col gap-3">

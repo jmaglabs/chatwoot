@@ -113,4 +113,39 @@ RSpec.describe CrmAiAgent do
     CrmAiConversationAgent.assign!(conversation, other, from: triage)
     expect(described_class.for_conversation(conversation)).to eq(triage)
   end
+
+  describe 'exclusive automation mode per inbox' do
+    let(:agent) { create(:crm_ai_agent, account: account) }
+    let(:bot) { create(:agent_bot, account: account) }
+
+    it 'refuses internal agents in an inbox with an external bot and the other way round' do
+      AgentBotInbox.create!(inbox: inbox, agent_bot: bot)
+      expect(inbox.automation_mode).to eq('external_bot')
+
+      link = agent.crm_ai_agent_inboxes.build(inbox: inbox)
+      expect(link).not_to be_valid
+      expect(link.errors[:inbox_id].join).to include('Agent Bot')
+
+      inbox.agent_bot_inbox.destroy!
+      agent.crm_ai_agent_inboxes.create!(inbox: inbox)
+      expect(inbox.reload.automation_mode).to eq('crm_ai_agents')
+
+      bot_link = AgentBotInbox.new(inbox: inbox, agent_bot: bot)
+      expect(bot_link).not_to be_valid
+      expect(bot_link.errors[:base].join).to include(I18n.t('errors.inboxes.crm_ai_agents_provider'))
+    end
+
+    it 'ignores old internal links while an external bot answers and never connects a hidden agent bot' do
+      agent.crm_ai_agent_inboxes.create!(inbox: inbox)
+      AgentBotInbox.new(inbox: inbox, agent_bot: bot).save!(validate: false)
+
+      expect(described_class.active_for(inbox)).to be_nil
+      expect(inbox.automation_mode).to eq('external_bot')
+
+      other_inbox = create(:inbox, account: account)
+      expect(AgentBotInbox.new(inbox: other_inbox, agent_bot: agent.agent_bot)).not_to be_valid
+      expect(inbox.automation_mode).not_to be_nil
+      expect(create(:inbox, account: account).automation_mode).to be_nil
+    end
+  end
 end

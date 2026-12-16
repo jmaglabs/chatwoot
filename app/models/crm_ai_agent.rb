@@ -56,9 +56,10 @@ class CrmAiAgent < ApplicationRecord
   end
 
   # The agent that answers first in this inbox (its triage agent, else the
-  # oldest linked agent), or nil when no agent is linked.
+  # oldest linked agent), or nil when no agent is linked or the inbox uses an
+  # external bot (links made before the exclusive mode are ignored).
   def self.active_for(inbox)
-    return if inbox.nil?
+    return if inbox.nil? || inbox.external_bot_active?
 
     linked_to(inbox).first
   end
