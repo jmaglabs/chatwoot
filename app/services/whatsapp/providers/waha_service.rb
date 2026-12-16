@@ -1,5 +1,5 @@
 # Sends messages through a WAHA (WhatsApp HTTP API) session. The server URL and the API key are
-# installation settings (Super Admin > Settings > Channels > WAHA); the inbox only keeps the
+# installation settings (Super Admin > Settings > WhatsApp > WAHA); the inbox only keeps the
 # session name generated for it.
 class Whatsapp::Providers::WahaService < Whatsapp::Providers::BaseService
   ATTACHMENT_KINDS = { 'image' => :image, 'audio' => :voice, 'video' => :video }.freeze

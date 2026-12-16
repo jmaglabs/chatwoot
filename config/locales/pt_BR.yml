@@ -289,7 +289,7 @@ pt_BR:
       authentication_template_requires_phone: 'Os modelos de autenticação exigem um número de telefone do WhatsApp e não podem ser enviados a um contato que tenha apenas BSUID.'
       template_category_required_for_bsuid: 'Não foi possível verificar a categoria do modelo para este contato que tem apenas BSUID.'
       waha:
-        not_configured: 'O WAHA não está configurado. Peça ao Super Admin para configurá-lo em Configurações > Canais > WAHA.'
+        not_configured: 'O WAHA não está configurado. Peça ao Super Admin para configurá-lo em Configurações > WhatsApp > WAHA.'
         templates_unsupported: 'Caixas de entrada WAHA não usam modelos do WhatsApp. Envie uma mensagem comum.'
       contact_info_request:
         unsupported_provider: 'No momento, as solicitações de informações de contato estão disponíveis apenas para caixas de entrada do WhatsApp Cloud.'
@@ -963,6 +963,28 @@ pt_BR:
         waha_enabled: 'Mostra a opção WAHA (QR Code) ao criar caixas de entrada do WhatsApp. Precisa da URL e da chave abaixo.'
         waha_api_url: 'Endereço do seu servidor WAHA, por exemplo https://waha.exemplo.com. O Chatwoot precisa alcançá-lo, e o WAHA precisa alcançar o Chatwoot.'
         waha_api_key: 'Valor de WAHA_API_KEY no seu servidor WAHA, enviado no cabeçalho X-Api-Key.'
+    whatsapp_providers:
+      title: 'WhatsApp'
+      description: 'Escolha como as caixas de entrada do WhatsApp se conectam. Cada provedor tem as próprias configurações.'
+      configured: 'Configurado'
+      not_configured: 'Não configurado'
+      coming_soon: 'Em breve'
+      providers:
+        meta:
+          name: 'Oficial (Meta)'
+          description: 'WhatsApp Business Platform (API de Nuvem) com Cadastro incorporado.'
+        waha:
+          name: 'WAHA'
+          description: 'Conecte números pelo seu próprio servidor WAHA (WhatsApp HTTP API) lendo um QR Code.'
+        evolution_api:
+          name: 'Evolution API'
+          description: 'Conecte números por um servidor Evolution API.'
+        z_api:
+          name: 'Z-API'
+          description: 'Conecte números por uma conta Z-API.'
+        uazapi:
+          name: 'Uazapi'
+          description: 'Conecte números por um servidor Uazapi.'
     triage_provider:
       description: 'Escolha o provedor do piloto de triagem da Community Edition.'
       saved_key: 'Chave salva. Deixe em branco para mantê-la.'
