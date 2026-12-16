@@ -87,6 +87,58 @@ RSpec.describe Inboxes::FetchImapEmailsJob do
       end
     end
 
+    context 'when it records the mailbox sync status' do
+      let(:fetch_service) { double }
+
+      before do
+        allow(Imap::FetchEmailService).to receive(:new).with(channel: imap_email_channel, interval: 1).and_return(fetch_service)
+        allow(Webmail::SyncStatus).to receive(:record_success)
+        allow(Webmail::SyncStatus).to receive(:record_failure)
+      end
+
+      it 'records a successful fetch' do
+        allow(fetch_service).to receive(:perform).and_return([])
+
+        described_class.perform_now(imap_email_channel)
+
+        expect(Webmail::SyncStatus).to have_received(:record_success).with(imap_email_channel.inbox)
+        expect(Webmail::SyncStatus).not_to have_received(:record_failure)
+      end
+
+      it 'records a refused password as an auth failure' do
+        response = Net::IMAP::TaggedResponse.new('A1', 'NO', Net::IMAP::ResponseText.new(nil, '[AUTHENTICATIONFAILED] Invalid credentials'), '')
+        allow(fetch_service).to receive(:perform).and_raise(Net::IMAP::NoResponseError.new(response))
+
+        described_class.perform_now(imap_email_channel)
+
+        expect(Webmail::SyncStatus).to have_received(:record_failure).with(imap_email_channel.inbox, 'auth')
+        expect(Webmail::SyncStatus).not_to have_received(:record_success)
+      end
+
+      it 'records a server that cannot be reached' do
+        allow(fetch_service).to receive(:perform).and_raise(Errno::ECONNREFUSED)
+
+        described_class.perform_now(imap_email_channel)
+
+        expect(Webmail::SyncStatus).to have_received(:record_failure).with(imap_email_channel.inbox, 'connection')
+      end
+
+      it 'records a channel waiting for a new sign-in' do
+        10.times { imap_email_channel.authorization_error! }
+
+        described_class.perform_now(imap_email_channel)
+
+        expect(Webmail::SyncStatus).to have_received(:record_failure).with(imap_email_channel.inbox, 'reauthorization')
+      end
+
+      it 'records nothing for a channel without IMAP' do
+        described_class.perform_now(channel_with_imap_disabled)
+
+        expect(Webmail::SyncStatus).not_to have_received(:record_failure)
+        expect(Webmail::SyncStatus).not_to have_received(:record_success)
+      end
+    end
+
     context 'when the fetch service returns the email objects' do
       let(:inbound_mail) { instance_double(Mail::Message, message_id: 'message-id') }
       let(:failure_cache_key) { "email_failures:#{inbound_mail.message_id}" }

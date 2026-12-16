@@ -19,7 +19,11 @@ import {
   messageSummary,
   splitAttachments,
 } from '../helpers/messageFormat';
-import { formatFullDate, formatListDate } from '../helpers/threadFormat';
+import {
+  formatFullDate,
+  formatListDate,
+  messageTimestamp,
+} from '../helpers/threadFormat';
 
 const props = defineProps({
   message: { type: Object, required: true },
@@ -87,19 +91,19 @@ const recipientLine = computed(() => {
   return parts.join(', ');
 });
 
+const timestamp = computed(() => messageTimestamp(props.message));
 const fullDate = computed(() =>
-  formatFullDate(props.message.created_at, { locale: locale.value })
+  formatFullDate(timestamp.value, { locale: locale.value })
 );
 const shortDate = computed(() =>
-  formatListDate(props.message.created_at, {
+  formatListDate(timestamp.value, {
     locale: locale.value,
     yesterdayLabel: t('WEBMAIL.LIST.YESTERDAY'),
   })
 );
-const isoDate = computed(() => {
-  const seconds = Number(props.message.created_at);
-  return seconds ? new Date(seconds * 1000).toISOString() : '';
-});
+const isoDate = computed(() =>
+  timestamp.value ? new Date(timestamp.value * 1000).toISOString() : ''
+);
 
 const isMenuOpen = ref(false);
 const moreItems = computed(() => [
