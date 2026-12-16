@@ -290,7 +290,9 @@
           "WHATSAPP_CLOUD_DESC": "Configuração rápida via Meta",
           "WHATSAPP_CLOUD_MANUAL_SETUP_DESC": "Configuração manual com credenciais da Cloud API",
           "TWILIO_DESC": "Conectar através de credenciais Twilio",
-          "360_DIALOG": "360Dialog"
+          "360_DIALOG": "360Dialog",
+          "WAHA": "WAHA (QR Code)",
+          "WAHA_DESC": "Conecte um número de WhatsApp lendo um QR Code"
         },
         "SELECT_PROVIDER": {
           "TITLE": "Selecione seu provedor de API",
@@ -1807,6 +1809,41 @@
       "INSTAGRAM": "Instagram",
       "TIKTOK": "TikTok",
       "VOICE": "Voz"
+    },
+    "WAHA": {
+      "DESCRIPTION": "Conecte um número de WhatsApp comum ou Business pelo servidor WAHA configurado pelo Super Admin. Depois de criar a caixa de entrada, leia o QR Code com o celular.",
+      "PHONE_HINT": "Número que vai ler o QR Code, no formato internacional, ex.: +5511999999999.",
+      "CREATE_BUTTON": "Criar e mostrar o QR Code",
+      "CREATE_ERROR": "Não foi possível criar a caixa de entrada WAHA. Tente novamente.",
+      "CONNECT_TITLE": "Conecte seu WhatsApp",
+      "CONNECT_DESCRIPTION": "No celular, abra o WhatsApp > Dispositivos conectados > Conectar dispositivo e leia o código abaixo.",
+      "SCAN_INSTRUCTIONS": "Leia este QR Code com o WhatsApp. Ele se atualiza sozinho a cada poucos segundos.",
+      "QR_ALT": "QR Code do WhatsApp",
+      "CONTINUE": "Continuar",
+      "CONTINUE_LATER": "Conectar depois e continuar",
+      "SETTINGS_TITLE": "Conexão do WhatsApp (WAHA)",
+      "SETTINGS_DESCRIPTION": "Situação da sessão do WhatsApp desta caixa de entrada. Gere um novo QR Code quando o celular estiver desconectado.",
+      "STATUS_LABEL": "Situação:",
+      "STATUS": {
+        "LOADING": "Verificando…",
+        "STARTING": "Iniciando",
+        "SCAN_QR_CODE": "Aguardando a leitura do QR Code",
+        "WORKING": "Conectado",
+        "FAILED": "Falhou",
+        "STOPPED": "Parado",
+        "MISSING": "Sessão não encontrada",
+        "PASSKEY_REQUIRED": "Chave de acesso exigida no celular",
+        "PASSKEY_CONFIRMATION_REQUIRED": "Confirme a chave de acesso no celular"
+      },
+      "CONNECTED_AS": "Conectado como {account}",
+      "PHONE_MISMATCH": "O WhatsApp conectado ({linked}) não é o número desta caixa de entrada ({expected}). Se foi engano, desconecte e leia o QR Code com o celular certo.",
+      "RECONNECT": "Gerar novo QR Code",
+      "RECONNECT_SUCCESS": "Novo QR Code solicitado.",
+      "DISCONNECT": "Desconectar WhatsApp",
+      "DISCONNECT_CONFIRM": "Clique de novo para desconectar",
+      "DISCONNECT_SUCCESS": "WhatsApp desconectado.",
+      "LOAD_ERROR": "Não foi possível carregar a situação da conexão do WhatsApp.",
+      "ACTION_ERROR": "O servidor WAHA não aceitou o pedido. Tente novamente."
     }
   }
 }

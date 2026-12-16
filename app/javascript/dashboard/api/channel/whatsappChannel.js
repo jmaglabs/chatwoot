@@ -36,6 +36,18 @@ class WhatsappChannel extends ApiClient {
       `${this.baseUrl()}/whatsapp/manual/${inboxId}/setup_webhook`
     );
   }
+
+  getWahaSession(inboxId) {
+    return axios.get(`${this.baseUrl()}/whatsapp/waha/${inboxId}/session`);
+  }
+
+  reconnectWahaSession(inboxId) {
+    return axios.post(`${this.baseUrl()}/whatsapp/waha/${inboxId}/reconnect`);
+  }
+
+  disconnectWahaSession(inboxId) {
+    return axios.post(`${this.baseUrl()}/whatsapp/waha/${inboxId}/disconnect`);
+  }
 }
 
 export default new WhatsappChannel();

@@ -26,13 +26,14 @@ class Channel::Whatsapp < ApplicationRecord
   include Channelable
   include Reauthorizable
   include WhatsappMessagingAccount
+  include WhatsappWahaSession
 
   self.table_name = 'channel_whatsapp'
   EDITABLE_ATTRS = [:phone_number, :provider, { provider_config: {} }].freeze
   encrypts :business_management_token if Chatwoot.encryption_configured?
 
   # default at the moment is 360dialog lets change later.
-  PROVIDERS = %w[default whatsapp_cloud].freeze
+  PROVIDERS = %w[default whatsapp_cloud waha].freeze
   before_validation :ensure_webhook_verify_token
   before_validation :ensure_webhook_token
 
@@ -72,8 +73,11 @@ class Channel::Whatsapp < ApplicationRecord
   end
 
   def provider_service
-    if provider == 'whatsapp_cloud'
+    case provider
+    when 'whatsapp_cloud'
       Whatsapp::Providers::WhatsappCloudService.new(whatsapp_channel: self)
+    when 'waha'
+      Whatsapp::Providers::WahaService.new(whatsapp_channel: self)
     else
       Whatsapp::Providers::Whatsapp360DialogService.new(whatsapp_channel: self)
     end
@@ -175,6 +179,7 @@ class Channel::Whatsapp < ApplicationRecord
 
   def validate_provider_config
     return if errors.any?
+    return validate_waha_provider_config if waha?
 
     errors.add(:provider_config, 'Invalid Credentials') unless provider_service.validate_provider_config?
   end
@@ -214,6 +219,8 @@ class Channel::Whatsapp < ApplicationRecord
   end
 
   def teardown_webhooks
+    return teardown_waha_session if waha?
+
     Whatsapp::WebhookTeardownService.new(self).perform
   end
 

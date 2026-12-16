@@ -290,7 +290,9 @@
           "WHATSAPP_CLOUD_DESC": "Quick setup through Meta",
           "WHATSAPP_CLOUD_MANUAL_SETUP_DESC": "Manual setup with Cloud API credentials",
           "TWILIO_DESC": "Connect via Twilio credentials",
-          "360_DIALOG": "360Dialog"
+          "360_DIALOG": "360Dialog",
+          "WAHA": "WAHA (QR Code)",
+          "WAHA_DESC": "Connect a WhatsApp number by scanning a QR code"
         },
         "SELECT_PROVIDER": {
           "TITLE": "Select your API provider",
@@ -1807,6 +1809,41 @@
       "INSTAGRAM": "Instagram",
       "TIKTOK": "TikTok",
       "VOICE": "Voice"
+    },
+    "WAHA": {
+      "DESCRIPTION": "Connect a regular WhatsApp or WhatsApp Business number through the WAHA server configured by your Super Admin. After creating the inbox, scan the QR code with the phone.",
+      "PHONE_HINT": "Number that will scan the QR code, in international format, e.g. +5511999999999.",
+      "CREATE_BUTTON": "Create and show QR code",
+      "CREATE_ERROR": "Could not create the WAHA inbox. Please try again.",
+      "CONNECT_TITLE": "Connect your WhatsApp",
+      "CONNECT_DESCRIPTION": "On the phone, open WhatsApp > Linked devices > Link a device and scan the code below.",
+      "SCAN_INSTRUCTIONS": "Scan this QR code with WhatsApp. It refreshes by itself every few seconds.",
+      "QR_ALT": "WhatsApp QR code",
+      "CONTINUE": "Continue",
+      "CONTINUE_LATER": "Connect later and continue",
+      "SETTINGS_TITLE": "WhatsApp connection (WAHA)",
+      "SETTINGS_DESCRIPTION": "Status of the WhatsApp session behind this inbox. Generate a new QR code when the phone is disconnected.",
+      "STATUS_LABEL": "Status:",
+      "STATUS": {
+        "LOADING": "Checking…",
+        "STARTING": "Starting",
+        "SCAN_QR_CODE": "Waiting for QR code scan",
+        "WORKING": "Connected",
+        "FAILED": "Failed",
+        "STOPPED": "Stopped",
+        "MISSING": "Session not found",
+        "PASSKEY_REQUIRED": "Passkey required on the phone",
+        "PASSKEY_CONFIRMATION_REQUIRED": "Confirm the passkey on the phone"
+      },
+      "CONNECTED_AS": "Connected as {account}",
+      "PHONE_MISMATCH": "The linked WhatsApp ({linked}) is not the number of this inbox ({expected}). Disconnect and scan with the right phone if this was a mistake.",
+      "RECONNECT": "Generate new QR code",
+      "RECONNECT_SUCCESS": "Requested a new QR code.",
+      "DISCONNECT": "Disconnect WhatsApp",
+      "DISCONNECT_CONFIRM": "Click again to disconnect",
+      "DISCONNECT_SUCCESS": "WhatsApp disconnected.",
+      "LOAD_ERROR": "Could not load the WhatsApp connection status.",
+      "ACTION_ERROR": "The WAHA server did not accept the request. Please try again."
     }
   }
 }
