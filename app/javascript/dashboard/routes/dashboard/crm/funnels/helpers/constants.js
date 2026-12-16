@@ -11,9 +11,21 @@ export const ROUTES = {
   LEAD_SOURCES: 'crm_lead_sources',
   LEAD_SOURCE_NEW: 'crm_lead_source_new',
   LEAD_SOURCE: 'crm_lead_source',
+  LEAD_RULES: 'crm_lead_rules',
+  LEAD_RULE_NEW: 'crm_lead_rule_new',
+  LEAD_RULE: 'crm_lead_rule',
 };
 
 export const FUNNEL_ROUTE_NAMES = Object.values(ROUTES);
+
+// Same list as CrmLeadRule::CONDITION_TYPES.
+export const LEAD_CONDITIONS = [
+  'whatsapp_ad',
+  'inbox',
+  'label',
+  'lead_source',
+  'first_message',
+];
 
 export const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
 

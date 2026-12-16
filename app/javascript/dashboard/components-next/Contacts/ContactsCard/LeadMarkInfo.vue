@@ -1,0 +1,37 @@
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useLeadMark } from 'dashboard/composables/useLeadMark';
+import { formatDateTime } from 'dashboard/routes/dashboard/crm/funnels/helpers/time';
+
+// Since when the contact is a lead and where the mark came from.
+const props = defineProps({
+  leadMark: { type: Object, required: true },
+});
+
+const { t, locale } = useI18n();
+const { originText } = useLeadMark();
+
+const markedAt = computed(() =>
+  t('CRM_LEADS.LIST.MARKED_AT', {
+    date: formatDateTime(locale.value, props.leadMark.markedAt),
+  })
+);
+const origin = computed(() =>
+  originText(props.leadMark.origin, props.leadMark.originName)
+);
+</script>
+
+<template>
+  <div
+    class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-n-slate-11"
+    data-testid="lead-mark-info"
+  >
+    <span class="inline-flex items-center gap-1">
+      <span class="i-lucide-user-star size-3.5 shrink-0 text-n-slate-10" />
+      {{ markedAt }}
+    </span>
+    <div class="hidden w-px h-3 bg-n-slate-6 sm:block" />
+    <span class="truncate max-w-96" :title="origin">{{ origin }}</span>
+  </div>
+</template>

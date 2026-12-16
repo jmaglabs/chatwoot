@@ -9,6 +9,9 @@ export const buildContactParams = (page, sortAttr, label, search) => ({
   ...(label ? { labels: [label].flat() } : {}),
 });
 
+// Leads page: the same contact lists, only with the contacts marked as leads.
+const leadsParam = ({ leads } = {}) => (leads ? { leads: true } : {});
+
 class ContactAPI extends ApiClient {
   constructor() {
     super('contacts', { accountScoped: true });
@@ -16,7 +19,10 @@ class ContactAPI extends ApiClient {
 
   get(page, sortAttr = 'name', label = '', options = {}) {
     return axios.get(this.url, {
-      params: buildContactParams(page, sortAttr, label, ''),
+      params: {
+        ...buildContactParams(page, sortAttr, label, ''),
+        ...leadsParam(options),
+      },
       signal: options.signal,
     });
   }
@@ -63,7 +69,10 @@ class ContactAPI extends ApiClient {
 
   search(search = '', page = 1, sortAttr = 'name', label = '', options = {}) {
     return axios.get(`${this.url}/search`, {
-      params: buildContactParams(page, sortAttr, label, search),
+      params: {
+        ...buildContactParams(page, sortAttr, label, search),
+        ...leadsParam(options),
+      },
       signal: options.signal,
     });
   }
@@ -77,9 +86,24 @@ class ContactAPI extends ApiClient {
   // eslint-disable-next-line default-param-last
   filter(page = 1, sortAttr = 'name', queryPayload, options = {}) {
     return axios.post(`${this.url}/filter`, queryPayload, {
-      params: buildContactParams(page, sortAttr),
+      params: {
+        ...buildContactParams(page, sortAttr),
+        ...leadsParam(options),
+      },
       signal: options.signal,
     });
+  }
+
+  getLead(contactId) {
+    return axios.get(`${this.url}/${contactId}/crm_lead`);
+  }
+
+  markAsLead(contactId) {
+    return axios.post(`${this.url}/${contactId}/crm_lead`);
+  }
+
+  unmarkAsLead(contactId) {
+    return axios.delete(`${this.url}/${contactId}/crm_lead`);
   }
 
   destroyCustomAttributes(contactId, customAttributes) {

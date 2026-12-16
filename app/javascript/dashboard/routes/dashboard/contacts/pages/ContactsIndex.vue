@@ -14,11 +14,18 @@ import ContactEmptyState from 'dashboard/components-next/Contacts/EmptyState/Con
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ContactsList from 'dashboard/components-next/Contacts/Pages/ContactsList.vue';
 import ContactsBulkActionBar from '../components/ContactsBulkActionBar.vue';
+import CrmEmptyState from '../../crm/components/CrmEmptyState.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import BulkActionsAPI from 'dashboard/api/bulkActions';
 
+// With leadsView, the same list shows only the contacts marked as leads.
+const props = defineProps({
+  leadsView: { type: Boolean, default: false },
+});
+
 // Only order backed by index_contacts_on_account_id_and_last_activity_at
 const DEFAULT_SORT = '-last_activity_at';
+const LEADS_DEFAULT_SORT = '-lead_marked_at';
 const DEBOUNCE_DELAY = 300;
 
 const store = useStore();
@@ -49,7 +56,8 @@ const searchPageNumber = ref(1);
 const isLoadingMore = ref(false);
 
 const parseSortSettings = (sortString = '') => {
-  const sortValue = sortString || DEFAULT_SORT;
+  const defaultSort = props.leadsView ? LEADS_DEFAULT_SORT : DEFAULT_SORT;
+  const sortValue = sortString || defaultSort;
   const hasDescending = sortValue.startsWith('-');
   return {
     sort: hasDescending ? sortValue.slice(1) : sortValue,
@@ -57,9 +65,10 @@ const parseSortSettings = (sortString = '') => {
   };
 };
 
-const { contacts_sort_by: contactSortBy = '' } = uiSettings.value ?? {};
-const { sort: initialSort, order: initialOrder } =
-  parseSortSettings(contactSortBy);
+const sortSettingKey = props.leadsView ? 'leads_sort_by' : 'contacts_sort_by';
+const { sort: initialSort, order: initialOrder } = parseSortSettings(
+  uiSettings.value?.[sortSettingKey]
+);
 
 const sortState = reactive({
   activeSort: initialSort,
@@ -123,6 +132,13 @@ const showEmptyStateLayout = computed(() => {
     !hasAppliedFilters.value
   );
 });
+const showLeadsEmptyState = computed(
+  () =>
+    props.leadsView &&
+    !searchQuery.value &&
+    !hasContacts.value &&
+    !hasAppliedFilters.value
+);
 const showEmptyText = computed(() => {
   return (
     (searchQuery.value ||
@@ -137,6 +153,7 @@ const headerTitle = computed(() => {
   if (isActiveView.value) return t('CONTACTS_LAYOUT.HEADER.ACTIVE_TITLE');
   if (activeSegmentId.value) return activeSegment.value?.name;
   if (activeLabel.value) return `#${activeLabel.value}`;
+  if (props.leadsView) return t('CRM_LEADS.LIST.TITLE');
   return t('CONTACTS_LAYOUT.HEADER.TITLE');
 });
 
@@ -205,6 +222,7 @@ const getCommonFetchParams = (page = 1) => ({
   page,
   sortAttr: buildSortAttr(),
   label: activeLabel.value,
+  ...(props.leadsView ? { leads: true } : {}),
 });
 
 const resetFilterRequest = () => {
@@ -431,7 +449,7 @@ const handleSort = async ({ sort, order }) => {
   Object.assign(sortState, { activeSort: sort, activeOrdering: order });
 
   await updateUISettings({
-    contacts_sort_by: buildSortAttr(),
+    [sortSettingKey]: buildSortAttr(),
   });
 
   if (searchQuery.value) {
@@ -466,7 +484,7 @@ watch(hasSelection, value => {
 });
 
 watch(
-  () => uiSettings.value?.contacts_sort_by,
+  () => uiSettings.value?.[sortSettingKey],
   newSortBy => {
     if (newSortBy) {
       const { sort, order } = parseSortSettings(newSortBy);
@@ -541,6 +559,7 @@ onMounted(async () => {
       :has-applied-filters="hasAppliedFilters"
       :use-infinite-scroll="isSearchView"
       :has-more="hasMore"
+      :is-leads-view="leadsView"
       :is-loading-more="isLoadingMore"
       @update:current-page="onPageChange"
       @search="
@@ -585,6 +604,13 @@ onMounted(async () => {
           :subtitle="t('CONTACTS_LAYOUT.EMPTY_STATE.SUBTITLE')"
           :button-label="t('CONTACTS_LAYOUT.EMPTY_STATE.BUTTON_LABEL')"
           @create="createContact"
+        />
+
+        <CrmEmptyState
+          v-else-if="showLeadsEmptyState"
+          icon="i-lucide-user-star"
+          :title="t('CRM_LEADS.LIST.EMPTY')"
+          :hint="t('CRM_LEADS.LIST.EMPTY_HINT')"
         />
 
         <div

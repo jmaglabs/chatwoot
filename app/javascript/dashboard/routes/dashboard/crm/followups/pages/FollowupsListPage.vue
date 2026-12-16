@@ -10,6 +10,7 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { formatDateTime } from '../../funnels/helpers/time';
 import { apiErrorMessage } from '../../funnels/composables/useFunnelBoard';
 import { ROUTES, TRIGGER_ICONS } from '../helpers/constants';
@@ -141,143 +142,135 @@ onMounted(load);
 </script>
 
 <template>
-  <main class="flex flex-col flex-1 h-full min-w-0 overflow-y-auto">
-    <div class="flex flex-col w-full max-w-4xl gap-6 px-6 py-5 mx-auto">
-      <header class="flex flex-wrap items-start gap-3">
-        <div class="flex flex-col gap-1">
-          <h1 class="mb-0 text-xl font-medium text-n-slate-12">
-            {{ t('CRM_FOLLOWUPS.LIST.TITLE') }}
-          </h1>
-          <p class="mb-0 text-sm text-n-slate-11">
-            {{ t('CRM_FOLLOWUPS.LIST.DESCRIPTION') }}
-          </p>
-        </div>
-        <Button
-          :label="t('CRM_FOLLOWUPS.LIST.CREATE')"
-          icon="i-lucide-plus"
-          size="sm"
-          type="button"
-          class="ms-auto"
-          data-test="create-flow"
-          @click="router.push(accountScopedRoute(ROUTES.NEW))"
-        />
-      </header>
+  <CrmPageLayout
+    :title="t('CRM_FOLLOWUPS.LIST.TITLE')"
+    :description="t('CRM_FOLLOWUPS.LIST.DESCRIPTION')"
+  >
+    <template #actions>
+      <Button
+        :label="t('CRM_FOLLOWUPS.LIST.CREATE')"
+        icon="i-lucide-plus"
+        size="sm"
+        type="button"
+        data-test="create-flow"
+        @click="router.push(accountScopedRoute(ROUTES.NEW))"
+      />
+    </template>
 
-      <div v-if="isLoading" class="flex justify-center py-10">
-        <Spinner />
-      </div>
-      <div
-        v-else-if="hasError"
-        class="flex flex-col items-center gap-3 py-10 text-center"
-      >
-        <p role="alert" class="mb-0 text-sm text-n-ruby-11">
-          {{ t('CRM_FOLLOWUPS.LIST.LOAD_ERROR') }}
-        </p>
-        <Button
-          :label="t('CRM_FOLLOWUPS.RETRY')"
-          size="sm"
-          color="slate"
-          variant="faded"
-          type="button"
-          @click="load"
-        />
-      </div>
-      <p
-        v-else-if="!flows.length"
-        class="py-10 mb-0 text-sm text-center text-n-slate-11"
-        data-test="empty"
-      >
-        {{ t('CRM_FOLLOWUPS.LIST.EMPTY') }}
-      </p>
-      <ul
-        v-else
-        class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
-      >
-        <li
-          v-for="flow in flows"
-          :key="flow.id"
-          class="flex items-center gap-3 px-4 py-3"
-          data-test="flow-row"
-        >
-          <RouterLink
-            :to="accountScopedRoute(ROUTES.BUILDER, { flowId: flow.id })"
-            class="flex flex-col flex-1 min-w-0 gap-1 rounded-md group"
-          >
-            <span
-              class="text-sm font-medium truncate text-n-slate-12 group-hover:underline"
-            >
-              {{ flow.name }}
-            </span>
-            <span
-              v-if="flow.description"
-              class="text-sm truncate text-n-slate-11"
-            >
-              {{ flow.description }}
-            </span>
-            <span
-              class="flex flex-wrap items-center text-xs gap-x-3 gap-y-1 text-n-slate-11"
-            >
-              <span class="inline-flex items-center gap-1">
-                <Icon
-                  :icon="TRIGGER_ICONS[flow.trigger_type] || 'i-lucide-play'"
-                  class="size-3.5"
-                />
-                {{ t(`CRM_FOLLOWUPS.TRIGGERS.${flow.trigger_type}`) }}
-              </span>
-              <span
-                :class="{ 'text-n-amber-11': flow.active_runs_count > 0 }"
-                data-test="active-runs"
-              >
-                {{ runsText(flow) }}
-              </span>
-              <span>
-                {{
-                  t('CRM_FOLLOWUPS.LIST.UPDATED_AT', {
-                    time: formatDateTime(locale, flow.updated_at),
-                  })
-                }}
-              </span>
-            </span>
-          </RouterLink>
-          <div class="flex items-center flex-shrink-0 gap-2">
-            <span class="text-xs text-n-slate-11">
-              {{ flow.active ? t('CRM_FOLLOWUPS.ON') : t('CRM_FOLLOWUPS.OFF') }}
-            </span>
-            <Switch
-              :model-value="flow.active"
-              :disabled="busyIds.includes(flow.id)"
-              :aria-label="t('CRM_FOLLOWUPS.LIST.TOGGLE', { name: flow.name })"
-              data-test="flow-toggle"
-              @update:model-value="askToggle(flow)"
-            />
-            <Button
-              icon="i-lucide-copy"
-              size="sm"
-              color="slate"
-              variant="ghost"
-              type="button"
-              :disabled="busyIds.includes(flow.id)"
-              :aria-label="t('CRM_FOLLOWUPS.LIST.DUPLICATE')"
-              :title="t('CRM_FOLLOWUPS.LIST.DUPLICATE')"
-              data-test="flow-duplicate"
-              @click="duplicate(flow)"
-            />
-            <Button
-              icon="i-lucide-trash-2"
-              size="sm"
-              color="slate"
-              variant="ghost"
-              type="button"
-              :disabled="busyIds.includes(flow.id)"
-              :aria-label="t('CRM_FOLLOWUPS.LIST.DELETE')"
-              :title="t('CRM_FOLLOWUPS.LIST.DELETE')"
-              data-test="flow-delete"
-              @click="askDelete(flow)"
-            />
-          </div>
-        </li>
-      </ul>
+    <div v-if="isLoading" class="flex justify-center py-10">
+      <Spinner />
     </div>
+    <div
+      v-else-if="hasError"
+      class="flex flex-col items-center gap-3 py-10 text-center"
+    >
+      <p role="alert" class="mb-0 text-sm text-n-ruby-11">
+        {{ t('CRM_FOLLOWUPS.LIST.LOAD_ERROR') }}
+      </p>
+      <Button
+        :label="t('CRM_FOLLOWUPS.RETRY')"
+        size="sm"
+        color="slate"
+        variant="faded"
+        type="button"
+        @click="load"
+      />
+    </div>
+    <p
+      v-else-if="!flows.length"
+      class="py-10 mb-0 text-sm text-center text-n-slate-11"
+      data-test="empty"
+    >
+      {{ t('CRM_FOLLOWUPS.LIST.EMPTY') }}
+    </p>
+    <ul
+      v-else
+      class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+    >
+      <li
+        v-for="flow in flows"
+        :key="flow.id"
+        class="flex items-center gap-3 px-4 py-3"
+        data-test="flow-row"
+      >
+        <RouterLink
+          :to="accountScopedRoute(ROUTES.BUILDER, { flowId: flow.id })"
+          class="flex flex-col flex-1 min-w-0 gap-1 rounded-md group"
+        >
+          <span
+            class="text-sm font-medium truncate text-n-slate-12 group-hover:underline"
+          >
+            {{ flow.name }}
+          </span>
+          <span
+            v-if="flow.description"
+            class="text-sm truncate text-n-slate-11"
+          >
+            {{ flow.description }}
+          </span>
+          <span
+            class="flex flex-wrap items-center text-xs gap-x-3 gap-y-1 text-n-slate-11"
+          >
+            <span class="inline-flex items-center gap-1">
+              <Icon
+                :icon="TRIGGER_ICONS[flow.trigger_type] || 'i-lucide-play'"
+                class="size-3.5"
+              />
+              {{ t(`CRM_FOLLOWUPS.TRIGGERS.${flow.trigger_type}`) }}
+            </span>
+            <span
+              :class="{ 'text-n-amber-11': flow.active_runs_count > 0 }"
+              data-test="active-runs"
+            >
+              {{ runsText(flow) }}
+            </span>
+            <span>
+              {{
+                t('CRM_FOLLOWUPS.LIST.UPDATED_AT', {
+                  time: formatDateTime(locale, flow.updated_at),
+                })
+              }}
+            </span>
+          </span>
+        </RouterLink>
+        <div class="flex items-center flex-shrink-0 gap-2">
+          <span class="text-xs text-n-slate-11">
+            {{ flow.active ? t('CRM_FOLLOWUPS.ON') : t('CRM_FOLLOWUPS.OFF') }}
+          </span>
+          <Switch
+            :model-value="flow.active"
+            :disabled="busyIds.includes(flow.id)"
+            :aria-label="t('CRM_FOLLOWUPS.LIST.TOGGLE', { name: flow.name })"
+            data-test="flow-toggle"
+            @update:model-value="askToggle(flow)"
+          />
+          <Button
+            icon="i-lucide-copy"
+            size="sm"
+            color="slate"
+            variant="ghost"
+            type="button"
+            :disabled="busyIds.includes(flow.id)"
+            :aria-label="t('CRM_FOLLOWUPS.LIST.DUPLICATE')"
+            :title="t('CRM_FOLLOWUPS.LIST.DUPLICATE')"
+            data-test="flow-duplicate"
+            @click="duplicate(flow)"
+          />
+          <Button
+            icon="i-lucide-trash-2"
+            size="sm"
+            color="slate"
+            variant="ghost"
+            type="button"
+            :disabled="busyIds.includes(flow.id)"
+            :aria-label="t('CRM_FOLLOWUPS.LIST.DELETE')"
+            :title="t('CRM_FOLLOWUPS.LIST.DELETE')"
+            data-test="flow-delete"
+            @click="askDelete(flow)"
+          />
+        </div>
+      </li>
+    </ul>
 
     <Dialog
       ref="confirmDialog"
@@ -299,5 +292,5 @@ onMounted(load);
       :is-loading="isDeleting"
       @confirm="confirmDelete"
     />
-  </main>
+  </CrmPageLayout>
 </template>

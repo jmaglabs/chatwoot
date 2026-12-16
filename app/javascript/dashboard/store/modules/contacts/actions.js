@@ -55,13 +55,13 @@ export const handleContactOperationErrors = error => {
 export const actions = {
   search: async (
     { commit },
-    { search, page, sortAttr, label, append = false }
+    { search, page, sortAttr, label, leads, append = false }
   ) => {
     commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
     try {
       const {
         data: { payload, meta },
-      } = await ContactAPI.search(search, page, sortAttr, label);
+      } = await ContactAPI.search(search, page, sortAttr, label, { leads });
       if (!append) {
         commit(types.CLEAR_CONTACTS);
       }
@@ -73,12 +73,12 @@ export const actions = {
     }
   },
 
-  get: async ({ commit }, { page = 1, sortAttr, label } = {}) => {
+  get: async ({ commit }, { page = 1, sortAttr, label, leads } = {}) => {
     commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
     try {
       const {
         data: { payload, meta },
-      } = await ContactAPI.get(page, sortAttr, label);
+      } = await ContactAPI.get(page, sortAttr, label, { leads });
       commit(types.CLEAR_CONTACTS);
       commit(types.SET_CONTACTS, payload);
       commit(types.SET_CONTACT_META, meta);
@@ -272,12 +272,15 @@ export const actions = {
 
   filter: async (
     { commit },
-    { page = 1, sortAttr, queryPayload, resetState = true, signal } = {}
+    { page = 1, sortAttr, queryPayload, leads, resetState = true, signal } = {}
   ) => {
     try {
       const {
         data: { payload, meta },
-      } = await ContactAPI.filter(page, sortAttr, queryPayload, { signal });
+      } = await ContactAPI.filter(page, sortAttr, queryPayload, {
+        signal,
+        leads,
+      });
       if (signal?.aborted) return null;
 
       if (resetState) {

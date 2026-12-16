@@ -37,6 +37,7 @@ const props = defineProps({
   hasAppliedFilters: { type: Boolean, default: false },
   isLabelView: { type: Boolean, default: false },
   isActiveView: { type: Boolean, default: false },
+  isLeadsView: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -271,12 +272,19 @@ defineExpose({
 });
 
 usePageCommands(() => [
-  {
-    id: 'new_contact',
-    title: t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT'),
-    run: openCreateNewContactDialog,
-  },
-  ...(checkPermissions(['administrator', 'contact_manage'])
+  ...(props.isLeadsView
+    ? []
+    : [
+        {
+          id: 'new_contact',
+          title: t(
+            'CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.ADD_CONTACT'
+          ),
+          run: openCreateNewContactDialog,
+        },
+      ]),
+  ...(!props.isLeadsView &&
+  checkPermissions(['administrator', 'contact_manage'])
     ? [
         {
           id: 'import_contacts',
@@ -301,6 +309,7 @@ usePageCommands(() => [
     :is-segments-view="hasActiveSegments"
     :is-label-view="isLabelView"
     :is-active-view="isActiveView"
+    :is-leads-view="isLeadsView"
     :has-active-filters="hasAppliedFilters"
     :button-label="t('CONTACTS_LAYOUT.HEADER.MESSAGE_BUTTON')"
     @search="emit('search', $event)"

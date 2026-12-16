@@ -49,6 +49,24 @@ export const routes = [
     component: () => import('./pages/LeadSourcePage.vue'),
   },
   {
+    path: 'crm/funnels/lead-rules',
+    name: ROUTES.LEAD_RULES,
+    meta: administrators,
+    component: () => import('./pages/LeadRulesPage.vue'),
+  },
+  {
+    path: 'crm/funnels/lead-rules/new',
+    name: ROUTES.LEAD_RULE_NEW,
+    meta: administrators,
+    component: () => import('./pages/LeadRulePage.vue'),
+  },
+  {
+    path: 'crm/funnels/lead-rules/:ruleId(\\d+)',
+    name: ROUTES.LEAD_RULE,
+    meta: administrators,
+    component: () => import('./pages/LeadRulePage.vue'),
+  },
+  {
     path: FUNNEL,
     name: ROUTES.BOARD,
     meta: everyone,

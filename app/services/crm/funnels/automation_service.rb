@@ -50,20 +50,33 @@ class Crm::Funnels::AutomationService
     safely(funnel) { as_funnel(funnel) { conversation.update!(status: :resolved) } }
   end
 
+  # A lead rule marked the contact -> card in the stage chosen in the rule.
+  # Without a conversation the card points to the contact.
+  def contact_marked_as_lead(rule, contact, conversation)
+    funnel = rule.funnel
+    return if funnel.blank?
+    return if conversation.nil? && funnel.tasks.open_tasks.exists?(contact_id: contact.id)
+
+    safely(funnel) { create_task(funnel, conversation, stage: rule.target_stage, contact: contact) }
+  end
+
   private
 
-  def create_task(funnel, conversation)
-    return if funnel.tasks.exists?(conversation_id: conversation.id)
-
-    stage = funnel.first_open_stage
-    return if stage.blank?
+  def create_task(funnel, conversation, stage: funnel.first_open_stage, contact: nil)
+    return if stage.blank? || (conversation && funnel.tasks.exists?(conversation_id: conversation.id))
 
     as_funnel(funnel) do
-      task = funnel.tasks.new(account_id: funnel.account_id, conversation: conversation,
-                              title: Crm::Funnels::TaskTitle.for(conversation))
+      task = funnel.tasks.new(account_id: funnel.account_id, conversation: conversation, title: task_title(conversation, contact))
+      task.contact = contact if conversation.nil?
       task.assignee = funnel.next_round_robin_assignee! if funnel.auto_assign_task
       task.place!(stage, 0)
     end
+  end
+
+  def task_title(conversation, contact)
+    return Crm::Funnels::TaskTitle.for(conversation) if conversation
+
+    (contact.name.presence || contact.phone_number.presence || contact.email.presence || "##{contact.id}").squish.truncate(255)
   end
 
   def as_funnel(funnel)

@@ -100,6 +100,7 @@ const handleAvatarHover = (id, isHovered) => {
         :phone-number="contact.phoneNumber"
         :additional-attributes="contact.additionalAttributes"
         :availability-status="contact.availabilityStatus"
+        :lead-mark="contact.leadMark"
         :is-expanded="expandedCardId === contact.id"
         :is-updating="isUpdating"
         :selectable="shouldShowSelection(contact.id)"
