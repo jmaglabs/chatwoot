@@ -194,6 +194,9 @@
           "HELP": "The message was not delivered and the reason was not saved or not recognized. Check the SMTP settings of this inbox and try sending again."
         }
       },
+      "VIEW_ORIGINAL": "View original",
+      "VIEW_ORIGINAL_HINT": "Shows this message on a light sheet with its original colors.",
+      "VIEW_THEMED": "Back to dark theme",
       "TRUNCATED": "Only the latest {count} messages of this conversation are shown."
     },
     "COMPOSER": {
