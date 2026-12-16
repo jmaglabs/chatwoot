@@ -47,10 +47,10 @@ const stubs = {
   },
 };
 
-const mountConnection = async session => {
+const mountConnection = async (session, extraProps = {}) => {
   WhatsappChannelAPI.getWahaSession.mockResolvedValue({ data: session });
   const wrapper = mount(WahaConnection, {
-    props: { inboxId: 7, phoneNumber: '+5511988887777' },
+    props: { inboxId: 7, phoneNumber: '+5511988887777', ...extraProps },
     global: { stubs },
   });
   await flushPromises();
@@ -140,6 +140,134 @@ describe('WahaConnection', () => {
     const banner = wrapper.find('[data-test-id="banner"]');
     expect(banner.attributes('data-color')).toBe('ruby');
     expect(banner.text()).toBe('WAHA returned HTTP 500');
+    wrapper.unmount();
+  });
+});
+
+describe('WahaConnection with autoStart', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('starts a stopped session and shows the QR code without a click', async () => {
+    const waiting = {
+      status: 'SCAN_QR_CODE',
+      connected: false,
+      qr_code: 'data:image/png;base64,QTE=',
+    };
+    WhatsappChannelAPI.reconnectWahaSession.mockResolvedValue({
+      data: waiting,
+    });
+    WhatsappChannelAPI.getWahaSession
+      .mockResolvedValueOnce({ data: { status: 'STOPPED', connected: false } })
+      .mockResolvedValue({ data: waiting });
+    const wrapper = mount(WahaConnection, {
+      props: { inboxId: 7, autoStart: true },
+      global: { stubs },
+    });
+    await flushPromises();
+
+    expect(WhatsappChannelAPI.reconnectWahaSession).toHaveBeenCalledTimes(1);
+    expect(useAlert).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-test-id="waha-qr"]').attributes('src')).toBe(
+      'data:image/png;base64,QTE='
+    );
+    expect(wrapper.find('[data-test-id="waha-qr-countdown"]').text()).toBe(
+      'This code expires in 30 s. A new one appears automatically.'
+    );
+    wrapper.unmount();
+  });
+
+  it('does not restart a session that already shows a QR code', async () => {
+    const wrapper = await mountConnection(
+      {
+        status: 'SCAN_QR_CODE',
+        connected: false,
+        qr_code: 'data:image/png;base64,UVI=',
+      },
+      { autoStart: true }
+    );
+
+    expect(WhatsappChannelAPI.reconnectWahaSession).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('counts down and renews the QR code when it expires', async () => {
+    const wrapper = await mountConnection(
+      {
+        status: 'SCAN_QR_CODE',
+        connected: false,
+        qr_code: 'data:image/png;base64,UVI=',
+      },
+      { autoStart: true }
+    );
+    WhatsappChannelAPI.reconnectWahaSession.mockResolvedValue({
+      data: {
+        status: 'SCAN_QR_CODE',
+        connected: false,
+        qr_code: 'data:image/png;base64,TkVX',
+      },
+    });
+
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(wrapper.find('[data-test-id="waha-qr-countdown"]').text()).toBe(
+      'This code expires in 20 s. A new one appears automatically.'
+    );
+
+    await vi.advanceTimersByTimeAsync(21000);
+    await flushPromises();
+
+    expect(WhatsappChannelAPI.reconnectWahaSession).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('[data-test-id="waha-qr"]').attributes('src')).toBe(
+      'data:image/png;base64,TkVX'
+    );
+    wrapper.unmount();
+  });
+
+  it('stops renewing after a few attempts and leaves the button', async () => {
+    WhatsappChannelAPI.reconnectWahaSession.mockResolvedValue({
+      data: { status: 'FAILED', connected: false },
+    });
+    const wrapper = await mountConnection(
+      { status: 'FAILED', connected: false },
+      { autoStart: true }
+    );
+    WhatsappChannelAPI.getWahaSession.mockResolvedValue({
+      data: { status: 'FAILED', connected: false },
+    });
+
+    await vi.advanceTimersByTimeAsync(60000);
+    await flushPromises();
+
+    expect(WhatsappChannelAPI.reconnectWahaSession).toHaveBeenCalledTimes(5);
+    expect(wrapper.text()).toContain(inboxMgmt.INBOX_MGMT.WAHA.QR_EXPIRED);
+    expect(wrapper.find('[data-test-id="waha-reconnect"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('emits connected when the phone reads the code', async () => {
+    const wrapper = await mountConnection(
+      {
+        status: 'SCAN_QR_CODE',
+        connected: false,
+        qr_code: 'data:image/png;base64,UVI=',
+      },
+      { autoStart: true }
+    );
+    WhatsappChannelAPI.getWahaSession.mockResolvedValue({
+      data: { status: 'WORKING', connected: true, me_name: 'Loja' },
+    });
+
+    await vi.advanceTimersByTimeAsync(3500);
+    await flushPromises();
+
+    expect(wrapper.emitted('connected')).toHaveLength(1);
+    expect(wrapper.find('[data-test-id="waha-qr"]').exists()).toBe(false);
     wrapper.unmount();
   });
 });

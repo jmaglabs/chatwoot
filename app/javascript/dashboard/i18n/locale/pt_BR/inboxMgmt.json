@@ -1889,7 +1889,23 @@
       "DISCONNECT_CONFIRM": "Clique de novo para desconectar",
       "DISCONNECT_SUCCESS": "WhatsApp desconectado.",
       "LOAD_ERROR": "Não foi possível carregar a situação da conexão do WhatsApp.",
-      "ACTION_ERROR": "O servidor WAHA não aceitou o pedido. Tente novamente."
+      "ACTION_ERROR": "O servidor WAHA não aceitou o pedido. Tente novamente.",
+      "QR_EXPIRES_IN": "Este código expira em {seconds} s. Um novo aparece sozinho.",
+      "QR_RENEWING": "Renovando o QR Code…",
+      "QR_PREPARING": "Gerando o QR Code…",
+      "QR_EXPIRED": "O QR Code expirou várias vezes sem ser lido. Clique em \"Gerar novo QR Code\" para tentar de novo.",
+      "CONNECTION": {
+        "LABEL": "Conexão do WhatsApp",
+        "CONNECTED": "Conectado",
+        "DISCONNECTED": "Desconectado",
+        "WAITING_QR": "Aguardando QR",
+        "FAILED": "Falhou",
+        "CONNECT": "Conectar",
+        "MODAL_TITLE": "Conectar WhatsApp",
+        "MODAL_INSTRUCTIONS": "No celular, abra o WhatsApp › Aparelhos conectados › Conectar aparelho e leia o código abaixo.",
+        "CLOSE": "Fechar",
+        "CONNECTED_ALERT": "WhatsApp conectado."
+      }
     }
   }
 }

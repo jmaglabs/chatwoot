@@ -22,7 +22,7 @@ const ButtonStub = {
 };
 const WahaConnectionStub = {
   name: 'WahaConnection',
-  props: ['inboxId', 'phoneNumber'],
+  props: { inboxId: Number, phoneNumber: String, autoStart: Boolean },
   emits: ['connected'],
   template: '<div data-test-id="waha-connection" />',
 };
@@ -91,6 +91,7 @@ describe('WahaWhatsapp', () => {
     expect(connection.props()).toEqual({
       inboxId: 42,
       phoneNumber: '+5511988887777',
+      autoStart: true,
     });
 
     await wrapper.find('[data-test-id="waha-continue"]').trigger('click');
