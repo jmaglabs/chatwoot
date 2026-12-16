@@ -88,6 +88,7 @@ RSpec.describe 'CRM follow-up flows API', type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
       body = response.parsed_body
       expect(body['attributes']).to include('steps')
+      expect(body['field_errors']['steps']).to include(I18n.t('crm_followups.errors.steps.content_blank'))
       expect(body['step_errors']).to contain_exactly(
         { 'step_id' => 'm1', 'message' => I18n.t('crm_followups.errors.steps.id_duplicated', id: 'm1') },
         { 'step_id' => 'm1', 'message' => I18n.t('crm_followups.errors.steps.content_blank') }

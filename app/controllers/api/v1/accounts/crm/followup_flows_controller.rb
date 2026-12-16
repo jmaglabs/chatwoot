@@ -88,6 +88,7 @@ class Api::V1::Accounts::Crm::FollowupFlowsController < Api::V1::Accounts::Crm::
     render json: {
       message: errors.map(&:message).uniq.join(' '),
       attributes: errors.attribute_names,
+      field_errors: errors.to_hash.transform_values(&:uniq),
       step_errors: record.respond_to?(:step_errors) ? record.step_errors : []
     }, status: :unprocessable_entity
   end
