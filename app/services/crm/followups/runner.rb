@@ -183,7 +183,15 @@ class Crm::Followups::Runner
     run.save!
   end
 
+  # A queued final message is still cancellable. TickJob will recheck it
+  # without executing the send step again (the cursor is already past it).
   def finish(status, reason)
+    if status == :completed
+      rows = CrmOutboundMessage.where(account_id: run.account_id, source_type: SOURCE_TYPE, source_id: run.id)
+      return wait_until(@now + 1.minute) if rows.queued.exists?
+      return finish(:cancelled, 'delivery_stopped') if rows.where.not(status: :sent).exists?
+    end
+
     run.assign_attributes(status: status, end_reason: reason, ended_at: @now, wake_at: nil,
                           state: run.state.except('pending_step_id', 'awaiting_reply_since'))
     record(nil, status.to_s, reason: reason)
@@ -194,7 +202,7 @@ class Crm::Followups::Runner
 
   def after_finish(status)
     run_id = run.id
-    @after_commit << -> { Crm::Outbound.cancel(source_type: SOURCE_TYPE, source_id: run_id) } if status.to_s == 'cancelled'
+    @after_commit << -> { Crm::Outbound.cancel(source_type: SOURCE_TYPE, source_id: run_id) } unless status.to_s == 'completed'
     return unless status.to_s == 'completed' && !customer_replied?
 
     target = conversation
