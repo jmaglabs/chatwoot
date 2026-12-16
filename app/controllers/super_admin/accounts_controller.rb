@@ -52,6 +52,16 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
     super
   end
 
+  # Liga ou desliga o "Feito com" (widget, central de ajuda e rodapé dos e-mails) só desta conta.
+  def branding
+    if ActiveModel::Type::Boolean.new.cast(params[:disable_branding])
+      requested_resource.enable_features!('disable_branding')
+    else
+      requested_resource.disable_features!('disable_branding')
+    end
+    redirect_back(fallback_location: [namespace, requested_resource], notice: t('.saved'))
+  end
+
   # See https://administrate-prototype.herokuapp.com/customizing_controller_actions
   # for more information
 

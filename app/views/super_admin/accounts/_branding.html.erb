@@ -1,0 +1,12 @@
+<%# locals: (page:) -%>
+<% hidden = page.resource.feature_enabled?('disable_branding') %>
+<%= form_with url: branding_super_admin_account_path(page.resource), method: :patch, html: { class: "flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4", data: { account_branding: hidden ? "hidden" : "shown" } } do |f| %>
+  <%= f.hidden_field :disable_branding, value: !hidden, id: nil %>
+  <div class="min-w-0">
+    <h2 class="text-heading-3"><%= t("super_admin.accounts.branding.title") %></h2>
+    <p class="text-body-main text-n-slate-11">
+      <%= t(hidden ? "super_admin.accounts.branding.hidden_description" : "super_admin.accounts.branding.shown_description") %>
+    </p>
+  </div>
+  <%= render "button", label: t(hidden ? "super_admin.accounts.branding.show_button" : "super_admin.accounts.branding.hide_button"), variant: :secondary, submit: f %>
+<% end %>

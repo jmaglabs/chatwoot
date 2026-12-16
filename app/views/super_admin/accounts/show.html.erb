@@ -50,6 +50,10 @@
       <% end %>
     </div>
 
+    <div class="rounded-xl border border-n-weak bg-n-solid-1">
+      <%= render "branding", page: page %>
+    </div>
+
     <% if fields["custom_attributes"]&.data.present? %>
       <%= render "card", title: t("super_admin.accounts.custom_attributes") do %>
         <dl class="-mb-px grid grid-cols-1 overflow-hidden rounded-b-xl sm:grid-cols-2">
