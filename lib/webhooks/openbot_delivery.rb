@@ -53,15 +53,19 @@ class Webhooks::OpenbotDelivery
 
   def send_request
     body = request_body
+    @sent = { headers: request_headers(body), body: body }
     SafeFetch.fetch(
       @webhook.url,
       method: :post,
       body: body,
-      headers: request_headers(body),
+      headers: @sent[:headers],
       open_timeout: timeout,
       read_timeout: timeout,
       validate_content_type: false
-    ) { |response| response.try(:status) }
+    ) do |response|
+      @answer = OutboundWebhooks::Audit.response_from(response)
+      response.try(:status)
+    end
   end
 
   def retryable?(error)
@@ -78,7 +82,8 @@ class Webhooks::OpenbotDelivery
   def audit(state, http_status: nil, error: nil)
     @audit ||= OutboundWebhooks::Audit.new(kind: :openbot_webhook, url: @webhook.url, payload: @payload,
                                            delivery_id: @delivery_id, account_id: @webhook.account_id)
-    @audit.attempt(state, started_at: @started_at, http_status: http_status, error: error)
+    @audit.attempt(state, started_at: @started_at, http_status: http_status, error: error,
+                          exchange: { request: @sent, response: @answer })
   end
 
   def envelope(data)

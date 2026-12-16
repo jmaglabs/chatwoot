@@ -6,7 +6,7 @@ RSpec.describe OutboundWebhooks::Audit do
   let(:audit) { described_class.new(kind: :account_webhook, url: url, payload: payload, delivery_id: 'fixture-delivery') }
 
   describe '#attempt' do
-    it 'stores the outcome without the payload or the URL path' do
+    it 'stores the outcome and keeps the host apart from the URL' do
       audit.attempt(:delivered, started_at: Process.clock_gettime(Process::CLOCK_MONOTONIC), http_status: 200)
 
       delivery = OutboundWebhookDelivery.sole
@@ -14,7 +14,8 @@ RSpec.describe OutboundWebhooks::Audit do
                                           account_id: 42, host: 'hooks.example.com', state: 'delivered', http_status: 200,
                                           attempts: 1, error_type: nil)
       expect(delivery.duration_ms).to be >= 0
-      expect(delivery.attributes.to_s).not_to include('fixture-token', 'fixture-key', 'fixture-content', 'Fixture')
+      expect(delivery.request_data).to be_nil
+      expect(delivery.attributes.to_s).not_to include('fixture-key', 'fixture-content')
     end
 
     it 'updates the same row on each attempt of a delivery' do
@@ -27,14 +28,44 @@ RSpec.describe OutboundWebhooks::Audit do
       expect(OutboundWebhookDelivery.sole).to have_attributes(state: 'delivered', http_status: 200, attempts: 2, error_type: nil)
     end
 
-    it 'gives a delivery without an id its own row and keeps only the error class' do
+    it 'gives a delivery without an id its own row and filters secrets from the error' do
       macro_audit = described_class.new(kind: :macro_webhook, url: url, payload: payload, delivery_id: nil)
       macro_audit.attempt(:failed, error: SafeFetch::UnsafeUrlError.new("blocked #{url}"))
 
       delivery = OutboundWebhookDelivery.sole
       expect(delivery).to have_attributes(state: 'failed', http_status: nil, error_type: 'SafeFetch::UnsafeUrlError')
       expect(delivery.delivery_id).to be_present
-      expect(delivery.attributes.to_s).not_to include('fixture-token')
+      expect(delivery.attempts_data.sole['error']['message']).to include('key=[FILTRADO]')
+      expect(delivery.attributes.to_s).not_to include('fixture-key')
+    end
+
+    it 'keeps the request sent and the answer of each attempt, with secrets filtered' do
+      request = { headers: { 'Content-Type' => 'application/json', 'X-Chatwoot-Signature' => 'sha256=fixture-signature' },
+                  body: { event: 'message_created', content: 'fixture-content', access_token: 'fixture-secret' }.to_json }
+      refused = SafeFetch::HttpError.new('500 Internal Server Error', status: 500, response_headers: { 'set-cookie' => ['fixture-cookie'] },
+                                                                      response_body: '{"error":"fixture-down"}')
+      audit.attempt(:retrying, error: refused, exchange: { request: request })
+      answer = { status: 200, headers: { 'content-type' => ['application/json'] }, body: '{"ok":true}' }
+      audit.attempt(:delivered, http_status: 200, exchange: { request: request, response: answer })
+
+      delivery = OutboundWebhookDelivery.sole
+      expect(delivery.request_data).to include('method' => 'POST', 'url' => 'https://hooks.example.com/routine/fixture-token?key=[FILTRADO]')
+      expect(delivery.request_data['headers']).to include('X-Chatwoot-Signature' => '[FILTRADO]')
+      expect(JSON.parse(delivery.request_data.dig('body', 'text'))).to include('content' => 'fixture-content', 'access_token' => '[FILTRADO]')
+      expect(delivery.attempts_data.pluck('state', 'http_status')).to eq([['retrying', 500], ['delivered', 200]])
+      expect(delivery.attempts_data.first['response']).to include('status' => 500, 'headers' => { 'set-cookie' => '[FILTRADO]' },
+                                                                  'body' => a_hash_including('text' => '{"error":"fixture-down"}'))
+      expect(delivery.attempts_data.last.dig('response', 'body', 'text')).to eq('{"ok":true}')
+      expect(delivery.attributes.to_s).not_to include('fixture-signature', 'fixture-secret', 'fixture-cookie', 'fixture-key')
+    end
+
+    it 'keeps the content of the last attempts only' do
+      (described_class::MAX_ATTEMPTS_KEPT + 2).times { |index| audit.attempt(:retrying, http_status: 500 + index) }
+
+      delivery = OutboundWebhookDelivery.sole
+      expect(delivery.attempts).to eq(described_class::MAX_ATTEMPTS_KEPT + 2)
+      expect(delivery.attempts_data.size).to eq(described_class::MAX_ATTEMPTS_KEPT)
+      expect(delivery.attempts_data.last['http_status']).to eq(500 + described_class::MAX_ATTEMPTS_KEPT + 1)
     end
 
     it 'finds the account of typing events and of the installation webhook' do
