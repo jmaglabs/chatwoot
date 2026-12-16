@@ -3,10 +3,6 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 defineProps({
-  inbox: {
-    type: Object,
-    required: true,
-  },
   inboxId: {
     type: [String, Number],
     required: true,
