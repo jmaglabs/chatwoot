@@ -29,6 +29,7 @@ import conversationWorkflow from './conversationWorkflow/conversationWorkflow.ro
 import captain from './captain/captain.routes';
 import copilot from './copilot/copilot.routes';
 import data from './data/data.routes';
+import crmSendStop from './crmSendStop/crmSendStop.routes';
 
 export default {
   routes: [
@@ -73,5 +74,6 @@ export default {
     ...conversationWorkflow.routes,
     ...captain.routes,
     ...copilot.routes,
+    ...crmSendStop.routes,
   ],
 };
