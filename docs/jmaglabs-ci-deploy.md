@@ -11,12 +11,12 @@ Regra do projeto: o servidor é só produção. Teste roda no GitHub Actions; o 
 3. PR da `develop` para a `main`: o CI roda de novo; o Master revisa e faz o merge.
 4. Push na `main`: o workflow **Publish Chatwoot CE docker images**
    (`.github/workflows/publish_foss_docker.yml`) gera a imagem amd64, publica
-   `ghcr.io/jmaglabs/chatwoot-ce:main-ce` e `ghcr.io/jmaglabs/chatwoot-ce:sha-<12>-ce` e troca a produção.
+   `jmaglabs/chatwoot:main-ce` e `jmaglabs/chatwoot:sha-<12>-ce` no Docker Hub (repositório privado) e troca a produção.
 
-O build só publica na `main` do repositório privado. Na primeira execução, se o pacote
-ainda não existe, envia apenas um marcador vazio sem contexto de build. Antes de enviar
-a aplicação, exige que a API do GitHub confirme o pacote privado. Se a consulta falhar ou
-indicar outra visibilidade, interrompe a publicação. Nenhuma imagem nova vai ao Docker Hub.
+O build só publica na `main` do repositório privado. A imagem leva o código da aplicação:
+antes de enviar, o workflow pergunta à API do Docker Hub se `jmaglabs/chatwoot` é privado
+(`.github/ci/check_private_image.sh`). Se faltar secret, a consulta falhar ou o repositório
+estiver público, interrompe a publicação sem enviar nada.
 
 ## O que o CI testa
 
@@ -63,10 +63,10 @@ Antes das migrações, o App roda `docker/entrypoints/ce_release_backup.sh`:
 
 - Automático: com healthcheck em `/health` e `update_config.failure_action: rollback`, o
   Swarm volta para a versão anterior se a nova não ficar saudável.
-- Na primeira troca de registro, guardar as duas definições anteriores e os respectivos
-  digests. Para voltar ao Docker Hub, restaurar essas referências pela API do Portainer
-  e conferir ambos os serviços. A mudança de registro não funciona só com a tag.
-- Para versões já publicadas no registro privado, usar Actions > Publish Chatwoot CE docker images > Run workflow na `main` com
+- Na primeira troca de stack, guardar as duas definições anteriores e os respectivos
+  digests; para voltar, restaurar essas definições pela API do Portainer e conferir os
+  dois serviços.
+- Para versões já publicadas com `sha-<12>-ce`, usar Actions > Publish Chatwoot CE docker images > Run workflow na `main` com
   `deploy_tag = sha-<12 do commit anterior>-ce`. O resumo de cada deploy mostra a tag de volta.
 - Banco: restaurar a cópia `auto-…dump` com `pg_restore` (só com autorização do usuário).
 
@@ -76,8 +76,9 @@ Mudanças feitas só pela API (`PUT /api/stacks/{id}`), com diff linha a linha c
 Valores de ambiente não mudam. Ordem:
 
 1. Primeiro build da `main` com este workflow (publica `main-ce`; ainda sem deploy).
-2. Confirmar a visibilidade privada e configurar no Portainer uma credencial de leitura
-   do GHCR (somente `read:packages`). Confirmar acesso à imagem antes de alterar as stacks.
+2. Repositório `jmaglabs/chatwoot` privado no Docker Hub e registro do Docker Hub com
+   credencial no Portainer (Registries). Confirmar que o servidor baixa a imagem antes de
+   alterar as stacks.
 3. Cópia manual do banco; PUT da stack do App; conferir versão, `/api` e login; depois o
    PUT da stack do Sidekiq.
 4. Só então criar os webhooks dos dois serviços e os secrets `PORTAINER_WEBHOOK_*`. Antes da
@@ -86,7 +87,7 @@ Valores de ambiente não mudam. Ordem:
 App (`chatwoot-ce-app`):
 
 ```yaml
-    image: ghcr.io/jmaglabs/chatwoot-ce:main-ce
+    image: jmaglabs/chatwoot:main-ce
     # no fim do command, antes de db:chatwoot_prepare:
     #   if [ -x /app/docker/entrypoints/ce_release_backup.sh ]; then
     #     /app/docker/entrypoints/ce_release_backup.sh
@@ -108,7 +109,7 @@ App (`chatwoot-ce-app`):
         parallelism: 1
 ```
 
-Sidekiq (`chatwoot-ce-sidekiq`): `image: ghcr.io/jmaglabs/chatwoot-ce:main-ce` e o mesmo
+Sidekiq (`chatwoot-ce-sidekiq`): `image: jmaglabs/chatwoot:main-ce` e o mesmo
 `update_config`/`rollback_config`.
 
 O webhook troca só a imagem do serviço; o arquivo da stack continua com `main-ce`. Depois de
@@ -121,7 +122,7 @@ O cabeçalho `X-Forwarded-Proto: https` evita o redirecionamento do `FORCE_SSL` 
 
 | Nome | Tipo | Uso |
 |---|---|---|
-| `GITHUB_TOKEN` | automático | escrita de pacotes só no job de build |
+| `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | secret | conferir o repositório privado e publicar a imagem |
 | `PORTAINER_WEBHOOK_APP` | secret | URL do webhook do serviço App |
 | `PORTAINER_WEBHOOK_SIDEKIQ` | secret | URL do webhook do serviço Sidekiq |
 | `PRODUCTION_URL` | variável | endereço do site para conferir a versão |
