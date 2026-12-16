@@ -60,15 +60,19 @@ class Crm::Funnels::EventRouter
 
   def route(task)
     funnel = task.funnel
-    target = target_stage(funnel)
-    return if target.blank? || target.id == task.stage_id
-    return if task.stage.closing? && @event != REOPEN_EVENT
-
-    as_funnel(funnel) { task.place!(target, 0) }
-    task
+    as_funnel(funnel) { funnel.with_lock { move_if_routed(task, funnel) } }
   rescue StandardError => e
     log_failure(e, task)
     nil
+  end
+
+  def move_if_routed(task, funnel)
+    task.reload
+    target = target_stage(funnel)
+    return if target.blank? || target.id == task.stage_id || task.funnel_id != funnel.id
+    return if task.stage.closing? && @event != REOPEN_EVENT
+
+    task.place!(target, 0)
   end
 
   def target_stage(funnel)

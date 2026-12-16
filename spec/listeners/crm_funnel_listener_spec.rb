@@ -330,6 +330,45 @@ describe CrmFunnelListener do
       end
     end
 
+    describe 'a reply that reopens a conversation' do
+      def capture_reopening
+        conversation.update!(status: :resolved)
+        captured = []
+        allow(Rails.configuration.dispatcher).to receive(:dispatch).and_wrap_original do |original, name, time, data|
+          captured << event(name, data) if [Events::Types::MESSAGE_CREATED, Events::Types::CONVERSATION_UPDATED].include?(name)
+          original.call(name, time, data)
+        end
+        create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+        expect(captured.map(&:method_name).map(&:to_s)).to include('message_created', 'conversation_updated')
+        captured
+      end
+
+      def replay_reopening(reverse)
+        captured = capture_reopening
+        captured.reverse! if reverse
+        captured.each { |item| listener.public_send(item.method_name, item) }
+      end
+
+      %i[won_stage lost_stage].product([true, false]).each do |closing_stage, reverse|
+        it "prioritizes reopening for #{closing_stage}, reversed: #{reverse}" do
+          task.place!(funnel.public_send(closing_stage))
+          funnel.update!(event_routes: { 'conversation_reopened' => open_stage.id, 'customer_replied' => first_stage.id })
+          expect { replay_reopening(reverse) }.to change(task.stage_changes, :count).by(1)
+          expect(task.reload.stage).to eq(open_stage)
+          reply = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming)
+          listener.message_created(event('message.created', message: reply))
+          expect(task.reload.stage).to eq(first_stage)
+        end
+
+        it "keeps #{closing_stage} without a reopening route, reversed: #{reverse}" do
+          task.place!(funnel.public_send(closing_stage))
+          route_to('customer_replied')
+          expect { replay_reopening(reverse) }.not_to change(task.stage_changes, :count)
+          expect(task.reload.stage).to eq(funnel.public_send(closing_stage))
+        end
+      end
+    end
+
     describe 'conversation_reopened' do
       before do
         route_to('conversation_reopened')

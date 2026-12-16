@@ -448,7 +448,9 @@ class Message < ApplicationRecord
   end
 
   def dispatch_create_events
-    Rails.configuration.dispatcher.dispatch(MESSAGE_CREATED, Time.zone.now, message: self, performed_by: Current.executed_by)
+    data = { message: self, performed_by: Current.executed_by }
+    data[:reopened_conversation] = true if @reopened_conversation
+    Rails.configuration.dispatcher.dispatch(MESSAGE_CREATED, Time.zone.now, **data)
 
     if valid_first_reply?
       Rails.configuration.dispatcher.dispatch(FIRST_REPLY_CREATED, Time.zone.now, message: self, performed_by: Current.executed_by)
@@ -478,7 +480,10 @@ class Message < ApplicationRecord
 
     conversation.open! if conversation.snoozed?
 
-    reopen_resolved_conversation if conversation.resolved?
+    return unless conversation.resolved?
+
+    reopen_resolved_conversation
+    @reopened_conversation = conversation.open? || conversation.pending?
   end
 
   def mark_pending_conversation_as_open_for_human_response

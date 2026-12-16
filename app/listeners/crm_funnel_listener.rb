@@ -22,6 +22,9 @@ class CrmFunnelListener < BaseListener
 
   # Only public messages from the customer count as a reply.
   def message_created(event)
+    # The status event owns this transition, whichever job runs first.
+    return if event.data[:reopened_conversation]
+
     message = event.data[:message]
     return unless message&.incoming? && !message.private?
 
