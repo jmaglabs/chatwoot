@@ -140,5 +140,3 @@ class AutoAssignment::AssignmentService
     @round_robin_selector ||= AutoAssignment::RoundRobinSelector.new(inbox: inbox)
   end
 end
-
-AutoAssignment::AssignmentService.prepend_mod_with('AutoAssignment::AssignmentService')

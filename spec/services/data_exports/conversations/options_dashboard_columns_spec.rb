@@ -9,8 +9,6 @@ RSpec.describe DataExports::Conversations::Options do
     account = create(:account)
     account.enable_features!('sla', 'captain_integration')
     options = described_class.new(account: account, options: { data_type: 'conversations' })
-    expected = picker.fetch('base')
-    expected += picker.fetch('sla') + picker.fetch('captain') if ChatwootApp.enterprise?
-    expect(options.available_columns).to match_array(expected)
+    expect(options.available_columns).to match_array(picker.fetch('base'))
   end
 end

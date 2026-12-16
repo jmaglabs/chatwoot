@@ -1,0 +1,74 @@
+# Keeps agents and the conversation in sync with a call: ActionCable push to the inbox members,
+# plus the activity line in the conversation ("Ligação recebida · 2:15").
+class Whatsapp::VoiceCalls::Notifier
+  RINGING_EVENT = 'whatsapp_voice_call.ringing'.freeze
+  UPDATED_EVENT = 'whatsapp_voice_call.updated'.freeze
+
+  def initialize(call)
+    @call = call
+  end
+
+  def ringing!
+    sync_message!
+    broadcast(RINGING_EVENT)
+  end
+
+  def updated!
+    sync_message!
+    broadcast(UPDATED_EVENT)
+  end
+
+  def log_text
+    I18n.with_locale(locale) { I18n.t("whatsapp_voice_calls.log.#{@call.status}", **log_params) }
+  end
+
+  private
+
+  def broadcast(event)
+    tokens = recipient_tokens
+    return if tokens.blank?
+
+    ActionCableBroadcastJob.perform_later(tokens, event, @call.push_payload)
+  end
+
+  # Only the agents of the inbox ring; the call log line reaches everyone else through the conversation.
+  def recipient_tokens
+    User.where(id: @call.inbox.inbox_members.select(:user_id)).pluck(:pubsub_token).compact
+  end
+
+  def sync_message!
+    return if @call.conversation.blank?
+
+    message = @call.message
+    if message.present?
+      message.update!(content: log_text, content_attributes: message.content_attributes.merge(content_attributes))
+    else
+      message = @call.conversation.messages.create!(
+        account_id: @call.account_id, inbox_id: @call.inbox_id, message_type: :activity,
+        content: log_text, content_attributes: content_attributes
+      )
+      @call.update!(message: message)
+    end
+  end
+
+  def content_attributes
+    { 'whatsapp_voice_call' => { 'id' => @call.id, 'status' => @call.status, 'duration_seconds' => @call.duration_seconds } }
+  end
+
+  def log_params
+    { duration: format_duration(@call.duration_seconds), agent: @call.agent&.available_name.presence || '-',
+      error: @call.error_message.presence || @call.error_code.to_s }
+  end
+
+  def format_duration(seconds)
+    seconds = seconds.to_i
+    hours, rest = seconds.divmod(3600)
+    minutes, secs = rest.divmod(60)
+    hours.positive? ? format('%<h>d:%<m>02d:%<s>02d', h: hours, m: minutes, s: secs) : format('%<m>d:%<s>02d', m: minutes, s: secs)
+  end
+
+  def locale
+    account_locale = @call.account.locale.to_s.tr('-', '_')
+    I18n.available_locales.map(&:to_s).include?(account_locale) ? account_locale : I18n.default_locale
+  end
+end

@@ -20,14 +20,14 @@ class V2::Reports::FirstResponseTimeDistributionBuilder
   end
 
   def fetch_aggregated_counts
-    ReportingEvent
-      .where(account_id: account.id, name: 'first_response')
-      .where(range_condition)
-      .group(:inbox_id)
-      .select(
-        :inbox_id,
-        bucket_case_statements
-      )
+    Reports::ChannelScope.filter(ReportingEvent.all, account: account)
+                         .where(account_id: account.id, name: 'first_response')
+                         .where(range_condition)
+                         .group(:inbox_id)
+                         .select(
+                           :inbox_id,
+                           bucket_case_statements
+                         )
   end
 
   def bucket_case_statements

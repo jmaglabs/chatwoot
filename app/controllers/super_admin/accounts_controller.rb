@@ -160,5 +160,3 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
     params.dig(:account, :status).to_s
   end
 end
-
-SuperAdmin::AccountsController.prepend_mod_with('SuperAdmin::AccountsController')

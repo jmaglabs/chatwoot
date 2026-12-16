@@ -1,11 +1,18 @@
 class Webhooks::WhatsappEventsJob < MutexApplicationJob
   MESSAGING_ACCOUNT_FIELDS = %w[messages calls smb_message_echoes].freeze
 
-  queue_as :low
+  # Calls must ring within Meta's answer window, so `calls` payloads skip the low queue (JMAG Labs fork).
+  queue_as { self.class.voice_call_payload?(arguments.first) ? :critical : :low }
   # Retry budget (19 × 2s = 38s) must exceed the 30s lock TTL set in `perform`, otherwise
   # a webhook that arrives just after the lock is acquired can exhaust retries before the
   # holder finishes. Once retries run out, process without the lock instead of dropping the webhook.
   retry_on_lock_conflict wait: 2.seconds, attempts: 20, on_exhaustion: :process_without_lock
+
+  def self.voice_call_payload?(params)
+    Array(params.try(:[], :entry) || params.try(:[], 'entry')).any? do |entry|
+      Array(entry[:changes] || entry['changes']).any? { |change| (change[:field] || change['field']) == 'calls' }
+    end
+  end
 
   def perform(params = {})
     channel = find_channel_from_whatsapp_business_payload(params)
@@ -41,6 +48,8 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
   end
 
   def process_events(channel, params, locked_sender_id = nil)
+    return handle_voice_call_events(channel, params) if voice_call_event?(channel, params)
+
     if message_echo_event?(params)
       handle_message_echo(channel, params)
     else
@@ -100,6 +109,15 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
                                                       **without_lock_options).perform
   end
 
+  # `calls` field of a WhatsApp Cloud inbox (user-initiated calls, JMAG Labs fork).
+  def voice_call_event?(channel, params)
+    channel.provider == 'whatsapp_cloud' && params.dig(:entry, 0, :changes, 0, :field) == 'calls'
+  end
+
+  def handle_voice_call_events(channel, params)
+    Whatsapp::VoiceCalls::WebhookService.new(inbox: channel.inbox, params: params, **without_lock_options).perform
+  end
+
   def handle_message_events(channel, params, locked_sender_id = nil)
     case channel.provider
     when 'whatsapp_cloud'
@@ -134,6 +152,7 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
   def contact_sender_id(params)
     value = params.dig(:entry, 0, :changes, 0, :value) || params
     return contact_sender_id_from_message_echoes(value[:message_echoes]) if value[:message_echoes].present?
+    return contact_sender_id_from_messages(value[:calls], value[:contacts]) if value[:calls].present?
 
     contact_sender_id_from_messages(value[:messages], value[:contacts])
   end
@@ -214,5 +233,3 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
     ).perform
   end
 end
-
-Webhooks::WhatsappEventsJob.prepend_mod_with('Webhooks::WhatsappEventsJob')

@@ -1334,6 +1334,64 @@ pt_BR:
       version: 'Versão'
       plan: 'Plano'
       shortcuts: 'Atalhos'
+    feature_catalog:
+      help_center:
+        name: 'Central de ajuda'
+        description: 'Permite que os agentes escrevam artigos de ajuda e os publiquem em um portal.'
+      captain:
+        name: 'Inteligência artificial'
+        description: 'Chave, modelo e endereço da OpenAI usados pelos recursos de IA.'
+      live_chat:
+        name: 'Chat ao vivo'
+        description: 'Melhore o atendimento com um chat ao vivo no seu site.'
+      email:
+        name: 'E-mail'
+        description: 'Atenda pelo e-mail direto no Chatwoot.'
+      sms:
+        name: 'SMS'
+        description: 'Atenda por SMS direto no Chatwoot.'
+      messenger:
+        name: 'Messenger'
+        description: 'Converse com seus clientes no Facebook e no Instagram.'
+      instagram:
+        name: 'Instagram'
+        description: 'Converse com seus clientes no Instagram.'
+      tiktok:
+        name: 'TikTok'
+        description: 'Converse com seus clientes no TikTok.'
+      whatsapp:
+        name: 'WhatsApp'
+        description: 'Atenda pelo WhatsApp Business direto no Chatwoot.'
+      telegram:
+        name: 'Telegram'
+        description: 'Atenda pelo Telegram direto no Chatwoot.'
+      line:
+        name: 'Line'
+        description: 'Atenda pelo Line direto no Chatwoot.'
+      google:
+        name: 'Google'
+        description: 'Login e integração com o Google (OAuth).'
+      microsoft:
+        name: 'Microsoft'
+        description: 'Integração com o e-mail da Microsoft.'
+      stripe:
+        name: 'Stripe'
+        description: 'Integração de cobrança de clientes com o Stripe.'
+      linear:
+        name: 'Linear'
+        description: 'Integração com o Linear.'
+      notion:
+        name: 'Notion'
+        description: 'Integração com o Notion.'
+      slack:
+        name: 'Slack'
+        description: 'Integração com o Slack.'
+      whatsapp_embedded:
+        name: 'WhatsApp Embedded'
+        description: 'Cadastro incorporado do WhatsApp oficial (Meta).'
+      shopify:
+        name: 'Shopify'
+        description: 'Integração com o Shopify.'
     features:
       title: 'Funcionalidades'
       premium: 'Recursos premium'
@@ -1567,29 +1625,17 @@ pt_BR:
         internal: 'Interno'
         internal_description: 'Chaves e opções usadas pelo Chatwoot Cloud'
       configure: 'Configurar'
-      enterprise_badge: 'EE'
       included: 'Incluído'
-      locked: 'Bloqueado'
       installation_identifier_description: 'ID exclusivo desta instalação.'
       default_description: 'Opções para toda a instância'
-      description: 'Atualize as configurações da instância e acesse o portal de cobrança'
+      description: 'Atualize as configurações da instância'
       configure_title: 'Definir Configurações - %{config}'
-      alert: 'Alerta!'
-      unauthorized_changes: 'Foram detectadas alterações não autorizadas em recursos premium do Chatwoot. Para continuar usando-as, faça upgrade do seu plano.'
-      contact_for_help: 'Entre em contato para obter ajuda:'
-      agents_over_limit: 'Você tem %{count} agentes. Adicione mais licenças para adicionar mais usuários.'
-      current_plan: 'Plano atual'
-      refresh: 'Atualizar'
       refresh_succeeded: 'Status da instância atualizado'
       refresh_failed: 'Não foi possível conectar ao Chatwoot Hub. Tente novamente mais tarde.'
-      manage: 'Gerenciar'
       installation_identifier: 'Identificador da Instalação'
       need_help: 'Precisa de ajuda?'
       need_help_description: 'Está enfrentando algum problema? Estamos aqui para ajudar.'
       community_support: 'Suporte da Comunidade'
-      chat_support: 'Suporte por Chat'
-      switch_to_enterprise: 'Mudar para a edição Enterprise'
-      upgrade_now: 'Atualizar agora'
     users:
       impersonate: 'Acessar como usuário'
       copy_impersonation_link: 'Copiar link'

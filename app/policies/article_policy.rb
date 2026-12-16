@@ -31,5 +31,3 @@ class ArticlePolicy < ApplicationPolicy
     show?
   end
 end
-
-ArticlePolicy.prepend_mod_with('ArticlePolicy')

@@ -456,7 +456,3 @@ class Conversation < ApplicationRecord
     "NEW.display_id := nextval('conv_dpid_seq_' || NEW.account_id);"
   end
 end
-
-Conversation.include_mod_with('Audit::Conversation')
-Conversation.include_mod_with('Concerns::Conversation')
-Conversation.prepend_mod_with('Conversation')

@@ -116,7 +116,3 @@ class AccountUser < ApplicationRecord
     errors.add(:base, I18n.t('errors.account_user.no_work_preference'))
   end
 end
-
-AccountUser.prepend_mod_with('AccountUser')
-AccountUser.include_mod_with('Audit::AccountUser')
-AccountUser.include_mod_with('Concerns::AccountUser')

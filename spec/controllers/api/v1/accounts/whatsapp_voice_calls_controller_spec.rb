@@ -1,0 +1,200 @@
+require 'rails_helper'
+
+RSpec.describe 'WhatsApp voice calls API', type: :request do
+  let(:account) { create(:account) }
+  let(:agent) { create(:user, account: account, role: :agent) }
+  let(:other_agent) { create(:user, account: account, role: :agent) }
+  let(:outsider) { create(:user, account: account, role: :agent) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:channel) do
+    create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false).tap do |ch|
+      ch.update!(provider_config: ch.provider_config.merge('receive_voice_calls' => true))
+    end
+  end
+  let(:inbox_token) { channel.provider_config['api_key'] }
+  let(:inbox) { channel.inbox }
+  let(:contact) { create(:contact, account: account, name: 'Maria Cliente') }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox, contact: contact) }
+  let!(:call) do
+    WhatsappVoiceCall.create!(account: account, inbox: inbox, contact: contact, conversation: conversation,
+                              provider_call_id: 'wacid.ABC', sdp_offer: 'v=0 offer')
+  end
+  let(:meta_url) { "https://graph.facebook.com/v23.0/#{channel.provider_config['phone_number_id']}/calls" }
+  let(:base_url) { "/api/v1/accounts/#{account.id}/whatsapp_voice_calls" }
+
+  def stub_meta(action, status: 200, body: { success: true })
+    stub_request(:post, meta_url)
+      .with(body: hash_including('messaging_product' => 'whatsapp', 'call_id' => 'wacid.ABC', 'action' => action),
+            headers: { 'Authorization' => "Bearer #{inbox_token}" })
+      .to_return(status: status, body: body.to_json, headers: { 'Content-Type' => 'application/json' })
+  end
+
+  before do
+    create(:inbox_member, inbox: inbox, user: agent)
+    create(:inbox_member, inbox: inbox, user: other_agent)
+  end
+
+  describe 'GET index' do
+    it 'lists ringing calls of the agent inboxes without the SDP' do
+      get base_url, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      payload = response.parsed_body['payload']
+      expect(payload.pluck('id')).to eq([call.id])
+      expect(payload.first).not_to have_key('sdp_offer')
+      expect(payload.first['contact']['name']).to eq('Maria Cliente')
+    end
+
+    it 'hides calls of inboxes the agent is not a member of' do
+      get base_url, headers: outsider.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload']).to eq([])
+    end
+
+    it 'requires authentication' do
+      get base_url, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'GET show' do
+    it 'returns the SDP offer while ringing' do
+      get "#{base_url}/#{call.id}", headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body['sdp_offer']).to eq('v=0 offer')
+    end
+
+    it 'never exposes the inbox token' do
+      get "#{base_url}/#{call.id}", headers: agent.create_new_auth_token, as: :json
+      expect(response.body).not_to include(inbox_token)
+    end
+
+    it 'blocks agents outside the inbox' do
+      get "#{base_url}/#{call.id}", headers: outsider.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'POST pre_accept' do
+    it 'claims the call and sends the SDP answer to Meta' do
+      request_stub = stub_meta('pre_accept')
+
+      post "#{base_url}/#{call.id}/pre_accept", params: { sdp_answer: 'v=0 answer' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(request_stub).to have_been_requested
+      expect(call.reload).to be_accepting
+      expect(call.agent).to eq(agent)
+      expect(call.sdp_answer).to eq('v=0 answer')
+    end
+
+    it 'returns 409 when another agent already took the call' do
+      call.update!(status: 'accepting', agent: other_agent)
+
+      post "#{base_url}/#{call.id}/pre_accept", params: { sdp_answer: 'v=0 answer' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body['payload']['agent_id']).to eq(other_agent.id)
+    end
+
+    it 'releases the call when Meta refuses' do
+      stub_meta('pre_accept', status: 400, body: { error: { message: 'Calling not enabled', code: 138_000 } })
+
+      post "#{base_url}/#{call.id}/pre_accept", params: { sdp_answer: 'v=0 answer' }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include('error' => 'Calling not enabled', 'code' => 138_000)
+      expect(call.reload).to be_ringing
+      expect(call.agent).to be_nil
+    end
+  end
+
+  describe 'POST accept' do
+    before { call.update!(status: 'accepting', agent: agent, sdp_answer: 'v=0 answer') }
+
+    it 'accepts with the same SDP answer and starts the call' do
+      request_stub = stub_meta('accept').with(body: hash_including('session' => { 'sdp_type' => 'answer', 'sdp' => 'v=0 answer' },
+                                                                   'biz_opaque_callback_data' => "chatwoot-call-#{call.id}"))
+
+      post "#{base_url}/#{call.id}/accept", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(request_stub).to have_been_requested
+      expect(call.reload).to be_in_progress
+      expect(call.answered_at).to be_present
+      expect(call.sdp_offer).to be_nil
+    end
+
+    it 'only lets the agent who pre-accepted finish the accept' do
+      post "#{base_url}/#{call.id}/accept", headers: other_agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+    end
+
+    it 'marks the call as failed when Meta refuses' do
+      stub_meta('accept', status: 400, body: { error: { message: 'Connection timeout', code: 138_007 } })
+
+      post "#{base_url}/#{call.id}/accept", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(call.reload).to be_failed
+      expect(call.error_code).to eq(138_007)
+    end
+  end
+
+  describe 'POST reject' do
+    it 'rejects a ringing call' do
+      request_stub = stub_meta('reject')
+
+      expect do
+        post "#{base_url}/#{call.id}/reject", headers: agent.create_new_auth_token, as: :json
+      end.to have_enqueued_job(ActionCableBroadcastJob).with(anything, 'whatsapp_voice_call.updated', anything)
+
+      expect(request_stub).to have_been_requested
+      expect(call.reload).to be_rejected
+      expect(call.agent).to eq(agent)
+      expect(call.message.content).to include(agent.available_name)
+    end
+
+    it 'cannot reject a call already answered' do
+      call.update!(status: 'in_progress', agent: other_agent, answered_at: Time.zone.now)
+      post "#{base_url}/#{call.id}/reject", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+    end
+  end
+
+  describe 'POST terminate' do
+    before { call.update!(status: 'in_progress', agent: agent, answered_at: 135.seconds.ago) }
+
+    it 'ends the call and records the duration' do
+      request_stub = stub_meta('terminate')
+
+      post "#{base_url}/#{call.id}/terminate", headers: agent.create_new_auth_token, as: :json
+
+      expect(request_stub).to have_been_requested
+      expect(call.reload).to be_completed
+      expect(call.duration_seconds).to be_within(2).of(135)
+    end
+
+    it 'closes the call even if Meta already ended it' do
+      stub_meta('terminate', status: 400, body: { error: { message: 'Call not found', code: 138_006 } })
+
+      post "#{base_url}/#{call.id}/terminate", headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(call.reload).to be_completed
+    end
+
+    it 'does not let another agent hang up' do
+      post "#{base_url}/#{call.id}/terminate", headers: other_agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+    end
+
+    it 'lets an administrator hang up' do
+      stub_meta('terminate')
+      create(:inbox_member, inbox: inbox, user: admin)
+
+      post "#{base_url}/#{call.id}/terminate", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(call.reload).to be_completed
+    end
+  end
+end

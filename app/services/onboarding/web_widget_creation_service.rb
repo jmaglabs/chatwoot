@@ -71,5 +71,3 @@ class Onboarding::WebWidgetCreationService
     brand_info[:slogan].presence || brand_info[:description].presence
   end
 end
-
-Onboarding::WebWidgetCreationService.prepend_mod_with('Onboarding::WebWidgetCreationService')

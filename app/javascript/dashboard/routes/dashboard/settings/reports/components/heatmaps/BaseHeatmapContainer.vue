@@ -23,6 +23,7 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 import Button from 'dashboard/components-next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
+import { formatReportDate } from '../../helpers/reportDates';
 
 const props = defineProps({
   metric: {
@@ -48,7 +49,7 @@ const props = defineProps({
 });
 
 const store = useStore();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const inboxes = useMapGetter('inboxes/getInboxes');
 const { isAdmin } = useAdmin();
@@ -258,7 +259,7 @@ const openDrilldown = cell => {
     metricName: props.title,
     bucketTimestamp: cell.timestamp,
     bucketValue: cell.value,
-    bucketLabel: format(cell.date, 'MMM d, yyyy HH:mm'),
+    bucketLabel: formatReportDate(cell.date, locale.value, 'shortDateTime'),
   };
 };
 

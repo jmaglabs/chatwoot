@@ -43,5 +43,3 @@ class Shopify::UninstallationService
     hook.destroy!
   end
 end
-
-Shopify::UninstallationService.prepend_mod_with('Shopify::UninstallationService')

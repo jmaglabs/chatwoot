@@ -341,7 +341,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section
-    class="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col bg-n-background"
+    class="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col bg-n-surface-1"
     data-test="mailbox-page"
   >
     <h1 class="sr-only">{{ t('WEBMAIL.TITLE') }}</h1>

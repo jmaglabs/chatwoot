@@ -22,7 +22,9 @@ class Conversations::UnreadCounts::Counter
     inbox_counts = unread_inbox_counts
 
     {
-      all_count: inbox_counts.values.sum,
+      # Email inboxes keep their own count (the Webmail badge) but stay out of
+      # the conversation totals, labels and teams.
+      all_count: inbox_counts.except(*email_inbox_ids.map(&:to_s)).values.sum,
       inboxes: inbox_counts,
       labels: unread_label_counts,
       teams: unread_team_counts
@@ -83,7 +85,7 @@ class Conversations::UnreadCounts::Counter
   def unread_label_counts
     keys_by_id = Hash.new { |hash, key| hash[key] = [] }
     sidebar_label_ids.each do |label_id|
-      visible_inbox_ids.each do |inbox_id|
+      channel_inbox_ids.each do |inbox_id|
         keys_by_id[label_id].concat(label_inbox_keys_for_mode(label_id, inbox_id))
       end
     end
@@ -94,7 +96,7 @@ class Conversations::UnreadCounts::Counter
   def unread_team_counts
     keys_by_id = Hash.new { |hash, key| hash[key] = [] }
     visible_team_ids.each do |team_id|
-      visible_inbox_ids.each do |inbox_id|
+      channel_inbox_ids.each do |inbox_id|
         keys_by_id[team_id].concat(team_inbox_keys_for_mode(team_id, inbox_id))
       end
     end
@@ -186,6 +188,10 @@ class Conversations::UnreadCounts::Counter
                              user.inboxes.where(account_id: account.id).pluck(:id)
                            end
   end
+
+  def email_inbox_ids = @email_inbox_ids ||= Conversations::ChannelRule.email_inbox_ids(account).pluck(:id)
+
+  def channel_inbox_ids = visible_inbox_ids - email_inbox_ids
 
   def sidebar_label_ids
     @sidebar_label_ids ||= account.labels.where(show_on_sidebar: true).pluck(:id)

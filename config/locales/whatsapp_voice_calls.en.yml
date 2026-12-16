@@ -1,0 +1,10 @@
+en:
+  whatsapp_voice_calls:
+    log:
+      ringing: 'WhatsApp call: ringing'
+      accepting: 'WhatsApp call: connecting (%{agent})'
+      in_progress: 'WhatsApp call in progress · answered by %{agent}'
+      completed: 'Call received · %{duration} · answered by %{agent}'
+      missed: 'Missed call'
+      rejected: 'Call declined by %{agent}'
+      failed: 'Call failed (%{error})'

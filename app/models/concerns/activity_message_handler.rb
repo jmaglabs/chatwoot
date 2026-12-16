@@ -121,5 +121,3 @@ module ActivityMessageHandler
     ::Conversations::ActivityMessageJob.perform_later(self, activity_message_params(content)) if content
   end
 end
-
-ActivityMessageHandler.prepend_mod_with('ActivityMessageHandler')

@@ -55,6 +55,7 @@
       "SAVE_ERROR": "Não foi possível salvar o lembrete."
     },
     "PAGE": {
+      "DESCRIPTION": "Retornos agendados nas conversas, para você ou criados por você.",
       "SCOPES": {
         "MINE": "Para mim",
         "CREATED": "Criados por mim"

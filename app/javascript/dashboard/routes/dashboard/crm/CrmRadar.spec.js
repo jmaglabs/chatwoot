@@ -25,6 +25,14 @@ vi.mock(
   })
 );
 
+vi.mock('../settings/components/BaseSettingsHeader.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    template:
+      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="meta" /><slot name="tabs" /><slot name="actions" /></header>',
+  },
+}));
+
 withFullI18n();
 
 describe('Response radar', () => {
@@ -68,7 +76,10 @@ describe('Response radar', () => {
     expect(dialog.props('inboxId')).toBe(7);
     expect(reminderMocks.open).toHaveBeenCalled();
 
-    await wrapper.get('select').setValue('48');
+    await wrapper
+      .findAll('button')
+      .find(button => button.text() === '48 h')
+      .trigger('click');
     await flushPromises();
     expect(CrmRadarAPI.list).toHaveBeenLastCalledWith(
       { hours: 48, page: 1 },

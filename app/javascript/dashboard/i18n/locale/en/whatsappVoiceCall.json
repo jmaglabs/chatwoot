@@ -1,0 +1,54 @@
+{
+  "WHATSAPP_VOICE_CALL": {
+    "TITLE": "WhatsApp call",
+    "INCOMING": "Incoming WhatsApp call",
+    "UNKNOWN_CALLER": "Unknown caller",
+    "MORE_WAITING": "{count} more call(s) waiting",
+    "ANSWER": "Answer",
+    "REJECT": "Decline",
+    "CONNECTING": "Connecting…",
+    "MUTE": "Mute",
+    "UNMUTE": "Unmute",
+    "END": "End",
+    "OPEN_CONVERSATION": "Open conversation",
+    "ERRORS": {
+      "MIC_BLOCKED": "Allow microphone access in your browser to answer calls.",
+      "MIC_MISSING": "No microphone found on this device.",
+      "TAKEN": "Another agent already answered this call, or it has ended.",
+      "FAILED": "Could not connect the call. Please try again."
+    },
+    "SETTINGS": {
+      "TAB": "Calls",
+      "TITLE": "Receive calls",
+      "DESCRIPTION": "Ring the online agents of this inbox when a customer calls this WhatsApp number. Agents answer in the browser with their microphone. A call not answered in 60 seconds is logged as missed.",
+      "ENABLED": "Calls turned on for this inbox",
+      "DISABLED": "Calls turned off for this inbox",
+      "LOAD_ERROR": "Could not load the call settings",
+      "SAVE_ERROR": "Could not save the call settings",
+      "HOW_TO_TITLE": "How to turn on WhatsApp Calling at Meta",
+      "STEPS": {
+        "NUMBER": {
+          "TITLE": "WhatsApp Cloud API number.",
+          "BODY": "Calls only work on numbers connected through the official Cloud API (this inbox)."
+        },
+        "WEBHOOK": {
+          "TITLE": "Subscribe to the \"calls\" webhook field.",
+          "BODY": "In your Meta app, open WhatsApp › Configuration › Webhook fields and subscribe to \"calls\" (keep \"messages\"). The callback URL is the same one used for messages:",
+          "AUTOMATIC": "This inbox was connected with embedded signup, so Chatwoot subscribes \"calls\" when you turn this option on."
+        },
+        "ENABLE": {
+          "TITLE": "Turn calling on for the number.",
+          "BODY": "In WhatsApp Manager, open the phone number settings and allow voice calls, or call the Graph API with the number token:"
+        },
+        "LIMITS": {
+          "TITLE": "Meta requirements.",
+          "BODY": "The business needs a messaging limit of at least 2,000 customers per day and a valid payment method on the account. Calls started by the customer are free."
+        },
+        "AGENTS": {
+          "TITLE": "Agents.",
+          "BODY": "Only agents of this inbox whose status is Online get the ringer. Allow the microphone when the browser asks."
+        }
+      }
+    }
+  }
+}

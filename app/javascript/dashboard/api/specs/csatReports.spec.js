@@ -31,6 +31,7 @@ describe('#Reports API', () => {
         '/api/v1/csat_survey_responses',
         {
           params: {
+            channel_scope: 'channels',
             page: 1,
             since: 1622485800,
             until: 1623695400,
@@ -44,7 +45,11 @@ describe('#Reports API', () => {
       expect(axiosMock.get).toHaveBeenCalledWith(
         '/api/v1/csat_survey_responses/metrics',
         {
-          params: { since: 1622485800, until: 1623695400 },
+          params: {
+            channel_scope: 'channels',
+            since: 1622485800,
+            until: 1623695400,
+          },
         }
       );
     });
@@ -58,6 +63,7 @@ describe('#Reports API', () => {
         '/api/v1/csat_survey_responses/download',
         {
           params: {
+            channel_scope: 'channels',
             since: 1622485800,
             until: 1623695400,
             user_ids: 1,

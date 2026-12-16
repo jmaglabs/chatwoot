@@ -41,6 +41,23 @@ export const WEBMAIL_ROUTE_NAMES = [
   'webmail_conversation',
 ];
 
+// Email conversations open in the Webmail, never in the conversation screens.
+export const webmailThreadRoute = ({ accountId, conversationId, inboxId }) => ({
+  name: WEBMAIL_ROUTES.THREAD,
+  params: {
+    accountId,
+    folder: DEFAULT_FOLDER,
+    conversationId: String(conversationId),
+  },
+  query: inboxId ? { inbox_id: String(inboxId) } : {},
+});
+
+export const webmailInboxRoute = ({ accountId, inboxId }) => ({
+  name: WEBMAIL_ROUTES.FOLDER,
+  params: { accountId, folder: DEFAULT_FOLDER },
+  query: { inbox_id: String(inboxId) },
+});
+
 export const ACTION_ICONS = {
   archive: 'i-lucide-archive',
   unarchive: 'i-lucide-archive-restore',

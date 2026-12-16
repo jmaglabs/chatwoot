@@ -1,6 +1,8 @@
 class ActionCableListener < BaseListener
   include Events::Types
 
+  WEBMAIL_CONVERSATION_CREATED = 'webmail.conversation_created'.freeze
+
   def notification_created(event)
     notification, account, unread_count, count = extract_notification_and_account(event)
     tokens = [event.data[:notification].user.pubsub_token]
@@ -52,8 +54,12 @@ class ActionCableListener < BaseListener
     broadcast(account, inbox_user_tokens(message.conversation), FIRST_REPLY_CREATED, message.push_event_data)
   end
 
+  # A new email conversation only refreshes the Webmail: it never reaches the
+  # conversation lists, which listen to conversation.created.
   def conversation_created(event)
-    broadcast_conversation_event(event.data[:conversation], CONVERSATION_CREATED)
+    conversation = event.data[:conversation]
+    event_name = Conversations::ChannelRule.email_conversation?(conversation) ? WEBMAIL_CONVERSATION_CREATED : CONVERSATION_CREATED
+    broadcast_conversation_event(conversation, event_name)
   end
 
   def conversation_bot_handoff(event)
@@ -234,5 +240,3 @@ class ActionCableListener < BaseListener
     payload
   end
 end
-
-ActionCableListener.prepend_mod_with('ActionCableListener')

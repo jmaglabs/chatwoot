@@ -60,28 +60,32 @@ class Reports::RawDataSource < Reports::DataSource
   end
 
   def average_scope
-    scope.reporting_events.where(name: raw_event_name, created_at: range, account_id: account.id)
+    channel_filter(scope.reporting_events.where(name: raw_event_name, created_at: range, account_id: account.id))
   end
 
   def count_scope
     case metric.to_s
     when 'conversations_count'
-      scope.conversations.where(account_id: account.id, created_at: range)
+      channel_filter(scope.conversations).where(account_id: account.id, created_at: range)
     when 'incoming_messages_count'
-      scope.messages.where(account_id: account.id, created_at: range).incoming.unscope(:order)
+      report_messages.incoming
     when 'outgoing_messages_count'
-      scope.messages.where(account_id: account.id, created_at: range).outgoing.unscope(:order)
+      report_messages.outgoing
     else
       reporting_event_count_scope
     end
   end
 
+  def report_messages
+    channel_filter(scope.messages).where(account_id: account.id, created_at: range).unscope(:order)
+  end
+
   def reporting_event_count_scope
-    events = scope.reporting_events.where(
-      name: raw_event_name,
-      account_id: account.id,
-      created_at: range
-    )
+    events = channel_filter(scope.reporting_events.where(
+                              name: raw_event_name,
+                              account_id: account.id,
+                              created_at: range
+                            ))
 
     return events.where.not(conversation_id: bot_handoff_conversation_ids_subquery) if raw_count_strategy == :exclude_bot_handoffs
     return events unless raw_count_strategy == :distinct_conversation
@@ -98,17 +102,16 @@ class Reports::RawDataSource < Reports::DataSource
   end
 
   def summary_scope
-    scope = account.reporting_events.where(created_at: range)
+    scope = channel_filter(account.reporting_events.where(created_at: range))
     return scope.joins(:conversation) if dimension_type == 'team'
 
     scope
   end
 
   def summary_conversation_counts
-    account.conversations
-           .where(created_at: range)
-           .group(summary_conversation_group_by_key)
-           .count
+    channel_filter(account.conversations.where(created_at: range))
+      .group(summary_conversation_group_by_key)
+      .count
   end
 
   def merge_summary_results(metric_results, conversation_counts)
@@ -157,6 +160,11 @@ class Reports::RawDataSource < Reports::DataSource
 
   def summary_index_key
     summary_group_by_key.to_s.split('.').last
+  end
+
+  # A report about one chosen inbox shows that inbox in any channel mode
+  def channel_filter(relation)
+    Reports::ChannelScope.filter(relation, account: account, inbox_selected: dimension_type == 'inbox' && dimension_id.present?)
   end
 
   def average_value_key

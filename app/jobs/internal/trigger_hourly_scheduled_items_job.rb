@@ -6,5 +6,3 @@ class Internal::TriggerHourlyScheduledItemsJob < ApplicationJob
     Internal::RecoverDataExportsJob.perform_later
   end
 end
-
-Internal::TriggerHourlyScheduledItemsJob.prepend_mod_with('Internal::TriggerHourlyScheduledItemsJob')

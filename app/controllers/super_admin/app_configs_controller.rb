@@ -185,5 +185,3 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     params.fetch('app_config', {}).keys.intersect?(InstallationConfig::RESTART_REQUIRED_CONFIG_KEYS)
   end
 end
-
-SuperAdmin::AppConfigsController.prepend_mod_with('SuperAdmin::AppConfigsController')

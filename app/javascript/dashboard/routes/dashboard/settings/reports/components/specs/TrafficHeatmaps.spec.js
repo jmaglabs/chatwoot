@@ -13,7 +13,7 @@ vi.mock('dashboard/api/reports', () => ({
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key, locale: { value: 'en' } }),
+  useI18n: () => ({ t: key => key, locale: { value: 'pt_BR' } }),
 }));
 
 describe('Traffic heatmap drill-downs', () => {
@@ -93,7 +93,7 @@ describe('Traffic heatmap drill-downs', () => {
           metric,
           bucketTimestamp: timestamp,
           bucketValue: value,
-          bucketLabel: 'Dec 4, 2026 10:00',
+          bucketLabel: '04/12/2026, 10:00',
           from,
           to,
           type: 'account',

@@ -9,7 +9,6 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import NewWebhook from './NewWebHook.vue';
 import EditWebhook from './EditWebHook.vue';
 import WebhookRow from './WebhookRow.vue';
-import WebhookPaywall from './WebhookPaywall.vue';
 import BaseSettingsHeader from '../../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../../SettingsLayout.vue';
 
@@ -22,7 +21,6 @@ export default {
     NewWebhook,
     EditWebhook,
     WebhookRow,
-    WebhookPaywall,
   },
   setup() {
     const { replaceInstallationName } = useBranding();
@@ -165,9 +163,8 @@ export default {
       </BaseSettingsHeader>
     </template>
     <template #body>
-      <WebhookPaywall v-if="!apiAndWebhooksEnabled" />
       <BaseTable
-        v-else
+        v-if="apiAndWebhooksEnabled"
         :headers="tableHeaders"
         :items="filteredRecords"
         :no-data-message="

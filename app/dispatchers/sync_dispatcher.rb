@@ -9,5 +9,3 @@ class SyncDispatcher < BaseDispatcher
      CrmAiAgentListener.instance]
   end
 end
-
-SyncDispatcher.prepend_mod_with('SyncDispatcher')

@@ -17,10 +17,6 @@ Rails.application.routes.draw do
     root to: 'dashboard#index'
 
     get '/app', to: 'dashboard#index'
-    # Shareable install link for the Captain tools catalog; the dashboard picks the account and assistant
-    get '/captain/toolsets/install', to: redirect(status: 302) { |_params, request|
-      "/app/captain/toolsets/install?#{request.params.slice(:source).to_query}"
-    }
     get '/app/*params', to: 'dashboard#index'
     get '/app/accounts/:account_id/settings/inboxes/new/twitter', to: 'dashboard#index', as: 'app_new_twitter_inbox'
     get '/app/accounts/:account_id/settings/inboxes/new/microsoft', to: 'dashboard#index', as: 'app_new_microsoft_inbox'
@@ -56,20 +52,6 @@ Rails.application.routes.draw do
         end
 
         scope module: :accounts do
-          if ChatwootApp.enterprise?
-            resources :monitors, only: [:index, :show, :create, :update, :destroy] do
-              collection do
-                post :preview
-                get 'preview/:token', action: :preview_status
-              end
-              member do
-                get :timeseries
-                get :conversations
-                post :retry_evaluations
-                post :resume
-              end
-            end
-          end
           namespace :actions do
             resource :contact_merge, only: [:create]
           end
@@ -82,78 +64,12 @@ Rails.application.routes.draw do
           end
           namespace :captain do
             resource :preferences, only: [:show, :update]
-            resources :assistants do
-              member do
-                delete :avatar
-                post :playground
-                get :metrics
-                get :faq_stats
-                get :summary
-                get :drilldown
-              end
-              resource :stats, only: [], controller: :assistant_stats do
-                get :drilldown
-                get :overview
-                get :overview_summary
-                get :resolution_flow
-                get :resolution_trend
-              end
-              collection do
-                get :tools
-              end
-              resources :inboxes, only: [:index, :create, :destroy], param: :inbox_id
-              resources :scenarios do
-                post :tool_suggestions, on: :collection
-              end
-            end
-            resources :agent_sessions, only: [:show]
-            resources :assistant_responses do
-              get :drilldown, on: :member
-            end
-            resources :faq_suggestions, only: [:index, :show, :update] do
-              post :approve, on: :member
-              post :dismiss, on: :member
-            end
-            resources :message_reports, only: [:create]
-            resources :bulk_actions, only: [:create]
-            resources :copilot_threads, only: [:index, :create] do
-              post :stop, on: :member
-              resources :copilot_messages, only: [:index, :create]
-            end
-            resources :copilot_runs, only: [] do
-              post :approve, on: :member
-              post :reject, on: :member
-            end
-            resources :custom_tools do
-              post :test, on: :collection
-            end
-            resources :mcp_servers, only: [:index, :show, :create, :update, :destroy] do
-              post :discover, on: :collection
-              member do
-                get :live_tools
-                get :authorization_url
-                post :approve_tool
-              end
-            end
-            resource :tools_manifest, only: [] do
-              get :installed
-              post :preview
-              post :install
-              delete :uninstall
-            end
-            resources :documents, only: [:index, :show, :create, :destroy] do
-              post :sync, on: :member
-              get :drilldown, on: :member
-            end
             resource :tasks, only: [], controller: 'tasks' do
               post :rewrite
               post :summarize
               post :reply_suggestion
               post :follow_up
             end
-          end
-          resource :saml_settings, only: [:show, :create, :update, :destroy] do
-            post :refresh
           end
           resources :agent_bots, only: [:index, :create, :show, :update, :destroy] do
             delete :avatar, on: :member
@@ -214,7 +130,6 @@ Rails.application.routes.draw do
             end
           end
           resources :assignable_agents, only: [:index]
-          resource :audit_logs, only: [:show]
           resources :callbacks, only: [] do
             collection do
               post :register_facebook_page
@@ -230,20 +145,7 @@ Rails.application.routes.draw do
           resources :macros, only: [:index, :create, :show, :update, :destroy] do
             post :execute, on: :member
           end
-          resources :sla_policies, only: [:index, :create, :show, :update, :destroy]
-          resources :custom_roles, only: [:index, :create, :show, :update, :destroy]
-          resources :agent_capacity_policies, only: [:index, :create, :show, :update, :destroy] do
-            scope module: :agent_capacity_policies do
-              resources :users, only: [:index, :create, :destroy]
-              resources :inbox_limits, only: [:create, :update, :destroy]
-            end
-          end
-          resources :campaigns, only: [:index, :create, :show, :update, :destroy] do
-            if ChatwootApp.enterprise?
-              get 'analytics/metrics', to: 'campaigns/analytics#metrics'
-              get 'analytics/contacts', to: 'campaigns/analytics#contacts'
-            end
-          end
+          resources :campaigns, only: [:index, :create, :show, :update, :destroy]
           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
           namespace :channels do
             resource :twilio_channel, only: [:create]
@@ -256,9 +158,7 @@ Rails.application.routes.draw do
               post :filter
             end
             scope module: :conversations do
-              resources :campaign_history, only: [:index] if ChatwootApp.enterprise?
               resources :messages, only: [:index, :create, :destroy, :update] do
-                post :auto_translate, on: :collection if ChatwootApp.enterprise?
                 member do
                   post :translate
                   post :retry
@@ -294,8 +194,6 @@ Rails.application.routes.draw do
               post :custom_attributes
               post :destroy_custom_attributes
               get :attachments
-              get :inbox_assistant
-              get :reporting_events if ChatwootApp.enterprise?
             end
           end
 
@@ -328,7 +226,6 @@ Rails.application.routes.draw do
                 end
               end
               resources :notes, only: [:index]
-              resource :enrichment, only: [:create] if ChatwootApp.enterprise?
             end
           end
           resources :contacts, only: [:index, :show, :update, :create, :destroy] do
@@ -351,7 +248,6 @@ Rails.application.routes.draw do
               resources :notes
               resource :crm_opt_out, only: [:show, :create, :destroy]
               get :attachments, to: 'attachments#index'
-              post :call, on: :member, to: 'calls#create' if ChatwootApp.enterprise?
             end
           end
           resources :data_exports, only: [:index, :show, :create] do
@@ -380,36 +276,18 @@ Rails.application.routes.draw do
               get :metrics
               get :download
             end
-            member do
-              patch :update if ChatwootApp.enterprise?
-            end
-          end
-          resources :applied_slas, only: [:index] do
-            collection do
-              get :metrics
-              get :download
-            end
-          end
-          resources :reporting_events, only: [:index] if ChatwootApp.enterprise?
-
-          if ChatwootApp.enterprise?
-            resources :calls, only: [:index]
-            resources :whatsapp_calls, only: [:show] do
-              member do
-                post :accept
-                post :reject
-                post :dismiss
-                post :terminate
-                post :upload_recording
-              end
-              collection do
-                post :initiate
-              end
-            end
           end
 
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
+          resources :whatsapp_voice_calls, only: [:index, :show] do
+            member do
+              post :pre_accept
+              post :accept
+              post :reject
+              post :terminate
+            end
+          end
           resource :branded_email_layout, only: [:show, :update]
           resources :inboxes, only: [:index, :show, :create, :update, :destroy] do
             get :assignable_agents, on: :member
@@ -424,23 +302,9 @@ Rails.application.routes.draw do
             post :register_webhook, on: :member
             post :reset_secret, on: :member
             post :rotate_hmac_token, on: :member
+            resource :whatsapp_voice_call_settings, only: [:show, :update], controller: 'inboxes/whatsapp_voice_call_settings'
             resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
             resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
-            if ChatwootApp.enterprise?
-              resource :conference, only: %i[create destroy], controller: 'conference' do
-                get :token, on: :member
-                post :dismiss, on: :member
-                patch :hold, on: :member
-              end
-              post :enable_whatsapp_calling, on: :member
-              post :disable_whatsapp_calling, on: :member
-              post :set_inbound_calls, on: :member
-              post :set_call_recording, on: :member
-              post :set_whatsapp_callback_permission, on: :member
-              resources :call_announcements, only: [:update], param: :kind, controller: 'inboxes/call_announcements'
-              resource :call_routing, only: [:update], controller: 'inboxes/call_routings'
-              resource :whatsapp_call_hours, only: [:show, :update], controller: 'inboxes/whatsapp_call_hours'
-            end
 
             resource :csat_template, only: [:show, :create], controller: 'inbox_csat_templates' do
               post :analyze, on: :collection
@@ -612,9 +476,6 @@ Rails.application.routes.draw do
         resources :webhooks, only: [:create]
       end
 
-      # Frontend API endpoint to trigger SAML authentication flow
-      post 'auth/saml_login', to: 'auth#saml_login'
-
       resource :profile, only: [:show, :update] do
         delete :avatar, on: :collection
         member do
@@ -633,7 +494,6 @@ Rails.application.routes.draw do
             post :backup_codes
           end
           resources :sessions, only: [:index, :destroy]
-          resource :trusted_devices, only: [:destroy]
         end
       end
 
@@ -711,32 +571,6 @@ Rails.application.routes.draw do
           end
         end
       end
-    end
-  end
-
-  if ChatwootApp.enterprise?
-    namespace :enterprise, defaults: { format: 'json' } do
-      namespace :api do
-        namespace :v1 do
-          resources :accounts do
-            member do
-              post :reconnect_shopify, to: 'shopify#reconnect_shopify'
-              get :billing_summary
-              post :checkout
-              post :subscription
-              post :select_billing_currency
-              get :limits
-              post :toggle_deletion
-              post :topup_checkout
-              get :topup_options
-              get :legal_compliance
-            end
-          end
-        end
-      end
-
-      post 'webhooks/stripe', to: 'webhooks/stripe#process_payload'
-      post 'webhooks/firecrawl', to: 'webhooks/firecrawl#process_payload'
     end
   end
 
@@ -852,15 +686,6 @@ Rails.application.routes.draw do
   namespace :twilio do
     resources :callback, only: [:create]
     resources :delivery_status, only: [:create]
-
-    if ChatwootApp.enterprise?
-      post 'voice/call/:phone', to: 'voice#call_twiml', as: :voice_call
-      get 'voice/wait/:phone', to: 'voice#wait_twiml', as: :voice_wait
-      get 'voice/resume/:phone', to: 'voice#resume_twiml', as: :voice_resume
-      post 'voice/status/:phone', to: 'voice#status', as: :voice_status
-      post 'voice/conference_status/:phone', to: 'voice#conference_status', as: :voice_conference_status
-      post 'voice/recording_status/:phone', to: 'voice#recording_status', as: :voice_recording_status
-    end
   end
 
   get 'microsoft/callback', to: 'microsoft/callbacks#show'
@@ -868,13 +693,11 @@ Rails.application.routes.draw do
   get 'instagram/callback', to: 'instagram/callbacks#show'
   get 'tiktok/callback', to: 'tiktok/callbacks#show'
   get 'notion/callback', to: 'notion/callbacks#show'
-  get 'captain/mcp/callback', to: 'captain/mcp_callbacks#show' if ChatwootApp.enterprise?
   # ----------------------------------------------------------------------
   # Routes for external service verifications
   get '.well-known/assetlinks.json' => 'android_app#assetlinks'
   get '.well-known/apple-app-site-association' => 'apple_app#site_association'
   get '.well-known/microsoft-identity-association.json' => 'microsoft#identity_association'
-  get '.well-known/cf-custom-hostname-challenge/:id', to: 'custom_domains#verify'
 
   # ----------------------------------------------------------------------
   # Internal Monitoring Routes

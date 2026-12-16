@@ -39,6 +39,7 @@ describe('#SLAReports API', () => {
       });
       expect(axiosMock.get).toHaveBeenCalledWith('/api/v1/applied_slas', {
         params: {
+          channel_scope: 'channels',
           page: 1,
           since: 1622485800,
           until: 1623695400,
@@ -64,6 +65,7 @@ describe('#SLAReports API', () => {
         '/api/v1/applied_slas/metrics',
         {
           params: {
+            channel_scope: 'channels',
             since: 1622485800,
             until: 1623695400,
             assigned_agent_id: 1,
@@ -89,6 +91,7 @@ describe('#SLAReports API', () => {
         '/api/v1/applied_slas/download',
         {
           params: {
+            channel_scope: 'channels',
             since: 1622485800,
             until: 1623695400,
             assigned_agent_id: 1,

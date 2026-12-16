@@ -1,0 +1,208 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
+import { useMapGetter } from 'dashboard/composables/store';
+import { emitter } from 'shared/helpers/mitt';
+import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import NextButton from 'dashboard/components-next/button/Button.vue';
+import {
+  useWhatsappVoiceCall,
+  formatCallDuration,
+  WHATSAPP_VOICE_CALL_EVENTS,
+} from 'dashboard/composables/useWhatsappVoiceCall';
+
+// Incoming WhatsApp call popup (Atender / Recusar) and the in-call bar (tempo, mudo, encerrar).
+const { t } = useI18n();
+const availability = useMapGetter('getCurrentUserAvailability');
+const accountId = useMapGetter('getCurrentAccountId');
+
+const {
+  state,
+  ringingCalls,
+  elapsedSeconds,
+  answer,
+  reject,
+  hangUp,
+  toggleMute,
+  onRinging,
+  onUpdated,
+  restoreRinging,
+  clearError,
+} = useWhatsappVoiceCall();
+
+// Only agents marked online get the ringer.
+const canRing = computed(() => availability.value === 'online');
+
+const incomingCall = computed(() =>
+  state.active ? null : ringingCalls.value[0]
+);
+const queuedCount = computed(() => Math.max(0, ringingCalls.value.length - 1));
+const activeCall = computed(() => state.active?.call);
+const isConnecting = computed(() => state.active?.phase === 'connecting');
+
+const callerName = call =>
+  call?.contact?.name ||
+  call?.contact?.phone_number ||
+  t('WHATSAPP_VOICE_CALL.UNKNOWN_CALLER');
+
+const conversationLink = call => {
+  if (!call?.conversation_id) return '';
+  return frontendURL(
+    conversationUrl({ accountId: accountId.value, id: call.conversation_id })
+  );
+};
+
+const handleRinging = call => onRinging(call, { canRing: canRing.value });
+
+onMounted(() => {
+  emitter.on(WHATSAPP_VOICE_CALL_EVENTS.RINGING, handleRinging);
+  emitter.on(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, onUpdated);
+  restoreRinging({ canRing: canRing.value });
+});
+
+onBeforeUnmount(() => {
+  emitter.off(WHATSAPP_VOICE_CALL_EVENTS.RINGING, handleRinging);
+  emitter.off(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, onUpdated);
+});
+
+watch(
+  () => state.error,
+  code => {
+    if (!code) return;
+    useAlert(t(`WHATSAPP_VOICE_CALL.ERRORS.${code}`));
+    clearError();
+  }
+);
+</script>
+
+<template>
+  <div
+    v-if="incomingCall || activeCall"
+    class="fixed z-[60] bottom-4 ltr:right-4 rtl:left-4 w-80 rounded-xl border border-n-weak bg-n-solid-2 shadow-lg p-4 flex flex-col gap-3"
+    role="dialog"
+    :aria-label="t('WHATSAPP_VOICE_CALL.TITLE')"
+  >
+    <template v-if="activeCall">
+      <div class="flex items-center gap-3">
+        <Avatar
+          :name="callerName(activeCall)"
+          :src="activeCall.contact?.thumbnail"
+          :size="40"
+          rounded-full
+        />
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium text-n-slate-12 truncate">
+            {{ callerName(activeCall) }}
+          </p>
+          <p class="text-xs text-n-slate-11 truncate">
+            {{ activeCall.inbox_name }}
+          </p>
+        </div>
+        <span
+          class="text-sm tabular-nums text-n-slate-12"
+          data-test-id="whatsapp-call-timer"
+        >
+          {{
+            isConnecting
+              ? t('WHATSAPP_VOICE_CALL.CONNECTING')
+              : formatCallDuration(elapsedSeconds)
+          }}
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <NextButton
+          :icon="
+            state.active.muted ? 'i-ph-microphone-slash' : 'i-ph-microphone'
+          "
+          :label="
+            state.active.muted
+              ? t('WHATSAPP_VOICE_CALL.UNMUTE')
+              : t('WHATSAPP_VOICE_CALL.MUTE')
+          "
+          :disabled="isConnecting"
+          color="slate"
+          size="sm"
+          variant="faded"
+          data-test-id="whatsapp-call-mute"
+          @click="toggleMute"
+        />
+        <router-link
+          v-if="conversationLink(activeCall)"
+          :to="conversationLink(activeCall)"
+          class="text-xs text-n-blue-11 hover:underline"
+        >
+          {{ t('WHATSAPP_VOICE_CALL.OPEN_CONVERSATION') }}
+        </router-link>
+        <NextButton
+          class="ltr:ml-auto rtl:mr-auto"
+          icon="i-ph-phone-x"
+          :label="t('WHATSAPP_VOICE_CALL.END')"
+          color="ruby"
+          size="sm"
+          data-test-id="whatsapp-call-end"
+          @click="hangUp"
+        />
+      </div>
+    </template>
+
+    <template v-else-if="incomingCall">
+      <p class="text-xs font-medium text-n-teal-11 flex items-center gap-1">
+        <span class="i-ph-phone-incoming size-4" />
+        {{ t('WHATSAPP_VOICE_CALL.INCOMING') }}
+      </p>
+      <div class="flex items-center gap-3">
+        <Avatar
+          :name="callerName(incomingCall)"
+          :src="incomingCall.contact?.thumbnail"
+          :size="40"
+          rounded-full
+        />
+        <div class="min-w-0 flex-1">
+          <p
+            class="text-sm font-medium text-n-slate-12 truncate"
+            data-test-id="whatsapp-call-caller"
+          >
+            {{ callerName(incomingCall) }}
+          </p>
+          <p
+            v-if="
+              incomingCall.contact?.phone_number && incomingCall.contact?.name
+            "
+            class="text-xs text-n-slate-11 truncate"
+          >
+            {{ incomingCall.contact.phone_number }}
+          </p>
+          <p class="text-xs text-n-slate-11 truncate">
+            {{ incomingCall.inbox_name }}
+          </p>
+        </div>
+      </div>
+      <p v-if="queuedCount" class="text-xs text-n-slate-11">
+        {{ t('WHATSAPP_VOICE_CALL.MORE_WAITING', { count: queuedCount }) }}
+      </p>
+      <div class="flex gap-2">
+        <NextButton
+          class="flex-1"
+          icon="i-ph-phone-x"
+          :label="t('WHATSAPP_VOICE_CALL.REJECT')"
+          color="ruby"
+          size="sm"
+          variant="faded"
+          data-test-id="whatsapp-call-reject"
+          @click="reject(incomingCall)"
+        />
+        <NextButton
+          class="flex-1"
+          icon="i-ph-phone"
+          :label="t('WHATSAPP_VOICE_CALL.ANSWER')"
+          color="teal"
+          size="sm"
+          data-test-id="whatsapp-call-answer"
+          @click="answer(incomingCall)"
+        />
+      </div>
+    </template>
+  </div>
+</template>

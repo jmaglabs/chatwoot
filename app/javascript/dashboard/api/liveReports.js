@@ -1,5 +1,6 @@
 /* global axios */
 import ApiClient from './ApiClient';
+import { getReportChannelScope } from '../helper/reportChannelScope';
 
 class LiveReportsAPI extends ApiClient {
   constructor() {
@@ -7,12 +8,17 @@ class LiveReportsAPI extends ApiClient {
   }
 
   getConversationMetric(params = {}) {
-    return axios.get(`${this.url}/conversation_metrics`, { params });
+    return axios.get(`${this.url}/conversation_metrics`, {
+      params: { ...params, channel_scope: getReportChannelScope() },
+    });
   }
 
   getGroupedConversations({ groupBy } = { groupBy: 'assignee_id' }) {
     return axios.get(`${this.url}/grouped_conversation_metrics`, {
-      params: { group_by: groupBy },
+      params: {
+        channel_scope: getReportChannelScope(),
+        group_by: groupBy,
+      },
     });
   }
 }

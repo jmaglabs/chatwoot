@@ -65,21 +65,12 @@ const ROUTE_META = {
     permissions: ['administrator'],
   },
   general_settings_index: { permissions: ['administrator'] },
-  billing_settings_index: { permissions: ['administrator'] },
   account_overview_reports: {
     featureFlag: MOCK_FEATURE_FLAGS.REPORTS,
     permissions: ['administrator', 'report_manage'],
   },
   profile_settings_index: {
     permissions: ['administrator', 'agent', 'custom_role'],
-  },
-  captain_assistants_responses_index: {
-    permissions: ['administrator', 'agent'],
-  },
-  captain_assistants_scenarios_index: { permissions: ['administrator'] },
-  captain_tools_index: {
-    featureFlag: 'captain_custom_tools',
-    permissions: ['administrator', 'agent'],
   },
 };
 
@@ -229,9 +220,7 @@ describe('useGoToCommands', () => {
     expect(goToCommands.value.map(cmd => cmd.id).sort()).toEqual([
       'open_account_settings',
       'open_agent_settings',
-      'open_billing_settings',
       'open_inbox_settings',
-      'open_security_settings',
     ]);
   });
 
@@ -294,35 +283,6 @@ describe('useGoToCommands', () => {
         params: expect.objectContaining({ segmentId: 5 }),
       })
     );
-  });
-
-  it('should offer a sub-page only when the page it lands on allows the user', () => {
-    userPermissions = ['agent'];
-    disabledFeatures = ['captain_custom_tools'];
-    const { goToCommands } = useGoToCommands();
-    const byId = id => goToCommands.value.find(cmd => cmd.id === id);
-
-    expect(byId('goto_captain_scenarios')).toBeUndefined();
-    expect(byId('goto_captain_tools')).toBeUndefined();
-
-    byId('goto_captain_faqs').run();
-    expect(useRouter().push).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: 'captain_assistants_index',
-        params: expect.objectContaining({
-          navigationPath: 'captain_assistants_responses_index',
-        }),
-      })
-    );
-  });
-
-  it('should hide the sub-page the user is already on', () => {
-    useRoute.mockReturnValue({ name: 'captain_assistants_responses_index' });
-    const { goToCommands } = useGoToCommands();
-
-    const ids = goToCommands.value.map(cmd => cmd.id);
-    expect(ids).not.toContain('goto_captain_faqs');
-    expect(ids).toContain('goto_captain');
   });
 
   it('should offer create shortcuts that lead to the new-record routes', () => {

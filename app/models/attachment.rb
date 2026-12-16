@@ -229,5 +229,3 @@ class Attachment < ApplicationRecord
     File.extname(file.filename.to_s).delete_prefix('.').downcase
   end
 end
-
-Attachment.include_mod_with('Concerns::Attachment')

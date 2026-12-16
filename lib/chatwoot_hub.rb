@@ -130,5 +130,3 @@ class ChatwootHub
     ChatwootExceptionTracker.new(e).capture_exception
   end
 end
-
-ChatwootHub.singleton_class.prepend_mod_with('ChatwootHub')

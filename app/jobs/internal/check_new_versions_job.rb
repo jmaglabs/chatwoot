@@ -17,5 +17,3 @@ class Internal::CheckNewVersionsJob < ApplicationJob
     ::Redis::Alfred.set(::Redis::Alfred::LATEST_CHATWOOT_VERSION, @instance_info['version'])
   end
 end
-
-Internal::CheckNewVersionsJob.prepend_mod_with('Internal::CheckNewVersionsJob')

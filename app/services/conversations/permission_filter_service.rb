@@ -44,5 +44,3 @@ class Conversations::PermissionFilterService
     account_user&.role
   end
 end
-
-Conversations::PermissionFilterService.prepend_mod_with('Conversations::PermissionFilterService')

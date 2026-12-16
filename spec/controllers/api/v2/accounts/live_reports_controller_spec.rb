@@ -72,6 +72,32 @@ RSpec.describe 'Api::V2::Accounts::LiveReports', type: :request do
     end
   end
 
+  describe 'channel_scope on live conversation metrics' do
+    let(:email_inbox) { create(:channel_email, account: account).inbox }
+
+    before do
+      create(:conversation, account: account, status: :open)
+      create(:conversation, account: account, inbox: email_inbox, status: :open)
+      imported = create(:conversation, account: account, inbox: email_inbox, status: :open)
+      create(:message, account: account, inbox: email_inbox, conversation: imported, message_type: :incoming,
+                       content_attributes: { email: { date: 2.days.ago.iso8601 } })
+    end
+
+    def open_count(scope = nil)
+      get "/api/v2/accounts/#{account.id}/live_reports/conversation_metrics",
+          params: { channel_scope: scope }.compact,
+          headers: admin.create_new_auth_token,
+          as: :json
+      response.parsed_body['open']
+    end
+
+    it 'leaves email inboxes out by default and counts them on request, without imported history' do
+      expect(open_count).to eq(1)
+      expect(open_count('email')).to eq(1)
+      expect(open_count('all')).to eq(2)
+    end
+  end
+
   describe 'GET /api/v2/accounts/{account.id}/live_reports/grouped_conversation_metrics' do
     context 'when unauthenticated' do
       it 'returns unauthorized' do

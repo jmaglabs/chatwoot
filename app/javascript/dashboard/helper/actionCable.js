@@ -15,6 +15,7 @@ import { INBOX_TYPES, VOICE_CALL_PROVIDERS } from 'dashboard/helper/inbox';
 import { markCallDismissed, isLocalCall } from 'dashboard/helper/voice';
 import { VOICE_CALL_DIRECTION } from 'dashboard/components-next/message/constants';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { WHATSAPP_VOICE_CALL_EVENTS } from 'dashboard/composables/useWhatsappVoiceCall';
 
 const { isImpersonating } = useImpersonation();
 const UNREAD_COUNTS_REFETCH_THROTTLE_MS = 5000;
@@ -43,6 +44,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'message.created': this.onMessageCreated,
       'message.updated': this.onMessageUpdated,
       'conversation.created': this.onConversationCreated,
+      'webmail.conversation_created': this.onWebmailConversationCreated,
       'conversation.bot_handoff': this.onConversationBotHandoff,
       'conversation.status_changed': this.onStatusChange,
       'user:logout': this.onLogout,
@@ -78,6 +80,8 @@ class ActionCableConnector extends BaseActionCableConnector {
       'crm.task_created': this.onCrmTaskCreated,
       'crm.task_updated': this.onCrmTaskUpdated,
       'crm.task_deleted': this.onCrmTaskDeleted,
+      'whatsapp_voice_call.ringing': this.onWhatsappVoiceCallRinging,
+      'whatsapp_voice_call.updated': this.onWhatsappVoiceCallUpdated,
     };
   }
 
@@ -110,6 +114,17 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onCrmTaskDeleted = data => {
     emitter.emit(BUS_EVENTS.CRM_TASK_DELETED, data);
+  };
+
+  // Received WhatsApp Cloud API calls: the call widget rings and follows the call.
+  // eslint-disable-next-line class-methods-use-this
+  onWhatsappVoiceCallRinging = data => {
+    emitter.emit(WHATSAPP_VOICE_CALL_EVENTS.RINGING, data);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onWhatsappVoiceCallUpdated = data => {
+    emitter.emit(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, data);
   };
 
   // eslint-disable-next-line class-methods-use-this
@@ -158,17 +173,30 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onConversationCreated = data => {
+    // Email conversations live in the Webmail, not in the conversation lists.
+    if (this.isEmailInboxEvent(data)) {
+      this.notifyWebmail(data);
+      return;
+    }
     this.app.$store.dispatch('addConversation', data);
     this.fetchConversationStats();
+  };
+
+  // The server sends new email conversations under their own event so they
+  // never reach the conversation lists; only the Webmail refreshes.
+  onWebmailConversationCreated = data => {
     this.notifyWebmail(data);
+  };
+
+  isEmailInboxEvent = data => {
+    const getInbox = this.app.$store.getters['inboxes/getInbox'];
+    return getInbox?.(data?.inbox_id)?.channel_type === INBOX_TYPES.EMAIL;
   };
 
   // The Webmail mailbox has its own lists, so it only needs to know that
   // something changed in an email inbox and refreshes itself.
   notifyWebmail = data => {
-    const getInbox = this.app.$store.getters['inboxes/getInbox'];
-    const inbox = getInbox?.(data?.inbox_id);
-    if (inbox?.channel_type !== INBOX_TYPES.EMAIL) return;
+    if (!this.isEmailInboxEvent(data)) return;
 
     emitter.emit(BUS_EVENTS.WEBMAIL_UPDATED, data);
   };

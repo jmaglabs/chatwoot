@@ -43,5 +43,3 @@ class ConversationPolicy < ApplicationPolicy
     record.conversation_participants.exists?(user_id: user.id)
   end
 end
-
-ConversationPolicy.prepend_mod_with('ConversationPolicy')

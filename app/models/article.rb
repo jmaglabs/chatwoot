@@ -275,4 +275,3 @@ class Article < ApplicationRecord
     self.slug = "#{timestamp}-#{parameterized_title}-#{random_suffix}"
   end
 end
-Article.include_mod_with('Concerns::Article')

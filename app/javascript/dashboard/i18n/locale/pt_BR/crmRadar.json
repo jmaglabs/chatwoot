@@ -6,6 +6,10 @@
     "EMPTY": "Nenhuma conversa atingiu esse tempo de espera.",
     "ERROR": "Não foi possível carregar o radar de respostas.",
     "WAITING_SINCE": "Aguardando desde {date}",
-    "UNASSIGNED": "Sem responsável"
+    "UNASSIGNED": "Sem responsável",
+    "DESCRIPTION": "Conversas em que o cliente espera resposta há mais tempo que o escolhido.",
+    "EMPTY_HINT": "Escolha um tempo de espera menor para ver mais conversas.",
+    "CONTACT": "Contato",
+    "ASSIGNEE": "Responsável"
   }
 }

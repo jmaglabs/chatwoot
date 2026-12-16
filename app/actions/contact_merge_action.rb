@@ -77,5 +77,3 @@ class ContactMergeAction
     [base_contact, mergee_contact].map(&:contact_type).max_by { |type| Contact.contact_types[type] }
   end
 end
-
-ContactMergeAction.prepend_mod_with('ContactMergeAction')
