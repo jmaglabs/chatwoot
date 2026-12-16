@@ -1226,6 +1226,99 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
     t.index ["status"], name: "index_copilot_tool_calls_running", where: "((status)::text = 'running'::text)"
   end
 
+  create_table "crm_funnel_inboxes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "funnel_id", null: false
+    t.bigint "inbox_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_funnel_inboxes_on_account_id"
+    t.index ["funnel_id", "inbox_id"], name: "index_crm_funnel_inboxes_on_funnel_id_and_inbox_id", unique: true
+    t.index ["inbox_id"], name: "index_crm_funnel_inboxes_on_inbox_id"
+  end
+
+  create_table "crm_funnel_members", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "funnel_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_funnel_members_on_account_id"
+    t.index ["funnel_id", "user_id"], name: "index_crm_funnel_members_on_funnel_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_crm_funnel_members_on_user_id"
+  end
+
+  create_table "crm_funnel_stages", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "funnel_id", null: false
+    t.string "name", limit: 80, null: false
+    t.string "color", limit: 7, default: "#64748B", null: false
+    t.integer "position", default: 0, null: false
+    t.integer "kind", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_funnel_stages_on_account_id"
+    t.index ["funnel_id", "position"], name: "index_crm_funnel_stages_on_funnel_id_and_position"
+    t.index ["funnel_id"], name: "index_crm_funnel_stages_one_lost_per_funnel", unique: true, where: "(kind = 2)"
+    t.index ["funnel_id"], name: "index_crm_funnel_stages_one_won_per_funnel", unique: true, where: "(kind = 1)"
+  end
+
+  create_table "crm_funnels", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 120, null: false
+    t.text "description"
+    t.string "template", limit: 40
+    t.boolean "auto_create_tasks", default: false, null: false
+    t.boolean "auto_assign_task", default: false, null: false
+    t.boolean "auto_assign_conversation", default: false, null: false
+    t.boolean "resolve_conversation_on_task_done", default: false, null: false
+    t.boolean "win_task_on_conversation_resolved", default: false, null: false
+    t.bigint "last_assigned_user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_funnels_on_account_id_and_lower_name", unique: true
+  end
+
+  create_table "crm_task_stage_changes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "task_id", null: false
+    t.bigint "funnel_id", null: false
+    t.bigint "from_stage_id"
+    t.bigint "to_stage_id", null: false
+    t.bigint "user_id"
+    t.datetime "changed_at", null: false
+    t.index ["account_id"], name: "index_crm_task_stage_changes_on_account_id"
+    t.index ["funnel_id", "changed_at"], name: "index_crm_task_stage_changes_on_funnel_id_and_changed_at"
+    t.index ["task_id", "changed_at"], name: "index_crm_task_stage_changes_on_task_id_and_changed_at"
+    t.index ["to_stage_id"], name: "index_crm_task_stage_changes_on_to_stage_id"
+  end
+
+  create_table "crm_tasks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "funnel_id", null: false
+    t.bigint "stage_id", null: false
+    t.bigint "conversation_id"
+    t.bigint "contact_id"
+    t.bigint "assignee_id"
+    t.bigint "created_by_id"
+    t.string "title", limit: 255, null: false
+    t.text "description"
+    t.integer "priority"
+    t.datetime "due_at"
+    t.integer "position", default: 0, null: false
+    t.datetime "stage_entered_at", null: false
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_tasks_on_account_id"
+    t.index ["assignee_id"], name: "index_crm_tasks_on_assignee_id"
+    t.index ["contact_id"], name: "index_crm_tasks_on_contact_id"
+    t.index ["conversation_id"], name: "index_crm_tasks_on_conversation_id"
+    t.index ["funnel_id", "conversation_id"], name: "index_crm_tasks_on_funnel_id_and_conversation_id", unique: true, where: "(conversation_id IS NOT NULL)"
+    t.index ["funnel_id"], name: "index_crm_tasks_on_funnel_id"
+    t.index ["stage_id", "position"], name: "index_crm_tasks_on_stage_id_and_position"
+  end
+
   create_table "csat_survey_responses", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "conversation_id", null: false
@@ -1683,6 +1776,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
   end
 
+  create_table "outbound_webhook_deliveries", force: :cascade do |t|
+    t.string "delivery_id", limit: 64, null: false
+    t.string "kind", limit: 30, null: false
+    t.string "event", limit: 80
+    t.bigint "account_id"
+    t.string "host"
+    t.integer "state", limit: 2, default: 0, null: false
+    t.integer "http_status", limit: 2
+    t.string "error_type"
+    t.integer "attempts", limit: 2, default: 1, null: false
+    t.integer "duration_ms"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_outbound_webhook_deliveries_on_created_at"
+    t.index ["delivery_id"], name: "index_outbound_webhook_deliveries_on_delivery_id", unique: true
+    t.index ["kind", "id"], name: "index_outbound_webhook_deliveries_on_kind_and_id"
+  end
+
   create_table "platform_app_permissibles", force: :cascade do |t|
     t.bigint "platform_app_id", null: false
     t.string "permissible_type", null: false
@@ -1968,6 +2079,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
     t.jsonb "subscriptions", default: ["conversation_status_changed", "conversation_updated", "conversation_created", "contact_created", "contact_updated", "message_created", "message_updated", "webwidget_triggered"]
     t.string "name"
     t.string "secret"
+    t.integer "payload_format", default: 0, null: false
     t.index ["account_id", "url"], name: "index_webhooks_on_account_id_and_url", unique: true
   end
 
@@ -2002,6 +2114,29 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
   add_foreign_key "conversation_monitor_work_items", "conversations", on_delete: :cascade
   add_foreign_key "conversation_monitors", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitors", "users", on_delete: :nullify
+  add_foreign_key "crm_funnel_inboxes", "accounts", on_delete: :cascade
+  add_foreign_key "crm_funnel_inboxes", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_funnel_inboxes", "inboxes", on_delete: :cascade
+  add_foreign_key "crm_funnel_members", "accounts", on_delete: :cascade
+  add_foreign_key "crm_funnel_members", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_funnel_members", "users", on_delete: :cascade
+  add_foreign_key "crm_funnel_stages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_funnel_stages", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_funnels", "accounts", on_delete: :cascade
+  add_foreign_key "crm_funnels", "users", column: "last_assigned_user_id", on_delete: :nullify
+  add_foreign_key "crm_task_stage_changes", "accounts", on_delete: :cascade
+  add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "from_stage_id", on_delete: :nullify
+  add_foreign_key "crm_task_stage_changes", "crm_funnel_stages", column: "to_stage_id", on_delete: :cascade
+  add_foreign_key "crm_task_stage_changes", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_task_stage_changes", "crm_tasks", column: "task_id", on_delete: :cascade
+  add_foreign_key "crm_task_stage_changes", "users", on_delete: :nullify
+  add_foreign_key "crm_tasks", "accounts", on_delete: :cascade
+  add_foreign_key "crm_tasks", "contacts", on_delete: :nullify
+  add_foreign_key "crm_tasks", "conversations", on_delete: :nullify
+  add_foreign_key "crm_tasks", "crm_funnel_stages", column: "stage_id"
+  add_foreign_key "crm_tasks", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_tasks", "users", column: "assignee_id", on_delete: :nullify
+  add_foreign_key "crm_tasks", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "data_export_batches", "data_exports", on_delete: :cascade
   add_foreign_key "data_exports", "accounts"
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify

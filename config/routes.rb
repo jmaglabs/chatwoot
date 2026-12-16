@@ -165,6 +165,19 @@ Rails.application.routes.draw do
           end
           resources :conversation_reminders, only: [:index]
           resource :crm_radar, only: [:show], controller: 'crm_radar'
+          namespace :crm do
+            resources :funnels, only: [:index, :show, :create, :update, :destroy] do
+              resources :stages, only: [:index, :create, :update, :destroy] do
+                post :reorder, on: :collection
+              end
+              resource :members, only: [:show, :update]
+              resource :inboxes, only: [:show, :update]
+              resource :metrics, only: [:show]
+              resources :tasks, only: [:index, :show, :create, :update, :destroy] do
+                post :move, on: :member
+              end
+            end
+          end
           resources :contact_inboxes, only: [] do
             collection do
               post :filter
@@ -224,6 +237,7 @@ Rails.application.routes.draw do
               resource :contact_info_request, only: [:show, :create]
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
+              resources :crm_tasks, only: [:index, :create]
               resource :participants, only: [:show, :create, :update, :destroy]
               resources :reminders, only: [:index, :create, :update, :destroy] do
                 post :complete, on: :member

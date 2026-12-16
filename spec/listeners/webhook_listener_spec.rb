@@ -36,6 +36,19 @@ describe WebhookListener do
       end
     end
 
+    context 'when the webhook uses the OpenBot format' do
+      it 'queues the OpenBot delivery with the webhook id and no secret' do
+        webhook = create(:webhook, inbox: inbox, account: account, payload_format: :openbot,
+                                   signing_secret: 'openbot-signing-secret-0123456789')
+        expect(WebhookJob).not_to receive(:perform_later)
+        expect(Webhooks::OpenbotDeliveryJob).to receive(:perform_later).with(
+          webhook.id, message.webhook_data.merge(event: 'message_created'), instance_of(String),
+          match(/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\z/)
+        ).once
+        listener.message_created(message_created_event)
+      end
+    end
+
     context 'when webhook is configured and event is not subscribed' do
       it 'does not trigger the webhook event' do
         create(:webhook, subscriptions: ['conversation_created'], inbox: inbox, account: account)

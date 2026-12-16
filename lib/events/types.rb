@@ -69,4 +69,10 @@ module Events::Types
   # copilot events
   COPILOT_MESSAGE_CREATED = 'copilot.message.created'
   COPILOT_MESSAGE_UPDATED = 'copilot.message.updated'
+
+  # crm funnel events
+  CRM_TASK_CREATED = 'crm.task_created'
+  CRM_TASK_UPDATED = 'crm.task_updated'
+  CRM_TASK_STAGE_CHANGED = 'crm.task_stage_changed'
+  CRM_TASK_DELETED = 'crm.task_deleted'
 end

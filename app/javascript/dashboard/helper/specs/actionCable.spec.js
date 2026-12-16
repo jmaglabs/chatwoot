@@ -129,6 +129,32 @@ describe('ActionCableConnector - Copilot Tests', () => {
     });
   });
 
+  describe('crm funnel task events', () => {
+    it.each([
+      ['crm.task_created', BUS_EVENTS.CRM_TASK_CREATED],
+      ['crm.task_updated', BUS_EVENTS.CRM_TASK_UPDATED],
+      ['crm.task_deleted', BUS_EVENTS.CRM_TASK_DELETED],
+    ])('passes %s on to the funnel board', (event, busEvent) => {
+      const data = { account_id: 1, funnel_id: 3, task: { id: 9 } };
+
+      actionCable.onReceived({ event, data });
+
+      expect(emitter.emit).toHaveBeenCalledWith(busEvent, data);
+    });
+
+    it('ignores task events of another account', () => {
+      actionCable.onReceived({
+        event: 'crm.task_updated',
+        data: { account_id: 2, funnel_id: 3, task: { id: 9 } },
+      });
+
+      expect(emitter.emit).not.toHaveBeenCalledWith(
+        BUS_EVENTS.CRM_TASK_UPDATED,
+        expect.anything()
+      );
+    });
+  });
+
   describe('article.bulk_action_completed', () => {
     it('tells the article list that the background work is done', () => {
       actionCable.onReceived({

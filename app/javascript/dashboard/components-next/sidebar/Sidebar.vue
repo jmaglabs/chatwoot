@@ -31,6 +31,7 @@ import {
   resolveSidebarSort,
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
+import { FUNNEL_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -649,11 +650,12 @@ const menuItems = computed(() => {
     ...(['administrator', 'agent'].includes(currentRole.value)
       ? [
           {
-            name: 'CRM Kanban',
-            label: t('CRM_KANBAN.TITLE'),
-            icon: 'i-lucide-columns-3',
-            to: accountScopedRoute('crm_kanban'),
-            activeOn: ['crm_kanban'],
+            // Opens the last funnel used, or the first one available.
+            name: 'CRM Funnels',
+            label: t('CRM_FUNNELS.SIDEBAR'),
+            icon: 'i-lucide-square-kanban',
+            to: accountScopedRoute('crm_funnels'),
+            activeOn: FUNNEL_ROUTE_NAMES,
           },
           {
             name: 'CRM Radar',

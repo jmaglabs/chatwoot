@@ -28,6 +28,7 @@ import SidebarActionsHeader from 'dashboard/components-next/SidebarActionsHeader
 import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/IssuesList.vue';
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 import StripeCustomer from 'dashboard/components/widgets/conversation/StripeCustomer.vue';
+import ConversationFunnels from 'dashboard/routes/dashboard/crm/funnels/components/ConversationFunnels.vue';
 
 const props = defineProps({
   conversationId: {
@@ -171,6 +172,10 @@ onMounted(() => {
       <span class="i-lucide-clipboard-list size-4" />
       {{ $t('CRM_CASES.TITLE') }}
     </RouterLink>
+    <ConversationFunnels
+      v-if="['administrator', 'agent'].includes(casesRole)"
+      :conversation-id="conversationId"
+    />
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"
