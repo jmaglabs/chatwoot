@@ -83,9 +83,10 @@ class Crm::LeadSources::Intake
 
   def create_lead(fields, stage)
     contact = Crm::LeadSources::ContactResolver.new(@account, fields).perform
-    conversation = open_conversation(contact) if @source.inbox.present?
+    # A test card can move between stages, but has no delivery channel.
+    conversation = open_conversation(contact) if !@test && @source.inbox.present?
     task = create_task(fields, stage, contact, conversation)
-    apply_labels(contact, conversation)
+    apply_labels(contact, conversation) unless @test
     event = record_event(@test ? :test : :accepted, error_code: @warning, contact: contact, task: task)
     bump_counters unless @test
     Result.new(event: event, task: task, contact: contact, conversation: conversation, error_code: @warning)
