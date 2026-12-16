@@ -20,6 +20,8 @@
 #
 
 class Webhook < ApplicationRecord
+  # URL e segredo podem carregar credenciais: a auditoria registra que mudaram, sem o valor.
+  audited associated_with: :account, redacted: %i[url secret]
   belongs_to :account
   belongs_to :inbox, optional: true
 

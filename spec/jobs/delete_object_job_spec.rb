@@ -72,5 +72,20 @@ RSpec.describe DeleteObjectJob, type: :job do
         expect { label.reload }.to raise_error(ActiveRecord::RecordNotFound)
       end
     end
+
+    context 'when an agent deletes a conversation' do
+      it 'records the deletion in the account audit log with the agent and IP' do
+        account = create(:account)
+        user = create(:user, account: account, role: :administrator)
+        conversation = create(:conversation, account: account)
+
+        described_class.perform_now(conversation, user, '192.0.2.10')
+
+        audit = Audited::Audit.find_by(auditable_type: 'Conversation', auditable_id: conversation.id)
+        expect(audit).to have_attributes(action: 'destroy', user: user, remote_address: '192.0.2.10',
+                                         associated_type: 'Account', associated_id: account.id)
+        expect(audit.audited_changes).to eq('display_id' => conversation.display_id, 'inbox_id' => conversation.inbox_id)
+      end
+    end
   end
 end

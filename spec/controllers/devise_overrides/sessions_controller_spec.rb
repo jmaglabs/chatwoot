@@ -17,10 +17,25 @@ RSpec.describe DeviseOverrides::SessionsController, type: :controller do
         expect(response).to have_http_status(:success)
       end
 
+      it 'records the sign in in the audit log of each account of the user' do
+        account = create(:account)
+        create(:account_user, account: account, user: user)
+
+        post :create, params: { email: user.email, password: 'Test@123456' }
+
+        expect(Audited::Audit.where(auditable: user, action: 'sign_in').pluck(:associated_id)).to eq([account.id])
+      end
+
       it 'rejects invalid credentials' do
         post :create, params: { email: user.email, password: 'wrong' }
 
         expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'does not record failed sign ins' do
+        post :create, params: { email: user.email, password: 'wrong' }
+
+        expect(Audited::Audit.where(action: 'sign_in')).to be_empty
       end
 
       it 'authenticates with valid credentials supplied as request headers' do

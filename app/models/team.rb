@@ -18,6 +18,7 @@
 #  index_teams_on_name_and_account_id  (name,account_id) UNIQUE
 #
 class Team < ApplicationRecord
+  audited associated_with: :account
   include AccountCacheRevalidator
 
   belongs_to :account
