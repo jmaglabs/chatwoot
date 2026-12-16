@@ -43,6 +43,8 @@ export const buildMessageBody = (message = {}) => {
   return {
     html: email.html_content?.full || text,
     text,
+    // Real HTML emails are shown on a light sheet; plain text follows the theme.
+    hasHtml: Boolean(email.html_content?.full),
     isForwarded: Boolean(message.content_attributes?.forwarded_message_id),
     formattedHtml: useFormattedContent
       ? new MessageFormatter(content).formattedMessage

@@ -20,7 +20,18 @@ const QUOTE_PATTERNS = [
   /-----Original Message-----/i,
   /Sent: /i,
   /From: /i,
+  /Em .* escreveu:/i,
+  /-----Mensagem original-----/i,
 ];
+
+// Outlook keeps the reply header in one of these and the original message
+// after it, as following siblings.
+const OUTLOOK_HISTORY_MARKERS =
+  '#divRplyFwdMsg, #appendonsend, #mail-editor-reference-message-container';
+
+// A block that starts with the reply header, e.g. "De: … Enviado: …".
+const REPLY_HEADER_PATTERN =
+  /^\s*(De|From)\s*:[\s\S]*?(Enviado|Sent|Data|Date)\s*:/i;
 
 export class EmailQuoteExtractor {
   /**
@@ -32,6 +43,8 @@ export class EmailQuoteExtractor {
     // Create a temporary DOM element to parse HTML
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = DOMPurify.sanitize(htmlContent);
+
+    this.removeHistory(tempDiv);
 
     // Remove elements matching class selectors
     QUOTE_INDICATORS.forEach(selector => {
@@ -60,6 +73,10 @@ export class EmailQuoteExtractor {
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = DOMPurify.sanitize(htmlContent);
 
+    if (this.findHistoryStart(tempDiv)) {
+      return true;
+    }
+
     // Check for class-based quotes
     // eslint-disable-next-line no-restricted-syntax
     for (const selector of QUOTE_INDICATORS) {
@@ -75,6 +92,46 @@ export class EmailQuoteExtractor {
     // Check for text-based quotes
     const textNodeQuotes = this.findTextNodeQuotes(tempDiv);
     return textNodeQuotes.length > 0;
+  }
+
+  /**
+   * Find where the quoted history of an Outlook style reply starts: an Outlook
+   * marker or the first block that begins with "De:/From: … Enviado:/Sent:".
+   * Ignored when nothing is written before it, so the email never goes blank.
+   * @param {Element} rootElement - Root element to search
+   * @returns {Element|null} First element of the history
+   */
+  static findHistoryStart(rootElement) {
+    const start =
+      rootElement.querySelector(OUTLOOK_HISTORY_MARKERS) ||
+      Array.from(rootElement.querySelectorAll('div, p')).find(el =>
+        REPLY_HEADER_PATTERN.test(el.textContent)
+      );
+    if (!start) return null;
+
+    const before = document.createRange();
+    before.setStart(rootElement, 0);
+    before.setEndBefore(start);
+    return before.toString().trim() ? start : null;
+  }
+
+  /**
+   * Remove the history found by findHistoryStart and everything after it.
+   * @param {Element} rootElement - Root element containing the HTML
+   */
+  static removeHistory(rootElement) {
+    const start = this.findHistoryStart(rootElement);
+    if (!start) return;
+
+    if (start.previousElementSibling?.tagName === 'HR') {
+      start.previousElementSibling.remove();
+    }
+    let node = start;
+    while (node && node !== rootElement) {
+      while (node.nextSibling) node.nextSibling.remove();
+      node = node.parentNode;
+    }
+    start.remove();
   }
 
   /**
