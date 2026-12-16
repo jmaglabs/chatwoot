@@ -61,17 +61,6 @@ const orderClass = key =>
 const lastMessageInChat = computed(() => getLastMessage(props.chat));
 const showLabelsSection = computed(() => props.chat.labels?.length > 0);
 
-const voiceCallData = computed(() => {
-  const last = lastMessageInChat.value;
-  if (last?.content_type !== 'voice_call' || !last.call) {
-    return { status: null, direction: null };
-  }
-  return {
-    status: last.call.status,
-    direction: last.call.direction === 'outgoing' ? 'outbound' : 'inbound',
-  };
-});
-
 const unreadCount = computed(() => props.chat.unread_count);
 
 const slaCardLabel = useTemplateRef('slaCardLabel');
@@ -223,8 +212,6 @@ const selectedModel = computed({
       <CardContent
         :class="orderClass('content')"
         :last-message="lastMessageInChat"
-        :voice-call-status="voiceCallData.status"
-        :voice-call-direction="voiceCallData.direction"
         :unread-count="unreadCount"
         :show-expanded-preview="false"
       />

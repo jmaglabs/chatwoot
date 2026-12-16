@@ -71,9 +71,6 @@ const ACCOUNT_TYPE_COLORS = {
 
 const WEBHOOK_LABELS = {
   messaging: 'INBOX_MGMT.TWILIO_HEALTH.WEBHOOKS.MESSAGING',
-  voice: 'INBOX_MGMT.TWILIO_HEALTH.WEBHOOKS.VOICE',
-  voice_status: 'INBOX_MGMT.TWILIO_HEALTH.WEBHOOKS.VOICE_STATUS',
-  voice_app: 'INBOX_MGMT.TWILIO_HEALTH.WEBHOOKS.VOICE_APP',
 };
 
 // Only these reasons are ours to fix from here; the rest need a change in the Twilio Console.
@@ -86,7 +83,7 @@ const REGISTERABLE_REASONS = [
 ];
 
 // Only the capabilities this inbox actually depends on; MMS is never required.
-const CAPABILITIES = ['sms', 'voice'];
+const CAPABILITIES = ['sms'];
 
 const toKey = value => String(value || 'unknown').toUpperCase();
 
@@ -101,10 +98,6 @@ const showHealthData = computed(
   () => Boolean(props.healthData) && !props.isLoading && !props.error
 );
 
-const requiredCapabilities = computed(() =>
-  props.healthData?.voice_enabled ? ['sms', 'voice'] : ['sms']
-);
-
 const capabilities = computed(() => {
   const available = sender.value.capabilities ?? {};
   return CAPABILITIES.map(name => ({
@@ -114,7 +107,7 @@ const capabilities = computed(() => {
       name.toUpperCase()
     ),
     available: Boolean(available[name]),
-    required: requiredCapabilities.value.includes(name),
+    required: true,
   }));
 });
 
@@ -211,26 +204,15 @@ const healthItems = computed(() => {
       type: 'capabilities',
       show: sender.value.type === 'phone_number',
     },
-    {
-      key: 'voiceCalling',
-      show: props.healthData.medium !== 'whatsapp',
-      label: t('INBOX_MGMT.TWILIO_HEALTH.FIELDS.VOICE_CALLING.LABEL'),
-      tooltip: t('INBOX_MGMT.TWILIO_HEALTH.FIELDS.VOICE_CALLING.TOOLTIP'),
-      value: props.healthData.voice_enabled
-        ? t('INBOX_MGMT.TWILIO_HEALTH.VALUES.ENABLED')
-        : t('INBOX_MGMT.TWILIO_HEALTH.VALUES.DISABLED'),
-      type: 'pill',
-      color: props.healthData.voice_enabled
-        ? 'text-n-teal-11'
-        : 'text-n-slate-11',
-    },
   ].filter(item => item.show !== false);
 });
 
 const webhooks = computed(() =>
   (props.healthData?.webhooks || []).map(webhook => ({
     ...webhook,
-    label: t(WEBHOOK_LABELS[webhook.name]),
+    label: WEBHOOK_LABELS[webhook.name]
+      ? t(WEBHOOK_LABELS[webhook.name])
+      : webhook.name,
     reasonLabel: translate(
       `INBOX_MGMT.TWILIO_HEALTH.WEBHOOK.REASONS.${toKey(webhook.reason)}`,
       t('INBOX_MGMT.TWILIO_HEALTH.WEBHOOK.REASONS.NOT_SET')

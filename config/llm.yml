@@ -37,10 +37,6 @@ models:
     provider: openai
     display_name: 'GPT Transcribe'
     credit_multiplier: 1
-  gpt-audio-1.5:
-    provider: openai
-    display_name: 'GPT-Audio 1.5'
-    credit_multiplier: 1
   text-embedding-3-small:
     provider: openai
     display_name: 'Text Embedding 3 Small'
@@ -157,9 +153,6 @@ features:
   audio_transcription:
     models: [gpt-transcribe]
     default: gpt-transcribe
-  call_announcement:
-    models: [gpt-audio-1.5]
-    default: gpt-audio-1.5
   help_center_search:
     models: [text-embedding-3-small]
     default: text-embedding-3-small

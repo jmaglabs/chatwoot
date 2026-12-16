@@ -76,12 +76,7 @@ const inboxIcon = computed(() => {
   const inbox = campaign.value?.inbox;
   if (!inbox) return '';
 
-  return getInboxIconByType(
-    inbox.channel_type,
-    inbox.medium,
-    'fill',
-    inbox.voice_enabled
-  );
+  return getInboxIconByType(inbox.channel_type, inbox.medium, 'fill');
 });
 
 const breadcrumbItems = computed(() => [

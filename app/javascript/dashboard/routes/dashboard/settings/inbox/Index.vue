@@ -162,7 +162,6 @@ const openDelete = inbox => {
                 <ChannelName
                   :channel-type="inbox.channel_type"
                   :medium="inbox.medium"
-                  :voice-enabled="inbox.voice_enabled"
                   class="shrink-0"
                 />
                 <template v-if="inbox.channel_identifier">

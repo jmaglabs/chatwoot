@@ -85,24 +85,4 @@ class InboxPolicy < ApplicationPolicy
   def crm_send_guard?
     @account_user.present? && @account_user.administrator?
   end
-
-  def enable_whatsapp_calling?
-    @account_user.administrator?
-  end
-
-  def disable_whatsapp_calling?
-    @account_user.administrator?
-  end
-
-  def set_inbound_calls?
-    @account_user.administrator?
-  end
-
-  def set_call_recording?
-    @account_user.administrator?
-  end
-
-  def set_whatsapp_callback_permission?
-    @account_user.administrator?
-  end
 end

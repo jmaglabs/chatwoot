@@ -25,7 +25,7 @@ export const DEFAULT_CHANNEL_TYPES = [
 // like a real inbox so ChannelIcon can resolve the icon from the shared provider.
 // With `use-brand-icon`, ChannelIcon renders the full-color brand logo when one
 // exists and falls back to the monochrome glyph otherwise, so no per-channel
-// style flag is needed. Entries without a channel type (Voice, Other Email
+// style flag is needed. Entries without a channel type (Other Email
 // Providers) render `fallbackIcon` instead. `form: true` swaps the grid for an
 // inline credential form; `setupLater: true` defers the channel to in-app setup
 // for this phase. `labelKey` is an i18n key — most reuse the shared channel
@@ -93,12 +93,6 @@ export const CHANNEL_LIST = [
     type: 'api',
     labelKey: 'INBOX_MGMT.ADD.AUTH.CHANNEL.API.TITLE',
     inbox: { channel_type: 'Channel::Api' },
-    setupLater: true,
-  },
-  {
-    type: 'voice',
-    labelKey: 'INBOX_MGMT.ADD.AUTH.CHANNEL.VOICE.TITLE',
-    fallbackIcon: 'i-woot-voice',
     setupLater: true,
   },
   {

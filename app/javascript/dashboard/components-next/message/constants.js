@@ -68,7 +68,6 @@ export const CONTENT_TYPES = {
   INPUT_CSAT: 'input_csat',
   INTEGRATIONS: 'integrations',
   STICKER: 'sticker',
-  VOICE_CALL: 'voice_call',
 };
 
 export const MEDIA_TYPES = [
@@ -83,32 +82,3 @@ export const NON_FILE_TYPES = [
   ATTACHMENT_TYPES.FALLBACK,
   ATTACHMENT_TYPES.CONTACT,
 ];
-
-export const VOICE_CALL_STATUS = {
-  IN_PROGRESS: 'in-progress',
-  RINGING: 'ringing',
-  COMPLETED: 'completed',
-  NO_ANSWER: 'no-answer',
-  FAILED: 'failed',
-  REJECTED: 'rejected',
-};
-
-export const VOICE_CALL_DIRECTION = {
-  INBOUND: 'inbound',
-  INCOMING: 'incoming',
-  OUTGOING: 'outgoing',
-  ONGOING: 'ongoing',
-  OUTBOUND: 'outbound',
-};
-
-export const VOICE_CALL_OUTBOUND_INIT_STATUS = {
-  LOCKED: 'locked',
-  PERMISSION_REQUESTED: 'permission_requested',
-  PERMISSION_PENDING: 'permission_pending',
-};
-
-export const VOICE_CALL_END_REASON = {
-  AGENT_REJECTED: 'agent_rejected',
-  OUTSIDE_WORKING_HOURS: 'outside_working_hours',
-  NO_AGENTS_AVAILABLE: 'no_agents_available',
-};

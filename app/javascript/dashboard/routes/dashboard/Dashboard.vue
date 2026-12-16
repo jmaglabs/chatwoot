@@ -1,5 +1,5 @@
 <script>
-import { defineAsyncComponent, computed } from 'vue';
+import { defineAsyncComponent } from 'vue';
 
 import NextSidebar from 'next/sidebar/Sidebar.vue';
 import WootKeyShortcutModal from 'dashboard/components/widgets/modal/WootKeyShortcutModal.vue';
@@ -7,7 +7,6 @@ import AddAccountModal from 'dashboard/components/app/AddAccountModal.vue';
 
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAccount } from 'dashboard/composables/useAccount';
-import { useRingingCallsOnLoad } from 'dashboard/composables/useRingingCallsOnLoad';
 import { useWindowSize } from '@vueuse/core';
 
 import wootConstants from 'dashboard/constants/globals';
@@ -16,15 +15,10 @@ const CommandBar = defineAsyncComponent(
   () => import('dashboard/modules/command-bar/CommandBar.vue')
 );
 
-const FloatingCallWidget = defineAsyncComponent(
-  () => import('dashboard/components-next/call/FloatingCallWidget.vue')
-);
-
 import CopilotLauncher from 'dashboard/components-next/copilot/CopilotLauncher.vue';
 import CopilotContainer from 'dashboard/components/copilot/CopilotContainer.vue';
 
 import MobileSidebarLauncher from 'dashboard/components-next/sidebar/MobileSidebarLauncher.vue';
-import { useCallsStore } from 'dashboard/stores/calls';
 
 export default {
   components: {
@@ -34,23 +28,18 @@ export default {
     AddAccountModal,
     CopilotLauncher,
     CopilotContainer,
-    FloatingCallWidget,
     MobileSidebarLauncher,
   },
   setup() {
     const { uiSettings, updateUISettings } = useUISettings();
     const { accountId } = useAccount();
     const { width: windowWidth } = useWindowSize();
-    const callsStore = useCallsStore();
-    useRingingCallsOnLoad();
 
     return {
       uiSettings,
       updateUISettings,
       accountId,
       windowWidth,
-      hasActiveCall: computed(() => callsStore.hasActiveCall),
-      hasIncomingCall: computed(() => callsStore.hasIncomingCall),
     };
   },
   data() {
@@ -137,7 +126,6 @@ export default {
         @toggle="toggleMobileSidebar"
       />
       <CopilotContainer />
-      <FloatingCallWidget v-if="hasActiveCall || hasIncomingCall" />
       <CommandBar />
       <AddAccountModal
         :show="showCreateAccountModal"

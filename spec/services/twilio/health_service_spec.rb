@@ -51,7 +51,6 @@ describe Twilio::HealthService do
         expect(result[:account]).to eq(sid: 'AC123', friendly_name: 'Acme Support', status: 'active', type: 'Full')
         expect(result[:sender]).to include(type: 'phone_number', sid: 'PN123', label: channel.phone_number,
                                            capabilities: { 'voice' => true, 'sms' => true, 'mms' => true })
-        expect(result[:voice_enabled]).to be(false)
       end
 
       context 'when twilio capitalises the capability keys' do
@@ -188,7 +187,7 @@ describe Twilio::HealthService do
       it 'reports the matching online sender as healthy without querying SMS number configuration' do
         result = described_class.new(channel: channel).perform
 
-        expect(result).to include(status: 'healthy', medium: 'whatsapp', voice_enabled: false)
+        expect(result).to include(status: 'healthy', medium: 'whatsapp')
         expect(result[:sender]).to eq(type: 'whatsapp_sender', sid: 'XE123', label: channel.phone_number.delete_prefix('whatsapp:'),
                                       status: 'ONLINE', friendly_name: 'Acme WhatsApp', quality_rating: 'HIGH', messaging_limit: 'Unavailable')
         expect(result[:webhooks]).to eq([{ name: 'messaging', expected: callback_url, actual: callback_url,
