@@ -250,6 +250,16 @@ RSpec.describe Crm::LeadSources::Intake do
   end
 
   describe 'test mode' do
+    it 'keeps the test card isolated from conversation and label automations' do
+      create(:label, account: account, title: 'website')
+      source.update!(inbox: create(:channel_api, account: account).inbox, labels: ['website'])
+      result = intake({}, test: true)
+
+      expect(result.task.reload.conversation).to be_nil
+      expect(result.contact.reload.label_list).to be_empty
+      expect(result.event.status).to eq('test')
+    end
+
     it 'creates the test lead with the test status, even when the source is off' do
       source.update!(active: false)
 
