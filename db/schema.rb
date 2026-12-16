@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_231500) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2368,6 +2368,38 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.index ["account_id", "url"], name: "index_webhooks_on_account_id_and_url", unique: true
   end
 
+  create_table "whatsapp_voice_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "contact_id"
+    t.bigint "conversation_id"
+    t.bigint "message_id"
+    t.bigint "agent_id"
+    t.string "provider_call_id", null: false
+    t.string "direction", default: "inbound", null: false
+    t.string "status", default: "ringing", null: false
+    t.text "sdp_offer"
+    t.text "sdp_answer"
+    t.datetime "answered_at"
+    t.datetime "ended_at"
+    t.integer "duration_seconds"
+    t.string "meta_status"
+    t.integer "error_code"
+    t.string "error_message"
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_whatsapp_voice_calls_on_account_id_and_created_at"
+    t.index ["account_id"], name: "index_whatsapp_voice_calls_on_account_id"
+    t.index ["agent_id"], name: "index_whatsapp_voice_calls_on_agent_id"
+    t.index ["contact_id"], name: "index_whatsapp_voice_calls_on_contact_id"
+    t.index ["conversation_id"], name: "index_whatsapp_voice_calls_on_conversation_id"
+    t.index ["inbox_id", "status"], name: "index_whatsapp_voice_calls_on_inbox_id_and_status"
+    t.index ["inbox_id"], name: "index_whatsapp_voice_calls_on_inbox_id"
+    t.index ["message_id"], name: "index_whatsapp_voice_calls_on_message_id"
+    t.index ["provider_call_id"], name: "index_whatsapp_voice_calls_on_provider_call_id", unique: true
+  end
+
   create_table "working_hours", force: :cascade do |t|
     t.bigint "inbox_id"
     t.bigint "account_id"
@@ -2485,6 +2517,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
   add_foreign_key "support_cases", "users", column: "opened_by_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "resolved_by_id", on_delete: :nullify
   add_foreign_key "user_sessions", "users"
+  add_foreign_key "whatsapp_voice_calls", "accounts", on_delete: :cascade
+  add_foreign_key "whatsapp_voice_calls", "contacts", on_delete: :nullify
+  add_foreign_key "whatsapp_voice_calls", "conversations", on_delete: :nullify
+  add_foreign_key "whatsapp_voice_calls", "inboxes", on_delete: :cascade
+  add_foreign_key "whatsapp_voice_calls", "messages", on_delete: :nullify
+  add_foreign_key "whatsapp_voice_calls", "users", column: "agent_id", on_delete: :nullify
   create_trigger("accounts_after_insert_row_tr", :generated => true, :compatibility => 1).
       on("accounts").
       after(:insert).

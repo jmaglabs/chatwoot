@@ -1,0 +1,54 @@
+{
+  "WHATSAPP_VOICE_CALL": {
+    "TITLE": "Ligação do WhatsApp",
+    "INCOMING": "Ligação do WhatsApp recebendo",
+    "UNKNOWN_CALLER": "Número desconhecido",
+    "MORE_WAITING": "Mais {count} ligação(ões) aguardando",
+    "ANSWER": "Atender",
+    "REJECT": "Recusar",
+    "CONNECTING": "Conectando…",
+    "MUTE": "Mudo",
+    "UNMUTE": "Ativar som",
+    "END": "Encerrar",
+    "OPEN_CONVERSATION": "Abrir conversa",
+    "ERRORS": {
+      "MIC_BLOCKED": "Permita o microfone no navegador para atender ligações.",
+      "MIC_MISSING": "Nenhum microfone encontrado neste aparelho.",
+      "TAKEN": "Outro agente já atendeu esta ligação, ou ela terminou.",
+      "FAILED": "Não foi possível conectar a ligação. Tente de novo."
+    },
+    "SETTINGS": {
+      "TAB": "Ligações",
+      "TITLE": "Receber ligações",
+      "DESCRIPTION": "Toca para os agentes online desta caixa quando um cliente liga para este número do WhatsApp. O agente atende no navegador, com o microfone. Ligação não atendida em 60 segundos fica registrada como perdida.",
+      "ENABLED": "Ligações ativadas nesta caixa",
+      "DISABLED": "Ligações desativadas nesta caixa",
+      "LOAD_ERROR": "Não foi possível carregar as configurações de ligação",
+      "SAVE_ERROR": "Não foi possível salvar as configurações de ligação",
+      "HOW_TO_TITLE": "Como ativar as ligações (Calling) na Meta",
+      "STEPS": {
+        "NUMBER": {
+          "TITLE": "Número na API oficial (Cloud API).",
+          "BODY": "Ligações só funcionam em números conectados pela Cloud API oficial (esta caixa)."
+        },
+        "WEBHOOK": {
+          "TITLE": "Assine o campo \"calls\" do webhook.",
+          "BODY": "No app da Meta, abra WhatsApp › Configuração › Campos do webhook e assine \"calls\" (mantenha \"messages\"). A URL de retorno é a mesma das mensagens:",
+          "AUTOMATIC": "Esta caixa foi conectada pelo cadastro incorporado: o Chatwoot assina \"calls\" sozinho quando você liga esta opção."
+        },
+        "ENABLE": {
+          "TITLE": "Ative as ligações no número.",
+          "BODY": "No WhatsApp Manager, abra as configurações do número e permita chamadas de voz, ou chame a Graph API com o token do número:"
+        },
+        "LIMITS": {
+          "TITLE": "Exigências da Meta.",
+          "BODY": "A empresa precisa de limite de mensagens de pelo menos 2.000 clientes por dia e de uma forma de pagamento válida na conta. Ligações feitas pelo cliente são gratuitas."
+        },
+        "AGENTS": {
+          "TITLE": "Agentes.",
+          "BODY": "Só os agentes desta caixa com status Online recebem o toque. Permita o microfone quando o navegador pedir."
+        }
+      }
+    }
+  }
+}

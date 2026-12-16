@@ -27,6 +27,7 @@ class Channel::Whatsapp < ApplicationRecord
   include Reauthorizable
   include WhatsappMessagingAccount
   include WhatsappWahaSession
+  include WhatsappVoiceCallSettings
 
   self.table_name = 'channel_whatsapp'
   EDITABLE_ATTRS = [:phone_number, :provider, { provider_config: {} }].freeze
