@@ -228,7 +228,7 @@ const onSubmit = () => {
           :options="funnelOptions"
           :disabled="isSaving"
         />
-        <span class="text-sm text-n-slate-11">
+        <span class="text-sm font-normal text-n-slate-11">
           {{ t('CRM_LEADS.FORM.FUNNEL_HINT') }}
         </span>
       </label>

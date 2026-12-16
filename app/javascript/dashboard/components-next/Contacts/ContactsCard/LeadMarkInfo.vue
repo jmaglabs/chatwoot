@@ -28,10 +28,10 @@ const origin = computed(() =>
     data-testid="lead-mark-info"
   >
     <span class="inline-flex items-center gap-1">
-      <span class="i-lucide-user-star size-3.5 text-n-slate-10" />
+      <span class="i-lucide-user-star size-3.5 shrink-0 text-n-slate-10" />
       {{ markedAt }}
     </span>
-    <div class="w-px h-3 bg-n-slate-6" />
+    <div class="hidden w-px h-3 bg-n-slate-6 sm:block" />
     <span class="truncate max-w-96" :title="origin">{{ origin }}</span>
   </div>
 </template>

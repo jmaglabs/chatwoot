@@ -15,13 +15,18 @@ const { accountScopedRoute } = useAccount();
 <template>
   <Policy :permissions="['administrator']">
     <Button
-      :label="t('CRM_LEADS.RULES.LINK')"
       icon="i-lucide-settings-2"
       color="slate"
       size="sm"
       variant="ghost"
+      :title="t('CRM_LEADS.RULES.LINK')"
+      :aria-label="t('CRM_LEADS.RULES.LINK')"
       data-testid="lead-rules-link"
       @click="router.push(accountScopedRoute(ROUTES.LEAD_RULES))"
-    />
+    >
+      <span class="hidden truncate sm:inline">
+        {{ t('CRM_LEADS.RULES.LINK') }}
+      </span>
+    </Button>
   </Policy>
 </template>
