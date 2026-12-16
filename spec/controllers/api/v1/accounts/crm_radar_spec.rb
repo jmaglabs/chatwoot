@@ -18,5 +18,6 @@ RSpec.describe 'CRM response radar', type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.fetch('payload').pluck('id')).to eq([oldest.display_id, overdue.display_id])
+    expect(response.parsed_body.fetch('payload').first).to include('inbox_id' => oldest.inbox_id)
   end
 end

@@ -663,6 +663,13 @@ const menuItems = computed(() => {
             activeOn: ['crm_radar'],
           },
           {
+            name: 'CRM Reminders',
+            label: t('CRM_REMINDERS.TITLE'),
+            icon: 'i-lucide-alarm-clock',
+            to: accountScopedRoute('crm_reminders'),
+            activeOn: ['crm_reminders'],
+          },
+          {
             name: 'CRM Cases',
             label: t('CRM_CASES.TITLE'),
             icon: 'i-lucide-clipboard-list',

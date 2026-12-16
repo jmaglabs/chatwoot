@@ -1,11 +1,12 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import CrmRadarAPI from 'dashboard/api/crmRadar';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import ReminderDialog from 'dashboard/components-next/ConversationReminders/ReminderDialog.vue';
 
 const { t, locale } = useI18n();
 const { accountId, accountScopedRoute } = useAccount();
@@ -15,6 +16,8 @@ const hours = ref(24);
 const rows = ref([]);
 const nextPage = ref(null);
 const loadError = ref(false);
+const reminderDialogRef = ref(null);
+const reminderConversation = ref(null);
 const dateFormat = computed(
   () =>
     new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
@@ -41,6 +44,11 @@ async function load(page = 1) {
   } catch {
     loadError.value = true;
   }
+}
+
+function openReminder(row) {
+  reminderConversation.value = row;
+  nextTick(() => reminderDialogRef.value?.open());
 }
 
 watch([accountId, hours], () => load(), { immediate: true });
@@ -96,12 +104,23 @@ watch([accountId, hours], () => load(), { immediate: true });
             {{ row.assignee_name || t('CRM_KANBAN.UNASSIGNED') }}
           </span>
         </div>
-        <RouterLink
-          :to="accountScopedRoute('crm_case_new', {}, { conversation: row.id })"
-          class="text-sm text-n-blue-11 hover:underline"
-        >
-          {{ t('CRM_CASES.NEW') }}
-        </RouterLink>
+        <div class="flex flex-wrap items-center gap-3">
+          <Button
+            size="xs"
+            variant="ghost"
+            color="slate"
+            :label="t('CRM_REMINDERS.RADAR_ACTION')"
+            @click="openReminder(row)"
+          />
+          <RouterLink
+            :to="
+              accountScopedRoute('crm_case_new', {}, { conversation: row.id })
+            "
+            class="text-sm text-n-blue-11 hover:underline"
+          >
+            {{ t('CRM_CASES.NEW') }}
+          </RouterLink>
+        </div>
       </li>
     </ul>
     <Spinner v-if="isPending" class="self-center" />
@@ -124,6 +143,11 @@ watch([accountId, hours], () => load(), { immediate: true });
       variant="ghost"
       class="self-center"
       @click="load(nextPage)"
+    />
+    <ReminderDialog
+      ref="reminderDialogRef"
+      :conversation-id="reminderConversation?.id || ''"
+      :inbox-id="reminderConversation?.inbox_id"
     />
   </main>
 </template>
