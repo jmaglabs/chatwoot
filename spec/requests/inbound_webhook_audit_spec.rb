@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe 'Inbound webhook audit', type: :request do
   let(:audit_path) { '/super_admin/webhook_audits' }
 
-  it 'records a real inbound request, its queued job and its execution without its payload' do
+  it 'records a real inbound request, its queued job and its execution with the bot token filtered' do
     post '/webhooks/telegram/fixture-path', params: { fixture: 'fixture-content' }, as: :json
 
     expect(response).to have_http_status(:ok)
@@ -13,7 +13,9 @@ RSpec.describe 'Inbound webhook audit', type: :request do
     ActiveJob::Base.execute(job.stringify_keys)
 
     expect(delivery.reload.audit_status).to eq(:ignored)
-    expect(delivery.attributes.to_s).not_to include('fixture-path', 'fixture-content')
+    expect(delivery.request_data['url']).to end_with('/webhooks/telegram/[FILTRADO]')
+    expect(delivery.request_data.dig('body', 'text')).to include('fixture-content')
+    expect(delivery.attributes.to_s).not_to include('fixture-path')
   end
 
   it 'records a failed job and updates the same audit after a subsequent successful attempt' do

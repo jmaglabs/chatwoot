@@ -1,0 +1,18 @@
+<%# locals: (body:, id:) -%>
+<% scope = "super_admin.webhook_audits.detail" %>
+<% if body.blank? %>
+  <p class="text-sm text-n-slate-11"><%= t("#{scope}.no_body") %></p>
+<% elsif body["binary"] %>
+  <p class="rounded-xl border border-n-weak bg-n-solid-1 p-4 text-sm text-n-slate-11">
+    <%= t("#{scope}.binary", type: body["content_type"] || "—", size: number_to_human_size(body["size"].to_i)) %>
+  </p>
+<% else %>
+  <% text = webhook_body_text(body) %>
+  <% hint = [body["content_type"], number_to_human_size(body["size"].to_i)].compact.join(" · ") %>
+  <% if text.blank? %>
+    <p class="text-sm text-n-slate-11"><%= t("#{scope}.no_body") %></p>
+  <% else %>
+    <%= render "code", title: t("#{scope}.body"), text: text, id: id, hint: hint, json: !body["truncated"] && text.lstrip.start_with?("{", "["),
+                       warning: (t("#{scope}.truncated", size: number_to_human_size(WebhookAudits::Content::MAX_BODY_BYTES)) if body["truncated"]) %>
+  <% end %>
+<% end %>

@@ -1,8 +1,10 @@
-# Records the webhooks Chatwoot sends, for the Super Admin audit.
+# Records the webhooks Chatwoot sends, for the Super Admin audit, with their content (secrets filtered).
 # Writing the audit must never stop or change a delivery, so every error here is only logged.
 class OutboundWebhooks::Audit
   KINDS = %w[account_webhook openbot_webhook api_inbox_webhook agent_bot_webhook
              automation_webhook macro_webhook installation_webhook].freeze
+
+  MAX_ATTEMPTS_KEPT = 10
 
   ATTEMPT_UPDATE = Arel.sql(<<~SQL.squish)
     attempts = outbound_webhook_deliveries.attempts + 1,
@@ -10,6 +12,11 @@ class OutboundWebhooks::Audit
     http_status = EXCLUDED.http_status,
     error_type = EXCLUDED.error_type,
     duration_ms = EXCLUDED.duration_ms,
+    request_data = COALESCE(EXCLUDED.request_data, outbound_webhook_deliveries.request_data),
+    attempts_data = jsonb_path_query_array(
+      COALESCE(outbound_webhook_deliveries.attempts_data, '[]'::jsonb) || COALESCE(EXCLUDED.attempts_data, '[]'::jsonb),
+      '$[last - #{MAX_ATTEMPTS_KEPT - 1} to last]'
+    ),
     updated_at = EXCLUDED.updated_at
   SQL
 
@@ -44,6 +51,20 @@ class OutboundWebhooks::Audit
       nil
     end
 
+    # The answer of one attempt, from the fetch result or from the refused-answer error.
+    def response_from(result)
+      return if result.nil?
+
+      { status: result.try(:status), headers: result.try(:headers), content_type: result.try(:content_type),
+        body: result.try(:tempfile)&.read(WebhookAudits::Content::MAX_RESPONSE_BYTES + 1) }
+    end
+
+    def error_response(error)
+      return unless error.is_a?(SafeFetch::HttpError)
+
+      { status: error.status, headers: error.response_headers, body: error.response_body }
+    end
+
     # Payloads come with symbol or string keys, depending on the job that sends them.
     def value_for(payload, key)
       return unless payload.respond_to?(:key?)
@@ -61,12 +82,16 @@ class OutboundWebhooks::Audit
     @account_id = account_id
   end
 
-  # Saves one attempt. Attempts with the same delivery id share one row.
-  def attempt(state, started_at: nil, http_status: nil, error: nil)
+  # Saves one attempt. Attempts with the same delivery id share one row; the last MAX_ATTEMPTS_KEPT keep their content.
+  # exchange: { request: { headers:, body: } as sent, response: { status:, headers:, body:, content_type: } as answered }.
+  def attempt(state, started_at: nil, http_status: nil, error: nil, exchange: {})
     self.class.safely do
+      status = http_status || http_status_from(error)
+      values = row(state, status, error&.class&.name, elapsed_ms(started_at))
+      response = exchange[:response] || self.class.error_response(error)
+      values.merge!(content(state, error, values, exchange[:request], response))
       OutboundWebhookDelivery.upsert( # rubocop:disable Rails/SkipsModelValidations
-        row(state, http_status || http_status_from(error), error&.class&.name, elapsed_ms(started_at)),
-        unique_by: :delivery_id, on_duplicate: ATTEMPT_UPDATE, record_timestamps: false
+        values, unique_by: :delivery_id, on_duplicate: ATTEMPT_UPDATE, record_timestamps: false
       )
     end
   end
@@ -80,6 +105,30 @@ class OutboundWebhooks::Audit
       account_id: @account_id || account_id_from_payload, host: host, state: OutboundWebhookDelivery.states.fetch(state.to_s),
       http_status: http_status, error_type: error_type, duration_ms: duration_ms, attempts: 1, created_at: now, updated_at: now
     }
+  end
+
+  # Raw content of the attempt, with secrets filtered.
+  def content(state, error, values, request, response)
+    headers = WebhookAudits::Content.headers(request&.dig(:headers))
+    request_data = {
+      'method' => 'POST', 'url' => WebhookAudits::Content.url(@url), 'headers' => headers,
+      'body' => WebhookAudits::Content.body(request&.dig(:body), content_type: headers['Content-Type'])
+    }
+    attempt_data = {
+      'at' => values[:updated_at].iso8601(3), 'state' => state.to_s, 'http_status' => values[:http_status], 'duration_ms' => values[:duration_ms],
+      'error' => WebhookAudits::Content.error(error), 'request_headers' => headers, 'response' => response_data(response)
+    }.compact
+    { request_data: request ? request_data : nil, attempts_data: [attempt_data] }
+  end
+
+  def response_data(response)
+    return if response.blank?
+
+    headers = WebhookAudits::Content.headers(response[:headers])
+    content_type = response[:content_type] || headers.find { |name, _| name.casecmp?('content-type') }&.last
+    body = response[:body] && WebhookAudits::Content.body(response[:body], content_type: content_type,
+                                                                           limit: WebhookAudits::Content::MAX_RESPONSE_BYTES)
+    { 'status' => response[:status], 'headers' => headers, 'body' => body }.compact
   end
 
   # Most payloads carry the account at the top; typing events only inside the conversation.
