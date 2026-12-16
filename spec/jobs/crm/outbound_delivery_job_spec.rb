@@ -59,6 +59,37 @@ RSpec.describe Crm::OutboundDeliveryJob do
     expect(described_class).to have_been_enqueued.with(row.id).at(tomorrow_eight)
   end
 
+  it 'spaces delayed jobs across conversations from actual delivery, ignoring future reservations' do
+    create(:crm_send_guard, inbox: inbox, min_interval_seconds: 60)
+    first = queued(scheduled_at: now - 2.minutes)
+    other = create(:conversation, account: conversation.account, inbox: inbox)
+    second = queued(conversation: other, scheduled_at: now - 1.minute)
+    queued(scheduled_at: now + 10.minutes)
+
+    described_class.perform_now(first.id)
+    travel 1.second
+    described_class.perform_now(second.id)
+    expect(first.reload.sent_at).to eq(now)
+    expect(second.reload).to have_attributes(status: 'queued', scheduled_at: now + 1.minute)
+    travel 59.seconds
+    described_class.perform_now(second.id)
+    expect(second.reload.sent_at).to eq(now + 1.minute)
+  end
+
+  it 'spaces accumulated bubbles when the window opens' do
+    create(:crm_send_guard, inbox: inbox, min_interval_seconds: 60, window_start: '13:00', window_end: '18:00')
+    first = queued
+    second = queued
+    described_class.perform_now(first.id)
+    described_class.perform_now(second.id)
+    travel 1.hour
+    described_class.perform_now(first.id)
+    travel 2.seconds
+    described_class.perform_now(second.id)
+    expect(first.reload.sent_at).to eq(now + 1.hour)
+    expect(second.reload).to have_attributes(status: 'queued', scheduled_at: now + 61.minutes)
+  end
+
   it 'reschedules when the hourly cap was reached by sent bubbles' do
     create(:crm_send_guard, inbox: inbox, hourly_cap: 1)
     create(:crm_outbound_message, conversation: conversation, status: :sent, sent_at: now - 20.minutes, scheduled_at: now - 20.minutes)
