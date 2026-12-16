@@ -169,6 +169,62 @@ RSpec.describe Crm::AiAgents::Responder do
     end
   end
 
+  it 'drops a queued AI answer when a person takes the conversation before it goes out' do
+    travel_to(Time.utc(2026, 12, 16, 12, 0, 0)) do
+      create(:crm_send_guard, inbox: inbox, window_start: '20:00', window_end: '21:00')
+      allow(client).to receive(:chat).and_return(success('Olá!'))
+      respond(customer_says('Oi'))
+      expect(ai_rows.pluck(:status)).to eq(['queued'])
+
+      # Assigned from the conversation screen: no public reply, so nothing cancels the row before delivery.
+      conversation.update!(assignee: human)
+      travel_to(Time.utc(2026, 12, 16, 20, 0, 0))
+      Crm::OutboundDeliveryJob.perform_now(ai_rows.first.id)
+
+      expect(ai_rows.pluck(:status, :error_code)).to eq([%w[skipped human_took_over]])
+      expect(bot_replies).to be_empty
+    end
+  end
+
+  it 'drops a queued AI answer when the AI was paused or the conversation closed' do
+    travel_to(Time.utc(2026, 12, 16, 12, 0, 0)) do
+      create(:crm_send_guard, inbox: inbox, window_start: '20:00', window_end: '21:00')
+      allow(client).to receive(:chat).and_return(success('Olá!'))
+      respond(customer_says('Oi'))
+      paused = ai_rows.last
+      create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent: agent, reason: 'manual', status: 'acknowledged')
+
+      other = create(:conversation, account: account, inbox: inbox)
+      row = Crm::AiAgents.send_to_customer(agent: agent, conversation: other, content: 'Tchau', source_message_id: 1).first
+      other.update!(status: :resolved)
+
+      travel_to(Time.utc(2026, 12, 16, 20, 0, 0))
+      Crm::OutboundDeliveryJob.perform_now(paused.id)
+      Crm::OutboundDeliveryJob.perform_now(row.id)
+
+      expect(paused.reload).to have_attributes(status: 'skipped', error_code: 'human_took_over')
+      expect(row.reload).to have_attributes(status: 'skipped', error_code: 'conversation_closed')
+    end
+  end
+
+  it 'still sends the configured handoff message after the person is assigned' do
+    travel_to(Time.utc(2026, 12, 16, 12, 0, 0)) do
+      create(:crm_send_guard, inbox: inbox, window_start: '20:00', window_end: '21:00')
+      agent.update!(handoff_assignee_id: human.id, handoff_message: 'Vou chamar uma pessoa.')
+      call = { id: 'c1', name: 'handoff', arguments: { 'reason' => 'customer_asked' } }
+      allow(client).to receive(:chat).and_return(success('', tool_calls: [call]))
+      respond(customer_says('Quero um humano'))
+      expect(conversation.reload.assignee_id).to eq(human.id)
+
+      row = CrmOutboundMessage.find_by!(conversation: conversation, source_type: 'ai_handoff')
+      travel_to(Time.utc(2026, 12, 16, 20, 0, 0))
+      Crm::OutboundDeliveryJob.perform_now(row.id)
+
+      expect(row.reload).to be_sent
+      expect(bot_replies.pluck(:content)).to eq(['Vou chamar uma pessoa.'])
+    end
+  end
+
   it 'never sends the model text on a handoff without a handoff message and drops queued AI bubbles' do
     travel_to(Time.utc(2026, 12, 16, 12, 0, 0)) do
       create(:crm_send_guard, inbox: inbox, window_start: '20:00', window_end: '21:00')

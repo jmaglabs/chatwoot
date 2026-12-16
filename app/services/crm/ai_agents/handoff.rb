@@ -39,7 +39,7 @@ class Crm::AiAgents::Handoff
     return if Crm::AiAgents.answered?(@conversation, @source_message.id)
 
     Crm::AiAgents.send_to_customer(agent: @agent, conversation: @conversation, content: @customer_message,
-                                   source_message_id: @source_message.id)
+                                   source_message_id: @source_message.id, handoff: true)
   end
 
   def add_private_note
