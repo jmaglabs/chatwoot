@@ -973,7 +973,7 @@ RSpec.describe ConversationReplyMailer do
       end
 
       it 'sets the from email to be the support email' do
-        sender = conversation.messages.last.sender.available_name
+        sender = message.sender.available_name
         expect(mail['FROM'].value).to eq("#{sender} from #{conversation.account.name} <#{conversation.account.support_email}>")
         expect(mail.from).to eq([conversation.account.support_email])
       end
