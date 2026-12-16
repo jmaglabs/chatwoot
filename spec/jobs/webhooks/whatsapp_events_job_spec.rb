@@ -34,6 +34,31 @@ RSpec.describe Webhooks::WhatsappEventsJob do
       .on_queue('low')
   end
 
+  context 'when the payload is a WhatsApp call (calls field)' do
+    let(:call_params) do
+      params.deep_dup.tap do |payload|
+        payload[:entry][0][:changes][0][:field] = 'calls'
+        payload[:entry][0][:changes][0][:value][:calls] = [{ id: 'wacid.1', from: '5511999990000', event: 'connect' }]
+        payload[:entry][0][:changes][0][:value][:contacts] = [{ wa_id: '5511999990000' }]
+      end
+    end
+
+    it 'goes to the critical queue' do
+      expect { job.perform_later(call_params) }.to have_enqueued_job(described_class).on_queue('critical')
+    end
+
+    it 'is handled by Whatsapp::VoiceCalls::WebhookService' do
+      allow(Whatsapp::VoiceCalls::WebhookService).to receive(:new).and_return(process_service)
+      allow(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new)
+
+      job.perform_now(call_params)
+
+      expect(Whatsapp::VoiceCalls::WebhookService).to have_received(:new).with(inbox: channel.inbox, params: call_params)
+      expect(Whatsapp::IncomingMessageWhatsappCloudService).not_to have_received(:new)
+      expect(process_service).to have_received(:perform)
+    end
+  end
+
   context 'when whatsapp_cloud provider' do
     it 'enqueue Whatsapp::IncomingMessageWhatsappCloudService' do
       allow(Whatsapp::IncomingMessageWhatsappCloudService).to receive(:new).and_return(process_service)

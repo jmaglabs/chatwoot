@@ -1,0 +1,10 @@
+pt_BR:
+  whatsapp_voice_calls:
+    log:
+      ringing: 'Ligação do WhatsApp: chamando'
+      accepting: 'Ligação do WhatsApp: conectando (%{agent})'
+      in_progress: 'Ligação do WhatsApp em andamento · atendida por %{agent}'
+      completed: 'Ligação recebida · %{duration} · atendida por %{agent}'
+      missed: 'Ligação perdida'
+      rejected: 'Ligação recusada por %{agent}'
+      failed: 'Ligação falhou (%{error})'

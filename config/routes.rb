@@ -280,6 +280,14 @@ Rails.application.routes.draw do
 
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
+          resources :whatsapp_voice_calls, only: [:index, :show] do
+            member do
+              post :pre_accept
+              post :accept
+              post :reject
+              post :terminate
+            end
+          end
           resource :branded_email_layout, only: [:show, :update]
           resources :inboxes, only: [:index, :show, :create, :update, :destroy] do
             get :assignable_agents, on: :member
@@ -294,6 +302,7 @@ Rails.application.routes.draw do
             post :register_webhook, on: :member
             post :reset_secret, on: :member
             post :rotate_hmac_token, on: :member
+            resource :whatsapp_voice_call_settings, only: [:show, :update], controller: 'inboxes/whatsapp_voice_call_settings'
             resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
             resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
 
