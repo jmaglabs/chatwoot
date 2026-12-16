@@ -7,6 +7,7 @@ import ThreeSixtyDialogWhatsapp from './360DialogWhatsapp.vue';
 import CloudWhatsapp from './CloudWhatsapp.vue';
 import WhatsappManualSetup from './WhatsappManualSetup.vue';
 import WhatsappEmbeddedSignup from './WhatsappEmbeddedSignup.vue';
+import WahaWhatsapp from './waha/WahaWhatsapp.vue';
 import ChannelSelector from 'dashboard/components/ChannelSelector.vue';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -30,7 +31,13 @@ const PROVIDER_TYPES = {
   WHATSAPP_EMBEDDED: 'whatsapp_embedded',
   WHATSAPP_MANUAL: 'whatsapp_manual',
   THREE_SIXTY_DIALOG: '360dialog',
+  WAHA: 'waha',
 };
+
+// Only a flag reaches the browser: the WAHA URL and key stay in the Super Admin.
+const isWahaAvailable = computed(
+  () => window.chatwootConfig?.wahaEnabled === 'true'
+);
 
 const hasWhatsappAppId = computed(() => {
   return (
@@ -81,6 +88,16 @@ const availableProviders = computed(() => [
     description: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.TWILIO_DESC'),
     icon: 'i-woot-twilio',
   },
+  ...(isWahaAvailable.value
+    ? [
+        {
+          key: PROVIDER_TYPES.WAHA,
+          title: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA'),
+          description: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA_DESC'),
+          icon: 'i-woot-whatsapp',
+        },
+      ]
+    : []),
 ]);
 
 const providerSelectionDescription = computed(() =>
@@ -214,6 +231,11 @@ const handleManualLinkClick = () => {
         />
         <ThreeSixtyDialogWhatsapp
           v-else-if="selectedProvider === PROVIDER_TYPES.THREE_SIXTY_DIALOG"
+        />
+        <WahaWhatsapp
+          v-else-if="
+            selectedProvider === PROVIDER_TYPES.WAHA && isWahaAvailable
+          "
         />
         <CloudWhatsapp v-else />
       </div>

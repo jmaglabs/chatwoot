@@ -17,6 +17,7 @@ import TextArea from 'next/textarea/TextArea.vue';
 import { sanitizeAllowedDomains } from 'dashboard/helper/URLHelper';
 import WhatsappBusinessManagementToken from './WhatsappBusinessManagementToken.vue';
 import HmacSecretKey from './components/HmacSecretKey.vue';
+import WahaConnection from '../channels/waha/WahaConnection.vue';
 
 export default {
   components: {
@@ -30,6 +31,7 @@ export default {
     TextArea,
     WhatsappBusinessManagementToken,
     HmacSecretKey,
+    WahaConnection,
   },
   mixins: [inboxMixin],
   props: {
@@ -415,6 +417,14 @@ export default {
     </div>
     <ImapSettings :inbox="inbox" />
     <SmtpSettings :inbox="inbox" />
+  </div>
+  <div v-else-if="isAWahaWhatsAppChannel">
+    <SettingsFieldSection
+      :label="$t('INBOX_MGMT.WAHA.SETTINGS_TITLE')"
+      :help-text="$t('INBOX_MGMT.WAHA.SETTINGS_DESCRIPTION')"
+    >
+      <WahaConnection :inbox-id="inbox.id" :phone-number="inbox.phone_number" />
+    </SettingsFieldSection>
   </div>
   <div v-else-if="isAWhatsAppChannel && !isATwilioChannel">
     <div v-if="inbox.provider_config">
