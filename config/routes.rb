@@ -346,6 +346,13 @@ Rails.application.routes.draw do
             resources :inboxes, only: [:index, :create, :destroy], module: :assignment_policies
           end
 
+          resources :agent_capacity_policies, only: [:index, :show, :create, :update, :destroy] do
+            scope module: :agent_capacity_policies do
+              resources :users, only: [:index, :create, :destroy]
+              resources :inbox_limits, only: [:create, :update, :destroy]
+            end
+          end
+
           resources :inboxes, only: [] do
             resource :assignment_policy, only: [:show, :create, :destroy], module: :inboxes
           end

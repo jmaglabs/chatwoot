@@ -77,10 +77,11 @@ const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
 
-const hasAdvancedAssignment = computed(() => {
+// Atribuição de agentes (políticas e capacidade) é liberada pelo assignment_v2 no fork CE
+const hasAssignmentV2 = computed(() => {
   return isFeatureEnabledonAccount.value(
     accountId.value,
-    FEATURE_FLAGS.ADVANCED_ASSIGNMENT
+    FEATURE_FLAGS.ASSIGNMENT_V2
   );
 });
 
@@ -826,7 +827,7 @@ const menuItems = computed(() => {
           ],
           to: accountScopedRoute('settings_teams_list'),
         },
-        ...(hasAdvancedAssignment.value
+        ...(hasAssignmentV2.value
           ? [
               {
                 name: 'Settings Agent Assignment',
