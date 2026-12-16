@@ -306,9 +306,7 @@ const onSubmit = () => {
             class="m-0"
             :value="title"
             :checked="form.labels.includes(title)"
-            :disabled="
-              isSaving || (labelsFull && !form.labels.includes(title))
-            "
+            :disabled="isSaving || (labelsFull && !form.labels.includes(title))"
             @change="toggleLabel(title)"
           />
           {{ title }}
@@ -351,9 +349,7 @@ const onSubmit = () => {
         {{ t('CRM_LEAD_SOURCES.FORM.MAPPING.TITLE') }}
         <span
           class="size-4"
-          :class="
-            showMapping ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'
-          "
+          :class="showMapping ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
           aria-hidden="true"
         />
       </button>
