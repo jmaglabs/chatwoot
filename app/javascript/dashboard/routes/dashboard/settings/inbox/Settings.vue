@@ -142,12 +142,25 @@ export default {
   computed: {
     ...mapGetters({
       accountId: 'getCurrentAccountId',
+      getAccount: 'accounts/getAccount',
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
       isOnChatwootCloud: 'globalConfig/isOnChatwootCloud',
       isMetaMessageSendingDisabled: 'globalConfig/isMetaMessageSendingDisabled',
       uiFlags: 'inboxes/getUIFlags',
       portals: 'portals/allPortals',
     }),
+    accountName() {
+      return this.getAccount(this.accountId)?.name || '';
+    },
+    senderNameHelpText() {
+      return this.accountName
+        ? this.$t('INBOX_MGMT.EDIT.SENDER_NAME_SECTION.ACCOUNT_NAME_HINT', {
+            accountName: this.accountName,
+          })
+        : this.$t(
+            'INBOX_MGMT.EDIT.SENDER_NAME_SECTION.ACCOUNT_NAME_HINT_GENERIC'
+          );
+    },
     isInboundEmailEnabled() {
       return this.isFeatureEnabledonAccount(
         this.accountId,
@@ -1118,6 +1131,7 @@ export default {
             <SettingsFieldSection
               v-if="isAWebWidgetInbox || isAnEmailChannel"
               :label="$t('INBOX_MGMT.EDIT.SENDER_NAME_SECTION.TITLE')"
+              :help-text="senderNameHelpText"
               class="[&>div>div]:justify-end [&>div>div]:flex lg:[&>div:first-child]:h-12 [&>div:first-child]:h-16"
             >
               <NextButton
@@ -1164,6 +1178,7 @@ export default {
                 <SenderNameExamplePreview
                   :sender-name-type="senderNameType"
                   :business-name="businessName"
+                  :account-name="accountName"
                   :is-website-channel="isAWebWidgetInbox"
                   @update="toggleSenderNameType"
                 />

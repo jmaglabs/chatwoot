@@ -1,0 +1,65 @@
+# Lead sources ("Fontes de captação") of the account: administrators only.
+class Api::V1::Accounts::Crm::LeadSourcesController < Api::V1::Accounts::Crm::BaseController
+  before_action :authorize_lead_sources
+  before_action :fetch_lead_source, except: [:index, :create]
+
+  def index
+    @lead_sources = lead_sources.includes(:funnel, :stage, :inbox, :default_assignee).ordered.to_a
+  end
+
+  def show; end
+
+  def create
+    @lead_source = lead_sources.new(lead_source_params)
+    @lead_source.save!
+    render :show, status: :created
+  end
+
+  def update
+    @lead_source.update!(lead_source_params)
+    render :show
+  end
+
+  def destroy
+    @lead_source.destroy!
+    head :ok
+  end
+
+  # "Enviar lead de teste": a fictitious lead, logged with the test status.
+  def send_test
+    result = Crm::LeadSources::Intake.new(@lead_source, {}, remote_ip: request.remote_ip, test: true).perform
+    return render json: { message: I18n.t("crm_lead_sources.errors.intake.#{result.error_code}") }, status: :unprocessable_entity unless result.ok?
+
+    @event = result.event
+    render :event, status: :created
+  end
+
+  # "Gerar novo endereço": the old public address stops working at once.
+  def regenerate_token
+    @lead_source.regenerate_token!
+    render :show
+  end
+
+  def events
+    @events = @lead_source.events.includes(:contact, :task).limit(CrmLeadSourceEvent::RECENT_LIMIT).to_a
+  end
+
+  private
+
+  def lead_sources
+    CrmLeadSource.where(account_id: Current.account.id)
+  end
+
+  def fetch_lead_source
+    @lead_source = lead_sources.find(params[:id])
+  end
+
+  def authorize_lead_sources
+    authorize CrmLeadSource, :"#{action_name}?"
+  end
+
+  def lead_source_params
+    params.permit(:name, :funnel_id, :stage_id, :inbox_id, :default_assignee_id, :active,
+                  labels: [], field_mapping: CrmLeadSource::MAPPING_FIELDS)
+  end
+end

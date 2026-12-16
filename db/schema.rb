@@ -1303,6 +1303,57 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.index ["source_type", "source_id"], name: "index_crm_ai_usages_on_source_type_and_source_id"
   end
 
+  create_table "crm_followup_flows", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 120, null: false
+    t.text "description"
+    t.boolean "active", default: false, null: false
+    t.datetime "activated_at"
+    t.string "trigger_type", limit: 40, null: false
+    t.jsonb "trigger_config", default: {}, null: false
+    t.jsonb "steps", default: [], null: false
+    t.boolean "stop_on_reply", default: true, null: false
+    t.bigint "created_by_id"
+    t.integer "runs_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_followup_flows_on_account_and_lower_name", unique: true
+    t.index ["account_id", "active", "trigger_type"], name: "index_crm_followup_flows_on_account_active_trigger"
+  end
+
+  create_table "crm_followup_run_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "run_id", null: false
+    t.string "step_id", limit: 40
+    t.string "kind", limit: 40, null: false
+    t.jsonb "detail", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["run_id", "created_at"], name: "index_crm_followup_run_events_on_run_id_and_created_at"
+  end
+
+  create_table "crm_followup_runs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "flow_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "contact_id"
+    t.integer "status", default: 0, null: false
+    t.jsonb "cursor", default: {}, null: false
+    t.datetime "wake_at"
+    t.jsonb "repeat_counts", default: {}, null: false
+    t.jsonb "state", default: {}, null: false
+    t.bigint "started_by_id"
+    t.string "start_reason", limit: 40
+    t.string "end_reason", limit: 60
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status"], name: "index_crm_followup_runs_on_account_id_and_status"
+    t.index ["conversation_id", "status"], name: "index_crm_followup_runs_on_conversation_id_and_status"
+    t.index ["flow_id", "conversation_id"], name: "index_crm_followup_runs_one_active_per_flow_and_conversation", unique: true, where: "(status = ANY (ARRAY[0, 1]))"
+    t.index ["flow_id", "created_at"], name: "index_crm_followup_runs_on_flow_id_and_created_at"
+    t.index ["status", "wake_at"], name: "index_crm_followup_runs_on_status_and_wake_at"
+  end
+
   create_table "crm_funnel_inboxes", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "funnel_id", null: false
@@ -1357,6 +1408,43 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
     t.datetime "updated_at", null: false
     t.jsonb "event_routes", default: {}, null: false
     t.index "account_id, lower((name)::text)", name: "index_crm_funnels_on_account_id_and_lower_name", unique: true
+  end
+
+  create_table "crm_lead_source_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "lead_source_id", null: false
+    t.integer "status", default: 0, null: false
+    t.jsonb "payload_excerpt", default: {}, null: false
+    t.string "error_code", limit: 60
+    t.bigint "contact_id"
+    t.bigint "task_id"
+    t.string "remote_ip_hash", limit: 64
+    t.datetime "created_at", null: false
+    t.index ["account_id"], name: "index_crm_lead_source_events_on_account_id"
+    t.index ["created_at"], name: "index_crm_lead_source_events_on_created_at"
+    t.index ["lead_source_id", "created_at"], name: "index_crm_lead_source_events_on_lead_source_id_and_created_at"
+  end
+
+  create_table "crm_lead_sources", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 120, null: false
+    t.bigint "funnel_id", null: false
+    t.bigint "stage_id"
+    t.bigint "inbox_id"
+    t.bigint "default_assignee_id"
+    t.string "labels", default: [], null: false, array: true
+    t.string "token", null: false
+    t.boolean "active", default: false, null: false
+    t.jsonb "field_mapping", default: {}, null: false
+    t.integer "received_count", default: 0, null: false
+    t.datetime "last_received_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_lead_sources_on_account_id_and_lower_name", unique: true
+    t.index ["funnel_id"], name: "index_crm_lead_sources_on_funnel_id"
+    t.index ["inbox_id"], name: "index_crm_lead_sources_on_inbox_id"
+    t.index ["stage_id"], name: "index_crm_lead_sources_on_stage_id"
+    t.index ["token"], name: "index_crm_lead_sources_on_token", unique: true
   end
 
   create_table "crm_outbound_messages", force: :cascade do |t|
@@ -2296,6 +2384,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_followup_flows", "accounts", on_delete: :cascade
+  add_foreign_key "crm_followup_flows", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "crm_followup_run_events", "accounts", on_delete: :cascade
+  add_foreign_key "crm_followup_run_events", "crm_followup_runs", column: "run_id", on_delete: :cascade
+  add_foreign_key "crm_followup_runs", "accounts", on_delete: :cascade
+  add_foreign_key "crm_followup_runs", "contacts", on_delete: :nullify
+  add_foreign_key "crm_followup_runs", "conversations", on_delete: :cascade
+  add_foreign_key "crm_followup_runs", "crm_followup_flows", column: "flow_id", on_delete: :cascade
+  add_foreign_key "crm_followup_runs", "users", column: "started_by_id", on_delete: :nullify
   add_foreign_key "crm_funnel_inboxes", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnel_inboxes", "inboxes", on_delete: :cascade
@@ -2306,6 +2403,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_16_220000) do
   add_foreign_key "crm_funnel_stages", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnels", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnels", "users", column: "last_assigned_user_id", on_delete: :nullify
+  add_foreign_key "crm_lead_source_events", "accounts", on_delete: :cascade
+  add_foreign_key "crm_lead_source_events", "contacts", on_delete: :nullify
+  add_foreign_key "crm_lead_source_events", "crm_lead_sources", column: "lead_source_id", on_delete: :cascade
+  add_foreign_key "crm_lead_source_events", "crm_tasks", column: "task_id", on_delete: :nullify
+  add_foreign_key "crm_lead_sources", "accounts", on_delete: :cascade
+  add_foreign_key "crm_lead_sources", "crm_funnel_stages", column: "stage_id", on_delete: :nullify
+  add_foreign_key "crm_lead_sources", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_lead_sources", "inboxes", on_delete: :nullify
+  add_foreign_key "crm_lead_sources", "users", column: "default_assignee_id", on_delete: :nullify
   add_foreign_key "crm_outbound_messages", "accounts", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "conversations", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "inboxes", on_delete: :cascade

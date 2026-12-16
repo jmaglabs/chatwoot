@@ -40,6 +40,7 @@ import {
 } from 'dashboard/helper/sidebarSort';
 import { FUNNEL_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
+import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -682,6 +683,18 @@ const menuItems = computed(() => {
             to: accountScopedRoute('crm_funnels'),
             activeOn: FUNNEL_ROUTE_NAMES,
           },
+          // Follow-up flows are set up by administrators only.
+          ...(currentRole.value === 'administrator'
+            ? [
+                {
+                  name: 'CRM Followups',
+                  label: t('CRM_FOLLOWUPS.SIDEBAR'),
+                  icon: 'i-lucide-workflow',
+                  to: accountScopedRoute('crm_followups'),
+                  activeOn: FOLLOWUP_ROUTE_NAMES,
+                },
+              ]
+            : []),
           {
             name: 'CRM Radar',
             label: t('CRM_RADAR.TITLE'),

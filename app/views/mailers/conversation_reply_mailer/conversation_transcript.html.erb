@@ -3,7 +3,7 @@
     <td>
       <%# Agent email replies show the sender the customer saw, which follows the inbox's sender name setting. %>
       <% if message.outgoing? && @inbox.email? && @inbox.professional? %>
-        <b><%= @inbox.sanitized_business_name %></b>
+        <b><%= @inbox.email_sender_business_name %></b>
       <% else %>
         <b><%= message.sender&.try(:available_name) || message.sender&.name || '' %></b>
       <% end %>
