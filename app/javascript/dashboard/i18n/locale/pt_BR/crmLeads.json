@@ -1,0 +1,132 @@
+{
+  "CRM_LEADS": {
+    "SIDEBAR": "Leads",
+    "ORIGIN": {
+      "RULE": "Regra \"{name}\"",
+      "RULE_DELETED": "Regra excluída",
+      "LEAD_SOURCE": "Fonte de captação \"{name}\"",
+      "LEAD_SOURCE_DELETED": "Fonte de captação excluída",
+      "MANUAL_BY": "Marcado por {name}",
+      "MANUAL": "Marcado manualmente"
+    },
+    "LIST": {
+      "TITLE": "Leads",
+      "SORT_MARKED_AT": "Data em que virou lead",
+      "MARKED_AT": "Lead desde {date}",
+      "EMPTY": "Nenhum lead ainda",
+      "EMPTY_HINT": "Um lead é um contato marcado como lead. Marque pela ficha do contato ou deixe as regras de lead marcarem sozinhas."
+    },
+    "CONTACT": {
+      "LABEL": "Lead",
+      "OFF_HELP": "Ligue para este contato aparecer na página Leads.",
+      "ON": "{origin}, em {date}",
+      "UNMARKED": "Desmarcado em {date}. As regras não marcam este contato de novo.",
+      "UNMARKED_BY": "Desmarcado por {name} em {date}. As regras não marcam este contato de novo.",
+      "LOAD_ERROR": "Não foi possível saber se este contato é lead.",
+      "MARKED": "Contato marcado como lead.",
+      "REMOVED": "Contato desmarcado. As regras não vão marcar de novo.",
+      "ERROR": "Não foi possível salvar. Tente novamente."
+    },
+    "RULES": {
+      "LINK": "Regras de lead",
+      "BACK": "Gerenciar funis",
+      "TITLE": "Regras de lead",
+      "DESCRIPTION": "Escolha quando um contato é marcado como lead sozinho. As regras valem para o que acontecer daqui para a frente.",
+      "CREATE": "Nova regra",
+      "RETRY": "Tentar novamente",
+      "LOAD_ERROR": "Não foi possível carregar as regras.",
+      "GENERIC_ERROR": "Algo deu errado. Tente novamente.",
+      "EMPTY": "Nenhuma regra ainda",
+      "EMPTY_HINT": "Exemplo: marcar como lead todo cliente que chega por um anúncio do WhatsApp.",
+      "ORDER_HINT": "Se mais de uma regra servir para o mesmo contato, vale a mais antiga. Quem foi desmarcado à mão não é marcado de novo.",
+      "INCOMPLETE": "Precisa de ajuste",
+      "NO_CARD": "Sem card",
+      "CARD": "{funnel} · {stage}",
+      "FIRST_STAGE": "primeira etapa aberta",
+      "TURN_ON_OFF": "Ligar ou desligar a regra {name}",
+      "TURNED_ON": "Regra ligada.",
+      "TURNED_OFF": "Regra desligada.",
+      "COLUMNS": {
+        "NAME": "Regra",
+        "CONDITION": "Quando",
+        "CARD": "Card no funil",
+        "ACTIVE": "Ligada"
+      }
+    },
+    "CONDITIONS": {
+      "WHATSAPP_AD": "Veio de um anúncio do WhatsApp",
+      "INBOX": "Primeira mensagem numa caixa de entrada",
+      "LABEL": "Recebeu uma etiqueta",
+      "LEAD_SOURCE": "Veio de uma fonte de captação",
+      "FIRST_MESSAGE": "A primeira mensagem contém um texto",
+      "SUMMARY": {
+        "INBOX": "Primeira mensagem em {name}",
+        "LABEL": "Recebeu a etiqueta {name}",
+        "LEAD_SOURCE": "Veio da fonte {name}",
+        "FIRST_MESSAGE": "Primeira mensagem contém \"{name}\""
+      },
+      "HINTS": {
+        "WHATSAPP_AD": "Vale quando o cliente chama por um anúncio do Facebook ou Instagram que abre o WhatsApp. O Chatwoot reconhece o anúncio no WhatsApp Oficial, no Twilio e no WAHA com motor GOWS ou NOWEB.",
+        "INBOX": "Vale na primeira mensagem que o contato enviar para a caixa escolhida.",
+        "LABEL": "Vale quando a etiqueta é colocada no contato ou em uma conversa dele.",
+        "LEAD_SOURCE": "Vale quando o contato chega pelo endereço da fonte, como o formulário do site.",
+        "FIRST_MESSAGE": "Vale só para a primeira mensagem que o contato enviar. Não diferencia maiúsculas de minúsculas, mas diferencia acentos."
+      }
+    },
+    "RULE": {
+      "BACK": "Regras de lead",
+      "NEW_TITLE": "Nova regra de lead",
+      "EDIT_TITLE": "Regra de lead",
+      "DESCRIPTION": "Quando a condição acontecer, o contato é marcado como lead.",
+      "LOAD_ERROR": "Não foi possível carregar a regra.",
+      "NOT_FOUND": "Esta regra não existe mais.",
+      "INCOMPLETE": "A caixa, a etiqueta ou a fonte desta regra foi excluída, então ela não marca ninguém. Escolha outra e salve.",
+      "CREATED": "Regra criada.",
+      "SAVED": "Regra salva.",
+      "DELETED": "Regra excluída.",
+      "CANCEL": "Cancelar"
+    },
+    "FORM": {
+      "SELECT_PLACEHOLDER": "Selecione…",
+      "NAME_LABEL": "Nome",
+      "NAME_PLACEHOLDER": "Ex.: Anúncio do WhatsApp",
+      "NAME_REQUIRED": "Dê um nome para a regra.",
+      "CONDITION_LABEL": "Marcar como lead quando",
+      "CONDITION_REQUIRED": "Escolha a condição.",
+      "INBOX_LABEL": "Caixa de entrada",
+      "LABEL_LABEL": "Etiqueta",
+      "LEAD_SOURCE_LABEL": "Fonte de captação",
+      "TARGET_REQUIRED": "Escolha uma opção.",
+      "KEYWORD_LABEL": "Texto da primeira mensagem",
+      "KEYWORD_PLACEHOLDER": "Ex.: quero um orçamento",
+      "KEYWORD_REQUIRED": "Escreva o texto.",
+      "FUNNEL_LABEL": "Criar card no funil (opcional)",
+      "NO_FUNNEL": "Não criar card",
+      "FUNNEL_HINT": "O card é criado uma vez, quando a regra marca o contato.",
+      "STAGE_LABEL": "Etapa",
+      "FIRST_STAGE": "Primeira etapa aberta",
+      "ACTIVE_LABEL": "Regra ligada",
+      "ACTIVE_HINT": "Desligada, ela não marca ninguém. Quem já é lead continua.",
+      "CREATE": "Criar regra",
+      "SAVE": "Salvar"
+    },
+    "EXISTING": {
+      "TITLE": "Contatos antigos",
+      "DESCRIPTION": "A regra não mexe em quem já estava aqui. Se quiser, veja quantos contatos antigos se encaixam na regra salva e marque todos de uma vez. Nenhum card é criado.",
+      "AD_HINT": "Nas caixas WAHA, só dá para encontrar os anúncios recebidos depois desta versão.",
+      "PREVIEW": "Ver quantos se encaixam",
+      "COUNT": "Nenhum contato antigo se encaixa nesta regra. | 1 contato antigo seria marcado como lead. | {count} contatos antigos seriam marcados como lead.",
+      "APPLY": "Marcar como leads",
+      "DIALOG_TITLE": "Marcar 1 contato como lead? | Marcar 1 contato como lead? | Marcar {count} contatos como leads?",
+      "DIALOG_DESCRIPTION": "Quem já é lead ou foi desmarcado à mão fica como está. Para desfazer, é preciso desmarcar contato por contato.",
+      "STARTED": "Marcação iniciada. Os contatos aparecem em Leads em instantes.",
+      "ERROR": "Não foi possível contar os contatos. Tente novamente."
+    },
+    "DELETE": {
+      "TITLE": "Excluir regra",
+      "DESCRIPTION": "A regra para na hora. Os contatos que ela marcou continuam como leads.",
+      "CONFIRM": "Excluir regra",
+      "DIALOG_TITLE": "Excluir \"{name}\"?"
+    }
+  }
+}

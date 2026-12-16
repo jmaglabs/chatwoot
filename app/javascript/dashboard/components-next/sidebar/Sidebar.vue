@@ -608,6 +608,17 @@ const menuItems = computed(() => {
         ]
       : []),
     {
+      name: 'Leads',
+      label: t('CRM_LEADS.SIDEBAR'),
+      icon: 'i-lucide-user-star',
+      to: accountScopedRoute(
+        'leads_dashboard_index',
+        {},
+        { page: 1, search: undefined }
+      ),
+      activeOn: ['leads_dashboard_index'],
+    },
+    {
       name: 'Contacts',
       label: t('SIDEBAR.CONTACTS'),
       icon: 'i-lucide-contact',

@@ -5,6 +5,7 @@ import { withFullI18n } from 'test-i18n';
 import ContactAPI from 'dashboard/api/contacts';
 import contacts from 'dashboard/store/modules/contacts';
 import ContactsIndex from './ContactsIndex.vue';
+import LeadsIndex from './LeadsIndex.vue';
 
 withFullI18n();
 
@@ -142,6 +143,89 @@ describe('ContactsIndex saved segments', () => {
     expect(wrapper.get('footer').text()).toContain(
       'Showing 1 - 1 of 1 contact'
     );
+    wrapper.unmount();
+  });
+});
+
+describe('ContactsIndex leads view', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const mountLeads = async (query = '') => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/leads',
+          name: 'leads_dashboard_index',
+          component: LeadsIndex,
+        },
+      ],
+    });
+    const store = createStore({
+      getters: { getUISettings: () => ({}) },
+      modules: {
+        contacts: { ...contacts, state: () => structuredClone(contacts.state) },
+        customViews: {
+          namespaced: true,
+          getters: {
+            getUIFlags: () => ({ isFetching: false }),
+            getContactCustomViews: () => [],
+          },
+        },
+      },
+    });
+    await router.push(`/leads${query}`);
+    const wrapper = mount(LeadsIndex, {
+      global: {
+        plugins: [router, store],
+        stubs: {
+          ContactListHeaderWrapper: true,
+          ContactsActiveFiltersPreview: true,
+          ContactsList: {
+            props: ['contacts'],
+            template:
+              '<ul><li v-for="contact in contacts" :key="contact.id">{{ contact.name }}</li></ul>',
+          },
+        },
+      },
+    });
+    await flushPromises();
+    return wrapper;
+  };
+
+  it('lists only leads, the newest marks first', async () => {
+    const get = vi.spyOn(ContactAPI, 'get').mockResolvedValue(matchingContacts);
+    const wrapper = await mountLeads();
+
+    expect(get).toHaveBeenCalledWith(1, '-lead_marked_at', undefined, {
+      leads: true,
+    });
+    expect(wrapper.text()).toContain('Twelve Contracts');
+    expect(
+      wrapper.findComponent({ name: 'ContactListHeaderWrapper' }).props()
+    ).toMatchObject({ headerTitle: 'Leads', isLeadsView: true });
+    wrapper.unmount();
+  });
+
+  it('searches only among the leads', async () => {
+    const search = vi
+      .spyOn(ContactAPI, 'search')
+      .mockResolvedValue(matchingContacts);
+    const wrapper = await mountLeads('?search=ana');
+    await vi.waitFor(() => expect(search).toHaveBeenCalled());
+
+    expect(search.mock.calls[0][0]).toBe('ana');
+    expect(search.mock.calls[0][4]).toEqual({ leads: true });
+    wrapper.unmount();
+  });
+
+  it('explains how a contact becomes a lead when there are none', async () => {
+    vi.spyOn(ContactAPI, 'get').mockResolvedValue({
+      data: { payload: [], meta: { count: 0, current_page: 1 } },
+    });
+    const wrapper = await mountLeads();
+
+    expect(wrapper.text()).toContain('No leads yet');
     wrapper.unmount();
   });
 });

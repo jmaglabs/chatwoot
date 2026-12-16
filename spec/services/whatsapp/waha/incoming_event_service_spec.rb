@@ -26,6 +26,16 @@ RSpec.describe Whatsapp::Waha::IncomingEventService do
       expect(message.conversation.contact_inbox.source_id).to eq('5511977776666')
     end
 
+    it 'keeps the ad that started the conversation' do
+      ad = { 'title' => 'Promo', 'sourceID' => '120', 'sourceURL' => 'https://fb.me/abc' }
+      raw = { 'Message' => { 'extendedTextMessage' => { 'contextInfo' => { 'externalAdReply' => ad } } } }
+
+      perform(message_event('_data' => raw))
+
+      expect(inbox.messages.last.content_attributes['referral']).to include('source_id' => '120', 'headline' => 'Promo')
+      expect(Message.with_ad_referral.count).to eq(1)
+    end
+
     it 'does not create the same message twice' do
       perform(message_event({}))
 

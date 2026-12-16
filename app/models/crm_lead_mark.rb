@@ -1,0 +1,106 @@
+# == Schema Information
+#
+# Table name: crm_lead_marks
+#
+#  id             :bigint           not null, primary key
+#  active         :boolean          default(TRUE), not null
+#  marked_at      :datetime         not null
+#  origin         :string(20)       not null
+#  origin_name    :string(120)
+#  unmarked_at    :datetime
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  account_id     :bigint           not null
+#  contact_id     :bigint           not null
+#  lead_source_id :bigint
+#  marked_by_id   :bigint
+#  rule_id        :bigint
+#  unmarked_by_id :bigint
+#
+# Indexes
+#
+#  index_crm_lead_marks_on_account_id_and_active_and_marked_at  (account_id,active,marked_at)
+#  index_crm_lead_marks_on_contact_id                           (contact_id) UNIQUE
+#
+# The "lead" mark of a contact, with where it came from. There is no separate
+# lead record: no contact, no lead. An inactive mark is a contact someone
+# unmarked by hand; rules never mark it again, only a person can.
+#
+#   CrmLeadMark.mark_by_rule!(contact, rule)   # => mark, or nil when it already had one
+#   CrmLeadMark.mark_manually!(contact, user)
+#   CrmLeadMark.unmark!(contact, user)
+class CrmLeadMark < ApplicationRecord
+  ORIGINS = %w[rule manual lead_source].freeze
+
+  belongs_to :account
+  belongs_to :contact, inverse_of: :crm_lead_mark
+  belongs_to :rule, class_name: 'CrmLeadRule', optional: true
+  belongs_to :lead_source, class_name: 'CrmLeadSource', optional: true
+  belongs_to :marked_by, class_name: 'User', optional: true
+  belongs_to :unmarked_by, class_name: 'User', optional: true
+
+  validates :origin, inclusion: { in: ORIGINS }
+  validates :origin_name, length: { maximum: 120 }
+  validates :marked_at, presence: true
+  validate :contact_in_account
+
+  scope :active, -> { where(active: true) }
+
+  class << self
+    def mark_by_rule!(contact, rule)
+      return if exists?(contact_id: contact.id)
+
+      mark = create_or_find_by!(contact_id: contact.id) do |record|
+        record.assign_attributes(rule_attributes(rule).merge(account_id: contact.account_id, marked_at: Time.current))
+      end
+      mark if mark.previously_new_record?
+    end
+
+    # Where a mark made by the rule comes from. The name is kept so the origin
+    # still reads well after the rule or the lead source is deleted.
+    def rule_attributes(rule)
+      source = rule.lead_source if rule.condition_type == 'lead_source'
+      { origin: source ? 'lead_source' : 'rule', origin_name: (source || rule).name, rule_id: rule.id, lead_source_id: source&.id }
+    end
+
+    def mark_manually!(contact, user)
+      mark = create_or_find_by!(contact_id: contact.id) do |record|
+        record.assign_attributes(manual_attributes(contact, user))
+      end
+      mark.update!(manual_attributes(contact, user)) unless mark.active
+      mark
+    end
+
+    # Does nothing when the contact is not a lead.
+    def unmark!(contact, user)
+      mark = active.find_by(contact_id: contact.id)
+      mark&.update!(active: false, unmarked_by: user_record(user), unmarked_at: Time.current)
+    end
+
+    private
+
+    def manual_attributes(contact, user)
+      { account_id: contact.account_id, active: true, origin: 'manual', origin_name: nil, rule_id: nil, lead_source_id: nil,
+        marked_by: user_record(user), marked_at: Time.current, unmarked_by: nil, unmarked_at: nil }
+    end
+
+    def user_record(user)
+      user if user.is_a?(User)
+    end
+  end
+
+  # Name of the rule or lead source, or who marked by hand.
+  def origin_label
+    return marked_by&.available_name if origin == 'manual'
+
+    (origin == 'rule' ? rule : lead_source)&.name || origin_name
+  end
+
+  private
+
+  def contact_in_account
+    return if contact.nil? || contact.account_id == account_id
+
+    errors.add(:contact_id, I18n.t('crm_leads.errors.contact_not_in_account'))
+  end
+end

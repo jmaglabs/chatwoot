@@ -117,7 +117,7 @@ class Whatsapp::Waha::IncomingMessageService
   end
 
   def content_attributes
-    attributes = from_me? ? { external_echo: true } : {}
+    attributes = from_me? ? { external_echo: true } : { referral: Whatsapp::Waha::AdReferral.from(payload) }.compact
     reply = replied_message
     if reply
       attributes[:in_reply_to] = reply.id

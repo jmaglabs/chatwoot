@@ -964,6 +964,20 @@ pt_BR:
       stage_ai_description_too_long: 'A descrição para a IA pode ter até 500 caracteres.'
       route_event_invalid: 'Escolha um dos eventos da lista.'
       route_stage_invalid: 'Cada evento precisa levar a uma etapa deste funil.'
+  crm_leads:
+    errors:
+      name_blank: 'Informe um nome para a regra.'
+      name_too_long: 'O nome pode ter até 120 caracteres.'
+      name_taken: 'Já existe uma regra com este nome.'
+      condition_invalid: 'Escolha uma condição da lista.'
+      keyword_too_long: 'O texto pode ter até 255 caracteres.'
+      inbox_required: 'Escolha uma caixa de entrada desta conta.'
+      label_required: 'Escolha uma etiqueta desta conta.'
+      lead_source_required: 'Escolha uma fonte de captação desta conta.'
+      first_message_required: 'Informe o texto que a primeira mensagem precisa ter.'
+      funnel_not_found: 'Escolha um dos seus funis.'
+      stage_not_in_funnel: 'Escolha uma etapa deste funil.'
+      contact_not_in_account: 'O contato não é desta conta.'
   crm_lead_sources:
     errors:
       name_blank: 'Informe um nome para a fonte de captação.'

@@ -1,0 +1,132 @@
+{
+  "CRM_LEADS": {
+    "SIDEBAR": "Leads",
+    "ORIGIN": {
+      "RULE": "Rule \"{name}\"",
+      "RULE_DELETED": "Deleted rule",
+      "LEAD_SOURCE": "Lead source \"{name}\"",
+      "LEAD_SOURCE_DELETED": "Deleted lead source",
+      "MANUAL_BY": "Marked by {name}",
+      "MANUAL": "Marked by hand"
+    },
+    "LIST": {
+      "TITLE": "Leads",
+      "SORT_MARKED_AT": "Date it became a lead",
+      "MARKED_AT": "Lead since {date}",
+      "EMPTY": "No leads yet",
+      "EMPTY_HINT": "A lead is a contact marked as a lead. Mark it on the contact or let the lead rules do it for you."
+    },
+    "CONTACT": {
+      "LABEL": "Lead",
+      "OFF_HELP": "Turn on to show this contact on the Leads page.",
+      "ON": "{origin}, on {date}",
+      "UNMARKED": "Unmarked on {date}. Rules will not mark this contact again.",
+      "UNMARKED_BY": "Unmarked by {name} on {date}. Rules will not mark this contact again.",
+      "LOAD_ERROR": "Could not check if this contact is a lead.",
+      "MARKED": "Contact marked as a lead.",
+      "REMOVED": "Contact unmarked. Rules will not mark it again.",
+      "ERROR": "Could not save. Try again."
+    },
+    "RULES": {
+      "LINK": "Lead rules",
+      "BACK": "Manage funnels",
+      "TITLE": "Lead rules",
+      "DESCRIPTION": "Choose when a contact is marked as a lead automatically. Rules apply to what happens from now on.",
+      "CREATE": "New rule",
+      "RETRY": "Try again",
+      "LOAD_ERROR": "Could not load the rules.",
+      "GENERIC_ERROR": "Something went wrong. Try again.",
+      "EMPTY": "No rules yet",
+      "EMPTY_HINT": "Example: mark every customer who comes from a WhatsApp ad as a lead.",
+      "ORDER_HINT": "When more than one rule fits the same contact, the oldest one applies. Contacts unmarked by hand are not marked again.",
+      "INCOMPLETE": "Needs attention",
+      "NO_CARD": "No card",
+      "CARD": "{funnel} · {stage}",
+      "FIRST_STAGE": "first open stage",
+      "TURN_ON_OFF": "Turn the rule {name} on or off",
+      "TURNED_ON": "Rule turned on.",
+      "TURNED_OFF": "Rule turned off.",
+      "COLUMNS": {
+        "NAME": "Rule",
+        "CONDITION": "When",
+        "CARD": "Funnel card",
+        "ACTIVE": "On"
+      }
+    },
+    "CONDITIONS": {
+      "WHATSAPP_AD": "Came from a WhatsApp ad",
+      "INBOX": "First message in an inbox",
+      "LABEL": "Received a label",
+      "LEAD_SOURCE": "Came from a lead source",
+      "FIRST_MESSAGE": "First message contains a text",
+      "SUMMARY": {
+        "INBOX": "First message in {name}",
+        "LABEL": "Received the label {name}",
+        "LEAD_SOURCE": "Came from the source {name}",
+        "FIRST_MESSAGE": "First message contains \"{name}\""
+      },
+      "HINTS": {
+        "WHATSAPP_AD": "Applies when the customer writes from a Facebook or Instagram ad that opens WhatsApp. Chatwoot recognizes the ad on the official WhatsApp API, on Twilio and on WAHA with the GOWS or NOWEB engine.",
+        "INBOX": "Applies to the first message the contact sends to the chosen inbox.",
+        "LABEL": "Applies when the label is added to the contact or to one of their conversations.",
+        "LEAD_SOURCE": "Applies when the contact arrives through the source address, such as the website form.",
+        "FIRST_MESSAGE": "Applies only to the first message the contact ever sends. Upper and lower case are the same, but accents are not."
+      }
+    },
+    "RULE": {
+      "BACK": "Lead rules",
+      "NEW_TITLE": "New lead rule",
+      "EDIT_TITLE": "Lead rule",
+      "DESCRIPTION": "When the condition happens, the contact is marked as a lead.",
+      "LOAD_ERROR": "Could not load the rule.",
+      "NOT_FOUND": "This rule no longer exists.",
+      "INCOMPLETE": "The inbox, label or source of this rule was deleted, so it marks nobody. Choose another one and save.",
+      "CREATED": "Rule created.",
+      "SAVED": "Rule saved.",
+      "DELETED": "Rule deleted.",
+      "CANCEL": "Cancel"
+    },
+    "FORM": {
+      "SELECT_PLACEHOLDER": "Select…",
+      "NAME_LABEL": "Name",
+      "NAME_PLACEHOLDER": "E.g. WhatsApp ad",
+      "NAME_REQUIRED": "Give the rule a name.",
+      "CONDITION_LABEL": "Mark as a lead when",
+      "CONDITION_REQUIRED": "Choose the condition.",
+      "INBOX_LABEL": "Inbox",
+      "LABEL_LABEL": "Label",
+      "LEAD_SOURCE_LABEL": "Lead source",
+      "TARGET_REQUIRED": "Choose an option.",
+      "KEYWORD_LABEL": "Text of the first message",
+      "KEYWORD_PLACEHOLDER": "E.g. I want a quote",
+      "KEYWORD_REQUIRED": "Write the text.",
+      "FUNNEL_LABEL": "Create a card in the funnel (optional)",
+      "NO_FUNNEL": "Do not create a card",
+      "FUNNEL_HINT": "The card is created once, when the rule marks the contact.",
+      "STAGE_LABEL": "Stage",
+      "FIRST_STAGE": "First open stage",
+      "ACTIVE_LABEL": "Rule on",
+      "ACTIVE_HINT": "When off, it marks nobody. Current leads stay as they are.",
+      "CREATE": "Create rule",
+      "SAVE": "Save"
+    },
+    "EXISTING": {
+      "TITLE": "Old contacts",
+      "DESCRIPTION": "The rule does not touch contacts that were already here. If you want, see how many old contacts fit the saved rule and mark them all at once. No card is created.",
+      "AD_HINT": "On WAHA inboxes, only ads received after this version can be found.",
+      "PREVIEW": "See how many fit",
+      "COUNT": "No old contact fits this rule. | 1 old contact would be marked as a lead. | {count} old contacts would be marked as leads.",
+      "APPLY": "Mark as leads",
+      "DIALOG_TITLE": "Mark 1 contact as a lead? | Mark 1 contact as a lead? | Mark {count} contacts as leads?",
+      "DIALOG_DESCRIPTION": "Current leads and contacts unmarked by hand stay as they are. To undo it, you have to unmark the contacts one by one.",
+      "STARTED": "Marking started. The contacts will show up in Leads shortly.",
+      "ERROR": "Could not count the contacts. Try again."
+    },
+    "DELETE": {
+      "TITLE": "Delete rule",
+      "DESCRIPTION": "The rule stops right away. The contacts it marked stay as leads.",
+      "CONFIRM": "Delete rule",
+      "DIALOG_TITLE": "Delete \"{name}\"?"
+    }
+  }
+}

@@ -52,6 +52,15 @@ onMounted(load);
   >
     <template #actions>
       <Button
+        :label="t('CRM_LEADS.RULES.LINK')"
+        icon="i-lucide-user-star"
+        size="sm"
+        color="slate"
+        variant="faded"
+        type="button"
+        @click="router.push(accountScopedRoute(ROUTES.LEAD_RULES))"
+      />
+      <Button
         :label="t('CRM_LEAD_SOURCES.MANAGE_LINK')"
         icon="i-lucide-inbox"
         size="sm"

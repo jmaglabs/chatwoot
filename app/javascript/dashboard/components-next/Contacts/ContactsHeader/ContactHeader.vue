@@ -4,6 +4,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import ContactSortMenu from './components/ContactSortMenu.vue';
 import ContactMoreActions from './components/ContactMoreActions.vue';
+import LeadRulesLink from './components/LeadRulesLink.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 
 defineProps({
@@ -17,6 +18,7 @@ defineProps({
   hasActiveFilters: { type: Boolean, default: false },
   isLabelView: { type: Boolean, default: false },
   isActiveView: { type: Boolean, default: false },
+  isLeadsView: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -85,7 +87,8 @@ const emit = defineEmits([
                 hasActiveFilters &&
                 !isSegmentsView &&
                 !isLabelView &&
-                !isActiveView
+                !isActiveView &&
+                !isLeadsView
               "
               icon="i-lucide-save"
               color="slate"
@@ -104,9 +107,12 @@ const emit = defineEmits([
             <ContactSortMenu
               :active-sort="activeSort"
               :active-ordering="activeOrdering"
+              :is-leads-view="isLeadsView"
               @update:sort="emit('update:sort', $event)"
             />
+            <LeadRulesLink v-if="isLeadsView" />
             <ContactMoreActions
+              v-else
               @add="emit('add')"
               @import="emit('import')"
               @export="emit('export')"

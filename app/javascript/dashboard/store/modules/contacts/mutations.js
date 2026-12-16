@@ -58,10 +58,13 @@ export const mutations = {
   },
 
   [types.EDIT_CONTACT]: ($state, data) => {
-    const existingAttachments = $state.records[data.id]?.attachments;
-    $state.records[data.id] = existingAttachments
-      ? { ...data, attachments: existingAttachments }
-      : data;
+    // Loaded by their own requests, so an edited contact comes without them.
+    const { attachments, lead_mark: leadMark } = $state.records[data.id] || {};
+    $state.records[data.id] = {
+      ...data,
+      ...(attachments ? { attachments } : {}),
+      ...(leadMark ? { lead_mark: leadMark } : {}),
+    };
   },
 
   [types.SET_CONTACT_ATTACHMENTS]: ($state, { id, data }) => {

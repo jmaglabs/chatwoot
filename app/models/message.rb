@@ -126,6 +126,9 @@ class Message < ApplicationRecord
   # and a caller that pages backward by id from one of them would never load those with a higher id.
   scope :latest_first, -> { reorder(created_at: :desc, id: :desc) }
   scope :today, -> { where("date_trunc('day', created_at) = ?", Date.current) }
+  # Customer came from a Click to WhatsApp ad. Matches the stored text: the only
+  # way to have an unescaped "referral" object in it is the key itself.
+  scope :with_ad_referral, -> { where("messages.content_attributes #>> '{}' LIKE ?", '%"referral":{%') }
   scope :not_forwarded, -> { where("(messages.content_attributes #>> '{}')::jsonb -> 'forwarded_message_id' IS NULL") }
   scope :without_missed_call_messages, lambda {
     where(Arel::Nodes::InfixOperation.new('->>', arel_table[:additional_attributes], Arel::Nodes.build_quoted('missed_call_message')).eq(nil))

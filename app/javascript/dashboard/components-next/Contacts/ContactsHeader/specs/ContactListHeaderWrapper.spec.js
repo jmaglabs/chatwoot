@@ -45,8 +45,9 @@ describe('Contacts import shortcuts', () => {
     bar.dispose();
   });
 
-  const mountHeader = () => {
+  const mountHeader = (props = {}) => {
     wrapper = shallowMount(ContactListHeaderWrapper, {
+      props,
       global: { plugins: [router, store] },
     });
   };
@@ -76,6 +77,16 @@ describe('Contacts import shortcuts', () => {
       expect(store.dispatch).not.toHaveBeenCalled();
     }
   );
+
+  it('does not offer to create or import contacts on the Leads page', async () => {
+    mountHeader({ isLeadsView: true });
+    bar.open();
+    await flushPromises();
+
+    expect(bar.visible.value.map(item => item.id)).not.toContain(
+      'import_contacts'
+    );
+  });
 
   it('does not offer the import command without contact-management permission', async () => {
     usePolicy.mockReturnValue({ checkPermissions: () => false });
