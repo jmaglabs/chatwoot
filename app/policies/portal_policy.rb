@@ -39,5 +39,3 @@ class PortalPolicy < ApplicationPolicy
     @account.users.include?(@user)
   end
 end
-
-PortalPolicy.prepend_mod_with('PortalPolicy')

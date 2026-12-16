@@ -221,5 +221,3 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
     ::Avatar::AvatarFromUrlJob.perform_later(@contact, params[:avatar_url]) if params[:avatar_url].present?
   end
 end
-
-Api::V1::Accounts::ContactsController.prepend_mod_with('Api::V1::Accounts::ContactsController')

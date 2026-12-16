@@ -16,7 +16,10 @@ module SlaActivityMessageHandler
   end
 
   def sla_policy_name
-    SlaPolicy.find_by(id: sla_policy_id)&.name || ''
+    # A tabela de SLA ficou no banco, mas o modelo era da edição Enterprise.
+    ActiveRecord::Base.connection.select_value(
+      ActiveRecord::Base.sanitize_sql(['SELECT name FROM sla_policies WHERE id = ?', sla_policy_id])
+    ) || ''
   end
 
   def determine_sla_change_type

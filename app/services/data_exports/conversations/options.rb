@@ -56,5 +56,3 @@ class DataExports::Conversations::Options
     columns.is_a?(Array) && columns.first == REQUIRED_COLUMN && columns.uniq == columns && (columns - available_columns).empty?
   end
 end
-
-DataExports::Conversations::Options.prepend_mod_with('DataExports::Conversations::Options')

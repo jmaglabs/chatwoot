@@ -21,5 +21,3 @@ class TriggerScheduledItemsJob < ApplicationJob
     AutomationRules::TriggerPendingExecutionsJob.perform_later
   end
 end
-
-TriggerScheduledItemsJob.prepend_mod_with('TriggerScheduledItemsJob')

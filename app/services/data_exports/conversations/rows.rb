@@ -55,5 +55,3 @@ class DataExports::Conversations::Rows
     record.public_send(association)&.name if association
   end
 end
-
-DataExports::Conversations::Rows.prepend_mod_with('DataExports::Conversations::Rows')

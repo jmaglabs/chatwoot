@@ -247,6 +247,3 @@ class AutomationRule < ApplicationRecord
     errors.add(:conditions, 'Query operator must be either "AND" or "OR"') unless %w[AND OR].include?(operator)
   end
 end
-
-AutomationRule.include_mod_with('Audit::AutomationRule')
-AutomationRule.prepend_mod_with('AutomationRule')

@@ -24,5 +24,3 @@ class Api::V1::Accounts::BrandedEmailLayoutsController < Api::V1::Accounts::Base
     @branded_email_layout = EmailTemplate.account_branded_layout_template_for(Current.account)&.body
   end
 end
-
-Api::V1::Accounts::BrandedEmailLayoutsController.prepend_mod_with('Api::V1::Accounts::BrandedEmailLayoutsController')
