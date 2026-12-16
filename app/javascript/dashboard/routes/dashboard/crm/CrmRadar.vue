@@ -93,7 +93,7 @@ watch([accountId, hours], () => load(), { immediate: true });
             }}
           </span>
           <span class="text-sm text-n-slate-11">
-            {{ row.assignee_name || t('CRM_KANBAN.UNASSIGNED') }}
+            {{ row.assignee_name || t('CRM_RADAR.UNASSIGNED') }}
           </span>
         </div>
         <RouterLink
