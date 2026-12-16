@@ -13,6 +13,7 @@ defineProps({
   active: { type: Boolean, default: false },
   showSearch: { type: Boolean, default: false },
   alignEnd: { type: Boolean, default: false },
+  title: { type: String, default: '' },
 });
 
 const emit = defineEmits(['select']);
@@ -37,6 +38,7 @@ const onAction = item => {
       size="sm"
       color="slate"
       :variant="active ? 'faded' : 'ghost'"
+      :title="title || undefined"
       type="button"
       aria-haspopup="menu"
       :aria-expanded="isOpen"

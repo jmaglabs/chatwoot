@@ -4,6 +4,8 @@ export const ROUTES = {
   NEW: 'crm_funnels_new',
   BOARD: 'crm_funnel',
   SETTINGS: 'crm_funnel_settings',
+  STAGE_NEW: 'crm_funnel_stage_new',
+  STAGE: 'crm_funnel_stage',
   TASK_NEW: 'crm_funnel_task_new',
   TASK: 'crm_funnel_task',
 };
@@ -62,3 +64,12 @@ export const METRICS_REFRESH_DELAY_MS = 3000;
 export const SEARCH_DEBOUNCE_MS = 300;
 
 export const LAST_FUNNEL_STORAGE_KEY = 'crmLastFunnel';
+
+// Sections of the funnel settings screen, in display order.
+export const SETTINGS_SECTIONS = [
+  'general',
+  'stages',
+  'members',
+  'inboxes',
+  'automations',
+];

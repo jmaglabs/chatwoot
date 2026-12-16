@@ -62,7 +62,11 @@ const onChange = event => {
         <span
           class="text-xs tabular-nums text-n-slate-11"
           :title="
-            t('CRM_FUNNELS.BOARD.TASKS_IN_STAGE', { count: column.total })
+            t(
+              'CRM_FUNNELS.BOARD.TASKS_IN_STAGE',
+              { count: column.total },
+              column.total
+            )
           "
         >
           {{ column.total }}
@@ -124,7 +128,7 @@ const onChange = event => {
         group="crm-funnel-tasks"
         ghost-class="opacity-40"
         :animation="150"
-        class="flex flex-col gap-2 px-2 pb-2 min-h-24"
+        class="flex flex-col flex-grow flex-shrink-0 gap-2 px-2 pb-2 min-h-24"
         @change="onChange"
       >
         <template #item="{ element }">
