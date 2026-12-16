@@ -121,12 +121,16 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
       'whatsapp_embedded' => %w[WHATSAPP_APP_ID WHATSAPP_APP_SECRET WHATSAPP_CONFIGURATION_ID WHATSAPP_API_VERSION],
       'notion' => %w[NOTION_CLIENT_ID NOTION_CLIENT_SECRET],
       'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_REDIRECT_URI ENABLE_GOOGLE_OAUTH_LOGIN],
-      'captain' => SupportTriage::Provider::SETTINGS + %w[CAPTAIN_OPEN_AI_ENDPOINT
-                                                          CAPTAIN_OPENROUTER_API_KEY CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT] +
-                   [Crm::Ai::Pricing::CONFIG_KEY]
+      'captain' => captain_configs
     }
 
     @allowed_configs = mapping.fetch(@config, general_configs)
+  end
+
+  def captain_configs
+    SupportTriage::Provider::SETTINGS +
+      %w[CAPTAIN_OPEN_AI_ENDPOINT CAPTAIN_OPENROUTER_API_KEY CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT] +
+      [Crm::Ai::Pricing::CONFIG_KEY]
   end
 
   def shopify_partner_config_errors
