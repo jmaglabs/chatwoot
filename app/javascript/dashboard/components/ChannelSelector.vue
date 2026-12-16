@@ -57,7 +57,7 @@ const { t } = useI18n();
     </div>
 
     <div class="flex flex-col items-start gap-1.5">
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h3 class="text-n-slate-12 text-sm text-start font-medium capitalize">
           {{ title }}
         </h3>
