@@ -48,4 +48,16 @@ RSpec.describe AgentBots::WebhookJob do
 
     perform_enqueued_jobs { job }
   end
+
+  it 'marks the audited delivery as failed when the retries are over' do
+    allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('500 Internal Server Error'))
+    allow(Rails.logger).to receive(:warn)
+
+    perform_enqueued_jobs do
+      described_class.perform_later(url, payload, webhook_type, secret: nil, delivery_id: 'bot-delivery')
+    end
+
+    expect(OutboundWebhookDelivery.sole).to have_attributes(delivery_id: 'bot-delivery', kind: 'agent_bot_webhook',
+                                                            state: 'failed', attempts: 3, http_status: 500)
+  end
 end

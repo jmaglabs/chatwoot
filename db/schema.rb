@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_030000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1662,6 +1662,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
   end
 
+  create_table "outbound_webhook_deliveries", force: :cascade do |t|
+    t.string "delivery_id", limit: 64, null: false
+    t.string "kind", limit: 30, null: false
+    t.string "event", limit: 80
+    t.bigint "account_id"
+    t.string "host"
+    t.integer "state", limit: 2, default: 0, null: false
+    t.integer "http_status", limit: 2
+    t.string "error_type"
+    t.integer "attempts", limit: 2, default: 1, null: false
+    t.integer "duration_ms"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_outbound_webhook_deliveries_on_created_at"
+    t.index ["delivery_id"], name: "index_outbound_webhook_deliveries_on_delivery_id", unique: true
+    t.index ["kind", "id"], name: "index_outbound_webhook_deliveries_on_kind_and_id"
+  end
+
   create_table "platform_app_permissibles", force: :cascade do |t|
     t.bigint "platform_app_id", null: false
     t.string "permissible_type", null: false
@@ -1947,6 +1965,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
     t.jsonb "subscriptions", default: ["conversation_status_changed", "conversation_updated", "conversation_created", "contact_created", "contact_updated", "message_created", "message_updated", "webwidget_triggered"]
     t.string "name"
     t.string "secret"
+    t.integer "payload_format", default: 0, null: false
     t.index ["account_id", "url"], name: "index_webhooks_on_account_id_and_url", unique: true
   end
 

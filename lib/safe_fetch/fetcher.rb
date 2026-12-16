@@ -12,7 +12,8 @@ class SafeFetch::Fetcher
       yield SafeFetch::Result.new(
         tempfile: tempfile,
         filename: options.filename,
-        content_type: normalized_content_type(response['content-type'])
+        content_type: normalized_content_type(response['content-type']),
+        status: response.code.to_i
       )
     end
   end
