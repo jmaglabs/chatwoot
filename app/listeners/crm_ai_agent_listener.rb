@@ -38,7 +38,10 @@ class CrmAiAgentListener < BaseListener
 
   def human_takeover(message)
     agent = CrmAiAgent.active_for(message.inbox)
-    return if agent.nil? || CrmAiHandoff.paused_for?(message.conversation)
+    return if agent.nil?
+
+    Crm::AiAgents.cancel_queued(message.conversation)
+    return if CrmAiHandoff.paused_for?(message.conversation)
 
     CrmAiHandoff.create!(account_id: message.account_id, conversation_id: message.conversation_id, crm_ai_agent: agent,
                          reason: 'manual', status: 'acknowledged', acknowledged_by: message.sender, acknowledged_at: Time.current)

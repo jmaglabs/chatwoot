@@ -3,8 +3,9 @@
 # It answers only when the inbox has an enabled agent, no human is assigned,
 # no handoff pauses the conversation and the reply limit is not reached. A
 # newer customer message wins (debounce), and the reply is unique per
-# customer message (source_id crm-ai-agent-message-<id>). The provider call
-# runs outside the conversation lock; delivery re-checks everything inside it.
+# customer message (one Crm::Outbound source per customer message). Replies go
+# through Crm::Outbound, so the inbox CrmSendGuard applies. The provider call
+# runs outside the conversation lock; the answer re-checks everything inside it.
 class Crm::AiAgents::Responder
   HISTORY_LIMIT = 20
   MAX_TOKENS = 800
@@ -54,15 +55,16 @@ class Crm::AiAgents::Responder
   end
 
   def already_answered?
-    @conversation.messages.exists?(source_id: Crm::AiAgents.message_source_id(@message.id))
+    Crm::AiAgents.answered?(@conversation, @message.id)
   end
 
-  # Bot replies since the conversation was last given back to the AI.
+  # AI answers (sent or queued, one per customer message) since the
+  # conversation was last given back to the AI.
   def reply_limit_reached?(agent)
-    scope = @conversation.messages.outgoing.where(private: false, sender: agent.agent_bot)
+    scope = Crm::AiAgents.outbound_rows(@conversation).counting
     released_at = CrmAiHandoff.where(conversation_id: @conversation.id, status: 'released').maximum(:released_at)
-    scope = scope.where('created_at > ?', released_at) if released_at
-    scope.count >= agent.max_replies_per_conversation
+    scope = scope.where('crm_outbound_messages.created_at > ?', released_at) if released_at
+    scope.distinct.count(:source_id) >= agent.max_replies_per_conversation
   end
 
   def reply_limit_handoff(agent)
@@ -80,7 +82,8 @@ class Crm::AiAgents::Responder
     if call
       arguments = call[:arguments].to_h.stringify_keys
       reason = Crm::AiAgents::HandoffTool.normalize_reason(arguments['reason'])
-      return handoff(agent, reason, arguments['summary'], agent.handoff_message.presence || result.content)
+      # Only the configured handoff message reaches the customer, never the model text.
+      return handoff(agent, reason, arguments['summary'], agent.handoff_message)
     end
     return handoff(agent, 'ai_unavailable', 'empty_reply', nil) if result.content.blank?
 
@@ -97,9 +100,7 @@ class Crm::AiAgents::Responder
   end
 
   def deliver(agent, content)
-    Messages::MessageBuilder.new(agent.agent_bot, @conversation,
-                                 { content: content.strip, source_id: Crm::AiAgents.message_source_id(@message.id),
-                                   message_type: :outgoing }).perform
+    Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
   end
 
   def client(agent)

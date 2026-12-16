@@ -1,6 +1,7 @@
 # Passes a conversation from the AI agent to people: records the handoff
 # (which pauses the AI there), assigns the configured team/agent, opens the
-# conversation, adds a private note and sends the optional customer message.
+# conversation, adds a private note and queues the optional customer message
+# through Crm::Outbound (AI bubbles still waiting are cancelled first).
 class Crm::AiAgents::Handoff
   attr_reader :handoff
 
@@ -19,6 +20,7 @@ class Crm::AiAgents::Handoff
 
     @handoff = CrmAiHandoff.create!(account_id: @conversation.account_id, conversation: @conversation, crm_ai_agent: @agent,
                                     reason: @reason, summary: @summary, status: 'open')
+    Crm::AiAgents.cancel_queued(@conversation)
     send_customer_message
     add_private_note
     assign_people
@@ -34,11 +36,10 @@ class Crm::AiAgents::Handoff
 
   def send_customer_message
     return if bot.nil? || @customer_message.blank? || @source_message.nil?
+    return if Crm::AiAgents.answered?(@conversation, @source_message.id)
 
-    source_id = Crm::AiAgents.message_source_id(@source_message.id)
-    return if @conversation.messages.exists?(source_id: source_id)
-
-    Messages::MessageBuilder.new(bot, @conversation, { content: @customer_message, source_id: source_id, message_type: :outgoing }).perform
+    Crm::AiAgents.send_to_customer(agent: @agent, conversation: @conversation, content: @customer_message,
+                                   source_message_id: @source_message.id)
   end
 
   def add_private_note

@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe Crm::AiAgents::MessageJob do
+  include ActiveJob::TestHelper
+
   let(:account) { create(:account) }
   let(:channel) { create(:channel_api, account: account) }
   let(:inbox) { channel.inbox }
@@ -29,7 +31,7 @@ RSpec.describe Crm::AiAgents::MessageJob do
     expect(SupportTriage::Pilot.bot_for(conversation)).to be_nil
     expect(SupportTriage::MessageJob).not_to have_been_enqueued
 
-    described_class.perform_now(message.id)
+    perform_enqueued_jobs(only: Crm::OutboundDeliveryJob) { described_class.perform_now(message.id) }
 
     expect(conversation.messages.outgoing.where(sender: agent.agent_bot).pluck(:content)).to eq(['Oi! Como ajudo?'])
     expect(SupportCase.where(conversation: conversation)).to be_empty
