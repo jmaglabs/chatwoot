@@ -29,6 +29,7 @@ import BandwidthConfiguration from './settingsPage/BandwidthConfiguration.vue';
 import InboxReconnectionRequired from './components/InboxReconnectionRequired.vue';
 import VoiceConfigurationPage from './settingsPage/VoiceConfigurationPage.vue';
 import WhatsappCallingPage from './settingsPage/WhatsappCallingPage.vue';
+import CrmSendGuardsPage from './settingsPage/CrmSendGuardsPage.vue';
 import CustomerSatisfactionPage from './settingsPage/CustomerSatisfactionPage.vue';
 import CollaboratorsPage from './settingsPage/CollaboratorsPage.vue';
 import BotConfiguration from './components/BotConfiguration.vue';
@@ -69,6 +70,7 @@ export default {
     InboxReconnectionRequired,
     VoiceConfigurationPage,
     WhatsappCallingPage,
+    CrmSendGuardsPage,
     CustomerSatisfactionPage,
     FacebookReauthorize,
     GreetingsEditor,
@@ -319,6 +321,15 @@ export default {
         ];
       }
 
+      // Pacing for automated sends (follow-ups, AI agents, campaigns); human replies are never held
+      visibleToAllChannelTabs = [
+        ...visibleToAllChannelTabs,
+        {
+          key: 'crm-send-guards',
+          name: this.$t('CRM_SEND_GUARDS.TAB'),
+        },
+      ];
+
       return visibleToAllChannelTabs;
     },
     currentInboxId() {
@@ -336,7 +347,11 @@ export default {
       return getInboxIconByType(type, medium, 'line', voiceEnabled);
     },
     bannerMaxWidth() {
-      const narrowTabs = ['collaborators', 'bot-configuration'];
+      const narrowTabs = [
+        'collaborators',
+        'bot-configuration',
+        'crm-send-guards',
+      ];
       const wideIfWebWidget = ['configuration', 'inbox-settings'];
       if (narrowTabs.includes(this.selectedTabKey)) return 'max-w-4xl';
       if (wideIfWebWidget.includes(this.selectedTabKey)) {
@@ -1525,6 +1540,9 @@ export default {
               onTabChange(tabs.findIndex(tab => tab.key === 'business-hours'))
             "
           />
+        </div>
+        <div v-if="selectedTabKey === 'crm-send-guards'" class="mx-6 max-w-4xl">
+          <CrmSendGuardsPage :key="inbox.id" :inbox="inbox" />
         </div>
         <div v-if="selectedTabKey === 'csat'">
           <CustomerSatisfactionPage :inbox="inbox" />
