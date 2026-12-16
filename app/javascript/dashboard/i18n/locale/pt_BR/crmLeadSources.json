@@ -1,0 +1,132 @@
+{
+  "CRM_LEAD_SOURCES": {
+    "MANAGE_LINK": "Fontes de captação",
+    "SELECT_PLACEHOLDER": "Selecione…",
+    "CANCEL": "Cancelar",
+    "RETRY": "Tentar novamente",
+    "GENERIC_ERROR": "Algo deu errado. Tente novamente.",
+    "BACK": "Fontes de captação",
+    "LOAD_ERROR": "Não foi possível carregar a fonte.",
+    "NOT_FOUND": "Esta fonte não existe mais.",
+    "NEW_TITLE": "Nova fonte de captação",
+    "EDIT_TITLE": "Fonte de captação",
+    "FORM_DESCRIPTION": "Cada lead recebido vira um card no funil e na etapa escolhidos.",
+    "NO_FUNNELS": "Crie um funil antes de criar uma fonte de captação.",
+    "CREATED": "Fonte criada. Copie o endereço abaixo para o seu site.",
+    "SAVED": "Fonte salva.",
+    "DELETED": "Fonte excluída.",
+    "DELETE": {
+      "TITLE": "Excluir fonte",
+      "DESCRIPTION": "O endereço para de receber leads na hora. Os cards e contatos já criados continuam.",
+      "CONFIRM": "Excluir fonte",
+      "DIALOG_TITLE": "Excluir \"{name}\"?"
+    },
+    "LIST": {
+      "BACK": "Gerenciar funis",
+      "TITLE": "Fontes de captação",
+      "DESCRIPTION": "Endereços que recebem leads do seu site, de formulários e de outros sistemas e criam cards nos funis.",
+      "CREATE": "Nova fonte",
+      "LOAD_ERROR": "Não foi possível carregar as fontes.",
+      "EMPTY": "Nenhuma fonte ainda. Crie uma para receber leads do seu site.",
+      "ACTIVE": "Ligada",
+      "INACTIVE": "Desligada",
+      "DESTINATION": "{funnel} · {stage}",
+      "FIRST_STAGE": "primeira etapa aberta",
+      "RECEIVED_COUNT": "nenhum lead recebido | 1 lead recebido | {count} leads recebidos",
+      "LAST_RECEIVED": "último em {date}",
+      "NEVER_RECEIVED": "nada recebido ainda"
+    },
+    "FORM": {
+      "NAME_LABEL": "Nome",
+      "NAME_PLACEHOLDER": "Ex.: Formulário do site",
+      "NAME_REQUIRED": "Dê um nome para a fonte.",
+      "FUNNEL_LABEL": "Funil",
+      "FUNNEL_REQUIRED": "Escolha o funil.",
+      "STAGE_LABEL": "Etapa",
+      "STAGE_REQUIRED": "Escolha a etapa.",
+      "STAGE_PICK_FUNNEL": "Escolha o funil primeiro",
+      "INBOX_LABEL": "Caixa de entrada (opcional)",
+      "NO_INBOX": "Nenhuma: não abrir conversa",
+      "INBOX_HINT": "Com uma caixa escolhida, cada lead abre uma conversa nela. Nenhuma mensagem é enviada ao cliente.",
+      "ASSIGNEE_LABEL": "Responsável (opcional)",
+      "NO_ASSIGNEE": "Ninguém",
+      "ASSIGNEE_HINT": "Sem responsável, o funil distribui os cards em rodízio quando essa automação está ligada.",
+      "LABELS_LABEL": "Etiquetas",
+      "NO_LABELS": "Nenhuma etiqueta na conta.",
+      "LABELS_HINT": "Aplicadas ao contato e à conversa de cada lead.",
+      "ACTIVE_LABEL": "Receber leads",
+      "ACTIVE_HINT": "Desligada, o endereço recusa novos leads.",
+      "SAVE": "Salvar",
+      "CREATE": "Criar fonte",
+      "MAPPING": {
+        "TITLE": "Mapeamento de campos (avançado)",
+        "DESCRIPTION": "Só preencha se o seu formulário usa nomes diferentes. Use o nome do campo enviado ou um caminho com pontos, como contato.email. Em branco, os nomes mais comuns são reconhecidos.",
+        "FIELDS": {
+          "NAME": "Nome do contato",
+          "EMAIL": "E-mail",
+          "PHONE": "Telefone",
+          "TITLE": "Título do card",
+          "VALUE": "Valor",
+          "NOTES": "Mensagem"
+        },
+        "DEFAULTS": {
+          "NAME": "Automático: nome, name",
+          "EMAIL": "Automático: email, e-mail",
+          "PHONE": "Automático: telefone, phone, whatsapp",
+          "TITLE": "Automático: titulo, assunto",
+          "VALUE": "Automático: valor, value",
+          "NOTES": "Automático: mensagem, message"
+        }
+      }
+    },
+    "INTEGRATION": {
+      "TITLE": "Como usar",
+      "DESCRIPTION": "Envie os dados do lead para este endereço com POST, em JSON ou como formulário comum.",
+      "INACTIVE": "A fonte está desligada: o endereço só aceita leads depois de ligada.",
+      "URL_LABEL": "Endereço da fonte",
+      "URL_HINT": "Quem tem o endereço consegue enviar leads. Se ele vazar, gere um novo.",
+      "COPY": "Copiar",
+      "COPIED": "Copiado.",
+      "COPY_FAILED": "Não foi possível copiar. Selecione o texto e copie manualmente.",
+      "HTML_TITLE": "Formulário HTML",
+      "CURL_TITLE": "Exemplo com curl",
+      "FIELDS_HINT": "É preciso enviar ao menos nome, e-mail ou telefone. Outros campos aparecem na descrição do card.",
+      "SAMPLE_NAME": "Maria Souza",
+      "SAMPLE_MESSAGE": "Quero um orçamento",
+      "FORM_NAME": "Seu nome",
+      "FORM_EMAIL": "Seu e-mail",
+      "FORM_PHONE": "Seu telefone",
+      "FORM_MESSAGE": "Mensagem",
+      "FORM_SUBMIT": "Enviar",
+      "SEND_TEST": "Enviar lead de teste",
+      "TEST_SENT": "Lead de teste criado no funil.",
+      "REGENERATE": "Gerar novo endereço",
+      "REGENERATED": "Novo endereço gerado. Atualize o seu site.",
+      "REGENERATE_TITLE": "Gerar um novo endereço?",
+      "REGENERATE_DESCRIPTION": "O endereço atual para de funcionar na hora. Formulários e sistemas que usam ele vão precisar do novo endereço."
+    },
+    "EVENTS": {
+      "TITLE": "Últimos recebimentos",
+      "RELOAD": "Atualizar",
+      "LOAD_ERROR": "Não foi possível carregar os recebimentos.",
+      "EMPTY": "Nenhum lead recebido ainda.",
+      "WHEN": "Quando",
+      "RESULT": "Resultado",
+      "CONTACT": "Contato",
+      "CARD": "Card",
+      "STATUS": {
+        "ACCEPTED": "Recebido",
+        "REJECTED": "Recusado",
+        "TEST": "Teste"
+      },
+      "ERRORS": {
+        "MISSING_CONTACT_DATA": "Faltou nome, e-mail ou telefone.",
+        "INVALID_PAYLOAD": "Os dados enviados não puderam ser lidos.",
+        "STAGE_MISSING": "O funil não tem uma etapa aberta para receber o lead.",
+        "CONVERSATION_NOT_CREATED": "O card foi criado, mas a conversa não pôde ser aberta.",
+        "UNKNOWN": "Não foi possível receber este lead."
+      },
+      "NONE": "—"
+    }
+  }
+}

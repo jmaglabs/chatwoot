@@ -8,6 +8,9 @@ export const ROUTES = {
   STAGE: 'crm_funnel_stage',
   TASK_NEW: 'crm_funnel_task_new',
   TASK: 'crm_funnel_task',
+  LEAD_SOURCES: 'crm_lead_sources',
+  LEAD_SOURCE_NEW: 'crm_lead_source_new',
+  LEAD_SOURCE: 'crm_lead_source',
 };
 
 export const FUNNEL_ROUTE_NAMES = Object.values(ROUTES);
