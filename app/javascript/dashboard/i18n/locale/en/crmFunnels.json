@@ -1,0 +1,300 @@
+{
+  "CRM_FUNNELS": {
+    "SIDEBAR": "Funnels",
+    "TITLE": "Funnels",
+    "BACK": "Back",
+    "CANCEL": "Cancel",
+    "RETRY": "Try again",
+    "SELECT_PLACEHOLDER": "Select…",
+    "NOT_SET": "Not set",
+    "GENERIC_ERROR": "Something went wrong. Try again.",
+    "UNASSIGNED": "Unassigned",
+    "NO_PRIORITY": "No priority",
+    "PRIORITIES": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High",
+      "URGENT": "Urgent"
+    },
+    "KINDS": {
+      "OPEN": "Open",
+      "WON": "Won",
+      "LOST": "Lost"
+    },
+    "TIME": {
+      "AGO": {
+        "NOW": "just now",
+        "MINUTES": "{count}m ago",
+        "HOURS": "{count}h ago",
+        "DAYS": "{count}d ago"
+      },
+      "DURATION": {
+        "LESS_THAN_A_MINUTE": "under 1m",
+        "MINUTES": "{count}m",
+        "HOURS": "{count}h",
+        "DAYS": "{count}d"
+      }
+    },
+    "INDEX": {
+      "LOAD_ERROR": "Could not load the funnels.",
+      "EMPTY_ADMIN_TITLE": "No funnels yet",
+      "EMPTY_ADMIN_DESCRIPTION": "Create a funnel to follow conversations and tasks stage by stage.",
+      "CREATE": "Create funnel",
+      "EMPTY_AGENT_TITLE": "You are not part of any funnel yet",
+      "EMPTY_AGENT_DESCRIPTION": "Ask an administrator to add you to a funnel."
+    },
+    "MANAGE": {
+      "TITLE": "Manage funnels",
+      "DESCRIPTION": "Funnels of this account. Open a board or change its settings.",
+      "CREATE": "Create funnel",
+      "EMPTY": "No funnels yet.",
+      "LOAD_ERROR": "Could not load the funnels.",
+      "STAGES_COUNT": "{count} stages",
+      "OPEN_TASKS_COUNT": "{count} open tasks",
+      "MEMBERS_COUNT": "{count} agents",
+      "NO_MEMBERS": "Administrators only",
+      "OPEN_BOARD": "Open board",
+      "SETTINGS": "Settings"
+    },
+    "NEW": {
+      "TITLE": "New funnel",
+      "TEMPLATE_LABEL": "Template",
+      "TEMPLATE_HINT": "Stages are created in the account language. You can rename them later.",
+      "NAME_LABEL": "Name",
+      "NAME_PLACEHOLDER": "For example: Sales",
+      "NAME_REQUIRED": "Enter a name for the funnel.",
+      "DESCRIPTION_LABEL": "Description (optional)",
+      "DESCRIPTION_PLACEHOLDER": "What is this funnel for?",
+      "SUBMIT": "Create funnel",
+      "CREATED": "Funnel created.",
+      "ERROR": "Could not create the funnel.",
+      "TEMPLATES": {
+        "BLANK": {
+          "NAME": "Blank",
+          "PREVIEW": "To do · In progress · Done"
+        },
+        "SALES": {
+          "NAME": "Sales",
+          "PREVIEW": "New lead · Qualifying · Proposal sent · Negotiation · Deal won · Deal lost"
+        },
+        "SUPPORT": {
+          "NAME": "Support",
+          "PREVIEW": "New · Under review · Waiting on customer · Resolved · Canceled"
+        },
+        "RECRUITMENT": {
+          "NAME": "Recruitment",
+          "PREVIEW": "Application · Screening · Interview · Offer · Hired · Rejected"
+        }
+      }
+    },
+    "BOARD": {
+      "NEW_TASK": "New task",
+      "SETTINGS": "Funnel settings",
+      "SWITCH_FUNNEL": "Switch funnel",
+      "MANAGE_FUNNELS": "Manage funnels",
+      "LOAD_ERROR": "Could not load this funnel.",
+      "ADD_TASK_TO_STAGE": "Add a task to {stage}",
+      "LOAD_MORE": "Load more",
+      "LOAD_MORE_ERROR": "Could not load more tasks.",
+      "EMPTY_COLUMN": "No tasks here yet.",
+      "EMPTY_FILTERED": "No tasks match the filters.",
+      "MOVE_ERROR": "Could not move the task. It is back where it was.",
+      "TASKS_IN_STAGE": "{count} tasks in this stage",
+      "AVG_TIME": "avg {time}",
+      "AVG_TIME_TITLE": "Average time in this stage in the period",
+      "CONVERSION": "{rate}% move on",
+      "CONVERSION_TITLE": "Tasks that entered this stage in the period and moved further",
+      "WON_BADGE": "Won",
+      "LOST_BADGE": "Lost"
+    },
+    "FILTERS": {
+      "SEARCH_PLACEHOLDER": "Search title, contact name or email",
+      "SEARCH_LABEL": "Search tasks",
+      "ASSIGNEE": "Assignee",
+      "ANY_ASSIGNEE": "Any assignee",
+      "PRIORITY": "Priority",
+      "ANY_PRIORITY": "Any priority",
+      "MINE": "Only mine",
+      "CLEAR": "Clear filters"
+    },
+    "METRICS": {
+      "TITLE": "Funnel X-ray",
+      "PERIOD_LABEL": "Period",
+      "PERIOD": "{days} days",
+      "OPEN_TASKS": "Open tasks",
+      "WIN_RATE": "Win rate",
+      "WIN_RATE_HINT": "Won among the tasks closed in the period",
+      "AVG_TIME_TO_WIN": "Average time to win",
+      "AVG_TIME_TO_WIN_HINT": "From creation to the won stage, for tasks won in the period",
+      "BOTTLENECK": "Bottleneck",
+      "BOTTLENECK_HINT": "Open stage where tasks stay the longest",
+      "NO_DATA": "No data yet",
+      "ERROR": "Could not load the numbers of this funnel."
+    },
+    "CARD": {
+      "OPEN": "Open task {title}",
+      "IN_STAGE_TITLE": "Time in this stage",
+      "DUE": "Due {date}",
+      "OVERDUE": "Overdue: {date}",
+      "DUE_TODAY": "Due today: {date}",
+      "PRIORITY": "Priority: {priority}",
+      "ASSIGNEE": "Assignee: {name}",
+      "CONVERSATION": "Conversation #{id}",
+      "CREATED_BY": "Created by {name}"
+    },
+    "TASK": {
+      "NEW_TITLE": "New task",
+      "EDIT_TITLE": "Edit task",
+      "EDIT": "Edit",
+      "DELETE": "Delete",
+      "CREATED": "Task created.",
+      "SAVED": "Task saved.",
+      "DELETED": "Task deleted.",
+      "LOAD_ERROR": "Could not load this task.",
+      "SAVE_ERROR": "Could not save the task.",
+      "DELETE_ERROR": "Could not delete the task.",
+      "DELETE_TITLE": "Delete this task?",
+      "DELETE_DESCRIPTION": "The task and its stage history will be removed. The conversation stays as it is.",
+      "FORM": {
+        "TITLE_LABEL": "Title",
+        "TITLE_PLACEHOLDER": "What needs to be done?",
+        "TITLE_REQUIRED": "Enter a title.",
+        "DESCRIPTION_LABEL": "Description",
+        "DESCRIPTION_PLACEHOLDER": "Details, links or next steps",
+        "STAGE_LABEL": "Stage",
+        "STAGE_REQUIRED": "Choose a stage.",
+        "PRIORITY_LABEL": "Priority",
+        "DUE_LABEL": "Due date",
+        "ASSIGNEE_LABEL": "Assignee",
+        "CONVERSATION_LABEL": "Linked conversation",
+        "CONVERSATION_SEARCH": "Search by number, contact or subject",
+        "CONVERSATION_EMPTY": "No conversations found.",
+        "CONVERSATION_ERROR": "Could not search the conversations.",
+        "CONVERSATION_REMOVE": "Remove link",
+        "CONVERSATION_OPTION": "#{id} · {name}",
+        "SUBMIT_CREATE": "Create task",
+        "SUBMIT_SAVE": "Save changes"
+      },
+      "DETAILS": {
+        "STAGE": "Stage",
+        "PRIORITY": "Priority",
+        "DUE": "Due date",
+        "ASSIGNEE": "Assignee",
+        "CONTACT": "Contact",
+        "CONVERSATION": "Conversation",
+        "OPEN_CONVERSATION": "Open conversation #{id}",
+        "DESCRIPTION": "Description",
+        "NO_DESCRIPTION": "No description.",
+        "IN_STAGE": "In this stage for {time}",
+        "CREATED": "Created on {date} by {name}",
+        "CREATED_NO_AUTHOR": "Created on {date}",
+        "HISTORY_TITLE": "Stage history",
+        "HISTORY_EMPTY": "No stage changes yet.",
+        "HISTORY_CREATED": "Started in {stage}",
+        "HISTORY_BY": "by {name}",
+        "HISTORY_AUTOMATION": "by an automation"
+      }
+    },
+    "SETTINGS": {
+      "TITLE": "Funnel settings",
+      "BACK_TO_BOARD": "Back to the board",
+      "LOAD_ERROR": "Could not load the settings of this funnel.",
+      "GENERAL": {
+        "TITLE": "General",
+        "NAME_LABEL": "Name",
+        "NAME_REQUIRED": "Enter a name for the funnel.",
+        "DESCRIPTION_LABEL": "Description",
+        "SAVE": "Save",
+        "SAVED": "Funnel updated."
+      },
+      "STAGES": {
+        "TITLE": "Stages",
+        "DESCRIPTION": "Drag to change the order. A funnel can have one won stage and one lost stage.",
+        "DRAG": "Drag to reorder {name}",
+        "NAME_LABEL": "Stage name",
+        "KIND_LABEL": "Type",
+        "COLOR_LABEL": "Color",
+        "COLOR_OPTION": "Use the color {color}",
+        "SAVE": "Save",
+        "DELETE": "Delete stage {name}",
+        "ADD_TITLE": "Add a stage",
+        "NEW_NAME_PLACEHOLDER": "Name of the new stage",
+        "ADD": "Add stage",
+        "ADDED": "Stage added.",
+        "SAVED": "Stage saved.",
+        "REORDERED": "Stage order saved.",
+        "REORDER_ERROR": "Could not save the new order.",
+        "DELETED": "Stage deleted.",
+        "DELETE_TITLE": "Delete the stage {name}?",
+        "DELETE_DESCRIPTION": "The stage history of the tasks keeps its name. This cannot be undone.",
+        "DELETE_MOVE_LABEL": "Move the tasks of this stage to",
+        "DELETE_CONFIRM": "Delete stage",
+        "KIND_TAKEN": "{kind} (already used)"
+      },
+      "MEMBERS": {
+        "TITLE": "Agents",
+        "DESCRIPTION": "Agents who can see this funnel and work on its tasks. Administrators always have access.",
+        "EMPTY": "This account has no agents yet.",
+        "ADMIN_HINT": "administrator",
+        "SAVE": "Save agents",
+        "SAVED": "Agents updated."
+      },
+      "INBOXES": {
+        "TITLE": "Inboxes",
+        "DESCRIPTION": "New conversations from these inboxes can become tasks when the automation below is on.",
+        "EMPTY": "This account has no inboxes yet.",
+        "SAVE": "Save inboxes",
+        "SAVED": "Inboxes updated."
+      },
+      "AUTOMATIONS": {
+        "TITLE": "Automations",
+        "DESCRIPTION": "Every automation starts switched off.",
+        "SAVED": "Automation updated.",
+        "AUTO_CREATE_TASKS": {
+          "LABEL": "Create tasks from new conversations",
+          "HINT": "Each new conversation in a linked inbox becomes a task in the first open stage."
+        },
+        "AUTO_ASSIGN_TASK": {
+          "LABEL": "Share new tasks in turns",
+          "HINT": "New tasks without an assignee go to the agents of the funnel, one at a time."
+        },
+        "AUTO_ASSIGN_CONVERSATION": {
+          "LABEL": "Assign the conversation with the task",
+          "HINT": "When a task gets an assignee, a conversation without one goes to the same agent, if they are in its inbox."
+        },
+        "RESOLVE_CONVERSATION_ON_TASK_DONE": {
+          "LABEL": "Resolve the conversation when the task closes",
+          "HINT": "Moving the task to the won or lost stage resolves its conversation."
+        },
+        "WIN_TASK_ON_CONVERSATION_RESOLVED": {
+          "LABEL": "Win the task when the conversation is resolved",
+          "HINT": "Resolving the conversation moves its open task to the won stage."
+        }
+      },
+      "DELETE": {
+        "TITLE": "Delete funnel",
+        "DESCRIPTION": "Deletes the funnel with its stages, tasks and history. Conversations stay as they are.",
+        "BUTTON": "Delete funnel",
+        "CONFIRM_TITLE": "Delete the funnel {name}?",
+        "CONFIRM_DESCRIPTION": "All tasks and history of this funnel will be deleted. This cannot be undone.",
+        "CONFIRM": "Delete funnel",
+        "DELETED": "Funnel deleted."
+      }
+    },
+    "CONVERSATION": {
+      "TITLE": "Funnels",
+      "LOAD_ERROR": "Could not load the funnels of this conversation.",
+      "EMPTY": "This conversation is not in any funnel.",
+      "NO_FUNNELS": "There are no funnels available to you.",
+      "ALL_FUNNELS_USED": "This conversation is already in every funnel available to you.",
+      "STAGE_LABEL": "Stage of the task in {funnel}",
+      "STAGE_CHANGED": "Stage updated.",
+      "OPEN_TASK": "Open the task in {funnel}",
+      "ADD": "Add to a funnel",
+      "FUNNEL_LABEL": "Funnel",
+      "NEW_STAGE_LABEL": "Stage",
+      "SUBMIT": "Add",
+      "ADDED": "Conversation added to the funnel."
+    }
+  }
+}
