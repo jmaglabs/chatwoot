@@ -110,19 +110,18 @@ class SearchService
     query = current_account.messages.where('messages.created_at >= ?', search_window_start)
     query = query.where(inbox_id: accessable_inbox_ids) unless should_skip_inbox_filtering?
     query = query.where(conversation_id: accessible_conversations.select(:id)) if restricted_conversation_access?
-    query
+    Conversations::ChannelRule.channels(query, current_account)
   end
 
+  # Email conversations are searched in the Webmail, not here.
   def accessible_conversations
-    @accessible_conversations ||= if permission_filter_required?
-                                    Conversations::PermissionFilterService.new(
-                                      current_account.conversations,
-                                      current_user,
-                                      current_account
-                                    ).perform
-                                  else
-                                    current_account.conversations
-                                  end
+    @accessible_conversations ||= Conversations::ChannelRule.channels(visible_conversations, current_account)
+  end
+
+  def visible_conversations
+    return current_account.conversations unless permission_filter_required?
+
+    Conversations::PermissionFilterService.new(current_account.conversations, current_user, current_account).perform
   end
 
   def permission_filter_required?

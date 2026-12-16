@@ -2,6 +2,8 @@ class NotificationListener < BaseListener
   def conversation_bot_handoff(event)
     conversation, account = extract_conversation_and_account(event)
     return if conversation.pending?
+    # New emails show up in the Webmail, not as new conversations.
+    return if Conversations::ChannelRule.email_conversation?(conversation)
 
     conversation.inbox.members.each do |agent|
       NotificationBuilder.new(
@@ -16,6 +18,8 @@ class NotificationListener < BaseListener
   def conversation_created(event)
     conversation, account = extract_conversation_and_account(event)
     return if conversation.pending?
+    # New emails show up in the Webmail, not as new conversations.
+    return if Conversations::ChannelRule.email_conversation?(conversation)
 
     conversation.inbox.members.each do |agent|
       NotificationBuilder.new(

@@ -13,6 +13,27 @@ describe ActionCableListener do
     Current.account = nil
   end
 
+  describe '#conversation_created' do
+    it 'sends channel conversations to the conversation lists' do
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token), 'conversation.created', anything, any_args
+      )
+
+      listener.conversation_created(Events::Base.new(:'conversation.created', Time.zone.now, conversation: conversation))
+    end
+
+    it 'sends email conversations only to the Webmail' do
+      email_inbox = create(:channel_email, account: account).inbox
+      create(:inbox_member, inbox: email_inbox, user: agent)
+      mail = create(:conversation, account: account, inbox: email_inbox)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        a_collection_containing_exactly(agent.pubsub_token, admin.pubsub_token), 'webmail.conversation_created', anything, any_args
+      )
+
+      listener.conversation_created(Events::Base.new(:'conversation.created', Time.zone.now, conversation: mail))
+    end
+  end
+
   describe '#conversation_bot_handoff' do
     let(:event) { Events::Base.new(:'conversation.bot_handoff', Time.zone.now, conversation: conversation) }
 

@@ -69,6 +69,21 @@ RSpec.describe Conversations::UnreadCounts::Counter do
     )
   end
 
+  it 'keeps email inboxes out of the conversation totals but keeps their own count for the Webmail' do
+    email_inbox = create(:channel_email, account: account).inbox
+    create_unread_conversation(account: account, inbox: visible_inbox, labels: [label.title], team: visible_team)
+    create_unread_conversation(account: account, inbox: email_inbox, labels: [label.title], team: visible_team)
+
+    result = described_class.new(account: account, user: admin).perform
+
+    expect(result).to eq(
+      all_count: 1,
+      inboxes: { visible_inbox.id.to_s => 1, email_inbox.id.to_s => 1 },
+      labels: { label.id.to_s => 1 },
+      teams: { visible_team.id.to_s => 1 }
+    )
+  end
+
   it 'counts unread conversations across all account inboxes for admins' do
     create_unread_conversation(account: account, inbox: visible_inbox, labels: [label.title], team: visible_team)
     create_unread_conversation(account: account, inbox: hidden_inbox, labels: [label.title], team: visible_team)

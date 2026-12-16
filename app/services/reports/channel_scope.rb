@@ -11,7 +11,7 @@
 module Reports::ChannelScope
   MODES = %w[channels email all].freeze
   DEFAULT_MODE = 'channels'.freeze
-  EMAIL_CHANNEL_TYPES = %w[Channel::Email].freeze
+  EMAIL_CHANNEL_TYPES = Conversations::ChannelRule::EMAIL_CHANNEL_TYPES
   IMPORT_GAP = '2 hours'.freeze
   ISO_DATE_PATTERN = '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}'.freeze
   # content_attributes is a json column that the model's JSON coder fills with a JSON string, so most rows hold
@@ -61,7 +61,7 @@ module Reports::ChannelScope
   end
 
   def email_inbox_ids(account)
-    account.inboxes.where(channel_type: EMAIL_CHANNEL_TYPES).select(:id)
+    Conversations::ChannelRule.email_inbox_ids(account)
   end
 
   def imported_messages(account)

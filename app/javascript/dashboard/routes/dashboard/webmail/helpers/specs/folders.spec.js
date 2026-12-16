@@ -13,6 +13,8 @@ import {
   neighborThreadIds,
   threadActions,
   threadRoute,
+  webmailInboxRoute,
+  webmailThreadRoute,
 } from '../folders';
 
 describe('webmail folder helpers', () => {
@@ -131,6 +133,29 @@ describe('webmail folder helpers', () => {
         name: 'webmail_label_thread',
         params: { accountId: 1, label: 'vip', conversationId: 5 },
         query: { draft: '8' },
+      });
+    });
+  });
+
+  describe('webmail redirects', () => {
+    it('opens an email conversation as a Webmail thread', () => {
+      expect(
+        webmailThreadRoute({ accountId: 1, conversationId: 12, inboxId: 3 })
+      ).toEqual({
+        name: 'webmail_thread',
+        params: { accountId: 1, folder: 'inbox', conversationId: '12' },
+        query: { inbox_id: '3' },
+      });
+      expect(
+        webmailThreadRoute({ accountId: 1, conversationId: 12 }).query
+      ).toEqual({});
+    });
+
+    it('opens an email inbox as its Webmail mailbox', () => {
+      expect(webmailInboxRoute({ accountId: 1, inboxId: 3 })).toEqual({
+        name: 'webmail_folder',
+        params: { accountId: 1, folder: 'inbox' },
+        query: { inbox_id: '3' },
       });
     });
   });

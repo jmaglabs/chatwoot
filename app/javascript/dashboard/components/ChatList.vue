@@ -262,16 +262,13 @@ const isWebmail = computed(
   () => props.conversationType === wootConstants.CONVERSATION_TYPE.WEBMAIL
 );
 
-const listScope = computed(() => {
-  let channelScope;
-  if (!appliedContactFilter.value && !props.conversationInbox) {
-    if (isWebmail.value) channelScope = 'email';
-    else if (['home', 'inbox_conversation'].includes(route.name))
-      channelScope = 'non_email';
-  }
-
-  return { channelScope, unreadOnly: unreadOnly.value || undefined };
-});
+// Email conversations belong to the Webmail: every other list (all,
+// mentions, participating, unattended, inbox, label, team, folders, filters)
+// shows only channel conversations. The server applies the same rule.
+const listScope = computed(() => ({
+  channelScope: isWebmail.value ? 'email' : 'non_email',
+  unreadOnly: unreadOnly.value || undefined,
+}));
 
 const conversationFilters = computed(() => {
   return {

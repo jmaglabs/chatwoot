@@ -25,12 +25,11 @@ class Conversations::ListScope
 
   private
 
+  # Email conversations belong to the Webmail: every conversation list and
+  # count leaves them out unless the Webmail asks for them (channel_scope=email).
   def filter_by_channel(conversations)
-    return conversations unless CHANNELS.include?(@params[:channel_scope])
+    return Conversations::ChannelRule.email(conversations, @account) if @params[:channel_scope] == 'email'
 
-    email_inboxes = @account.inboxes.where(channel_type: 'Channel::Email').select(:id)
-    return conversations.where(inbox_id: email_inboxes) if @params[:channel_scope] == 'email'
-
-    conversations.where.not(inbox_id: email_inboxes)
+    Conversations::ChannelRule.channels(conversations, @account)
   end
 end

@@ -137,12 +137,12 @@ class Conversations::UnreadCounts::FilterQueryCounter < Conversations::FilterSer
   end
 
   def unread_conversations
-    @account.conversations
-            .joins(:messages)
-            .merge(Message.incoming.reorder(nil))
-            .where(messages: { account_id: @account.id })
-            .where(unread_since_last_seen_condition)
-            .distinct
+    Conversations::ChannelRule.channels(@account.conversations, @account)
+                              .joins(:messages)
+                              .merge(Message.incoming.reorder(nil))
+                              .where(messages: { account_id: @account.id })
+                              .where(unread_since_last_seen_condition)
+                              .distinct
   end
 
   def unread_since_last_seen_condition

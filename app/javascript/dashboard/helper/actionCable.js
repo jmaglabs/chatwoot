@@ -43,6 +43,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'message.created': this.onMessageCreated,
       'message.updated': this.onMessageUpdated,
       'conversation.created': this.onConversationCreated,
+      'webmail.conversation_created': this.onWebmailConversationCreated,
       'conversation.bot_handoff': this.onConversationBotHandoff,
       'conversation.status_changed': this.onStatusChange,
       'user:logout': this.onLogout,
@@ -158,17 +159,30 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onConversationCreated = data => {
+    // Email conversations live in the Webmail, not in the conversation lists.
+    if (this.isEmailInboxEvent(data)) {
+      this.notifyWebmail(data);
+      return;
+    }
     this.app.$store.dispatch('addConversation', data);
     this.fetchConversationStats();
+  };
+
+  // The server sends new email conversations under their own event so they
+  // never reach the conversation lists; only the Webmail refreshes.
+  onWebmailConversationCreated = data => {
     this.notifyWebmail(data);
+  };
+
+  isEmailInboxEvent = data => {
+    const getInbox = this.app.$store.getters['inboxes/getInbox'];
+    return getInbox?.(data?.inbox_id)?.channel_type === INBOX_TYPES.EMAIL;
   };
 
   // The Webmail mailbox has its own lists, so it only needs to know that
   // something changed in an email inbox and refreshes itself.
   notifyWebmail = data => {
-    const getInbox = this.app.$store.getters['inboxes/getInbox'];
-    const inbox = getInbox?.(data?.inbox_id);
-    if (inbox?.channel_type !== INBOX_TYPES.EMAIL) return;
+    if (!this.isEmailInboxEvent(data)) return;
 
     emitter.emit(BUS_EVENTS.WEBMAIL_UPDATED, data);
   };
