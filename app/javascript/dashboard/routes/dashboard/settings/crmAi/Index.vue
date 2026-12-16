@@ -471,7 +471,7 @@ onMounted(() => {
 
       <section class="flex flex-col gap-3" data-testid="ai-usages">
         <div class="flex items-start justify-between gap-3">
-          <div class="flex flex-col gap-1">
+          <div class="flex flex-col min-w-0 gap-1">
             <h3 class="text-heading-3 text-n-slate-12 mb-0">
               {{ t('CRM_AI.USAGE.TITLE') }}
             </h3>
@@ -486,6 +486,7 @@ onMounted(() => {
             slate
             faded
             sm
+            class="shrink-0"
             :disabled="isUsageLoading"
             @click="loadUsages()"
           />
