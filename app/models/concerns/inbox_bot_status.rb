@@ -2,7 +2,12 @@ module InboxBotStatus
   extend ActiveSupport::Concern
 
   def active_bot?
-    external_bot_active?
+    external_bot_active? || crm_ai_agent_active?
+  end
+
+  # An enabled CRM AI agent answers here, so new conversations start pending.
+  def crm_ai_agent_active?
+    CrmAiAgent.active_for(self).present?
   end
 
   def external_bot_active?

@@ -875,6 +875,28 @@ en:
 
       Transcript:
       %{format_messages}
+  crm_ai_agents:
+    errors:
+      name_blank: 'Enter a name for the AI agent.'
+      name_long: 'The name can have up to 80 characters.'
+      instructions_long: 'The instructions can have up to 8,000 characters.'
+      knowledge_long: 'The knowledge can have up to 30,000 characters.'
+      handoff_message_long: 'The handoff message can have up to 1,000 characters.'
+      reply_limit_invalid: 'The reply limit must be a whole number from 1 to 200.'
+      capability_invalid: 'Unknown capability.'
+      team_invalid: 'Choose a team of this account.'
+      assignee_invalid: 'Choose an agent of this account.'
+      invalid_inbox: 'Choose inboxes of this account.'
+      inbox_taken: 'One of the inboxes already has another AI agent.'
+    handoff:
+      note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
+      summary: 'Summary'
+      reasons:
+        requested_by_ai: 'the AI could not help'
+        customer_asked: 'the customer asked for a person'
+        ai_unavailable: 'the AI is unavailable (off, no budget, no key or provider error)'
+        reply_limit: 'reply limit reached'
+        manual: 'a person took over'
   crm_ai_settings:
     errors:
       budget_invalid: 'The monthly budget must be greater than zero (up to R$ 1,000,000), or left empty.'
