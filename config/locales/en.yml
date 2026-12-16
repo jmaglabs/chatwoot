@@ -285,7 +285,7 @@ en:
       authentication_template_requires_phone: 'Authentication templates require a WhatsApp phone number and cannot be sent to a BSUID-only contact.'
       template_category_required_for_bsuid: 'Template category could not be verified for this BSUID-only contact.'
       waha:
-        not_configured: 'WAHA is not configured. Ask your Super Admin to set it up in Settings > Channels > WAHA.'
+        not_configured: 'WAHA is not configured. Ask your Super Admin to set it up in Settings > WhatsApp > WAHA.'
         templates_unsupported: 'WAHA inboxes do not support WhatsApp templates. Send a regular message instead.'
       contact_info_request:
         unsupported_provider: 'Contact information requests are currently available only for WhatsApp Cloud inboxes.'
@@ -960,6 +960,28 @@ en:
         waha_enabled: 'Shows the WAHA (QR Code) option when creating WhatsApp inboxes. Needs the URL and the key below.'
         waha_api_url: 'Address of your WAHA server, for example https://waha.example.com. Chatwoot must reach it and WAHA must reach Chatwoot.'
         waha_api_key: 'Value of WAHA_API_KEY on your WAHA server, sent in the X-Api-Key header.'
+    whatsapp_providers:
+      title: 'WhatsApp'
+      description: 'Choose how WhatsApp inboxes connect. Each provider has its own settings.'
+      configured: 'Configured'
+      not_configured: 'Not configured'
+      coming_soon: 'Coming soon'
+      providers:
+        meta:
+          name: 'Official (Meta)'
+          description: 'WhatsApp Business Platform (Cloud API) with Embedded Signup.'
+        waha:
+          name: 'WAHA'
+          description: 'Connect numbers through your own WAHA (WhatsApp HTTP API) server by scanning a QR code.'
+        evolution_api:
+          name: 'Evolution API'
+          description: 'Connect numbers through an Evolution API server.'
+        z_api:
+          name: 'Z-API'
+          description: 'Connect numbers through a Z-API account.'
+        uazapi:
+          name: 'Uazapi'
+          description: 'Connect numbers through a Uazapi server.'
     triage_provider:
       description: 'Choose the provider for the Community Edition triage pilot.'
       saved_key: 'Key saved. Leave blank to keep it.'

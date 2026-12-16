@@ -902,6 +902,8 @@ Rails.application.routes.draw do
       resource :settings, only: [:show] do
         get :refresh, on: :collection
       end
+      # One page for every WhatsApp provider; each card opens that provider's app config page.
+      get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
 
       # resources that doesn't appear in primary navigation in super admin
       resources :account_users, only: [:new, :create, :show, :destroy]
