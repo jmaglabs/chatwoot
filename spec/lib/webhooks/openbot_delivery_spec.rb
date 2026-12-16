@@ -70,7 +70,7 @@ describe Webhooks::OpenbotDelivery do
   end
 
   describe 'outbound audit' do
-    it 'records the delivery with the OpenBot answer and without the payload, path or secret' do
+    it 'records the delivery with the OpenBot answer and the body sent, without the signature or secret' do
       allow(SafeFetch).to receive(:fetch)
         .and_yield(SafeFetch::Result.new(tempfile: nil, filename: nil, content_type: nil, status: 202))
 
@@ -80,7 +80,9 @@ describe Webhooks::OpenbotDelivery do
       expect(audit).to have_attributes(delivery_id: delivery_id, kind: 'openbot_webhook', event: 'message_created',
                                        account_id: account.id, host: 'signal.example.com', state: 'delivered',
                                        http_status: 202, attempts: 1)
-      expect(audit.attributes.to_s).not_to include('v1/webhooks', 'Olá', secret)
+      expect(audit.request_data['headers']).to include('x-openbot-signature' => '[FILTRADO]')
+      expect(audit.request_data.dig('body', 'text')).to include('Olá')
+      expect(audit.attributes.to_s).not_to include(secret)
     end
 
     it 'keeps a retry and the final answer of the same delivery on one row' do

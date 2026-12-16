@@ -67,7 +67,72 @@ RSpec.describe 'CRM funnel stages API', type: :request do
     end
   end
 
+  describe 'stage meaning and description for the AI' do
+    let(:stage_path) { "#{stages_path}/#{first_stage.id}" }
+
+    it 'saves and shows them' do
+      patch stage_path, params: { meaning: 'qualified', ai_description: 'Cliente confirmou interesse e orçamento' },
+                        headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('meaning' => 'qualified', 'ai_description' => 'Cliente confirmou interesse e orçamento')
+      expect(first_stage.reload.meaning).to eq('qualified')
+
+      get stages_path, headers: member.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload'].first).to include('meaning' => 'qualified')
+    end
+
+    it 'clears the meaning with an empty value' do
+      first_stage.update!(meaning: 'contacted')
+
+      patch stage_path, params: { meaning: '' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(first_stage.reload.meaning).to be_nil
+    end
+
+    it 'creates a stage with a meaning' do
+      post stages_path, params: { name: 'Agendado', meaning: 'scheduled' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body).to include('meaning' => 'scheduled', 'ai_description' => nil)
+    end
+
+    it 'explains invalid values' do
+      patch stage_path, params: { meaning: 'other', ai_description: 'a' * 501 }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['attributes']).to contain_exactly('meaning', 'ai_description')
+      expect(first_stage.reload.meaning).to be_nil
+    end
+
+    it 'is not allowed for members, non-members, other accounts or anonymous users' do
+      patch stage_path, params: { meaning: 'qualified' }, headers: member.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      patch stage_path, params: { meaning: 'qualified' }, headers: outsider.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+
+      patch stage_path, params: { meaning: 'qualified' }, headers: other_admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      patch stage_path, params: { meaning: 'qualified' }, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      expect(first_stage.reload.meaning).to be_nil
+    end
+  end
+
   describe 'DELETE stages/:id' do
+    it 'removes the event routes to the deleted stage' do
+      funnel.update!(event_routes: { 'customer_replied' => first_stage.id, 'case_opened' => funnel.stages.second.id })
+
+      delete "#{stages_path}/#{first_stage.id}", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(funnel.reload.event_routes).to eq('case_opened' => funnel.stages.first.id)
+    end
+
     it 'deletes an empty stage' do
       delete "#{stages_path}/#{first_stage.id}", headers: admin.create_new_auth_token, as: :json
 

@@ -89,6 +89,12 @@ tiktok:
   enabled: true
   icon: 'i-logos-tiktok-icon dark:invert'
   config_key: 'tiktok'
+waha:
+  name: 'WAHA'
+  description: <%= I18n.t('super_admin.waha.feature_description').to_json %>
+  enabled: true
+  icon: 'i-logos-whatsapp-icon'
+  config_key: 'waha'
 whatsapp:
   name: 'WhatsApp'
   description: 'Manage your WhatsApp business interactions from Chatwoot.'

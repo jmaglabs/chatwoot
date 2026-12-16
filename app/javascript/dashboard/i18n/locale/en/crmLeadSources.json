@@ -1,0 +1,132 @@
+{
+  "CRM_LEAD_SOURCES": {
+    "MANAGE_LINK": "Lead sources",
+    "SELECT_PLACEHOLDER": "Select…",
+    "CANCEL": "Cancel",
+    "RETRY": "Try again",
+    "GENERIC_ERROR": "Something went wrong. Please try again.",
+    "BACK": "Lead sources",
+    "LOAD_ERROR": "Could not load the source.",
+    "NOT_FOUND": "This source no longer exists.",
+    "NEW_TITLE": "New lead source",
+    "EDIT_TITLE": "Lead source",
+    "FORM_DESCRIPTION": "Each lead received becomes a card in the chosen funnel and stage.",
+    "NO_FUNNELS": "Create a funnel before creating a lead source.",
+    "CREATED": "Source created. Copy the address below into your website.",
+    "SAVED": "Source saved.",
+    "DELETED": "Source deleted.",
+    "DELETE": {
+      "TITLE": "Delete source",
+      "DESCRIPTION": "The address stops receiving leads right away. Cards and contacts already created are kept.",
+      "CONFIRM": "Delete source",
+      "DIALOG_TITLE": "Delete \"{name}\"?"
+    },
+    "LIST": {
+      "BACK": "Manage funnels",
+      "TITLE": "Lead sources",
+      "DESCRIPTION": "Addresses that receive leads from your website, forms and other systems and create cards in the funnels.",
+      "CREATE": "New source",
+      "LOAD_ERROR": "Could not load the sources.",
+      "EMPTY": "No sources yet. Create one to receive leads from your website.",
+      "ACTIVE": "On",
+      "INACTIVE": "Off",
+      "DESTINATION": "{funnel} · {stage}",
+      "FIRST_STAGE": "first open stage",
+      "RECEIVED_COUNT": "no leads received | 1 lead received | {count} leads received",
+      "LAST_RECEIVED": "last on {date}",
+      "NEVER_RECEIVED": "nothing received yet"
+    },
+    "FORM": {
+      "NAME_LABEL": "Name",
+      "NAME_PLACEHOLDER": "E.g. Website form",
+      "NAME_REQUIRED": "Give the source a name.",
+      "FUNNEL_LABEL": "Funnel",
+      "FUNNEL_REQUIRED": "Choose the funnel.",
+      "STAGE_LABEL": "Stage",
+      "STAGE_REQUIRED": "Choose the stage.",
+      "STAGE_PICK_FUNNEL": "Choose the funnel first",
+      "INBOX_LABEL": "Inbox (optional)",
+      "NO_INBOX": "None: do not open a conversation",
+      "INBOX_HINT": "With an inbox, each lead opens a conversation in it. No message is sent to the customer.",
+      "ASSIGNEE_LABEL": "Assignee (optional)",
+      "NO_ASSIGNEE": "Nobody",
+      "ASSIGNEE_HINT": "Without an assignee, the funnel shares the cards in turns when that automation is on.",
+      "LABELS_LABEL": "Labels",
+      "NO_LABELS": "No labels in the account.",
+      "LABELS_HINT": "Added to the contact and the conversation of each lead.",
+      "ACTIVE_LABEL": "Receive leads",
+      "ACTIVE_HINT": "When off, the address refuses new leads.",
+      "SAVE": "Save",
+      "CREATE": "Create source",
+      "MAPPING": {
+        "TITLE": "Field mapping (advanced)",
+        "DESCRIPTION": "Only fill this in if your form uses different names. Use the name of the field sent or a dotted path such as contact.email. When empty, the most common names are recognized.",
+        "FIELDS": {
+          "NAME": "Contact name",
+          "EMAIL": "Email",
+          "PHONE": "Phone",
+          "TITLE": "Card title",
+          "VALUE": "Value",
+          "NOTES": "Message"
+        },
+        "DEFAULTS": {
+          "NAME": "Automatic: name, nome",
+          "EMAIL": "Automatic: email, e-mail",
+          "PHONE": "Automatic: phone, telefone, whatsapp",
+          "TITLE": "Automatic: title, subject",
+          "VALUE": "Automatic: value, valor",
+          "NOTES": "Automatic: message, mensagem"
+        }
+      }
+    },
+    "INTEGRATION": {
+      "TITLE": "How to use",
+      "DESCRIPTION": "Send the lead data to this address with POST, as JSON or as a regular form.",
+      "INACTIVE": "The source is off: the address only accepts leads after it is turned on.",
+      "URL_LABEL": "Source address",
+      "URL_HINT": "Anyone with the address can send leads. If it leaks, generate a new one.",
+      "COPY": "Copy",
+      "COPIED": "Copied.",
+      "COPY_FAILED": "Could not copy. Select the text and copy it manually.",
+      "HTML_TITLE": "HTML form",
+      "CURL_TITLE": "curl example",
+      "FIELDS_HINT": "Send at least a name, email or phone. Other fields show up in the card description.",
+      "SAMPLE_NAME": "Maria Souza",
+      "SAMPLE_MESSAGE": "I would like a quote",
+      "FORM_NAME": "Your name",
+      "FORM_EMAIL": "Your email",
+      "FORM_PHONE": "Your phone",
+      "FORM_MESSAGE": "Message",
+      "FORM_SUBMIT": "Send",
+      "SEND_TEST": "Send test lead",
+      "TEST_SENT": "Test lead created in the funnel.",
+      "REGENERATE": "Generate new address",
+      "REGENERATED": "New address generated. Update your website.",
+      "REGENERATE_TITLE": "Generate a new address?",
+      "REGENERATE_DESCRIPTION": "The current address stops working right away. Forms and systems that use it will need the new address."
+    },
+    "EVENTS": {
+      "TITLE": "Latest deliveries",
+      "RELOAD": "Refresh",
+      "LOAD_ERROR": "Could not load the deliveries.",
+      "EMPTY": "No leads received yet.",
+      "WHEN": "When",
+      "RESULT": "Result",
+      "CONTACT": "Contact",
+      "CARD": "Card",
+      "STATUS": {
+        "ACCEPTED": "Received",
+        "REJECTED": "Refused",
+        "TEST": "Test"
+      },
+      "ERRORS": {
+        "MISSING_CONTACT_DATA": "Name, email or phone was missing.",
+        "INVALID_PAYLOAD": "The data sent could not be read.",
+        "STAGE_MISSING": "The funnel has no open stage to receive the lead.",
+        "CONVERSATION_NOT_CREATED": "The card was created, but the conversation could not be opened.",
+        "UNKNOWN": "This lead could not be received."
+      },
+      "NONE": "—"
+    }
+  }
+}

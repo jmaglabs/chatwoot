@@ -7,6 +7,7 @@
 #  auto_assign_task                  :boolean          default(FALSE), not null
 #  auto_create_tasks                 :boolean          default(FALSE), not null
 #  description                       :text
+#  event_routes                      :jsonb            not null
 #  name                              :string(120)      not null
 #  resolve_conversation_on_task_done :boolean          default(FALSE), not null
 #  template                          :string(40)
@@ -21,6 +22,12 @@ class CrmFunnel < ApplicationRecord
   AUTOMATION_FLAGS = %w[
     auto_create_tasks auto_assign_task auto_assign_conversation
     resolve_conversation_on_task_done win_task_on_conversation_resolved
+  ].freeze
+  # Events that can move the cards of a conversation to a chosen stage
+  # (event_routes: { event => stage id }). See Crm::Funnels::EventRouter.
+  ROUTABLE_EVENTS = %w[
+    lead_received customer_replied conversation_resolved conversation_reopened
+    case_opened followup_no_reply appointment_scheduled appointment_no_show
   ].freeze
 
   belongs_to :account
@@ -42,6 +49,7 @@ class CrmFunnel < ApplicationRecord
                                  message: ->(*) { I18n.t('crm_funnels.errors.name_taken') } }
   validates :description, length: { maximum: 1000, message: ->(*) { I18n.t('crm_funnels.errors.description_too_long') } }
   validates :template, inclusion: { in: TEMPLATES, message: ->(*) { I18n.t('crm_funnels.errors.invalid_template') } }, allow_nil: true
+  validate :event_routes_are_valid
 
   before_validation :squish_name
 
@@ -73,6 +81,26 @@ class CrmFunnel < ApplicationRecord
     return true if account_user.administrator? || funnel_members.none?
 
     member?(user)
+  end
+
+  # Keeps only the chosen routes: blank stages mean "do nothing" and are
+  # dropped; numeric ids are stored as integers.
+  def event_routes=(value)
+    @event_routes_malformed = !(value.nil? || value.respond_to?(:each_pair))
+    routes = @event_routes_malformed || value.nil? ? {} : value.to_h
+    super(routes.each_with_object({}) do |(event, stage_id), result|
+      result[event.to_s] = route_stage_id(stage_id) if stage_id.present?
+    end)
+  end
+
+  # Stage id configured for the event, or nil.
+  def route_for(event)
+    stage_id = (event_routes || {})[event.to_s]
+    stage_id.is_a?(Integer) ? stage_id : nil
+  end
+
+  def routes_to?(stage_id)
+    (event_routes || {}).values.include?(stage_id)
   end
 
   def first_open_stage
@@ -113,5 +141,25 @@ class CrmFunnel < ApplicationRecord
 
   def squish_name
     self.name = name.squish if name.present?
+  end
+
+  # "12" -> 12. Anything else is kept as given so the validation reports it.
+  def route_stage_id(value)
+    return value if value.is_a?(Integer)
+
+    value.is_a?(String) ? Integer(value.strip, 10, exception: false) || value : value
+  end
+
+  def event_routes_are_valid
+    routes = event_routes || {}
+    if @event_routes_malformed || (routes.keys - ROUTABLE_EVENTS).any?
+      errors.add(:event_routes, I18n.t('crm_funnels.errors.route_event_invalid'))
+      return
+    end
+    return if routes.empty?
+
+    stage_ids = routes.values
+    valid_ids = new_record? ? [] : CrmFunnelStage.where(funnel_id: id, id: stage_ids.grep(Integer)).pluck(:id)
+    errors.add(:event_routes, I18n.t('crm_funnels.errors.route_stage_invalid')) unless (stage_ids - valid_ids).empty?
   end
 end

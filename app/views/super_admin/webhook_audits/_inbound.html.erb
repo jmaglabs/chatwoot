@@ -3,6 +3,9 @@
   <%= form.select :provider, options_for_select(@providers, @provider),
                   { include_blank: t("super_admin.filters.all") },
                   class: "rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2" %>
+  <%= form.label :http, t("super_admin.webhook_audits.http_filter"), class: "text-body-main" %>
+  <%= form.select :http, options_for_select(@http_ranges.map { |range| [t("super_admin.webhook_audits.http_ranges.#{range}"), range] }, @http),
+                  { include_blank: t("super_admin.filters.all") }, class: "rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2" %>
   <%= form.submit t("super_admin.webhook_audits.filter"), class: "rounded-lg bg-n-blue-9 px-3 py-2 text-white" %>
 <% end %>
 <div class="overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
@@ -12,12 +15,14 @@
         <% %w[delivery received provider status http tasks error].each do |column| %>
           <th scope="col" class="px-4 py-3 text-start"><%= t("super_admin.webhook_audits.#{column}") %></th>
         <% end %>
+        <th scope="col" class="px-4 py-3 text-start"><span class="sr-only"><%= t("super_admin.webhook_audits.view") %></span></th>
       </tr>
     </thead>
     <tbody class="divide-y divide-n-weak">
       <% @deliveries.each do |delivery| %>
         <% status = delivery.audit_status %>
-        <tr>
+        <% detail_url = super_admin_webhook_audit_path(delivery, direction: "inbound") %>
+        <tr data-row-url="<%= detail_url %>" tabindex="0" class="cursor-pointer hover:bg-n-alpha-2">
           <td class="px-4 py-3"><%= delivery.id %></td>
           <td class="whitespace-nowrap px-4 py-3"><%= l(delivery.created_at, format: t("super_admin.webhook_audits.timestamp_format")) %></td>
           <td class="px-4 py-3"><%= t("super_admin.webhook_audits.providers.#{delivery.provider}", default: delivery.provider.titleize) %></td>
@@ -30,10 +35,11 @@
             <%= delivery.inbound_webhook_jobs.count(&:processed?) %> / <%= delivery.inbound_webhook_jobs.size %>
           </td>
           <td class="px-4 py-3"><%= delivery.audit_error_type || "—" %></td>
+          <td class="px-4 py-3"><%= link_to t("super_admin.webhook_audits.view"), detail_url, class: "text-n-blue-11 hover:underline" %></td>
         </tr>
       <% end %>
       <% if @deliveries.empty? %>
-        <tr><td colspan="7" class="px-4 py-8 text-center text-n-slate-11"><%= t("super_admin.webhook_audits.empty") %></td></tr>
+        <tr><td colspan="8" class="px-4 py-8 text-center text-n-slate-11"><%= t("super_admin.webhook_audits.empty") %></td></tr>
       <% end %>
     </tbody>
   </table>

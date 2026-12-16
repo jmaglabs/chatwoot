@@ -177,6 +177,13 @@ Rails.application.routes.draw do
 
           namespace :crm do
             resource :send_settings, only: [:show, :update]
+            resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :test, action: :send_test
+                post :regenerate_token
+                get :events
+              end
+            end
             resources :funnels, only: [:index, :show, :create, :update, :destroy] do
               resources :stages, only: [:index, :create, :update, :destroy] do
                 post :reorder, on: :collection
@@ -496,6 +503,9 @@ Rails.application.routes.draw do
             post 'manual/connect', to: 'manual_setup#connect'
             get 'manual/:inbox_id/webhook_status', to: 'manual_setup#webhook_status'
             post 'manual/:inbox_id/setup_webhook', to: 'manual_setup#setup_webhook'
+            get 'waha/:inbox_id/session', to: 'waha_sessions#show'
+            post 'waha/:inbox_id/reconnect', to: 'waha_sessions#reconnect'
+            post 'waha/:inbox_id/disconnect', to: 'waha_sessions#disconnect'
           end
 
           resources :webhooks, only: [:index, :create, :update, :destroy]
@@ -793,11 +803,14 @@ Rails.application.routes.draw do
   mount Integrations::Facebook::WebhookServer, at: 'bot'
   get 'webhooks/twitter', to: 'api/v1/webhooks#twitter_crc'
   post 'webhooks/twitter', to: 'api/v1/webhooks#twitter_events'
+  # Lead sources ("Fontes de captação"): public address that receives leads.
+  post 'crm/leads/:token', to: 'crm/leads#create', as: :crm_lead_intake, format: false
   post 'webhooks/line/:line_channel_id', to: 'webhooks/line#process_payload'
   post 'webhooks/telegram/:bot_token', to: 'webhooks/telegram#process_payload'
   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'
   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
+  post 'webhooks/waha/:webhook_token', to: 'webhooks/waha#process_payload'
   get 'webhooks/instagram', to: 'webhooks/instagram#verify'
   post 'webhooks/instagram', to: 'webhooks/instagram#events'
   post 'webhooks/tiktok', to: 'webhooks/tiktok#events'
@@ -860,7 +873,9 @@ Rails.application.routes.draw do
     namespace :super_admin do
       root to: 'dashboard#index'
 
-      resource :app_config, only: [:show, :create]
+      resource :app_config, only: [:show, :create] do
+        post :test_waha, on: :member
+      end
       resource :user_diagnostics, only: [:show, :create] do
         post :destroy_subscriptions, on: :collection
       end
@@ -888,7 +903,7 @@ Rails.application.routes.draw do
       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
       resources :platform_banners
       resource :instance_status, only: [:show]
-      resources :webhook_audits, only: [:index]
+      resources :webhook_audits, only: [:index, :show]
 
       resources :search, only: [] do
         collection do
@@ -900,6 +915,8 @@ Rails.application.routes.draw do
       resource :settings, only: [:show] do
         get :refresh, on: :collection
       end
+      # One page for every WhatsApp provider; each card opens that provider's app config page.
+      get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
 
       # resources that doesn't appear in primary navigation in super admin
       resources :account_users, only: [:new, :create, :show, :destroy]

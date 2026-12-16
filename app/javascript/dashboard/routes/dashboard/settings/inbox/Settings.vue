@@ -18,6 +18,7 @@ import DuplicateInboxBanner from './channels/instagram/DuplicateInboxBanner.vue'
 import MicrosoftReauthorize from './channels/microsoft/Reauthorize.vue';
 import GoogleReauthorize from './channels/google/Reauthorize.vue';
 import WhatsappReauthorize from './channels/whatsapp/Reauthorize.vue';
+import WahaStatusField from './channels/waha/WahaStatusField.vue';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
 import InboxesAPI from 'dashboard/api/inboxes';
 import PreChatFormSettings from './PreChatForm/Settings.vue';
@@ -60,6 +61,7 @@ import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 export default {
   components: {
     Banner,
+    WahaStatusField,
     BotConfiguration,
     ChannelName,
     CollaboratorsPage,
@@ -191,6 +193,9 @@ export default {
       }
       if (this.is360DialogWhatsAppChannel) {
         return this.$t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.360_DIALOG');
+      }
+      if (this.isAWahaWhatsAppChannel) {
+        return this.$t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA');
       }
       if (this.isATwilioWhatsAppChannel) {
         return this.$t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.TWILIO');
@@ -1068,6 +1073,16 @@ export default {
                 type="text"
                 disabled
                 class="!mb-0"
+              />
+            </SettingsFieldSection>
+
+            <SettingsFieldSection
+              v-if="isAWahaWhatsAppChannel"
+              :label="$t('INBOX_MGMT.WAHA.CONNECTION.LABEL')"
+            >
+              <WahaStatusField
+                :inbox-id="inbox.id"
+                :phone-number="inbox.phone_number || ''"
               />
             </SettingsFieldSection>
 

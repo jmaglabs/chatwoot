@@ -329,6 +329,30 @@ class Rack::Attack
   ##-----------------------------------------------##
 
   ###-----------------------------------------------###
+  ###--------Lead Source Intake Throttling----------###
+  ###-----------------------------------------------###
+
+  # Public address of the lead sources: POST /crm/leads/:token. Keyed on the
+  # path only, so the body is never parsed here.
+  CRM_LEAD_INTAKE_PATH = %r{\A/crm/leads/(?<token>[^/]+)\z}
+
+  throttle('crm/leads/ip', limit: ENV.fetch('RATE_LIMIT_CRM_LEADS_IP', '30').to_i, period: 1.minute) do |req|
+    req.remote_ip if req.post? && CRM_LEAD_INTAKE_PATH.match?(req.path_without_extensions)
+  end
+
+  throttle('crm/leads/token', limit: ENV.fetch('RATE_LIMIT_CRM_LEADS_TOKEN', '120').to_i, period: 1.minute) do |req|
+    next unless req.post?
+
+    match_data = CRM_LEAD_INTAKE_PATH.match(req.path_without_extensions)
+    next unless match_data
+
+    token = req.env[LeadIntakePath::KEY]&.call || match_data[:token]
+    Digest::SHA256.hexdigest(token)
+  end
+
+  ##-----------------------------------------------##
+
+  ###-----------------------------------------------###
   ###----------Application API Throttling-----------###
   ###-----------------------------------------------###
 
