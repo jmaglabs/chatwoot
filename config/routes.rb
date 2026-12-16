@@ -187,6 +187,12 @@ Rails.application.routes.draw do
                 post :move, on: :member
               end
             end
+            resources :followup_flows, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :duplicate
+                get :runs
+              end
+            end
           end
           resources :contact_inboxes, only: [] do
             collection do
@@ -248,6 +254,9 @@ Rails.application.routes.draw do
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]
+              resources :crm_followup_runs, only: [:index, :create] do
+                post :cancel, on: :member
+              end
               resource :participants, only: [:show, :create, :update, :destroy]
               resources :reminders, only: [:index, :create, :update, :destroy] do
                 post :complete, on: :member
