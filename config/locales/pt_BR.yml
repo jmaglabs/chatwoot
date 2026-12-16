@@ -22,6 +22,15 @@ pt_BR:
       account:
         one: 'conta'
         other: 'contas'
+      conversation_reminder:
+        one: 'lembrete'
+        other: 'lembretes'
+    attributes:
+      conversation_reminder:
+        remind_at: 'Data e hora'
+        user: 'Para quem'
+        note: 'Anotação'
+        cancel_on_reply: 'Cancelar se o cliente responder'
   administrate:
     actions:
       confirm: 'Tem certeza?'
@@ -55,6 +64,14 @@ pt_BR:
   crm_triage:
     case_title: "Revisar pergunta do piloto de triagem"
     human_review: "Pedi à equipe para verificar sua dúvida. Assim que tiver uma resposta, volto por aqui."
+  mailers:
+    conversation_reminder:
+      subject: '%{agent}, lembrete da conversa #%{display_id}'
+      greeting: 'Olá, %{agent},'
+      intro: 'Há um lembrete para você na conversa #%{display_id} em %{inbox_name}.'
+      note_label: 'Anotação'
+      no_note: 'Retomar esta conversa'
+      action: 'Abrir conversa'
   instagram:
     no_accounts: 'Nenhuma conta do Instagram foi compartilhada. Conecte-se novamente e selecione uma conta profissional do Instagram.'
     connection_expired: 'Esta conexão com o Instagram expirou. Por favor, inicie o processo novamente.'
@@ -151,6 +168,12 @@ pt_BR:
     account_user:
       no_work_preference: Pelo menos uma das opções Receber conversas ou Receber chamadas de voz deve permanecer ativada
       invalid_work_preference: Receber conversas e Receber chamadas de voz devem ter o valor true ou false
+    conversation_reminder:
+      remind_at_too_soon: 'Escolha um horário pelo menos 1 minuto à frente'
+      remind_at_too_far: 'Escolha um horário de até 366 dias à frente'
+      user_without_access: 'Essa pessoa não tem acesso a esta conversa'
+      pending_limit: 'Esta conversa já tem 50 lembretes pendentes'
+      not_editable: 'Este lembrete não pode mais ser alterado'
     account:
       not_authorized: Você não está autorizado a acessar esta conta
       email_limit_exceeded: O limite diário de envio de e-mails desta conta foi atingido
@@ -430,6 +453,9 @@ pt_BR:
       sla_missed_next_response: 'Meta de SLA de Próxima Resposta não alcançada para a conversa (#%{display_id})'
       sla_missed_resolution: 'Meta de SLA de Resolução não alcançada para a conversa (#%{display_id})'
       voice_call_missed: 'Chamada perdida · %{inbox_name}'
+      conversation_reminder: 'Lembrete da conversa #%{display_id}'
+    conversation_reminder:
+      no_note: 'Retomar esta conversa'
     attachment: 'Anexo'
     no_content: 'Sem conteúdo'
   conversations:
@@ -1233,6 +1259,7 @@ pt_BR:
         sla_missed_next_response: 'Uma conversa perde o SLA da próxima resposta'
         sla_missed_resolution: 'Uma conversa perde o SLA de resolução'
         voice_call_missed: 'Uma chamada que tocou para o usuário foi perdida'
+        conversation_reminder: 'Um lembrete de conversa venceu'
       push:
         real_push_warning: 'Isso envia uma notificação push real para cada dispositivo selecionado. Use somente ao diagnosticar um problema relatado.'
         title_label: 'Título'

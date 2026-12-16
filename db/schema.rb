@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_16_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1053,6 +1053,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_173513) do
     t.index ["conversation_id"], name: "index_conversation_participants_on_conversation_id"
     t.index ["user_id", "conversation_id"], name: "index_conversation_participants_on_user_id_and_conversation_id", unique: true
     t.index ["user_id"], name: "index_conversation_participants_on_user_id"
+  end
+
+  create_table "conversation_reminders", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "created_by_id"
+    t.datetime "remind_at", null: false
+    t.text "note"
+    t.integer "status", default: 0, null: false
+    t.boolean "cancel_on_reply", default: false, null: false
+    t.datetime "armed_at", null: false
+    t.datetime "notified_at"
+    t.datetime "completed_at"
+    t.string "cancelled_reason", limit: 40
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_by_id", "status"], name: "idx_on_account_id_created_by_id_status_d235ddbc4a"
+    t.index ["account_id", "user_id", "status", "remind_at"], name: "idx_on_account_id_user_id_status_remind_at_c511e2ac27"
+    t.index ["conversation_id", "status"], name: "index_conversation_reminders_on_conversation_id_and_status"
+    t.index ["status", "remind_at"], name: "index_conversation_reminders_on_status_and_remind_at"
   end
 
   create_table "conversations", id: :serial, force: :cascade do |t|

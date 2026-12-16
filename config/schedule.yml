@@ -39,6 +39,12 @@ voice_ringing_timeout_job:
   queue: scheduled_jobs
 
 # executed At every minute..
+trigger_conversation_reminders_job:
+  cron: '* * * * *'
+  class: 'ConversationReminders::TriggerDueJob'
+  queue: scheduled_jobs
+
+# executed At every minute..
 trigger_imap_email_inboxes_job:
   cron: '*/1 * * * *'
   class: 'Inboxes::FetchImapEmailInboxesJob'

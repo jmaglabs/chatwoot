@@ -44,7 +44,8 @@ class Notification < ApplicationRecord
     sla_missed_first_response: 6,
     sla_missed_next_response: 7,
     sla_missed_resolution: 8,
-    voice_call_missed: 9
+    voice_call_missed: 9,
+    conversation_reminder: 10
   }.freeze
 
   enum :notification_type, NOTIFICATION_TYPES
@@ -97,7 +98,8 @@ class Notification < ApplicationRecord
       'conversation_mention' => 'notifications.notification_title.conversation_mention',
       'sla_missed_first_response' => 'notifications.notification_title.sla_missed_first_response',
       'sla_missed_next_response' => 'notifications.notification_title.sla_missed_next_response',
-      'sla_missed_resolution' => 'notifications.notification_title.sla_missed_resolution'
+      'sla_missed_resolution' => 'notifications.notification_title.sla_missed_resolution',
+      'conversation_reminder' => 'notifications.notification_title.conversation_reminder'
     }
 
     i18n_key = notification_title_map[notification_type]
@@ -106,7 +108,7 @@ class Notification < ApplicationRecord
     if notification_type == 'conversation_creation'
       I18n.t(i18n_key, display_id: conversation.display_id, inbox_name: primary_actor.inbox.name)
     elsif %w[conversation_assignment assigned_conversation_new_message participating_conversation_new_message
-             conversation_mention].include?(notification_type)
+             conversation_mention conversation_reminder].include?(notification_type)
       I18n.t(i18n_key, display_id: conversation.display_id)
     else
       I18n.t(i18n_key, display_id: primary_actor.display_id)
@@ -122,6 +124,8 @@ class Notification < ApplicationRecord
       message_body(secondary_actor)
     when 'conversation_assignment', 'sla_missed_next_response', 'sla_missed_resolution'
       message_body((conversation.messages.incoming.last || conversation.messages.outgoing.last))
+    when 'conversation_reminder'
+      reminder_body(secondary_actor)
     else
       ''
     end
@@ -137,6 +141,18 @@ class Notification < ApplicationRecord
     sender_name = sender_name(actor)
     content = message_content(actor)
     "#{sender_name}: #{content}"
+  end
+
+  def reminder_body(reminder)
+    return '' unless reminder
+
+    note = reminder.note.presence&.truncate_words(10)
+    return I18n.t('notifications.conversation_reminder.no_note') if note.blank?
+
+    creator = reminder.created_by
+    return note if creator.blank? || creator.id == user_id
+
+    "#{creator.name}: #{note}"
   end
 
   def sender_name(actor)
