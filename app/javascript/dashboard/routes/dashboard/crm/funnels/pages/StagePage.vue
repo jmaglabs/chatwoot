@@ -11,9 +11,15 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import StageMeaningFields from '../components/StageMeaningFields.vue';
 import { useFunnelFormat } from '../composables/useFunnelFormat';
 import { apiErrorMessage } from '../composables/useFunnelBoard';
 import { ROUTES, STAGE_COLORS, STAGE_KINDS } from '../helpers/constants';
+import {
+  aiDescriptionPayload,
+  meaningFormValue,
+  meaningPayload,
+} from '../helpers/stageMeaning';
 
 // Create or edit one stage of a funnel (administrators), and delete it.
 const { t } = useI18n();
@@ -29,6 +35,8 @@ const hasError = ref(false);
 const name = ref('');
 const color = ref('');
 const kind = ref('');
+const meaning = ref('');
+const aiDescription = ref('');
 const submitted = ref(false);
 const isSaving = ref(false);
 const saveError = ref('');
@@ -135,6 +143,8 @@ const fillForm = () => {
   name.value = stage.value?.name || '';
   color.value = stage.value?.color || '';
   kind.value = stage.value?.kind || '';
+  meaning.value = meaningFormValue(stage.value?.meaning);
+  aiDescription.value = stage.value?.ai_description || '';
   submitted.value = false;
   saveError.value = '';
 };
@@ -163,7 +173,12 @@ const onSubmit = async () => {
   if (nameError.value || kindError.value) return;
   isSaving.value = true;
   saveError.value = '';
-  const payload = { name: name.value.trim(), kind: kind.value };
+  const payload = {
+    name: name.value.trim(),
+    kind: kind.value,
+    meaning: meaningPayload(meaning.value),
+    ai_description: aiDescriptionPayload(aiDescription.value),
+  };
   // Without a choice the server uses gray.
   if (color.value) payload.color = color.value;
   try {
@@ -317,6 +332,12 @@ watch(
               {{ t('CRM_FUNNELS.SETTINGS.STAGES.KIND_HINT') }}
             </span>
           </label>
+
+          <StageMeaningFields
+            v-model:meaning="meaning"
+            v-model:ai-description="aiDescription"
+            :disabled="isSaving"
+          />
 
           <fieldset class="flex flex-col gap-2 p-0 m-0 border-0">
             <legend class="mb-1 text-sm font-medium text-n-slate-12">
