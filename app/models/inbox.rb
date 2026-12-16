@@ -127,9 +127,7 @@ class Inbox < ApplicationRecord
   # when set, otherwise the account name, and only then the inbox name.
   def email_sender_business_name = sanitize_raw_name(business_name) || sanitize_raw_name(account&.name) || sanitized_name
 
-  def sms?
-    channel_type == 'Channel::Sms'
-  end
+  def sms? = channel_type == 'Channel::Sms'
 
   def facebook?
     channel_type == 'Channel::FacebookPage'
