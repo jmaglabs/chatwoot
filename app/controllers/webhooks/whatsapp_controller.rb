@@ -1,6 +1,7 @@
 class Webhooks::WhatsappController < ActionController::API
   include MetaTokenVerifyConcern
 
+  before_action :reject_waha_channel!, only: :process_payload
   before_action :verify_meta_signature!, only: :process_payload
   before_action :verify_webhook_token!, only: :process_payload
 
@@ -18,6 +19,11 @@ class Webhooks::WhatsappController < ActionController::API
   end
 
   private
+
+  # WAHA inboxes receive events only on /webhooks/waha/:webhook_token, signed with their own HMAC key.
+  def reject_waha_channel!
+    head :not_found if whatsapp_channel&.waha?
+  end
 
   def tracking_events_only?
     return false unless meta_payload[:object] == 'whatsapp_business_account'

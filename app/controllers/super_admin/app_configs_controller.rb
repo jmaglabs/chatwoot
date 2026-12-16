@@ -17,10 +17,12 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     SHOPIFY_PARTNER_ACCESS_TOKEN
     SHOPIFY_PARTNER_API_VERSION
   ].freeze
+  # Pages whose *_API_KEY values are never sent back to the browser; a blank field keeps the saved key.
+  MASKED_KEY_CONFIGS = %w[captain waha].freeze
 
   before_action :set_config
   before_action :allowed_configs
-  before_action :validate_config_payload, only: :create
+  before_action :validate_config_payload, only: [:create, :test_waha]
   def show
     # ref: https://github.com/rubocop/rubocop/issues/7767
     # rubocop:disable Style/HashTransformValues
@@ -30,6 +32,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
                                     .to_h
     # rubocop:enable Style/HashTransformValues
     prepare_captain_fields if @config == 'captain'
+    mask_saved_api_keys if MASKED_KEY_CONFIGS.include?(@config)
     @app_config['INSTAGRAM_LOGIN_METHOD'] = Instagram::LoginConfiguration.login_method if @config == 'instagram'
     @installation_configs = ConfigLoader.new.general_configs.each_with_object({}) do |config_hash, result|
       result[config_hash['name']] = config_hash.except('name')
@@ -49,6 +52,17 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     redirect_to super_admin_app_config_path(config: @config), flash: errors.any? ? { alert: errors.join(', ') } : success_flash
   end
 
+  # Checks the WAHA URL and key typed on the page (or the saved key when the field is blank) without saving them.
+  def test_waha
+    values = params.fetch(:app_config, ActionController::Parameters.new).permit(*Whatsapp::Waha::Config::KEYS)
+    api_key = values['WAHA_API_KEY'].presence || Whatsapp::Waha::Config.api_key
+    version = Whatsapp::Waha::Client.new(base_url: values['WAHA_API_URL'], api_key: api_key).server_version
+    details = version.is_a?(Hash) ? [version['version'], version['engine'], version['tier']].compact_blank.join(' · ') : ''
+    redirect_to super_admin_app_config_path(config: 'waha'), notice: t('super_admin.waha.test_success', details: details.presence || '-')
+  rescue Whatsapp::Waha::Client::Error => e
+    redirect_to super_admin_app_config_path(config: 'waha'), alert: t('super_admin.waha.test_failure', error: e.message)
+  end
+
   private
 
   def validate_config_payload
@@ -59,13 +73,16 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
 
   def prepare_captain_fields
     @app_config[SupportTriage::Provider::SELECTOR] ||= 'openai'
-    @saved_captain_keys = @app_config.keys.select { |key| key.end_with?('_API_KEY') && @app_config[key].present? }
-    @saved_captain_keys.each { |key| @app_config.delete(key) }
+  end
+
+  def mask_saved_api_keys
+    @saved_secret_keys = @app_config.keys.select { |key| key.end_with?('_API_KEY') && @app_config[key].present? }
+    @saved_secret_keys.each { |key| @app_config.delete(key) }
   end
 
   def editable_values
     values = params.fetch(:app_config, ActionController::Parameters.new).permit(*@allowed_configs)
-    return values unless @config == 'captain'
+    return values unless MASKED_KEY_CONFIGS.include?(@config)
 
     values.reject { |key, value| key.end_with?('_API_KEY') && value.blank? }
   end
@@ -92,7 +109,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
   end
 
   def set_config
-    @config = params[:config] || 'general'
+    @config = action_name == 'test_waha' ? 'waha' : (params[:config] || 'general')
   end
 
   def allowed_configs
@@ -108,6 +125,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
       'slack' => %w[SLACK_CLIENT_ID SLACK_CLIENT_SECRET SLACK_SIGNING_SECRET],
       'instagram' => INSTAGRAM_CONFIGS,
       'tiktok' => %w[TIKTOK_APP_ID TIKTOK_APP_SECRET TIKTOK_API_VERSION],
+      'waha' => Whatsapp::Waha::Config::KEYS,
       'whatsapp_embedded' => %w[WHATSAPP_APP_ID WHATSAPP_APP_SECRET WHATSAPP_CONFIGURATION_ID WHATSAPP_API_VERSION],
       'notion' => %w[NOTION_CLIENT_ID NOTION_CLIENT_SECRET],
       'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_REDIRECT_URI ENABLE_GOOGLE_OAUTH_LOGIN],
