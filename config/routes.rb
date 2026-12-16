@@ -176,6 +176,8 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
+            resource :ai_settings, only: [:show, :update]
+            resources :ai_usages, only: [:index]
             resources :funnels, only: [:index, :show, :create, :update, :destroy] do
               resources :stages, only: [:index, :create, :update, :destroy] do
                 post :reorder, on: :collection
