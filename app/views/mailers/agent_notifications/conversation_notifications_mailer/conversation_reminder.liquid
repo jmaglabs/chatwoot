@@ -1,0 +1,11 @@
+<p>{{ reminder_greeting }}</p>
+
+<p>{{ reminder_intro }}</p>
+
+{% if reminder_has_note %}
+<p><strong>{{ reminder_note_label }}:</strong> {{ reminder_note | escape }}</p>
+{% else %}
+<p>{{ reminder_no_note }}</p>
+{% endif %}
+
+<p><a href="{{action_url}}">{{ reminder_action }}</a></p>

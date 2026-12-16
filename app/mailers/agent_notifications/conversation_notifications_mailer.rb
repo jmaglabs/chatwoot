@@ -55,10 +55,33 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
     send_mail_with_liquid(to: @agent.email, subject: subject) and return
   end
 
+  def conversation_reminder(conversation, agent, reminder)
+    return unless smtp_config_set_or_development?
+
+    @agent = agent
+    @conversation = conversation
+    @reminder = reminder
+    subject = I18n.t('mailers.conversation_reminder.subject', agent: @agent.available_name, display_id: @conversation.display_id)
+    @action_url = app_account_conversation_url(account_id: @conversation.account_id, id: @conversation.display_id)
+    send_mail_with_liquid(to: @agent.email, subject: subject) and return
+  end
+
   private
 
   def liquid_locals
-    super.merge({ notification_settings_url: "#{app_account_url(@conversation.account_id)}/profile/settings" })
+    locals = super.merge({ notification_settings_url: "#{app_account_url(@conversation.account_id)}/profile/settings" })
+    return locals unless @reminder
+
+    locals.merge(
+      reminder_greeting: I18n.t('mailers.conversation_reminder.greeting', agent: @agent.available_name),
+      reminder_intro: I18n.t('mailers.conversation_reminder.intro', display_id: @conversation.display_id,
+                                                                    inbox_name: @conversation.inbox&.sanitized_name),
+      reminder_note_label: I18n.t('mailers.conversation_reminder.note_label'),
+      reminder_note: @reminder.note.to_s,
+      reminder_has_note: @reminder.note.present?,
+      reminder_no_note: I18n.t('mailers.conversation_reminder.no_note'),
+      reminder_action: I18n.t('mailers.conversation_reminder.action')
+    )
   end
 
   def liquid_droppables

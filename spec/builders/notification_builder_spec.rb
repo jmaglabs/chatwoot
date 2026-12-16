@@ -100,6 +100,25 @@ describe NotificationBuilder do
       end.to change { user.notifications.count }.by(1)
     end
 
+    it 'creates a conversation_reminder notification even if the contact is blocked and the user is not subscribed' do
+      primary_actor.contact.update(blocked: true)
+      notification_setting = user.notification_settings.find_by(account_id: account.id)
+      notification_setting.selected_email_flags = []
+      notification_setting.selected_push_flags = []
+      notification_setting.save!
+      reminder = create(:conversation_reminder, conversation: primary_actor, target_user: user)
+
+      expect do
+        described_class.new(
+          notification_type: 'conversation_reminder',
+          user: user,
+          account: account,
+          primary_actor: primary_actor,
+          secondary_actor: reminder
+        ).perform
+      end.to change { user.notifications.count }.by(1)
+    end
+
     context 'when the user does not have access to the conversation' do
       let!(:outsider) { create(:user, account: account) }
 

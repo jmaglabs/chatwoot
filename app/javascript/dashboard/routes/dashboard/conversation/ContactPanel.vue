@@ -17,6 +17,7 @@ import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
 import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
 import ContactNotes from './contact/ContactNotes.vue';
+import ConversationReminders from './contact/ConversationReminders.vue';
 import ConversationInfo from './ConversationInfo.vue';
 import CustomAttributes from './customAttributes/CustomAttributes.vue';
 import SharedFiles from './SharedFiles.vue';
@@ -356,6 +357,26 @@ onMounted(() => {
               "
             >
               <ContactNotes :contact-id="contactId" />
+            </AccordionItem>
+          </div>
+          <div v-else-if="element.name === 'conversation_reminders'">
+            <AccordionItem
+              :title="
+                $t('CONVERSATION_SIDEBAR.ACCORDION.CONVERSATION_REMINDERS')
+              "
+              :is-open="
+                isContactSidebarItemOpen('is_conversation_reminders_open')
+              "
+              compact
+              @toggle="
+                value =>
+                  toggleSidebarUIState('is_conversation_reminders_open', value)
+              "
+            >
+              <ConversationReminders
+                :conversation-id="conversationId"
+                :inbox-id="inboxId"
+              />
             </AccordionItem>
           </div>
           <div v-else-if="element.name === 'shared_files'">

@@ -10,6 +10,7 @@ module SuperAdmin::UserDiagnosticsHelper
     sla_missed_first_response
     sla_missed_next_response
     sla_missed_resolution
+    conversation_reminder
   ].freeze
   PUSH_NOTIFICATION_TYPES = (PUSH_TYPE_ORDER + Notification::NOTIFICATION_TYPES.keys).uniq.freeze
   # Available only on accounts with the SLA feature.

@@ -163,6 +163,7 @@ Rails.application.routes.draw do
           resources :support_cases, only: [:index, :show, :create] do
             post :resolve, on: :member
           end
+          resources :conversation_reminders, only: [:index]
           resource :crm_radar, only: [:show], controller: 'crm_radar'
           namespace :webmail do
             resources :accounts, only: [:index]
@@ -248,6 +249,9 @@ Rails.application.routes.draw do
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]
               resource :participants, only: [:show, :create, :update, :destroy]
+              resources :reminders, only: [:index, :create, :update, :destroy] do
+                post :complete, on: :member
+              end
               resource :direct_uploads, only: [:create]
               resource :draft_messages, only: [:show, :update, :destroy]
               resource :suggestions, only: [] do

@@ -30,12 +30,30 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  activerecord:
+    models:
+      conversation_reminder:
+        one: 'reminder'
+        other: 'reminders'
+    attributes:
+      conversation_reminder:
+        remind_at: 'Date and time'
+        user: 'For whom'
+        note: 'Note'
+        cancel_on_reply: 'Cancel if the customer replies'
   conversation:
     invalid_list_filters: "Invalid conversation filters."
   crm_triage:
     case_title: "CRM pilot: human review requested"
     human_review: "I’ve asked the team to check this and will follow up here when I have an answer."
   mailers:
+    conversation_reminder:
+      subject: '%{agent}, reminder for conversation #%{display_id}'
+      greeting: 'Hi %{agent},'
+      intro: 'There is a reminder for you on conversation #%{display_id} in %{inbox_name}.'
+      note_label: 'Note'
+      no_note: 'Pick up this conversation again'
+      action: 'Open conversation'
     data_export:
       subject: "Your %{type} export is ready"
       types:
@@ -141,6 +159,12 @@ en:
     account_user:
       no_work_preference: Receive conversations or Receive voice calls must stay on
       invalid_work_preference: Receive conversations and Receive voice calls must be true or false
+    conversation_reminder:
+      remind_at_too_soon: 'Choose a time at least 1 minute from now'
+      remind_at_too_far: 'Choose a time up to 366 days from now'
+      user_without_access: 'This person does not have access to this conversation'
+      pending_limit: 'This conversation already has 50 pending reminders'
+      not_editable: 'This reminder can no longer be changed'
     account:
       not_authorized: You are not authorized to access this account
       email_limit_exceeded: The daily email limit for this account has been reached
@@ -427,6 +451,9 @@ en:
       sla_missed_next_response: 'SLA target next response missed for conversation (#%{display_id})'
       sla_missed_resolution: 'SLA target resolution missed for conversation (#%{display_id})'
       voice_call_missed: 'Missed call · %{inbox_name}'
+      conversation_reminder: 'Reminder for conversation #%{display_id}'
+    conversation_reminder:
+      no_note: 'Pick up this conversation again'
     attachment: 'Attachment'
     no_content: 'No content'
   conversations:
@@ -1298,6 +1325,7 @@ en:
         sla_missed_next_response: 'A conversation misses next response SLA'
         sla_missed_resolution: 'A conversation misses resolution SLA'
         voice_call_missed: 'A call the user was rung for is missed'
+        conversation_reminder: 'A conversation reminder is due'
       push:
         real_push_warning: 'This sends a real push to every selected device. Use only when diagnosing a reported issue.'
         title_label: 'Title'

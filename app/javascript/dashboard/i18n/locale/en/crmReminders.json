@@ -1,0 +1,74 @@
+{
+  "CRM_REMINDERS": {
+    "TITLE": "Reminders",
+    "NEW": "New reminder",
+    "EMPTY_PANEL": "No reminders for this conversation.",
+    "EMPTY_PENDING": "No pending reminders. Create one from the conversation side panel.",
+    "EMPTY_DONE": "No finished reminders.",
+    "LOAD_ERROR": "Could not load reminders.",
+    "ACTION_ERROR": "Could not update this reminder.",
+    "DELETE_ERROR": "Could not delete this reminder.",
+    "RETRY": "Try again",
+    "MORE": "Load more",
+    "CONVERSATION": "Conversation #{id}",
+    "FOR_WHO": "For: {name}",
+    "CREATED_BY": "Created by {name}",
+    "STATUS": {
+      "SCHEDULED": "Scheduled",
+      "OVERDUE": "Overdue",
+      "DONE": "Done",
+      "CANCELLED": "Cancelled",
+      "REASON_CUSTOMER_REPLIED": "the customer replied",
+      "REASON_NO_ACCESS": "no access to the conversation"
+    },
+    "ACTIONS": {
+      "COMPLETE": "Complete",
+      "SNOOZE": "Snooze",
+      "SNOOZE_ONE_HOUR": "1 hour",
+      "SNOOZE_TOMORROW": "Tomorrow at 9 AM",
+      "SNOOZE_CUSTOM": "Choose date and time",
+      "EDIT": "Edit",
+      "DELETE": "Delete",
+      "CANCEL": "Cancel"
+    },
+    "DELETE_CONFIRM": {
+      "TITLE": "Delete this reminder?",
+      "CONFIRM": "Delete"
+    },
+    "DIALOG": {
+      "NEW_TITLE": "New reminder",
+      "EDIT_TITLE": "Edit reminder",
+      "WHEN": "When",
+      "IN_ONE_HOUR": "In 1 hour",
+      "TOMORROW_NINE": "Tomorrow at 9 AM",
+      "MONDAY_NINE": "Monday at 9 AM",
+      "DATE_TIME": "Date and time",
+      "FOR_WHO": "For whom",
+      "SELECT": "Select…",
+      "ME": "Me ({name})",
+      "NOTE": "Note",
+      "NOTE_PLACEHOLDER": "E.g.: call to confirm the quote",
+      "CANCEL_ON_REPLY": "Cancel if the customer replies first",
+      "SAVE": "Save reminder",
+      "CANCEL": "Cancel",
+      "REQUIRED": "Choose a date and time and who the reminder is for.",
+      "SAVE_ERROR": "Could not save the reminder."
+    },
+    "PAGE": {
+      "SCOPES": {
+        "MINE": "For me",
+        "CREATED": "Created by me"
+      },
+      "STATUS_FILTERS": {
+        "PENDING": "Pending",
+        "DONE": "Done"
+      },
+      "GROUPS": {
+        "OVERDUE": "Overdue",
+        "TODAY": "Today",
+        "UPCOMING": "Upcoming"
+      }
+    },
+    "RADAR_ACTION": "Remind"
+  }
+}
