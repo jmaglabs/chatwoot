@@ -209,6 +209,7 @@ describe('isInboxTab', () => {
       expect(listKeyAction(keyOn('k'))).toBe('previous');
       expect(listKeyAction(keyOn('Enter'))).toBe('open');
       expect(listKeyAction(keyOn('u'))).toBe('toggle_read');
+      expect(listKeyAction(keyOn('s'))).toBe('snooze');
       expect(listKeyAction(keyOn('Delete'))).toBe('delete');
       expect(listKeyAction(keyOn('x'))).toBe('toggle_select');
       expect(listKeyAction(keyOn('Escape'))).toBe('clear_selection');

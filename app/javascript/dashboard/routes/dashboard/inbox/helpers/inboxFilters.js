@@ -195,6 +195,7 @@ const LIST_KEYS = {
   k: 'previous',
   Enter: 'open',
   u: 'toggle_read',
+  s: 'snooze',
   Delete: 'delete',
   x: 'toggle_select',
   Escape: 'clear_selection',

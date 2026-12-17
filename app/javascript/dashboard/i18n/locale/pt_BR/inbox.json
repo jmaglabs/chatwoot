@@ -14,7 +14,7 @@
       "SNOOZED_UNTIL_NEXT_WEEK": "Adiada até a próxima semana",
       "UNREAD_COUNT": "{count} não lidas",
       "MORE_ACTIONS": "Mais ações",
-      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
+      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, S para adiar, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
       "SELECT": "Selecionar"
     },
     "ACTION_HEADER": {
@@ -201,6 +201,7 @@
     "SWIPE": {
       "READ": "Lida",
       "UNREAD": "Não lida",
+      "SNOOZE": "Adiar",
       "DELETE": "Excluir"
     },
     "WEBMAIL": {

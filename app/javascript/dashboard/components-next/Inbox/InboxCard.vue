@@ -38,6 +38,7 @@ const emit = defineEmits([
   'markNotificationAsRead',
   'markNotificationAsUnRead',
   'deleteNotification',
+  'snoozeNotification',
   'toggleSelect',
 ]);
 
@@ -200,12 +201,13 @@ const menuItems = computed(() => {
       icon: isUnread.value ? 'mail' : 'mail-unread',
       label: readToggle.value.label,
     },
+    { key: 'snooze', icon: 'snooze', label: t('INBOX.MENU_ITEM.SNOOZE') },
     deleteItem,
   ];
 });
 
 // --- Swipe on touch screens -------------------------------------------------
-// Dragging the card to the left shows "read/unread" and "delete" behind it;
+// Dragging the card to the left shows "read/unread", "snooze" and "delete";
 // dragging back, a tap on the card or a tap elsewhere closes it. Only touch and
 // pen move the card: the mouse keeps the hover buttons. Vertical moves stay
 // with the page scroll (touch-action: pan-y).
@@ -217,7 +219,7 @@ const isDragging = ref(false);
 const swipe = { startX: 0, startY: 0, startOffset: 0, axis: null, id: null };
 let ignoreNextClick = false;
 
-const swipeActionCount = computed(() => (isAvailable.value ? 2 : 1));
+const swipeActionCount = computed(() => (isAvailable.value ? 3 : 1));
 const swipeWidth = computed(() => swipeActionCount.value * SWIPE_ACTION_WIDTH);
 const isSwipeOpen = computed(() => swipeOffset.value !== 0);
 
@@ -276,6 +278,7 @@ const handleAction = key => {
   const actions = {
     mark_as_read: () => emit('markNotificationAsRead', props.inboxItem),
     mark_as_unread: () => emit('markNotificationAsUnRead', props.inboxItem),
+    snooze: () => emit('snoozeNotification', props.inboxItem),
     delete: () => emit('deleteNotification', props.inboxItem),
   };
   actions[key]?.();
@@ -347,6 +350,19 @@ onBeforeMount(contextMenuActions.close);
         <Icon :icon="readToggle.icon" class="flex-shrink-0 size-5" />
         <span class="text-center break-words">
           {{ isUnread ? $t('INBOX.SWIPE.READ') : $t('INBOX.SWIPE.UNREAD') }}
+        </span>
+      </button>
+      <button
+        v-if="isAvailable"
+        type="button"
+        class="flex flex-col items-center justify-center flex-1 min-w-0 gap-1 px-1 text-xs font-medium bg-n-amber-9 text-n-amber-12 dark:text-n-amber-3"
+        :aria-label="$t('INBOX.MENU_ITEM.SNOOZE')"
+        data-swipe-action="snooze"
+        @click="handleAction('snooze')"
+      >
+        <Icon icon="i-lucide-alarm-clock" class="flex-shrink-0 size-5" />
+        <span class="text-center break-words">
+          {{ $t('INBOX.SWIPE.SNOOZE') }}
         </span>
       </button>
       <button
@@ -526,6 +542,17 @@ onBeforeMount(contextMenuActions.close);
           @click="handleAction(readToggle.key)"
         >
           <Icon :icon="readToggle.icon" class="size-4" />
+        </button>
+        <button
+          v-if="isAvailable"
+          v-tooltip.top="$t('INBOX.MENU_ITEM.SNOOZE')"
+          type="button"
+          class="flex items-center justify-center rounded-md size-7 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
+          :aria-label="$t('INBOX.MENU_ITEM.SNOOZE')"
+          data-action="snooze"
+          @click="handleAction('snooze')"
+        >
+          <Icon icon="i-lucide-alarm-clock" class="size-4" />
         </button>
         <button
           v-tooltip.top="$t('INBOX.MENU_ITEM.DELETE')"
