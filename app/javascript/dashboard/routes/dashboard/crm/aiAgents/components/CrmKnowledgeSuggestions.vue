@@ -79,9 +79,9 @@ const toggleLearning = async value => {
       self_learning_enabled: !!data.settings?.self_learning_enabled,
     };
     useAlert(
-      t(
-        value ? 'CRM_KNOWLEDGE_SUGGESTIONS.ON' : 'CRM_KNOWLEDGE_SUGGESTIONS.OFF'
-      )
+      value
+        ? t('CRM_KNOWLEDGE_SUGGESTIONS.ON')
+        : t('CRM_KNOWLEDGE_SUGGESTIONS.OFF')
     );
   } catch (error) {
     useAlert(
