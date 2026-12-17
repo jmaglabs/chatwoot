@@ -1,0 +1,52 @@
+{
+  "CONVERSATION_VIDEO_CALL": {
+    "BUTTON": "Video call",
+    "CONFIRM": {
+      "TITLE": "Start a video call?",
+      "DESCRIPTION": "The call opens right here in the conversation and we send the link to {name}.",
+      "WINDOW_CLOSED": "The reply window of this conversation is closed, so the link will not be sent automatically. Copy the link and send it, or use an approved template.",
+      "CONFIRM": "Yes, call",
+      "CANCEL": "Cancel",
+      "REJOIN_TITLE": "Video call in progress",
+      "REJOIN_DESCRIPTION": "This conversation already has an open video call. Join it again?",
+      "REJOIN": "Join call",
+      "BUSY": "Hang up the current video call before starting another one."
+    },
+    "PANEL": {
+      "TITLE": "Video call",
+      "WITH": "with {name}",
+      "YOU": "You",
+      "MINIMIZE": "Minimize",
+      "EXPAND": "Expand",
+      "GO_TO_CONVERSATION": "Go to the conversation",
+      "MUTE": "Turn off microphone",
+      "UNMUTE": "Turn on microphone",
+      "CAMERA_OFF": "Turn off camera",
+      "CAMERA_ON": "Turn on camera",
+      "HANG_UP": "Hang up",
+      "COPY_LINK": "Copy link",
+      "LINK_COPIED": "Link copied",
+      "SEND_LINK": "Send link",
+      "LINK_SENT": "Link sent to the conversation",
+      "LINK_NOT_SENT": "The link was not sent automatically because the reply window is closed. Copy the link and send it, or use an approved template.",
+      "REMOTE_CAMERA_OFF": "Camera off",
+      "REMOTE_MUTED": "Microphone off",
+      "STATUS": {
+        "STARTING": "Opening the camera…",
+        "WAITING": "Waiting for {name} to join…",
+        "CONNECTING": "Connecting…",
+        "CONNECTED": "Connected",
+        "RECONNECTING": "Connection unstable, reconnecting…",
+        "FAILED": "Could not connect. The contact's network may be blocking the call; ask them to try another network (Wi-Fi or mobile data).",
+        "ENDED": "Call ended"
+      },
+      "ERRORS": {
+        "START": "Could not start the video call.",
+        "PERMISSION": "Allow the camera and microphone in the browser to join the call.",
+        "NO_DEVICE": "No camera or microphone found.",
+        "IN_USE": "The camera or microphone is being used by another app.",
+        "UNSUPPORTED": "This browser does not support video calls."
+      }
+    }
+  }
+}

@@ -42,6 +42,7 @@ const ROUTES = {
   crm_cases: EVERYONE,
   settings_inbox_list: ADMIN,
   settings_templates: ADMIN,
+  settings_whatsapp_flows: ADMIN,
   settings_integrations_webhook: ADMIN,
   portals_articles_index: ADMIN,
   portals_categories_index: ADMIN,
@@ -206,6 +207,7 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'channels')).toEqual([
       'Connections',
       'WhatsApp Templates',
+      'WhatsApp Flows',
       'Webhooks',
     ]);
     expect(itemsOf(wrapper, 'analysis')).toEqual([

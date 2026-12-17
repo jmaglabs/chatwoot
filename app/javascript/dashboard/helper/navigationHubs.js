@@ -329,6 +329,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'settings',
     section: 'YOUR_COMPANY',
+    key: 'AI_SETTINGS',
+    icon: 'i-lucide-sparkles',
+    route: 'settings_ai',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
     key: 'AGENTS',
     icon: 'i-lucide-square-user',
     route: 'agent_list',
@@ -427,6 +434,13 @@ export const NAV_HUB_ITEMS = [
     key: 'WHATSAPP_TEMPLATES',
     icon: 'i-lucide-layout-template',
     route: 'settings_templates',
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
+    key: 'WHATSAPP_FLOWS',
+    icon: 'i-lucide-workflow',
+    route: 'settings_whatsapp_flows',
   },
   {
     hub: 'settings',

@@ -170,6 +170,11 @@ class Rack::Attack
     req.remote_ip if req.path == '/mcp'
   end
 
+  # Página pública da videochamada: evita tentativa em massa de tokens.
+  throttle('video_call_page/ip', limit: 20, period: 1.minute) do |req|
+    req.remote_ip if req.path.start_with?('/video-call/')
+  end
+
   ###-----------------------------------------------###
   ###-----Authentication Related Throttling---------###
   ###-----------------------------------------------###

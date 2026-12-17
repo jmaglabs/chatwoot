@@ -1,0 +1,34 @@
+{
+  "VIDEO_CALL": {
+    "TITLE": "Video call",
+    "WITH_AGENT": "with {name}",
+    "INTRO": "Check your camera and tap the button to join. Nothing to install.",
+    "JOIN": "Join the call",
+    "JOINING": "Opening the camera…",
+    "YOU": "You",
+    "WAITING": "Waiting for the agent…",
+    "CONNECTING": "Connecting…",
+    "CONNECTED": "Connected",
+    "RECONNECTING": "Connection unstable, reconnecting…",
+    "FAILED": "Could not connect. Try another network (Wi-Fi or mobile data) and open the link again.",
+    "ENDED": "The call has ended. You can close this page.",
+    "LEFT": "You left the call. Open the link again to come back while the call is open.",
+    "UNAVAILABLE": "This video call link has expired or the call has ended. Ask the agent for a new link.",
+    "REMOTE_CAMERA_OFF": "The agent's camera is off",
+    "REMOTE_MUTED": "Agent's microphone off",
+    "MUTE": "Turn off microphone",
+    "UNMUTE": "Turn on microphone",
+    "CAMERA_OFF": "Turn off camera",
+    "CAMERA_ON": "Turn on camera",
+    "LEAVE": "Leave",
+    "ERRORS": {
+      "PERMISSION": "The camera or microphone was blocked. Allow access in the browser settings for this site and try again.",
+      "PERMISSION_IOS": "The camera or microphone was blocked. On iPhone, allow access in Settings for this browser (or open the link in Safari) and try again.",
+      "NO_DEVICE": "No camera or microphone found on this device.",
+      "IN_USE": "The camera or microphone is being used by another app. Close it and try again.",
+      "UNSUPPORTED": "This browser does not support video calls. Open the link in Chrome, Safari or Firefox.",
+      "WEBVIEW": "This app's built-in browser blocks the camera. Open the link in your phone's browser (Chrome or Safari)."
+    },
+    "TRY_AGAIN": "Try again"
+  }
+}

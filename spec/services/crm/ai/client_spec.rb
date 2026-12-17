@@ -8,23 +8,24 @@ RSpec.describe Crm::Ai::Client do
   let(:llm_messages) { [] }
   let(:client) { described_class.new(account: account, feature: 'agent', source: setting, conversation: conversation) }
 
-  # No test here may reach a provider: every host is blocked (not even
-  # localhost), and the pilot key fallback is cleared.
+  include_context 'with CRM AI account key encryption'
+
+  # No test here may reach a provider: every host is blocked (not even localhost).
   around do |example|
     WebMock.disable_net_connect!
-    with_modified_env(CRM_TRIAGE_PILOT_OPENAI_API_KEY: nil) { example.run }
+    example.run
   ensure
     WebMock.disable_net_connect!(allow_localhost: true)
   end
 
+  # The account's own key; there is no platform key.
   def register_provider_key(model: 'gpt-6-luna')
-    create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'fixture-provider-key')
-    create(:installation_config, name: 'CAPTAIN_OPEN_AI_MODEL', value: model)
+    setting.update!(api_key: 'fixture-provider-key', model: model)
   end
 
   def stub_provider_chat
-    allow(SupportTriage::Provider).to receive(:new).and_wrap_original do |original, *args, **kwargs|
-      original.call(*args, **kwargs).tap { |provider| allow(provider).to receive(:chat).and_return(llm) }
+    allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args|
+      original.call(*args).tap { |provider| allow(provider).to receive(:chat).and_return(llm) }
     end
   end
 
@@ -75,19 +76,14 @@ RSpec.describe Crm::Ai::Client do
     context 'when the account never saved settings' do
       let(:setting) { nil }
 
-      before { register_provider_key }
-
-      # AI is on by default; the monthly budget is still required.
-      it_behaves_like 'a blocked call', :no_budget, 'blocked_budget'
+      # AI is on by default, but there is no key yet.
+      it_behaves_like 'a blocked call', :provider_missing, 'blocked_provider'
     end
 
-    context 'when there is no budget' do
-      before do
-        register_provider_key
-        setting.update!(monthly_budget_cents: nil)
-      end
+    context 'when the platform has a key but the account does not' do
+      before { create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'fixture-platform-key') }
 
-      it_behaves_like 'a blocked call', :no_budget, 'blocked_budget'
+      it_behaves_like 'a blocked call', :provider_missing, 'blocked_provider'
     end
 
     context 'when the budget is used up' do
@@ -109,7 +105,7 @@ RSpec.describe Crm::Ai::Client do
       it_behaves_like 'a blocked call', :over_budget, 'blocked_budget'
     end
 
-    context 'when Super Admin has no provider key' do
+    context 'when the account has no key' do
       it_behaves_like 'a blocked call', :provider_missing, 'blocked_provider'
     end
 
@@ -227,9 +223,16 @@ RSpec.describe Crm::Ai::Client do
       expect(result.tool_calls).to eq([{ id: 'call-1', name: 'move_stage', arguments: { 'stage_id' => 3 } }])
     end
 
+    it 'runs without a budget: the account pays its own key' do
+      setting.update!(monthly_budget_cents: nil)
+      create(:crm_ai_usage, account: account, cost_cents: 50_000)
+      stub_llm_reply
+
+      expect(client.chat(prompt: 'Oi')).to be_ok
+    end
+
     it 'uses the provider and model chosen in the account settings' do
-      create(:installation_config, name: 'CRM_TRIAGE_ANTHROPIC_API_KEY', value: 'fixture-provider-key')
-      setting.update!(provider: 'anthropic', model: 'claude-haiku-4-5')
+      setting.update!(provider: 'anthropic', model: 'claude-haiku-4-5', api_key: 'fixture-anthropic-key')
       stub_llm_reply(input: 1_000, output: 1_000)
 
       result = client.chat(prompt: 'Oi')
@@ -280,8 +283,8 @@ RSpec.describe Crm::Ai::Client do
     end
 
     it 'records a configuration failure when the provider cannot build a chat' do
-      allow(SupportTriage::Provider).to receive(:new).and_wrap_original do |original, *args, **kwargs|
-        original.call(*args, **kwargs).tap { |provider| allow(provider).to receive(:chat).and_return(nil) }
+      allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args|
+        original.call(*args).tap { |provider| allow(provider).to receive(:chat).and_return(nil) }
       end
 
       result = client.chat(prompt: 'Oi')

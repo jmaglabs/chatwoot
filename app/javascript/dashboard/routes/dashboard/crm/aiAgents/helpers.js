@@ -7,13 +7,16 @@ export const ROUTES = {
 export const ROUTE_NAMES = Object.values(ROUTES);
 
 // Tabs of the AI agents page (?tab=). Old Settings pages land here.
-// The old "handoffs" tab moved to the Central de alertas (crm_alerts).
+// The old "handoffs" tab moved to the Central de alertas (crm_alerts) and the
+// old "provider" tab to Settings > Inteligência artificial (settings_ai).
 export const TABS = {
   AGENTS: 'agents',
   KNOWLEDGE: 'knowledge',
   COSTS: 'costs',
 };
 export const OLD_HANDOFFS_TAB = 'handoffs';
+export const OLD_PROVIDER_TAB = 'provider';
+export const AI_SETTINGS_ROUTE = 'settings_ai';
 export const TAB_LIST = Object.values(TABS);
 
 // triage answers first in an inbox and passes the conversation on.
@@ -110,10 +113,10 @@ export const validReplyLimit = value => {
 
 // Why AI agents cannot answer yet, from the CRM AI settings endpoint, or null.
 // DISABLED only happens when support paused AI for the account (no UI switch).
+// The monthly limit is optional, so no limit is not a problem.
 export const setupProblem = data => {
   if (!data) return null;
   if (!data.settings?.enabled) return 'DISABLED';
-  if (!data.settings?.monthly_budget_cents) return 'NO_BUDGET';
   if (!data.provider_status?.configured) return 'NO_KEY';
   return null;
 };

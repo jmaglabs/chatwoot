@@ -13,12 +13,11 @@ RSpec.describe 'CRM attendance API', type: :request do
   end
   let(:path) { "/api/v1/accounts/#{account.id}/crm/attendance" }
 
-  around { |example| with_modified_env(CRM_TRIAGE_PILOT_OPENAI_API_KEY: nil) { example.run } }
+  include_context 'with CRM AI account key encryption'
 
   before do
-    # The AI answers only with AI on, a monthly budget and a provider key.
-    create(:crm_ai_setting, :active, account: account)
-    create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'fixture-provider-key')
+    # The AI answers only with AI on and the account's own provider key.
+    create(:crm_ai_setting, :active, :with_api_key, account: account)
     [ai_inbox, people_inbox].each do |inbox|
       create(:inbox_member, inbox: inbox, user: member)
       create(:inbox_member, inbox: inbox, user: colleague)
@@ -88,7 +87,7 @@ RSpec.describe 'CRM attendance API', type: :request do
     end
 
     it 'sends the AI inbox conversations to the queue while the AI cannot answer' do
-      CrmAiSetting.find_by(account: account).update!(monthly_budget_cents: nil)
+      CrmAiSetting.find_by(account: account).remove_api_key.save!
       pending_ai = conversation_in(ai_inbox, status: :pending)
 
       get path, headers: member.create_new_auth_token
