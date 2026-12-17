@@ -367,6 +367,53 @@ RSpec.describe Crm::Followups::Runner do
     end
   end
 
+  describe 'replies while the Follow-ups module is off (paused)' do
+    def paused_reply(content, at)
+      message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming,
+                                 content: content, created_at: at)
+      described_class.new(run.reload).handle_reply!(message, now: at, paused: true)
+      run.reload
+    end
+
+    context 'with stop on reply' do
+      let(:steps) { [wait('w1'), say('m1')] }
+
+      it 'cancels the run and sends nothing when the module is back on' do
+        advance
+        paused_reply('oi, voltei', start + 2.hours)
+
+        expect(run).to have_attributes(status: 'cancelled', end_reason: 'customer_replied', wake_at: nil)
+        advance(start + 2.days)
+        expect(Crm::Outbound).not_to have_received(:enqueue)
+      end
+    end
+
+    context 'with a step waiting for the reply' do
+      let(:steps) do
+        [say('ask'), classify('r1', mode: 'ai', branches: { 'yes' => [say('great')], 'no_reply' => [say('still_there')] })]
+      end
+
+      before { allow(Crm::Ai::Client).to receive(:new) }
+
+      it 'classifies the reply by keywords without AI, sends nothing yet and follows the branch once resumed' do
+        advance
+        paused_reply('sim', start + 3.hours)
+
+        expect(run).to have_attributes(status: 'waiting', wake_at: start + 3.hours, cursor_step_id: 'great')
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['ask'])
+        expect(run.events.find_by(kind: 'reply_classified').detail)
+          .to include('category' => 'yes', 'ai' => 'skipped', 'ai_reason' => 'module_off', 'fallback' => 'keywords')
+        expect(Crm::Ai::Client).not_to have_received(:new)
+
+        advance(start + 3.days)
+
+        expect(run.status).to eq('completed')
+        expect(kinds).not_to include('no_reply')
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(%w[ask great])
+      end
+    end
+  end
+
   describe 'repeat' do
     let(:steps) do
       [say('nudge'), wait('w1', 1, 'hours'),

@@ -35,6 +35,20 @@ RSpec.describe AccountModules do
         expect(Crm::Followups::AdvanceJob).to have_been_enqueued.with(run.id)
       end
 
+      it 'still stops a stop-on-reply run when the customer answers while the module is off' do
+        allow(Crm::Outbound).to receive(:cancel)
+        message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, content: 'Oi')
+        turn_off('crm_followups')
+
+        Crm::Followups::ReplyJob.perform_now(run.id, message.id)
+
+        expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'customer_replied')
+        expect(Crm::Outbound).to have_received(:cancel).with(source_type: 'followup', source_id: run.id)
+        account.enable_features!('crm_followups')
+        Crm::Followups::TickJob.perform_now
+        expect(Crm::Followups::AdvanceJob).not_to have_been_enqueued
+      end
+
       it 'does not start silence flows while the module is off' do
         flow.update!(trigger_type: 'silence', trigger_config: { 'silence_hours' => 24 }, activated_at: 3.days.ago)
         allow(Crm::Followups::SilenceFinder).to receive(:new).and_call_original
