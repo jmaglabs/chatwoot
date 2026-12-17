@@ -388,7 +388,11 @@ const onSubmit = () => {
           {{ t('CRM_LEADS.FORM.ACTIVE_LABEL') }}
         </span>
         <span id="crm-lead-rule-active-hint" class="text-sm text-n-slate-11">
-          {{ t('CRM_LEADS.FORM.ACTIVE_HINT') }}
+          {{
+            form.active
+              ? t('CRM_LEADS.FORM.ACTIVE_HINT_ON')
+              : t('CRM_LEADS.FORM.ACTIVE_HINT_OFF')
+          }}
         </span>
       </div>
       <Switch

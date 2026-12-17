@@ -14,9 +14,11 @@ RSpec.describe MoveLeadSourceActionsToRules do
     [CrmLeadSource, CrmLeadRule, described_class::LeadSource, described_class::LeadRule].each(&:reset_column_information)
   end
 
+  # Sources of that time accepted a lead with only a name (see the later
+  # migration AddFieldsToCrmLeadSources).
   def old_source(name, **attributes)
     described_class::LeadSource.create!(account_id: account.id, name: name, token: SecureRandom.alphanumeric(36), active: true,
-                                        **attributes)
+                                        require_contact_identity: false, **attributes)
   end
 
   after { [CrmLeadSource, CrmLeadRule].each(&:reset_column_information) }
