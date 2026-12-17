@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import ConfigurationPage from '../ConfigurationPage.vue';
 import SmtpSettings from '../../SmtpSettings.vue';
+import WebhookUrlField from '../../components/WebhookUrlField.vue';
 
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
@@ -104,6 +105,78 @@ describe('ConfigurationPage', () => {
     });
 
     expect(wrapper.vm.showWhatsAppReconfigure).toBe(false);
+  });
+  it('shows the single webhook URL for a manual WhatsApp Cloud inbox', () => {
+    const wrapper = mountComponent({
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      callback_webhook_url: 'https://chat.example.test/webhooks/whatsapp',
+      provider_config: { source: 'manual_setup_v2', webhook_verify_token: 'x' },
+    });
+
+    const field = wrapper.findComponent(WebhookUrlField);
+    expect(field.exists()).toBe(true);
+    expect(field.props('url')).toBe(
+      'https://chat.example.test/webhooks/whatsapp'
+    );
+  });
+
+  it('does not show the single webhook URL for a 360dialog inbox', () => {
+    const wrapper = mountComponent({
+      channel_type: 'Channel::Whatsapp',
+      provider: 'default',
+      callback_webhook_url: 'https://chat.example.test/webhooks/whatsapp/+1',
+      provider_config: { webhook_verify_token: 'x' },
+    });
+
+    expect(wrapper.findComponent(WebhookUrlField).exists()).toBe(false);
+  });
+
+  it('shows the single URL with the Super Admin note and no inbox verify token', () => {
+    const wrapper = mountComponent({
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      callback_webhook_url: 'https://chat.example.test/webhooks/whatsapp',
+      provider_config: {
+        source: 'embedded_signup',
+        webhook_verify_token: 'inbox-verify-token',
+      },
+    });
+
+    expect(wrapper.findComponent(WebhookUrlField).exists()).toBe(true);
+    expect(wrapper.text()).not.toContain(
+      'INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_TITLE'
+    );
+    expect(wrapper.html()).not.toContain('inbox-verify-token');
+  });
+
+  it('shows the access token masked, without a copy of the full value', () => {
+    const wrapper = mountComponent({
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      api_key_last_digits: 'f00d',
+      provider_config: { source: 'manual_setup_v2' },
+    });
+
+    expect(
+      wrapper.find('[data-test-id="whatsapp-api-key-masked"]').text()
+    ).toBe('••••••••f00d');
+    expect(wrapper.find('woot-code-stub').exists()).toBe(false);
+  });
+
+  it('keeps the browser from autofilling the access token and app secret fields', () => {
+    const wrapper = mountComponent({
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      provider_config: { source: 'manual_setup_v2' },
+    });
+
+    ['whatsapp-api-key-input', 'whatsapp-app-secret-input'].forEach(id => {
+      const input = wrapper.find(`[data-test-id="${id}"]`);
+      expect(input.attributes('type')).toBe('password');
+      expect(input.attributes('autocomplete')).toBe('new-password');
+      expect(input.attributes('modelvalue')).toBe('');
+    });
   });
 
   it('links a WhatsApp Cloud inbox to its Flows on the account screen', async () => {

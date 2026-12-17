@@ -47,6 +47,33 @@ RSpec.describe 'Webhooks::WhatsappController', type: :request do
           params: { 'hub.challenge' => '123456', 'hub.mode' => 'subscribe', 'hub.verify_token' => channel.provider_config['webhook_verify_token'] }
       expect(response.body).to include '123456'
     end
+
+    context 'with the single URL verify token set in Super Admin' do
+      before do
+        InstallationConfig.where(name: 'WHATSAPP_WEBHOOK_VERIFY_TOKEN').delete_all
+        create(:installation_config, name: 'WHATSAPP_WEBHOOK_VERIFY_TOKEN', value: 'fake-global-verify-token-0001', locked: false)
+        GlobalConfig.clear_cache
+      end
+
+      it 'still accepts the inbox token' do
+        get "/webhooks/whatsapp/#{channel.phone_number}",
+            params: { 'hub.challenge' => '123456', 'hub.verify_token' => channel.provider_config['webhook_verify_token'] }
+        expect(response.body).to include '123456'
+      end
+
+      it 'also accepts the global token, so a number can move to the single URL' do
+        get "/webhooks/whatsapp/#{channel.phone_number}",
+            params: { 'hub.challenge' => '123456', 'hub.verify_token' => 'fake-global-verify-token-0001' }
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include '123456'
+      end
+
+      it 'returns 401 for a wrong token' do
+        get "/webhooks/whatsapp/#{channel.phone_number}",
+            params: { 'hub.challenge' => '123456', 'hub.verify_token' => 'invalid' }
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
   end
 
   describe 'POST /webhooks/whatsapp/{:phone_number}' do

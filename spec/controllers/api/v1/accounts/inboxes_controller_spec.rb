@@ -167,6 +167,19 @@ RSpec.describe 'Inboxes API', type: :request do
 
           expect(response.body).not_to include('provider_config')
         end
+
+        it 'never returns the full WhatsApp access token, only its last digits' do
+          inbox.channel.update_column(:provider_config, inbox.channel.provider_config.merge('api_key' => 'fake-access-token-9876')) # rubocop:disable Rails/SkipsModelValidations
+
+          get "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}",
+              headers: admin.create_new_auth_token,
+              as: :json
+
+          expect(response).to have_http_status(:success)
+          expect(response.body).not_to include('fake-access-token-9876')
+          expect(response.parsed_body['provider_config']).not_to have_key('api_key')
+          expect(response.parsed_body['api_key_last_digits']).to eq('9876')
+        end
       end
     end
   end
@@ -815,6 +828,31 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(response).to have_http_status(:success)
         expect(response).to conform_schema(200)
         expect(whatsapp_channel.reload.provider_config['app_secret']).to eq('test_app_secret')
+      end
+
+      it 'keeps the WhatsApp access token when the settings page sends provider_config without it' do
+        stub_request(:get, %r{graph\.facebook\.com/v14\.0/.*/phone_numbers})
+          .to_return(status: 200, body: { data: [{ id: '123456' }] }.to_json,
+                     headers: { 'Content-Type' => 'application/json' })
+        stub_request(:get, %r{graph\.facebook\.com/v14\.0/.*/message_templates})
+          .to_return(status: 200, body: { data: [] }.to_json, headers: { 'Content-Type' => 'application/json' })
+        whatsapp_channel = build(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                                    validate_provider_config: false,
+                                                    provider_config: { 'api_key' => 'fake-access-token-9876', 'phone_number_id' => '123456',
+                                                                       'source' => 'manual_setup_v2' })
+        whatsapp_channel.save!(validate: false)
+        whatsapp_inbox = create(:inbox, channel: whatsapp_channel, account: account)
+
+        # What the page sends now: the provider_config it received (no api_key) plus the new app secret.
+        patch "/api/v1/accounts/#{account.id}/inboxes/#{whatsapp_inbox.id}",
+              headers: admin.create_new_auth_token,
+              params: { channel: { provider_config: whatsapp_channel.provider_config.except('api_key').merge('app_secret' => 'test_app_secret') } },
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).not_to include('fake-access-token-9876')
+        expect(whatsapp_channel.reload.provider_config['api_key']).to eq('fake-access-token-9876')
+        expect(whatsapp_channel.provider_config['app_secret']).to eq('test_app_secret')
       end
 
       it 'updates twitter inbox when administrator' do

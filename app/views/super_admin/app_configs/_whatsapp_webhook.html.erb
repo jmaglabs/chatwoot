@@ -1,0 +1,34 @@
+<%# JMAG Labs fork: the single WhatsApp Cloud webhook URL, shown on the official (Meta) WhatsApp settings page. %>
+<%# locals: (token_configured:) -%>
+<% url = Channel::Whatsapp.unified_webhook_url %>
+<section class="rounded-xl border border-n-weak bg-n-solid-1 space-y-4 px-5 py-4" data-whatsapp-webhook>
+  <div>
+    <h2 class="text-heading-3 text-n-slate-12"><%= t("super_admin.whatsapp_webhook.title") %></h2>
+    <p class="mt-0.5 max-w-2xl text-label-small text-n-slate-11"><%= t("super_admin.whatsapp_webhook.description") %></p>
+  </div>
+
+  <div>
+    <p class="text-label text-n-slate-12"><%= t("super_admin.whatsapp_webhook.url_label") %></p>
+    <div class="mt-1.5 flex min-w-0 items-center gap-2">
+      <code id="whatsapp-webhook-url" class="min-w-0 flex-1 break-all rounded-lg bg-n-alpha-1 px-3 py-2 text-sm text-n-slate-12"><%= url %></code>
+      <%= render "button", label: t("super_admin.whatsapp_webhook.copy"), variant: :secondary,
+                           data: { copy_source: "whatsapp-webhook-url", copied_label: t("super_admin.whatsapp_webhook.copied") } %>
+    </div>
+    <p class="mt-1.5 text-label-small text-n-slate-11"><%= t("super_admin.whatsapp_webhook.legacy_note") %></p>
+  </div>
+
+  <% unless token_configured %>
+    <p class="rounded-lg bg-n-amber-3 px-3 py-2 text-label-small text-n-amber-12" data-whatsapp-webhook-missing-token>
+      <%= t("super_admin.whatsapp_webhook.not_configured") %>
+    </p>
+  <% end %>
+
+  <div>
+    <p class="text-label text-n-slate-12"><%= t("super_admin.whatsapp_webhook.steps_title") %></p>
+    <ol class="mt-1.5 list-decimal space-y-1 ps-5 text-label-small text-n-slate-11">
+      <% t("super_admin.whatsapp_webhook.steps").each do |step| %>
+        <li><%= step %></li>
+      <% end %>
+    </ol>
+  </div>
+</section>

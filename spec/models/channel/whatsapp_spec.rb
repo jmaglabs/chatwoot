@@ -266,6 +266,81 @@ RSpec.describe Channel::Whatsapp do
     end
   end
 
+  describe '#webhook_url' do
+    around { |example| with_modified_env(FRONTEND_URL: 'https://chat.example.test') { example.run } }
+
+    it 'gives WhatsApp Cloud inboxes the single callback URL and keeps the per-number one accepted' do
+      channel = create(:channel_whatsapp, provider: 'whatsapp_cloud', phone_number: '+5521000000001',
+                                          sync_templates: false, validate_provider_config: false)
+
+      expect(channel.webhook_url).to eq('https://chat.example.test/webhooks/whatsapp')
+      expect(channel.inbox.callback_webhook_url).to eq('https://chat.example.test/webhooks/whatsapp')
+      expect(channel.accepted_webhook_urls).to eq(%w[https://chat.example.test/webhooks/whatsapp
+                                                     https://chat.example.test/webhooks/whatsapp/+5521000000001])
+    end
+
+    it 'keeps the per-number URL for 360dialog inboxes' do
+      channel = create(:channel_whatsapp, provider: 'default', phone_number: '+5521000000002',
+                                          sync_templates: false, validate_provider_config: false)
+
+      expect(channel.webhook_url).to eq('https://chat.example.test/webhooks/whatsapp/+5521000000002')
+      expect(channel.accepted_webhook_urls).to eq(['https://chat.example.test/webhooks/whatsapp/+5521000000002'])
+    end
+  end
+
+  describe '#webhook_registration' do
+    around { |example| with_modified_env(FRONTEND_URL: 'https://chat.example.test') { example.run } }
+
+    let(:channel) do
+      create(:channel_whatsapp, provider: 'whatsapp_cloud', phone_number: '+5521000000003',
+                                sync_templates: false, validate_provider_config: false)
+    end
+
+    before do
+      InstallationConfig.where(name: 'WHATSAPP_WEBHOOK_VERIFY_TOKEN').delete_all
+      GlobalConfig.clear_cache
+    end
+
+    it 'uses the single URL with the Super Admin token once it is set' do
+      create(:installation_config, name: 'WHATSAPP_WEBHOOK_VERIFY_TOKEN', value: 'fake-global-verify-token-0001', locked: false)
+      GlobalConfig.clear_cache
+
+      expect(channel.webhook_registration).to eq(['https://chat.example.test/webhooks/whatsapp', 'fake-global-verify-token-0001'])
+    end
+
+    it 'keeps the per-number URL and the inbox token while no global token is set' do
+      expect(channel.webhook_registration).to eq(['https://chat.example.test/webhooks/whatsapp/+5521000000003',
+                                                  channel.provider_config['webhook_verify_token']])
+    end
+  end
+
+  describe 'access token kept out of the browser' do
+    let(:channel) do
+      create(:channel_whatsapp, provider: 'whatsapp_cloud', phone_number: '+5521000000004',
+                                sync_templates: false, validate_provider_config: false).tap do |whatsapp_channel|
+        whatsapp_channel.update_column(:provider_config, whatsapp_channel.provider_config.merge('api_key' => 'fake-access-token-9876')) # rubocop:disable Rails/SkipsModelValidations
+        whatsapp_channel.reload
+      end
+    end
+
+    it 'gives only the last digits of the access token' do
+      expect(channel.api_key_last_digits).to eq('9876')
+    end
+
+    it 'keeps the saved access token when a form sends provider_config without it' do
+      channel.update!(provider_config: channel.provider_config.except('api_key').merge('app_secret' => 'new-app-secret'))
+
+      expect(channel.reload.provider_config['api_key']).to eq('fake-access-token-9876')
+      expect(channel.provider_config['app_secret']).to eq('new-app-secret')
+    end
+
+    it 'stores a new access token when one is sent' do
+      channel.update!(provider_config: channel.provider_config.merge('api_key' => 'fake-access-token-1234'))
+
+      expect(channel.reload.provider_config['api_key']).to eq('fake-access-token-1234')
+    end
+  end
+
   describe 'webhook_verify_token' do
     before do
       # Stub webhook setup to prevent HTTP calls during channel creation
