@@ -28,6 +28,7 @@ import BandwidthConfiguration from './settingsPage/BandwidthConfiguration.vue';
 import InboxReconnectionRequired from './components/InboxReconnectionRequired.vue';
 import CrmSendGuardsPage from './settingsPage/CrmSendGuardsPage.vue';
 import WhatsappVoiceCallsPage from './settingsPage/WhatsappVoiceCallsPage.vue';
+import TwilioVoiceSettingsPage from './settingsPage/TwilioVoiceSettingsPage.vue';
 import WhatsappFlowsPage from './settingsPage/WhatsappFlowsPage.vue';
 import CustomerSatisfactionPage from './settingsPage/CustomerSatisfactionPage.vue';
 import CollaboratorsPage from './settingsPage/CollaboratorsPage.vue';
@@ -69,6 +70,7 @@ export default {
     InboxReconnectionRequired,
     CrmSendGuardsPage,
     WhatsappVoiceCallsPage,
+    TwilioVoiceSettingsPage,
     WhatsappFlowsPage,
     CustomerSatisfactionPage,
     FacebookReauthorize,
@@ -313,6 +315,17 @@ export default {
         ];
       }
 
+      // "Ligação (Twilio)": credentials, ring time, recording and Twilio console URLs
+      if (this.inbox.channel_type === INBOX_TYPES.TWILIO_VOICE) {
+        visibleToAllChannelTabs = [
+          ...visibleToAllChannelTabs,
+          {
+            key: 'twilio-voice',
+            name: this.$t('TWILIO_VOICE_CALL.CHANNEL.TAB'),
+          },
+        ];
+      }
+
       // Pacing for automated sends (follow-ups, AI agents, campaigns); human replies are never held
       visibleToAllChannelTabs = [
         ...visibleToAllChannelTabs,
@@ -341,6 +354,7 @@ export default {
         'crm-send-guards',
         'wa-voice-calls',
         'wa-flows',
+        'twilio-voice',
       ];
       const wideIfWebWidget = ['configuration', 'inbox-settings'];
       if (narrowTabs.includes(this.selectedTabKey)) return 'max-w-4xl';
@@ -1513,6 +1527,9 @@ export default {
         </div>
         <div v-if="selectedTabKey === 'wa-voice-calls'" class="mx-6 max-w-4xl">
           <WhatsappVoiceCallsPage :key="inbox.id" :inbox="inbox" />
+        </div>
+        <div v-if="selectedTabKey === 'twilio-voice'" class="mx-6 max-w-4xl">
+          <TwilioVoiceSettingsPage :key="inbox.id" :inbox="inbox" />
         </div>
         <div v-if="selectedTabKey === 'wa-flows'" class="mx-6 max-w-4xl">
           <WhatsappFlowsPage :key="inbox.id" :inbox="inbox" />

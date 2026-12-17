@@ -10,6 +10,7 @@ import PendingEmailVerificationBanner from './components/app/PendingEmailVerific
 import LowBackupCodesBanner from './components/app/LowBackupCodesBanner.vue';
 import FeatureAnnouncement from './components-next/feature-announcement/FeatureAnnouncement.vue';
 import WhatsappVoiceCallWidget from './components/whatsappVoiceCall/WhatsappVoiceCallWidget.vue';
+import TwilioVoiceCallWidget from './components/twilioVoiceCall/TwilioVoiceCallWidget.vue';
 import vueActionCable from './helper/actionCable';
 import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
@@ -40,6 +41,7 @@ export default {
     LowBackupCodesBanner,
     FeatureAnnouncement,
     WhatsappVoiceCallWidget,
+    TwilioVoiceCallWidget,
   },
   setup() {
     const router = useRouter();
@@ -155,6 +157,7 @@ export default {
       <LowBackupCodesBanner v-if="hideOnOnboardingView" />
       <FeatureAnnouncement v-if="hideOnOnboardingView" />
       <WhatsappVoiceCallWidget />
+      <TwilioVoiceCallWidget />
     </template>
     <router-view v-slot="{ Component }">
       <transition name="fade" mode="out-in">
