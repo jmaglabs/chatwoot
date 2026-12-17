@@ -93,6 +93,15 @@ export default {
             },
           ],
         },
+        // The Flows of every number moved to "Flows do WhatsApp" (account).
+        {
+          path: ':inboxId/wa-flows',
+          redirect: to => ({
+            name: 'settings_whatsapp_flows',
+            params: { accountId: to.params.accountId },
+            query: { inbox_id: to.params.inboxId },
+          }),
+        },
         {
           path: ':inboxId/:tab?',
           name: 'settings_inbox_show',

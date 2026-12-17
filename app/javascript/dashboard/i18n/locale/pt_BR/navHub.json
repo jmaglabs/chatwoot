@@ -229,6 +229,10 @@
         "TITLE": "Modelos do WhatsApp",
         "DESCRIPTION": "Modelos aprovados para iniciar conversas na API oficial do WhatsApp."
       },
+      "WHATSAPP_FLOWS": {
+        "TITLE": "Flows do WhatsApp",
+        "DESCRIPTION": "Formulários que abrem dentro do WhatsApp, de todos os números da API oficial."
+      },
       "WEBHOOKS": {
         "TITLE": "Webhooks",
         "DESCRIPTION": "Avise outros sistemas quando algo acontecer aqui dentro."

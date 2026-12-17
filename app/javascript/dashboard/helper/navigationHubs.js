@@ -431,6 +431,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'settings',
     section: 'CHANNELS',
+    key: 'WHATSAPP_FLOWS',
+    icon: 'i-lucide-workflow',
+    route: 'settings_whatsapp_flows',
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
     key: 'WEBHOOKS',
     icon: 'i-lucide-webhook',
     route: 'settings_integrations_webhook',
