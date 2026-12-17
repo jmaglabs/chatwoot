@@ -17,8 +17,13 @@ RSpec.describe Messages::DetailsBuilder do
     create(:message, account: account, inbox: whatsapp_inbox, conversation: conversation, message_type: :outgoing, sender: agent, **attrs)
   end
 
+  # Mensagem de antes da tabela message_status_events: sem horários guardados.
+  def old_message(**attrs)
+    outgoing(**attrs).tap { |message| message.status_events.delete_all }
+  end
+
   it 'shows ids, channel, author and creation date of a message sent by an agent' do
-    message = outgoing(source_id: 'wamid.TESTE123', status: :delivered)
+    message = old_message(source_id: 'wamid.TESTE123', status: :delivered)
 
     result = details(message)
 
@@ -49,7 +54,7 @@ RSpec.describe Messages::DetailsBuilder do
   end
 
   it 'marks read messages without inventing the time' do
-    result = details(outgoing(source_id: 'wamid.LIDA', status: :read))
+    result = details(old_message(source_id: 'wamid.LIDA', status: :read))
 
     expect(result[:status]).to eq('read')
     expect(result[:timeline].last).to eq(key: 'read', at: nil)
@@ -110,12 +115,45 @@ RSpec.describe Messages::DetailsBuilder do
   end
 
   it 'flags edited and deleted messages' do
-    edited = outgoing(content_attributes: { is_edited: true, previous_content: 'antes' })
-    deleted = outgoing(content_attributes: { deleted: true })
+    edited = old_message(content_attributes: { is_edited: true, previous_content: 'antes' })
+    deleted = old_message(content_attributes: { deleted: true })
 
     expect(details(edited)).to include(edited: true, deleted: false)
     expect(details(edited)[:timeline].last).to eq(key: 'edited', at: nil)
     expect(details(deleted)).to include(deleted: true)
     expect(details(deleted)[:timeline].pluck(:key)).to eq(%w[created deleted])
+  end
+
+  describe 'recorded times' do
+    let(:created_at) { Time.zone.parse('2026-12-17 10:00:00') }
+
+    it 'fills each step with the time it happened' do
+      message = travel_to(created_at) { outgoing(source_id: nil) }
+      travel_to(created_at + 2.seconds) { message.update!(source_id: 'wamid.TEMPO') }
+      travel_to(created_at + 5.seconds) { message.update!(status: :delivered) }
+      travel_to(created_at + 60.seconds) { message.update!(status: :read) }
+
+      expect(details(message)[:timeline]).to eq([{ key: 'created', at: created_at.to_i },
+                                                 { key: 'sent_to_platform', at: (created_at + 2.seconds).to_i },
+                                                 { key: 'delivered', at: (created_at + 5.seconds).to_i },
+                                                 { key: 'read', at: (created_at + 60.seconds).to_i }])
+    end
+
+    it 'keeps "not recorded" for steps skipped by the platform' do
+      message = travel_to(created_at) { outgoing(source_id: 'wamid.PULOU') }
+      travel_to(created_at + 30.seconds) { message.update!(status: :read) }
+
+      expect(details(message)[:timeline].last(2)).to eq([{ key: 'delivered', at: nil },
+                                                         { key: 'read', at: (created_at + 30.seconds).to_i }])
+    end
+
+    it 'shows the latest failure after a retry' do
+      message = travel_to(created_at) { outgoing(source_id: nil) }
+      travel_to(created_at + 1.minute) { message.update!(status: :failed) }
+      travel_to(created_at + 2.minutes) { message.update!(status: :sent) }
+      travel_to(created_at + 3.minutes) { message.update!(status: :failed) }
+
+      expect(details(message)[:timeline].last).to eq(key: 'failed', at: (created_at + 3.minutes).to_i)
+    end
   end
 end
