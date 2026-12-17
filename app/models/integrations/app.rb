@@ -95,6 +95,8 @@ class Integrations::App
       account.dashboard_apps.exists?
     when 'shopify', 'stripe'
       account.hooks.exists?(app_id: id, status: :enabled)
+    when 'external_contact_lookup'
+      Chatwoot.encryption_configured? && account.hooks.exists?(app_id: id, status: :enabled)
     else
       account.hooks.exists?(app_id: id)
     end

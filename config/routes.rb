@@ -452,6 +452,11 @@ Rails.application.routes.draw do
               post :auth
               get :customer
             end
+            resource :external_contact_lookup, controller: 'external_contact_lookup', only: [:show, :update] do
+              post :regenerate_token
+              post :test
+              get :lookup
+            end
             resources :apps, only: [:index, :show]
             resources :hooks, only: [:show, :create, :update, :destroy] do
               member do

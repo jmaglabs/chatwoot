@@ -1,5 +1,6 @@
 <script setup>
-import { computed, watch, onMounted, ref } from 'vue';
+import { computed, watch, onMounted, ref, nextTick } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   useMapGetter,
   useFunctionGetter,
@@ -9,12 +10,15 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
+import { useExternalContactLookup } from 'dashboard/composables/useExternalContactLookup';
 
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import ContactConversations from './ContactConversations.vue';
 import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
+import ExternalLookupBadge from './contact/externalLookup/ExternalLookupBadge.vue';
+import ExternalLookupSection from './contact/externalLookup/ExternalLookupSection.vue';
 import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
 import ContactNotes from './contact/ContactNotes.vue';
 import ConversationReminders from './contact/ConversationReminders.vue';
@@ -45,6 +49,7 @@ const props = defineProps({
   },
 });
 
+const { t } = useI18n();
 const currentRole = useMapGetter('getCurrentRole');
 const canUseCrm = computed(() =>
   ['administrator', 'agent'].includes(currentRole.value)
@@ -129,6 +134,52 @@ const contactAdditionalAttributes = computed(
   () => contact.value.additional_attributes || {}
 );
 
+// External contact lookup: badge under the phone and a fixed section before CRM.
+const externalLookupIntegration = useFunctionGetter(
+  'integrations/getIntegration',
+  'external_contact_lookup'
+);
+const isExternalLookupEnabled = computed(
+  () => canUseCrm.value && !!externalLookupIntegration.value?.enabled
+);
+const externalLookupContactKey = computed(() =>
+  [
+    contact.value.id,
+    contact.value.phone_number,
+    contact.value.email,
+    contact.value.identifier,
+  ].join('|')
+);
+const externalLookup = useExternalContactLookup({
+  conversationId,
+  enabled: isExternalLookupEnabled,
+  contactKey: externalLookupContactKey,
+});
+const externalLookupSection = ref(null);
+const isExternalLookupSectionOpen = computed(
+  () => uiSettings.value?.is_external_lookup_section_open !== false
+);
+const toggleExternalLookupSection = () => {
+  updateUISettings({
+    is_external_lookup_section_open: !isExternalLookupSectionOpen.value,
+  });
+};
+const openExternalLookupSection = async () => {
+  if (!isExternalLookupSectionOpen.value) {
+    updateUISettings({ is_external_lookup_section_open: true });
+  }
+  await nextTick();
+  externalLookupSection.value?.scrollIntoView?.({
+    behavior: 'smooth',
+    block: 'nearest',
+  });
+};
+const externalLookupTitle = computed(
+  () =>
+    externalLookup.systemName.value ||
+    t('EXTERNAL_CONTACT_LOOKUP.PANEL.SECTION_FALLBACK')
+);
+
 const appliedContactFilter = useMapGetter('getAppliedContactFilter');
 
 const isListScopedToContact = computed(
@@ -181,7 +232,37 @@ onMounted(() => {
       <template v-if="isUnverifiedSession" #verification>
         <UnverifiedVisitorBadge align="end" />
       </template>
+      <template v-if="isExternalLookupEnabled" #externalLookup>
+        <ExternalLookupBadge
+          :status="externalLookup.status.value"
+          :system-name="externalLookup.systemName.value"
+          @open="openExternalLookupSection"
+        />
+      </template>
     </ContactInfo>
+    <div
+      v-if="isExternalLookupEnabled"
+      ref="externalLookupSection"
+      class="px-2 pb-3"
+      data-testid="contact-panel-external-lookup"
+    >
+      <AccordionItem
+        :title="externalLookupTitle"
+        :is-open="isExternalLookupSectionOpen"
+        compact
+        fixed
+        @toggle="toggleExternalLookupSection"
+      >
+        <ExternalLookupSection
+          :status="externalLookup.status.value"
+          :result="externalLookup.result.value"
+          :error-code="externalLookup.errorCode.value"
+          :system-name="externalLookup.systemName.value"
+          :is-pending="externalLookup.isPending.value"
+          @refresh="externalLookup.refresh"
+        />
+      </AccordionItem>
+    </div>
     <div v-if="canUseCrm" class="px-2 pb-3" data-testid="contact-panel-crm">
       <AccordionItem
         :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CRM')"
