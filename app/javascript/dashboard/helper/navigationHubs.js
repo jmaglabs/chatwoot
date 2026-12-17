@@ -1,0 +1,454 @@
+// Navigation grouped by goal, in the order people use it: what is opened all
+// day first (service, CRM, AI agents), what is tuned once a month last
+// (analysis, settings).
+//
+// The sidebar shows only the daily screens of each group. Every other screen
+// of the group lives in its hub page ("See all in ..."), which lists the whole
+// group as cards, split by sections. The hub is an inventory, not leftovers:
+// it repeats the sidebar items so a person can discover everything a group
+// offers in one place.
+//
+// One list feeds every hub. Reordering a hub is reordering this array; the
+// section order is the order of first appearance.
+//
+// Who sees a card is decided by the target route (meta.permissions and
+// meta.featureFlag), the same rule the sidebar uses. This file is
+// presentation only: the route still refuses what the user cannot open.
+
+export const NAV_HUB_ROUTE = 'nav_hub';
+
+export const NAV_HUBS = ['crm', 'ai', 'analysis', 'settings'];
+
+export const NAV_HUB_ITEMS = [
+  // CRM
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'FUNNELS',
+    icon: 'i-lucide-square-kanban',
+    route: 'crm_funnels',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'CONTACTS',
+    icon: 'i-lucide-contact',
+    route: 'contacts_dashboard_index',
+    query: { page: 1 },
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'REMINDERS',
+    icon: 'i-lucide-alarm-clock',
+    route: 'crm_reminders',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'LEADS',
+    icon: 'i-lucide-user-star',
+    route: 'leads_dashboard_index',
+    query: { page: 1 },
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'COMPANIES',
+    icon: 'i-lucide-building-2',
+    route: 'companies_dashboard_index',
+    query: { page: 1 },
+    activeOn: ['companies_dashboard_show'],
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'CAMPAIGNS',
+    icon: 'i-lucide-megaphone',
+    route: 'campaigns_whatsapp_index',
+    activeOn: [
+      'campaigns_whatsapp_new',
+      'campaigns_whatsapp_edit',
+      'campaigns_whatsapp_analytics',
+    ],
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'CAMPAIGNS_LIVE_CHAT',
+    icon: 'i-lucide-message-square-dot',
+    route: 'campaigns_livechat_index',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'CAMPAIGNS_SMS',
+    icon: 'i-lucide-smartphone',
+    route: 'campaigns_sms_index',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'FUNNELS_MANAGE',
+    icon: 'i-lucide-settings-2',
+    route: 'crm_funnels_manage',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'LEAD_SOURCES',
+    icon: 'i-lucide-radio-tower',
+    route: 'crm_lead_sources',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'LEAD_RULES',
+    icon: 'i-lucide-list-filter',
+    route: 'crm_lead_rules',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'IMPORTS',
+    icon: 'i-lucide-file-up',
+    route: 'settings_data_imports',
+    activeOn: ['settings_data_import_show', 'settings_data_export_show'],
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'LABELS',
+    icon: 'i-lucide-tags',
+    route: 'labels_list',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'CUSTOM_ATTRIBUTES',
+    icon: 'i-lucide-code',
+    route: 'attributes_list',
+  },
+
+  // AI agents
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
+    key: 'AI_AGENTS',
+    icon: 'i-lucide-bot',
+    route: 'crm_ai_agents_index',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
+    key: 'FOLLOWUPS',
+    icon: 'i-lucide-workflow',
+    route: 'crm_followups',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
+    key: 'BOTS',
+    icon: 'i-lucide-plug-zap',
+    route: 'agent_bots',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
+    key: 'COPILOT',
+    icon: 'i-lucide-sparkles',
+    route: 'copilot_settings_index',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'CASES',
+    icon: 'i-lucide-clipboard-list',
+    route: 'crm_cases',
+    activeOn: ['crm_case_new', 'crm_case'],
+  },
+  {
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'AUTOMATED_SENDS',
+    icon: 'i-lucide-octagon-pause',
+    route: 'crm_send_stop_settings',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'AI_USAGE',
+    icon: 'i-lucide-gauge',
+    route: 'crm_ai_agents_index',
+    query: { tab: 'costs' },
+  },
+  {
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'BOT_REPORTS',
+    icon: 'i-lucide-chart-column',
+    route: 'bot_reports',
+  },
+
+  // Analysis
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
+    key: 'PERFORMANCE',
+    icon: 'i-lucide-chart-spline',
+    route: 'account_overview_reports',
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
+    key: 'CONVERSATION_REPORTS',
+    icon: 'i-lucide-messages-square',
+    route: 'conversation_reports',
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
+    key: 'AGENT_REPORTS',
+    icon: 'i-lucide-square-user',
+    route: 'agent_reports_index',
+    activeOn: ['agent_reports_show'],
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
+    key: 'TEAM_REPORTS',
+    icon: 'i-lucide-users',
+    route: 'team_reports_index',
+    activeOn: ['team_reports_show'],
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
+    key: 'INBOX_REPORTS',
+    icon: 'i-lucide-inbox',
+    route: 'inbox_reports_index',
+    activeOn: ['inbox_reports_show'],
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
+    key: 'LABEL_REPORTS',
+    icon: 'i-lucide-tag',
+    route: 'label_reports_index',
+    activeOn: ['label_reports_show'],
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
+    key: 'CSAT',
+    icon: 'i-lucide-smile',
+    route: 'csat_reports',
+  },
+  {
+    hub: 'analysis',
+    section: 'HISTORY',
+    key: 'AUDIT_LOGS',
+    icon: 'i-lucide-scroll-text',
+    route: 'auditlogs_list',
+  },
+
+  // Settings (footer of the sidebar)
+  {
+    hub: 'settings',
+    section: 'YOUR_ACCOUNT',
+    key: 'PROFILE',
+    icon: 'i-lucide-circle-user',
+    route: 'profile_settings_index',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'ACCOUNT',
+    icon: 'i-lucide-briefcase',
+    route: 'general_settings_index',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'AGENTS',
+    icon: 'i-lucide-square-user',
+    route: 'agent_list',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'TEAMS',
+    icon: 'i-lucide-users',
+    route: 'settings_teams_list',
+    activeOn: [
+      'settings_teams_new',
+      'settings_teams_finish',
+      'settings_teams_add_agents',
+      'settings_teams_show',
+      'settings_teams_edit',
+      'settings_teams_edit_members',
+      'settings_teams_edit_finish',
+    ],
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'AGENT_ASSIGNMENT',
+    icon: 'i-lucide-user-cog',
+    route: 'assignment_policy_index',
+    activeOn: [
+      'agent_assignment_policy_index',
+      'agent_assignment_policy_create',
+      'agent_assignment_policy_edit',
+      'agent_capacity_policy_index',
+      'agent_capacity_policy_create',
+      'agent_capacity_policy_edit',
+    ],
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'LABELS',
+    icon: 'i-lucide-tags',
+    route: 'labels_list',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'CUSTOM_ATTRIBUTES',
+    icon: 'i-lucide-code',
+    route: 'attributes_list',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'AUTOMATION',
+    icon: 'i-lucide-repeat',
+    route: 'automation_list',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'MACROS',
+    icon: 'i-lucide-toy-brick',
+    route: 'macros_wrapper',
+    activeOn: ['macros_new', 'macros_edit'],
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
+    key: 'CONVERSATION_WORKFLOW',
+    icon: 'i-lucide-workflow',
+    route: 'conversation_workflow_index',
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
+    key: 'INBOXES',
+    icon: 'i-lucide-plug',
+    route: 'settings_inbox_list',
+    activeOn: [
+      'settings_inbox_new',
+      'settings_inbox_finish',
+      'settings_inbox_show',
+      'settings_inboxes_page_channel',
+      'settings_inboxes_add_agents',
+    ],
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
+    key: 'CANNED_RESPONSES',
+    icon: 'i-lucide-message-square-quote',
+    route: 'canned_list',
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
+    key: 'WHATSAPP_TEMPLATES',
+    icon: 'i-lucide-layout-template',
+    route: 'settings_templates',
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
+    key: 'WEBHOOKS',
+    icon: 'i-lucide-webhook',
+    route: 'settings_integrations_webhook',
+  },
+  {
+    hub: 'settings',
+    section: 'DATA_ACCESS',
+    key: 'INTEGRATIONS',
+    icon: 'i-lucide-blocks',
+    route: 'settings_applications',
+    activeOn: [
+      'settings_applications_integration',
+      'settings_integrations_dashboard_apps',
+      'settings_integrations_slack',
+      'settings_integrations_linear',
+      'settings_integrations_notion',
+      'settings_integrations_shopify',
+      'settings_integrations_stripe',
+      'settings_integrations_google_translate',
+    ],
+  },
+  {
+    hub: 'settings',
+    section: 'DATA_ACCESS',
+    key: 'BOTS',
+    icon: 'i-lucide-plug-zap',
+    route: 'agent_bots',
+  },
+  {
+    hub: 'settings',
+    section: 'DATA_ACCESS',
+    key: 'IMPORTS',
+    icon: 'i-lucide-file-up',
+    route: 'settings_data_imports',
+    activeOn: ['settings_data_import_show', 'settings_data_export_show'],
+  },
+  {
+    hub: 'settings',
+    section: 'DATA_ACCESS',
+    key: 'AUDIT_LOGS',
+    icon: 'i-lucide-scroll-text',
+    route: 'auditlogs_list',
+  },
+];
+
+export const isNavHub = hub => NAV_HUBS.includes(hub);
+
+// [{ section, items }] for one hub, sections in order of first appearance.
+// `canOpen(item)` hides the cards the current user cannot open; a section
+// with no card left is dropped.
+export const hubSections = (hub, canOpen = () => true) => {
+  const bySection = new Map();
+  NAV_HUB_ITEMS.forEach(item => {
+    if (item.hub !== hub || !canOpen(item)) return;
+    if (!bySection.has(item.section)) bySection.set(item.section, []);
+    bySection.get(item.section).push(item);
+  });
+  return [...bySection.entries()].map(([section, items]) => ({
+    section,
+    items,
+  }));
+};
+
+// Route names a hub answers for in the sidebar: its cards' routes and their
+// detail pages. A screen listed in more than one hub belongs to the first
+// one in NAV_HUBS order (Labels: CRM, Audit log: Analysis), so only one
+// sidebar entry lights up.
+export const hubRouteNames = hub => {
+  const owner = new Map();
+  NAV_HUBS.forEach(name => {
+    NAV_HUB_ITEMS.filter(item => item.hub === name).forEach(item => {
+      [item.route, ...(item.activeOn || [])].forEach(route => {
+        if (!owner.has(route)) owner.set(route, name);
+      });
+    });
+  });
+  return [...owner.entries()]
+    .filter(([, name]) => name === hub)
+    .map(([route]) => route);
+};

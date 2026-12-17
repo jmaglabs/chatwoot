@@ -82,12 +82,10 @@ export function usePopoverState() {
   };
 }
 
-export function useSidebarContext() {
-  const context = inject(SidebarControl, null);
-  if (context === null) {
-    throw new Error(`Component is missing a parent <Sidebar /> component.`);
-  }
-
+// Who may open a sidebar target: route meta permissions, feature flag and
+// installation type. Also used by Sidebar.vue itself (outside the provided
+// context) to hide a whole section when none of its entries is allowed.
+export function useRouteAccess() {
   const router = useRouter();
   const { shouldShow } = usePolicy();
 
@@ -102,41 +100,21 @@ export function useSidebarContext() {
     return routes.find(route => route.name === name);
   };
 
-  const resolvePermissions = to => {
-    if (!to) return [];
-
-    // If navigationPath param exists, get the target route definition
+  // Portal links point at portals_index with the real page in
+  // params.navigationPath: read the meta of that page instead.
+  const resolveMeta = to => {
+    if (!to) return {};
     if (to.params?.navigationPath) {
-      const targetRoute = findRouteByName(to.params.navigationPath);
-      return targetRoute?.meta?.permissions ?? [];
+      return findRouteByName(to.params.navigationPath)?.meta ?? {};
     }
-
-    return router.resolve(to)?.meta?.permissions ?? [];
+    return router.resolve(to)?.meta ?? {};
   };
 
-  const resolveFeatureFlag = to => {
-    if (!to) return '';
+  const resolvePermissions = to => resolveMeta(to).permissions ?? [];
 
-    // If navigationPath param exists, get the target route definition
-    if (to.params?.navigationPath) {
-      const targetRoute = findRouteByName(to.params.navigationPath);
-      return targetRoute?.meta?.featureFlag || '';
-    }
+  const resolveFeatureFlag = to => resolveMeta(to).featureFlag || '';
 
-    return router.resolve(to)?.meta?.featureFlag || '';
-  };
-
-  const resolveInstallationType = to => {
-    if (!to) return [];
-
-    // If navigationPath param exists, get the target route definition
-    if (to.params?.navigationPath) {
-      const targetRoute = findRouteByName(to.params.navigationPath);
-      return targetRoute?.meta?.installationTypes || [];
-    }
-
-    return router.resolve(to)?.meta?.installationTypes || [];
-  };
+  const resolveInstallationType = to => resolveMeta(to).installationTypes || [];
 
   const isAllowed = to => {
     const permissions = resolvePermissions(to);
@@ -147,11 +125,22 @@ export function useSidebarContext() {
   };
 
   return {
-    ...context,
     resolvePath,
     resolvePermissions,
     resolveFeatureFlag,
     isAllowed,
+  };
+}
+
+export function useSidebarContext() {
+  const context = inject(SidebarControl, null);
+  if (context === null) {
+    throw new Error(`Component is missing a parent <Sidebar /> component.`);
+  }
+
+  return {
+    ...context,
+    ...useRouteAccess(),
   };
 }
 

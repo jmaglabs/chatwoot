@@ -87,6 +87,16 @@ RSpec.describe 'MCP server tools', type: :request do
     expect(conversation.messages.where(private: true, content: 'Cliente pediu o financeiro')).to exist
   end
 
+  it 'does not reassign a conversation that is already with a human' do
+    team = create(:team, account: account)
+    conversation.update!(status: :open)
+
+    refused = call_tool('handoff_to_human', conversation_id: conversation.display_id, team_id: team.id, note: 'Outra nota')
+    expect(refused['isError']).to be(true)
+    expect(conversation.reload).to have_attributes(status: 'open', team_id: nil)
+    expect(conversation.messages.where(content: 'Outra nota')).not_to exist
+  end
+
   it 'reads and updates contacts of its conversations only' do
     payload = data(call_tool('update_contact', contact_id: contact.id, name: 'Ana Souza', custom_attributes: { plano: 'pro' }))
     expect(payload['contact']).to include('name' => 'Ana Souza', 'custom_attributes' => { 'plano' => 'pro' })
