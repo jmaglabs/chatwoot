@@ -197,6 +197,17 @@
       "CANCEL": "Cancel selection",
       "LIMIT": "Up to 100 at a time",
       "SELECT_ITEM": "Select {name}"
+    },
+    "SWIPE": {
+      "READ": "Read",
+      "UNREAD": "Unread",
+      "DELETE": "Delete"
+    },
+    "WEBMAIL": {
+      "TITLE": "Webmail",
+      "DESCRIPTION": "Full email threads, folders and replies for each email account.",
+      "UNREAD": "Unread: {count}",
+      "OPEN": "Open Webmail"
     }
   }
 }

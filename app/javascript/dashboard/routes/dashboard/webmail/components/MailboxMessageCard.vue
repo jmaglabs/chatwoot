@@ -240,14 +240,15 @@ const reply = mode => {
               <span class="font-medium text-n-slate-12">{{ senderName }}</span>
               <span
                 v-if="sender.email && sender.email !== senderName"
-                class="min-w-0 truncate text-n-slate-11"
+                class="min-w-0 break-words text-n-slate-11"
+                data-test="message-sender-email"
               >
                 &lt;{{ sender.email }}&gt;
               </span>
             </span>
             <span
               v-if="recipientLine"
-              class="truncate text-sm text-n-slate-11"
+              class="min-w-0 break-words text-sm text-n-slate-11"
               data-test="message-recipients"
             >
               {{ recipientLine }}
@@ -430,7 +431,10 @@ const reply = mode => {
         :aria-label="t('WEBMAIL.THREAD.ATTACHMENTS')"
         data-test="message-attachments"
       >
-        <ul v-if="attachments.images.length" class="flex flex-wrap gap-2">
+        <ul
+          v-if="attachments.images.length"
+          class="flex flex-wrap gap-2 list-none"
+        >
           <li v-for="image in attachments.images" :key="image.id">
             <a
               :href="image.url"
@@ -448,14 +452,21 @@ const reply = mode => {
             </a>
           </li>
         </ul>
-        <ul v-if="attachments.files.length" class="flex flex-wrap gap-2">
-          <li v-for="file in attachments.files" :key="file.id">
+        <ul
+          v-if="attachments.files.length"
+          class="flex min-w-0 flex-wrap gap-2 list-none"
+        >
+          <li
+            v-for="file in attachments.files"
+            :key="file.id"
+            class="min-w-0 max-w-full"
+          >
             <a
               :href="file.url"
               target="_blank"
               rel="noopener noreferrer"
               download
-              class="inline-flex h-9 max-w-64 items-center gap-2 rounded-lg border border-n-weak bg-n-alpha-1 px-3 text-sm text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+              class="inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg border border-n-weak bg-n-alpha-1 px-3 py-1.5 text-sm text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
               :title="t('WEBMAIL.THREAD.OPEN_ATTACHMENT', { name: file.name })"
               data-test="attachment-file"
             >
@@ -463,7 +474,12 @@ const reply = mode => {
                 class="i-lucide-file size-4 flex-shrink-0 text-n-slate-11"
                 aria-hidden="true"
               />
-              <span class="min-w-0 truncate">{{ file.name }}</span>
+              <span
+                class="min-w-0 break-words"
+                data-test="attachment-file-name"
+              >
+                {{ file.name }}
+              </span>
               <span
                 class="i-lucide-download size-4 flex-shrink-0 text-n-slate-11"
                 aria-hidden="true"
