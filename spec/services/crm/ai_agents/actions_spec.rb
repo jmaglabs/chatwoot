@@ -1,0 +1,153 @@
+require 'rails_helper'
+
+RSpec.describe Crm::AiAgents::Actions do
+  include ActiveJob::TestHelper
+
+  let(:account) { create(:account) }
+  let(:inbox) { create(:inbox, account: account) }
+  let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+  let(:capabilities) { %w[handoff move_card open_case schedule_followup] }
+  let(:agent) { create(:crm_ai_agent, account: account, name: 'Luna', capabilities: capabilities) }
+  let(:funnel) { create(:crm_funnel, :with_stages, account: account, name: 'Vendas') }
+  let(:other_funnel) { create(:crm_funnel, :with_stages, account: account, name: 'Outro') }
+  let(:actions) { described_class.new(agent: agent, conversation: conversation) }
+
+  before { funnel.funnel_inboxes.create!(inbox: inbox) }
+
+  def call(name, arguments)
+    { id: "c-#{name}", name: name, arguments: arguments }
+  end
+
+  def stage(name, target = funnel)
+    target.stages.find_by!(name: name)
+  end
+
+  def notes
+    conversation.messages.where(private: true, sender: agent.agent_bot)
+  end
+
+  describe 'tools and prompt' do
+    context 'with only handoff (the default)' do
+      let(:capabilities) { ['handoff'] }
+
+      it 'offers no action tool and no prompt section' do
+        expect(actions.tools).to be_empty
+        expect(actions.prompt_section).to be_nil
+      end
+    end
+
+    it 'offers one tool per chosen capability and lists the ids the model may use' do
+      flow = create(:crm_followup_flow, :active, account: account, name: 'Retomar', description: 'Cliente sumiu')
+      create(:crm_followup_flow, account: account, name: 'Desligado')
+
+      expect(actions.tool_names).to eq(%w[move_card open_case start_followup cancel_followup])
+      section = actions.prompt_section
+      expect(section).to include("stage id #{stage('Novo').id}: Vendas > Novo", 'closes the card as won',
+                                 'This conversation has no card yet', 'No case is open',
+                                 "follow-up id #{flow.id}: Retomar (Cliente sumiu)")
+      expect(section).not_to include('Outro', 'Desligado')
+    end
+
+    it 'hides funnels of other inboxes but keeps the ones where the conversation already has a card' do
+      create(:crm_task, funnel: other_funnel, stage: stage('Novo', other_funnel), conversation: conversation, title: 'Card')
+
+      expect(actions.prompt_section).to include('Outro > Novo', 'Current cards: Outro > Novo')
+    end
+  end
+
+  describe 'move_card' do
+    it 'creates the card in the chosen stage as the agent bot and leaves a note' do
+      actions.apply([call('move_card', { 'stage_id' => stage('Em andamento').id.to_s })])
+
+      task = funnel.tasks.find_by!(conversation: conversation)
+      expect(task.stage.name).to eq('Em andamento')
+      expect(notes.last.content).to include('Luna', 'Vendas > Em andamento')
+    end
+
+    it 'moves an existing open card and refuses closed cards and stages of other funnels' do
+      task = create(:crm_task, funnel: funnel, stage: stage('Novo'), conversation: conversation, title: 'Card')
+      actions.apply([call('move_card', { 'stage_id' => stage('Em andamento').id })])
+      expect(task.reload.stage.name).to eq('Em andamento')
+
+      task.place!(stage('Ganho'))
+      lines = described_class.new(agent: agent, conversation: conversation)
+                             .apply([call('move_card', { 'stage_id' => stage('Novo').id }),
+                                     call('move_card', { 'stage_id' => stage('Novo', other_funnel).id })])
+      expect(task.reload.stage.name).to eq('Ganho')
+      expect(lines).to eq(['Did not move the card to Vendas > Novo: the card is already closed.',
+                           'Did not move the card: the stage is not in a funnel of this inbox.'])
+    end
+
+    it 'does nothing and writes no note when the card is already in that stage' do
+      create(:crm_task, funnel: funnel, stage: stage('Novo'), conversation: conversation, title: 'Card')
+
+      expect(actions.apply([call('move_card', { 'stage_id' => stage('Novo').id })])).to be_empty
+      expect(notes).to be_empty
+    end
+  end
+
+  describe 'open_case' do
+    it 'opens one case per conversation, without a user' do
+      actions.apply([call('open_case', { 'title' => 'Produto chegou quebrado', 'details' => 'Caixa amassada, tela trincada.' })])
+      lines = actions.apply([call('open_case', { 'title' => 'Outro', 'details' => 'Mais um' })])
+
+      expect(SupportCase.where(conversation: conversation).pluck(:title, :opened_by_id)).to eq([['Produto chegou quebrado', nil]])
+      expect(lines).to eq(['Did not open a case: this conversation already has an open case.'])
+      expect(described_class.new(agent: agent, conversation: conversation).prompt_section).to include('A case is already open')
+    end
+
+    it 'refuses a case without details' do
+      expect(actions.apply([call('open_case', { 'title' => 'Sem detalhe', 'details' => ' ' })]))
+        .to eq(['Did not open a case: title or details missing.'])
+      expect(SupportCase.count).to eq(0)
+    end
+  end
+
+  describe 'follow-ups' do
+    let(:flow) { create(:crm_followup_flow, :active, account: account, name: 'Retomar') }
+
+    it 'starts an active follow-up once and stops it' do
+      actions.apply([call('start_followup', { 'flow_id' => flow.id })])
+      run = CrmFollowupRun.find_by!(conversation: conversation, flow: flow)
+      expect(run).to have_attributes(start_reason: 'ai_agent', started_by_id: nil)
+
+      again = described_class.new(agent: agent, conversation: conversation)
+      expect(again.prompt_section).to include('[running in this conversation]')
+      expect(again.apply([call('start_followup', { 'flow_id' => flow.id })]))
+        .to eq(['Did not start the follow-up "Retomar": it is already running here.'])
+
+      expect(again.apply([call('cancel_followup', { 'flow_id' => flow.id.to_s })])).to eq(['Stopped the follow-up "Retomar".'])
+      expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'cancelled_by_ai')
+    end
+
+    it 'never starts a follow-up that is off or from another account' do
+      off = create(:crm_followup_flow, account: account)
+      foreign = create(:crm_followup_flow, :active)
+
+      lines = actions.apply([call('start_followup', { 'flow_id' => off.id }), call('start_followup', { 'flow_id' => foreign.id })])
+
+      expect(CrmFollowupRun.count).to eq(0)
+      expect(lines).to all(eq('Did not start a follow-up: it is off or does not exist.'))
+    end
+  end
+
+  it 'ignores tools of capabilities the agent does not have, repeated calls and calls over the limit' do
+    agent.update!(capabilities: %w[handoff open_case])
+    case_call = call('open_case', { 'title' => 'Quebrado', 'details' => 'Chegou quebrado' })
+    calls = [call('move_card', { 'stage_id' => stage('Novo').id }), case_call, case_call, call('handoff', {})]
+
+    lines = described_class.new(agent: agent, conversation: conversation).apply(calls)
+
+    expect(lines).to eq(['Opened the case "Quebrado".'])
+    expect(CrmTask.count).to eq(0)
+    expect(notes.count).to eq(1)
+  end
+
+  it 'writes the note in the account language' do
+    account.update!(locale: 'pt_BR')
+
+    actions.apply([call('move_card', { 'stage_id' => stage('Novo').id })])
+
+    expect(notes.last.content).to eq("O agente de IA Luna agiu nesta conversa:\n- Moveu o card para Vendas > Novo.")
+  end
+end

@@ -312,4 +312,56 @@ RSpec.describe Crm::AiAgents::Responder do
       expect(conversation.messages.where(private: true).count).to eq(described_class::MAX_TRANSFERS)
     end
   end
+
+  context 'with action capabilities' do
+    let(:funnel) { create(:crm_funnel, :with_stages, account: account, name: 'Vendas') }
+    let(:stage) { funnel.stages.find_by!(name: 'Em andamento') }
+
+    before do
+      funnel.funnel_inboxes.create!(inbox: inbox)
+      agent.update!(capabilities: %w[handoff move_card])
+    end
+
+    it 'offers the action tools with their choices, answers and then moves the card' do
+      message = customer_says('Quero fechar o plano anual')
+      call = { id: 'c1', name: 'move_card', arguments: { 'stage_id' => stage.id.to_s } }
+      allow(client).to receive(:chat).and_return(success('Ótimo, vou preparar.', tool_calls: [call]))
+
+      respond(message)
+
+      expect(client).to have_received(:chat).with(
+        hash_including(tools: [Crm::AiAgents::HandoffTool, Crm::AiAgents::MoveCardTool],
+                       system: a_string_including('## Actions you can take', "stage id #{stage.id}: Vendas > Em andamento"))
+      )
+      expect(bot_replies.pluck(:content)).to eq(['Ótimo, vou preparar.'])
+      expect(funnel.tasks.find_by!(conversation: conversation).stage_id).to eq(stage.id)
+      expect(conversation.messages.where(private: true, sender: bot).last.content).to include('Vendas > Em andamento')
+    end
+
+    it 'also applies the actions of an answer that hands off' do
+      message = customer_says('Quero falar com alguém sobre o contrato')
+      calls = [{ id: 'c1', name: 'move_card', arguments: { 'stage_id' => stage.id } },
+               { id: 'c2', name: 'handoff', arguments: { 'reason' => 'customer_asked', 'summary' => 'Contrato' } }]
+      allow(client).to receive(:chat).and_return(success('Chamando.', tool_calls: calls))
+
+      respond(message)
+
+      expect(CrmAiHandoff.where(conversation: conversation).count).to eq(1)
+      expect(funnel.tasks.find_by!(conversation: conversation).stage_id).to eq(stage.id)
+    end
+
+    it 'does nothing when a person took the conversation during the AI call' do
+      message = customer_says('Quero fechar')
+      call = { id: 'c1', name: 'move_card', arguments: { 'stage_id' => stage.id } }
+      allow(client).to receive(:chat) do
+        conversation.update!(assignee: human)
+        success('Ok', tool_calls: [call])
+      end
+
+      respond(message)
+
+      expect(CrmTask.where(conversation: conversation)).to be_empty
+      expect(bot_replies).to be_empty
+    end
+  end
 end

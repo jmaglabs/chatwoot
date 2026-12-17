@@ -11,7 +11,12 @@ RSpec.describe CrmAiAgent do
     expect(agent.max_replies_per_conversation).to eq(20)
     expect(agent.capabilities).to contain_exactly('handoff', 'move_card')
     expect(agent.capability?('handoff')).to be(true)
-    expect(agent.capability?('move_card')).to be(false)
+    expect(agent.capability?('move_card')).to be(true)
+    expect(agent.capability?('open_case')).to be(false)
+  end
+
+  it 'starts with only the handoff capability (actions are chosen per agent)' do
+    expect(create(:crm_ai_agent, account: account).capabilities).to eq(['handoff'])
   end
 
   it 'validates sizes, capabilities and the reply limit' do

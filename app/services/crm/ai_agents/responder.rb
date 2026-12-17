@@ -13,6 +13,9 @@
 # (transfer_to_agent): the target then answers the same customer message, up to
 # MAX_TRANSFERS passes per message. The model text of a transfer never reaches
 # the customer.
+#
+# Agents with action capabilities may also move the card, open a case or start
+# and stop a follow-up in the same answer (Crm::AiAgents::Actions).
 class Crm::AiAgents::Responder
   MAX_TRANSFERS = 2
   HISTORY_LIMIT = 20
@@ -39,12 +42,17 @@ class Crm::AiAgents::Responder
     result = client(agent).chat(messages: history, system: system_prompt(agent, transfers), tools: tools(agent, transfers),
                                 temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
     next_agent = nil
+    action_calls = []
     @conversation.with_lock do
       @conversation.reload
       next unless answerable_agent&.id == agent.id
 
+      action_calls = result.tool_calls if result.ok?
       next_agent = handle_result(agent, result, transfers)
     end
+    # Card, case and follow-up writes run outside the conversation lock, only
+    # when this answer was the one accounted.
+    Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation).apply(action_calls) if action_calls.any?
     answer(next_agent, transfers + 1) if next_agent
   end
 
@@ -173,7 +181,7 @@ class Crm::AiAgents::Responder
   def tools(agent, transfers)
     list = agent.capability?('handoff') ? [Crm::AiAgents::HandoffTool] : []
     list << Crm::AiAgents::TransferTool if transfer_allowed?(agent, transfers)
-    list
+    list + actions(agent).tools
   end
 
   def history
@@ -191,9 +199,15 @@ class Crm::AiAgents::Responder
       'Use only the instructions and knowledge below. Never invent prices, policies or facts.',
       'If you cannot help, or the customer asks for a person, call the handoff tool.',
       routes_section(agent, transfers),
+      actions(agent).prompt_section,
       section('Instructions', agent.instructions),
       section('Knowledge', agent.knowledge)
     ].compact.join("\n\n")
+  end
+
+  def actions(agent)
+    @actions ||= {}
+    @actions[agent.id] ||= Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation)
   end
 
   def routes_section(agent, transfers)

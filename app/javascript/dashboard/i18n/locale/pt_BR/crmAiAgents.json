@@ -43,6 +43,12 @@
       "OPEN_CASE": "Abrir caso de suporte",
       "SCHEDULE_FOLLOWUP": "Agendar follow-up"
     },
+    "CAPABILITY_HELP": {
+      "HANDOFF": "Sempre ligado: quando não consegue ajudar, o agente chama uma pessoa.",
+      "MOVE_CARD": "Move o card da conversa para a etapa certa dos funis das caixas de entrada dele. Usa o significado e a \"Descrição para a IA\" de cada etapa.",
+      "OPEN_CASE": "Abre um caso de suporte para a equipe quando o cliente relata um problema. No máximo um caso aberto por conversa.",
+      "SCHEDULE_FOLLOWUP": "Inicia ou para um dos follow-ups ligados. Follow-up desligado nunca é iniciado."
+    },
     "FORM": {
       "NEW_TITLE": "Novo agente de IA",
       "EDIT_TITLE": "Editar agente de IA",
@@ -66,7 +72,7 @@
       "ROUTES_HELP": "Este agente escolhe um destes quando o assunto for dele. O agente escolhido continua a conversa, mesmo sem estar vinculado à caixa.",
       "NO_ROUTES": "Crie outros agentes de IA para poder passar conversas entre eles.",
       "CAPABILITIES": "O que o agente pode fazer",
-      "SOON": "Em breve",
+      "CAPABILITIES_HELP": "Cada ação começa desligada. Tudo o que o agente faz aparece como nota privada na conversa.",
       "HANDOFF_TITLE": "Passar para uma pessoa",
       "HANDOFF_HELP": "Quando o agente transfere, a conversa é aberta e atribuída aqui, com uma nota privada para o time.",
       "HANDOFF_TEAM": "Time",

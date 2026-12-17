@@ -43,6 +43,12 @@
       "OPEN_CASE": "Open a support case",
       "SCHEDULE_FOLLOWUP": "Schedule a follow-up"
     },
+    "CAPABILITY_HELP": {
+      "HANDOFF": "Always on: when it cannot help, the agent calls a person.",
+      "MOVE_CARD": "Moves the conversation card to the right stage of the funnels of its inboxes. Uses the meaning and the \"Description for the AI\" of each stage.",
+      "OPEN_CASE": "Opens a support case for the team when the customer reports a problem. At most one open case per conversation.",
+      "SCHEDULE_FOLLOWUP": "Starts or stops one of the follow-ups that are on. A follow-up that is off is never started."
+    },
     "FORM": {
       "NEW_TITLE": "New AI agent",
       "EDIT_TITLE": "Edit AI agent",
@@ -66,7 +72,7 @@
       "ROUTES_HELP": "This agent picks one of these when the subject is theirs. The chosen agent continues the conversation, even when it is not linked to the inbox.",
       "NO_ROUTES": "Create other AI agents to pass conversations between them.",
       "CAPABILITIES": "What the agent can do",
-      "SOON": "Coming soon",
+      "CAPABILITIES_HELP": "Each action starts off. Everything the agent does shows up as a private note in the conversation.",
       "HANDOFF_TITLE": "Pass to a person",
       "HANDOFF_HELP": "When the agent hands over, the conversation is opened and assigned here, with a private note for the team.",
       "HANDOFF_TEAM": "Team",

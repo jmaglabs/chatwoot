@@ -26,14 +26,16 @@ export const LIMITS = {
   ROUTING_DESCRIPTION: 500,
 };
 
-// Order shown in the form. Only handoff works today; the others are planned.
+// Order shown in the form. Handoff is always on; the other actions start off
+// and each agent gets only the ones an admin ticks.
 export const CAPABILITIES = [
   'handoff',
   'move_card',
   'open_case',
   'schedule_followup',
 ];
-export const ACTIVE_CAPABILITIES = ['handoff'];
+export const FIXED_CAPABILITIES = ['handoff'];
+export const ACTIVE_CAPABILITIES = [...CAPABILITIES];
 
 const CHANNEL_NAMES = {
   'Channel::WebWidget': 'Website',

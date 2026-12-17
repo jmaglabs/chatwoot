@@ -14,8 +14,8 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import {
-  ACTIVE_CAPABILITIES,
   CAPABILITIES,
+  FIXED_CAPABILITIES,
   LIMITS,
   ROLES,
   ROUTES,
@@ -97,7 +97,12 @@ const loadOtherAgents = async () => {
   }
 };
 
-const isActiveCapability = item => ACTIVE_CAPABILITIES.includes(item);
+const isFixedCapability = item => FIXED_CAPABILITIES.includes(item);
+const isCapabilityChecked = item =>
+  isFixedCapability(item) || form.value.capabilities.includes(item);
+const toggleCapability = (item, checked) => {
+  form.value.capabilities = toggledIds(form.value.capabilities, item, checked);
+};
 
 const load = async () => {
   if (!isEditing.value) return;
@@ -346,26 +351,33 @@ onMounted(() => {
         <h2 class="mb-0 text-sm font-medium text-n-slate-12">
           {{ t('CRM_AI_AGENTS.FORM.CAPABILITIES') }}
         </h2>
-        <ul class="flex flex-col gap-2 m-0 list-none">
-          <li
-            v-for="item in CAPABILITIES"
-            :key="item"
-            data-testid="ai-agent-capability"
-            class="flex items-center gap-3 text-sm"
-            :class="
-              isActiveCapability(item) ? 'text-n-slate-12' : 'text-n-slate-10'
-            "
-          >
-            <Checkbox :model-value="isActiveCapability(item)" disabled />
-            <span>{{
-              t(`CRM_AI_AGENTS.CAPABILITIES.${item.toUpperCase()}`)
-            }}</span>
-            <span
-              v-if="!isActiveCapability(item)"
-              class="px-2 py-0.5 text-xs rounded-full bg-n-slate-3 text-n-slate-11"
+        <p class="mb-0 text-xs text-n-slate-11">
+          {{ t('CRM_AI_AGENTS.FORM.CAPABILITIES_HELP') }}
+        </p>
+        <ul
+          class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+        >
+          <li v-for="item in CAPABILITIES" :key="item">
+            <label
+              data-testid="ai-agent-capability"
+              class="flex items-start gap-3 px-3 py-2 text-sm text-n-slate-12"
+              :class="isFixedCapability(item) ? '' : 'cursor-pointer'"
             >
-              {{ t('CRM_AI_AGENTS.FORM.SOON') }}
-            </span>
+              <Checkbox
+                class="mt-0.5"
+                :model-value="isCapabilityChecked(item)"
+                :disabled="isFixedCapability(item)"
+                @update:model-value="checked => toggleCapability(item, checked)"
+              />
+              <span class="flex flex-col min-w-0">
+                <span>{{
+                  t(`CRM_AI_AGENTS.CAPABILITIES.${item.toUpperCase()}`)
+                }}</span>
+                <span class="text-xs text-n-slate-11">
+                  {{ t(`CRM_AI_AGENTS.CAPABILITY_HELP.${item.toUpperCase()}`) }}
+                </span>
+              </span>
+            </label>
           </li>
         </ul>
       </section>
