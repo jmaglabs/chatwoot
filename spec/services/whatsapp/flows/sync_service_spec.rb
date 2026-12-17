@@ -47,11 +47,24 @@ RSpec.describe Whatsapp::Flows::SyncService do
     expect(WhatsappFlow.exists?(gone.id)).to be(false)
   end
 
-  it 'reports Meta errors' do
-    error = { error: { message: 'Invalid OAuth access token', code: 190 } }
+  it 'reports a refused token in our words and marks the inbox' do
+    error = { error: { message: 'Error validating access token: Session has expired', type: 'OAuthException', code: 190, error_subcode: 463 } }
     stub_request(:get, %r{#{graph}/123456789/flows}).to_return(status: 400, headers: { 'Content-Type' => 'application/json' }, body: error.to_json)
 
-    expect { described_class.new(inbox).perform }.to raise_error(Whatsapp::Flows::ApiClient::Error, 'Invalid OAuth access token')
+    expect { described_class.new(inbox).perform }.to raise_error(Whatsapp::Flows::ApiClient::Error) do |raised|
+      expect(raised.message).to eq(I18n.t('whatsapp_meta_errors.token_expired_embedded', inbox: inbox.name))
+      expect(raised.kind).to eq(:token)
+    end
+    expect(channel).to be_meta_token_rejected
+  end
+
+  it 'clears the refused-token mark when Meta answers again' do
+    channel.meta_token_rejected!
+
+    described_class.new(inbox).perform
+
+    expect(channel).not_to be_meta_token_rejected
+    expect(channel).not_to be_reauthorization_required
   end
 
   it 'still copies the Flow when the Flow JSON download times out' do

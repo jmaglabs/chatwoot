@@ -5,9 +5,10 @@ import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import FlowsIndex from '../Index.vue';
 import WhatsappFlowDetail from '../components/WhatsappFlowDetail.vue';
 
-const { alert, dispatch, route } = vi.hoisted(() => ({
+const { alert, dispatch, push, route } = vi.hoisted(() => ({
   alert: vi.fn(),
   dispatch: vi.fn(),
+  push: vi.fn(),
   route: { query: {} },
 }));
 
@@ -27,6 +28,7 @@ vi.mock('dashboard/composables/store', async () => {
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
   useRoute: () => route,
+  useRouter: () => ({ push }),
 }));
 vi.mock('dashboard/api/whatsappFlows', () => ({
   default: {
@@ -306,6 +308,89 @@ describe('WhatsApp Flows screen', () => {
     await flushPromises();
 
     expect(alert).toHaveBeenCalledWith('Token sem permissão');
+  });
+
+  it('links a refused token on sync to the inbox Configuration', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: { payload: [FLOW], inboxes: [SALES] },
+    });
+    WhatsappFlowsAPI.sync.mockRejectedValue({
+      response: {
+        data: { error: 'Conexão expirou', error_kind: 'token', inbox_id: 3 },
+      },
+    });
+    const wrapper = await mountPage();
+
+    await wrapper.find('[data-test-id="flows-sync"]').trigger('click');
+    await flushPromises();
+
+    expect(alert).toHaveBeenCalledWith('Conexão expirou', {
+      type: 'link',
+      to: {
+        name: 'settings_inbox_show',
+        params: { inboxId: 3, tab: 'configuration' },
+      },
+      message: 'Open inbox configuration',
+      duration: 10000,
+    });
+  });
+
+  it('warns about a number whose Meta token was refused, even with no Flows', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: {
+        payload: [],
+        inboxes: [{ ...SALES, meta_token_rejected: true }, SUPPORT],
+      },
+    });
+    const wrapper = await mountPage();
+
+    const banners = wrapper.findAll('[data-test-id="flows-token-banner"]');
+    expect(banners).toHaveLength(1);
+    expect(banners[0].text()).toContain(
+      'The Meta connection of the Vendas inbox has expired'
+    );
+    expect(banners[0].text()).not.toContain('Session has expired');
+
+    await banners[0].find('button').trigger('click');
+
+    expect(push).toHaveBeenCalledWith({
+      name: 'settings_inbox_show',
+      params: { inboxId: 3, tab: 'configuration' },
+    });
+  });
+
+  it('keeps the draft and links to the inbox when Meta refuses the delete', async () => {
+    WhatsappFlowsAPI.deleteDraft.mockRejectedValue({
+      response: {
+        data: {
+          error: 'A conexão com a Meta expirou na caixa Suporte.',
+          error_kind: 'token',
+          inbox_id: 8,
+        },
+      },
+    });
+    const wrapper = await mountPage();
+    const before = rows(wrapper).length;
+
+    const menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Delete draft').trigger('click');
+    await wrapper
+      .find('[data-test-id="confirm-dialog"]')
+      .find('[data-test-id="confirm-ok"]')
+      .trigger('click');
+    await flushPromises();
+
+    expect(rows(wrapper)).toHaveLength(before);
+    expect(rowNamed(wrapper, 'Pesquisa')).toBeTruthy();
+    expect(alert).toHaveBeenCalledWith(
+      'A conexão com a Meta expirou na caixa Suporte.',
+      expect.objectContaining({
+        type: 'link',
+        to: expect.objectContaining({
+          params: { inboxId: 8, tab: 'configuration' },
+        }),
+      })
+    );
   });
 
   it('says when the account has no Cloud API number', async () => {

@@ -137,6 +137,10 @@
       "INBOX": "Número / caixa",
       "INBOX_PLACEHOLDER": "Escolha o número"
     },
+    "META_TOKEN": {
+      "BANNER": "A conexão com a Meta expirou na caixa {inbox}. Cole um token permanente em Configurações › Caixas › {inbox} › Configuração.",
+      "ACTION": "Abrir Configuração da caixa"
+    },
     "ACTIONS": {
       "PUBLISH": "Publicar",
       "PUBLISH_TITLE": "Publicar este Flow?",

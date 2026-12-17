@@ -137,6 +137,10 @@
       "INBOX": "Number / inbox",
       "INBOX_PLACEHOLDER": "Choose the number"
     },
+    "META_TOKEN": {
+      "BANNER": "The Meta connection of the {inbox} inbox has expired. Paste a permanent token in Settings › Inboxes › {inbox} › Configuration.",
+      "ACTION": "Open inbox configuration"
+    },
     "ACTIONS": {
       "PUBLISH": "Publish",
       "PUBLISH_TITLE": "Publish this Flow?",

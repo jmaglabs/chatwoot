@@ -8,6 +8,10 @@
     "NO_RESULTS": "No inboxes found matching your search",
     "RECONNECTION_REQUIRED": "Your inbox is disconnected. You won't receive new messages until you reauthorize it.",
     "CLICK_TO_RECONNECT": "Click here to reconnect.",
+    "WHATSAPP_TOKEN_REJECTED": {
+      "DESCRIPTION": "The Meta connection of the {inbox} inbox has expired. Paste a permanent token (System User) in the API Key field of the Configuration tab.",
+      "ACTION": "Open Configuration"
+    },
     "WHATSAPP_REGISTRATION_INCOMPLETE": "Your WhatsApp Business registration isn’t complete. Please check your display name status in Meta Business Manager before reconnecting.",
     "COMPLETE_REGISTRATION": "Complete Registration",
     "LIST": {
