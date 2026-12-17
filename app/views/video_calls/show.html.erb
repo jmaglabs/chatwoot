@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= @global_config['INSTALLATION_NAME'] %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <script>
+      window.globalConfig = <%= raw @global_config.to_json %>;
+      window.videoCallConfig = <%= raw @video_call_config.to_json %>;
+    </script>
+    <%= vite_client_tag %>
+    <%= vite_javascript_tag 'video_call' %>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

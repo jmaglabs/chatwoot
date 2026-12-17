@@ -1,0 +1,87 @@
+{
+  "MESSAGE_DETAILS": {
+    "MENU": "Ver detalhes da mensagem",
+    "TITLE": "Detalhes da mensagem",
+    "CLOSE": "Fechar",
+    "LOADING": "Carregando os detalhes…",
+    "LOAD_ERROR": "Não foi possível carregar os detalhes desta mensagem. Tente de novo.",
+    "NOT_RECORDED": "Não registrado",
+    "COPY": "Copiar",
+    "COPIED": "Copiado para a área de transferência",
+    "SECTIONS": {
+      "STATUS": "Situação atual",
+      "IDS": "Identificação",
+      "ORIGIN": "Canal e autor",
+      "TIMELINE": "Datas",
+      "READ_BY": "Lida por colaboradores"
+    },
+    "STATUS": {
+      "SENDING": "Enviando",
+      "SENT": "Enviada",
+      "DELIVERED": "Entregue",
+      "READ": "Lida pelo cliente",
+      "FAILED": "Falhou",
+      "RECEIVED": "Recebida do cliente",
+      "NOTE": "Nota privada"
+    },
+    "FAILURE_REASON": "Motivo informado pela plataforma",
+    "FIELDS": {
+      "CHATWOOT_ID": "ID no Chatwoot",
+      "PLATFORM_ID": "ID na plataforma de envio",
+      "CHANNEL": "Canal",
+      "INBOX": "Caixa de entrada",
+      "AUTHOR": "Autor",
+      "VIA": "Enviada por"
+    },
+    "PLATFORM_ID_HINT": {
+      "WHATSAPP_CLOUD": "ID da mensagem no WhatsApp (wamid)",
+      "WAHA": "ID da mensagem no WAHA",
+      "EMAIL": "Cabeçalho Message-ID do e-mail",
+      "DEFAULT": "ID devolvido pela plataforma"
+    },
+    "CHANNELS": {
+      "WHATSAPP_CLOUD": "WhatsApp (API oficial)",
+      "WAHA": "WhatsApp (WAHA)",
+      "WHATSAPP": "WhatsApp",
+      "EMAIL": "E-mail",
+      "WEB_WIDGET": "Chat do site",
+      "API": "API",
+      "FACEBOOK": "Facebook Messenger",
+      "INSTAGRAM": "Instagram",
+      "TELEGRAM": "Telegram",
+      "LINE": "LINE",
+      "SMS": "SMS",
+      "TIKTOK": "TikTok",
+      "TWITTER": "X (Twitter)"
+    },
+    "AUTHORS": {
+      "AGENT": "Atendente",
+      "CONTACT": "Contato",
+      "AI": "Agente de IA",
+      "BOT": "Robô",
+      "AUTOMATION": "Automação",
+      "CAMPAIGN": "Campanha",
+      "NATIVE_APP": "Enviada pelo celular ou app nativo",
+      "SYSTEM": "Sistema"
+    },
+    "VIA": {
+      "FOLLOWUP": "Follow-up do CRM",
+      "AI_AGENT": "Agente de IA",
+      "AI_HANDOFF": "Passagem da IA para pessoa",
+      "CAMPAIGN": "Campanha",
+      "LEAD_SOURCE": "Fonte de captação",
+      "TEST": "Envio de teste"
+    },
+    "TIMELINE": {
+      "CREATED": "Criada / na fila",
+      "RECEIVED": "Recebida",
+      "SENT_TO_PLATFORM": "Enviada à plataforma",
+      "DELIVERED": "Entregue ao cliente",
+      "READ": "Lida pelo cliente",
+      "FAILED": "Falhou",
+      "EDITED": "Editada",
+      "DELETED": "Apagada"
+    },
+    "READ_BY_HINT": "Primeira vez que cada colaborador abriu a conversa depois desta mensagem."
+  }
+}

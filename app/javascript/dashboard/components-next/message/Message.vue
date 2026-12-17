@@ -437,6 +437,7 @@ const contextMenuEnabledOptions = computed(() => {
       !props.private &&
       !isFailedOrProcessing &&
       !isMessageDeleted.value,
+    details: props.status !== MESSAGE_STATUS.PROGRESS,
     report:
       isOnChatwootCloud.value &&
       isCaptainMessage.value &&

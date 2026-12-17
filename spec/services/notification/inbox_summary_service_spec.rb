@@ -56,6 +56,24 @@ RSpec.describe Notification::InboxSummaryService do
     expect(summary[:followups_today]).to eq(1)
   end
 
+  it 'counts only what belongs to the user in this account' do
+    other_user = create(:user, account: account)
+    other_conversation = create(:conversation, account: account, inbox: chat_inbox, assignee: other_user)
+    create(:notification, account: account, user: other_user, primary_actor: other_conversation,
+                          notification_type: :conversation_mention)
+    CrmAiHandoff.create!(account: account, conversation: other_conversation, reason: 'requested_by_ai')
+    other_account = create(:account)
+    foreign_conversation = create(:conversation, account: other_account, assignee: user)
+    create(:notification, account: other_account, user: user, primary_actor: foreign_conversation,
+                          notification_type: :conversation_mention)
+    Conversation.update_all(waiting_since: 2.hours.ago) # rubocop:disable Rails/SkipsModelValidations
+
+    expect(summary[:unread]).to eq(total: 2, conversations: 1, emails: 1, mentions: 1)
+    expect(summary[:assigned_to_me]).to eq(1)
+    expect(summary[:waiting][:count]).to eq(2)
+    expect(summary[:ai_alerts]).to eq(0)
+  end
+
   it 'returns the volume per hour of the last 24 hours and per day of the last 7 days' do
     volume = summary[:volume]
 

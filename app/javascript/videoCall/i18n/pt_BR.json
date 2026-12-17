@@ -1,0 +1,34 @@
+{
+  "VIDEO_CALL": {
+    "TITLE": "Chamada de vídeo",
+    "WITH_AGENT": "com {name}",
+    "INTRO": "Confira sua câmera e toque no botão para entrar. Não precisa instalar nada.",
+    "JOIN": "Entrar na chamada",
+    "JOINING": "Abrindo a câmera…",
+    "YOU": "Você",
+    "WAITING": "Aguardando o atendente…",
+    "CONNECTING": "Conectando…",
+    "CONNECTED": "Conectado",
+    "RECONNECTING": "Conexão instável, reconectando…",
+    "FAILED": "Não foi possível conectar. Tente outra rede (Wi-Fi ou dados móveis) e abra o link de novo.",
+    "ENDED": "A chamada terminou. Você já pode fechar esta página.",
+    "LEFT": "Você saiu da chamada. Abra o link de novo para voltar enquanto a chamada estiver aberta.",
+    "UNAVAILABLE": "Este link de chamada de vídeo expirou ou a chamada já terminou. Peça um novo link ao atendente.",
+    "REMOTE_CAMERA_OFF": "A câmera do atendente está desligada",
+    "REMOTE_MUTED": "Microfone do atendente desligado",
+    "MUTE": "Desligar microfone",
+    "UNMUTE": "Ligar microfone",
+    "CAMERA_OFF": "Desligar câmera",
+    "CAMERA_ON": "Ligar câmera",
+    "LEAVE": "Sair",
+    "ERRORS": {
+      "PERMISSION": "A câmera ou o microfone foi bloqueado. Libere o acesso nas configurações do navegador para este site e tente de novo.",
+      "PERMISSION_IOS": "A câmera ou o microfone foi bloqueado. No iPhone, libere o acesso em Ajustes para este navegador (ou abra o link no Safari) e tente de novo.",
+      "NO_DEVICE": "Nenhuma câmera ou microfone encontrado neste aparelho.",
+      "IN_USE": "A câmera ou o microfone está em uso por outro aplicativo. Feche-o e tente de novo.",
+      "UNSUPPORTED": "Este navegador não permite chamadas de vídeo. Abra o link no Chrome, Safari ou Firefox.",
+      "WEBVIEW": "O navegador deste aplicativo bloqueia a câmera. Abra o link no navegador do celular (Chrome ou Safari)."
+    },
+    "TRY_AGAIN": "Tentar de novo"
+  }
+}
