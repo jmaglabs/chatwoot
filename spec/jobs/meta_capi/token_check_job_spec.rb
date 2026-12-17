@@ -31,4 +31,21 @@ RSpec.describe MetaCapi::TokenCheckJob do
     expect { described_class.perform_now }.not_to raise_error
     expect(checked).to contain_exactly(first.id, second.id)
   end
+
+  it 'e-mails the admins of an account that sends events when Meta refuses the token' do
+    sending = create(:crm_meta_connection, :configured, enabled: true)
+    stub_request(:get, 'https://graph.facebook.com/v27.0/me/permissions')
+      .to_return(status: 401, body: { error: { message: 'Session expired', code: 190 } }.to_json)
+
+    expect { described_class.perform_now }.to have_enqueued_mail(AdministratorNotifications::MetaCapiMailer, :alert)
+    expect(sending.reload).to have_attributes(token_status: 'invalid', alert_kind: 'token_invalid')
+  end
+
+  it 'does not e-mail an account with sending off' do
+    create(:crm_meta_connection, :configured)
+    stub_request(:get, 'https://graph.facebook.com/v27.0/me/permissions')
+      .to_return(status: 401, body: { error: { message: 'Session expired', code: 190 } }.to_json)
+
+    expect { described_class.perform_now }.not_to have_enqueued_mail(AdministratorNotifications::MetaCapiMailer, :alert)
+  end
 end

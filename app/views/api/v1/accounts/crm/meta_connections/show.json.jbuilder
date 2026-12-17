@@ -40,6 +40,22 @@ if @test_outcome
   end
 end
 json.events MetaCapi::Events::NAMES
+summary = CrmConversionEvent.summary_for(connection.account_id)
+json.summary do
+  json.last_sent_at summary[:last_sent_at]&.iso8601
+  json.sent_24h summary[:sent_24h]
+  json.failed_24h summary[:failed_24h]
+  json.waiting summary[:waiting]
+end
+if connection.alert_kind.present?
+  json.alert do
+    json.kind connection.alert_kind
+    json.message connection.alert_message
+    json.at connection.alerted_at&.iso8601
+  end
+else
+  json.alert nil
+end
 json.inboxes whatsapp_inboxes do |inbox|
   dataset = datasets[inbox.id]
   json.id inbox.id

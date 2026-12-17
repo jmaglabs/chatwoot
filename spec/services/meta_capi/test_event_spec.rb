@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe MetaCapi::TestEvent do
+  include_context 'with the Meta CAPI module on'
+
   let(:dataset) { create(:crm_meta_dataset) }
   let(:connection) { create(:crm_meta_connection, :configured, account: dataset.account, test_event_code: 'TEST42') }
   let(:url) { 'https://graph.facebook.com/v27.0/111222333444/events' }
@@ -27,6 +29,15 @@ RSpec.describe MetaCapi::TestEvent do
 
     expect(outcome.ok).to be(false)
     expect(connection.reload.last_test_status).to eq('failed')
+    expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
+  end
+
+  it 'does not send before the data terms are accepted' do
+    connection.update!(terms_version: nil, terms_accepted_at: nil)
+
+    outcome = described_class.new(connection: connection, dataset: dataset).perform
+
+    expect(outcome).to have_attributes(ok: false, message: CrmMetaConnection.error_text(:terms_required))
     expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
   end
 

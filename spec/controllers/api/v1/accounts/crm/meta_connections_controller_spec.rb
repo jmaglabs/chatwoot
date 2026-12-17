@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe 'CRM Meta Conversions API settings', type: :request do
+  include_context 'with the Meta CAPI module on'
+
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent) { create(:user, account: account, role: :agent) }
@@ -27,6 +29,15 @@ RSpec.describe 'CRM Meta Conversions API settings', type: :request do
       expect(response.parsed_body['inboxes']).to contain_exactly(include('id' => inbox.id, 'waba_id' => '123456789',
                                                                          'unsupported_reason' => nil, 'dataset_id' => nil))
       expect(CrmMetaConnection.count).to eq(0)
+    end
+
+    it 'shows the module off by default for an existing account' do
+      allow(MetaCapi::Gate).to receive(:module_on?).and_call_original
+
+      get url, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('module_enabled' => false, 'enabled' => false, 'ready' => false)
     end
 
     it 'never answers with the token' do

@@ -20,4 +20,13 @@ FactoryBot.define do
       dataset.account ||= dataset.inbox.account
     end
   end
+
+  # A made-up click id: tests never use a real one.
+  factory :crm_conversion_event do
+    account
+    meta_event { 'LeadSubmitted' }
+    sequence(:event_id) { |n| "cw-test-clk-#{n}-LeadSubmitted" }
+    event_time { 1.hour.ago }
+    ctwa_clid { 'FAKE-CLID-123' }
+  end
 end

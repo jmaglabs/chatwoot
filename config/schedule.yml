@@ -66,6 +66,18 @@ meta_capi_token_check_job:
   class: 'MetaCapi::TokenCheckJob'
   queue: low
 
+# Meta Conversions API: expire old events, resend stuck and failed ones.
+meta_capi_retry_failed_job:
+  cron: '35 * * * *'
+  class: 'MetaCapi::RetryFailedJob'
+  queue: low
+
+# Meta Conversions API: alert admins when no event reached Meta in 7 days.
+meta_capi_silence_check_job:
+  cron: '40 9 * * *'
+  class: 'MetaCapi::SilenceCheckJob'
+  queue: low
+
 # executed daily at 0710 UTC (0410 in Sao Paulo)
 # CRM AI self-learning: suggests knowledge and agent instructions for an administrator to approve
 crm_ai_self_learning_job:
