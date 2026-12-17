@@ -136,12 +136,16 @@ class CrmLeadSource < ApplicationRecord
     return unless form_fields.nil? || form_fields.is_a?(Array)
 
     mapping_only = mapping_only_update?
-    list = form_fields.presence || Crm::LeadSources::FieldConfig.defaults
-    list = apply_mapping(list) if mapping_only
+    list = fields_to_normalize(mapping_only)
     return unless list.all? { |item| item.respond_to?(:to_h) }
 
     self.form_fields = Crm::LeadSources::FieldConfig.new(list).normalize
     self.field_mapping = mapping_from_fields unless mapping_only
+  end
+
+  def fields_to_normalize(mapping_only)
+    list = form_fields.presence || Crm::LeadSources::FieldConfig.defaults
+    mapping_only ? apply_mapping(list) : list
   end
 
   def mapping_only_update?
