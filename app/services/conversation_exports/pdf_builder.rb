@@ -358,6 +358,7 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
     @pdf.start_new_page if @pdf.cursor < THUMBNAIL_FIT.last + 10
     @pdf.move_down 3
     @pdf.image StringIO.new(bytes), fit: THUMBNAIL_FIT
+    @pdf.move_down 4
   rescue StandardError => e
     Rails.logger.warn("Conversation export #{@export.id}: thumbnail skipped (#{e.class})")
     @pdf.text safe(t('labels.thumbnail_unavailable')), size: 7.5, color: MUTED
