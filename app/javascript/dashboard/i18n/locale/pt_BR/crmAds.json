@@ -1,0 +1,71 @@
+{
+  "CRM_ADS": {
+    "TITLE": "Anúncios",
+    "DESCRIPTION": "Cada anúncio que trouxe uma conversa aparece aqui sozinho, pelo ID, com o que veio dele: contatos, leads e vendas.",
+    "PERIODS": {
+      "DAYS_7": "7 dias",
+      "DAYS_30": "30 dias",
+      "DAYS_90": "90 dias",
+      "ALL": "Tudo"
+    },
+    "SORT": {
+      "RECENT": "Mais recentes",
+      "CLICKS": "Mais conversas"
+    },
+    "TOTALS": {
+      "ADS": "Anúncios",
+      "CLICKS": "Conversas",
+      "LEADS": "Leads",
+      "WON": "Vendas"
+    },
+    "METRICS": {
+      "CLICKS": "Conversas",
+      "CONTACTS": "Pessoas",
+      "ANSWERED": "Atendidas",
+      "LEADS": "Leads",
+      "DEALS": "No funil",
+      "WON": "Vendas",
+      "CONVERSION": "Conversão"
+    },
+    "METRIC_HINTS": {
+      "CLICKS": "Mensagens que chegaram pelo anúncio",
+      "CONTACTS": "Pessoas diferentes que chamaram",
+      "ANSWERED": "Conversas que a equipe respondeu",
+      "LEADS": "Pessoas marcadas como lead",
+      "DEALS": "Pessoas com um negócio em algum funil",
+      "WON": "Pessoas com um negócio em etapa de ganho"
+    },
+    "CONVERSION_OF": "{percent}% das pessoas viraram venda",
+    "KIND": {
+      "AD": "Anúncio",
+      "POST": "Publicação"
+    },
+    "PLATFORMS": {
+      "FACEBOOK": "Facebook",
+      "INSTAGRAM": "Instagram",
+      "UNKNOWN": "Meta"
+    },
+    "NO_TITLE": "Anúncio sem título",
+    "AD_ID": "ID {id}",
+    "LAST_CLICK": "Último contato em {date}",
+    "FIRST_CLICK": "Primeiro contato em {date}",
+    "OPEN_AD": "Abrir o anúncio",
+    "BACK": "Anúncios",
+    "PICTURE_UNAVAILABLE": "Imagem indisponível",
+    "DAILY": "Conversas por dia (últimos 30 dias)",
+    "DAILY_DAY": "{date}: {count}",
+    "FUNNEL": "Do clique à venda",
+    "RECENT": "Últimas conversas",
+    "CONTACT": "Contato",
+    "WHEN": "Quando",
+    "LEAD": "Lead",
+    "UNKNOWN_CONTACT": "Contato removido",
+    "META_NOTE": "Gasto, alcance e impressões ficam no Gerenciador de Anúncios da Meta; aqui aparece o que aconteceu depois que a pessoa chamou.",
+    "EMPTY": "Nenhum anúncio por aqui ainda",
+    "EMPTY_HINT": "Quando alguém chamar no WhatsApp por um anúncio do Facebook ou do Instagram, o anúncio aparece nesta lista sozinho.",
+    "EMPTY_PERIOD": "Nenhum anúncio trouxe conversa nesse período.",
+    "ERROR": "Não foi possível carregar os anúncios.",
+    "RETRY": "Tentar de novo",
+    "MORE": "Carregar mais"
+  }
+}

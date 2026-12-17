@@ -1,0 +1,13 @@
+json.id ad.id
+json.source_id ad.source_id
+json.source_type ad.source_type
+json.platform ad.platform
+json.headline ad.headline
+json.body ad.body
+json.source_url ad.source_url
+json.media_type ad.media_type
+json.picture_url ad.picture_url
+json.clicks_count ad.clicks_count
+json.first_seen_at ad.first_seen_at
+json.last_seen_at ad.last_seen_at
+json.metrics metrics

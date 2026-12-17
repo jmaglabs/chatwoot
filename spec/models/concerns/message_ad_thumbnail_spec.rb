@@ -16,6 +16,15 @@ RSpec.describe MessageAdThumbnail do
     end.not_to have_enqueued_job(Messages::AdThumbnailJob)
   end
 
+  it 'counts the click on the ads page only for customer messages with the ad id' do
+    expect { create(:message, message_type: :incoming, content_attributes: { referral: referral.merge(source_id: '700') }) }
+      .to have_enqueued_job(Crm::Ads::TrackJob)
+    expect do
+      create(:message, message_type: :incoming, content_attributes: { referral: referral })
+      create(:message, message_type: :outgoing, content_attributes: { referral: referral.merge(source_id: '700') })
+    end.not_to have_enqueued_job(Crm::Ads::TrackJob)
+  end
+
   it 'copies the image, or the thumbnail of a video' do
     message = build(:message, content_attributes: { referral: referral.merge(thumbnail_url: 'https://cdn.example.com/thumb.jpg') })
     video = build(:message, content_attributes: { referral: { media_type: 'video', thumbnail_url: 'https://cdn.example.com/thumb.jpg' } })

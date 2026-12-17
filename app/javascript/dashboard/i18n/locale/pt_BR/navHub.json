@@ -49,6 +49,10 @@
         "TITLE": "Leads",
         "DESCRIPTION": "Quem chegou e a origem registrada de cada contato."
       },
+      "ADS": {
+        "TITLE": "Anúncios",
+        "DESCRIPTION": "Cada anúncio que trouxe conversa, pelo ID, com contatos, leads e vendas."
+      },
       "COMPANIES": {
         "TITLE": "Empresas",
         "DESCRIPTION": "Cadastro B2B: as empresas em que seus contatos trabalham."
@@ -209,9 +213,14 @@
     "SIDEBAR": {
       "SERVICE": "Atendimento",
       "CRM": "CRM",
+      "MARKETING": "Marketing",
       "AI": "Agente de IA",
       "CHANNELS": "Canais",
-      "ANALYSIS": "Análise"
+      "ANALYSIS": "Análise",
+      "LEADS": "Leads",
+      "ALL_LEADS": "Todos os leads",
+      "CAMPAIGNS": "Campanhas",
+      "REPORTS": "Relatórios"
     }
   }
 }
