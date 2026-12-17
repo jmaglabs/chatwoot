@@ -1,0 +1,330 @@
+import { flushPromises } from '@vue/test-utils';
+import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
+import {
+  useTwilioVoiceCall,
+  useTwilioVoiceOrigins,
+  blockedReasonCode,
+  resetTwilioVoiceCallState,
+} from '../useTwilioVoiceCall';
+
+vi.mock('dashboard/api/twilioVoiceCalls', () => ({
+  default: {
+    ringing: vi.fn(),
+    origins: vi.fn(),
+    token: vi.fn(),
+    dial: vi.fn(),
+    accept: vi.fn(),
+    hangup: vi.fn(),
+  },
+}));
+
+// Twilio Voice SDK stand-in: no network, no real call.
+const fakeEmitter = () => {
+  const handlers = {};
+  return {
+    handlers,
+    on: (event, handler) => {
+      handlers[event] = handler;
+    },
+    emit: (event, ...args) => handlers[event]?.(...args),
+  };
+};
+
+const FakeCall = { last: null };
+const createFakeCall = params => {
+  const call = { params, ...fakeEmitter(), mute: vi.fn() };
+  call.disconnect = vi.fn(() => call.emit('disconnect'));
+  FakeCall.last = call;
+  return call;
+};
+
+const FakeDevice = { instances: [] };
+const createFakeDevice = (token, options) => {
+  const device = {
+    token,
+    options,
+    ...fakeEmitter(),
+    destroy: vi.fn(),
+    updateToken: vi.fn(),
+    connect: ({ params }) => Promise.resolve(createFakeCall(params)),
+  };
+  FakeDevice.instances.push(device);
+  return device;
+};
+
+vi.mock('@twilio/voice-sdk', () => ({
+  Device: function Device(...args) {
+    return createFakeDevice(...args);
+  },
+}));
+
+const ringingCall = (overrides = {}) => ({
+  id: 7,
+  inbox_id: 3,
+  inbox_name: 'Comercial',
+  conversation_id: 42,
+  status: 'ringing',
+  direction: 'inbound',
+  from_number: '+5511999990000',
+  contact: { name: 'Maria Cliente', phone_number: '+5511999990000' },
+  created_at: Math.floor(Date.now() / 1000),
+  ...overrides,
+});
+
+describe('useTwilioVoiceCall', () => {
+  let track;
+
+  beforeEach(() => {
+    resetTwilioVoiceCallState();
+    vi.clearAllMocks();
+    FakeDevice.instances = [];
+    track = { stop: vi.fn() };
+    Object.defineProperty(global.navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [track] }),
+      },
+    });
+    TwilioVoiceCallsAPI.hangup.mockResolvedValue({ data: {} });
+  });
+
+  afterEach(() => resetTwilioVoiceCallState());
+
+  describe('received calls', () => {
+    it('rings only for inbound ringing calls and when the agent can ring', () => {
+      const { state, onRinging, ringingCalls } = useTwilioVoiceCall();
+
+      onRinging(ringingCall(), { canRing: false });
+      onRinging(ringingCall({ id: 8, direction: 'outbound' }));
+      onRinging(ringingCall({ id: 9, status: 'completed' }));
+      expect(state.incoming).toHaveLength(0);
+
+      onRinging(ringingCall());
+      expect(ringingCalls.value.map(call => call.id)).toEqual([7]);
+    });
+
+    it('drops a popup that is too old', () => {
+      const { onRinging, ringingCalls } = useTwilioVoiceCall();
+      onRinging(
+        ringingCall({ created_at: Math.floor(Date.now() / 1000) - 120 })
+      );
+      expect(ringingCalls.value).toHaveLength(0);
+    });
+
+    it('answers: microphone, accept, then joins with the call id', async () => {
+      TwilioVoiceCallsAPI.accept.mockResolvedValue({
+        data: { ...ringingCall(), status: 'accepting', token: 'tok-1' },
+      });
+      const { state, onRinging, answer } = useTwilioVoiceCall();
+      onRinging(ringingCall());
+
+      expect(await answer(ringingCall())).toBe(true);
+      expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
+        audio: true,
+      });
+      expect(track.stop).toHaveBeenCalled();
+      expect(TwilioVoiceCallsAPI.accept).toHaveBeenCalledWith(7);
+      expect(FakeDevice.instances[0].token).toBe('tok-1');
+      expect(FakeCall.last.params).toEqual({ CallId: '7' });
+      expect(state.incoming).toHaveLength(0);
+      expect(state.active.phase).toBe('connecting');
+
+      FakeCall.last.emit('accept');
+      expect(state.active.phase).toBe('in_call');
+      expect(state.active.startedAt).toBeTruthy();
+    });
+
+    it('tells the agent when another one answered first', async () => {
+      TwilioVoiceCallsAPI.accept.mockRejectedValue({
+        response: { status: 409 },
+      });
+      const { state, answer } = useTwilioVoiceCall();
+
+      expect(await answer(ringingCall())).toBe(false);
+      expect(state.error).toBe('TAKEN');
+      expect(state.active).toBeNull();
+      expect(FakeDevice.instances).toHaveLength(0);
+    });
+
+    it('does not accept the call when the microphone is blocked', async () => {
+      navigator.mediaDevices.getUserMedia.mockRejectedValue({
+        name: 'NotAllowedError',
+      });
+      const { state, answer } = useTwilioVoiceCall();
+
+      expect(await answer(ringingCall())).toBe(false);
+      expect(state.error).toBe('MIC_BLOCKED');
+      expect(TwilioVoiceCallsAPI.accept).not.toHaveBeenCalled();
+    });
+
+    it('hides a call taken by someone else and ends the active one', async () => {
+      TwilioVoiceCallsAPI.accept.mockResolvedValue({
+        data: { ...ringingCall(), status: 'accepting', token: 'tok-1' },
+      });
+      const { state, onRinging, onUpdated, answer, dismiss } =
+        useTwilioVoiceCall();
+      onRinging(ringingCall({ id: 8 }));
+      onUpdated(ringingCall({ id: 8, status: 'accepting' }));
+      expect(state.incoming).toHaveLength(0);
+
+      onRinging(ringingCall({ id: 9 }));
+      dismiss(ringingCall({ id: 9 }));
+      expect(state.incoming).toHaveLength(0);
+
+      await answer(ringingCall());
+      onUpdated(ringingCall({ status: 'in_progress' }));
+      expect(state.active.phase).toBe('in_call');
+      onUpdated(ringingCall({ status: 'completed' }));
+      expect(state.active).toBeNull();
+      expect(FakeDevice.instances[0].destroy).toHaveBeenCalled();
+    });
+
+    it('restores calls still ringing after a reload', async () => {
+      TwilioVoiceCallsAPI.ringing.mockResolvedValue({
+        data: { payload: [ringingCall()] },
+      });
+      const { state, restoreRinging } = useTwilioVoiceCall();
+      await restoreRinging();
+      expect(state.incoming.map(call => call.id)).toEqual([7]);
+
+      await restoreRinging({ canRing: false });
+      expect(TwilioVoiceCallsAPI.ringing).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('calls made by the agent', () => {
+    const created = {
+      id: 11,
+      inbox_id: 3,
+      status: 'dialing',
+      direction: 'outbound',
+      to_number: '+5511988887777',
+      token: 'tok-2',
+    };
+
+    it('creates the call, then connects with its id only', async () => {
+      TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
+      const { state, dial } = useTwilioVoiceCall();
+
+      expect(
+        await dial({ inboxId: 3, conversationId: 42, inboxName: 'Comercial' })
+      ).toBe(true);
+      expect(TwilioVoiceCallsAPI.dial).toHaveBeenCalledWith({
+        inboxId: 3,
+        conversationId: 42,
+        to: null,
+      });
+      expect(FakeDevice.instances[0].token).toBe('tok-2');
+      expect(FakeCall.last.params).toEqual({ CallId: '11' });
+      expect(state.active.phase).toBe('dialing');
+      expect(state.active.call.id).toBe(11);
+
+      FakeCall.last.emit('accept');
+      expect(state.active.phase).toBe('in_call');
+    });
+
+    it('maps the server reason when the call is blocked', async () => {
+      TwilioVoiceCallsAPI.dial.mockRejectedValue({
+        response: { status: 422, data: { error: 'outside_hours' } },
+      });
+      const { state, dial } = useTwilioVoiceCall();
+
+      expect(await dial({ inboxId: 3, conversationId: 42 })).toBe(false);
+      expect(state.error).toBe('OUTSIDE_HOURS');
+      expect(state.active).toBeNull();
+      expect(TwilioVoiceCallsAPI.hangup).not.toHaveBeenCalled();
+    });
+
+    it('reports no answer when the customer never picks up', async () => {
+      TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
+      const { state, dial, onUpdated } = useTwilioVoiceCall();
+      await dial({ inboxId: 3, conversationId: 42 });
+
+      onUpdated({ ...created, status: 'missed' });
+      expect(state.error).toBe('NO_ANSWER');
+      expect(state.active).toBeNull();
+    });
+
+    it('hangs up at the server and in the browser', async () => {
+      TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
+      const { state, dial, hangUp, toggleMute } = useTwilioVoiceCall();
+      await dial({ inboxId: 3, conversationId: 42 });
+      const call = FakeCall.last;
+
+      toggleMute();
+      expect(call.mute).toHaveBeenCalledWith(true);
+      expect(state.active.muted).toBe(true);
+
+      await hangUp();
+      expect(call.disconnect).toHaveBeenCalled();
+      expect(TwilioVoiceCallsAPI.hangup).toHaveBeenCalledWith(11);
+      expect(state.active).toBeNull();
+      expect(state.error).toBe('');
+    });
+
+    it('hangs up a call the agent cancelled while it was being created', async () => {
+      let resolveDial;
+      TwilioVoiceCallsAPI.dial.mockReturnValue(
+        new Promise(resolve => {
+          resolveDial = resolve;
+        })
+      );
+      const { state, dial, hangUp } = useTwilioVoiceCall();
+      const pending = dial({ inboxId: 3, conversationId: 42 });
+      await flushPromises();
+
+      await hangUp();
+      expect(state.active).toBeNull();
+      resolveDial({ data: created });
+
+      expect(await pending).toBe(false);
+      expect(TwilioVoiceCallsAPI.hangup).toHaveBeenCalledWith(11);
+      expect(FakeDevice.instances).toHaveLength(0);
+    });
+
+    it('does not start a second call during one', async () => {
+      TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
+      const { dial } = useTwilioVoiceCall();
+      await dial({ inboxId: 3, conversationId: 42 });
+
+      expect(await dial({ inboxId: 3, conversationId: 43 })).toBe(false);
+      expect(TwilioVoiceCallsAPI.dial).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('origins', () => {
+    it('loads the voice inboxes once and only when calls are available', async () => {
+      TwilioVoiceCallsAPI.origins.mockResolvedValue({
+        data: {
+          available: true,
+          payload: [{ id: 3, name: 'Comercial', phone_number: '+5511' }],
+        },
+      });
+      const { origins, loadOrigins } = useTwilioVoiceOrigins();
+      await loadOrigins();
+      await loadOrigins();
+      expect(origins.value.map(origin => origin.id)).toEqual([3]);
+      expect(TwilioVoiceCallsAPI.origins).toHaveBeenCalledTimes(1);
+
+      TwilioVoiceCallsAPI.origins.mockResolvedValue({
+        data: { available: false, payload: [{ id: 3 }] },
+      });
+      await loadOrigins({ force: true });
+      expect(origins.value).toEqual([]);
+    });
+  });
+
+  it('maps every server reason', () => {
+    [
+      'not_inbox_member',
+      'unavailable',
+      'invalid_number',
+      'own_number',
+      'contact_blocked',
+      'account_paused',
+      'outside_hours',
+      'call_in_progress',
+    ].forEach(reason => expect(blockedReasonCode(reason)).not.toBe(''));
+    expect(blockedReasonCode('other')).toBe('');
+  });
+});

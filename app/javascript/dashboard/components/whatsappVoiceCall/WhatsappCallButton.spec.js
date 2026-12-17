@@ -52,7 +52,7 @@ const baseStatus = (overrides = {}) => ({
 const mountButton = (props = {}) =>
   mount(WhatsappCallButton, {
     props: { conversationId: 42, inbox, contact, ...props },
-    global: { stubs: { Dialog: DialogStub } },
+    global: { stubs: { Dialog: DialogStub }, directives: { tooltip: {} } },
   });
 
 const openPanel = async wrapper => {
@@ -72,6 +72,20 @@ describe('WhatsappCallButton', () => {
     });
     expect(wrapper.find('[data-test-id="whatsapp-call-button"]').exists()).toBe(
       false
+    );
+  });
+
+  it('drops the label in compact mode but keeps the accessible name', () => {
+    const full = mountButton().find('[data-test-id="whatsapp-call-button"]');
+    expect(full.attributes('label')).toBe(
+      'WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON'
+    );
+    const compact = mountButton({ compact: true }).find(
+      '[data-test-id="whatsapp-call-button"]'
+    );
+    expect(compact.attributes('label')).toBe('');
+    expect(compact.attributes('aria-label')).toBe(
+      'WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON'
     );
   });
 
