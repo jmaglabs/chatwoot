@@ -2,9 +2,10 @@
 # (WhatsappVoiceCall, Meta Calling API), counted by when the call started.
 #
 #   totals    calls in the period, received and made, answered, missed (nobody
-#             answered), rejected and failed, answer rate (of the calls that
-#             ended), average and total talk time; live_now are calls ringing or
-#             in progress right now
+#             answered), rejected and failed, answer rate (answered calls that
+#             ended over the calls that ended; a call in progress already has
+#             answered_at, so it stays out of both), average and total talk
+#             time; live_now are calls ringing or in progress right now
 #   inbound / outbound
 #             the same split for received and made calls
 #   agents    per agent who took or made calls (first MAX_AGENTS by calls)
@@ -42,10 +43,11 @@ class Reports::CallsOverview
   def totals
     by_status = calls.group(:status).count
     answered = answered_calls.count
+    ended = by_status.slice(*ENDED_STATUSES).values.sum
     {
       calls: by_status.values.sum, inbound: calls.inbound.count, outbound: calls.outbound.count, answered: answered,
       missed: by_status.fetch('missed', 0), rejected: by_status.fetch('rejected', 0), failed: by_status.fetch('failed', 0),
-      answer_rate: percentage(answered, by_status.slice(*ENDED_STATUSES).values.sum), live_now: account_calls.live.count
+      answer_rate: percentage(answered_calls.where(status: ENDED_STATUSES).count, ended), live_now: account_calls.live.count
     }.merge(talk_time)
   end
 

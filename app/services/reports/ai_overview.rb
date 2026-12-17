@@ -8,6 +8,7 @@
 #                  of those conversations, the ones resolved now that never had a
 #                  handoff nor a public reply from a person
 #   handoffs       conversations passed to a person in the period, by reason,
+#                  (handoff_rate only counts the ones the AI answered)
 #                  how many a person attended and how long it took; open_now is
 #                  every alert still waiting
 #   actions        cards moved, cases opened, follow-ups started and stopped by
@@ -49,8 +50,15 @@ class Reports::AiOverview
       replies: answers.distinct.count(:source_id),
       resolved_without_human: resolved,
       resolved_rate: percentage(resolved, conversations),
-      handoff_rate: percentage(handoffs_since.distinct.count(:conversation_id), conversations)
+      handoff_rate: percentage(handed_off_answered, conversations)
     }
+  end
+
+  # Share of the conversations the AI answered that went to a person. Only
+  # those conversations count, so a manual handoff or one where the AI never
+  # answered (ai_unavailable, customer_asked) cannot push it above 100%.
+  def handed_off_answered
+    handoffs_since.where(conversation_id: answers.select(:conversation_id)).distinct.count(:conversation_id)
   end
 
   # Resolved, never handed off and never answered in public by a person.

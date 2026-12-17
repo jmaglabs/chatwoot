@@ -44,6 +44,21 @@ RSpec.describe Reports::AiOverview do
     expect(totals).to include(conversations: 4, replies: 5, resolved_without_human: 1, resolved_rate: 25.0, handoff_rate: 25.0)
   end
 
+  it 'keeps the handoff rate to the conversations the AI answered, never above 100%' do
+    answered = conversation
+    answer(answered)
+    create(:crm_ai_handoff, account: account, conversation: answered, crm_ai_agent_id: luna.id, reason: 'reply_limit')
+    answer(conversation)
+    create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent_id: luna.id, reason: 'ai_unavailable')
+    create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent_id: luna.id, reason: 'customer_asked')
+    create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'manual')
+
+    result = overview
+
+    expect(result[:totals]).to include(conversations: 2, handoff_rate: 50.0)
+    expect(result[:handoffs][:total]).to eq(4)
+  end
+
   it 'shows how the handoffs went: by reason, attended, wait and still open' do
     conv = conversation
     answer(conv)

@@ -45,6 +45,17 @@ RSpec.describe Reports::CallsOverview do
     expect(result[:outbound]).to eq(calls: 3, answered: 1, missed: 1, rejected: 0)
   end
 
+  it 'leaves a call in progress out of the answer rate, never above 100%' do
+    call(status: 'completed', duration: 60)
+    call(status: 'missed')
+    call(status: 'in_progress', created_at: 1.minute.ago, answered_at: 30.seconds.ago)
+    call(status: 'in_progress', created_at: 2.minutes.ago, answered_at: 1.minute.ago)
+
+    totals = overview[:totals]
+
+    expect(totals).to include(calls: 4, answered: 3, answer_rate: 50.0, live_now: 2)
+  end
+
   it 'shows each agent who took or made calls' do
     call(status: 'completed', agent: ana, duration: 120)
     call(status: 'completed', agent: ana, duration: 60)
