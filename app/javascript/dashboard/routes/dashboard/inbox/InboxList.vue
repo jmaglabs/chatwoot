@@ -637,7 +637,7 @@ onUnmounted(() => {
             <span class="w-48 2xl:w-56">{{
               $t('INBOX.LIST.COLUMNS.STATUS')
             }}</span>
-            <span class="w-16 text-end">{{
+            <span class="w-24 text-end">{{
               $t('INBOX.LIST.COLUMNS.TIME')
             }}</span>
           </span>

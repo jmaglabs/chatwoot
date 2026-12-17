@@ -646,20 +646,21 @@ onBeforeMount(contextMenuActions.close);
             content: exactTimestamp(inboxItem?.lastActivityAt),
             delay: { show: 500, hide: 0 },
           }"
-          class="inline-flex items-center justify-end w-16 gap-1.5"
+          class="inline-flex items-center justify-end w-24 gap-1.5 lg:group-hover:invisible lg:group-focus-within:invisible"
           :class="isUnread ? 'font-medium text-n-slate-12' : 'text-n-slate-10'"
           data-card-column="time"
         >
           {{ lastActivityAt }}
           <span
             v-if="isUnread"
+            role="img"
             class="flex-shrink-0 rounded-full size-2 bg-n-brand"
-            aria-hidden="true"
+            :aria-label="$t('INBOX.CARD.UNREAD')"
           />
         </span>
       </div>
       <div
-        class="absolute items-center hidden gap-0.5 p-0.5 rounded-lg shadow-sm top-2 ltr:right-2 rtl:left-2 bg-n-solid-2 outline outline-1 outline-n-container lg:group-hover:flex lg:group-focus-within:flex inbox-card-actions"
+        class="absolute items-center hidden gap-0.5 p-0.5 rounded-lg shadow-sm top-2 ltr:right-2 rtl:left-2 xl:top-1/2 xl:-translate-y-1/2 bg-n-solid-2 outline outline-1 outline-n-container lg:group-hover:flex lg:group-focus-within:flex inbox-card-actions"
         @click.stop
       >
         <button
