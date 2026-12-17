@@ -304,6 +304,7 @@
         "CREATED_DESC": "Seu webhook foi criado. Use o segredo abaixo para verificar as assinaturas do webhook. Copie-o agora — você também poderá encontrá-lo posteriormente no formulário de edição do webhook.",
         "DONE": "Concluído"
       },
+      "SIGNED": "Assinado",
       "COUNT": "{n} webhook | {n} webhooks",
       "SEARCH_PLACEHOLDER": "Pesquisar webhooks...",
       "NO_RESULTS": "Nenhum webhook encontrado correspondente à sua busca",
@@ -340,17 +341,14 @@
           "PLACEHOLDER": "Exemplo: {webhookExampleURL}",
           "ERROR": "Por favor, insira uma URL válida"
         },
-        "PAYLOAD_FORMAT": {
-          "LABEL": "Formato do envio",
-          "CHATWOOT": "Chatwoot (padrão)",
-          "OPENBOT": "OpenBot",
-          "HELP": "Escolha OpenBot para enviar os eventos ao webhook de uma rotina do OpenBot. Cada envio é assinado com o segredo criado na rotina."
-        },
         "SIGNING_SECRET": {
-          "LABEL": "Segredo de assinatura do OpenBot",
-          "PLACEHOLDER": "Cole o segredo criado na rotina do OpenBot",
+          "LABEL": "Segredo de assinatura (opcional)",
+          "PLACEHOLDER": "Cole um segredo para assinar cada envio",
           "KEEP_PLACEHOLDER": "Deixe em branco para manter o segredo salvo",
-          "ERROR": "Cole um segredo com pelo menos 16 caracteres"
+          "HELP": "Preenchido: cada envio vai assinado com este segredo, nos headers do Chatwoot e do OpenBot. Vazio: o Chatwoot usa o segredo que ele gera.",
+          "ERROR": "Use um segredo de 16 a 512 caracteres",
+          "REMOVE": "Remover segredo",
+          "REMOVE_HELP": "Os envios voltam a usar o segredo gerado pelo Chatwoot."
         },
         "EDIT_SUBMIT": "Atualizar webhook",
         "ADD_SUBMIT": "Criar webhook"

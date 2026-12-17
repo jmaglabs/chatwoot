@@ -49,6 +49,17 @@ describe WebhookListener do
       end
     end
 
+    context 'when any webhook has a pasted secret' do
+      it 'queues the signed delivery with the webhook id and no secret' do
+        webhook = create(:webhook, inbox: inbox, account: account, signing_secret: 'receiver-signing-secret-0123456789')
+        expect(WebhookJob).not_to receive(:perform_later)
+        expect(Webhooks::OpenbotDeliveryJob).to receive(:perform_later).with(
+          webhook.id, message.webhook_data.merge(event: 'message_created'), instance_of(String), instance_of(String)
+        ).once
+        listener.message_created(message_created_event)
+      end
+    end
+
     context 'when webhook is configured and event is not subscribed' do
       it 'does not trigger the webhook event' do
         create(:webhook, subscriptions: ['conversation_created'], inbox: inbox, account: account)

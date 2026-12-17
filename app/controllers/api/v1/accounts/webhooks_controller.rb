@@ -23,7 +23,7 @@ class Api::V1::Accounts::WebhooksController < Api::V1::Accounts::BaseController
   private
 
   def webhook_params
-    params.require(:webhook).permit(:inbox_id, :name, :url, :payload_format, :signing_secret, subscriptions: [])
+    params.require(:webhook).permit(:inbox_id, :name, :url, :payload_format, :signing_secret, :remove_signing_secret, subscriptions: [])
   end
 
   def fetch_webhook
