@@ -33,6 +33,39 @@ RSpec.describe 'Notifications API', type: :request do
       end
     end
 
+    context 'with the filters of the Caixa de Entrada' do
+      let(:admin) { create(:user, account: account, role: :administrator) }
+      let(:email_inbox) { create(:inbox, account: account, channel: create(:channel_email, account: account)) }
+      let(:email_conversation) { create(:conversation, account: account, inbox: email_inbox) }
+      let!(:email_notification) { create(:notification, account: account, user: admin, primary_actor: email_conversation) }
+
+      before { create(:notification, account: account, user: admin) }
+
+      it 'returns only the emails and keeps the unread count of everything' do
+        get "/api/v1/accounts/#{account.id}/notifications",
+            headers: admin.create_new_auth_token,
+            params: { channel: 'email' }
+
+        data = response.parsed_body['data']
+        expect(data['payload'].pluck('id')).to contain_exactly(email_notification.id)
+        expect(data['meta']['count']).to eq 1
+        expect(data['meta']['unread_count']).to eq 2
+      end
+
+      it 'flags the conversations the AI passed to a person' do
+        CrmAiHandoff.create!(account: account, conversation: email_conversation, reason: 'customer_asked')
+
+        get "/api/v1/accounts/#{account.id}/notifications",
+            headers: admin.create_new_auth_token,
+            params: { reasons: ['ai_handoff'] }
+
+        payload = response.parsed_body['data']['payload']
+        expect(payload.pluck('id')).to contain_exactly(email_notification.id)
+        expect(payload.first['ai_handoff']).to be(true)
+        expect(payload.first['primary_actor']['channel']).to eq('Channel::Email')
+      end
+    end
+
     context 'when an agent can no longer access a conversation' do
       let(:agent) { create(:user, account: account, role: :agent) }
       let(:inbox) { create(:inbox, account: account) }

@@ -11,7 +11,10 @@
       "CONVERSATION_UNAVAILABLE": "A conversa não está mais disponível",
       "SNOOZED_UNTIL": "Adiar até",
       "SNOOZED_UNTIL_TOMORROW": "Adiado até amanhã",
-      "SNOOZED_UNTIL_NEXT_WEEK": "Adiada até a próxima semana"
+      "SNOOZED_UNTIL_NEXT_WEEK": "Adiada até a próxima semana",
+      "UNREAD_COUNT": "{count} não lidas",
+      "MORE_ACTIONS": "Mais ações",
+      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida e Delete para excluir."
     },
     "ACTION_HEADER": {
       "SNOOZE": "Adiar notificação",
@@ -95,6 +98,90 @@
         "COOKIES": "_Cookies_ de terceiros devem estar habilitados",
         "ADMIN_ACCESS": "Você precisa de acesso de administrador na conta do WhatsApp Business"
       }
+    },
+    "TABS": {
+      "ALL": "Tudo",
+      "CONVERSATIONS": "Conversas",
+      "EMAILS": "E-mails",
+      "MENTIONS": "Menções",
+      "ASSIGNED": "Atribuídas a mim",
+      "UNREAD": "Não lidas"
+    },
+    "FILTERS": {
+      "TITLE": "Filtros",
+      "BUTTON": "Filtros",
+      "BUTTON_COUNT": "Filtros ({count})",
+      "CLEAR": "Limpar filtros",
+      "REMOVE": "Remover filtro {name}",
+      "INBOX": "Caixa de entrada",
+      "ALL_INBOXES": "Todas as caixas",
+      "REASON": "Motivo",
+      "REASONS": {
+        "NEW_MESSAGE": "Nova mensagem",
+        "ASSIGNMENT": "Atribuição",
+        "MENTION": "Menção",
+        "SLA": "SLA estourado",
+        "AI_HANDOFF": "Passada pela IA",
+        "NEW_CONVERSATION": "Nova conversa",
+        "REMINDER": "Lembrete",
+        "CALL": "Chamada perdida"
+      }
+    },
+    "GROUPS": {
+      "TODAY": "Hoje",
+      "YESTERDAY": "Ontem",
+      "THIS_WEEK": "Esta semana",
+      "OLDER": "Anteriores"
+    },
+    "EMPTY": {
+      "ALL": {
+        "TITLE": "Sua caixa de entrada está vazia",
+        "DESCRIPTION": "Novas mensagens, atribuições e menções aparecem aqui."
+      },
+      "CONVERSATIONS": {
+        "TITLE": "Nenhuma conversa",
+        "DESCRIPTION": "Notificações dos canais de chat aparecem aqui."
+      },
+      "EMAILS": {
+        "TITLE": "Nenhum e-mail",
+        "DESCRIPTION": "Notificações das caixas de e-mail aparecem aqui."
+      },
+      "MENTIONS": {
+        "TITLE": "Nenhuma menção",
+        "DESCRIPTION": "Quando alguém mencionar você em uma nota, ela aparece aqui."
+      },
+      "ASSIGNED": {
+        "TITLE": "Nada atribuído a você",
+        "DESCRIPTION": "Notificações das conversas atribuídas a você aparecem aqui."
+      },
+      "UNREAD": {
+        "TITLE": "Tudo em dia",
+        "DESCRIPTION": "Você não tem notificações não lidas."
+      },
+      "FILTERED": {
+        "TITLE": "Nenhuma notificação com esses filtros",
+        "DESCRIPTION": "Mude ou limpe os filtros para ver mais."
+      }
+    },
+    "CARD": {
+      "NO_NAME": "Contato sem nome",
+      "NO_SUBJECT": "(sem assunto)",
+      "UNREAD": "Não lida",
+      "MORE_LABELS": "+{count}",
+      "STATUS": {
+        "RESOLVED": "Resolvida",
+        "PENDING": "Pendente",
+        "SNOOZED": "Adiada"
+      }
+    },
+    "REASON_BADGE": {
+      "AI_HANDOFF": "Passada pela IA",
+      "ASSIGNED_BY": "Atribuída por {name}",
+      "MENTION": "Mencionou você",
+      "NEW_CONVERSATION": "Nova conversa",
+      "SLA": "SLA estourado",
+      "CALL": "Chamada perdida",
+      "REMINDER": "Lembrete"
     }
   }
 }

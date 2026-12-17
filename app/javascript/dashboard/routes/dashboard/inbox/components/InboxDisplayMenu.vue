@@ -28,12 +28,6 @@ export default {
           selected: false,
           type: wootConstants.INBOX_FILTER_TYPE.STATUS,
         },
-        {
-          name: this.$t('INBOX.DISPLAY_MENU.DISPLAY_OPTIONS.READ'),
-          key: wootConstants.INBOX_DISPLAY_BY.READ,
-          selected: false,
-          type: wootConstants.INBOX_FILTER_TYPE.TYPE,
-        },
       ],
       sortOptions: [
         {
@@ -48,9 +42,9 @@ export default {
         },
       ],
       activeSort: wootConstants.INBOX_SORT_BY.NEWEST,
+      // Read or unread now comes from the tabs of the Caixa de Entrada.
       activeDisplayFilter: {
         status: '',
-        type: '',
       },
     };
   },
@@ -90,6 +84,7 @@ export default {
     saveSelectedDisplayFilter() {
       this.updateUISettings({
         inbox_filter_by: {
+          ...(this.uiSettings.inbox_filter_by || {}),
           ...this.activeDisplayFilter,
           sort_by: this.activeSort || wootConstants.INBOX_SORT_BY.NEWEST,
         },
@@ -97,13 +92,10 @@ export default {
     },
     setSavedFilter() {
       const { inbox_filter_by: filterBy = {} } = this.uiSettings;
-      const { status, type, sort_by: sortBy } = filterBy;
+      const { status, sort_by: sortBy } = filterBy;
       this.activeSort = sortBy || wootConstants.INBOX_SORT_BY.NEWEST;
       this.displayOptions.forEach(option => {
-        option.selected =
-          option.type === wootConstants.INBOX_FILTER_TYPE.STATUS
-            ? option.key === status
-            : option.key === type;
+        option.selected = option.key === status;
         this.activeDisplayFilter[option.type] = option.selected
           ? option.key
           : '';

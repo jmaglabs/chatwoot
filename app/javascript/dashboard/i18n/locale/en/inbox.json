@@ -11,7 +11,10 @@
       "CONVERSATION_UNAVAILABLE": "Conversation no longer available",
       "SNOOZED_UNTIL": "Snoozed until",
       "SNOOZED_UNTIL_TOMORROW": "Snoozed until tomorrow",
-      "SNOOZED_UNTIL_NEXT_WEEK": "Snoozed until next week"
+      "SNOOZED_UNTIL_NEXT_WEEK": "Snoozed until next week",
+      "UNREAD_COUNT": "{count} unread",
+      "MORE_ACTIONS": "More actions",
+      "KEYBOARD_HINT": "Notifications. Use the arrow keys or J and K to move, Enter to open, U to mark as read or unread and Delete to remove."
     },
     "ACTION_HEADER": {
       "SNOOZE": "Snooze notification",
@@ -95,6 +98,90 @@
         "COOKIES": "Third-party cookies must be enabled",
         "ADMIN_ACCESS": "You need admin access to the WhatsApp Business Account"
       }
+    },
+    "TABS": {
+      "ALL": "All",
+      "CONVERSATIONS": "Conversations",
+      "EMAILS": "Emails",
+      "MENTIONS": "Mentions",
+      "ASSIGNED": "Assigned to me",
+      "UNREAD": "Unread"
+    },
+    "FILTERS": {
+      "TITLE": "Filters",
+      "BUTTON": "Filters",
+      "BUTTON_COUNT": "Filters ({count})",
+      "CLEAR": "Clear filters",
+      "REMOVE": "Remove filter {name}",
+      "INBOX": "Inbox",
+      "ALL_INBOXES": "All inboxes",
+      "REASON": "Reason",
+      "REASONS": {
+        "NEW_MESSAGE": "New message",
+        "ASSIGNMENT": "Assignment",
+        "MENTION": "Mention",
+        "SLA": "SLA missed",
+        "AI_HANDOFF": "Handed over by the AI",
+        "NEW_CONVERSATION": "New conversation",
+        "REMINDER": "Reminder",
+        "CALL": "Missed call"
+      }
+    },
+    "GROUPS": {
+      "TODAY": "Today",
+      "YESTERDAY": "Yesterday",
+      "THIS_WEEK": "This week",
+      "OLDER": "Older"
+    },
+    "EMPTY": {
+      "ALL": {
+        "TITLE": "Your inbox is empty",
+        "DESCRIPTION": "New messages, assignments and mentions will show up here."
+      },
+      "CONVERSATIONS": {
+        "TITLE": "No conversations",
+        "DESCRIPTION": "Notifications from chat channels will show up here."
+      },
+      "EMAILS": {
+        "TITLE": "No emails",
+        "DESCRIPTION": "Notifications from email inboxes will show up here."
+      },
+      "MENTIONS": {
+        "TITLE": "No mentions",
+        "DESCRIPTION": "When someone mentions you in a note, it shows up here."
+      },
+      "ASSIGNED": {
+        "TITLE": "Nothing assigned to you",
+        "DESCRIPTION": "Notifications of conversations assigned to you will show up here."
+      },
+      "UNREAD": {
+        "TITLE": "All caught up",
+        "DESCRIPTION": "You have no unread notifications."
+      },
+      "FILTERED": {
+        "TITLE": "No notifications with these filters",
+        "DESCRIPTION": "Change or clear the filters to see more."
+      }
+    },
+    "CARD": {
+      "NO_NAME": "Unknown contact",
+      "NO_SUBJECT": "(no subject)",
+      "UNREAD": "Unread",
+      "MORE_LABELS": "+{count}",
+      "STATUS": {
+        "RESOLVED": "Resolved",
+        "PENDING": "Pending",
+        "SNOOZED": "Snoozed"
+      }
+    },
+    "REASON_BADGE": {
+      "AI_HANDOFF": "Handed over by the AI",
+      "ASSIGNED_BY": "Assigned by {name}",
+      "MENTION": "Mentioned you",
+      "NEW_CONVERSATION": "New conversation",
+      "SLA": "SLA missed",
+      "CALL": "Missed call",
+      "REMINDER": "Reminder"
     }
   }
 }
