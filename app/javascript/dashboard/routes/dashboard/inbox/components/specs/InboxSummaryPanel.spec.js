@@ -62,6 +62,24 @@ describe('InboxSummaryPanel', () => {
     ]);
   });
 
+  it('says "não lidas" on the cards that count only unread', async () => {
+    const wrapper = await mountPanel();
+
+    ['conversations', 'mentions'].forEach(key => {
+      expect(wrapper.get(`[data-summary-hint="${key}"]`).text()).toBe(
+        'não lidas'
+      );
+      expect(tile(wrapper, key).attributes('aria-label')).toContain(
+        ', não lidas. Mostrar na lista'
+      );
+    });
+    expect(wrapper.get('[data-summary-hint="emails"]').text()).toBe(
+      'não lidos'
+    );
+    expect(tile(wrapper, 'unread').text()).toContain('Não lidas');
+    expect(tile(wrapper, 'assigned').text()).not.toMatch(/não lid/i);
+  });
+
   it('marks the card of the filter in use', async () => {
     const wrapper = await mountPanel({
       view: { tab: 'all', reasons: ['ai_handoff'], inboxId: null },

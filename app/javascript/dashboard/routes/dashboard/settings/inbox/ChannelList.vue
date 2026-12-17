@@ -77,6 +77,12 @@ const channelList = computed(() => {
       description: t('INBOX_MGMT.ADD.AUTH.CHANNEL.INSTAGRAM.DESCRIPTION'),
       icon: 'i-woot-instagram',
     },
+    {
+      key: 'twilio_voice',
+      title: t('TWILIO_VOICE_CALL.CHANNEL.CARD_TITLE'),
+      description: t('TWILIO_VOICE_CALL.CHANNEL.CARD_DESCRIPTION'),
+      icon: 'i-ri-phone-line',
+    },
   ];
 
   if (hasTiktokConfigured.value) {

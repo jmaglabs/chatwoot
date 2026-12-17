@@ -21,7 +21,7 @@ import {
   listKeyAction,
 } from './helpers/inboxFilters';
 import { notificationTarget } from './helpers/notificationTarget';
-import { activeTileOf } from './helpers/inboxSummary';
+import { activeTileOf, shouldShowFilterChips } from './helpers/inboxSummary';
 
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
@@ -139,10 +139,54 @@ const isSummaryCollapsed = computed(
   () => uiSettings.value.inbox_summary_collapsed === true
 );
 
+const activeTile = computed(() => activeTileOf(view.value));
+
+// The marked card lives inside the scrolling list. When it scrolls out (or
+// mostly out) of sight, the filter shows as chips above the list, which do
+// not scroll. Until the first measure, the card counts as visible.
+// window.IntersectionObserver: the imported component shadows the global.
+const activeTileVisible = ref(true);
+let tileObserver = null;
+
+const stopWatchingTile = () => {
+  tileObserver?.disconnect();
+  tileObserver = null;
+};
+
+const watchActiveTile = () => {
+  stopWatchingTile();
+  activeTileVisible.value = true;
+  const Observer = window.IntersectionObserver;
+  if (!Observer || isSummaryCollapsed.value || !activeTile.value) return;
+  nextTick(() => {
+    const card = notificationList.value?.querySelector(
+      `[data-summary-tile="${activeTile.value?.key}"]`
+    );
+    if (!card || tileObserver) return;
+    tileObserver = new Observer(
+      ([entry]) => {
+        activeTileVisible.value =
+          entry.isIntersecting && entry.intersectionRatio >= 0.5;
+      },
+      { root: notificationList.value, threshold: [0, 0.5, 1] }
+    );
+    tileObserver.observe(card);
+  });
+};
+
+watch(() => [isSummaryCollapsed.value, activeTile.value?.key], watchActiveTile);
+
 // The cards of the Resumo are the only filter row (no tabs). A filter always
-// shows: by the marked card while the Resumo is open, else as chips.
+// shows: by the marked card while it is on screen, else as chips.
 const activeFilterChips = computed(() => {
-  if (!isSummaryCollapsed.value && activeTileOf(view.value)) return [];
+  if (
+    !shouldShowFilterChips({
+      collapsed: isSummaryCollapsed.value,
+      activeTile: activeTile.value,
+      activeTileVisible: activeTileVisible.value,
+    })
+  )
+    return [];
   const chips = [];
   if (tab.value !== DEFAULT_INBOX_TAB) {
     chips.push({
@@ -518,10 +562,12 @@ onMounted(() => {
   emitter.on(CMD_SNOOZE_NOTIFICATION, onCmdSnoozeNotification);
   setSavedFilter();
   fetchNotifications();
+  watchActiveTile();
 });
 
 onUnmounted(() => {
   emitter.off(CMD_SNOOZE_NOTIFICATION, onCmdSnoozeNotification);
+  stopWatchingTile();
 });
 </script>
 

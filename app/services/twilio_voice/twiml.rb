@@ -1,0 +1,81 @@
+# TwiML answered to Twilio for a "Ligação (Twilio)" inbox. Built with twilio-ruby so every value is escaped.
+#
+#   customer_waits(call)  received call: the customer waits in a 2-person conference (hold music)
+#                         until an agent accepts; the conference ends when the customer leaves
+#   agent_joins(call)     the agent who accepted joins that conference from the browser
+#   dial_number(call)     agent's browser calls the customer's number with the inbox number as caller ID
+#   unavailable(locale)   nobody answered: short message, then hang up
+#   hangup / reject
+module TwilioVoice::Twiml
+  CONFERENCE_EVENTS = 'start end join leave'.freeze
+  NUMBER_EVENTS = 'initiated ringing answered completed'.freeze
+  VOICES = { 'pt' => ['Polly.Camila', 'pt-BR'], 'en' => ['Polly.Joanna', 'en-US'] }.freeze
+
+  module_function
+
+  def customer_waits(call)
+    channel = call.channel
+    response do |twiml|
+      twiml.dial do |dial|
+        dial.conference(call.conference_name, **conference_options(call, channel, start_on_enter: false))
+      end
+    end
+  end
+
+  def agent_joins(call)
+    channel = call.channel
+    response do |twiml|
+      twiml.dial do |dial|
+        dial.conference(call.conference_name, **conference_options(call, channel, start_on_enter: true))
+      end
+    end
+  end
+
+  def dial_number(call)
+    channel = call.channel
+    options = { caller_id: channel.phone_number, timeout: channel.ring_seconds, answer_on_bridge: true,
+                action: channel.callback_url('dial_complete', call) }
+    options.merge!(recording_options(call, channel, record: 'record-from-answer-dual')) if channel.recording_enabled?
+    response do |twiml|
+      twiml.dial(**options) do |dial|
+        dial.number(call.to_number, status_callback: channel.callback_url('status', call), status_callback_event: NUMBER_EVENTS)
+      end
+    end
+  end
+
+  def unavailable(locale)
+    voice, language = VOICES.fetch(locale.to_s.split(/[-_]/).first, VOICES['en'])
+    response do |twiml|
+      twiml.say(message: I18n.with_locale(locale) { I18n.t('twilio_voice_calls.unavailable') }, voice: voice, language: language)
+      twiml.hangup
+    end
+  end
+
+  def hangup
+    response(&:hangup)
+  end
+
+  def reject
+    response(&:reject)
+  end
+
+  def response
+    twiml = Twilio::TwiML::VoiceResponse.new
+    yield twiml
+    twiml.to_s
+  end
+
+  def conference_options(call, channel, start_on_enter:)
+    options = { start_conference_on_enter: start_on_enter, end_conference_on_exit: true, max_participants: 2, beep: false,
+                status_callback: channel.callback_url('conference', call), status_callback_event: CONFERENCE_EVENTS }
+    return options unless channel.recording_enabled?
+
+    # Recording starts when the conference starts, i.e. when the agent joins (no hold music in it).
+    options.merge(recording_options(call, channel, record: 'record-from-start'))
+  end
+
+  def recording_options(call, channel, record:)
+    { record: record, recording_status_callback: channel.callback_url('recording', call),
+      recording_status_callback_event: 'completed' }
+  end
+end

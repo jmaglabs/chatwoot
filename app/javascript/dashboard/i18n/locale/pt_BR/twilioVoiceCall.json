@@ -1,0 +1,143 @@
+{
+  "TWILIO_VOICE_CALL": {
+    "TITLE": "Ligação telefônica (Twilio)",
+    "INCOMING": "Ligação telefônica recebendo",
+    "IN_CALL": "Ligação telefônica em andamento",
+    "OUTGOING": "Ligação telefônica feita por você",
+    "UNKNOWN_CALLER": "Número desconhecido",
+    "MORE_WAITING": "Mais {count} ligação(ões) aguardando",
+    "ANSWER": "Atender",
+    "DISMISS": "Ignorar",
+    "CONNECTING": "Conectando…",
+    "DIALING": "Chamando…",
+    "CANCEL": "Cancelar",
+    "MUTE": "Mudo",
+    "UNMUTE": "Ativar som",
+    "END": "Encerrar",
+    "OPEN_CONVERSATION": "Abrir conversa",
+    "ERRORS": {
+      "MIC_BLOCKED": "Permita o microfone no navegador para fazer e atender ligações.",
+      "MIC_MISSING": "Nenhum microfone encontrado neste aparelho.",
+      "TAKEN": "Outro agente já atendeu esta ligação, ou ela terminou.",
+      "FAILED": "Não foi possível conectar a ligação. Tente de novo.",
+      "NOT_MEMBER": "Só agentes desta caixa podem ligar.",
+      "UNAVAILABLE": "Ligações indisponíveis: o servidor ainda não tem as chaves de criptografia ou o endereço público.",
+      "INVALID_NUMBER": "Número inválido. Use o formato internacional, por exemplo +5511999999999.",
+      "OWN_NUMBER": "Não dá para ligar para o próprio número da caixa.",
+      "CONTACT_BLOCKED": "Este contato está bloqueado.",
+      "PAUSED": "Os envios da conta estão pausados (pausa de emergência). Ligações também ficam bloqueadas.",
+      "OUTSIDE_HOURS": "Fora do horário de envio desta caixa. Ligue dentro do horário configurado.",
+      "BUSY": "Você já está em uma ligação.",
+      "NO_ANSWER": "O cliente não atendeu.",
+      "DECLINED": "O cliente recusou a ligação."
+    },
+    "OUTBOUND": {
+      "BUTTON": "Ligar",
+      "TOOLTIP": "Ligar pelo telefone (Twilio)",
+      "TITLE": "Ligar para o contato",
+      "CALL_NOW": "Ligar agora",
+      "ORIGIN": "Ligar do número",
+      "FROM": "Ligando de {name} ({number})",
+      "LOADING": "Conferindo…",
+      "TO": "Número do contato: {number}",
+      "CALL_IN_PROGRESS": "Você já está em uma ligação. Encerre antes de fazer outra.",
+      "RULES": "A ligação é feita no navegador, com o seu microfone. O cliente vê o número da caixa escolhida.",
+      "LOAD_ERROR": "Não foi possível conferir a ligação. Tente de novo.",
+      "BLOCKED": {
+        "not_inbox_member": "Só agentes desta caixa podem ligar.",
+        "not_twilio_voice": "Esta caixa não faz ligações.",
+        "unavailable": "Ligações indisponíveis: o servidor ainda não tem as chaves de criptografia ou o endereço público.",
+        "invalid_number": "O contato não tem um número válido no formato internacional (por exemplo +5511999999999).",
+        "own_number": "Não dá para ligar para o próprio número da caixa.",
+        "contact_blocked": "Este contato está bloqueado.",
+        "account_paused": "Os envios da conta estão pausados (pausa de emergência). Ligações também ficam bloqueadas.",
+        "outside_hours": "Fora do horário de envio desta caixa.",
+        "call_in_progress": "Você já está em uma ligação. Encerre antes de fazer outra."
+      }
+    },
+    "CHANNEL": {
+      "CARD_TITLE": "Ligação (Twilio)",
+      "CARD_DESCRIPTION": "Faça e receba ligações no navegador com um número da Twilio",
+      "TITLE": "Caixa de ligação (Twilio)",
+      "DESC": "Cada caixa usa um número da Twilio, com as credenciais dele. Crie uma caixa para cada número. Os agentes fazem e atendem ligações no navegador, com o microfone.",
+      "TAB": "Ligação (Twilio)",
+      "STEPS": {
+        "NUMBER": "Compre ou use um número com voz na sua conta Twilio.",
+        "API_KEY": "Em Account › API keys, crie uma API Key padrão (Standard) e guarde o segredo dela.",
+        "TWIML_APP": "Em Voice › TwiML Apps, crie um app. A URL de voz dele aparece depois de criar esta caixa.",
+        "WEBHOOKS": "Depois de criar, copie as URLs mostradas para o TwiML App e para o número na Twilio."
+      },
+      "FIELDS": {
+        "NAME": {
+          "LABEL": "Nome da caixa",
+          "PLACEHOLDER": "Ex.: Comercial - São Paulo",
+          "ERROR": "Informe o nome da caixa"
+        },
+        "PHONE_NUMBER": {
+          "LABEL": "Número da Twilio",
+          "PLACEHOLDER": "+5511999999999",
+          "HELP": "Formato internacional, com + e código do país.",
+          "ERROR": "Use o formato internacional, por exemplo +5511999999999"
+        },
+        "ACCOUNT_SID": {
+          "LABEL": "Account SID",
+          "PLACEHOLDER": "AC…",
+          "HELP": "Fica no painel inicial da Twilio (começa com AC).",
+          "ERROR": "O Account SID começa com AC e tem 34 caracteres"
+        },
+        "AUTH_TOKEN": {
+          "LABEL": "Auth Token",
+          "PLACEHOLDER": "Auth Token da conta",
+          "HELP": "Usado para conferir que os avisos vêm mesmo da Twilio. Fica guardado criptografado.",
+          "ERROR": "Informe o Auth Token"
+        },
+        "API_KEY_SID": {
+          "LABEL": "API Key SID",
+          "PLACEHOLDER": "SK…",
+          "HELP": "SID da API Key (começa com SK).",
+          "ERROR": "O API Key SID começa com SK e tem 34 caracteres"
+        },
+        "API_KEY_SECRET": {
+          "LABEL": "API Key Secret",
+          "PLACEHOLDER": "Segredo da API Key",
+          "HELP": "Mostrado uma vez só, ao criar a API Key. Fica guardado criptografado.",
+          "ERROR": "Informe o segredo da API Key"
+        },
+        "TWIML_APP_SID": {
+          "LABEL": "TwiML App SID",
+          "PLACEHOLDER": "AP…",
+          "HELP": "SID do TwiML App (começa com AP).",
+          "ERROR": "O TwiML App SID começa com AP e tem 34 caracteres"
+        },
+        "RING_SECONDS": {
+          "LABEL": "Tempo de toque (segundos)",
+          "HELP": "Quanto tempo a ligação toca para os agentes, e para o cliente quando você liga (10 a 60).",
+          "ERROR": "Use um número entre 10 e 60"
+        },
+        "RECORDING": {
+          "LABEL": "Gravar ligações",
+          "HELP": "Grava as ligações atendidas na Twilio (cobrança da Twilio por minuto gravado). Avise o cliente de que a ligação é gravada."
+        }
+      },
+      "KEEP_SECRET": "Deixe em branco para manter o valor salvo.",
+      "SHOW_SECRET": "Mostrar",
+      "HIDE_SECRET": "Esconder",
+      "SUBMIT": "Criar caixa de ligação",
+      "CREATE_ERROR": "Não foi possível criar a caixa. Confira os dados.",
+      "CREDENTIALS": "Credenciais e opções",
+      "SAVE": "Salvar",
+      "SAVED": "Caixa de ligação salva",
+      "SAVE_ERROR": "Não foi possível salvar. Confira os dados.",
+      "WEBHOOKS": {
+        "TITLE": "URLs para a Twilio",
+        "DESCRIPTION": "Cole cada URL no lugar indicado no console da Twilio (método HTTP POST). Elas têm um código secreto desta caixa: não compartilhe.",
+        "TWIML_APP": "TwiML App › Voice Request URL",
+        "NUMBER_VOICE": "Número › A call comes in (Webhook)",
+        "NUMBER_STATUS": "Número › Call status changes",
+        "COPY": "Copiar URL",
+        "COPIED": "URL copiada",
+        "FINISH": "Agora cole as URLs abaixo no console da Twilio"
+      }
+    }
+  }
+}
