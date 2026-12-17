@@ -1,0 +1,210 @@
+{
+  "NAV_HUB": {
+    "CRM": {
+      "TITLE": "CRM",
+      "DESCRIPTION": "Tudo da venda: funis, contatos, leads e o que prepara a venda.",
+      "SEE_ALL": "Ver tudo em CRM"
+    },
+    "AI": {
+      "TITLE": "Agente de IA",
+      "DESCRIPTION": "Tudo que define quem atende por você, e como acompanhar o que ele faz.",
+      "SEE_ALL": "Ver tudo em IA"
+    },
+    "ANALYSIS": {
+      "TITLE": "Análise",
+      "DESCRIPTION": "Os números da operação e o histórico que se consulta.",
+      "SEE_ALL": "Ver tudo em Análise"
+    },
+    "SETTINGS": {
+      "TITLE": "Configurações",
+      "DESCRIPTION": "Sua conta, sua empresa, canais, dados e acesso.",
+      "SEE_ALL": "Configurações"
+    },
+    "SECTIONS": {
+      "SALES_DAY": "O dia a dia da venda",
+      "SALES_PREP": "Preparar a venda",
+      "AI_BUILD": "Montar o agente",
+      "AI_WATCH": "Acompanhar o agente",
+      "PERIOD_NUMBERS": "Os números do período",
+      "HISTORY": "O histórico que se consulta",
+      "YOUR_ACCOUNT": "Sua conta",
+      "YOUR_COMPANY": "Sua empresa",
+      "CHANNELS": "Canais",
+      "DATA_ACCESS": "Dados e acesso"
+    },
+    "ITEMS": {
+      "FUNNELS": {
+        "TITLE": "Funis",
+        "DESCRIPTION": "Quadros em que cada negócio anda etapa por etapa até fechar."
+      },
+      "CONTACTS": {
+        "TITLE": "Contatos",
+        "DESCRIPTION": "As pessoas do outro lado da conversa e o histórico de cada uma."
+      },
+      "REMINDERS": {
+        "TITLE": "Lembretes",
+        "DESCRIPTION": "O que você prometeu fazer e quando: seus retornos em aberto com clientes."
+      },
+      "LEADS": {
+        "TITLE": "Leads",
+        "DESCRIPTION": "Quem chegou e a origem registrada de cada contato."
+      },
+      "COMPANIES": {
+        "TITLE": "Empresas",
+        "DESCRIPTION": "Cadastro B2B: as empresas em que seus contatos trabalham."
+      },
+      "CAMPAIGNS": {
+        "TITLE": "Campanhas de WhatsApp",
+        "DESCRIPTION": "Mensagens em massa no WhatsApp para um público escolhido, com o resultado da entrega."
+      },
+      "CAMPAIGNS_LIVE_CHAT": {
+        "TITLE": "Campanhas no site",
+        "DESCRIPTION": "Mensagens que aparecem para quem visita o chat do seu site."
+      },
+      "CAMPAIGNS_SMS": {
+        "TITLE": "Campanhas de SMS",
+        "DESCRIPTION": "SMS em massa para um público escolhido."
+      },
+      "FUNNELS_MANAGE": {
+        "TITLE": "Gerenciar funis",
+        "DESCRIPTION": "Crie funis, ajuste etapas e escolha quem trabalha em cada um."
+      },
+      "LEAD_SOURCES": {
+        "TITLE": "Fontes de captação",
+        "DESCRIPTION": "Endereços que recebem leads do seu site, de formulários e de outros sistemas."
+      },
+      "LEAD_RULES": {
+        "TITLE": "Regras de leads",
+        "DESCRIPTION": "Em qual funil e etapa cada lead novo entra, sem trabalho manual."
+      },
+      "IMPORTS": {
+        "TITLE": "Importações",
+        "DESCRIPTION": "Traga contatos de uma planilha e acompanhe cada importação."
+      },
+      "LABELS": {
+        "TITLE": "Etiquetas",
+        "DESCRIPTION": "Marcadores que organizam conversas e contatos."
+      },
+      "CUSTOM_ATTRIBUTES": {
+        "TITLE": "Atributos personalizados",
+        "DESCRIPTION": "Campos extras que o seu negócio precisa em contatos e conversas."
+      },
+      "AI_AGENTS": {
+        "TITLE": "Agentes",
+        "DESCRIPTION": "Quem atende por você: instruções, modelo, ferramentas e as caixas em que atua."
+      },
+      "FOLLOWUPS": {
+        "TITLE": "Follow-ups",
+        "DESCRIPTION": "Como o agente retoma uma conversa que esfriou, para nenhuma morrer no silêncio."
+      },
+      "BOTS": {
+        "TITLE": "Robôs (API e MCP)",
+        "DESCRIPTION": "Robôs externos e IAs como Claude ou Codex, ligados por API ou MCP."
+      },
+      "COPILOT": {
+        "TITLE": "Copiloto",
+        "DESCRIPTION": "O assistente que ajuda a sua equipe dentro da conversa."
+      },
+      "CASES": {
+        "TITLE": "Casos",
+        "DESCRIPTION": "Pedidos que a equipe precisa responder, abertos numa conversa por uma pessoa ou pelo agente."
+      },
+      "AUTOMATED_SENDS": {
+        "TITLE": "Envios automáticos",
+        "DESCRIPTION": "Pare follow-ups, campanhas e agentes de IA de mandar mensagens aos clientes."
+      },
+      "AI_USAGE": {
+        "TITLE": "Uso e orçamento",
+        "DESCRIPTION": "Quanto a IA consumiu e qual é o teto de gasto do mês."
+      },
+      "BOT_REPORTS": {
+        "TITLE": "Resultados dos robôs",
+        "DESCRIPTION": "Conversas que os robôs resolveram e as que passaram para uma pessoa."
+      },
+      "PERFORMANCE": {
+        "TITLE": "Desempenho",
+        "DESCRIPTION": "Visão geral ao vivo: conversas abertas, tempos de resposta e situação da equipe."
+      },
+      "CONVERSATION_REPORTS": {
+        "TITLE": "Conversas",
+        "DESCRIPTION": "Volume, primeira resposta e tempo de resolução no período."
+      },
+      "AGENT_REPORTS": {
+        "TITLE": "Por atendente",
+        "DESCRIPTION": "Como foi cada pessoa da equipe."
+      },
+      "TEAM_REPORTS": {
+        "TITLE": "Por time",
+        "DESCRIPTION": "Como foi cada time."
+      },
+      "INBOX_REPORTS": {
+        "TITLE": "Por caixa de entrada",
+        "DESCRIPTION": "Resultado de cada canal e número."
+      },
+      "LABEL_REPORTS": {
+        "TITLE": "Por etiqueta",
+        "DESCRIPTION": "Resultados agrupados pelas etiquetas das conversas."
+      },
+      "CSAT": {
+        "TITLE": "Satisfação (CSAT)",
+        "DESCRIPTION": "O que os clientes responderam na pesquisa de satisfação."
+      },
+      "AUDIT_LOGS": {
+        "TITLE": "Auditoria",
+        "DESCRIPTION": "Quem fez o quê e quando: o histórico que não se apaga."
+      },
+      "PROFILE": {
+        "TITLE": "Perfil",
+        "DESCRIPTION": "Seu nome, foto, assinatura, senha e notificações."
+      },
+      "ACCOUNT": {
+        "TITLE": "Conta",
+        "DESCRIPTION": "Nome da empresa, idioma e regras gerais desta conta."
+      },
+      "AGENTS": {
+        "TITLE": "Equipe",
+        "DESCRIPTION": "Quem trabalha aqui e com qual papel."
+      },
+      "TEAMS": {
+        "TITLE": "Times",
+        "DESCRIPTION": "Grupos de pessoas que dividem as conversas."
+      },
+      "AGENT_ASSIGNMENT": {
+        "TITLE": "Distribuição de atendimento",
+        "DESCRIPTION": "Como as conversas novas são divididas entre a equipe."
+      },
+      "AUTOMATION": {
+        "TITLE": "Automações",
+        "DESCRIPTION": "Regras que agem sozinhas quando algo acontece."
+      },
+      "MACROS": {
+        "TITLE": "Macros",
+        "DESCRIPTION": "Várias ações num clique dentro da conversa."
+      },
+      "CONVERSATION_WORKFLOW": {
+        "TITLE": "Fluxo de conversa",
+        "DESCRIPTION": "O que é exigido antes de resolver uma conversa."
+      },
+      "INBOXES": {
+        "TITLE": "Conexões",
+        "DESCRIPTION": "Seus números de WhatsApp, e-mail e outros canais, com a saúde de cada um."
+      },
+      "CANNED_RESPONSES": {
+        "TITLE": "Respostas rápidas",
+        "DESCRIPTION": "Textos prontos que a equipe insere com um atalho."
+      },
+      "WHATSAPP_TEMPLATES": {
+        "TITLE": "Modelos do WhatsApp",
+        "DESCRIPTION": "Modelos aprovados para iniciar conversas na API oficial do WhatsApp."
+      },
+      "WEBHOOKS": {
+        "TITLE": "Webhooks",
+        "DESCRIPTION": "Avise outros sistemas quando algo acontecer aqui dentro."
+      },
+      "INTEGRATIONS": {
+        "TITLE": "Integrações",
+        "DESCRIPTION": "Aplicativos conectados a esta conta."
+      }
+    }
+  }
+}

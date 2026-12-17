@@ -57,6 +57,14 @@ export default {
           meta: { permissions: ['administrator', 'agent'] },
           component: () => import('./crm/CrmReminders.vue'),
         },
+        {
+          // "See all in ..." page of a sidebar group. Each card still obeys
+          // the permissions of its own route.
+          path: 'hub/:hub(crm|ai|analysis|settings)',
+          name: 'nav_hub',
+          meta: { permissions: ['administrator', 'agent', 'custom_role'] },
+          component: () => import('./navHub/NavHub.vue'),
+        },
       ],
     },
     {
