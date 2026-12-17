@@ -1081,6 +1081,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.bigint "conversation_id", null: false
     t.bigint "user_id", null: false
     t.datetime "read_at", null: false
+    t.datetime "created_at", null: false
     t.index ["account_id", "read_at"], name: "index_conversation_reads_on_account_id_and_read_at"
     t.index ["conversation_id", "user_id", "read_at"], name: "index_conversation_reads_on_conversation_user_read"
   end

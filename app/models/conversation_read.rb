@@ -4,6 +4,7 @@
 #
 #  id              :bigint           not null, primary key
 #  read_at         :datetime         not null
+#  created_at      :datetime         not null
 #  account_id      :bigint           not null
 #  conversation_id :bigint           not null
 #  user_id         :bigint           not null

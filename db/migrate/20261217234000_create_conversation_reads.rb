@@ -8,6 +8,7 @@ class CreateConversationReads < ActiveRecord::Migration[8.0]
       t.references :conversation, null: false, index: false, foreign_key: { on_delete: :cascade }
       t.references :user, null: false, index: false, foreign_key: { on_delete: :cascade }
       t.datetime :read_at, null: false
+      t.datetime :created_at, null: false
     end
 
     add_index :conversation_reads, [:conversation_id, :user_id, :read_at], name: 'index_conversation_reads_on_conversation_user_read'
