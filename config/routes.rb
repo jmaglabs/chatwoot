@@ -605,6 +605,7 @@ Rails.application.routes.draw do
               get :grouped_conversation_metrics
             end
           end
+          resource :email_report, only: [:show]
         end
       end
     end

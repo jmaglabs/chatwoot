@@ -46,6 +46,7 @@ const ROUTES = {
   portals_locales_index: ADMIN,
   portals_settings_index: ADMIN,
   account_overview_reports: REPORTS,
+  email_reports: REPORTS,
   conversation_reports: REPORTS,
   agent_reports_index: REPORTS,
   team_reports_index: REPORTS,
@@ -201,8 +202,9 @@ describe('Sidebar sections', () => {
       'Webhooks',
     ]);
     expect(itemsOf(wrapper, 'analysis')).toEqual([
-      'Reports',
-      'Satisfaction',
+      'Overview Reports',
+      'Service Reports',
+      'Email Reports',
       'See all analysis',
     ]);
   });
@@ -246,7 +248,8 @@ describe('Sidebar sections', () => {
       .map(i => i.attributes('data-item'));
     ['CRM AI Agents', 'CRM Followups', 'Connections', 'Webhooks', 'Portals']
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
-      .concat(['Reports', 'Satisfaction', 'See all analysis'])
+      .concat(['Overview Reports', 'Service Reports', 'Email Reports'])
+      .concat(['See all analysis'])
       .forEach(name => expect(items).not.toContain(name));
     // The settings hub opens for agents (profile and the cards they may use).
     expect(groupNamed(wrapper, 'Settings')).toBeTruthy();
@@ -283,15 +286,21 @@ describe('Sidebar sections', () => {
       'Lead Rules',
     ]);
     expect(leads[2].activeOn).toContain('crm_lead_rule');
-    const reports = groupNamed(wrapper, 'Reports').props('children');
+    const reports = groupNamed(wrapper, 'Service Reports').props('children');
     expect(reports.map(child => child.to.name)).toEqual([
-      'account_overview_reports',
       'conversation_reports',
       'agent_reports_index',
       'team_reports_index',
       'inbox_reports_index',
       'label_reports_index',
+      'csat_reports',
     ]);
+    expect(groupNamed(wrapper, 'Overview Reports').props('to')).toMatchObject({
+      name: 'account_overview_reports',
+    });
+    expect(groupNamed(wrapper, 'Email Reports').props('to')).toMatchObject({
+      name: 'email_reports',
+    });
     expect(groupNamed(wrapper, 'CRM Ads').props('activeOn')).toEqual([
       'crm_ads',
       'crm_ad',

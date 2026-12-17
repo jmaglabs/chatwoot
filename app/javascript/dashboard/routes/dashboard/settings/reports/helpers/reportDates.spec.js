@@ -14,6 +14,7 @@ describe('reportDates', () => {
       '10/12/2026, 13:05'
     );
     expect(formatReportDate(date, 'pt_BR', 'dayMonth')).toBe('10 de dez.');
+    expect(formatReportDate(date, 'pt_BR', 'dayMonthNumeric')).toBe('10/12');
     expect(formatReportDate(date, 'pt_BR', 'monthYear')).toBe('dez. de 2026');
   });
 

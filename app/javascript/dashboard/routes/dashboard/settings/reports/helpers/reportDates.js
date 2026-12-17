@@ -23,6 +23,8 @@ export const REPORT_DATE_FORMATS = {
   mediumDateTime: { dateStyle: 'medium', timeStyle: 'short' },
   // 10 de dez.
   dayMonth: { day: '2-digit', month: 'short' },
+  // 10/12: short enough for chart axis labels on a phone
+  dayMonthNumeric: { day: '2-digit', month: '2-digit' },
   // dez. de 2026
   monthYear: { month: 'short', year: 'numeric' },
   // 2026
