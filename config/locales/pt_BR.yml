@@ -658,7 +658,7 @@ pt_BR:
     copilot_disabled: 'O Copilot não está disponível nesta conta.'
     upgrade: 'Atualize seu plano para habilitar o Captain AI'
     disabled: 'O Captain AI está desativado para esta conta.'
-    api_key_missing: 'A chave de API do Captain AI não está configurada.'
+    api_key_missing: 'Configure a sua API key em Configurações › Inteligência artificial.'
     copilot:
       using_tool: 'Usando a ferramenta %{function_name}'
       approval_superseded: 'O agente enviou uma nova mensagem em vez de aprovar esta alteração.'
@@ -1286,24 +1286,7 @@ pt_BR:
           name: 'Uazapi'
           description: 'Conecte números por um servidor Uazapi.'
     triage_provider:
-      description: 'Chaves das funções nativas do Captain. A IA do CRM (agentes de IA, sugestões de resposta, triagem) usa a chave de cada conta, definida pela própria conta em Agentes de IA > Provedor.'
       saved_key: 'Chave salva. Deixe em branco para mantê-la.'
-      invalid_pricing: 'Os preços da IA do CRM precisam ser um objeto JSON.'
-      invalid_model: 'Informe o identificador do modelo sem espaços.'
-      fields:
-        captain_open_ai_api_key: 'Chave de API da OpenAI'
-        captain_open_ai_model: 'Modelo da OpenAI'
-        captain_open_ai_endpoint: 'Endereço da API da OpenAI (opcional)'
-        captain_openrouter_api_key: 'Chave de API do OpenRouter'
-        captain_openrouter_decision_model_endpoint: 'Endereço do modelo de decisão do OpenRouter'
-        crm_ai_pricing: 'Preços da IA do CRM (opcional)'
-      hints:
-        captain_open_ai_api_key: 'Usada só pelas funções nativas do Captain. A IA do CRM usa a chave de cada conta.'
-        captain_open_ai_model: 'Identificador do modelo. Deixe em branco para usar o padrão.'
-        captain_open_ai_endpoint: 'Endereço opcional para as integrações existentes do Captain.'
-        captain_openrouter_api_key: 'Chave das integrações existentes com classificadores e monitores.'
-        captain_openrouter_decision_model_endpoint: 'Endereço base das integrações existentes com o OpenRouter.'
-        crm_ai_pricing: 'JSON com preços em dólar por 1 milhão de tokens e a cotação do dólar, por exemplo {"usd_brl": 5.4, "models": {"meu-modelo": {"input": 0.5, "output": 2}}}. Deixe em branco para usar a tabela padrão.'
     webhook_audits:
       timestamp_format: '%d/%m/%Y %H:%M %Z'
       title: 'Auditoria de webhooks'
@@ -1504,9 +1487,6 @@ pt_BR:
       help_center:
         name: 'Central de ajuda'
         description: 'Permite que os agentes escrevam artigos de ajuda e os publiquem em um portal.'
-      captain:
-        name: 'Inteligência artificial'
-        description: 'Chave, modelo e endereço da OpenAI usados pelos recursos de IA.'
       live_chat:
         name: 'Chat ao vivo'
         description: 'Melhore o atendimento com um chat ao vivo no seu site.'

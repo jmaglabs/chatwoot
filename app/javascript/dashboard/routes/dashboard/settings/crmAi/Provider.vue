@@ -9,7 +9,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { aiErrorLabel, localeTag } from './helpers';
 
-// "Provedor" tab of the AI agents page: the account brings its own provider
+// Provider section of Settings > Inteligência artificial: the account brings its own provider
 // key. The key is write-only: once saved only its last characters come back,
 // with Replace, Test connection and Remove. Without a key no AI call is made.
 const emit = defineEmits(['saved']);
@@ -226,7 +226,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div data-testid="crm-ai-provider" class="flex flex-col gap-6 pb-10">
+  <div data-testid="crm-ai-provider" class="flex flex-col gap-6">
     <div
       v-if="isLoading"
       class="flex items-center gap-2 text-n-slate-11 text-body-main"

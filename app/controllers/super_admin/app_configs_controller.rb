@@ -23,9 +23,12 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
   BRANDING_ASSET_CONFIGS = %w[LOGO LOGO_DARK LOGO_THUMBNAIL].freeze
   BRANDING_LINK_CONFIGS = %w[BRAND_URL WIDGET_BRAND_URL TERMS_URL PRIVACY_URL].freeze
   # Pages whose *_API_KEY values are never sent back to the browser; a blank field keeps the saved key.
-  MASKED_KEY_CONFIGS = %w[captain waha].freeze
+  MASKED_KEY_CONFIGS = %w[waha].freeze
+  # AI keys, models and addresses live in each account (Configurações > Inteligência artificial).
+  REMOVED_CONFIGS = %w[captain].freeze
 
   before_action :set_config
+  before_action :redirect_removed_config
   before_action :allowed_configs
   before_action :validate_config_payload, only: [:create, :test_waha]
   def show
@@ -44,7 +47,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
   end
 
   def create
-    errors = shopify_partner_config_errors + stripe_config_errors + triage_provider_config_errors + branding_config_errors
+    errors = shopify_partner_config_errors + stripe_config_errors + branding_config_errors
     editable_values.each do |key, value|
       break if errors.any?
 
@@ -93,24 +96,6 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     values.reject { |key, value| key.end_with?('_API_KEY') && value.blank? }
   end
 
-  def triage_provider_config_errors
-    return [] unless @config == 'captain'
-
-    model = params.fetch(:app_config, ActionController::Parameters.new).permit('CAPTAIN_OPEN_AI_MODEL')['CAPTAIN_OPEN_AI_MODEL']
-    invalid_model = model.present? && !Crm::Ai::AccountProvider::MODEL_FORMAT.match?(model)
-    errors = invalid_model ? [t('super_admin.triage_provider.invalid_model')] : []
-    errors + crm_ai_pricing_errors
-  end
-
-  def crm_ai_pricing_errors
-    raw = params.fetch(:app_config, ActionController::Parameters.new)[Crm::Ai::Pricing::CONFIG_KEY]
-    return [] if raw.blank?
-
-    JSON.parse(raw.to_s).is_a?(Hash) ? [] : [t('super_admin.triage_provider.invalid_pricing')]
-  rescue JSON::ParserError
-    [t('super_admin.triage_provider.invalid_pricing')]
-  end
-
   def branding_config_errors
     return [] unless @config == 'branding'
 
@@ -146,6 +131,11 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     @config = action_name == 'test_waha' ? 'waha' : (params[:config] || 'general')
   end
 
+  # Old bookmarks of removed pages land on the settings list instead of the general page.
+  def redirect_removed_config
+    redirect_to super_admin_settings_path if REMOVED_CONFIGS.include?(@config)
+  end
+
   def allowed_configs
     general_configs = GENERAL_CONFIGS + (ChatwootApp.chatwoot_cloud? ? META_INCIDENT_CONFIGS : [])
 
@@ -163,18 +153,10 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
       'whatsapp_embedded' => %w[WHATSAPP_APP_ID WHATSAPP_APP_SECRET WHATSAPP_CONFIGURATION_ID WHATSAPP_API_VERSION],
       'notion' => %w[NOTION_CLIENT_ID NOTION_CLIENT_SECRET],
       'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_REDIRECT_URI ENABLE_GOOGLE_OAUTH_LOGIN],
-      'captain' => captain_configs,
       'branding' => BRANDING_CONFIGS
     }
 
     @allowed_configs = mapping.fetch(@config, general_configs)
-  end
-
-  # Keys of the built-in Captain features only. CRM AI (agents, suggestions,
-  # triage) uses the key of each account, set in Agentes de IA > Provedor.
-  def captain_configs
-    %w[CAPTAIN_OPEN_AI_API_KEY CAPTAIN_OPEN_AI_MODEL CAPTAIN_OPEN_AI_ENDPOINT CAPTAIN_OPENROUTER_API_KEY
-       CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT] + [Crm::Ai::Pricing::CONFIG_KEY]
   end
 
   def shopify_partner_config_errors

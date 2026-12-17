@@ -6,7 +6,7 @@
     "LOAD_ERROR": "Could not load the CRM AI settings.",
     "RETRY": "Try again",
     "PROVIDER_MISSING": "Set up your API key. Until then no AI call is made.",
-    "PROVIDER_LINK": "Open Provider",
+    "PROVIDER_LINK": "Open Artificial intelligence",
     "SAVE": "Save",
     "SAVED": "CRM AI settings saved.",
     "SAVE_ERROR": "Could not save the settings.",
@@ -87,7 +87,7 @@
     },
     "PROVIDER": {
       "TITLE": "AI provider",
-      "DESCRIPTION": "The CRM AI (agents, knowledge base, suggestions, follow-ups and self-learning) uses only this account's API key. The cost is charged directly to your provider account.",
+      "DESCRIPTION": "Used by all of this account's AI: agents, knowledge base, reply suggestions, summaries, follow-ups and self-learning. The cost is charged directly to your provider account.",
       "READY": "Ready: the AI uses {provider} with the {model} model.",
       "NOT_READY": "Set up your API key. Until then no AI call is made.",
       "ENCRYPTION_MISSING": "This server cannot store API keys yet: encryption is not configured (ACTIVE_RECORD_ENCRYPTION variables). Ask whoever runs the server.",
@@ -121,6 +121,26 @@
       "NEED_KEY": "Paste the API key.",
       "SAVE": "Save provider",
       "SAVED": "AI provider saved."
+    },
+    "SETTINGS_PAGE": {
+      "TITLE": "Artificial intelligence",
+      "DESCRIPTION": "This account's own AI keys. Every AI feature (agents, suggestions, summaries, classifier and automations) uses only what is set here. Without a key, AI stays off.",
+      "COSTS": "The optional monthly limit and the costs are in",
+      "COSTS_LINK": "AI agents › Costs and usage"
+    },
+    "OPENROUTER": {
+      "TITLE": "OpenRouter key (optional)",
+      "DESCRIPTION": "Used by the conversation classifier and by Captain conditions in automations. Without it, those two stay off.",
+      "OFF": "No OpenRouter key: the classifier and Captain conditions are off.",
+      "API_KEY": "OpenRouter key",
+      "API_KEY_PLACEHOLDER": "Paste the OpenRouter key",
+      "NEED_KEY": "Paste the OpenRouter key.",
+      "SAVE": "Save key",
+      "SAVED": "OpenRouter key saved.",
+      "TEST_OK": "Key working.",
+      "CONFIRM_REMOVE": "Remove the OpenRouter key? The classifier and Captain conditions stop until you add another.",
+      "REMOVED": "OpenRouter key removed.",
+      "REMOVE_ERROR": "Could not remove the OpenRouter key."
     }
   }
 }

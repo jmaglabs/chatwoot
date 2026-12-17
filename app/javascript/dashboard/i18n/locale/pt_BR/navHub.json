@@ -193,6 +193,10 @@
         "TITLE": "Conta",
         "DESCRIPTION": "Nome da empresa, idioma e regras gerais desta conta."
       },
+      "AI_SETTINGS": {
+        "TITLE": "Inteligência artificial",
+        "DESCRIPTION": "Provedor, API key e modelo de IA desta conta."
+      },
       "AGENTS": {
         "TITLE": "Equipe",
         "DESCRIPTION": "Quem trabalha aqui e com qual papel."

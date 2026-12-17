@@ -26,21 +26,12 @@ class Migration::ReplaceRetiredCaptainModelsJob < ApplicationJob
     'whisper-1' => TRANSCRIPTION_MODEL
   }.freeze
 
+  # The instance model (Super Admin) is no longer used: AI settings are per account.
   def perform
-    replace_installation_model
     replace_account_models
   end
 
   private
-
-  def replace_installation_model
-    # A custom endpoint may serve its own deployment under a retired model name, so leave that to the operator.
-    return unless Llm::FeatureRouter.standard_openai_endpoint?
-
-    config = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_MODEL')
-    model = config&.value.to_s
-    config.update!(value: TEXT_MODEL) if model.start_with?('gpt-4') || RETIRED_MODELS.key?(model)
-  end
 
   def replace_account_models
     Account.find_each do |account|

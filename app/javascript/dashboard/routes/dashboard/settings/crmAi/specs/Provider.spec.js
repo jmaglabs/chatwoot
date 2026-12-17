@@ -91,7 +91,7 @@ const click = async (wrapper, testId) => {
   await flushPromises();
 };
 
-describe('CRM AI provider tab', () => {
+describe('AI settings provider section', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     CrmAiAPI.getSettings.mockResolvedValue(response());

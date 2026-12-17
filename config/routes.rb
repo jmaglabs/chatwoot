@@ -100,6 +100,8 @@ Rails.application.routes.draw do
             resource :ai_settings, only: [:show, :update] do
               post :test_connection
               delete :api_key, action: :remove_api_key
+              post :test_openrouter
+              delete :openrouter_api_key, action: :remove_openrouter_api_key
             end
             resources :ai_usages, only: [:index]
             resource :ai_reply_suggestion, only: [:show, :create]

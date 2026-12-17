@@ -36,13 +36,6 @@ vi.mock('../../../settings/crmAi/Index.vue', () => ({
       '<section data-testid="costs-stub"><button data-testid="costs-save" @click="$emit(\'saved\')" /></section>',
   },
 }));
-vi.mock('../../../settings/crmAi/Provider.vue', () => ({
-  default: {
-    emits: ['saved'],
-    template:
-      '<section data-testid="provider-stub"><button data-testid="provider-save" @click="$emit(\'saved\')" /></section>',
-  },
-}));
 vi.mock('../components/CrmKnowledgeBase.vue', () => ({
   default: { template: '<section data-testid="knowledge-stub" />' },
 }));
@@ -140,20 +133,12 @@ describe('AI agents list', () => {
     ).toHaveProperty('aria-current', 'page');
   });
 
-  it('shows the knowledge base and provider tabs between agents and costs', async () => {
+  it('shows the knowledge base tab between agents and costs, with no provider tab', async () => {
     const wrapper = await mountPage('knowledge');
 
     expect(
       wrapper.findAll('nav button').map(item => item.attributes('data-testid'))
-    ).toEqual([
-      'ai-tab-agents',
-      'ai-tab-knowledge',
-      'ai-tab-provider',
-      'ai-tab-costs',
-    ]);
-    expect(wrapper.get('[data-testid="ai-tab-provider"]').text()).toBe(
-      'CRM_AI_AGENTS.TABS.PROVIDER'
-    );
+    ).toEqual(['ai-tab-agents', 'ai-tab-knowledge', 'ai-tab-costs']);
     expect(wrapper.get('[data-testid="ai-tab-knowledge"]').text()).toBe(
       'CRM_AI_AGENTS.TABS.KNOWLEDGE'
     );
@@ -167,14 +152,13 @@ describe('AI agents list', () => {
     expect(wrapper.find('[data-testid="costs-stub"]').exists()).toBe(true);
   });
 
-  it('opens on the provider tab when the link asks for it', async () => {
-    const wrapper = await mountPage('provider');
+  it('sends old links to the provider tab to Settings > Inteligência artificial', async () => {
+    await mountPage('provider');
 
-    expect(wrapper.find('[data-testid="provider-stub"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="costs-stub"]').exists()).toBe(false);
+    expect(mocks.replace).toHaveBeenCalledWith({ name: 'settings_ai' });
   });
 
-  it('asks for the account API key and links to the provider tab', async () => {
+  it('asks for the account API key and links to Settings > Inteligência artificial', async () => {
     CrmAiAPI.getSettings.mockResolvedValue({
       data: {
         settings: { enabled: true, monthly_budget_cents: null },
@@ -187,9 +171,7 @@ describe('AI agents list', () => {
     expect(warning.text()).toContain('CRM_AI_AGENTS.SETUP.NO_KEY');
     expect(warning.text()).not.toContain('administrador da plataforma');
     expect(warning.findComponent(RouterLinkStub).props('to')).toEqual({
-      name: 'crm_ai_agents_index',
-      params: {},
-      query: { tab: 'provider' },
+      name: 'settings_ai',
     });
   });
 
@@ -213,7 +195,7 @@ describe('AI agents list', () => {
     expect(warning.findComponent(RouterLinkStub).exists()).toBe(false);
   });
 
-  it('checks the setup again after the key is saved', async () => {
+  it('checks the setup again after the settings are saved', async () => {
     CrmAiAPI.getSettings.mockResolvedValueOnce({
       data: {
         settings: { enabled: true },
@@ -221,12 +203,12 @@ describe('AI agents list', () => {
       },
     });
     CrmAiAPI.getSettings.mockResolvedValue({ data: readySettings });
-    const wrapper = await mountPage('provider');
+    const wrapper = await mountPage('costs');
     expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
       true
     );
 
-    await wrapper.get('[data-testid="provider-save"]').trigger('click');
+    await wrapper.get('[data-testid="costs-save"]').trigger('click');
     await flushPromises();
 
     expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(

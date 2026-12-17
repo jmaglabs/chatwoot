@@ -5,6 +5,9 @@ class Captain::JevClient
   ENDPOINT = 'https://openrouter.ai/api'.freeze
   SYSTEM_ONE_PATH = '/v1/systemone'.freeze
 
+  # The account saved no OpenRouter key (Configurações > Inteligência artificial).
+  class KeyMissing < StandardError; end
+
   class HTTPError < StandardError
     attr_reader :status, :retry_after
 
@@ -25,16 +28,39 @@ class Captain::JevClient
     { model: model, state: state, questions: questions }.to_json
   end
 
-  def self.api_key
-    GlobalConfigService.load('CAPTAIN_OPENROUTER_API_KEY', nil)
+  # The OpenRouter key of the account. There is no instance-wide key.
+  def self.api_key(account_id)
+    CrmAiSetting.find_by(account_id: account_id)&.openrouter_api_key.presence
+  end
+
+  def self.configured?(account_id)
+    api_key(account_id).present?
   end
 
   def self.endpoint
-    base_url = GlobalConfigService.load('CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT', nil).presence || ENDPOINT
-    "#{base_url.chomp('/')}#{SYSTEM_ONE_PATH}"
+    "#{ENDPOINT}#{SYSTEM_ONE_PATH}"
+  end
+
+  # "Testar" on the settings page: a free call that only checks the key.
+  # Returns nil when the key works, or an error code (as Crm::Ai::Errors).
+  def self.test_key(api_key)
+    return 'provider_missing' if api_key.blank?
+
+    response = Faraday.new(request: { open_timeout: 3, timeout: 10 }).get("#{ENDPOINT}/v1/key") do |request|
+      request.headers['Authorization'] = "Bearer #{api_key}"
+    end
+    return if response.success?
+
+    [401, 403].include?(response.status) ? 'unauthorized' : 'provider_unavailable'
+  rescue Faraday::TimeoutError
+    'timeout'
+  rescue Faraday::Error
+    'connection_failed'
   end
 
   def call(body:)
+    raise KeyMissing, 'OpenRouter key missing' if api_key.nil?
+
     trace_jev_call(body) do
       response = connection.post(self.class.endpoint, body)
       raise HTTPError, response unless response.success?
@@ -46,6 +72,10 @@ class Captain::JevClient
   end
 
   private
+
+  def api_key
+    @api_key ||= self.class.api_key(@account_id)
+  end
 
   def trace_jev_call(body, &)
     return yield unless ChatwootApp.otel_enabled?
@@ -99,7 +129,7 @@ class Captain::JevClient
     Faraday.new do |client|
       client.options.open_timeout = 3
       client.options.timeout = 15
-      client.headers['Authorization'] = "Bearer #{self.class.api_key}"
+      client.headers['Authorization'] = "Bearer #{api_key}"
       client.headers['Content-Type'] = 'application/json'
     end
   end

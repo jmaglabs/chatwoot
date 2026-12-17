@@ -11,6 +11,9 @@
 #  enabled                 :boolean          default(TRUE), not null
 #  model                   :string(120)
 #  monthly_budget_cents    :integer
+#  openrouter_api_key      :text
+#  openrouter_api_key_hint :string(8)
+#  openrouter_api_key_updated_at :datetime
 #  provider                :string(20)
 #  self_learning_checked_until :datetime
 #  self_learning_enabled   :boolean          default(FALSE), not null
@@ -19,23 +22,30 @@
 #  updated_at              :datetime         not null
 #  account_id              :bigint           not null
 #
-# CRM AI settings of one account. The account administrator brings the AI
-# provider key (encrypted; only the last characters are ever shown) and may set
-# a monthly budget with an alert. Without a key, CRM AI makes no calls; without
-# a budget, calls are not limited (the cost is on the account's own key).
+# AI settings of one account (Configurações > Inteligência artificial). The
+# account administrator brings the AI provider key and, optionally, an
+# OpenRouter key (both encrypted; only the last characters are ever shown) and
+# may set a monthly budget with an alert. There is no instance-wide key: without
+# the account key, AI makes no calls; without a budget, calls are not limited
+# (the cost is on the account's own key).
 class CrmAiSetting < ApplicationRecord
   MAX_BUDGET_CENTS = 100_000_000
   MIN_API_KEY_LENGTH = 12
   MAX_API_KEY_LENGTH = 500
   HINT_LENGTH = 4
   BUDGET_ATTRIBUTES = %w[monthly_budget_cents alert_threshold_percent].freeze
-  # Audit logs: who changed the key, the provider, the address, the budget or the
-  # alert. The key itself is never audited, only its last characters.
-  AUDITED_ATTRIBUTES = (BUDGET_ATTRIBUTES + %w[provider api_key_hint api_key_updated_at api_base_url]).freeze
+  KEY_ATTRIBUTES = %w[api_key openrouter_api_key].freeze
+  # Blank on a first save that only touches other switches (not logged).
+  UNSET_ON_DEFAULTS = %w[monthly_budget_cents api_key_hint openrouter_api_key_hint provider model api_base_url].freeze
+  # Audit logs: who changed a key, the provider, the model, the address, the
+  # budget or the alert. A key itself is never audited, only its last characters.
+  AUDITED_ATTRIBUTES = (BUDGET_ATTRIBUTES + %w[provider model api_key_hint api_key_updated_at api_base_url
+                                               openrouter_api_key_hint openrouter_api_key_updated_at]).freeze
 
   belongs_to :account
 
   encrypts :api_key
+  encrypts :openrouter_api_key
 
   # A first save that keeps the defaults (self-learning switch, etc.) is not logged.
   audited associated_with: :account, only: AUDITED_ATTRIBUTES.map(&:to_sym), on: %i[create update],
@@ -54,6 +64,8 @@ class CrmAiSetting < ApplicationRecord
   validates :model, format: { with: Crm::Ai::AccountProvider::MODEL_FORMAT, message: ->(*) { error_text(:model_invalid) } }, allow_nil: true
   validates :api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { error_text(:api_key_invalid) } },
                       format: { without: /\s/, message: ->(*) { error_text(:api_key_invalid) } }, allow_nil: true
+  validates :openrouter_api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { error_text(:api_key_invalid) } },
+                                 format: { without: /\s/, message: ->(*) { error_text(:api_key_invalid) } }, allow_nil: true
   validate :api_key_needs_encryption
   validate :api_key_matches_provider
   validate :api_base_url_allowed
@@ -102,6 +114,15 @@ class CrmAiSetting < ApplicationRecord
     self
   end
 
+  def openrouter_api_key_present?
+    openrouter_api_key.present?
+  end
+
+  def remove_openrouter_api_key
+    self.openrouter_api_key = nil
+    self
+  end
+
   # Changing the budget or the alert lets the alert fire again this month.
   def assign_budget(budget_cents, threshold_percent)
     self.monthly_budget_cents = budget_cents
@@ -114,29 +135,35 @@ class CrmAiSetting < ApplicationRecord
 
   # True only right after a create (changes already applied) that kept the defaults.
   def created_with_defaults?
-    saved_change_to_id? && !has_changes_to_save? && monthly_budget_cents.nil? && api_key_hint.nil? &&
-      provider.nil? && api_base_url.nil? && alert_threshold_percent == self.class.column_defaults['alert_threshold_percent']
+    saved_change_to_id? && !has_changes_to_save? && UNSET_ON_DEFAULTS.all? { |name| self[name].nil? } &&
+      alert_threshold_percent == self.class.column_defaults['alert_threshold_percent']
   end
 
   def normalize_choices
     self.provider = provider.to_s.strip.downcase.presence
     self.model = model.to_s.strip.presence
-    self.api_key = api_key.to_s.strip.presence if api_key_changed?
+    KEY_ATTRIBUTES.each { |name| self[name] = self[name].to_s.strip.presence if attribute_changed?(name) }
     self.api_base_url = api_base_url.to_s.strip.delete_suffix('/').presence
   end
 
   # Only the last characters are kept in clear, for the screen and the audit log.
   def stamp_api_key
-    return unless api_key_changed?
+    if api_key_changed?
+      self.api_key_hint = api_key&.last(HINT_LENGTH)
+      self.api_key_updated_at = api_key.present? ? Time.current : nil
+    end
+    return unless openrouter_api_key_changed?
 
-    self.api_key_hint = api_key&.last(HINT_LENGTH)
-    self.api_key_updated_at = api_key.present? ? Time.current : nil
+    self.openrouter_api_key_hint = openrouter_api_key&.last(HINT_LENGTH)
+    self.openrouter_api_key_updated_at = openrouter_api_key.present? ? Time.current : nil
   end
 
   def api_key_needs_encryption
-    return unless api_key_changed? && api_key.present?
+    return if self.class.encryption_available?
 
-    errors.add(:api_key, self.class.error_text(:encryption_unavailable)) unless self.class.encryption_available?
+    KEY_ATTRIBUTES.each do |name|
+      errors.add(name, self.class.error_text(:encryption_unavailable)) if attribute_changed?(name) && self[name].present?
+    end
   end
 
   # A key belongs to one provider: switching providers needs the new key.

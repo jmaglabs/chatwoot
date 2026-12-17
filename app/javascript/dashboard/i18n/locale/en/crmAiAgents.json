@@ -9,8 +9,8 @@
     "GENERIC_ERROR": "Something went wrong. Try again.",
     "SETUP": {
       "DISABLED": "AI was paused for this account by support, so agents will not answer.",
-      "NO_KEY": "Set up your API key: without it, agents will not answer.",
-      "LINK": "Open Provider"
+      "NO_KEY": "Set up your API key in Settings › Artificial intelligence. Without it the agents will not answer.",
+      "LINK": "Open Artificial intelligence"
     },
     "LIST": {
       "CREATE": "New agent",
@@ -84,7 +84,6 @@
     "TABS": {
       "AGENTS": "Agents",
       "KNOWLEDGE": "Knowledge base",
-      "PROVIDER": "Provider",
       "COSTS": "Costs and usage"
     },
     "ROLES": {

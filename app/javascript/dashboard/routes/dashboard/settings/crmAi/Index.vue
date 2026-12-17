@@ -7,7 +7,7 @@ import CrmAiAPI from 'dashboard/api/crmAi';
 import Input from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import { ROUTES, TABS } from '../../crm/aiAgents/helpers';
+import { AI_SETTINGS_ROUTE } from '../../crm/aiAgents/helpers';
 import {
   aiErrorLabel,
   centsToInput,
@@ -20,7 +20,7 @@ import {
 // Costs and usage of the account AI (tab of the AI agents page): spending, the
 // optional monthly limit and alert (set by the account admin; the cost is on
 // the account's own API key, so no limit means no block), and recent calls.
-// The key itself is on the Provider tab.
+// The key itself is in Settings > Inteligência artificial.
 const emit = defineEmits(['saved']);
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
@@ -230,7 +230,7 @@ onMounted(() => {
         >
           {{ t('CRM_AI.PROVIDER_MISSING') }}
           <router-link
-            :to="accountScopedRoute(ROUTES.INDEX, {}, { tab: TABS.PROVIDER })"
+            :to="accountScopedRoute(AI_SETTINGS_ROUTE)"
             class="font-medium underline"
             data-testid="ai-provider-link"
           >

@@ -6,7 +6,7 @@
     "LOAD_ERROR": "Não foi possível carregar as configurações da IA do CRM.",
     "RETRY": "Tentar de novo",
     "PROVIDER_MISSING": "Configure a sua API key. Até lá nenhuma chamada de IA é feita.",
-    "PROVIDER_LINK": "Abrir Provedor",
+    "PROVIDER_LINK": "Abrir Inteligência artificial",
     "SAVE": "Salvar",
     "SAVED": "Configurações da IA do CRM salvas.",
     "SAVE_ERROR": "Não foi possível salvar as configurações.",
@@ -87,7 +87,7 @@
     },
     "PROVIDER": {
       "TITLE": "Provedor de IA",
-      "DESCRIPTION": "A IA do CRM (agentes, base de conhecimento, sugestões, follow-ups e autoaprendizado) usa só a API key desta conta. O custo é cobrado direto na sua conta do provedor.",
+      "DESCRIPTION": "Usado por toda a IA desta conta: agentes, base de conhecimento, sugestões de resposta, resumos, follow-ups e autoaprendizado. O custo é cobrado direto na sua conta do provedor.",
       "READY": "Pronto: a IA usa {provider} com o modelo {model}.",
       "NOT_READY": "Configure a sua API key. Até lá nenhuma chamada de IA é feita.",
       "ENCRYPTION_MISSING": "Este servidor ainda não consegue guardar API keys: falta configurar a criptografia (variáveis ACTIVE_RECORD_ENCRYPTION). Fale com quem cuida do servidor.",
@@ -121,6 +121,26 @@
       "NEED_KEY": "Cole a API key.",
       "SAVE": "Salvar provedor",
       "SAVED": "Provedor de IA salvo."
+    },
+    "SETTINGS_PAGE": {
+      "TITLE": "Inteligência artificial",
+      "DESCRIPTION": "As chaves de IA desta conta. Toda função de IA (agentes, sugestões, resumos, classificador e automações) usa só o que estiver aqui. Sem key, a IA fica desligada.",
+      "COSTS": "O limite mensal (opcional) e os custos ficam em",
+      "COSTS_LINK": "Agentes de IA › Custos e uso"
+    },
+    "OPENROUTER": {
+      "TITLE": "Key do OpenRouter (opcional)",
+      "DESCRIPTION": "Usada pelo classificador de conversas e pelas condições do Captain nas automações. Sem ela, essas duas funções ficam desligadas.",
+      "OFF": "Sem key do OpenRouter: classificador e condições do Captain desligados.",
+      "API_KEY": "Key do OpenRouter",
+      "API_KEY_PLACEHOLDER": "Cole a key do OpenRouter",
+      "NEED_KEY": "Cole a key do OpenRouter.",
+      "SAVE": "Salvar key",
+      "SAVED": "Key do OpenRouter salva.",
+      "TEST_OK": "Key funcionando.",
+      "CONFIRM_REMOVE": "Remover a key do OpenRouter? O classificador e as condições do Captain param até você cadastrar outra.",
+      "REMOVED": "Key do OpenRouter removida.",
+      "REMOVE_ERROR": "Não foi possível remover a key do OpenRouter."
     }
   }
 }

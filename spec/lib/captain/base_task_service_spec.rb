@@ -1,7 +1,10 @@
 require 'rails_helper'
 
 RSpec.describe Captain::BaseTaskService do
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account) }
+  let!(:ai_setting) { create(:crm_ai_setting, :with_api_key, account: account) }
   let(:inbox) { create(:inbox, account: account) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
 
@@ -20,9 +23,16 @@ RSpec.describe Captain::BaseTaskService do
 
   let(:service) { test_service_class.new(account: account, conversation_display_id: conversation.display_id) }
 
+  # The account key stays inside Crm::Ai::AccountProvider: stub the context it yields.
+  def stub_account_context(context = nil, error: nil)
+    allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args|
+      original.call(*args).tap do |provider|
+        error ? allow(provider).to(receive(:with_context).and_raise(error)) : allow(provider).to(receive(:with_context).and_yield(context))
+      end
+    end
+  end
+
   before do
-    InstallationConfig.where(name: 'CAPTAIN_OPEN_AI_API_KEY').destroy_all
-    create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'test-key')
     # Stub captain enabled check to allow OSS specs to test base functionality
     # without enterprise module interference
     allow(account).to receive(:feature_enabled?).and_call_original
@@ -120,7 +130,7 @@ RSpec.describe Captain::BaseTaskService do
     let(:mock_response) { instance_double(RubyLLM::Message, content: 'Response', tokens: RubyLLM::Tokens.new(input: 10, output: 20)) }
 
     before do
-      allow(Llm::Config).to receive(:with_api_key).and_yield(mock_context)
+      stub_account_context(mock_context)
       allow(mock_chat).to receive(:with_instructions)
       allow(mock_chat).to receive(:with_thinking).and_return(mock_chat)
       allow(mock_chat).to receive(:ask).and_return(mock_response)
@@ -139,27 +149,67 @@ RSpec.describe Captain::BaseTaskService do
       end
 
       it 'does not make API call' do
-        expect(Llm::Config).not_to receive(:with_api_key)
+        expect(mock_context).not_to receive(:chat)
         service.send(:make_api_call, model: model, messages: messages)
       end
     end
 
-    context 'when API key is not configured' do
-      before do
-        InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_API_KEY')&.destroy
-        # Clear memoized api_key
-        service.instance_variable_set(:@api_key, nil)
-      end
+    context 'when the account has no API key' do
+      before { ai_setting.remove_api_key.save! }
 
       it 'returns api key missing error' do
         result = service.send(:make_api_call, model: model, messages: messages)
 
         expect(result[:error]).to eq(I18n.t('captain.api_key_missing'))
+        expect(result[:error]).to include('Inteligência artificial').or include('Artificial intelligence')
         expect(result[:error_code]).to eq(401)
       end
 
       it 'does not make API call' do
+        expect(mock_context).not_to receive(:chat)
         expect(Llm::Config).not_to receive(:with_api_key)
+        service.send(:make_api_call, model: model, messages: messages)
+      end
+
+      it 'never falls back to the old instance key' do
+        create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'fixture-instance-key')
+
+        expect(service.send(:make_api_call, model: model, messages: messages)[:error_code]).to eq(401)
+      end
+    end
+
+    context 'when the account chose its own model' do
+      before { ai_setting.update!(model: 'gpt-account-model') }
+
+      it 'uses the account model with the OpenAI provider' do
+        expect(mock_context).to receive(:chat).with(model: 'gpt-account-model', provider: :openai, assume_model_exists: true)
+                                              .and_return(mock_chat)
+
+        service.send(:make_api_call, feature: 'editor', messages: messages)
+      end
+    end
+
+    context 'when the account uses another provider' do
+      before { ai_setting.update!(provider: 'anthropic', api_key: 'fixture-anthropic-key', model: nil) }
+
+      it 'uses that provider and its default model' do
+        expect(mock_context).to receive(:chat).with(model: 'claude-haiku-4-5', provider: :anthropic, assume_model_exists: true)
+                                              .and_return(mock_chat)
+
+        service.send(:make_api_call, feature: 'editor', messages: messages)
+      end
+    end
+
+    context 'when the account uses its own OpenAI address' do
+      before do
+        allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
+        ai_setting.update!(api_base_url: 'https://llm.example.com/v1')
+      end
+
+      it 'keeps the feature model but skips the Responses API' do
+        expect(mock_context).to receive(:chat).with(model: 'gpt-5.2', provider: :openai, assume_model_exists: true)
+                                              .and_return(mock_chat)
+
         service.send(:make_api_call, model: model, messages: messages)
       end
     end
@@ -235,7 +285,7 @@ RSpec.describe Captain::BaseTaskService do
     let(:mock_response) { instance_double(RubyLLM::Message, content: 'Response', tokens: RubyLLM::Tokens.new(input: 10, output: 20)) }
 
     before do
-      allow(Llm::Config).to receive(:with_api_key).and_yield(mock_context)
+      stub_account_context(mock_context)
     end
 
     context 'with system instructions' do
@@ -289,48 +339,44 @@ RSpec.describe Captain::BaseTaskService do
     let(:exception_tracker) { instance_double(ChatwootExceptionTracker) }
 
     before do
-      allow(Llm::Config).to receive(:with_api_key).and_raise(error)
+      stub_account_context(error: error)
       allow(ChatwootExceptionTracker).to receive(:new).with(error, account: account).and_return(exception_tracker)
       allow(exception_tracker).to receive(:capture_exception)
     end
 
-    it 'tracks exceptions' do
-      expect(ChatwootExceptionTracker).to receive(:new).with(error, account: account).and_return(exception_tracker)
-      expect(exception_tracker).to receive(:capture_exception)
+    # The key is the account's own: its errors are logged, not reported as app errors.
+    it 'logs account key errors without reporting them' do
+      expect(ChatwootExceptionTracker).not_to receive(:new)
+      expect(Rails.logger).to receive(:error).with(/\[LLM\] account=#{account.id} StandardError: API Error/)
 
       service.send(:make_api_call, model: model, messages: messages)
     end
 
     it 'returns error response' do
-      expect(exception_tracker).to receive(:capture_exception)
       result = service.send(:make_api_call, model: model, messages: messages)
 
       expect(result[:error]).to eq('API Error')
       expect(result[:request_messages]).to eq(messages)
     end
 
-    it 'tracks exceptions against the system key when an account hook exists' do
+    it 'uses the account key, not the OpenAI integration, when the service does not opt in' do
       create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'hook-key' })
 
-      expect(Llm::Config).to receive(:with_api_key).with('test-key', api_base: anything).and_raise(error)
-      expect(ChatwootExceptionTracker).to receive(:new).with(error, account: account).and_return(exception_tracker)
-      expect(exception_tracker).to receive(:capture_exception)
-
+      expect(Llm::Config).not_to receive(:with_api_key)
       result = service.send(:make_api_call, model: model, messages: messages)
 
       expect(result[:error]).to eq('API Error')
-      expect(result[:request_messages]).to eq(messages)
     end
   end
 
-  describe '#api_key' do
+  describe '#llm_credential' do
     context 'when openai hook is configured' do
       let(:hook) { create(:integrations_hook, account: account, app_id: 'openai', status: 'enabled', settings: { 'api_key' => 'hook-key' }) }
 
       before { hook }
 
-      it 'uses system api key by default' do
-        expect(service.send(:api_key)).to eq('test-key')
+      it 'uses the account key by default' do
+        expect(service.send(:llm_credential)).to eq(source: :account)
       end
     end
 
@@ -352,7 +398,7 @@ RSpec.describe Captain::BaseTaskService do
       end
 
       it 'uses api key from hook' do
-        expect(service.send(:api_key)).to eq('hook-key')
+        expect(service.send(:llm_credential)).to eq(api_key: 'hook-key', source: :hook)
       end
     end
 
@@ -378,23 +424,24 @@ RSpec.describe Captain::BaseTaskService do
       ]
 
       editor_services.each do |editor_service|
-        expect(editor_service.send(:api_key)).to eq('hook-key')
+        expect(editor_service.send(:llm_credential)[:api_key]).to eq('hook-key')
       end
     end
 
     context 'when openai hook is not configured' do
-      it 'uses system api key' do
-        expect(service.send(:api_key)).to eq('test-key')
+      it 'uses the account key' do
+        expect(service.send(:llm_credential)).to eq(source: :account)
       end
     end
 
-    context 'when no API key is configured' do
+    context 'when the account has no API key' do
       before do
-        InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_API_KEY')&.destroy
+        ai_setting.remove_api_key.save!
+        create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'fixture-instance-key')
       end
 
-      it 'returns nil' do
-        expect(service.send(:api_key)).to be_nil
+      it 'returns nil, even with an old instance key' do
+        expect(service.send(:llm_credential)).to be_nil
       end
     end
   end

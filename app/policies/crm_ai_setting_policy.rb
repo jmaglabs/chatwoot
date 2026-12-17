@@ -20,6 +20,14 @@ class CrmAiSettingPolicy < ApplicationPolicy
     administrator?
   end
 
+  def test_openrouter?
+    administrator?
+  end
+
+  def remove_openrouter_api_key?
+    administrator?
+  end
+
   private
 
   def administrator?

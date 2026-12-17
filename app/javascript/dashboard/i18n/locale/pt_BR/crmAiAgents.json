@@ -9,8 +9,8 @@
     "GENERIC_ERROR": "Algo deu errado. Tente de novo.",
     "SETUP": {
       "DISABLED": "A IA desta conta foi pausada pelo suporte, então os agentes não vão responder.",
-      "NO_KEY": "Configure a sua API key: sem ela os agentes não vão responder.",
-      "LINK": "Abrir Provedor"
+      "NO_KEY": "Configure a sua API key em Configurações › Inteligência artificial. Sem ela os agentes não vão responder.",
+      "LINK": "Abrir Inteligência artificial"
     },
     "LIST": {
       "CREATE": "Novo agente",
@@ -84,7 +84,6 @@
     "TABS": {
       "AGENTS": "Agentes",
       "KNOWLEDGE": "Base de conhecimento",
-      "PROVIDER": "Provedor",
       "COSTS": "Custos e uso"
     },
     "ROLES": {

@@ -213,7 +213,7 @@ describe('CRM AI costs and usage tab', () => {
     expect(wrapper.emitted('saved')).toBeUndefined();
   });
 
-  it('asks for the account API key and links to the provider tab', async () => {
+  it('asks for the account API key and links to Settings > Inteligência artificial', async () => {
     CrmAiAPI.getSettings.mockResolvedValue(
       settingsResponse({
         providerStatus: { configured: false, effective_model: null },
@@ -225,9 +225,7 @@ describe('CRM AI costs and usage tab', () => {
     expect(notice.text()).toContain('CRM_AI.PROVIDER_MISSING');
     expect(notice.classes()).toContain('bg-n-amber-3');
     expect(notice.findComponent(RouterLinkStub).props('to')).toEqual({
-      name: 'crm_ai_agents_index',
-      params: {},
-      query: { tab: 'provider' },
+      name: 'settings_ai',
     });
   });
 

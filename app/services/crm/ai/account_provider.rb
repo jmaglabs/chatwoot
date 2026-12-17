@@ -1,7 +1,8 @@
 # AI provider of one account: the provider, API key, model and optional API
-# address the account administrator saved in Agentes de IA > Provedor. There is
-# no platform (Super Admin) key and no environment fallback: without the
-# account key, CRM AI makes no calls. The key never leaves this class.
+# address the account administrator saved in Configurações > Inteligência
+# artificial. There is no platform (Super Admin) key and no environment
+# fallback: without the account key, AI makes no calls. The key never leaves
+# this class.
 class Crm::Ai::AccountProvider
   PROVIDERS = %w[openai anthropic gemini].freeze
   DEFAULT_PROVIDER = 'openai'.freeze
@@ -41,13 +42,28 @@ class Crm::Ai::AccountProvider
     provider.present? && settings.api_key.present? && model.present?
   end
 
+  # True when calls go to api.openai.com (OpenAI without a custom address).
+  def standard_openai?
+    provider == 'openai' && settings.api_base_url.blank?
+  end
+
+  # True when the administrator chose a model (blank uses each feature's default).
+  def model_chosen?
+    settings.model.present?
+  end
+
   def chat
+    with_context { |context| context.chat(model: model, provider: provider.to_sym, assume_model_exists: true) }
+  end
+
+  # Yields a RubyLLM context set up with the account key, or returns nil when
+  # the account has no key. The key stays inside the context.
+  def with_context
     return unless configured?
 
     check_endpoint!
     Llm::Config.initialize!
-    context = RubyLLM.context { |config| configure(config) }
-    context.chat(model: model, provider: provider.to_sym, assume_model_exists: true)
+    yield RubyLLM.context { |config| configure(config) }
   end
 
   # Smallest possible call with the saved key. Returns nil when it worked, or the

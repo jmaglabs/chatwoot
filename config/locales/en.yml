@@ -654,7 +654,7 @@ en:
     copilot_disabled: 'Copilot is not available on this account.'
     upgrade: 'Upgrade your plan to enable Captain AI'
     disabled: 'Captain AI is disabled for this account.'
-    api_key_missing: 'Captain AI API key is not configured.'
+    api_key_missing: 'Set up your API key in Settings › Artificial intelligence.'
     copilot:
       using_tool: 'Using tool %{function_name}'
       approval_superseded: 'The agent sent a new message instead of approving this change.'
@@ -1283,24 +1283,7 @@ en:
           name: 'Uazapi'
           description: 'Connect numbers through a Uazapi server.'
     triage_provider:
-      description: 'Keys for the built-in Captain features. CRM AI (AI agents, reply suggestions, triage) uses each account''s own key, set by the account in AI agents > Provider.'
       saved_key: 'Key saved. Leave blank to keep it.'
-      invalid_pricing: 'CRM AI prices must be a JSON object.'
-      invalid_model: 'Enter a valid model identifier without spaces.'
-      fields:
-        captain_open_ai_api_key: 'OpenAI API key'
-        captain_open_ai_model: 'OpenAI model'
-        captain_open_ai_endpoint: 'OpenAI API endpoint (optional)'
-        captain_openrouter_api_key: 'OpenRouter API key'
-        captain_openrouter_decision_model_endpoint: 'OpenRouter decision model endpoint'
-        crm_ai_pricing: 'CRM AI prices (optional)'
-      hints:
-        captain_open_ai_api_key: 'Used only by the built-in Captain features. CRM AI uses each account''s own key.'
-        captain_open_ai_model: 'Model identifier. Leave blank to use the default model.'
-        captain_open_ai_endpoint: 'Optional endpoint for the existing Captain integrations.'
-        captain_openrouter_api_key: 'Key for existing classifier and monitor integrations.'
-        captain_openrouter_decision_model_endpoint: 'Base URL for the existing OpenRouter integrations.'
-        crm_ai_pricing: 'JSON with USD prices per 1M tokens and the USD to BRL rate, e.g. {"usd_brl": 5.4, "models": {"my-model": {"input": 0.5, "output": 2}}}. Leave blank to use the built-in table.'
     webhook_audits:
       timestamp_format: '%Y-%m-%d %H:%M %Z'
       title: 'Webhook audit'

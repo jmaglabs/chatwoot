@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { ROUTES, TABS, setupProblem } from '../helpers';
+import { AI_SETTINGS_ROUTE, setupProblem } from '../helpers';
 
 // Tells the admin why agents will not answer: no API key of the account (link
-// to the Provider tab) or AI paused for the account by support (no link).
+// to Settings > Inteligência artificial) or AI paused for the account by support (no link).
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 
@@ -38,7 +38,7 @@ onMounted(async () => {
       <router-link
         v-if="problem === 'NO_KEY'"
         data-testid="ai-setup-link"
-        :to="accountScopedRoute(ROUTES.INDEX, {}, { tab: TABS.PROVIDER })"
+        :to="accountScopedRoute(AI_SETTINGS_ROUTE)"
         class="font-medium underline"
       >
         {{ t('CRM_AI_AGENTS.SETUP.LINK') }}
