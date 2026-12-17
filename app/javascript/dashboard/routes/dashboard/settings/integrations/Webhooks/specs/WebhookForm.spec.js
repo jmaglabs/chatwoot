@@ -6,6 +6,7 @@ vi.mock('dashboard/composables/useConfig', () => ({
 }));
 
 const WEBHOOK_URL = 'https://signal.example.com/v1/webhooks/abc';
+const SECRET_LABEL = 'INTEGRATION_SETTINGS.WEBHOOK.SECRET.LABEL';
 
 const mountForm = (value = {}) =>
   mount(WebhookForm, { props: { value, submitLabel: 'Save' } });
@@ -17,91 +18,118 @@ const fillRequiredFields = async wrapper => {
     .setValue(true);
 };
 
-const chooseFormat = (wrapper, format) =>
-  wrapper.find('select[name="payload_format"]').setValue(format);
+const secretInput = wrapper => wrapper.find('input[name="signing_secret"]');
+const removeCheckbox = wrapper =>
+  wrapper.find('input[name="remove_signing_secret"]');
 
 const isSubmitDisabled = wrapper =>
   wrapper.find('button[type="submit"]').attributes('disabled') !== undefined;
 
+const submitted = async wrapper => {
+  await wrapper.find('form').trigger('submit');
+  return wrapper.emitted('submit')[0][0];
+};
+
+const savedWebhook = extra => ({
+  url: WEBHOOK_URL,
+  name: 'Nova',
+  subscriptions: ['message_created'],
+  ...extra,
+});
+
 describe('WebhookForm', () => {
-  it('sends the Chatwoot format by default, without a signing secret', async () => {
+  it('has no payload format choice and an optional signing secret', () => {
+    const wrapper = mountForm();
+
+    expect(wrapper.find('select[name="payload_format"]').exists()).toBe(false);
+    expect(secretInput(wrapper).attributes('type')).toBe('password');
+    expect(secretInput(wrapper).attributes('autocomplete')).toBe(
+      'new-password'
+    );
+    expect(removeCheckbox(wrapper).exists()).toBe(false);
+  });
+
+  it('creates a webhook without a secret when the field is blank', async () => {
     const wrapper = mountForm();
     await fillRequiredFields(wrapper);
-    await wrapper.find('form').trigger('submit');
+    expect(isSubmitDisabled(wrapper)).toBe(false);
 
-    expect(wrapper.emitted('submit')[0][0]).toEqual({
+    expect(await submitted(wrapper)).toEqual({
       url: WEBHOOK_URL,
       name: '',
       subscriptions: ['message_created'],
-      payload_format: 'chatwoot',
     });
   });
 
-  it('sends the OpenBot format with the pasted secret', async () => {
+  it('sends the pasted secret, trimmed', async () => {
     const wrapper = mountForm();
     await fillRequiredFields(wrapper);
-    await chooseFormat(wrapper, 'openbot');
-    await wrapper
-      .find('input[name="signing_secret"]')
-      .setValue('  routine-secret-0123456789  ');
-    await wrapper.find('form').trigger('submit');
+    await secretInput(wrapper).setValue('  routine-secret-0123456789  ');
 
-    expect(wrapper.emitted('submit')[0][0]).toEqual({
+    expect(await submitted(wrapper)).toEqual({
       url: WEBHOOK_URL,
       name: '',
       subscriptions: ['message_created'],
-      payload_format: 'openbot',
       signing_secret: 'routine-secret-0123456789',
     });
   });
 
-  it('blocks a new OpenBot webhook until a long enough secret is pasted', async () => {
+  it('blocks a secret that is too short or too long', async () => {
     const wrapper = mountForm();
     await fillRequiredFields(wrapper);
-    expect(isSubmitDisabled(wrapper)).toBe(false);
 
-    await chooseFormat(wrapper, 'openbot');
+    await secretInput(wrapper).setValue('too-short');
     expect(isSubmitDisabled(wrapper)).toBe(true);
 
-    await wrapper.find('input[name="signing_secret"]').setValue('too-short');
+    await secretInput(wrapper).setValue('x'.repeat(513));
     expect(isSubmitDisabled(wrapper)).toBe(true);
 
-    await wrapper
-      .find('input[name="signing_secret"]')
-      .setValue('routine-secret-0123456789');
+    await secretInput(wrapper).setValue('routine-secret-0123456789');
     expect(isSubmitDisabled(wrapper)).toBe(false);
   });
 
-  it('keeps the saved secret when an OpenBot webhook is edited', async () => {
-    const wrapper = mountForm({
-      url: WEBHOOK_URL,
-      name: 'Nova',
-      subscriptions: ['message_created'],
-      payload_format: 'openbot',
-      signing_secret_set: true,
-    });
-    expect(isSubmitDisabled(wrapper)).toBe(false);
+  it('keeps the saved secret when the field stays blank', async () => {
+    const wrapper = mountForm(savedWebhook({ signing_secret_set: true }));
 
-    await wrapper.find('form').trigger('submit');
+    expect(secretInput(wrapper).attributes('placeholder')).toBe(
+      'INTEGRATION_SETTINGS.WEBHOOK.FORM.SIGNING_SECRET.KEEP_PLACEHOLDER'
+    );
+    expect(wrapper.text()).not.toContain(SECRET_LABEL);
 
-    const webhook = wrapper.emitted('submit')[0][0];
-    expect(webhook.payload_format).toBe('openbot');
+    const webhook = await submitted(wrapper);
+    expect(webhook).not.toHaveProperty('signing_secret');
+    expect(webhook).not.toHaveProperty('remove_signing_secret');
+  });
+
+  it('replaces the saved secret with a new one', async () => {
+    const wrapper = mountForm(savedWebhook({ signing_secret_set: true }));
+    await secretInput(wrapper).setValue('another-secret-0123456789');
+
+    expect((await submitted(wrapper)).signing_secret).toBe(
+      'another-secret-0123456789'
+    );
+  });
+
+  it('removes the saved secret', async () => {
+    const wrapper = mountForm(savedWebhook({ signing_secret_set: true }));
+    await removeCheckbox(wrapper).setValue(true);
+
+    expect(secretInput(wrapper).attributes('disabled')).toBeDefined();
+    const webhook = await submitted(wrapper);
+    expect(webhook.remove_signing_secret).toBe(true);
     expect(webhook).not.toHaveProperty('signing_secret');
   });
 
-  it('hides the Chatwoot secret while OpenBot is chosen', async () => {
-    const wrapper = mountForm({
-      url: WEBHOOK_URL,
-      subscriptions: ['message_created'],
-      payload_format: 'chatwoot',
-      secret: 'chatwoot-generated-secret',
-    });
-    const secretLabel = 'INTEGRATION_SETTINGS.WEBHOOK.SECRET.LABEL';
-    expect(wrapper.text()).toContain(secretLabel);
+  it('shows the secret generated by Chatwoot when none was pasted', () => {
+    const wrapper = mountForm(
+      savedWebhook({
+        signing_secret_set: false,
+        secret: 'chatwoot-generated-secret',
+      })
+    );
 
-    await chooseFormat(wrapper, 'openbot');
-
-    expect(wrapper.text()).not.toContain(secretLabel);
-    expect(wrapper.find('input[name="signing_secret"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain(SECRET_LABEL);
+    expect(secretInput(wrapper).exists()).toBe(true);
+    expect(removeCheckbox(wrapper).exists()).toBe(false);
   });
 });

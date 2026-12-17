@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_18_200000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_19_100100) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2744,6 +2744,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_200000) do
     t.string "name"
     t.string "secret"
     t.integer "payload_format", default: 0, null: false
+    t.boolean "custom_secret", default: false, null: false
     t.index ["account_id", "url"], name: "index_webhooks_on_account_id_and_url", unique: true
   end
 
