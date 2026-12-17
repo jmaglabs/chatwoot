@@ -30,6 +30,10 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   scope :knowledge, -> { where(kind: 'knowledge') }
   scope :contact_memories, -> { where(kind: 'contact_memory') }
 
+  def self.queue_full?(account)
+    where(account_id: account.id).pending.count >= MAX_PENDING
+  end
+
   def pending?
     status == 'pending'
   end
@@ -49,7 +53,8 @@ class CrmKnowledgeSuggestion < ApplicationRecord
       text = content.presence || self.content
       record = contact_memory_kind? ? create_memory!(user, text) : create_item!(user, title.presence || self.title, text)
       link = contact_memory_kind? ? :contact_memory : :knowledge_item
-      update!({ :status => 'approved', :reviewed_by => user, :reviewed_at => Time.current, link => record })
+      update!({ :status => 'approved', :reviewed_by => user, :reviewed_at => Time.current, link => record }
+                .merge(approved_text(record)))
       record
     end
   end
@@ -72,6 +77,11 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   def create_memory!(user, text)
     CrmContactMemory.create!(account: account, contact: contact, content: text, source: 'ai_suggestion',
                              created_by: user, source_conversation: source_conversation)
+  end
+
+  # The history shows the text that was saved, including an admin's edits.
+  def approved_text(record)
+    contact_memory_kind? ? { content: record.content } : { title: record.title, content: record.content }
   end
 
   def ensure_pending!
