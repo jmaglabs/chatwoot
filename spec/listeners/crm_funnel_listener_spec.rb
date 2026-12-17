@@ -176,6 +176,23 @@ describe CrmFunnelListener do
 
       expect(conversation.reload).to be_open
     end
+
+    it 'leaves the conversation open when an AI agent closed the card' do
+      funnel.update!(resolve_conversation_on_task_done: true)
+      ai_agent = create(:crm_ai_agent, account: account)
+
+      stage_changed(funnel.won_stage, performed_by: ai_agent.agent_bot)
+
+      expect(conversation.reload).to be_open
+    end
+
+    it 'still resolves for other bots' do
+      funnel.update!(resolve_conversation_on_task_done: true)
+
+      stage_changed(funnel.won_stage, performed_by: create(:agent_bot, account: account))
+
+      expect(conversation.reload).to be_resolved
+    end
   end
 
   describe 'win_task_on_conversation_resolved' do
