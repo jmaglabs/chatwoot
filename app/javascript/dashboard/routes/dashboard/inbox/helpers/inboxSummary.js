@@ -1,6 +1,12 @@
 // Cards of the panel at the top of the Caixa de Entrada. Each card shows a
 // number of GET notifications/summary and opens the list with the same
-// filter the server used to count it (NotificationFinder).
+// filter the server used to count it (NotificationFinder). The cards are the
+// only filter row of the page: no card marked means "Tudo".
+
+import { DEFAULT_INBOX_TAB } from './inboxFilters';
+
+// The default view: every notification, no card marked.
+export const ALL_VIEW = Object.freeze({ tab: DEFAULT_INBOX_TAB, reasons: [] });
 
 export const SUMMARY_TILES = [
   {
@@ -69,3 +75,14 @@ export const isTileActive = (
   tile,
   { tab, reasons = [], inboxId = null } = {}
 ) => !inboxId && tile.view.tab === tab && sameItems(tile.view.reasons, reasons);
+
+// Nothing narrows the list: no card, reason or inbox filter.
+export const isAllView = ({ tab, reasons = [], inboxId = null } = {}) =>
+  !inboxId && tab === ALL_VIEW.tab && reasons.length === 0;
+
+export const activeTileOf = view =>
+  SUMMARY_TILES.find(tile => isTileActive(tile, view)) || null;
+
+// A click on the marked card takes it off and goes back to "Tudo".
+export const tileClickView = (tile, view) =>
+  isTileActive(tile, view) ? { ...ALL_VIEW, reasons: [] } : tile.view;
