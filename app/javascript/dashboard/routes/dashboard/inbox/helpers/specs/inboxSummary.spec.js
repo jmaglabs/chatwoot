@@ -1,4 +1,11 @@
-import { SUMMARY_TILES, isTileActive } from '../inboxSummary';
+import {
+  ALL_VIEW,
+  SUMMARY_TILES,
+  activeTileOf,
+  isAllView,
+  isTileActive,
+  tileClickView,
+} from '../inboxSummary';
 import { INBOX_REASONS, isInboxTab } from '../inboxFilters';
 
 const SUMMARY = {
@@ -65,5 +72,36 @@ describe('isTileActive', () => {
     expect(isTileActive(tile('emails'), { tab: 'all', reasons: [] })).toBe(
       false
     );
+  });
+});
+
+describe('the cards as the only filter row', () => {
+  it('starts on "Tudo", with no card marked', () => {
+    expect(ALL_VIEW).toEqual({ tab: 'all', reasons: [] });
+    expect(isAllView({ tab: 'all', reasons: [], inboxId: null })).toBe(true);
+    expect(activeTileOf(ALL_VIEW)).toBeNull();
+  });
+
+  it('is not "Tudo" while any filter narrows the list', () => {
+    expect(isAllView({ tab: 'emails', reasons: [] })).toBe(false);
+    expect(isAllView({ tab: 'all', reasons: ['waiting'] })).toBe(false);
+    expect(isAllView({ tab: 'all', reasons: [], inboxId: 2 })).toBe(false);
+  });
+
+  it('has a card for every filter the old tabs offered', () => {
+    ['conversations', 'emails', 'mentions', 'assigned', 'unread'].forEach(tab =>
+      expect(activeTileOf({ tab, reasons: [] })?.view.tab).toBe(tab)
+    );
+  });
+
+  it('goes back to "Tudo" when the marked card is clicked again', () => {
+    const emails = tile('emails');
+    expect(tileClickView(emails, ALL_VIEW)).toEqual(emails.view);
+    expect(tileClickView(emails, { tab: 'emails', reasons: [] })).toEqual(
+      ALL_VIEW
+    );
+    expect(
+      tileClickView(tile('waiting'), { tab: 'emails', reasons: [] })
+    ).toEqual({ tab: 'all', reasons: ['waiting'] });
   });
 });

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_231742) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1094,6 +1094,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_231742) do
     t.index ["user_id"], name: "index_conversation_participants_on_user_id"
   end
 
+  create_table "conversation_reads", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "read_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["account_id", "read_at"], name: "index_conversation_reads_on_account_id_and_read_at"
+    t.index ["conversation_id", "user_id", "read_at"], name: "index_conversation_reads_on_conversation_user_read"
+  end
+
   create_table "conversation_reminders", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "conversation_id", null: false
@@ -1113,6 +1123,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_231742) do
     t.index ["account_id", "user_id", "status", "remind_at"], name: "idx_on_account_id_user_id_status_remind_at_c511e2ac27"
     t.index ["conversation_id", "status"], name: "index_conversation_reminders_on_conversation_id_and_status"
     t.index ["status", "remind_at"], name: "index_conversation_reminders_on_status_and_remind_at"
+  end
+
+  create_table "conversation_video_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "created_by_id"
+    t.bigint "ended_by_id"
+    t.string "token", limit: 64, null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "guest_joined_at"
+    t.datetime "ended_at"
+    t.string "end_reason", limit: 20
+    t.boolean "link_sent", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_conversation_video_calls_on_account_id_and_created_at"
+    t.index ["conversation_id", "status"], name: "index_conversation_video_calls_on_conversation_id_and_status"
+    t.index ["token"], name: "index_conversation_video_calls_on_token", unique: true
   end
 
   create_table "conversations", id: :serial, force: :cascade do |t|
@@ -2193,6 +2222,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_231742) do
     t.index ["user_id"], name: "index_mentions_on_user_id"
   end
 
+  create_table "message_status_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "message_id", null: false
+    t.string "event", null: false
+    t.datetime "occurred_at", null: false
+    t.text "external_error"
+    t.datetime "created_at", null: false
+    t.index ["account_id", "occurred_at"], name: "index_message_status_events_on_account_id_and_occurred_at"
+    t.index ["message_id", "occurred_at"], name: "index_message_status_events_on_message_id_and_occurred_at"
+  end
+
   create_table "messages", id: :serial, force: :cascade do |t|
     t.text "content"
     t.integer "account_id", null: false
@@ -2713,10 +2753,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_231742) do
   add_foreign_key "conversation_monitor_work_items", "conversations", on_delete: :cascade
   add_foreign_key "conversation_monitors", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitors", "users", on_delete: :nullify
+  add_foreign_key "conversation_reads", "accounts", on_delete: :cascade
+  add_foreign_key "conversation_reads", "conversations", on_delete: :cascade
+  add_foreign_key "conversation_reads", "users", on_delete: :cascade
   add_foreign_key "conversation_reminders", "accounts", on_delete: :cascade
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "accounts", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "conversations", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "conversation_video_calls", "users", column: "ended_by_id", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "accounts", on_delete: :cascade
   add_foreign_key "crm_ad_clicks", "contacts", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "conversations", on_delete: :nullify
@@ -2840,6 +2887,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_231742) do
   add_foreign_key "mailbox_thread_states", "accounts", on_delete: :cascade
   add_foreign_key "mailbox_thread_states", "conversations", on_delete: :cascade
   add_foreign_key "mailbox_thread_states", "users", column: "moved_by_id", on_delete: :nullify
+  add_foreign_key "message_status_events", "accounts", on_delete: :cascade
+  add_foreign_key "message_status_events", "messages", on_delete: :cascade
   add_foreign_key "shopify_custom_apps", "accounts"
   add_foreign_key "support_cases", "conversations", on_delete: :cascade
   add_foreign_key "support_cases", "messages", column: "source_message_id", on_delete: :nullify
