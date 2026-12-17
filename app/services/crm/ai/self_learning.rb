@@ -75,13 +75,14 @@ class Crm::Ai::SelfLearning
 
   # Resolved conversations with at least one public reply written by a
   # person since the last run, oldest first, skipping the ones that already
-  # gave a suggestion.
+  # gave a suggestion (instruction suggestions, from Crm::Ai::InstructionCoach,
+  # do not count).
   def candidates
     since = settings.self_learning_checked_until || (@now - FIRST_LOOKBACK)
     @candidates ||= @account.conversations.resolved
                             .where(updated_at: since..@now)
                             .where(id: human_replies.select(:conversation_id))
-                            .where.not(id: CrmKnowledgeSuggestion.where(account_id: @account.id)
+                            .where.not(id: CrmKnowledgeSuggestion.where(account_id: @account.id).where.not(kind: 'instruction')
                                                                  .where.not(source_conversation_id: nil)
                                                                  .select(:source_conversation_id))
                             .reorder(:updated_at, :id).limit(MAX_CONVERSATIONS).to_a
@@ -145,14 +146,14 @@ class Crm::Ai::SelfLearning
 
   def known_titles
     @known_titles ||= CrmKnowledgeItem.where(account_id: @account.id).recent_first.limit(KNOWN_TITLES).pluck(:title) +
-                      CrmKnowledgeSuggestion.where(account_id: @account.id).pending.recent_first.limit(KNOWN_TITLES).pluck(:title)
+                      CrmKnowledgeSuggestion.where(account_id: @account.id).knowledge.pending.recent_first.limit(KNOWN_TITLES).pluck(:title)
   end
 
   # The prompt lists only the latest titles; the check looks at all of them.
   def title_taken?(title)
     known_titles.any? { |known| known.casecmp?(title) } ||
       title_in?(CrmKnowledgeItem.where(account_id: @account.id), title) ||
-      title_in?(CrmKnowledgeSuggestion.where(account_id: @account.id).pending, title)
+      title_in?(CrmKnowledgeSuggestion.where(account_id: @account.id).knowledge.pending, title)
   end
 
   def title_in?(scope, title)
