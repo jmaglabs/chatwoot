@@ -3,6 +3,9 @@
 module SuperAdmin::WhatsappProvidersHelper
   # App config pages that belong to this page: links to them point here instead.
   CONFIG_KEYS = %w[whatsapp_embedded waha].freeze
+  # The one of them that stands for this page in the settings sidebar and overview, as "WhatsApp".
+  # The others are only opened from this page, so they would show twice.
+  MENU_CONFIG_KEY = 'waha'.freeze
 
   PROVIDERS = [
     { key: 'meta', config_key: 'whatsapp_embedded', icon: 'i-logos-meta-icon' },
@@ -33,11 +36,35 @@ module SuperAdmin::WhatsappProvidersHelper
     CONFIG_KEYS.include?(config_key)
   end
 
+  def self.listed_in_menus?(config_key)
+    !hub_config?(config_key) || config_key == MENU_CONFIG_KEY
+  end
+
   # Where a settings card or link opens: this page for the configs it lists, else the config page itself.
   def settings_page_url(config_key)
     return super_admin_whatsapp_providers_path if SuperAdmin::WhatsappProvidersHelper.hub_config?(config_key)
 
     super_admin_app_config_path(config: config_key)
+  end
+
+  # Settings pages for the sidebar and the overview: WhatsApp Embedded is left out there, because
+  # Channels > WhatsApp already opens it (its page and its link stay as they were).
+  def menu_settings_pages
+    settings_pages.select { |feature_key, _attrs| SuperAdmin::WhatsappProvidersHelper.listed_in_menus?(feature_key) }
+  end
+
+  # [attrs, url] for each card of the settings overview.
+  def settings_overview_cards
+    menu_settings_pages.map do |feature_key, attrs|
+      attrs = whatsapp_overview_card if feature_key == SuperAdmin::WhatsappProvidersHelper::MENU_CONFIG_KEY
+      [attrs, settings_page_url(attrs['config_key'])]
+    end
+  end
+
+  # The settings overview shows this page as one "WhatsApp" card, where WAHA used to be.
+  def whatsapp_overview_card
+    { 'name' => t('super_admin.whatsapp_providers.title'), 'description' => t('super_admin.whatsapp_providers.description'),
+      'icon' => 'i-logos-whatsapp-icon', 'config_key' => MENU_CONFIG_KEY }
   end
 
   # The settings sidebar shows this page as "WhatsApp" in the Channels group, where WAHA used to be.

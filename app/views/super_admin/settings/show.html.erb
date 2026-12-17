@@ -38,8 +38,8 @@
     <div data-filter-group>
       <h2 class="mb-3 text-heading-2"><%= t("super_admin.settings.configure") %></h2>
       <div class="<%= feature_grid %>">
-        <% settings_pages.each do |_feature_key, attrs| %>
-          <%= render "feature_card", attrs: attrs, url: settings_page_url(attrs['config_key']) %>
+        <% settings_overview_cards.each do |attrs, url| %>
+          <%= render "feature_card", attrs: attrs, url: url %>
         <% end %>
       </div>
     </div>
