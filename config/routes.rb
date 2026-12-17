@@ -107,6 +107,8 @@ Rails.application.routes.draw do
               end
             end
             resource :send_settings, only: [:show, :update]
+            resources :knowledge_items, only: [:index, :create, :update, :destroy]
+            resources :contact_memories, only: [:index, :create, :update, :destroy]
             resources :ads, only: [:index, :show]
             resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
               member do

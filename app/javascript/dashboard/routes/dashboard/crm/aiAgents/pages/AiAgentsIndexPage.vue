@@ -8,6 +8,7 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
+import CrmKnowledgeBase from '../components/CrmKnowledgeBase.vue';
 import CrmAiCosts from '../../../settings/crmAi/Index.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { ALERTS_ROUTE } from '../../alerts/alerts.routes';
@@ -20,10 +21,10 @@ import {
   channelName,
 } from '../helpers';
 
-// Internal AI agents (triage and specialists) and the account AI costs and
-// budget. The conversations they passed to people are in the Central de
-// alertas. External bots (webhook,
-// API or MCP) stay in Settings > Bots; each inbox uses one or the other.
+// Internal AI agents (triage and specialists), the knowledge base they all
+// read and the account AI costs and budget. The conversations they passed to
+// people are in the Central de alertas. External bots (webhook, API or MCP)
+// stay in Settings > Bots; each inbox uses one or the other.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -37,6 +38,7 @@ const busyId = ref(null);
 
 const TAB_LABELS = {
   [TABS.AGENTS]: () => t('CRM_AI_AGENTS.TABS.AGENTS'),
+  [TABS.KNOWLEDGE]: () => t('CRM_AI_AGENTS.TABS.KNOWLEDGE'),
   [TABS.COSTS]: () => t('CRM_AI_AGENTS.TABS.COSTS'),
 };
 
@@ -149,6 +151,7 @@ onMounted(load);
     </nav>
 
     <CrmAiCosts v-if="activeTab === TABS.COSTS" />
+    <CrmKnowledgeBase v-else-if="activeTab === TABS.KNOWLEDGE" />
     <div v-else-if="isLoading" class="flex justify-center py-10">
       <Spinner />
     </div>

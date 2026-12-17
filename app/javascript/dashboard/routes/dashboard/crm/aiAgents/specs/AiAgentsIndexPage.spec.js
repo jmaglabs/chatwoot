@@ -32,6 +32,9 @@ vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/crmAi/Index.vue', () => ({
   default: { template: '<section data-testid="costs-stub" />' },
 }));
+vi.mock('../components/CrmKnowledgeBase.vue', () => ({
+  default: { template: '<section data-testid="knowledge-stub" />' },
+}));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -124,6 +127,19 @@ describe('AI agents list', () => {
     expect(
       wrapper.get('[data-testid="ai-tab-costs"]').attributes()
     ).toHaveProperty('aria-current', 'page');
+  });
+
+  it('shows the knowledge base tab between agents and costs', async () => {
+    const wrapper = await mountPage('knowledge');
+
+    expect(
+      wrapper.findAll('nav button').map(item => item.attributes('data-testid'))
+    ).toEqual(['ai-tab-agents', 'ai-tab-knowledge', 'ai-tab-costs']);
+    expect(wrapper.get('[data-testid="ai-tab-knowledge"]').text()).toBe(
+      'CRM_AI_AGENTS.TABS.KNOWLEDGE'
+    );
+    expect(wrapper.find('[data-testid="knowledge-stub"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="ai-agent-row"]').exists()).toBe(false);
   });
 
   it('opens on the costs tab when the link asks for it', async () => {
