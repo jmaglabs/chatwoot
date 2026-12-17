@@ -367,8 +367,7 @@
           "SUBTITLE": "Você deve configurar a URL do webhook e o token de verificação no portal do desenvolvedor do Facebook com os valores mostrados abaixo.",
           "WEBHOOK_URL": "URL do Webhook",
           "WEBHOOK_VERIFICATION_TOKEN": "Token de verificação Webhook",
-          "LEGACY_URL_NOTE": "A URL antiga com o número continua funcionando.",
-          "SUPER_ADMIN_NOTE": "A URL e o token do webhook são os mesmos para todos os números e ficam no Super Admin.",
+          "SUPER_ADMIN_NOTE": "A URL e o token são os mesmos para todos os números. Copie o token na aba Configuração da caixa; para trocá-lo, use o Super Admin.",
           "URL_COPIED": "URL do webhook copiada"
         },
         "MANUAL_SETUP": {
@@ -1469,7 +1468,17 @@
       },
       "UPDATE_PRE_CHAT_FORM_SETTINGS": "Atualizar configurações do Formulário Pre Chat",
       "WHATSAPP_WEBHOOK_URL_TITLE": "URL de retorno do webhook",
-      "WHATSAPP_WEBHOOK_URL_SUBHEADER": "A URL e o token do webhook são os mesmos para todos os números e ficam no Super Admin. A URL antiga com o número continua funcionando."
+      "WHATSAPP_WEBHOOK_URL_SUBHEADER": "A URL e o token são os mesmos para todos os números. Para trocar o token, use o Super Admin.",
+      "WHATSAPP_WEBHOOK_TOKEN_TITLE": "Token de verificação do webhook",
+      "WHATSAPP_WEBHOOK_TOKEN_SUBHEADER": "Cole no app da Meta junto com a URL e clique em Verificar e salvar.",
+      "WHATSAPP_WEBHOOK_TOKEN_MISSING": "Ainda não há token de verificação do webhook. Gere um no Super Admin (WhatsApp › Oficial).",
+      "SECRET_FIELD": {
+        "SHOW": "Mostrar",
+        "HIDE": "Ocultar",
+        "COPY": "Copiar",
+        "COPIED": "Copiado",
+        "ERROR": "Não foi possível carregar este valor. Tente de novo."
+      }
     },
     "HELP_CENTER": {
       "LABEL": "Centro de Ajuda",

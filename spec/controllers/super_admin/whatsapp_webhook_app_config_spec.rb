@@ -39,6 +39,18 @@ RSpec.describe 'Super Admin WhatsApp single webhook settings', type: :request do
       expect(field['autocomplete']).to eq('new-password')
       expect(page.at_css("[data-generate-secret=\"app_config_#{token_key}\"]")).to be_present
       expect(page.at_css("[data-copy-input=\"app_config_#{token_key}\"]")).to be_present
+      expect(page.at_css("[data-reveal=\"app_config_#{token_key}\"]")).to be_present
+      expect(page.at_css("[data-generate-secret=\"app_config_#{token_key}\"]").text.strip).to eq(I18n.t('super_admin.whatsapp_webhook.generate'))
+    end
+
+    it 'offers to reset a saved token and warns that Meta must be reconfigured' do
+      create(:installation_config, name: token_key, value: 'fake-global-verify-token-0001', locked: false)
+
+      get '/super_admin/app_config?config=whatsapp_embedded'
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("[data-generate-secret=\"app_config_#{token_key}\"]").text.strip).to eq(I18n.t('super_admin.whatsapp_webhook.reset'))
+      expect(page.at_css("[data-generated-note=\"app_config_#{token_key}\"]").text).to include('Meta')
     end
 
     it 'drops the missing token warning once a token is saved' do

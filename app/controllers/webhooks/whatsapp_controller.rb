@@ -1,9 +1,18 @@
+# The per-number URL (/webhooks/whatsapp/:phone_number) now serves only 360dialog inboxes (JMAG Labs fork).
+# WhatsApp Cloud numbers use the single URL /webhooks/whatsapp (Webhooks::WhatsappUnifiedController), so
+# Meta's verification and every event that is not for a 360dialog inbox get 410 Gone here.
 class Webhooks::WhatsappController < ActionController::API
   include MetaTokenVerifyConcern
 
+  LOG_TAG = '[WHATSAPP_PER_NUMBER_WEBHOOK]'.freeze
+
   before_action :reject_waha_channel!, only: :process_payload
-  before_action :verify_meta_signature!, only: :process_payload
+  before_action :reject_unless_360dialog!, only: :process_payload
   before_action :verify_webhook_token!, only: :process_payload
+
+  def verify
+    gone('verification')
+  end
 
   def process_payload
     if inactive_whatsapp_number?
@@ -20,9 +29,19 @@ class Webhooks::WhatsappController < ActionController::API
 
   private
 
+  # The log line carries no number, token or payload.
+  def gone(kind)
+    Rails.logger.info("#{LOG_TAG} #{kind} refused with 410: use /webhooks/whatsapp")
+    render status: :gone, json: { error: 'This URL is gone; use /webhooks/whatsapp' }
+  end
+
   # WAHA inboxes receive events only on /webhooks/waha/:webhook_token, signed with their own HMAC key.
   def reject_waha_channel!
     head :not_found if whatsapp_channel&.waha?
+  end
+
+  def reject_unless_360dialog!
+    gone('event') unless whatsapp_channel&.provider == 'default'
   end
 
   def tracking_events_only?
@@ -32,48 +51,11 @@ class Webhooks::WhatsappController < ActionController::API
     changes.present? && changes.all? { |change| change[:field] == 'tracking_events' }
   end
 
-  # The inbox token, or the Super Admin one of the single URL, so a number can move to the
-  # single URL at Meta without this check failing in between (JMAG Labs fork).
-  def valid_token?(token)
-    return false if token.blank?
-
-    channel = Channel::Whatsapp.find_by(phone_number: params[:phone_number])
-    accepted_tokens = [channel&.provider_config&.dig('webhook_verify_token'), Channel::Whatsapp.global_webhook_verify_token]
-    accepted_tokens.compact_blank.any? { |accepted| ActiveSupport::SecurityUtils.secure_compare(token.to_s, accepted.to_s) }
-  end
-
-  def meta_app_secrets
-    [
-      *channel_meta_app_secrets(whatsapp_channel),
-      GlobalConfigService.load('WHATSAPP_APP_SECRET', nil)
-    ]
-  end
-
   def whatsapp_channel
     @whatsapp_channel ||= whatsapp_business_payload_channel || Channel::Whatsapp.find_by(phone_number: params[:phone_number])
   end
 
-  def meta_signature_verification_required?
-    return true if whatsapp_channel.blank?
-
-    whatsapp_channel.provider == 'whatsapp_cloud'
-  end
-
-  def verify_meta_signature!
-    return super unless app_secret_pending?
-    return if valid_meta_signature?
-
-    Rails.logger.warn("[WHATSAPP_APP_SECRET_PENDING] unverified webhook accepted account_id=#{whatsapp_channel.account_id} " \
-                      "channel_id=#{whatsapp_channel.id}")
-  end
-
-  def app_secret_pending?
-    whatsapp_channel&.app_secret_pending? && channel_meta_app_secrets(whatsapp_channel).blank?
-  end
-
   def verify_webhook_token!
-    return unless whatsapp_channel&.provider == 'default'
-
     expected_token = whatsapp_channel.provider_config['webhook_token']
     if expected_token.blank?
       Rails.logger.warn("[WHATSAPP] Accepted webhook without a webhook token for channel #{whatsapp_channel.id}")

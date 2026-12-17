@@ -196,11 +196,6 @@ onMounted(load);
                     @click="copyWebhookUrl"
                   />
                 </span>
-                <span class="block mt-1 text-xs text-n-slate-10">
-                  {{
-                    t('WHATSAPP_VOICE_CALL.SETTINGS.STEPS.WEBHOOK.LEGACY_NOTE')
-                  }}
-                </span>
               </template>
             </template>
             <code

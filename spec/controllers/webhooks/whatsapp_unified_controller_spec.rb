@@ -9,7 +9,8 @@ RSpec.describe 'Webhooks::WhatsappUnifiedController', type: :request do
   def cloud_channel(phone_number:, phone_number_id:, app_secret: nil)
     channel = create(:channel_whatsapp, provider: 'whatsapp_cloud', phone_number: phone_number,
                                         sync_templates: false, validate_provider_config: false)
-    config = channel.provider_config.merge('phone_number_id' => phone_number_id)
+    # An inbox token left by an older version: it must not open the single URL.
+    config = channel.provider_config.merge('phone_number_id' => phone_number_id, 'webhook_verify_token' => "fake-old-inbox-token-#{phone_number_id}")
     config['app_secret'] = app_secret if app_secret
     channel.update_column(:provider_config, config) # rubocop:disable Rails/SkipsModelValidations
     channel.reload
@@ -265,18 +266,14 @@ RSpec.describe 'Webhooks::WhatsappUnifiedController', type: :request do
       expect(Webhooks::WhatsappEventsJob).to have_received(:perform_later).with(hash_including('phone_number' => pending.phone_number))
     end
 
-    it 'keeps the per-number route working' do
+    it 'answers 410 on the per-number route for a WhatsApp Cloud number' do
       body = payload_with({ id: 'waba-a', changes: [change_for(channel_a)] }).to_json
 
       headers = { 'CONTENT_TYPE' => 'application/json', 'X-Hub-Signature-256' => signature_for(body, secret_a) }
       post "/webhooks/whatsapp/#{channel_a.phone_number}", params: body, headers: headers
 
-      expect(response).to have_http_status(:ok)
-      expect(Webhooks::WhatsappEventsJob).to have_received(:perform_later).with(hash_including('phone_number' => channel_a.phone_number))
-
-      get "/webhooks/whatsapp/#{channel_a.phone_number}",
-          params: { 'hub.challenge' => '77', 'hub.verify_token' => channel_a.provider_config['webhook_verify_token'] }
-      expect(response.body).to include('77')
+      expect(response).to have_http_status(:gone)
+      expect(Webhooks::WhatsappEventsJob).not_to have_received(:perform_later)
     end
   end
 

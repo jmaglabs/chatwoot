@@ -148,7 +148,6 @@ class Whatsapp::HealthService
       code_verification_status: phone_response['code_verification_status'],
       webhook_configuration: phone_response['webhook_configuration'],
       expected_webhook_url: build_expected_webhook_url,
-      # The per-number URL keeps working, so the health card does not flag it as wrong.
       accepted_webhook_urls: ENV.fetch('FRONTEND_URL', nil).present? ? @channel.accepted_webhook_urls : [],
       throughput: phone_response['throughput'],
       throughput_level: phone_response.dig('throughput', 'level'),

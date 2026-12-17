@@ -128,11 +128,11 @@ describe('AccountHealth', () => {
     const health = configured => ({
       webhook_configuration: { application: configured },
       expected_webhook_url: single,
-      accepted_webhook_urls: [single, legacy],
+      accepted_webhook_urls: [single],
     });
 
-    it.each([single, legacy])('treats %s as configured', configured => {
-      const wrapper = mountComponent(health(configured));
+    it('treats the single URL as configured', () => {
+      const wrapper = mountComponent(health(single));
 
       expect(wrapper.text()).toContain(
         'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.CONFIGURED_SUCCESS'
@@ -142,13 +142,16 @@ describe('AccountHealth', () => {
       );
     });
 
-    it('flags another URL and shows the single one as expected', () => {
-      const wrapper = mountComponent(health('https://other.example.test/hook'));
+    it.each([legacy, 'https://other.example.test/hook'])(
+      'flags %s and shows the single one as expected',
+      configured => {
+        const wrapper = mountComponent(health(configured));
 
-      expect(wrapper.text()).toContain(
-        'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.URL_MISMATCH'
-      );
-      expect(wrapper.text()).toContain(single);
-    });
+        expect(wrapper.text()).toContain(
+          'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.URL_MISMATCH'
+        );
+        expect(wrapper.text()).toContain(single);
+      }
+    );
   });
 });
