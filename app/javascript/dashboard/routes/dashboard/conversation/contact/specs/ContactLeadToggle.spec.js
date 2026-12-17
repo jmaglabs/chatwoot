@@ -41,6 +41,28 @@ const details = wrapper =>
 describe('ContactLeadToggle', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('shows the explanation on tap while the contact is not a lead', async () => {
+    ContactAPI.getLead.mockResolvedValue({ data: NOT_LEAD });
+    const wrapper = await mountToggle();
+    const help = '[data-testid="contact-lead-help"]';
+    const button = wrapper.get('[data-testid="contact-lead-help-toggle"]');
+    expect(wrapper.find(help).exists()).toBe(false);
+    expect(button.attributes('aria-expanded')).toBe('false');
+
+    await button.trigger('click');
+
+    expect(button.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.get(help).text()).not.toBe('');
+  });
+
+  it('has no explanation button once the contact is a lead', async () => {
+    ContactAPI.getLead.mockResolvedValue({ data: LEAD });
+    const wrapper = await mountToggle();
+    expect(
+      wrapper.find('[data-testid="contact-lead-help-toggle"]').exists()
+    ).toBe(false);
+  });
+
   it('marks the contact by hand', async () => {
     ContactAPI.getLead.mockResolvedValue({ data: NOT_LEAD });
     ContactAPI.markAsLead.mockResolvedValue({

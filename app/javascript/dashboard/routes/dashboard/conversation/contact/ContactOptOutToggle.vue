@@ -57,7 +57,9 @@ const details = computed(() => {
   return t('CRM_SEND_STOP.CONTACT.ON_MANUAL', { date });
 });
 
-// Shown on hover only, so the panel stays short while the mark is off.
+// Hidden behind an info button (tap or hover), so the panel stays short.
+const showHelp = ref(false);
+
 const helpText = computed(() =>
   optOut.value && !optOut.value.opted_out
     ? t('CRM_SEND_STOP.CONTACT.OFF_HELP')
@@ -65,6 +67,7 @@ const helpText = computed(() =>
 );
 
 const load = async () => {
+  showHelp.value = false;
   optOut.value = null;
   loadFailed.value = false;
   if (!props.contactId) return;
@@ -115,6 +118,17 @@ watch(() => props.contactId, load, { immediate: true });
       >
         <span class="i-lucide-message-square-off size-4 flex-shrink-0" />
         {{ t('CRM_SEND_STOP.CONTACT.LABEL') }}
+        <button
+          v-if="helpText"
+          type="button"
+          class="flex items-center justify-center flex-shrink-0 p-0 rounded-full size-5 text-n-slate-10 hover:text-n-slate-12"
+          :aria-label="t('CONTACT_PANEL.MARK_HELP')"
+          :aria-expanded="showHelp"
+          data-testid="contact-opt-out-help-toggle"
+          @click="showHelp = !showHelp"
+        >
+          <span class="i-lucide-info size-3.5 flex-shrink-0" />
+        </button>
       </span>
       <Switch
         :model-value="optedOut"
@@ -124,6 +138,13 @@ watch(() => props.contactId, load, { immediate: true });
         @update:model-value="toggle"
       />
     </div>
+    <p
+      v-if="showHelp && helpText"
+      class="text-xs text-n-slate-11 mb-0"
+      data-testid="contact-opt-out-help"
+    >
+      {{ helpText }}
+    </p>
     <p
       v-if="loadFailed"
       class="text-xs text-n-ruby-11 mb-0"
