@@ -39,6 +39,8 @@ Rails.application.routes.draw do
   end
 
   get '/health', to: 'health#show'
+  # Public page of a conversation video call (the contact joins without login)
+  get '/video-call/:token', to: 'video_calls#show', as: :public_video_call, format: false
   get '/robots.txt', to: 'robots#show', format: false
   get '/api', to: 'api#index'
   # Servidor MCP dos robôs (Claude, Codex etc.), com o token de acesso do robô
@@ -206,6 +208,9 @@ Rails.application.routes.draw do
                 post :cancel, on: :member
               end
               resource :participants, only: [:show, :create, :update, :destroy]
+              resource :video_call, only: [:show, :create, :destroy] do
+                post :send_link
+              end
               resources :reminders, only: [:index, :create, :update, :destroy] do
                 post :complete, on: :member
               end

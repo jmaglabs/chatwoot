@@ -1,0 +1,9 @@
+pt_BR:
+  conversation_video_calls:
+    link_message: "Vamos conversar por vídeo? É só tocar no link abaixo, não precisa instalar nada:\n%{link}\n\nO link vale por %{minutes} minutos."
+    activity:
+      started: 'Chamada de vídeo iniciada por %{agent}'
+      ended: 'Chamada de vídeo encerrada por %{agent} · %{detail}'
+      expired: 'Chamada de vídeo encerrada automaticamente · %{detail}'
+      duration: 'duração %{duration}'
+      guest_never_joined: 'o contato não entrou'
