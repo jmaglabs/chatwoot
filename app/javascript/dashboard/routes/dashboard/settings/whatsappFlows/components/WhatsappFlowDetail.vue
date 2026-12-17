@@ -32,7 +32,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['back', 'saved', 'deleted']);
+const emit = defineEmits(['back', 'saved', 'deleted', 'edit']);
 
 const { t } = useI18n();
 const store = useStore();
@@ -201,6 +201,15 @@ onMounted(() => {
         <NextButton
           v-if="isDraft"
           sm
+          icon="i-lucide-pencil"
+          :label="t('WHATSAPP_FLOWS.BUILDER.EDIT')"
+          data-test-id="flow-edit"
+          @click="emit('edit')"
+        />
+        <NextButton
+          v-if="isDraft"
+          faded
+          sm
           icon="i-lucide-send"
           :label="t('WHATSAPP_FLOWS.ACTIONS.PUBLISH')"
           :disabled="validationErrors.length > 0"
@@ -274,12 +283,32 @@ onMounted(() => {
       </div>
     </div>
 
-    <WhatsappFlowJsonEditor
+    <details
       v-if="isDraft"
-      :inbox-id="flow.inbox_id"
-      :flow-id="flow.id"
-      @saved="onJsonSaved"
-    />
+      class="group rounded-xl border border-n-weak"
+      data-test-id="flow-advanced"
+    >
+      <summary
+        class="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-medium text-n-slate-12 [&::-webkit-details-marker]:hidden"
+      >
+        <span
+          class="i-lucide-chevron-right size-4 flex-shrink-0 text-n-slate-11 transition-transform group-open:rotate-90"
+        />
+        <span class="min-w-0 flex-1">
+          {{ t('WHATSAPP_FLOWS.BUILDER.ADVANCED') }}
+        </span>
+      </summary>
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <p class="text-sm text-n-slate-11">
+          {{ t('WHATSAPP_FLOWS.BUILDER.ADVANCED_HINT') }}
+        </p>
+        <WhatsappFlowJsonEditor
+          :inbox-id="flow.inbox_id"
+          :flow-id="flow.id"
+          @saved="onJsonSaved"
+        />
+      </div>
+    </details>
 
     <div class="flex flex-col gap-3 rounded-xl border border-n-weak p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">

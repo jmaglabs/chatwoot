@@ -1,3 +1,4 @@
+/* eslint-disable no-template-curly-in-string */
 import { flushPromises, mount } from '@vue/test-utils';
 import { KeepAlive, defineComponent, h, ref } from 'vue';
 import { withFullI18n } from 'test-i18n';
@@ -95,6 +96,38 @@ const OLD = {
   name: 'Antigo',
   status: 'DEPRECATED',
   categories: ['OTHER'],
+};
+
+const SIMPLE_FLOW_JSON = {
+  version: '7.3',
+  screens: [
+    {
+      id: 'WELCOME',
+      title: 'Boas-vindas',
+      terminal: true,
+      success: true,
+      layout: {
+        type: 'SingleColumnLayout',
+        children: [
+          {
+            type: 'TextInput',
+            name: 'full_name',
+            label: 'Nome',
+            required: true,
+            'input-type': 'text',
+          },
+          {
+            type: 'Footer',
+            label: 'Enviar',
+            'on-click-action': {
+              name: 'complete',
+              payload: { full_name: '${form.full_name}' },
+            },
+          },
+        ],
+      },
+    },
+  ],
 };
 
 const PREVIEW_URL =
@@ -412,7 +445,8 @@ describe('WhatsApp Flows screen', () => {
 
     const draftMenu = await openMenu(wrapper, 'Pesquisa');
     expect(draftMenu.findAll('button').map(button => button.text())).toEqual([
-      'Edit JSON',
+      'Edit flow',
+      'Configure',
       'Publish',
       'Delete draft',
     ]);
@@ -608,6 +642,19 @@ describe('WhatsApp Flows screen', () => {
     const submit = wrapper.find('[data-test-id="flow-create-submit"]');
     expect(submit.attributes('disabled')).toBeUndefined();
 
+    // A page without blocks is pointed out before anything is created.
+    await submit.trigger('click');
+    await flushPromises();
+    expect(WhatsappFlowsAPI.create).not.toHaveBeenCalled();
+    expect(
+      wrapper.find('[data-test-id="flow-builder-issues"]').text()
+    ).toContain('Page 1: Add at least one block.');
+
+    await wrapper
+      .find('[data-test-id="flow-builder-add-shortText"]')
+      .trigger('click');
+    await wrapper.find('[data-test-id="flow-builder-label"]').setValue('Nome');
+    WhatsappFlowsAPI.uploadJson.mockResolvedValue({ data: created });
     await submit.trigger('click');
     await flushPromises();
 
@@ -616,6 +663,25 @@ describe('WhatsApp Flows screen', () => {
       categories: ['SURVEY'],
       cloneFlowId: '',
     });
+    const [inboxId, flowId, text] = WhatsappFlowsAPI.uploadJson.mock.calls[0];
+    expect([inboxId, flowId]).toEqual([3, 10]);
+    expect(JSON.parse(text).screens[0].layout.children).toEqual([
+      {
+        type: 'TextInput',
+        name: 'nome',
+        label: 'Nome',
+        required: true,
+        'input-type': 'text',
+      },
+      {
+        type: 'Footer',
+        label: 'Submit',
+        'on-click-action': {
+          name: 'complete',
+          payload: { nome: '${form.nome}' },
+        },
+      },
+    ]);
     const detail = wrapper.findComponent(WhatsappFlowDetail);
     expect(detail.props('flow')).toMatchObject({
       id: 10,
@@ -651,7 +717,7 @@ describe('WhatsApp Flows screen', () => {
     });
     const wrapper = await mountPage();
     const menu = await openMenu(wrapper, 'Pesquisa');
-    await menuButton(menu, 'Edit JSON').trigger('click');
+    await menuButton(menu, 'Configure').trigger('click');
     await flushPromises();
     const detail = wrapper.findComponent(WhatsappFlowDetail);
     const textarea = detail.find('[data-test-id="flow-json-text"]');
@@ -677,5 +743,84 @@ describe('WhatsApp Flows screen', () => {
     expect(shown.text()).toContain('Line 5, column 9');
     expect(shown.text()).toContain('Valor inválido');
     expect(shown.text()).toContain('screens[0].layout');
+  });
+
+  it('edits a draft in the visual editor and saves the generated JSON', async () => {
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON) },
+    });
+    WhatsappFlowsAPI.uploadJson.mockResolvedValue({
+      data: { ...DRAFT, validation_errors: [] },
+    });
+    const wrapper = await mountPage();
+    const menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Edit flow').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.flowJson).toHaveBeenCalledWith(8, 5);
+    const builder = wrapper.find('[data-test-id="flow-builder"]');
+    expect(
+      builder
+        .findAll('[data-test-id="flow-builder-page"]')
+        .map(row => row.text())
+    ).toEqual(['1. Boas-vindas']);
+    expect(
+      wrapper.find('[data-test-id="flow-phone-preview-title"]').text()
+    ).toBe('Boas-vindas');
+
+    // Empty question: pointed out, nothing sent.
+    const label = wrapper.find('[data-test-id="flow-builder-label"]');
+    await label.setValue('');
+    await wrapper.find('[data-test-id="flow-edit-save"]').trigger('click');
+    await flushPromises();
+    expect(WhatsappFlowsAPI.uploadJson).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-test-id="flow-builder-issue"]').text()).toBe(
+      'Boas-vindas · Short text: Write the question.'
+    );
+
+    await label.setValue('Nome completo');
+    await wrapper.find('[data-test-id="flow-edit-save"]').trigger('click');
+    await flushPromises();
+
+    const [, , text] = WhatsappFlowsAPI.uploadJson.mock.calls[0];
+    const input = JSON.parse(text).screens[0].layout.children[0];
+    // The saved field name stays, so answers keep their key.
+    expect(input).toMatchObject({ name: 'full_name', label: 'Nome completo' });
+    expect(alert).toHaveBeenCalledWith('Flow saved on Meta, no errors');
+    expect(wrapper.findComponent(WhatsappFlowDetail).exists()).toBe(true);
+  });
+
+  it('opens a Flow the editor cannot represent in advanced mode, with a warning', async () => {
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: {
+        flow_json: JSON.stringify({
+          ...SIMPLE_FLOW_JSON,
+          data_api_version: '3.0',
+        }),
+      },
+    });
+    const wrapper = await mountPage();
+    const menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Edit flow').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-test-id="flow-builder"]').exists()).toBe(false);
+    expect(
+      wrapper.find('[data-test-id="flow-edit-unsupported"]').text()
+    ).toContain('endpoint');
+    expect(wrapper.find('[data-test-id="flow-json-text"]').exists()).toBe(true);
+  });
+
+  it('keeps the JSON editor of a draft in the collapsed advanced mode', async () => {
+    const wrapper = await mountPage();
+    await rowNamed(wrapper, 'Pesquisa').trigger('click');
+
+    const advanced = wrapper.find('[data-test-id="flow-advanced"]');
+    expect(advanced.element.tagName).toBe('DETAILS');
+    expect(advanced.attributes('open')).toBeUndefined();
+    expect(advanced.find('summary').text()).toBe('Advanced mode (JSON)');
+    expect(advanced.find('[data-test-id="flow-json-text"]').exists()).toBe(
+      true
+    );
   });
 });

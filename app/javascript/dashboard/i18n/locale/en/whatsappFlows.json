@@ -122,7 +122,7 @@
     },
     "CREATE": {
       "TITLE": "New Flow",
-      "DESCRIPTION": "The Flow starts as a draft on Meta. Then upload the Flow JSON, check the preview and publish.",
+      "DESCRIPTION": "The Flow starts as a draft on Meta. Build the pages below, check the preview and then publish.",
       "NAME": "Name",
       "NAME_PLACEHOLDER": "E.g. Customer sign-up",
       "CATEGORIES": "Categories",
@@ -205,10 +205,123 @@
         "PREVIEW_OPEN": "Open the preview of {name}",
         "MORE": "Actions of {name}",
         "EDIT_JSON": "Edit JSON",
-        "CONFIGURE": "Configure"
+        "CONFIGURE": "Configure",
+        "EDIT": "Edit flow"
       },
       "INBOX_LINK": "See this number's flows",
       "INBOX_LINK_HINT": "The Flows of every number are on the WhatsApp Flows screen."
+    },
+    "BUILDER": {
+      "TITLE": "Flow pages",
+      "DESCRIPTION": "Build the pages with the blocks below. The preview shows how it looks on the phone.",
+      "EDIT": "Edit flow",
+      "EDIT_TITLE": "Edit: {name}",
+      "SAVE": "Save flow",
+      "SAVE_SUCCESS": "Flow saved on Meta, no errors",
+      "SAVE_WITH_ERRORS": "Flow saved, but Meta reported {count} problem. Check the details before publishing. | Flow saved, but Meta reported {count} problems. Check the details before publishing.",
+      "SAVE_ERROR": "Could not save the flow. Try again.",
+      "SAVE_AFTER_CREATE_ERROR": "The draft was created, but its pages were not saved. Open the flow and use \"Edit flow\" to try again.",
+      "ADVANCED": "Advanced mode (JSON)",
+      "ADVANCED_HINT": "For people who know Meta's Flow JSON. What you save here replaces the pages built in the editor.",
+      "BLOCKS_TITLE": "Page blocks",
+      "NO_BLOCKS": "This page has no blocks yet. Pick one below.",
+      "ADD_BLOCK": "Add block",
+      "ISSUES_TITLE": "Fix {count} item before saving: | Fix {count} items before saving:",
+      "TABS": {
+        "EDIT": "Edit",
+        "PREVIEW": "Preview"
+      },
+      "PAGES": {
+        "TITLE": "Pages",
+        "ADD": "New page",
+        "REMOVE": "Delete page",
+        "UNTITLED": "Page {number}",
+        "PAGE_TITLE": "Page title",
+        "PAGE_TITLE_HINT": "Shown at the top of the screen",
+        "FOOTER": "Button text",
+        "FOOTER_NEXT": "The button goes to the next page: {page}.",
+        "FOOTER_LAST": "Last page: the button ends the flow and sends the answers."
+      },
+      "DEFAULTS": {
+        "PAGE_TITLE": "Page {number}",
+        "FOOTER_NEXT": "Continue",
+        "FOOTER_SUBMIT": "Submit"
+      },
+      "BLOCKS": {
+        "heading": "Title",
+        "text": "Information text",
+        "image": "Image",
+        "shortText": "Short text",
+        "longText": "Long text",
+        "email": "Email",
+        "phone": "Phone",
+        "number": "Number",
+        "date": "Date",
+        "singleChoice": "Option list (pick one)",
+        "multiChoice": "Multiple choice",
+        "optIn": "Consent checkbox"
+      },
+      "FIELDS": {
+        "TEXT": "Text",
+        "HEADING_PLACEHOLDER": "E.g. Sign up",
+        "TEXT_PLACEHOLDER": "E.g. It takes less than a minute.",
+        "LABEL": "Question",
+        "LABEL_PLACEHOLDER": "E.g. Your name",
+        "OPTIN_LABEL": "Checkbox text",
+        "OPTIN_PLACEHOLDER": "E.g. I agree to receive news",
+        "HELPER": "Help (optional)",
+        "HELPER_PLACEHOLDER": "E.g. As on your ID",
+        "REQUIRED": "Answer required",
+        "OPTIONS": "Options",
+        "OPTION_PLACEHOLDER": "Option {number}",
+        "ADD_OPTION": "Add option",
+        "REMOVE_OPTION": "Remove option {number}",
+        "IMAGE_PICK": "Choose image",
+        "IMAGE_CHANGE": "Change image",
+        "IMAGE_HINT": "JPG or PNG, up to 300 KB. Up to 3 images per page.",
+        "IMAGE_ALT": "Image description (optional)",
+        "IMAGE_TYPE": "Use a JPG or PNG image.",
+        "IMAGE_TOO_LARGE": "The image is over 300 KB. Choose a smaller one."
+      },
+      "ACTIONS": {
+        "MOVE_UP": "Move up",
+        "MOVE_DOWN": "Move down",
+        "DRAG": "Drag to reorder",
+        "REMOVE_BLOCK": "Remove block"
+      },
+      "PREVIEW": {
+        "HINT": "Approximate preview. Tap the button to see the next page.",
+        "BACK": "Back",
+        "NO_TITLE": "No title",
+        "NO_FOOTER": "Button without text",
+        "EMPTY_PAGE": "Empty page",
+        "OPTIONAL": "{label} (optional)",
+        "FINISHED": "End of the flow: the answers are sent to the conversation.",
+        "RESTART": "See again"
+      },
+      "ERRORS": {
+        "NO_PAGES": "Create at least one page.",
+        "PAGE_TITLE_EMPTY": "Give the page a title.",
+        "PAGE_EMPTY": "Add at least one block.",
+        "FOOTER_EMPTY": "Write the button text.",
+        "TEXT_EMPTY": "Write the text.",
+        "IMAGE_EMPTY": "Choose the image.",
+        "LABEL_EMPTY": "Write the question.",
+        "OPTIONS_EMPTY": "Add at least one option.",
+        "OPTION_EMPTY": "Write option {number}."
+      },
+      "UNSUPPORTED": {
+        "TITLE": "This flow does not open in the visual editor",
+        "endpoint": "It uses its own server (endpoint) to exchange data. Edit it in advanced mode (JSON).",
+        "layout": "It uses a screen layout the editor does not have. Edit it in advanced mode (JSON).",
+        "footer": "One of its screens does not have exactly one footer button. Edit it in advanced mode (JSON).",
+        "dynamic": "It uses dynamic texts (data from another screen or a server). Edit it in advanced mode (JSON).",
+        "property": "It uses component options the editor does not have. Edit it in advanced mode (JSON).",
+        "component": "It uses components the editor does not have. Edit it in advanced mode (JSON).",
+        "navigation": "Its screen order is not a simple sequence. Edit it in advanced mode (JSON).",
+        "payload": "It passes data between screens in a way the editor does not have. Edit it in advanced mode (JSON).",
+        "invalid": "The current JSON could not be read. Edit it in advanced mode (JSON)."
+      }
     }
   }
 }
