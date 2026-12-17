@@ -1,5 +1,10 @@
 {
   "CRM_CASES": {
+    "PANEL": {
+      "EMPTY": "No open cases",
+      "LOAD_ERROR": "Could not load the cases.",
+      "SEE_ALL": "See all cases"
+    },
     "TITLE": "Cases",
     "OPEN": "Open",
     "RESOLVED": "Resolved",

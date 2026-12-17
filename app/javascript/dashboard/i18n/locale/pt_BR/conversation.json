@@ -511,6 +511,7 @@
       "PLACEHOLDER": "Nenhuma"
     },
     "ACCORDION": {
+      "CRM": "CRM",
       "CONTACT_DETAILS": "Detalhes do contato",
       "CONVERSATION_ACTIONS": "Ações da conversa",
       "CONVERSATION_LABELS": "Etiquetas da conversa",

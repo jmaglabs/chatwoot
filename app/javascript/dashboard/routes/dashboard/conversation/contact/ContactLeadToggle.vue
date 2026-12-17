@@ -26,6 +26,13 @@ const isSaving = ref(false);
 const isLead = computed(() => !!mark.value?.lead);
 const isLocked = computed(() => isSaving.value || !mark.value);
 
+// Shown on hover only, so the panel stays short while the mark is off.
+const helpText = computed(() =>
+  mark.value && !mark.value.lead && !mark.value.unmarked_at
+    ? t('CRM_LEADS.CONTACT.OFF_HELP')
+    : ''
+);
+
 const details = computed(() => {
   const data = mark.value;
   if (!data) return '';
@@ -35,7 +42,7 @@ const details = computed(() => {
       date: formatDateTime(locale.value, data.marked_at),
     });
   }
-  if (!data.unmarked_at) return t('CRM_LEADS.CONTACT.OFF_HELP');
+  if (!data.unmarked_at) return '';
   const date = formatDateTime(locale.value, data.unmarked_at);
   return data.unmarked_by_name
     ? t('CRM_LEADS.CONTACT.UNMARKED_BY', { name: data.unmarked_by_name, date })
@@ -79,11 +86,14 @@ watch(() => props.contactId, load, { immediate: true });
 
 <template>
   <div
-    class="flex flex-col gap-1 w-full rounded-lg px-3 py-2 bg-n-alpha-2"
+    class="flex flex-col gap-0.5 w-full px-3 py-2"
     data-testid="contact-lead"
   >
     <div class="flex items-center justify-between gap-3">
-      <span class="flex items-center gap-2 text-sm font-medium text-n-slate-12">
+      <span
+        class="flex items-center gap-2 text-sm font-medium text-n-slate-12"
+        :title="helpText || undefined"
+      >
         <span class="i-lucide-user-star size-4 flex-shrink-0" />
         {{ t('CRM_LEADS.CONTACT.LABEL') }}
       </span>

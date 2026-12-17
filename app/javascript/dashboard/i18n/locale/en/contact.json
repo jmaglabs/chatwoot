@@ -1,5 +1,10 @@
 {
   "CONTACT_PANEL": {
+    "ADD_EMAIL": "Add email",
+    "ADD_PHONE": "Add phone",
+    "ADD_COMPANY": "Add company",
+    "MORE_ACTIONS": "More actions",
+    "MARKS": "Marks",
     "NOT_AVAILABLE": "Not Available",
     "EMAIL_ADDRESS": "Email Address",
     "PHONE_NUMBER": "Phone number",

@@ -39,7 +39,7 @@ const formatDate = value => {
 const details = computed(() => {
   const data = optOut.value;
   if (!data) return '';
-  if (!data.opted_out) return t('CRM_SEND_STOP.CONTACT.OFF_HELP');
+  if (!data.opted_out) return '';
   const date = formatDate(data.created_at);
   if (data.reason === 'keyword' && data.keyword) {
     return t('CRM_SEND_STOP.CONTACT.ON_KEYWORD', {
@@ -56,6 +56,13 @@ const details = computed(() => {
   }
   return t('CRM_SEND_STOP.CONTACT.ON_MANUAL', { date });
 });
+
+// Shown on hover only, so the panel stays short while the mark is off.
+const helpText = computed(() =>
+  optOut.value && !optOut.value.opted_out
+    ? t('CRM_SEND_STOP.CONTACT.OFF_HELP')
+    : ''
+);
 
 const load = async () => {
   optOut.value = null;
@@ -96,14 +103,15 @@ watch(() => props.contactId, load, { immediate: true });
 
 <template>
   <div
-    class="flex flex-col gap-1 w-full rounded-lg px-3 py-2"
-    :class="optedOut ? 'bg-n-amber-3' : 'bg-n-alpha-2'"
+    class="flex flex-col gap-0.5 w-full px-3 py-2"
+    :class="{ 'bg-n-amber-3': optedOut }"
     data-testid="contact-opt-out"
   >
     <div class="flex items-center justify-between gap-3">
       <span
         class="flex items-center gap-2 text-sm font-medium"
         :class="optedOut ? 'text-n-amber-11' : 'text-n-slate-12'"
+        :title="helpText || undefined"
       >
         <span class="i-lucide-message-square-off size-4 flex-shrink-0" />
         {{ t('CRM_SEND_STOP.CONTACT.LABEL') }}

@@ -525,6 +525,7 @@
       "PLACEHOLDER": "None"
     },
     "ACCORDION": {
+      "CRM": "CRM",
       "CONTACT_DETAILS": "Contact Details",
       "CONVERSATION_ACTIONS": "Conversation Actions",
       "CONVERSATION_LABELS": "Conversation Labels",
