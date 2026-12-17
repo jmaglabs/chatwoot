@@ -9,6 +9,7 @@ import {
   secondsSince,
 } from 'dashboard/routes/dashboard/settings/reports/helpers/reportDurations';
 import { SUMMARY_TILES, isTileActive } from '../helpers/inboxSummary';
+import InboxSummaryCharts from './InboxSummaryCharts.vue';
 
 // Panel at the top of the Caixa de Entrada: numbers of what needs attention.
 // A card only opens the list with its filter; nothing is answered here.
@@ -149,43 +150,52 @@ onUnmounted(() => clearTimeout(refreshTimer));
           {{ $t('INBOX.SUMMARY.RETRY') }}
         </button>
       </div>
-      <div v-else class="grid grid-cols-2 gap-1.5 pt-1.5 sm:grid-cols-4">
-        <button
-          v-for="tile in tiles"
-          :key="tile.key"
-          type="button"
-          :data-summary-tile="tile.key"
-          :aria-pressed="tile.active"
-          :aria-label="tile.ariaLabel"
-          class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 transition-colors rounded-lg outline outline-1 text-start"
-          :class="
-            tile.active
-              ? 'bg-n-solid-active outline-n-brand shadow-sm'
-              : 'bg-n-solid-2 outline-n-container hover:bg-n-alpha-2'
-          "
-          @click="emit('select', tile.view)"
+      <template v-else>
+        <div
+          class="grid grid-cols-2 gap-1.5 pt-1.5 sm:grid-cols-4 2xl:grid-cols-8"
         >
-          <span
-            class="flex items-center min-w-0 gap-1.5 text-xs font-medium text-n-slate-11"
+          <button
+            v-for="tile in tiles"
+            :key="tile.key"
+            type="button"
+            :data-summary-tile="tile.key"
+            :aria-pressed="tile.active"
+            :aria-label="tile.ariaLabel"
+            class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 transition-colors rounded-lg outline outline-1 text-start"
+            :class="
+              tile.active
+                ? 'bg-n-solid-active outline-n-brand shadow-sm'
+                : 'bg-n-solid-2 outline-n-container hover:bg-n-alpha-2'
+            "
+            @click="emit('select', tile.view)"
           >
-            <Icon
-              :icon="tile.icon"
-              class="flex-shrink-0 size-3.5"
-              :class="tile.color"
-            />
-            <span class="min-w-0 break-words">{{ tile.label }}</span>
-          </span>
-          <span
-            class="text-lg font-semibold leading-6 tabular-nums"
-            :class="tile.highlight ? 'text-n-slate-12' : 'text-n-slate-10'"
-          >
-            {{ tile.shown }}
-          </span>
-          <span class="text-xs break-words text-n-slate-10">
-            {{ tile.hint }}
-          </span>
-        </button>
-      </div>
+            <span
+              class="flex items-center min-w-0 gap-1.5 text-xs font-medium text-n-slate-11"
+            >
+              <Icon
+                :icon="tile.icon"
+                class="flex-shrink-0 size-3.5"
+                :class="tile.color"
+              />
+              <span class="min-w-0 break-words">{{ tile.label }}</span>
+            </span>
+            <span
+              class="text-lg font-semibold leading-6 tabular-nums"
+              :class="tile.highlight ? 'text-n-slate-12' : 'text-n-slate-10'"
+            >
+              {{ tile.shown }}
+            </span>
+            <span class="text-xs break-words text-n-slate-10">
+              {{ tile.hint }}
+            </span>
+          </button>
+        </div>
+        <InboxSummaryCharts
+          v-if="summary"
+          :summary="summary"
+          @select="view => emit('select', view)"
+        />
+      </template>
     </template>
   </section>
 </template>
