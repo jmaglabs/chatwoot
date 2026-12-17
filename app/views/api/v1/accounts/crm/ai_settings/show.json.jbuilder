@@ -6,6 +6,15 @@ json.settings do
   json.model @setting.model
   json.alert_threshold_percent @setting.alert_threshold_percent
   json.self_learning_enabled @setting.self_learning_enabled
+  # Never the key itself: only whether there is one and its last characters.
+  json.api_key_present @setting.api_key_present?
+  json.api_key_hint @setting.api_key_hint
+  json.api_key_updated_at @setting.api_key_updated_at&.iso8601
+  json.api_base_url @setting.api_base_url
+  json.openrouter_api_key_present @setting.openrouter_api_key_present?
+  json.openrouter_api_key_hint @setting.openrouter_api_key_hint
+  json.openrouter_api_key_updated_at @setting.openrouter_api_key_updated_at&.iso8601
+  json.encryption_available CrmAiSetting.encryption_available?
   json.updated_at @setting.updated_at&.iso8601
 end
 
@@ -31,19 +40,19 @@ json.usage do
   end
 end
 
-# Why AI calls are blocked right now (disabled, no_budget, provider_missing,
-# over_budget) or null when they can run. Screens use it to warn before relying on AI.
+# Why AI calls are blocked right now (disabled, provider_missing, over_budget)
+# or null when they can run. Screens use it to warn before relying on AI.
 json.blocked_reason @blocked_reason&.to_s
 
-# Only booleans and model names: key data stays in Super Admin.
+# Only booleans and model names: the key never comes back.
 json.provider_status do
   json.configured @provider.configured?
-  json.default_provider @provider.default_provider
+  json.default_provider Crm::Ai::AccountProvider::DEFAULT_PROVIDER
   json.effective_provider @provider.provider
   json.effective_model(@provider.configured? ? @provider.model : nil)
-  json.providers SupportTriage::Provider::PROVIDERS.keys do |slug|
+  json.providers Crm::Ai::AccountProvider::PROVIDERS do |slug|
     json.id slug
-    json.configured @provider.key_registered?(slug)
+    json.default_model @provider.default_model_for(slug)
     json.models Crm::Ai::Pricing.models_for(slug)
   end
 end

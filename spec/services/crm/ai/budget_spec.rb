@@ -15,13 +15,14 @@ RSpec.describe Crm::Ai::Budget do
     described_class.new(account, settings: setting, now: time)
   end
 
-  it 'never allows calls without a budget' do
+  it 'does not limit calls without a budget (the account pays its own key)' do
     budget = described_class.new(account)
 
     expect(budget.budget_cents).to be_nil
-    expect(budget.allowed?).to be(false)
+    expect(budget.allowed?(1_000_000)).to be(true)
     expect(budget.remaining_cents).to be_nil
     expect(budget.percent_used).to be_nil
+    expect(budget.threshold_reached?).to be(false)
   end
 
   it 'sums the spending of the account in the current month' do

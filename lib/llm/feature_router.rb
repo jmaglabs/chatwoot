@@ -12,7 +12,7 @@ module Llm::FeatureRouter
 
       {
         feature: feature_key,
-        provider: provider_for(model, source),
+        provider: Llm::Models.provider_for(model),
         model: model,
         source: source
       }
@@ -25,9 +25,10 @@ module Llm::FeatureRouter
       effort.to_sym if RubyLLM.models.find(model).reasoning_option_values(:effort).include?(effort)
     end
 
+    # There is no instance-wide OpenAI address any more: calls that reach this
+    # router use api.openai.com (an account with its own address skips it).
     def standard_openai_endpoint?
-      endpoint = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT')&.value
-      endpoint.blank? || endpoint.chomp('/') == LlmConstants::OPENAI_API_ENDPOINT
+      true
     end
 
     private
@@ -36,9 +37,6 @@ module Llm::FeatureRouter
       account_model = account_model_override(account, feature_key)
       return [account_model, :account_override] if account_model.present?
 
-      installation_model = installation_model_override(feature_key)
-      return [installation_model, :installation_override] if installation_model.present?
-
       [captain_assistant_model(account, feature_key) || Llm::Models.default_model_for(feature_key), :default]
     end
 
@@ -46,17 +44,6 @@ module Llm::FeatureRouter
       model = account&.captain_models&.[](feature_key).presence
       return unless model
       return model if Llm::Models.valid_model_for?(feature_key, model)
-    end
-
-    def installation_model_override(feature_key)
-      return unless feature_key == 'conversation_completion'
-      return unless ChatwootApp.self_hosted_paid?
-
-      InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_MODEL')&.value.presence
-    end
-
-    def provider_for(model, source)
-      Llm::Models.provider_for(model) || ('openai' if source == :installation_override)
     end
 
     def captain_assistant_model(account, feature_key)

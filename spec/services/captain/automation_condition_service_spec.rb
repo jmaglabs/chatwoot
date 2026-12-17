@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Captain::AutomationConditionService do
-  let(:endpoint) { 'https://openrouter.example/v1/systemone' }
+  let(:endpoint) { 'https://openrouter.ai/api/v1/systemone' }
   let(:account) { create(:account) }
   let(:conversation) { create(:conversation, account: account) }
   let(:message) do
@@ -14,11 +14,11 @@ RSpec.describe Captain::AutomationConditionService do
       'values' => ['the customer is asking for a refund'], 'query_operator' => nil }
   end
 
+  include_context 'with CRM AI account key encryption'
+
   before do
     account.enable_features!('captain_classifier')
-    allow(GlobalConfigService).to receive(:load).and_call_original
-    allow(GlobalConfigService).to receive(:load).with('CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT', nil).and_return('https://openrouter.example')
-    allow(GlobalConfigService).to receive(:load).with('CAPTAIN_OPENROUTER_API_KEY', nil).and_return('secret-key')
+    create(:crm_ai_setting, :with_openrouter_key, account: account)
   end
 
   def stub_jev(answers)
@@ -158,6 +158,19 @@ RSpec.describe Captain::AutomationConditionService do
       expect(result).to eq(0 => false, 1 => false)
       expect(ChatwootExceptionTracker).to have_received(:new).with(instance_of(described_class::Error), account: account)
       expect(tracker).to have_received(:capture_exception)
+    end
+  end
+
+  context 'when the account has no OpenRouter key' do
+    before { CrmAiSetting.where(account_id: account.id).delete_all }
+
+    it 'leaves every Captain condition unmet without calling OpenRouter' do
+      stub_jev('0' => { 'noul' => 0.9 })
+
+      result = described_class.new(conditions: [captain_condition], conversation: conversation, message: message).perform
+
+      expect(result).to eq(0 => false)
+      expect(a_request(:post, endpoint)).not_to have_been_made
     end
   end
 

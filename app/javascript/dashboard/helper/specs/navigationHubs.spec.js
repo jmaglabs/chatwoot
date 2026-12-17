@@ -54,6 +54,18 @@ describe('navigationHubs', () => {
     });
   });
 
+  it('puts Inteligência artificial in Sua empresa, right after the account card', () => {
+    const company = hubSections('settings').find(
+      s => s.section === 'YOUR_COMPANY'
+    );
+    const keys = company.items.map(i => i.key);
+
+    expect(keys.indexOf('AI_SETTINGS')).toBe(keys.indexOf('ACCOUNT') + 1);
+    expect(company.items.find(i => i.key === 'AI_SETTINGS').route).toBe(
+      'settings_ai'
+    );
+  });
+
   it('lists the routes of a hub, with their detail pages', () => {
     expect(hubRouteNames('ai')).toContain('crm_cases');
     expect(hubRouteNames('ai')).toContain('crm_case');
