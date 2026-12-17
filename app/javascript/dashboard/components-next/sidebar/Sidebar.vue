@@ -1,12 +1,17 @@
 <script setup>
 import { h, ref, computed, onMounted, watch } from 'vue';
-import { provideSidebarContext, useSidebarResize } from './provider';
+import {
+  provideSidebarContext,
+  useRouteAccess,
+  useSidebarResize,
+} from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useCommandBar } from '@chatwoot/jumpbar';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
+import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useSidebarKeyboardShortcuts } from './useSidebarKeyboardShortcuts';
 import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -22,6 +27,7 @@ import {
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
+import SidebarSection from './SidebarSection.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
@@ -40,6 +46,7 @@ import {
 import { FUNNEL_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
+import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -76,14 +83,6 @@ const currentRole = useMapGetter('getCurrentRole');
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
-
-// Atribuição de agentes (políticas e capacidade) é liberada pelo assignment_v2 no fork CE
-const hasAssignmentV2 = computed(() => {
-  return isFeatureEnabledonAccount.value(
-    accountId.value,
-    FEATURE_FLAGS.ASSIGNMENT_V2
-  );
-});
 
 const hasConversationUnreadCounts = computed(() => {
   return isFeatureEnabledonAccount.value(
@@ -380,46 +379,39 @@ const closeMobileSidebar = () => {
   emit('closeMobileSidebar');
 };
 
-const newReportRoutes = () => [
-  {
-    name: 'Reports Agent',
-    label: t('SIDEBAR.REPORTS_AGENT'),
-    to: accountScopedRoute('agent_reports_index'),
-    activeOn: ['agent_reports_show'],
-  },
-  {
-    name: 'Reports Label',
-    label: t('SIDEBAR.REPORTS_LABEL'),
-    to: accountScopedRoute('label_reports_index'),
-  },
-  {
-    name: 'Reports Inbox',
-    label: t('SIDEBAR.REPORTS_INBOX'),
-    to: accountScopedRoute('inbox_reports_index'),
-    activeOn: ['inbox_reports_show'],
-  },
-  {
-    name: 'Reports Team',
-    label: t('SIDEBAR.REPORTS_TEAM'),
-    to: accountScopedRoute('team_reports_index'),
-    activeOn: ['team_reports_show'],
-  },
-];
+const { isAllowed } = useRouteAccess();
+const { uiSettings, updateUISettings } = useUISettings();
 
-const reportRoutes = computed(() => newReportRoutes());
+const isAdmin = computed(() => currentRole.value === 'administrator');
+const isAdminOrAgent = computed(() =>
+  ['administrator', 'agent'].includes(currentRole.value)
+);
+const onlyIf = (condition, entries) => (condition ? entries : []);
 
-const menuItems = computed(() => {
-  return [
-    {
-      name: 'Inbox',
-      label: t('SIDEBAR.INBOX'),
-      icon: 'i-lucide-inbox',
-      to: accountScopedRoute('inbox_view'),
-      activeOn: ['inbox_view', 'inbox_view_conversation'],
-      getterKeys: {
-        count: 'notifications/getUnreadCount',
-      },
-    },
+// Last entry of a section: opens the hub page that lists every screen of
+// the group. It lights up on the hub-only screens of the group (Leads,
+// Companies, all reports...); `claimed` holds the screens that already have
+// their own entry in the sidebar.
+const seeAllEntry = (hub, claimed) => ({
+  name: `See all ${hub}`,
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  label: t(`NAV_HUB.${hub.toUpperCase()}.SEE_ALL`),
+  icon: 'i-lucide-layout-grid',
+  to: accountScopedRoute(NAV_HUB_ROUTE, { hub }),
+  activeOn: hubRouteNames(hub).filter(name => !claimed.has(name)),
+});
+
+const routeNamesOf = entries =>
+  entries.flatMap(entry => [
+    entry.to?.name,
+    ...(entry.activeOn || []),
+    ...(entry.children ? routeNamesOf(entry.children) : []),
+  ]);
+
+// Daily screens, grouped by goal. Everything else of a group lives in its
+// hub page ("See all in ..."); settings live in the footer.
+const sectionEntries = computed(() => ({
+  service: [
     {
       name: 'Conversation',
       label: t('SIDEBAR.CONVERSATIONS'),
@@ -541,6 +533,16 @@ const menuItems = computed(() => {
       ],
     },
     {
+      name: 'Inbox',
+      label: t('SIDEBAR.INBOX'),
+      icon: 'i-lucide-inbox',
+      to: accountScopedRoute('inbox_view'),
+      activeOn: ['inbox_view', 'inbox_view_conversation'],
+      getterKeys: {
+        count: 'notifications/getUnreadCount',
+      },
+    },
+    {
       // One entry: the mailbox switches between email accounts itself.
       name: 'Webmail',
       label: t('SIDEBAR.WEBMAIL'),
@@ -551,73 +553,34 @@ const menuItems = computed(() => {
         count: 'webmail/getTotalUnread',
       },
     },
-    ...(['administrator', 'agent'].includes(currentRole.value)
-      ? [
-          {
-            // Opens the last funnel used, or the first one available.
-            name: 'CRM Funnels',
-            label: t('CRM_FUNNELS.SIDEBAR'),
-            icon: 'i-lucide-square-kanban',
-            to: accountScopedRoute('crm_funnels'),
-            activeOn: FUNNEL_ROUTE_NAMES,
-          },
-          // Follow-up flows are set up by administrators only.
-          ...(currentRole.value === 'administrator'
-            ? [
-                {
-                  name: 'CRM Followups',
-                  label: t('CRM_FOLLOWUPS.SIDEBAR'),
-                  icon: 'i-lucide-workflow',
-                  to: accountScopedRoute('crm_followups'),
-                  activeOn: FOLLOWUP_ROUTE_NAMES,
-                },
-              ]
-            : []),
-          {
-            name: 'CRM Radar',
-            label: t('CRM_RADAR.TITLE'),
-            icon: 'i-lucide-radar',
-            to: accountScopedRoute('crm_radar'),
-            activeOn: ['crm_radar'],
-          },
-          {
-            name: 'CRM Reminders',
-            label: t('CRM_REMINDERS.TITLE'),
-            icon: 'i-lucide-alarm-clock',
-            to: accountScopedRoute('crm_reminders'),
-            activeOn: ['crm_reminders'],
-          },
-          {
-            name: 'CRM Cases',
-            label: t('CRM_CASES.TITLE'),
-            icon: 'i-lucide-clipboard-list',
-            to: accountScopedRoute('crm_cases'),
-            activeOn: ['crm_cases', 'crm_case_new', 'crm_case'],
-          },
-        ]
-      : []),
-    ...(currentRole.value === 'administrator'
-      ? [
-          {
-            name: 'CRM AI Agents',
-            label: t('CRM_AI_AGENTS.SIDEBAR'),
-            icon: 'i-lucide-bot',
-            to: accountScopedRoute('crm_ai_agents_index'),
-            activeOn: AI_AGENT_ROUTE_NAMES,
-          },
-        ]
-      : []),
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        name: 'CRM Radar',
+        label: t('CRM_RADAR.TITLE'),
+        icon: 'i-lucide-radar',
+        to: accountScopedRoute('crm_radar'),
+        activeOn: ['crm_radar'],
+      },
+    ]),
     {
-      name: 'Leads',
-      label: t('CRM_LEADS.SIDEBAR'),
-      icon: 'i-lucide-user-star',
-      to: accountScopedRoute(
-        'leads_dashboard_index',
-        {},
-        { page: 1, search: undefined }
-      ),
-      activeOn: ['leads_dashboard_index'],
+      name: 'Canned Responses',
+      label: t('NAV_HUB.ITEMS.CANNED_RESPONSES.TITLE'),
+      icon: 'i-lucide-message-square-quote',
+      to: accountScopedRoute('canned_list'),
+      activeOn: ['canned_list'],
     },
+  ],
+  crm: [
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        // Opens the last funnel used, or the first one available.
+        name: 'CRM Funnels',
+        label: t('CRM_FUNNELS.SIDEBAR'),
+        icon: 'i-lucide-square-kanban',
+        to: accountScopedRoute('crm_funnels'),
+        activeOn: FUNNEL_ROUTE_NAMES,
+      },
+    ]),
     {
       name: 'Contacts',
       label: t('SIDEBAR.CONTACTS'),
@@ -685,72 +648,66 @@ const menuItems = computed(() => {
         },
       ],
     },
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        // Keeps its name: in a funnel, a "task" is a kanban card.
+        name: 'CRM Reminders',
+        label: t('CRM_REMINDERS.TITLE'),
+        icon: 'i-lucide-alarm-clock',
+        to: accountScopedRoute('crm_reminders'),
+        activeOn: ['crm_reminders'],
+      },
+    ]),
+  ],
+  ai: [
+    ...onlyIf(isAdmin.value, [
+      {
+        name: 'CRM AI Agents',
+        label: t('CRM_AI_AGENTS.SIDEBAR'),
+        icon: 'i-lucide-bot',
+        to: accountScopedRoute('crm_ai_agents_index'),
+        activeOn: AI_AGENT_ROUTE_NAMES,
+      },
+      // Follow-up flows are set up by administrators only.
+      {
+        name: 'CRM Followups',
+        label: t('CRM_FOLLOWUPS.SIDEBAR'),
+        icon: 'i-lucide-workflow',
+        to: accountScopedRoute('crm_followups'),
+        activeOn: FOLLOWUP_ROUTE_NAMES,
+      },
+    ]),
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        name: 'CRM Cases',
+        label: t('CRM_CASES.TITLE'),
+        icon: 'i-lucide-clipboard-list',
+        to: accountScopedRoute('crm_cases'),
+        activeOn: ['crm_cases', 'crm_case_new', 'crm_case'],
+      },
+    ]),
+  ],
+  channels: [
     {
-      name: 'Companies',
-      label: t('SIDEBAR.COMPANIES'),
-      icon: 'i-lucide-building-2',
-      children: [
-        {
-          name: 'All Companies',
-          label: t('SIDEBAR.ALL_COMPANIES'),
-          to: accountScopedRoute(
-            'companies_dashboard_index',
-            {},
-            { page: 1, search: undefined }
-          ),
-          activeOn: ['companies_dashboard_index', 'companies_dashboard_show'],
-        },
+      name: 'Connections',
+      label: t('NAV_HUB.ITEMS.INBOXES.TITLE'),
+      icon: 'i-lucide-plug',
+      to: accountScopedRoute('settings_inbox_list'),
+      activeOn: [
+        'settings_inbox_list',
+        'settings_inbox_show',
+        'settings_inbox_new',
+        'settings_inbox_finish',
+        'settings_inboxes_page_channel',
+        'settings_inboxes_add_agents',
       ],
     },
     {
-      name: 'Reports',
-      label: t('SIDEBAR.REPORTS'),
-      icon: 'i-lucide-chart-spline',
-      children: [
-        {
-          name: 'Report Overview',
-          label: t('SIDEBAR.REPORTS_OVERVIEW'),
-          to: accountScopedRoute('account_overview_reports'),
-        },
-        {
-          name: 'Report Conversation',
-          label: t('SIDEBAR.REPORTS_CONVERSATION'),
-          to: accountScopedRoute('conversation_reports'),
-        },
-        ...reportRoutes.value,
-        {
-          name: 'Reports CSAT',
-          label: t('SIDEBAR.CSAT'),
-          to: accountScopedRoute('csat_reports'),
-        },
-        {
-          name: 'Reports Bot',
-          label: t('SIDEBAR.REPORTS_BOT'),
-          to: accountScopedRoute('bot_reports'),
-        },
-      ],
-    },
-    {
-      name: 'Campaigns',
-      label: t('SIDEBAR.CAMPAIGNS'),
-      icon: 'i-lucide-megaphone',
-      children: [
-        {
-          name: 'Live chat',
-          label: t('SIDEBAR.LIVE_CHAT'),
-          to: accountScopedRoute('campaigns_livechat_index'),
-        },
-        {
-          name: 'SMS',
-          label: t('SIDEBAR.SMS'),
-          to: accountScopedRoute('campaigns_sms_index'),
-        },
-        {
-          name: 'WhatsApp',
-          label: t('SIDEBAR.WHATSAPP'),
-          to: accountScopedRoute('campaigns_whatsapp_index'),
-        },
-      ],
+      name: 'Webhooks',
+      label: t('NAV_HUB.ITEMS.WEBHOOKS.TITLE'),
+      icon: 'i-lucide-webhook',
+      to: accountScopedRoute('settings_integrations_webhook'),
+      activeOn: ['settings_integrations_webhook'],
     },
     {
       name: 'Portals',
@@ -799,160 +756,83 @@ const menuItems = computed(() => {
         },
       ],
     },
+  ],
+  analysis: [
     {
-      name: 'Settings',
-      label: t('SIDEBAR.SETTINGS'),
-      icon: 'i-lucide-bolt',
-      children: [
-        {
-          name: 'Settings Account Settings',
-          label: t('SIDEBAR.ACCOUNT_SETTINGS'),
-          icon: 'i-lucide-briefcase',
-          to: accountScopedRoute('general_settings_index'),
-        },
-        // {
-        //   name: 'Settings Captain',
-        //   label: t('SIDEBAR.CAPTAIN_AI'),
-        //   icon: 'i-woot-captain',
-        //   to: accountScopedRoute('captain_settings_index'),
-        // },
-        {
-          name: 'Settings Agents',
-          label: t('SIDEBAR.AGENTS'),
-          icon: 'i-lucide-square-user',
-          to: accountScopedRoute('agent_list'),
-        },
-        {
-          name: 'Settings Teams',
-          label: t('SIDEBAR.TEAMS'),
-          icon: 'i-lucide-users',
-          activeOn: [
-            'settings_teams_list',
-            'settings_teams_new',
-            'settings_teams_finish',
-            'settings_teams_add_agents',
-            'settings_teams_show',
-            'settings_teams_edit',
-            'settings_teams_edit_members',
-            'settings_teams_edit_finish',
-          ],
-          to: accountScopedRoute('settings_teams_list'),
-        },
-        ...(hasAssignmentV2.value
-          ? [
-              {
-                name: 'Settings Agent Assignment',
-                label: t('SIDEBAR.AGENT_ASSIGNMENT'),
-                icon: 'i-lucide-user-cog',
-                activeOn: [
-                  'assignment_policy_index',
-                  'agent_assignment_policy_index',
-                  'agent_assignment_policy_create',
-                  'agent_assignment_policy_edit',
-                  'agent_capacity_policy_index',
-                  'agent_capacity_policy_create',
-                  'agent_capacity_policy_edit',
-                ],
-                to: accountScopedRoute('assignment_policy_index'),
-              },
-            ]
-          : []),
-        {
-          name: 'Settings Inboxes',
-          label: t('SIDEBAR.INBOXES'),
-          icon: 'i-lucide-inbox',
-          activeOn: [
-            'settings_inbox_list',
-            'settings_inbox_show',
-            'settings_inbox_new',
-            'settings_inbox_finish',
-            'settings_inboxes_page_channel',
-            'settings_inboxes_add_agents',
-          ],
-          to: accountScopedRoute('settings_inbox_list'),
-        },
-        {
-          name: 'Settings Automated Sends',
-          label: t('CRM_SEND_STOP.SIDEBAR'),
-          icon: 'i-lucide-octagon-pause',
-          to: accountScopedRoute('crm_send_stop_settings'),
-        },
-        {
-          name: 'Settings Templates',
-          label: t('SIDEBAR.WHATSAPP_TEMPLATES'),
-          icon: 'i-lucide-layout-template',
-          to: accountScopedRoute('settings_templates'),
-        },
-        {
-          name: 'Settings Labels',
-          label: t('SIDEBAR.LABELS'),
-          icon: 'i-lucide-tags',
-          to: accountScopedRoute('labels_list'),
-        },
-        {
-          name: 'Settings Custom Attributes',
-          label: t('SIDEBAR.CUSTOM_ATTRIBUTES'),
-          icon: 'i-lucide-code',
-          to: accountScopedRoute('attributes_list'),
-        },
-        {
-          name: 'Settings Automation',
-          label: t('SIDEBAR.AUTOMATION'),
-          icon: 'i-lucide-repeat',
-          to: accountScopedRoute('automation_list'),
-        },
-        {
-          name: 'Settings Agent Bots',
-          label: t('SIDEBAR.AGENT_BOTS'),
-          icon: 'i-lucide-bot',
-          to: accountScopedRoute('agent_bots'),
-        },
-        {
-          name: 'Settings Copilot',
-          label: t('SIDEBAR.COPILOT'),
-          icon: 'i-woot-captain',
-          to: accountScopedRoute('copilot_settings_index'),
-        },
-        {
-          name: 'Settings Macros',
-          label: t('SIDEBAR.MACROS'),
-          icon: 'i-lucide-toy-brick',
-          to: accountScopedRoute('macros_wrapper'),
-        },
-        {
-          name: 'Settings Canned Responses',
-          label: t('SIDEBAR.CANNED_RESPONSES'),
-          icon: 'i-lucide-message-square-quote',
-          to: accountScopedRoute('canned_list'),
-        },
-        {
-          name: 'Settings Integrations',
-          label: t('SIDEBAR.INTEGRATIONS'),
-          icon: 'i-lucide-blocks',
-          to: accountScopedRoute('settings_applications'),
-        },
-        {
-          name: 'Settings Data',
-          label: t('SIDEBAR.DATA'),
-          icon: 'i-lucide-database',
-          to: accountScopedRoute('settings_data_imports'),
-        },
-        {
-          name: 'Settings Audit Logs',
-          label: t('SIDEBAR.AUDIT_LOGS'),
-          icon: 'i-lucide-briefcase',
-          to: accountScopedRoute('auditlogs_list'),
-        },
-        {
-          name: 'Conversation Workflow',
-          label: t('SIDEBAR.CONVERSATION_WORKFLOW'),
-          icon: 'i-lucide-workflow',
-          to: accountScopedRoute('conversation_workflow_index'),
-        },
-      ],
+      name: 'Performance',
+      label: t('NAV_HUB.ITEMS.PERFORMANCE.TITLE'),
+      icon: 'i-lucide-chart-spline',
+      to: accountScopedRoute('account_overview_reports'),
+      activeOn: ['account_overview_reports'],
     },
-  ];
-});
+    {
+      name: 'Satisfaction',
+      label: t('NAV_HUB.ITEMS.CSAT.TITLE'),
+      icon: 'i-lucide-smile',
+      to: accountScopedRoute('csat_reports'),
+      activeOn: ['csat_reports'],
+    },
+  ],
+}));
+
+const SECTION_HUBS = { crm: 'crm', ai: 'ai', analysis: 'analysis' };
+const SECTION_ORDER = ['service', 'crm', 'ai', 'channels', 'analysis'];
+
+const claimedRouteNames = computed(
+  () => new Set(routeNamesOf(Object.values(sectionEntries.value).flat()))
+);
+
+const isEntryVisible = entry => {
+  if (entry.children) return entry.children.some(isEntryVisible);
+  return Boolean(entry.to) && isAllowed(entry.to);
+};
+
+// A section shows when at least one of its own entries is allowed: the
+// "See all" link alone does not make a section.
+const menuSections = computed(() =>
+  SECTION_ORDER.filter(name =>
+    sectionEntries.value[name].some(isEntryVisible)
+  ).map(name => {
+    const hub = SECTION_HUBS[name];
+    const entries = sectionEntries.value[name];
+    return {
+      name,
+      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      label: t(`NAV_HUB.SIDEBAR.${name.toUpperCase()}`),
+      items: hub
+        ? [...entries, seeAllEntry(hub, claimedRouteNames.value)]
+        : entries,
+    };
+  })
+);
+
+// Footer: one entry to the settings hub, lit on every settings screen that
+// has no entry of its own above.
+const settingsEntry = computed(() => ({
+  name: 'Settings',
+  label: t('NAV_HUB.SETTINGS.TITLE'),
+  icon: 'i-lucide-settings',
+  to: accountScopedRoute(NAV_HUB_ROUTE, { hub: 'settings' }),
+  activeOn: [
+    'settings_home',
+    'profile_settings_index',
+    ...hubRouteNames('settings'),
+  ].filter(name => !claimedRouteNames.value.has(name)),
+}));
+
+// Folded sections, saved per user like the sidebar width.
+const foldedSections = computed(
+  () => uiSettings.value.sidebar_folded_sections || []
+);
+
+const toggleSection = name => {
+  const folded = foldedSections.value;
+  updateUISettings({
+    sidebar_folded_sections: folded.includes(name)
+      ? folded.filter(section => section !== name)
+      : [...folded, name],
+  });
+};
 </script>
 
 <template>
@@ -1064,15 +944,21 @@ const menuItems = computed(() => {
       class="grid overflow-y-scroll flex-grow gap-2 pb-5 no-scrollbar min-w-0"
       :class="isEffectivelyCollapsed ? 'px-1' : 'px-2'"
     >
-      <ul
-        class="flex flex-col gap-1 m-0 list-none min-w-0"
-        :class="{ 'items-center': isEffectivelyCollapsed }"
-      >
-        <SidebarGroup
-          v-for="item in menuItems"
-          :key="item.name"
-          v-bind="item"
-        />
+      <ul class="flex flex-col gap-2 m-0 list-none min-w-0">
+        <SidebarSection
+          v-for="section in menuSections"
+          :key="section.name"
+          :name="section.name"
+          :label="section.label"
+          :is-folded="foldedSections.includes(section.name)"
+          @toggle="toggleSection"
+        >
+          <SidebarGroup
+            v-for="item in section.items"
+            :key="item.name"
+            v-bind="item"
+          />
+        </SidebarSection>
       </ul>
     </nav>
     <section
@@ -1095,6 +981,12 @@ const menuItems = computed(() => {
           isEffectivelyCollapsed
         "
       />
+      <ul
+        class="flex flex-col w-full gap-1 pt-1 m-0 list-none min-w-0 border-t border-n-weak"
+        :class="isEffectivelyCollapsed ? 'items-center px-1' : 'px-2'"
+      >
+        <SidebarGroup v-bind="settingsEntry" />
+      </ul>
       <div
         class="px-1 py-1.5 flex-shrink-0 flex w-full z-50 gap-2 items-center border-t border-n-weak shadow-[0px_-2px_4px_0px_rgba(27,28,29,0.02)]"
         :class="isEffectivelyCollapsed ? 'justify-center' : 'justify-between'"

@@ -26,4 +26,29 @@ RSpec.describe Whatsapp::VoiceCalls::RingTimeoutJob do
   it 'does nothing for a deleted call' do
     expect { described_class.perform_now(0) }.not_to raise_error
   end
+
+  context 'with a call made by an agent' do
+    let(:outbound_call) do
+      WhatsappVoiceCall.create!(account: channel.account, inbox: channel.inbox, provider_call_id: 'wacid.out', direction: 'outbound',
+                                status: 'dialing', sdp_offer: 'v=0', sdp_answer: 'v=0 answer')
+    end
+    let(:meta_url) { "https://graph.facebook.com/v23.0/#{channel.provider_config['phone_number_id']}/calls" }
+
+    it 'gives up on an unanswered call and hangs up at Meta' do
+      stub = stub_request(:post, meta_url).with(body: hash_including('call_id' => 'wacid.out', 'action' => 'terminate'))
+                                          .to_return(status: 200, body: '{"success":true}', headers: { 'Content-Type' => 'application/json' })
+
+      described_class.perform_now(outbound_call.id)
+
+      expect(stub).to have_been_made
+      expect(outbound_call.reload).to be_missed
+      expect(outbound_call.sdp_answer).to be_nil
+    end
+
+    it 'still closes the call when Meta refuses the hang up' do
+      stub_request(:post, meta_url).to_return(status: 400, body: '{"error":{"message":"gone"}}', headers: { 'Content-Type' => 'application/json' })
+      described_class.perform_now(outbound_call.id)
+      expect(outbound_call.reload).to be_missed
+    end
+  end
 end

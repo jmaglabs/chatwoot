@@ -7,6 +7,9 @@
     "ANSWER": "Atender",
     "REJECT": "Recusar",
     "CONNECTING": "Conectando…",
+    "DIALING": "Chamando…",
+    "OUTGOING": "Ligação do WhatsApp feita por você",
+    "CANCEL": "Cancelar",
     "MUTE": "Mudo",
     "UNMUTE": "Ativar som",
     "END": "Encerrar",
@@ -15,7 +18,17 @@
       "MIC_BLOCKED": "Permita o microfone no navegador para atender ligações.",
       "MIC_MISSING": "Nenhum microfone encontrado neste aparelho.",
       "TAKEN": "Outro agente já atendeu esta ligação, ou ela terminou.",
-      "FAILED": "Não foi possível conectar a ligação. Tente de novo."
+      "FAILED": "Não foi possível conectar a ligação. Tente de novo.",
+      "NO_PERMISSION": "O cliente ainda não permitiu ligações. Peça a permissão em \"Ligar\".",
+      "LIMIT": "Limite de ligações da Meta atingido para este cliente ou número. Tente mais tarde.",
+      "BUSY": "Já existe uma ligação em andamento com este cliente.",
+      "NOT_ENABLED": "As ligações não estão ativas neste número na Meta.",
+      "UNREACHABLE": "Este cliente não pode receber ligações pelo WhatsApp.",
+      "PAUSED": "Os envios da conta estão pausados (pausa de emergência). Ligações também ficam bloqueadas.",
+      "OUTSIDE_HOURS": "Fora do horário de envio desta caixa. Ligue dentro do horário configurado.",
+      "NOT_MEMBER": "Só agentes desta caixa podem ligar.",
+      "NO_ANSWER": "O cliente não atendeu.",
+      "DECLINED": "O cliente recusou a ligação."
     },
     "SETTINGS": {
       "TAB": "Ligações",
@@ -48,6 +61,55 @@
           "TITLE": "Agentes.",
           "BODY": "Só os agentes desta caixa com status Online recebem o toque. Permita o microfone quando o navegador pedir."
         }
+      },
+      "OUTBOUND": {
+        "TITLE": "Fazer ligações",
+        "DESCRIPTION": "Mostra o botão \"Ligar\" nas conversas desta caixa. O agente pede a permissão do cliente e liga pelo navegador, com o microfone.",
+        "COST": "Custo: a Meta cobra por minuto as ligações feitas pela empresa (Brasil: R$ 0,0556/min até 50 mil minutos no mês, contados em blocos de 6 segundos). O pedido de permissão é cobrado como mensagem. Ligações recebidas continuam gratuitas.",
+        "LIMITS": "Limites da Meta: só liga para quem permitiu (7 dias ou sem prazo); até 1 pedido de permissão por dia e 2 por semana por cliente; até 100 ligações atendidas por cliente a cada 24 horas; 4 ligações seguidas sem resposta cancelam a permissão. Os freios de envio da caixa (horário) e a pausa de emergência também valem para ligações.",
+        "NEEDS_RECEIVE": "Ative \"Receber ligações\" antes.",
+        "ENABLED": "Ligações feitas pelos agentes ativadas",
+        "DISABLED": "Ligações feitas pelos agentes desativadas"
+      }
+    },
+    "OUTBOUND": {
+      "BUTTON": "Ligar",
+      "TITLE": "Ligar pelo WhatsApp",
+      "LOADING": "Consultando a permissão do cliente na Meta…",
+      "LOAD_ERROR": "Não foi possível consultar a permissão de ligação",
+      "CALL_NOW": "Ligar agora",
+      "CALL_IN_PROGRESS": "Já existe uma ligação em andamento com este cliente.",
+      "CALL_LIMIT": "A Meta não libera nova ligação para este cliente agora (limite de ligações). Tente mais tarde.",
+      "META_ERROR": "A Meta respondeu com erro: {message}",
+      "RULES": "Regras da Meta: a permissão vale 7 dias (ou para sempre, se o cliente escolher). No máximo 1 pedido por dia e 2 por semana; 4 ligações seguidas sem resposta cancelam a permissão. Ligação feita pela empresa é cobrada por minuto (Brasil: R$ 0,0556/min).",
+      "PERMISSION": {
+        "NONE": "O cliente ainda não permitiu ligações.",
+        "REQUESTED": "Permissão pedida em {date}. Aguardando resposta do cliente.",
+        "TEMPORARY": "O cliente permitiu ligações até {date}.",
+        "PERMANENT": "O cliente permitiu ligações sem prazo.",
+        "REJECTED": "O cliente recusou as ligações em {date}.",
+        "REQUEST_FAILED": "O último pedido de permissão não foi entregue."
+      },
+      "REQUEST": {
+        "LABEL": "Mensagem do pedido de permissão",
+        "DEFAULT_TEXT": "Podemos te ligar pelo WhatsApp? Toque no botão para permitir nossas ligações.",
+        "BUTTON": "Pedir permissão",
+        "SENT": "Pedido de permissão enviado",
+        "ERROR": "Não foi possível enviar o pedido de permissão",
+        "WINDOW_CLOSED": "Para pedir permissão, o cliente precisa ter mandado mensagem nas últimas 24 horas.",
+        "LIMIT_REACHED": "Limite de pedidos da Meta atingido (1 por dia, 2 por semana). Tente mais tarde."
+      },
+      "BLOCKED": {
+        "not_whatsapp_cloud": "Ligações só funcionam em caixas do WhatsApp pela API oficial (Cloud API).",
+        "disabled": "As ligações feitas pelos agentes estão desligadas nesta caixa.",
+        "not_inbox_member": "Só agentes desta caixa podem ligar.",
+        "contact_blocked": "Este contato está bloqueado.",
+        "no_identifier": "Esta conversa não tem o número do cliente no WhatsApp.",
+        "account_paused": "Os envios da conta estão pausados (pausa de emergência). Ligações também ficam bloqueadas.",
+        "outside_hours": "Fora do horário de envio desta caixa. Ligue dentro do horário configurado.",
+        "call_in_progress": "Já existe uma ligação em andamento com este cliente.",
+        "outside_messaging_window": "Para pedir permissão, o cliente precisa ter mandado mensagem nas últimas 24 horas.",
+        "invalid_offer": "O navegador não conseguiu preparar a ligação. Tente de novo."
       }
     }
   }

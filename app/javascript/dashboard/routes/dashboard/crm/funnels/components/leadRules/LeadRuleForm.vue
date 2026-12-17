@@ -16,6 +16,7 @@ const props = defineProps({
   inboxes: { type: Array, default: () => [] },
   labels: { type: Array, default: () => [] },
   leadSources: { type: Array, default: () => [] },
+  whatsappFlows: { type: Array, default: () => [] },
   isSaving: { type: Boolean, default: false },
   error: { type: String, default: '' },
 });
@@ -34,6 +35,7 @@ const form = reactive({
   inboxId: props.rule?.inbox_id ?? '',
   labelId: props.rule?.label_id ?? '',
   leadSourceId: props.rule?.lead_source_id ?? '',
+  whatsappFlowId: props.rule?.whatsapp_flow_id ?? '',
   keyword: props.rule?.keyword || '',
   funnelId: props.rule?.funnel_id ?? NO_VALUE,
   stageId: props.rule?.stage_id ?? NO_VALUE,
@@ -49,7 +51,15 @@ const conditionOptions = computed(() =>
 const toOptions = (items, labelKey = 'name') =>
   items.map(item => ({ value: item.id, label: item[labelKey] }));
 
-// The inbox, label or lead source that the chosen condition needs.
+// WhatsApp Flows show the inbox too: two numbers can have Flows with the same name.
+const flowOptions = computed(() =>
+  props.whatsappFlows.map(flow => ({
+    value: flow.id,
+    label: flow.inbox_name ? `${flow.name} (${flow.inbox_name})` : flow.name,
+  }))
+);
+
+// The inbox, label, lead source or WhatsApp Flow that the chosen condition needs.
 const target = computed(
   () =>
     ({
@@ -67,6 +77,11 @@ const target = computed(
         field: 'leadSourceId',
         label: t('CRM_LEADS.FORM.LEAD_SOURCE_LABEL'),
         options: toOptions(props.leadSources),
+      },
+      whatsapp_flow: {
+        field: 'whatsappFlowId',
+        label: t('CRM_LEADS.FORM.WHATSAPP_FLOW_LABEL'),
+        options: flowOptions.value,
       },
     })[form.conditionType] || null
 );
@@ -137,6 +152,7 @@ const onSubmit = () => {
     inbox_id: chosenId(form.inboxId),
     label_id: chosenId(form.labelId),
     lead_source_id: chosenId(form.leadSourceId),
+    whatsapp_flow_id: chosenId(form.whatsappFlowId),
     keyword: form.keyword.trim(),
     funnel_id: chosenId(form.funnelId),
     stage_id: chosenId(form.stageId),

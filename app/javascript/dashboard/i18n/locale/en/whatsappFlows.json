@@ -1,0 +1,116 @@
+{
+  "WHATSAPP_FLOWS": {
+    "SETTINGS": {
+      "TAB": "WhatsApp Flows",
+      "TITLE": "WhatsApp Flows",
+      "DESCRIPTION": "Forms that open inside WhatsApp. Create and publish them in the Meta Flow Builder, then sync here to send them from conversations.",
+      "SYNC": "Sync",
+      "SYNC_SUCCESS": "Flows synced with Meta",
+      "SYNC_ERROR": "Could not sync the Flows",
+      "LOAD_ERROR": "Could not load the Flows",
+      "LAST_SYNC": "Last sync: {time}",
+      "NEVER_SYNCED": "Not synced yet",
+      "EMPTY_TITLE": "No Flows yet",
+      "EMPTY_BODY": "Create a Flow in the Meta Flow Builder and click Sync.",
+      "BUILDER_LINK": "Open the Meta Flow Builder",
+      "BUILDER_HINT": "In WhatsApp Manager: Account tools › Flows. After you publish a Flow there, click Sync.",
+      "PREVIEW": "Preview",
+      "PREVIEW_ERROR": "Could not open the preview",
+      "PREVIEW_UNAVAILABLE": "Meta did not return a preview for this Flow",
+      "CONFIGURE": "Configure",
+      "ERRORS_COUNT": "{count} validation error at Meta | {count} validation errors at Meta",
+      "TABLE": {
+        "NAME": "Name",
+        "STATUS": "Status",
+        "CATEGORIES": "Categories",
+        "ACTIONS": "Actions"
+      }
+    },
+    "STATUS": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "DEPRECATED": "Deprecated",
+      "BLOCKED": "Blocked",
+      "THROTTLED": "Limited"
+    },
+    "CATEGORIES": {
+      "SIGN_UP": "Sign up",
+      "SIGN_IN": "Sign in",
+      "APPOINTMENT_BOOKING": "Appointment booking",
+      "LEAD_GENERATION": "Lead generation",
+      "CONTACT_US": "Contact us",
+      "CUSTOMER_SUPPORT": "Customer support",
+      "SURVEY": "Survey",
+      "OTHER": "Other"
+    },
+    "DETAIL": {
+      "BACK": "Back to Flows",
+      "FLOW_ID": "Flow ID at Meta: {id}",
+      "SCREENS": "Screens",
+      "NO_SCREENS": "No screens found. Sync again after publishing the Flow.",
+      "VALIDATION_ERRORS": "Validation errors at Meta",
+      "MAPPING_TITLE": "Copy answers to the contact",
+      "MAPPING_DESCRIPTION": "When the customer submits this Flow, the chosen answers are saved in the contact. Leave a field without a choice to not copy it.",
+      "MAPPING_FIELD": "Flow field",
+      "MAPPING_TARGET": "Save in",
+      "MAPPING_PLACEHOLDER": "Choose where to save",
+      "DONT_COPY": "Do not copy",
+      "TARGET_NAME": "Contact name",
+      "TARGET_EMAIL": "Contact email",
+      "CONTACT_FIELDS": "Contact",
+      "CUSTOM_ATTRIBUTES": "Contact attributes",
+      "NO_FIELDS": "We could not read the fields of this Flow. Sync again after publishing it.",
+      "SAVE": "Save",
+      "SAVE_SUCCESS": "Settings saved",
+      "SAVE_ERROR": "Could not save the settings",
+      "LEAD_HINT": "To mark the contact as a Lead or create a funnel card when someone answers, create a Lead rule with the condition \"Answered a WhatsApp Flow\"."
+    },
+    "SEND": {
+      "BUTTON": "Send Flow",
+      "TITLE": "Send a WhatsApp Flow",
+      "DESCRIPTION": "The customer receives a message with a button that opens the form inside WhatsApp.",
+      "FLOW": "Flow",
+      "FLOW_PLACEHOLDER": "Choose a published Flow",
+      "NO_FLOWS": "No published Flow in this inbox. An administrator can sync them in the inbox settings.",
+      "HEADER": "Header (optional)",
+      "BODY": "Message",
+      "BODY_PLACEHOLDER": "E.g.: Fill in your details to receive the proposal",
+      "FOOTER": "Footer (optional)",
+      "CTA": "Button text",
+      "CTA_PLACEHOLDER": "E.g.: Fill in",
+      "CTA_HINT": "Up to 30 characters, without emoji",
+      "SCREEN": "First screen",
+      "SCREEN_PLACEHOLDER": "Choose the first screen",
+      "SCREEN_INPUT_PLACEHOLDER": "Screen ID, e.g. WELCOME",
+      "DATA": "Initial data (optional)",
+      "DATA_HINT": "Values the first screen receives, such as the customer name.",
+      "DATA_KEY": "Name",
+      "DATA_VALUE": "Value",
+      "ADD_DATA": "Add value",
+      "REMOVE_DATA": "Remove value",
+      "SEND": "Send",
+      "SUCCESS": "Flow sent",
+      "ERROR": "Could not send the Flow",
+      "LOAD_ERROR": "Could not load the Flows",
+      "OUTSIDE_WINDOW_TITLE": "The 24-hour window is closed",
+      "OUTSIDE_WINDOW_BODY": "WhatsApp only accepts an approved template now. Choose a template with a Flow button.",
+      "USE_TEMPLATE": "Choose a template with a Flow",
+      "TOO_LONG": "Up to {max} characters",
+      "DATA_INVALID": "Give each value a name, without repeating names (up to 50)."
+    },
+    "TEMPLATES": {
+      "FLOW_CHIP": "Flow"
+    },
+    "RESPONSE": {
+      "TITLE": "Answered the Flow \"{name}\"",
+      "YES": "Yes",
+      "NO": "No",
+      "COPIED": "Copied to the contact"
+    },
+    "MESSAGE": {
+      "FLOW": "WhatsApp Flow",
+      "DETAILS": "Flow: {name}",
+      "SCREEN": "screen {screen}"
+    }
+  }
+}

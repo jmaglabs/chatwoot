@@ -200,6 +200,15 @@ describe('Helper functions', () => {
       expect(logActionKey).toEqual('AUDIT_LOGS.ACCOUNT_USER.EDIT.OTHER');
     });
 
+    it('labels a super admin sign in like any user sign in', () => {
+      expect(
+        generateLogActionKey({
+          auditable_type: 'SuperAdmin',
+          action: 'sign_in',
+        })
+      ).toEqual('AUDIT_LOGS.USER_ACTION.SIGN_IN');
+    });
+
     it('should generate correct action key when a message is deleted', () => {
       const auditLogItem = {
         auditable_type: 'Message',

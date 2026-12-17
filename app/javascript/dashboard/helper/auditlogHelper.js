@@ -21,6 +21,9 @@ const translationKeys = {
   'inbox:destroy': `AUDIT_LOGS.INBOX.DELETE`,
   'user:sign_in': `AUDIT_LOGS.USER_ACTION.SIGN_IN`,
   'user:sign_out': `AUDIT_LOGS.USER_ACTION.SIGN_OUT`,
+  // Older entries of super admins were stored with the STI class name.
+  'superadmin:sign_in': `AUDIT_LOGS.USER_ACTION.SIGN_IN`,
+  'superadmin:sign_out': `AUDIT_LOGS.USER_ACTION.SIGN_OUT`,
   'team:create': `AUDIT_LOGS.TEAM.ADD`,
   'team:update': `AUDIT_LOGS.TEAM.EDIT`,
   'team:destroy': `AUDIT_LOGS.TEAM.DELETE`,

@@ -9,6 +9,7 @@ import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/Unver
 import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
+import WhatsappCallButton from 'dashboard/components/whatsappVoiceCall/WhatsappCallButton.vue';
 import wootConstants from 'dashboard/constants/globals';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
@@ -175,6 +176,11 @@ const copyConversationId = async () => {
         show-extended-info
         :parent-width="width"
         class="hidden md:flex"
+      />
+      <WhatsappCallButton
+        :conversation-id="currentChat.id"
+        :inbox="inbox"
+        :contact="currentContact"
       />
       <MoreActions :conversation-id="currentChat.id" />
     </div>

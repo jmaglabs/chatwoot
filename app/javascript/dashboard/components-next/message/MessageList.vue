@@ -53,6 +53,10 @@ const allMessages = computed(() => {
     stopPaths: [
       'content_attributes.translations',
       'content_attributes.whatsapp_flow_response.response_json',
+      // Keyed by Flow field names, which must match response_json.
+      'content_attributes.whatsapp_flow_response.field_labels',
+      'content_attributes.whatsapp_flow_response.field_options',
+      'content_attributes.whatsapp_flow.data',
     ],
   });
 });

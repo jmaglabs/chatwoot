@@ -1,9 +1,16 @@
-# A WhatsApp Cloud API voice call received by an inbox (Meta Calling API, user-initiated).
+# A WhatsApp Cloud API voice call of an inbox (Meta Calling API).
+#   inbound:  the customer called (user-initiated): ringing -> accepting -> in_progress -> ...
+#   outbound: an agent called the customer (business-initiated): dialing -> in_progress -> ...
 # Written for the JMAG Labs fork; independent of the Enterprise `calls` table.
+#
+# SDP columns: inbound keeps Meta's offer in sdp_offer and the agent's answer in sdp_answer;
+# outbound keeps the agent's offer in sdp_offer and Meta's answer in sdp_answer.
 class WhatsappVoiceCall < ApplicationRecord
   RING_WINDOW = 60.seconds
-  STATUSES = %w[ringing accepting in_progress completed missed rejected failed].freeze
-  LIVE_STATUSES = %w[ringing accepting in_progress].freeze
+  DIAL_WINDOW = 90.seconds
+  DIRECTIONS = %w[inbound outbound].freeze
+  STATUSES = %w[ringing accepting dialing in_progress completed missed rejected failed].freeze
+  LIVE_STATUSES = %w[ringing accepting dialing in_progress].freeze
 
   belongs_to :account
   belongs_to :inbox
@@ -14,10 +21,12 @@ class WhatsappVoiceCall < ApplicationRecord
 
   validates :provider_call_id, presence: true, uniqueness: true
   validates :status, inclusion: { in: STATUSES }
-  validates :direction, inclusion: { in: %w[inbound] }
+  validates :direction, inclusion: { in: DIRECTIONS }
 
   scope :live, -> { where(status: LIVE_STATUSES) }
   scope :ringing, -> { where(status: 'ringing') }
+  scope :inbound, -> { where(direction: 'inbound') }
+  scope :outbound, -> { where(direction: 'outbound') }
 
   STATUSES.each do |value|
     define_method("#{value}?") { status == value }
@@ -31,8 +40,21 @@ class WhatsappVoiceCall < ApplicationRecord
     !live?
   end
 
+  def outbound?
+    direction == 'outbound'
+  end
+
+  def inbound?
+    !outbound?
+  end
+
+  # Sent as biz_opaque_callback_data: lets the webhook find an outbound call before its Meta id is stored.
+  def callback_data
+    "chatwoot-call-#{id}"
+  end
+
   def ring_expires_at
-    created_at + RING_WINDOW
+    created_at + (outbound? ? DIAL_WINDOW : RING_WINDOW)
   end
 
   # Pushed to agents through ActionCable and returned by the API. The SDP offer is only exposed by #show.
@@ -49,7 +71,8 @@ class WhatsappVoiceCall < ApplicationRecord
       agent_name: agent&.available_name,
       contact: contact_payload,
       duration_seconds: duration_seconds,
-      error_code: error_code
+      error_code: error_code,
+      has_sdp_answer: outbound? && sdp_answer.present?
     }.merge(timestamps_payload)
   end
 

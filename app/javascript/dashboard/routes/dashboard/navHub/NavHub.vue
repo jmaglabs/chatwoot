@@ -1,0 +1,96 @@
+<script setup>
+// "See all in ..." page of a sidebar group: every screen of the group as a
+// card (title + one line on what it is for), split by sections. Cards the
+// user cannot open are hidden with the same rule the sidebar uses.
+import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useAccount } from 'dashboard/composables/useAccount';
+import Icon from 'next/icon/Icon.vue';
+import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
+import { hubSections, isNavHub } from 'dashboard/helper/navigationHubs';
+
+const route = useRoute();
+const router = useRouter();
+const { t } = useI18n();
+const { shouldShow } = usePolicy();
+const { accountScopedRoute } = useAccount();
+
+const hub = computed(() =>
+  isNavHub(route.params.hub) ? route.params.hub : 'crm'
+);
+const hubKey = computed(() => hub.value.toUpperCase());
+
+const targetOf = item => accountScopedRoute(item.route, {}, item.query);
+
+const canOpen = item => {
+  if (!router.hasRoute(item.route)) return false;
+  const { meta = {} } = router.resolve(targetOf(item));
+  return shouldShow(
+    meta.featureFlag || '',
+    meta.permissions || [],
+    meta.installationTypes || []
+  );
+};
+
+const sections = computed(() =>
+  hubSections(hub.value, canOpen).map(({ section, items }) => ({
+    section,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    label: t(`NAV_HUB.SECTIONS.${section}`),
+    items: items.map(item => ({
+      ...item,
+      id: `${item.route}-${item.key}`,
+      to: targetOf(item),
+      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      title: t(`NAV_HUB.ITEMS.${item.key}.TITLE`),
+      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      description: t(`NAV_HUB.ITEMS.${item.key}.DESCRIPTION`),
+    })),
+  }))
+);
+</script>
+
+<template>
+  <!-- eslint-disable @intlify/vue-i18n/no-dynamic-keys -->
+  <CrmPageLayout
+    :title="t(`NAV_HUB.${hubKey}.TITLE`)"
+    :description="t(`NAV_HUB.${hubKey}.DESCRIPTION`)"
+  >
+    <!-- eslint-enable @intlify/vue-i18n/no-dynamic-keys -->
+    <section
+      v-for="group in sections"
+      :key="group.section"
+      class="flex flex-col gap-3"
+      :data-hub-section="group.section"
+    >
+      <h2
+        class="m-0 text-xs font-medium tracking-wide uppercase text-n-slate-10"
+      >
+        {{ group.label }}
+      </h2>
+      <ul class="grid gap-3 p-0 m-0 list-none sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="item in group.items" :key="item.id" class="flex min-w-0">
+          <RouterLink
+            :to="item.to"
+            class="flex flex-1 gap-3 min-w-0 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-container bg-n-card hover:bg-n-alpha-1 focus-visible:outline-n-brand"
+          >
+            <Icon
+              :icon="item.icon"
+              class="flex-shrink-0 mt-0.5 size-4 text-n-slate-11"
+            />
+            <span class="flex flex-col gap-1 min-w-0">
+              <span class="text-sm font-medium text-n-slate-12">
+                {{ item.title }}
+              </span>
+              <span class="text-sm text-n-slate-11">
+                {{ item.description }}
+              </span>
+            </span>
+          </RouterLink>
+        </li>
+      </ul>
+    </section>
+  </CrmPageLayout>
+</template>

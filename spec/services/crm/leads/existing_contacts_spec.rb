@@ -51,6 +51,19 @@ RSpec.describe Crm::Leads::ExistingContacts do
     expect(matched(condition_type: 'lead_source', lead_source: source)).to eq([contact])
   end
 
+  it 'finds who answered the WhatsApp Flow' do
+    whatsapp = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+    flow = create(:whatsapp_flow, inbox: whatsapp.inbox)
+    whatsapp_conversation = create(:conversation, account: account, inbox: flow.inbox, contact: contact)
+    receive_message('Respondeu', conversation: whatsapp_conversation, inbox: flow.inbox,
+                                 content_attributes: { whatsapp_flow_response: { whatsapp_flow_id: flow.id } })
+    other = create(:conversation, account: account, inbox: flow.inbox)
+    receive_message('Outro Flow', conversation: other, inbox: flow.inbox, sender: other.contact,
+                                  content_attributes: { whatsapp_flow_response: { whatsapp_flow_id: flow.id + 1 } })
+
+    expect(matched(condition_type: 'whatsapp_flow', whatsapp_flow: flow)).to eq([contact])
+  end
+
   it 'finds the text only in the first message' do
     receive_message('100% interessado')
     later = create(:conversation, account: account)

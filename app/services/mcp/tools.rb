@@ -101,10 +101,12 @@ class Mcp::Tools
 
   def tool_handoff_to_human
     conversation = find_conversation
+    raise Error, 'The conversation is already with a human (not pending); add a private note instead.' unless conversation.pending?
+
     team = find_team
     assignee = find_assignee(conversation)
     create_message(conversation, private: true, content: @args[:note]) if @args[:note].present?
-    conversation.bot_handoff! if conversation.pending?
+    conversation.bot_handoff!
     conversation.update!(team: team) if team
     Conversations::AssignmentService.new(conversation: conversation, assignee_id: assignee.id).perform if assignee
     { conversation: Mcp::Presenter.conversation(conversation.reload) }

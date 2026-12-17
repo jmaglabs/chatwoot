@@ -37,6 +37,7 @@ class Crm::Leads::ExistingContacts
     when 'label' then labelled_contacts
     when 'lead_source' then lead_source_contacts
     when 'first_message' then senders_of(matching_first_messages)
+    when 'whatsapp_flow' then senders_of(flow_answers)
     end
   end
 
@@ -60,6 +61,12 @@ class Crm::Leads::ExistingContacts
 
   def lead_source_contacts
     @account.contacts.where(id: CrmLeadSourceEvent.status_accepted.where(lead_source_id: @rule.lead_source_id).select(:contact_id))
+  end
+
+  def flow_answers
+    customer_messages.where(inbox_id: @rule.whatsapp_flow.inbox_id)
+                     .where("(messages.content_attributes #>> '{}')::jsonb #>> '{whatsapp_flow_response,whatsapp_flow_id}' = ?",
+                            @rule.whatsapp_flow_id.to_s)
   end
 
   def matching_first_messages
