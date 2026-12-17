@@ -6,10 +6,15 @@ import { getFileInfo } from '@chatwoot/utils';
 import FileIcon from 'next/icon/FileIcon.vue';
 import Icon from 'next/icon/Icon.vue';
 
-const { attachment } = defineProps({
+const { attachment, fullName } = defineProps({
   attachment: {
     type: Object,
     required: true,
+  },
+  // Emails show the whole file name, wrapped, instead of a short one.
+  fullName: {
+    type: Boolean,
+    default: false,
   },
 });
 
@@ -21,6 +26,7 @@ const fileDetails = computed(() => {
 
 const displayFileName = computed(() => {
   const { base, type } = fileDetails.value;
+  if (fullName) return fileDetails.value.name || base;
   const truncatedName = (str, maxLength, hasExt) =>
     str.length > maxLength
       ? `${str.substring(0, maxLength).trimEnd()}${hasExt ? '..' : '...'}`
@@ -57,13 +63,17 @@ const textColorClass = computed(() => {
 
 <template>
   <div
-    class="h-9 bg-n-alpha-white gap-2 overflow-hidden items-center flex px-2 rounded-lg border border-n-container"
+    class="bg-n-alpha-white gap-2 overflow-hidden items-center flex px-2 rounded-lg border border-n-container"
+    :class="fullName ? 'min-h-9 py-1 max-w-full' : 'h-9'"
   >
     <FileIcon class="flex-shrink-0" :file-type="fileDetails.type" />
     <span
-      class="flex-1 min-w-0 text-sm truncate"
+      class="flex-1 min-w-0 text-sm"
       :title="fileDetails.name"
-      :class="textColorClass"
+      :class="[
+        textColorClass,
+        fullName ? 'break-words [overflow-wrap:anywhere]' : 'truncate',
+      ]"
     >
       {{ displayFileName }}
     </span>

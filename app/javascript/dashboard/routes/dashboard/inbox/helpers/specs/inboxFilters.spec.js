@@ -210,7 +210,9 @@ describe('isInboxTab', () => {
       expect(listKeyAction(keyOn('Enter'))).toBe('open');
       expect(listKeyAction(keyOn('u'))).toBe('toggle_read');
       expect(listKeyAction(keyOn('Delete'))).toBe('delete');
-      expect(listKeyAction(keyOn('x'))).toBeNull();
+      expect(listKeyAction(keyOn('x'))).toBe('toggle_select');
+      expect(listKeyAction(keyOn('Escape'))).toBe('clear_selection');
+      expect(listKeyAction(keyOn('q'))).toBeNull();
     });
 
     it('leaves keys on a button or menu inside a card to that control', () => {

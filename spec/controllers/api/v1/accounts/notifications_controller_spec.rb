@@ -372,6 +372,63 @@ RSpec.describe 'Notifications API', type: :request do
     end
   end
 
+  describe 'POST /api/v1/accounts/{account.id}/notifications/bulk_update' do
+    let(:admin) { create(:user, account: account, role: :administrator) }
+    let!(:first) { create(:notification, account: account, user: admin) }
+    let!(:second) { create(:notification, account: account, user: admin) }
+    let(:other_user) { create(:user, account: account, role: :administrator) }
+    let!(:not_mine) { create(:notification, account: account, user: other_user) }
+    let(:url) { "/api/v1/accounts/#{account.id}/notifications/bulk_update" }
+
+    it 'returns unauthorized for an unauthenticated user' do
+      post url, params: { ids: [first.id], bulk_action: 'read' }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'marks only the selected notifications of the user as read' do
+      post url, headers: admin.create_new_auth_token, params: { ids: [first.id, second.id, not_mine.id], bulk_action: 'read' }, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['ids']).to contain_exactly(first.id, second.id)
+      expect(response.parsed_body['unread_count']).to eq 0
+      expect([first.reload.read_at, second.reload.read_at]).to all(be_present)
+      expect(not_mine.reload.read_at).to be_nil
+    end
+
+    it 'marks notifications as unread' do
+      first.update!(read_at: Time.current)
+
+      post url, headers: admin.create_new_auth_token, params: { ids: [first.id], bulk_action: 'unread' }, as: :json
+
+      expect(first.reload.read_at).to be_nil
+    end
+
+    it 'deletes the selected notifications of the user only' do
+      post url, headers: admin.create_new_auth_token, params: { ids: [first.id, not_mine.id], bulk_action: 'delete' }, as: :json
+
+      expect(Notification.exists?(first.id)).to be(false)
+      expect(Notification.exists?(second.id)).to be(true)
+      expect(Notification.exists?(not_mine.id)).to be(true)
+    end
+
+    it 'skips conversations the agent can no longer access when marking as read' do
+      agent = create(:user, account: account, role: :agent)
+      hidden = create(:notification, account: account, user: agent, primary_actor: create(:conversation, account: account))
+
+      post url, headers: agent.create_new_auth_token, params: { ids: [hidden.id], bulk_action: 'read' }, as: :json
+
+      expect(response.parsed_body['ids']).to eq []
+      expect(hidden.reload.read_at).to be_nil
+    end
+
+    it 'rejects an unknown action' do
+      post url, headers: admin.create_new_auth_token, params: { ids: [first.id], bulk_action: 'snooze' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+  end
+
   describe 'POST /api/v1/accounts/{account.id}/notifications/destroy_all' do
     let(:admin) { create(:user, account: account, role: :administrator) }
     let(:notification1) { create(:notification, account: account, user: admin) }

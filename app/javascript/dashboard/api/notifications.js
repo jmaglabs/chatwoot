@@ -68,6 +68,11 @@ class NotificationsAPI extends ApiClient {
     });
   }
 
+  // action: 'read' | 'unread' | 'delete'; up to 100 ids per request.
+  bulkUpdate({ ids, action }) {
+    return axios.post(`${this.url}/bulk_update`, { ids, bulk_action: action });
+  }
+
   snooze({ id, snoozedUntil = null }) {
     return axios.post(`${this.url}/${id}/snooze`, {
       snoozed_until: snoozedUntil,

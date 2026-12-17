@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useTemplateRef, ref, onMounted } from 'vue';
+import { computed, useTemplateRef, ref, onMounted, inject } from 'vue';
 import { sanitizeTextForRender } from '@chatwoot/utils';
 
 import Icon from 'next/icon/Icon.vue';
@@ -24,12 +24,15 @@ const {
   isCaptainMessage,
 } = useMessageContext();
 
+// The Caixa de Entrada reads emails whole: no "Expand" step there.
+const isFullView = inject('emailFullView', false);
 const isExpandable = ref(false);
 const isExpanded = ref(false);
 const contentContainer = useTemplateRef('contentContainer');
 
 onMounted(() => {
-  isExpandable.value = contentContainer.value?.scrollHeight > 400;
+  isExpandable.value =
+    !isFullView && contentContainer.value?.scrollHeight > 400;
 });
 
 const isOutgoing = computed(() => messageType.value === MESSAGE_TYPES.OUTGOING);
@@ -111,7 +114,8 @@ const handleSeeOriginal = () => {
       <div
         :class="{
           'max-h-[400px] overflow-hidden relative': !isExpanded && isExpandable,
-          'overflow-y-scroll relative': isExpanded,
+          // Wide newsletters scroll sideways inside the bubble, never cut.
+          'overflow-x-auto relative': isExpanded || !isExpandable,
         }"
       >
         <div
@@ -156,7 +160,7 @@ const handleSeeOriginal = () => {
       v-if="Array.isArray(attachments) && attachments.length"
       class="px-4 pb-4 space-y-2"
     >
-      <AttachmentChips :attachments="attachments" class="gap-1" />
+      <AttachmentChips :attachments="attachments" full-names class="gap-1" />
     </section>
   </BaseBubble>
 </template>

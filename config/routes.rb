@@ -375,6 +375,7 @@ Rails.application.routes.draw do
               post :read_all
               get :unread_count
               post :destroy_all
+              post :bulk_update
             end
             member do
               post :snooze
