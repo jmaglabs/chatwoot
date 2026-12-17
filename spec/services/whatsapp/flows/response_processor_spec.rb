@@ -75,6 +75,48 @@ RSpec.describe Whatsapp::Flows::ResponseProcessor do
     expect(message.content_attributes['whatsapp_flow_response']['copied_fields']).to eq(['full_name'])
   end
 
+  context 'with a phone answer' do
+    let(:answers) { { 'full_name' => 'Maria Teste', 'phone' => '(11) 97777-6666' } }
+
+    # Straight to the processor: a contact that came through WhatsApp always has a phone.
+    def process_for(contact)
+      response = { response_json: answers.merge('flow_token' => WhatsappFlow.build_token(flow.flow_id)) }
+      message = Message.new(content_attributes: { whatsapp_flow_response: response }.with_indifferent_access)
+      described_class.new(inbox: inbox, message: message, contact: contact).perform
+      message.content_attributes['whatsapp_flow_response']
+    end
+
+    it 'fills an empty phone in international format' do
+      contact = create(:contact, account: account, phone_number: nil)
+      flow.update!(contact_mapping: { 'phone' => 'phone' })
+
+      response = process_for(contact)
+
+      expect(contact.reload.phone_number).to eq('+5511977776666')
+      expect(response['copied_fields']).to eq(['phone'])
+    end
+
+    it 'skips an invalid number or one of another contact' do
+      create(:contact, account: account, phone_number: '+5511977776666')
+      contact = create(:contact, account: account, phone_number: nil)
+      flow.update!(contact_mapping: { 'phone' => 'phone' })
+
+      expect(process_for(contact)).not_to have_key('copied_fields')
+      answers['phone'] = '123'
+      expect(process_for(contact)).not_to have_key('copied_fields')
+      expect(contact.reload.phone_number).to be_nil
+    end
+
+    it 'keeps the WhatsApp number the contact already has' do
+      flow.update!(contact_mapping: { 'full_name' => 'name', 'phone' => 'phone' })
+
+      message = receive(token: WhatsappFlow.build_token(flow.flow_id))
+
+      expect(message.sender.reload.phone_number).to eq('+5511988887777')
+      expect(message.content_attributes['whatsapp_flow_response']['copied_fields']).to eq(['full_name'])
+    end
+  end
+
   it 'keeps the plain answer when the Flow is unknown' do
     message = receive(token: 'cwflow.999.abc')
 
