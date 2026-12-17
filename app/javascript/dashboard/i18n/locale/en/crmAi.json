@@ -114,6 +114,7 @@
       "REMOVE_ERROR": "Could not remove the API key.",
       "MODEL": "Model",
       "MODEL_DEFAULT": "Default ({model})",
+      "MODEL_PICK_PROVIDER": "Choose the provider first",
       "BASE_URL": "API address (optional)",
       "BASE_URL_PLACEHOLDER": "https://api.example.com/v1",
       "BASE_URL_HELP": "Only for a proxy or compatible service. Empty uses the provider's official address.",

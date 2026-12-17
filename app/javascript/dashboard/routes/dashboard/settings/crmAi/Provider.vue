@@ -81,7 +81,9 @@ const chosenProvider = computed(() =>
 // Models priced for the chosen provider, plus a saved model outside the list.
 const modelOptions = computed(() => {
   const provider = chosenProvider.value;
-  if (!provider) return [];
+  if (!provider) {
+    return [{ value: '', label: t('CRM_AI.PROVIDER.MODEL_PICK_PROVIDER') }];
+  }
   const models = (provider.models || []).filter(
     model => model !== provider.default_model
   );

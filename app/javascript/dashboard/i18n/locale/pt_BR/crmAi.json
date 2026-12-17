@@ -114,6 +114,7 @@
       "REMOVE_ERROR": "Não foi possível remover a API key.",
       "MODEL": "Modelo",
       "MODEL_DEFAULT": "Padrão ({model})",
+      "MODEL_PICK_PROVIDER": "Escolha o provedor primeiro",
       "BASE_URL": "Endereço da API (opcional)",
       "BASE_URL_PLACEHOLDER": "https://api.exemplo.com/v1",
       "BASE_URL_HELP": "Só para proxy ou serviço compatível. Vazio usa o endereço oficial do provedor.",

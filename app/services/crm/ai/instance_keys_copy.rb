@@ -1,8 +1,9 @@
-# Copies the AI keys the Super Admin used to keep (installation settings) to the
-# only account of the installation, encrypted, so AI keeps working after the
-# Super Admin page was removed. Used once, by a data migration.
+# Copies the AI keys the Super Admin used to keep (installation settings) to
+# account 1, the account created with the installation, encrypted, so its AI
+# keeps working after the Super Admin page was removed. Used once, by a data
+# migration. Other accounts get nothing: each one sets its own key.
 #
-# - Runs only when the installation has exactly one account.
+# - Runs only when account 1 exists.
 # - Never overwrites a key the account already saved.
 # - Never returns, logs or prints a key: only a short status.
 class Crm::Ai::InstanceKeysCopy
@@ -12,15 +13,17 @@ class Crm::Ai::InstanceKeysCopy
     'gemini' => { key: 'CRM_TRIAGE_GEMINI_API_KEY', model: 'CRM_TRIAGE_GEMINI_MODEL' }
   }.freeze
   PROVIDER_CONFIG = 'CRM_TRIAGE_PROVIDER'.freeze
+  TARGET_ACCOUNT_ID = 1
   OPENAI_ENDPOINT_CONFIG = 'CAPTAIN_OPEN_AI_ENDPOINT'.freeze
   OPENROUTER_KEY_CONFIG = 'CAPTAIN_OPENROUTER_API_KEY'.freeze
 
   # Returns a short status, e.g. "copied: provider key, OpenRouter key".
   def perform
-    return 'skipped: the installation does not have exactly one account' unless Account.count == 1
+    account = Account.find_by(id: TARGET_ACCOUNT_ID)
+    return "skipped: account #{TARGET_ACCOUNT_ID} does not exist" if account.nil?
     return 'skipped: encryption is not configured' unless CrmAiSetting.encryption_available?
 
-    setting = CrmAiSetting.for(Account.first)
+    setting = CrmAiSetting.for(account)
     copied = [copy_provider(setting), copy_openrouter_key(setting)].compact
     return 'nothing to copy' if copied.empty?
 

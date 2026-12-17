@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe Crm::Ai::InstanceKeysCopy do
   include_context 'with CRM AI account key encryption'
 
-  let!(:account) { create(:account) }
+  let!(:account) { create(:account, id: described_class::TARGET_ACCOUNT_ID) }
 
   def set_instance(name, value)
     InstallationConfig.find_or_initialize_by(name: name).update!(value: value)
@@ -14,7 +14,7 @@ RSpec.describe Crm::Ai::InstanceKeysCopy do
     set_instance('CAPTAIN_OPENROUTER_API_KEY', 'fixture-instance-router-BBBB')
   end
 
-  it 'copies the OpenAI and OpenRouter keys to the only account, encrypted, without printing them' do
+  it 'copies the OpenAI and OpenRouter keys to account 1, encrypted, without printing them' do
     result = described_class.new.perform
 
     setting = CrmAiSetting.find_by!(account_id: account.id)
@@ -60,8 +60,15 @@ RSpec.describe Crm::Ai::InstanceKeysCopy do
     expect(CrmAiSetting.sole).to have_attributes(api_key: 'fixture-provider-key', openrouter_api_key: 'fixture-openrouter-key')
   end
 
-  it 'does nothing when the installation has more than one account' do
-    create(:account)
+  it 'copies only to account 1 when the installation has other accounts' do
+    other = create(:account)
+
+    expect(described_class.new.perform).to start_with("copied to account #{account.id}")
+    expect(CrmAiSetting.where(account_id: other.id)).to be_empty
+  end
+
+  it 'does nothing when account 1 does not exist' do
+    account.destroy!
 
     expect(described_class.new.perform).to start_with('skipped')
     expect(CrmAiSetting.count).to eq(0)
