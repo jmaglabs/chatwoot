@@ -1,0 +1,61 @@
+{
+  "CRM_ATTENDANCE": {
+    "SIDEBAR": "Attendance",
+    "TITLE": "Attendance",
+    "DESCRIPTION": "Conversations waiting for a person, the ones an AI is answering and the ones assigned to you.",
+    "TABS": {
+      "QUEUE": "Queue",
+      "AUTOMATIC": "Automatic",
+      "MINE": "Mine"
+    },
+    "EMPTY": {
+      "QUEUE": "Nobody is waiting for a person.",
+      "AUTOMATIC": "No conversation is being answered by an AI right now.",
+      "MINE": "No open conversation is assigned to you."
+    },
+    "NO_CONTACT": "No name",
+    "WAITING_SINCE": "Waiting since {date}",
+    "LAST_ACTIVITY": "Last activity {date}",
+    "AI_PASSED": "The AI passed it on: {reason}",
+    "TAKE": "Take",
+    "TAKEN": "The conversation is yours now.",
+    "TRANSFER": "Transfer",
+    "LOAD_MORE": "Load more",
+    "LOAD_ERROR": "Could not load the conversations.",
+    "RETRY": "Try again",
+    "ERROR": "Could not complete the action. The list was refreshed.",
+    "TRANSFER_DIALOG": {
+      "TITLE": "Transfer conversation #{id}",
+      "DESCRIPTION": "Pass it to a person or a team. The customer is not notified and the AI stays paused.",
+      "TARGET": "Transfer to",
+      "CHOOSE": "Choose a person or a team",
+      "PEOPLE": "People",
+      "TEAMS": "Teams",
+      "NOTE": "Private note (optional)",
+      "NOTE_PLACEHOLDER": "What the next person should know",
+      "CONFIRM": "Transfer",
+      "CANCEL": "Cancel",
+      "LOADING_ERROR": "Could not load the people and teams.",
+      "DONE": "Conversation transferred."
+    },
+    "OWNER": "Seller: {name}",
+    "YOUR_CONTACT": "Your contact"
+  },
+  "CRM_CONTACT_OWNER": {
+    "TITLE": "Seller",
+    "HINT": "The person of the team who owns this contact. Only administrators change it.",
+    "NONE": "No seller yet.",
+    "BY": "Set by {name}",
+    "CHOOSE": "Choose a person",
+    "SET": "Set seller",
+    "CHANGE": "Change",
+    "REMOVE": "Remove",
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "YES": "Yes, remove",
+    "CONFIRM_REMOVE": "Remove the seller of this contact?",
+    "LOAD_ERROR": "Could not load the seller.",
+    "RETRY": "Try again",
+    "GENERIC_ERROR": "Could not save. Try again."
+  }
+}

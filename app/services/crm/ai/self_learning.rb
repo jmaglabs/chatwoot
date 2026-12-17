@@ -30,9 +30,9 @@ class Crm::Ai::SelfLearning
   # Personal data never becomes company knowledge: e-mail addresses and
   # Brazilian CPF/CNPJ numbers drop the item even if the model kept them.
   PERSONAL_DATA = %r{[^\s@]+@[^\s@]+\.[a-z]{2,}|\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b}i
-  # Notes about a contact also drop anything that looks like a phone number
-  # (a company fact may carry the company phone).
-  PHONE = /\+?\d[\d\s().-]{7,}\d/
+  # Contact notes also drop phone numbers (+international, or 8-9 digits with an
+  # optional area code); amounts such as 1.500.000 and dates do not match.
+  PHONE = /\+\d[\d\s().-]{7,}\d|(?<!\d)(?:\(?\d{2}\)?[\s.-]?)?9?\d{4}[\s.-]?\d{4}(?!\d)/
   MEMORY_RULES = 'Also find lasting notes about this customer that would help the team next time: preferences ' \
                  '(best time or channel to talk, how they like to be treated), products or services of interest, ' \
                  'their relationship with the company. Never documents, e-mails, phone numbers, addresses, payment ' \
@@ -50,9 +50,8 @@ class Crm::Ai::SelfLearning
     created = 0
     cursor = @now
     candidates.each do |conversation|
-      # A full queue or a blocked call stops here; the next run starts again
-      # from this conversation instead of skipping it.
-      result = pending_full? ? nil : analyze(conversation)
+      # A full queue or a blocked call stops here; the next run resumes from this conversation.
+      result = CrmKnowledgeSuggestion.queue_full?(@account) ? nil : analyze(conversation)
       if result.nil? || result.blocked?
         cursor = conversation.updated_at - 1.second
         break
@@ -99,8 +98,6 @@ class Crm::Ai::SelfLearning
   def human_replies
     Message.where(account_id: @account.id, message_type: :outgoing, private: false, sender_type: 'User')
   end
-
-  def pending_full? = CrmKnowledgeSuggestion.where(account_id: @account.id).pending.count >= CrmKnowledgeSuggestion::MAX_PENDING
 
   def analyze(conversation)
     messages = history(conversation)
@@ -153,10 +150,13 @@ class Crm::Ai::SelfLearning
 
   # The prompt lists only the latest titles; the check looks at all of them.
   def title_taken?(title)
-    lower = title.downcase
     known_titles.any? { |known| known.casecmp?(title) } ||
-      CrmKnowledgeItem.where(account_id: @account.id).exists?(['LOWER(title) = ?', lower]) ||
-      CrmKnowledgeSuggestion.where(account_id: @account.id).pending.exists?(['LOWER(title) = ?', lower])
+      title_in?(CrmKnowledgeItem.where(account_id: @account.id), title) ||
+      title_in?(CrmKnowledgeSuggestion.where(account_id: @account.id).pending, title)
+  end
+
+  def title_in?(scope, title)
+    scope.where(scope.arel_table[:title].lower.eq(title.downcase)).exists?
   end
 
   def known_titles_section
