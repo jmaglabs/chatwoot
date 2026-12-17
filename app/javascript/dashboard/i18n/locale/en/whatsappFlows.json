@@ -71,7 +71,33 @@
       "PREVIEW_HINT": "Preview made by Meta. On a phone it may look slightly different.",
       "PREVIEW_OPEN": "Open in a new tab",
       "PREVIEW_LOADING": "Loading the preview…",
-      "PREVIEW_RELOAD": "Reload"
+      "PREVIEW_RELOAD": "Reload",
+      "META": {
+        "PAGE": "Page {page}",
+        "PAGE_TITLED": "Page {page} ({pageTitle})",
+        "ITEM": "item {item}",
+        "FIX_HINT": "Click \"Edit flow\", fix the point shown and save again.",
+        "TECHNICAL": "Technical detail",
+        "PROPERTIES": {
+          "LABEL": "question",
+          "TEXT": "text",
+          "TITLE": "title",
+          "HELPER": "help text",
+          "OPTIONS": "options",
+          "IMAGE": "image",
+          "BUTTON": "button action",
+          "NAME": "internal field name",
+          "ID": "page code"
+        },
+        "KINDS": {
+          "TOO_LONG": "The text is longer than Meta accepts. Shorten it.",
+          "TOO_MANY": "There are more items than Meta accepts here. Remove some.",
+          "REQUIRED": "A required piece of information is missing.",
+          "DUPLICATE": "There are repeated items; each one must be different.",
+          "INVALID": "Meta did not accept what is here. Review this point.",
+          "GENERIC": "Meta pointed out a problem here."
+        }
+      }
     },
     "SEND": {
       "BUTTON": "Send Flow",
@@ -281,7 +307,8 @@
         "IMAGE_HINT": "JPG or PNG, up to 300 KB. Up to 3 images per page.",
         "IMAGE_ALT": "Image description (optional)",
         "IMAGE_TYPE": "Use a JPG or PNG image.",
-        "IMAGE_TOO_LARGE": "The image is over 300 KB. Choose a smaller one."
+        "IMAGE_TOO_LARGE": "The image is over 300 KB. Choose a smaller one.",
+        "LABEL_TIP": "Keep the question short and explain the rest in the help text."
       },
       "ACTIONS": {
         "MOVE_UP": "Move up",
@@ -308,7 +335,13 @@
         "IMAGE_EMPTY": "Choose the image.",
         "LABEL_EMPTY": "Write the question.",
         "OPTIONS_EMPTY": "Add at least one option.",
-        "OPTION_EMPTY": "Write option {number}."
+        "OPTION_EMPTY": "Write option {number}.",
+        "TOO_LONG": "Use at most {max} characters (it has {count}).",
+        "MAX_CHARS": "At most {max} characters.",
+        "OPTIONS_TOO_MANY": "Use at most {max} options (it has {count}).",
+        "TOO_MANY_BLOCKS": "Each page takes up to {max} blocks (this one has {count}). Split it into more pages.",
+        "TOO_MANY_IMAGES": "Each page takes up to {max} images (this one has {count}).",
+        "TOO_MANY_OPTINS": "Each page takes up to {max} consent boxes (this one has {count})."
       },
       "UNSUPPORTED": {
         "TITLE": "This flow does not open in the visual editor",
@@ -321,6 +354,97 @@
         "navigation": "Its screen order is not a simple sequence. Edit it in advanced mode (JSON).",
         "payload": "It passes data between screens in a way the editor does not have. Edit it in advanced mode (JSON).",
         "invalid": "The current JSON could not be read. Edit it in advanced mode (JSON)."
+      },
+      "PAGE_FULL": "This page reached the limit of {max} blocks. Create another page.",
+      "LIMITS_HINT": "Up to {images} images and {optIns} consent boxes per page.",
+      "TEMPLATES": {
+        "TITLE": "Start from a template",
+        "DESCRIPTION": "Pick a ready template and just adjust the texts, or start from scratch.",
+        "BLANK": "Blank",
+        "BLANK_HINT": "An empty page to build your own way.",
+        "REPLACE": "Switch to the \"{name}\" template? The pages you already built will be replaced.",
+        "REPLACE_CONFIRM": "Switch",
+        "SIGN_UP": {
+          "NAME": "Sign up",
+          "HINT": "Name, email, phone and news consent.",
+          "P1_TITLE": "Your details",
+          "P2_TITLE": "Almost done",
+          "HEADING": "Sign up",
+          "NAME_FIELD": "Full name",
+          "EMAIL": "Email",
+          "PHONE": "Phone",
+          "BIRTHDAY": "Date of birth",
+          "OPT_IN": "I agree to receive news on WhatsApp."
+        },
+        "APPOINTMENT_BOOKING": {
+          "NAME": "Appointment",
+          "HINT": "Service, date, time of day and contact.",
+          "P1_TITLE": "Appointment",
+          "P2_TITLE": "Your details",
+          "INTRO": "Choose the service and the best day for you.",
+          "SERVICE": "Service",
+          "SERVICE_1": "Consultation",
+          "SERVICE_2": "Follow-up",
+          "SERVICE_3": "Assessment",
+          "DATE": "Preferred date",
+          "PERIOD": "Best time of day",
+          "PERIOD_1": "Morning",
+          "PERIOD_2": "Afternoon",
+          "PERIOD_3": "Evening",
+          "NAME_FIELD": "Name",
+          "PHONE": "Phone",
+          "NOTES": "Notes",
+          "SUBMIT": "Book"
+        },
+        "SURVEY": {
+          "NAME": "Satisfaction survey",
+          "HINT": "Service rating, referral and comment.",
+          "P1_TITLE": "Your opinion",
+          "INTRO": "Tell us how our service was. It takes less than a minute.",
+          "RATING": "How was our service?",
+          "RATING_1": "Great",
+          "RATING_2": "Good",
+          "RATING_3": "Fair",
+          "RATING_4": "Poor",
+          "RECOMMEND": "Would you recommend us?",
+          "RECOMMEND_1": "Yes",
+          "RECOMMEND_2": "Maybe",
+          "RECOMMEND_3": "No",
+          "COMMENTS": "Comments"
+        },
+        "CONTACT_US": {
+          "NAME": "Contact us",
+          "HINT": "Name, email, subject and message.",
+          "P1_TITLE": "Contact us",
+          "NAME_FIELD": "Name",
+          "EMAIL": "Email",
+          "SUBJECT": "Subject",
+          "SUBJECT_1": "Question",
+          "SUBJECT_2": "Quote",
+          "SUBJECT_3": "Support",
+          "SUBJECT_4": "Other",
+          "MESSAGE": "Message"
+        },
+        "LEAD_GENERATION": {
+          "NAME": "Lead generation",
+          "HINT": "Contact, interest and when to start.",
+          "P1_TITLE": "Your details",
+          "P2_TITLE": "Your interest",
+          "HEADING": "Get a proposal",
+          "NAME_FIELD": "Name",
+          "PHONE": "WhatsApp",
+          "EMAIL": "Email",
+          "COMPANY": "Company",
+          "INTEREST": "What are you looking for?",
+          "INTEREST_1": "See the plans",
+          "INTEREST_2": "Talk to a consultant",
+          "INTEREST_3": "Get materials",
+          "WHEN": "When do you want to start?",
+          "WHEN_1": "Now",
+          "WHEN_2": "In the next 30 days",
+          "WHEN_3": "Just researching",
+          "OPT_IN": "I agree to be contacted by the team."
+        }
       }
     }
   }

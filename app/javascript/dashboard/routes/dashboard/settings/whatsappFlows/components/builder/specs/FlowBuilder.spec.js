@@ -223,4 +223,78 @@ describe('FlowBuilder', () => {
     ).toHaveProperty('disabled');
     wrapper.unmount();
   });
+
+  it('counts characters against Meta limits and warns while typing', async () => {
+    const wrapper = mountBuilder();
+    const block = wrapper.find('[data-test-id="flow-builder-block"]');
+    const counts = () =>
+      wrapper
+        .findAll('[data-test-id="flow-builder-char-count"]')
+        .map(node => node.text());
+    // Label 4/20 and the footer button 6/35; help only once typed.
+    expect(counts()).toEqual(['4/20', '6/35']);
+
+    await block
+      .find('[data-test-id="flow-builder-label"]')
+      .setValue('What is your full name?');
+    const label = block.find('[data-test-id="flow-builder-label"]');
+    expect(label.classes()).toContain('!outline-n-ruby-9');
+    expect(block.text()).toContain('At most 20 characters.');
+    expect(block.text()).toContain(
+      'Keep the question short and explain the rest in the help text.'
+    );
+
+    await wrapper
+      .find('[data-test-id="flow-builder-footer"]')
+      .setValue('a'.repeat(36));
+    expect(counts()).toEqual(['23/20', '36/35']);
+    expect(wrapper.text()).toContain('At most 35 characters.');
+    // Still saved in the model, so nothing typed is lost.
+    expect(lastModel(wrapper).screens[0].footerLabel).toHaveLength(36);
+    wrapper.unmount();
+  });
+
+  it('stops adding options at 20 and blocks at the page limit', async () => {
+    const options = Array.from({ length: 20 }, (_, i) => ({
+      key: `o${i}`,
+      title: `Option ${i}`,
+    }));
+    const model = startModel();
+    model.screens[0].blocks = [
+      { ...newBlock('singleChoice'), label: 'Pick', options },
+      ...Array.from({ length: 48 }, () => ({
+        ...newBlock('text'),
+        text: 'Hi',
+      })),
+    ];
+    const wrapper = mountBuilder({ initialModel: model });
+    expect(
+      wrapper.find('[data-test-id="flow-builder-add-option"]').exists()
+    ).toBe(false);
+    ['text', 'shortText', 'image', 'optIn'].forEach(type =>
+      expect(
+        wrapper.find(`[data-test-id="flow-builder-add-${type}"]`).attributes()
+      ).toHaveProperty('disabled')
+    );
+    expect(wrapper.text()).toContain(
+      'This page reached the limit of 49 blocks. Create another page.'
+    );
+    wrapper.unmount();
+  });
+
+  it('starts over when a template replaces the model', async () => {
+    const wrapper = mountBuilder();
+    const template = newFlowModel({
+      title: 'Agenda',
+      footerLabel: 'Book',
+      blocks: [{ ...newBlock('date'), label: 'Day' }],
+    });
+    await wrapper.setProps({ initialModel: template });
+    expect(pages(wrapper)).toEqual(['1. Agenda']);
+    expect(previewTitle(wrapper)).toBe('Agenda');
+    expect(
+      wrapper.find('[data-test-id="flow-builder-label"]').element.value
+    ).toBe('Day');
+    wrapper.unmount();
+  });
 });

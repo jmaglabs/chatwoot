@@ -71,7 +71,33 @@
       "PREVIEW_HINT": "Prévia gerada pela Meta. No celular a aparência pode mudar um pouco.",
       "PREVIEW_OPEN": "Abrir em nova aba",
       "PREVIEW_LOADING": "Carregando a prévia…",
-      "PREVIEW_RELOAD": "Recarregar"
+      "PREVIEW_RELOAD": "Recarregar",
+      "META": {
+        "PAGE": "Página {page}",
+        "PAGE_TITLED": "Página {page} ({pageTitle})",
+        "ITEM": "item {item}",
+        "FIX_HINT": "Clique em \"Editar flow\", corrija o ponto indicado e salve de novo.",
+        "TECHNICAL": "Detalhe técnico",
+        "PROPERTIES": {
+          "LABEL": "pergunta",
+          "TEXT": "texto",
+          "TITLE": "título",
+          "HELPER": "texto de ajuda",
+          "OPTIONS": "opções",
+          "IMAGE": "imagem",
+          "BUTTON": "ação do botão",
+          "NAME": "nome interno do campo",
+          "ID": "código da página"
+        },
+        "KINDS": {
+          "TOO_LONG": "O texto passou do tamanho que a Meta aceita. Encurte.",
+          "TOO_MANY": "Há mais itens do que a Meta aceita aqui. Remova alguns.",
+          "REQUIRED": "Falta preencher uma informação obrigatória.",
+          "DUPLICATE": "Há itens repetidos; cada um precisa ser diferente.",
+          "INVALID": "A Meta não aceitou o que está aqui. Revise este ponto.",
+          "GENERIC": "A Meta apontou um problema neste ponto."
+        }
+      }
     },
     "SEND": {
       "BUTTON": "Enviar Flow",
@@ -281,7 +307,8 @@
         "IMAGE_HINT": "JPG ou PNG, até 300 KB. Até 3 imagens por página.",
         "IMAGE_ALT": "Descrição da imagem (opcional)",
         "IMAGE_TYPE": "Use uma imagem JPG ou PNG.",
-        "IMAGE_TOO_LARGE": "A imagem passa de 300 KB. Escolha uma menor."
+        "IMAGE_TOO_LARGE": "A imagem passa de 300 KB. Escolha uma menor.",
+        "LABEL_TIP": "Deixe a pergunta curta e explique o resto na ajuda."
       },
       "ACTIONS": {
         "MOVE_UP": "Subir",
@@ -308,7 +335,13 @@
         "IMAGE_EMPTY": "Escolha a imagem.",
         "LABEL_EMPTY": "Escreva a pergunta.",
         "OPTIONS_EMPTY": "Adicione pelo menos uma opção.",
-        "OPTION_EMPTY": "Escreva a opção {number}."
+        "OPTION_EMPTY": "Escreva a opção {number}.",
+        "TOO_LONG": "Use no máximo {max} caracteres (agora tem {count}).",
+        "MAX_CHARS": "Máximo de {max} caracteres.",
+        "OPTIONS_TOO_MANY": "Use no máximo {max} opções (agora tem {count}).",
+        "TOO_MANY_BLOCKS": "Cada página aceita até {max} blocos (esta tem {count}). Divida em mais páginas.",
+        "TOO_MANY_IMAGES": "Cada página aceita até {max} imagens (esta tem {count}).",
+        "TOO_MANY_OPTINS": "Cada página aceita até {max} caixas de aceite (esta tem {count})."
       },
       "UNSUPPORTED": {
         "TITLE": "Este flow não abre no editor visual",
@@ -321,6 +354,97 @@
         "navigation": "A ordem das telas não é uma sequência simples. Edite pelo modo avançado (JSON).",
         "payload": "Ele envia dados entre telas de um jeito que o editor não tem. Edite pelo modo avançado (JSON).",
         "invalid": "O JSON atual não pôde ser lido. Edite pelo modo avançado (JSON)."
+      },
+      "PAGE_FULL": "Esta página chegou ao limite de {max} blocos. Crie outra página.",
+      "LIMITS_HINT": "Até {images} imagens e {optIns} caixas de aceite por página.",
+      "TEMPLATES": {
+        "TITLE": "Comece por um modelo",
+        "DESCRIPTION": "Escolha um modelo pronto e só ajuste os textos, ou comece do zero.",
+        "BLANK": "Em branco",
+        "BLANK_HINT": "Uma página vazia para montar do seu jeito.",
+        "REPLACE": "Trocar pelo modelo \"{name}\"? As páginas que você já montou serão substituídas.",
+        "REPLACE_CONFIRM": "Trocar",
+        "SIGN_UP": {
+          "NAME": "Cadastro",
+          "HINT": "Nome, e-mail, telefone e aceite de novidades.",
+          "P1_TITLE": "Seus dados",
+          "P2_TITLE": "Quase pronto",
+          "HEADING": "Faça seu cadastro",
+          "NAME_FIELD": "Nome completo",
+          "EMAIL": "E-mail",
+          "PHONE": "Telefone",
+          "BIRTHDAY": "Data de nascimento",
+          "OPT_IN": "Aceito receber novidades pelo WhatsApp."
+        },
+        "APPOINTMENT_BOOKING": {
+          "NAME": "Agendamento",
+          "HINT": "Serviço, data, período e contato.",
+          "P1_TITLE": "Agendamento",
+          "P2_TITLE": "Seus dados",
+          "INTRO": "Escolha o serviço e o melhor dia para você.",
+          "SERVICE": "Serviço",
+          "SERVICE_1": "Consulta",
+          "SERVICE_2": "Retorno",
+          "SERVICE_3": "Avaliação",
+          "DATE": "Data desejada",
+          "PERIOD": "Melhor período",
+          "PERIOD_1": "Manhã",
+          "PERIOD_2": "Tarde",
+          "PERIOD_3": "Noite",
+          "NAME_FIELD": "Nome",
+          "PHONE": "Telefone",
+          "NOTES": "Observações",
+          "SUBMIT": "Agendar"
+        },
+        "SURVEY": {
+          "NAME": "Pesquisa de satisfação",
+          "HINT": "Nota do atendimento, indicação e comentário.",
+          "P1_TITLE": "Sua opinião",
+          "INTRO": "Conte como foi o seu atendimento. Leva menos de 1 minuto.",
+          "RATING": "Como foi o atendimento?",
+          "RATING_1": "Ótimo",
+          "RATING_2": "Bom",
+          "RATING_3": "Regular",
+          "RATING_4": "Ruim",
+          "RECOMMEND": "Indicaria a gente a um amigo?",
+          "RECOMMEND_1": "Sim",
+          "RECOMMEND_2": "Talvez",
+          "RECOMMEND_3": "Não",
+          "COMMENTS": "Comentários"
+        },
+        "CONTACT_US": {
+          "NAME": "Fale conosco",
+          "HINT": "Nome, e-mail, assunto e mensagem.",
+          "P1_TITLE": "Fale conosco",
+          "NAME_FIELD": "Nome",
+          "EMAIL": "E-mail",
+          "SUBJECT": "Assunto",
+          "SUBJECT_1": "Dúvida",
+          "SUBJECT_2": "Orçamento",
+          "SUBJECT_3": "Suporte",
+          "SUBJECT_4": "Outro",
+          "MESSAGE": "Mensagem"
+        },
+        "LEAD_GENERATION": {
+          "NAME": "Geração de leads",
+          "HINT": "Contato, interesse e quando quer começar.",
+          "P1_TITLE": "Seus dados",
+          "P2_TITLE": "Seu interesse",
+          "HEADING": "Receba uma proposta",
+          "NAME_FIELD": "Nome",
+          "PHONE": "WhatsApp",
+          "EMAIL": "E-mail",
+          "COMPANY": "Empresa",
+          "INTEREST": "O que você procura?",
+          "INTEREST_1": "Conhecer os planos",
+          "INTEREST_2": "Falar com um consultor",
+          "INTEREST_3": "Receber materiais",
+          "WHEN": "Quando quer começar?",
+          "WHEN_1": "Agora",
+          "WHEN_2": "Nos próximos 30 dias",
+          "WHEN_3": "Só pesquisando",
+          "OPT_IN": "Aceito ser contatado pela equipe."
+        }
       }
     }
   }

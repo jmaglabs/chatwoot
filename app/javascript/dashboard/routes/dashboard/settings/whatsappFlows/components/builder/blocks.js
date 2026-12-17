@@ -34,6 +34,40 @@ export const blockInfo = type => BLOCK_TYPES.find(item => item.type === type);
 export const isFieldBlock = block => Boolean(blockInfo(block?.type)?.field);
 export const hasHelper = block => isFieldBlock(block) && block.type !== 'optIn';
 
+// Meta limits (Flow JSON components reference). Per page, the Footer counts
+// as one of the 50 components.
+export const PAGE_LIMITS = {
+  blocks: 49,
+  images: 3,
+  optIns: 5,
+  options: 20,
+};
+
+const LABEL_LIMITS = {
+  shortText: 20,
+  email: 20,
+  phone: 20,
+  number: 20,
+  longText: 20,
+  date: 40,
+  singleChoice: 30,
+  multiChoice: 30,
+  optIn: 120,
+};
+
+// Max characters of one input of a block ('text', 'label', 'helper',
+// 'option'), or of the page footer (`maxLength(null, 'footer')`).
+export const maxLength = (block, target) => {
+  if (target === 'footer') return 35;
+  if (target === 'option') return 30;
+  if (target === 'text') return block?.type === 'heading' ? 80 : 4096;
+  if (target === 'label') return LABEL_LIMITS[block?.type] || null;
+  if (target === 'helper') {
+    return CHOICE_TYPES.includes(block?.type) ? 300 : 80;
+  }
+  return null;
+};
+
 let sequence = 0;
 // Key for v-for and drag and drop only; never goes to the Flow JSON.
 export const newKey = () => {

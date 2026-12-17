@@ -6,7 +6,15 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import FlowBlockEditor from './FlowBlockEditor.vue';
 import FlowPhonePreview from './FlowPhonePreview.vue';
-import { BLOCK_TYPES, isFieldBlock, newBlock, newScreen } from './blocks';
+import CharCount from './CharCount.vue';
+import {
+  BLOCK_TYPES,
+  PAGE_LIMITS,
+  isFieldBlock,
+  maxLength,
+  newBlock,
+  newScreen,
+} from './blocks';
 import { validateFlowModel } from './validator';
 
 // Visual Flow editor: pages, blocks of each page and a live phone preview.
@@ -19,12 +27,22 @@ const props = defineProps({
 
 const emit = defineEmits(['change']);
 
-const MAX_IMAGES_PER_PAGE = 3;
+const FOOTER_MAX = maxLength(null, 'footer');
 
 const { t } = useI18n();
-const model = ref(JSON.parse(JSON.stringify(props.initialModel)));
+const copy = value => JSON.parse(JSON.stringify(value));
+const model = ref(copy(props.initialModel));
 const selectedKey = ref(model.value.screens[0]?.key || '');
 const mobileTab = ref('edit');
+
+// A new starting point (e.g. a ready template) replaces the whole model.
+watch(
+  () => props.initialModel,
+  value => {
+    model.value = copy(value);
+    selectedKey.value = model.value.screens[0]?.key || '';
+  }
+);
 
 watch(model, value => emit('change', value), { deep: true, immediate: true });
 
@@ -56,6 +74,23 @@ const pageIssue = target =>
   ) || null;
 const blockIssues = key =>
   visibleIssues.value.filter(issue => issue.blockKey === key);
+const pageBlocksIssues = computed(() =>
+  visibleIssues.value.filter(
+    issue =>
+      issue.screenKey === selected.value?.key &&
+      !issue.blockKey &&
+      issue.target === 'blocks'
+  )
+);
+const issueMessage = issue =>
+  t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${issue.code}`, { ...issue.params });
+const footerError = computed(() => {
+  const issue = pageIssue('footer');
+  if (issue) return issueMessage(issue);
+  return (selected.value?.footerLabel || '').length > FOOTER_MAX
+    ? t('WHATSAPP_FLOWS.BUILDER.ERRORS.MAX_CHARS', { max: FOOTER_MAX })
+    : '';
+});
 
 const inputClass =
   '!mb-0 w-full rounded-lg border-0 bg-n-surface-1 px-3 py-2 text-sm text-n-slate-12 outline outline-1 -outline-offset-1 focus:outline-n-blue-9';
@@ -98,14 +133,20 @@ const removePage = index => {
 };
 
 // Blocks --------------------------------------------------------------------
-const imageCount = computed(
-  () =>
-    (selected.value?.blocks || []).filter(block => block.type === 'image')
-      .length
+const countOf = type =>
+  (selected.value?.blocks || []).filter(block => block.type === type).length;
+const isPageFull = computed(
+  () => (selected.value?.blocks || []).length >= PAGE_LIMITS.blocks
 );
+const canAdd = type => {
+  if (isPageFull.value) return false;
+  if (type === 'image') return countOf('image') < PAGE_LIMITS.images;
+  if (type === 'optIn') return countOf('optIn') < PAGE_LIMITS.optIns;
+  return true;
+};
 
 const addBlock = type => {
-  if (!selected.value) return;
+  if (!selected.value || !canAdd(type)) return;
   const block = newBlock(type);
   selected.value.blocks.push(block);
   nextTick(() => {
@@ -129,9 +170,7 @@ const issueSummary = issue => {
   const index = screens.value.findIndex(s => s.key === issue.screenKey);
   const screen = screens.value[index];
   const block = screen?.blocks.find(item => item.key === issue.blockKey);
-  const message = t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${issue.code}`, {
-    ...issue.params,
-  });
+  const message = issueMessage(issue);
   if (!screen) return message;
   const where = block
     ? `${pageLabel(screen, index)} · ${blockName(block)}`
@@ -331,9 +370,7 @@ defineExpose({
               data-test-id="flow-builder-page-title"
             />
             <span v-if="pageIssue('title')" class="text-xs text-n-ruby-11">
-              {{
-                t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('title').code}`)
-              }}
+              {{ issueMessage(pageIssue('title')) }}
             </span>
           </label>
 
@@ -373,10 +410,12 @@ defineExpose({
             <span class="text-sm font-medium text-n-slate-12">
               {{ t('WHATSAPP_FLOWS.BUILDER.ADD_BLOCK') }}
             </span>
-            <span v-if="pageIssue('blocks')" class="text-xs text-n-ruby-11">
-              {{
-                t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('blocks').code}`)
-              }}
+            <span
+              v-for="(issue, index) in pageBlocksIssues"
+              :key="index"
+              class="text-xs text-n-ruby-11"
+            >
+              {{ issueMessage(issue) }}
             </span>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <button
@@ -384,9 +423,7 @@ defineExpose({
                 :key="item.type"
                 type="button"
                 class="flex min-w-0 items-center gap-2 rounded-lg border border-n-weak px-2 py-2 text-start text-xs text-n-slate-12 hover:bg-n-alpha-2 disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="
-                  item.type === 'image' && imageCount >= MAX_IMAGES_PER_PAGE
-                "
+                :disabled="!canAdd(item.type)"
                 :data-test-id="`flow-builder-add-${item.type}`"
                 @click="addBlock(item.type)"
               >
@@ -399,11 +436,26 @@ defineExpose({
                 </span>
               </button>
             </div>
+            <span class="text-xs text-n-slate-11">
+              {{
+                isPageFull
+                  ? t('WHATSAPP_FLOWS.BUILDER.PAGE_FULL', {
+                      max: PAGE_LIMITS.blocks,
+                    })
+                  : t('WHATSAPP_FLOWS.BUILDER.LIMITS_HINT', {
+                      images: PAGE_LIMITS.images,
+                      optIns: PAGE_LIMITS.optIns,
+                    })
+              }}
+            </span>
           </div>
 
           <label class="flex flex-col gap-1">
-            <span class="text-sm font-medium text-n-slate-12">
-              {{ t('WHATSAPP_FLOWS.BUILDER.PAGES.FOOTER') }}
+            <span class="flex items-center justify-between gap-2">
+              <span class="text-sm font-medium text-n-slate-12">
+                {{ t('WHATSAPP_FLOWS.BUILDER.PAGES.FOOTER') }}
+              </span>
+              <CharCount :value="selected.footerLabel" :max="FOOTER_MAX" />
             </span>
             <input
               v-model="selected.footerLabel"
@@ -411,14 +463,12 @@ defineExpose({
               data-target="footer"
               :class="[
                 inputClass,
-                pageIssue('footer') ? 'outline-n-ruby-9' : 'outline-n-weak',
+                footerError ? 'outline-n-ruby-9' : 'outline-n-weak',
               ]"
               data-test-id="flow-builder-footer"
             />
-            <span v-if="pageIssue('footer')" class="text-xs text-n-ruby-11">
-              {{
-                t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('footer').code}`)
-              }}
+            <span v-if="footerError" class="text-xs text-n-ruby-11">
+              {{ footerError }}
             </span>
             <span
               class="text-xs text-n-slate-11"

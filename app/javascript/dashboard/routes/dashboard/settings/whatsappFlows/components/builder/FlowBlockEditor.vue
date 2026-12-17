@@ -5,7 +5,15 @@ import Draggable from 'vuedraggable';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { CHOICE_TYPES, blockInfo, hasHelper, newOption } from './blocks';
+import CharCount from './CharCount.vue';
+import {
+  CHOICE_TYPES,
+  PAGE_LIMITS,
+  blockInfo,
+  hasHelper,
+  maxLength,
+  newOption,
+} from './blocks';
 
 // One block of a page. It never changes the block itself: every edit goes up
 // as a patch (`update`), applied by the editor that owns the model.
@@ -41,8 +49,21 @@ const issueFor = target =>
   props.issues.find(issue => issue.target === target) || null;
 const issueText = issue =>
   issue ? t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${issue.code}`, issue.params) : '';
-const invalidClass = target =>
-  issueFor(target) ? '!outline-n-ruby-9' : 'outline-n-weak';
+const limit = target => maxLength(props.block, target);
+const isTooLong = (value, target) =>
+  Boolean(limit(target)) && String(value ?? '').length > limit(target);
+// Saved problem of the input, or (while typing) a text over Meta's limit.
+const fieldError = (target, value, limitTarget = target) => {
+  const issue = issueFor(target);
+  if (issue) return issueText(issue);
+  return isTooLong(value, limitTarget)
+    ? t('WHATSAPP_FLOWS.BUILDER.ERRORS.MAX_CHARS', { max: limit(limitTarget) })
+    : '';
+};
+const invalidClass = (target, value, limitTarget = target) =>
+  issueFor(target) || isTooLong(value, limitTarget)
+    ? '!outline-n-ruby-9'
+    : 'outline-n-weak';
 
 const update = patch => emit('update', patch);
 
@@ -147,8 +168,15 @@ const removeOption = key => {
     </div>
 
     <label v-if="isText" class="flex flex-col gap-1">
-      <span class="text-xs font-medium text-n-slate-11">
-        {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.TEXT') }}
+      <span class="flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-n-slate-11">
+          {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.TEXT') }}
+        </span>
+        <CharCount
+          :value="block.text"
+          :max="limit('text')"
+          :show-from="block.type === 'heading' ? 0 : 3500"
+        />
       </span>
       <input
         v-if="block.type === 'heading'"
@@ -156,7 +184,7 @@ const removeOption = key => {
         type="text"
         data-target="text"
         :placeholder="t('WHATSAPP_FLOWS.BUILDER.FIELDS.HEADING_PLACEHOLDER')"
-        :class="[inputClass, invalidClass('text')]"
+        :class="[inputClass, invalidClass('text', block.text)]"
         @input="update({ text: $event.target.value })"
       />
       <textarea
@@ -165,11 +193,14 @@ const removeOption = key => {
         rows="3"
         data-target="text"
         :placeholder="t('WHATSAPP_FLOWS.BUILDER.FIELDS.TEXT_PLACEHOLDER')"
-        :class="[inputClass, invalidClass('text')]"
+        :class="[inputClass, invalidClass('text', block.text)]"
         @input="update({ text: $event.target.value })"
       />
-      <span v-if="issueFor('text')" class="text-xs text-n-ruby-11">
-        {{ issueText(issueFor('text')) }}
+      <span
+        v-if="fieldError('text', block.text)"
+        class="text-xs text-n-ruby-11"
+      >
+        {{ fieldError('text', block.text) }}
       </span>
     </label>
 
@@ -229,12 +260,15 @@ const removeOption = key => {
 
     <template v-if="isField">
       <label class="flex flex-col gap-1">
-        <span class="text-xs font-medium text-n-slate-11">
-          {{
-            isOptIn
-              ? t('WHATSAPP_FLOWS.BUILDER.FIELDS.OPTIN_LABEL')
-              : t('WHATSAPP_FLOWS.BUILDER.FIELDS.LABEL')
-          }}
+        <span class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-n-slate-11">
+            {{
+              isOptIn
+                ? t('WHATSAPP_FLOWS.BUILDER.FIELDS.OPTIN_LABEL')
+                : t('WHATSAPP_FLOWS.BUILDER.FIELDS.LABEL')
+            }}
+          </span>
+          <CharCount :value="block.label" :max="limit('label')" />
         </span>
         <input
           :value="block.label"
@@ -245,27 +279,47 @@ const removeOption = key => {
               ? t('WHATSAPP_FLOWS.BUILDER.FIELDS.OPTIN_PLACEHOLDER')
               : t('WHATSAPP_FLOWS.BUILDER.FIELDS.LABEL_PLACEHOLDER')
           "
-          :class="[inputClass, invalidClass('label')]"
+          :class="[inputClass, invalidClass('label', block.label)]"
           data-test-id="flow-builder-label"
           @input="update({ label: $event.target.value })"
         />
-        <span v-if="issueFor('label')" class="text-xs text-n-ruby-11">
-          {{ issueText(issueFor('label')) }}
+        <span
+          v-if="fieldError('label', block.label)"
+          class="text-xs text-n-ruby-11"
+        >
+          {{ fieldError('label', block.label) }}
+          <template v-if="hasHelper(block) && isTooLong(block.label, 'label')">
+            {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.LABEL_TIP') }}
+          </template>
         </span>
       </label>
 
       <label v-if="hasHelper(block)" class="flex flex-col gap-1">
-        <span class="text-xs font-medium text-n-slate-11">
-          {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.HELPER') }}
+        <span class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-n-slate-11">
+            {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.HELPER') }}
+          </span>
+          <CharCount
+            :value="block.helper"
+            :max="limit('helper')"
+            :show-from="1"
+          />
         </span>
         <input
           :value="block.helper"
           type="text"
+          data-target="helper"
           :placeholder="t('WHATSAPP_FLOWS.BUILDER.FIELDS.HELPER_PLACEHOLDER')"
-          class="outline-n-weak"
-          :class="[inputClass]"
+          :class="[inputClass, invalidClass('helper', block.helper)]"
+          data-test-id="flow-builder-helper"
           @input="update({ helper: $event.target.value })"
         />
+        <span
+          v-if="fieldError('helper', block.helper)"
+          class="text-xs text-n-ruby-11"
+        >
+          {{ fieldError('helper', block.helper) }}
+        </span>
       </label>
 
       <div v-if="isChoice" class="flex flex-col gap-2">
@@ -303,7 +357,14 @@ const removeOption = key => {
                     })
                   "
                   class="min-w-0 flex-1"
-                  :class="[inputClass, invalidClass(`option-${element.key}`)]"
+                  :class="[
+                    inputClass,
+                    invalidClass(
+                      `option-${element.key}`,
+                      element.title,
+                      'option'
+                    ),
+                  ]"
                   data-test-id="flow-builder-option"
                   @input="setOptionTitle(element.key, $event.target.value)"
                 />
@@ -321,10 +382,23 @@ const removeOption = key => {
                 />
               </div>
               <span
-                v-if="issueFor(`option-${element.key}`)"
-                class="ps-8 text-xs text-n-ruby-11"
+                v-if="
+                  fieldError(`option-${element.key}`, element.title, 'option')
+                "
+                class="flex items-center justify-between gap-2 ps-8 text-xs text-n-ruby-11"
               >
-                {{ issueText(issueFor(`option-${element.key}`)) }}
+                <span class="min-w-0 break-words">
+                  {{
+                    fieldError(`option-${element.key}`, element.title, 'option')
+                  }}
+                </span>
+                <CharCount :value="element.title" :max="limit('option')" />
+              </span>
+              <span
+                v-else-if="(element.title || '').length >= limit('option') - 5"
+                class="flex justify-end"
+              >
+                <CharCount :value="element.title" :max="limit('option')" />
               </span>
             </div>
           </template>
@@ -332,7 +406,7 @@ const removeOption = key => {
         <span v-if="issueFor('options')" class="text-xs text-n-ruby-11">
           {{ issueText(issueFor('options')) }}
         </span>
-        <div>
+        <div v-if="options.length < PAGE_LIMITS.options">
           <NextButton
             link
             sm
