@@ -1,0 +1,23 @@
+pt_BR:
+  meta_capi:
+    test_sent: 'A Meta recebeu o evento de teste. Confira em Gerenciador de Eventos > Eventos de teste (pode levar alguns minutos).'
+    errors:
+      currency: 'Use o código da moeda com 3 letras, como BRL ou USD.'
+      token_too_long: 'O token é longo demais.'
+      test_code: 'O código de teste tem só letras, números, - e _ (até 64).'
+      token_required: 'Salve o token da Meta primeiro.'
+      terms_required: 'Aceite os termos de dados primeiro.'
+      token_refused: 'A Meta recusou o token. Confira e salve um novo.'
+      dataset_id: 'O ID do conjunto de dados tem só números.'
+      page_id: 'O ID da Página tem só números.'
+      inbox: 'A caixa de entrada não é desta conta.'
+      inbox_not_whatsapp: 'Só caixas de WhatsApp enviam eventos de conversão.'
+      inbox_waha_unsupported: 'Caixas de WhatsApp pelo WAHA (não oficial) ainda não enviam eventos de conversão.'
+      inbox_provider_unsupported: 'Por enquanto, só caixas da API oficial do WhatsApp (Cloud API) enviam eventos de conversão.'
+      inbox_no_waba: 'Esta caixa não tem o ID da conta do WhatsApp Business. Reconecte o número.'
+      dataset_required: 'Ligue um conjunto de dados a esta caixa primeiro.'
+      dataset_not_returned: 'A Meta não devolveu um conjunto de dados. Tente de novo ou digite o ID.'
+      dataset_not_linked: 'A Meta diz que este conjunto de dados não está ligado à conta do WhatsApp Business. Use "Ligar conjunto de dados".'
+      test_code_required: 'Digite antes o código de teste do Gerenciador de Eventos > Eventos de teste.'
+      meta_unreachable: 'A Meta não respondeu. Tente de novo em alguns minutos.'
+      module_off: 'A API de Conversões da Meta está desligada para esta conta.'

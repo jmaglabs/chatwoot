@@ -123,6 +123,13 @@ Rails.application.routes.draw do
               end
             end
             resource :send_settings, only: [:show, :update]
+            resource :meta_connection, only: [:show, :update] do
+              post :check_token
+              post :test_event
+              resources :inboxes, only: [:update], controller: 'meta_datasets', param: :inbox_id do
+                post :link_dataset, on: :member
+              end
+            end
             resources :knowledge_items, only: [:index, :create, :update, :destroy]
             resources :contact_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]

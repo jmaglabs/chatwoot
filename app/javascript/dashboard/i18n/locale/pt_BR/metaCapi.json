@@ -1,0 +1,96 @@
+{
+  "META_CAPI": {
+    "TITLE": "Meta (API de Conversões)",
+    "DESCRIPTION": "Conte à Meta quais conversas de anúncio viraram lead ou venda. Tudo fica nesta página: token, caixas, teste e privacidade.",
+    "LOADING": "Carregando…",
+    "LOAD_ERROR": "Não deu para carregar as configurações da Meta.",
+    "RETRY": "Tentar de novo",
+    "SAVE_ERROR": "Não deu para salvar. Tente de novo.",
+    "SAVED": "Salvo.",
+    "STATUS": {
+      "TITLE": "Situação",
+      "READY": "Pronto: os eventos podem ir para a Meta.",
+      "NOT_READY": "Desligado: nenhum evento vai para a Meta.",
+      "MODULE_OFF": "O recurso \"CAPI da Meta\" está desligado para esta conta. Peça ao administrador do sistema para ligar.",
+      "SWITCH_LABEL": "Enviar eventos à Meta",
+      "SWITCH_HELP": "Só funciona com token salvo e termos aceitos.",
+      "MISSING_TOKEN": "Falta salvar o token.",
+      "MISSING_TERMS": "Falta aceitar os termos de privacidade.",
+      "TOKEN_REFUSED": "A Meta recusou o token. Troque ou cheque de novo.",
+      "TEST_MODE": "Modo teste ligado: os eventos vão para a aba Eventos de teste da Meta."
+    },
+    "TOKEN": {
+      "TITLE": "Conexão",
+      "DESCRIPTION": "Token de acesso de um usuário do sistema do seu Gerenciador de Negócios. Ele fica guardado com criptografia e nunca aparece de novo nesta tela.",
+      "LABEL": "Token de acesso",
+      "PLACEHOLDER": "Cole o token aqui",
+      "SAVE": "Salvar token",
+      "SAVED_INFO": "Token salvo.",
+      "CHECK": "Checar token",
+      "REPLACE": "Trocar token",
+      "CANCEL": "Cancelar",
+      "REMOVE": "Remover token",
+      "REMOVE_TITLE": "Remover o token?",
+      "REMOVE_DESCRIPTION": "O envio de eventos para a Meta será desligado nesta conta.",
+      "REMOVE_CONFIRM": "Remover",
+      "REMOVED": "Token removido.",
+      "CHECKED_AT": "Checado em {date}",
+      "PERMISSIONS": "Permissões necessárias: {list}",
+      "STATUSES": {
+        "missing": "Sem token",
+        "unchecked": "Ainda não checado",
+        "ok": "Token válido",
+        "invalid": "Token recusado pela Meta (vencido ou revogado)",
+        "missing_permission": "Faltam permissões",
+        "error": "A Meta não respondeu. Tente checar de novo."
+      }
+    },
+    "INBOXES": {
+      "TITLE": "Caixas de WhatsApp",
+      "DESCRIPTION": "Cada número precisa de um conjunto de dados da Meta ligado à conta do WhatsApp Business dele.",
+      "EMPTY": "Esta conta não tem caixa de WhatsApp.",
+      "WABA": "Conta do WhatsApp Business: {id}",
+      "DATASET_LABEL": "ID do conjunto de dados",
+      "PAGE_LABEL": "ID da página do Facebook (opcional)",
+      "SAVE": "Salvar",
+      "LINK": "Ligar conjunto de dados",
+      "LINK_HELP": "Busca na Meta o conjunto de dados desta conta do WhatsApp Business e cria um se não houver.",
+      "LINKED": "Conjunto de dados ligado.",
+      "LINKED_AT": "Ligado em {date}",
+      "ENABLED_LABEL": "Enviar eventos desta caixa",
+      "REASONS": {
+        "not_whatsapp": "Não é uma caixa de WhatsApp.",
+        "waha_unsupported": "WhatsApp não oficial (WAHA): fica fora desta fase.",
+        "provider_unsupported": "Só caixas da API oficial do WhatsApp (Cloud) enviam eventos.",
+        "no_waba": "A caixa ainda não tem a conta do WhatsApp Business. Reconecte o número."
+      }
+    },
+    "TEST": {
+      "TITLE": "Evento de teste",
+      "DESCRIPTION": "Manda um evento de mentira (clique inventado) para a aba Eventos de teste do Gerenciador de Eventos. Nenhum cliente real vai junto.",
+      "CODE_LABEL": "Código de teste",
+      "CODE_PLACEHOLDER": "TEST12345",
+      "CODE_HELP": "Copie da aba Eventos de teste do Gerenciador de Eventos.",
+      "MODE_LABEL": "Modo teste",
+      "MODE_HELP": "Enquanto ligado, os eventos reais também vão com o código de teste.",
+      "SAVE": "Salvar",
+      "INBOX_LABEL": "Caixa",
+      "SEND": "Enviar evento de teste",
+      "LAST": "Último teste: {date}",
+      "OK": "Deu certo",
+      "FAILED": "Falhou"
+    },
+    "PRIVACY": {
+      "TITLE": "Privacidade",
+      "TERMS": "Ao ligar, esta conta envia à Meta, para medir anúncios: o identificador do clique no anúncio, a conta do WhatsApp Business, o tipo de evento, a data e, na venda, o valor. Não enviamos nome, telefone nem o texto das conversas. A conta é responsável por informar isso aos clientes na política de privacidade.",
+      "ACCEPT": "Li e aceito",
+      "ACCEPTED": "Aceito por {name} em {date}",
+      "ACCEPTED_NO_NAME": "Aceito em {date}",
+      "OUTDATED": "O texto mudou. Aceite de novo para continuar enviando.",
+      "LDU_LABEL": "Uso limitado de dados (LDU)",
+      "LDU_HELP": "Para clientes da Califórnia (EUA). No Brasil, deixe desligado.",
+      "CURRENCY_LABEL": "Moeda das vendas",
+      "SAVE": "Salvar"
+    }
+  }
+}

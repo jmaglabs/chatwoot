@@ -59,6 +59,13 @@ crm_outbound_cleanup_job:
   class: 'Crm::OutboundCleanupJob'
   queue: purgable
 
+# executed daily at 0920 UTC (0620 in Sao Paulo)
+# checks the Meta Conversions API token of each account (reads only)
+meta_capi_token_check_job:
+  cron: '20 9 * * *'
+  class: 'MetaCapi::TokenCheckJob'
+  queue: low
+
 # executed daily at 0710 UTC (0410 in Sao Paulo)
 # CRM AI self-learning: suggests knowledge and agent instructions for an administrator to approve
 crm_ai_self_learning_job:

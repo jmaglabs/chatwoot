@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_18_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1719,6 +1719,41 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
     t.index ["token"], name: "index_crm_lead_sources_on_token", unique: true
   end
 
+  create_table "crm_meta_connections", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.text "access_token"
+    t.string "token_status", limit: 30, default: "missing", null: false
+    t.string "token_error", limit: 255
+    t.datetime "token_checked_at"
+    t.string "test_event_code", limit: 64
+    t.boolean "test_mode", default: false, null: false
+    t.boolean "ldu_enabled", default: false, null: false
+    t.string "currency", limit: 3, default: "BRL", null: false
+    t.string "terms_version", limit: 20
+    t.datetime "terms_accepted_at"
+    t.bigint "terms_accepted_by_id"
+    t.datetime "last_test_at"
+    t.string "last_test_status", limit: 20
+    t.string "last_test_message", limit: 255
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_meta_connections_on_account_id", unique: true
+  end
+
+  create_table "crm_meta_datasets", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "dataset_id", limit: 32
+    t.string "page_id", limit: 32
+    t.boolean "enabled", default: true, null: false
+    t.datetime "linked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_meta_datasets_on_account_id"
+    t.index ["inbox_id"], name: "index_crm_meta_datasets_on_inbox_id", unique: true
+  end
+
   create_table "crm_outbound_messages", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -2857,6 +2892,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
   add_foreign_key "crm_lead_sources", "crm_lead_rules", column: "converted_rule_id", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "users", column: "default_assignee_id", on_delete: :nullify
+  add_foreign_key "crm_meta_connections", "accounts", on_delete: :cascade
+  add_foreign_key "crm_meta_connections", "users", column: "terms_accepted_by_id", on_delete: :nullify
+  add_foreign_key "crm_meta_datasets", "accounts", on_delete: :cascade
+  add_foreign_key "crm_meta_datasets", "inboxes", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "accounts", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "conversations", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "inboxes", on_delete: :cascade

@@ -1,0 +1,267 @@
+import { mount, flushPromises } from '@vue/test-utils';
+import MetaCapiPage from '../Index.vue';
+import MetaCapiAPI from 'dashboard/api/metaCapi';
+
+const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
+
+vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+vi.mock('dashboard/api/metaCapi', () => ({
+  default: {
+    getSettings: vi.fn(),
+    updateSettings: vi.fn(),
+    checkToken: vi.fn(),
+    sendTestEvent: vi.fn(),
+    updateInbox: vi.fn(),
+    linkDataset: vi.fn(),
+  },
+}));
+vi.mock('../../components/BaseSettingsHeader.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    template: '<h1>{{ title }}</h1>',
+  },
+}));
+vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
+  default: {
+    props: ['title', 'description', 'confirmButtonLabel', 'isLoading'],
+    emits: ['confirm', 'close'],
+    data: () => ({ isOpen: false }),
+    methods: {
+      open() {
+        this.isOpen = true;
+      },
+      close() {
+        this.isOpen = false;
+      },
+    },
+    template:
+      '<div v-if="isOpen"><button class="dialog-confirm" @click="$emit(\'confirm\')">{{ confirmButtonLabel }}</button></div>',
+  },
+}));
+
+const cloudInbox = (overrides = {}) => ({
+  id: 3,
+  name: 'Vendas',
+  provider: 'whatsapp_cloud',
+  waba_id: '123456789',
+  unsupported_reason: null,
+  dataset_id: null,
+  page_id: null,
+  enabled: true,
+  linked_at: null,
+  ...overrides,
+});
+
+const settingsData = (overrides = {}) => ({
+  module_enabled: true,
+  enabled: false,
+  ready: false,
+  graph_version: 'v27.0',
+  token_configured: false,
+  token_status: 'missing',
+  token_error: null,
+  token_checked_at: null,
+  required_permissions: [
+    'whatsapp_business_management',
+    'whatsapp_business_manage_events',
+  ],
+  test_event_code: null,
+  test_mode: false,
+  ldu_enabled: false,
+  currency: 'BRL',
+  terms_version: '2026-12-18',
+  terms_accepted: false,
+  terms_accepted_at: null,
+  terms_accepted_by: null,
+  last_test: { at: null, status: null, message: null },
+  events: ['LeadSubmitted', 'Purchase'],
+  inboxes: [
+    cloudInbox(),
+    cloudInbox({
+      id: 4,
+      name: 'WAHA',
+      provider: 'waha',
+      unsupported_reason: 'waha_unsupported',
+    }),
+  ],
+  ...overrides,
+});
+
+const configured = (overrides = {}) =>
+  settingsData({
+    token_configured: true,
+    token_status: 'ok',
+    terms_accepted: true,
+    terms_accepted_at: '2026-12-18T12:00:00Z',
+    terms_accepted_by: { id: 1, name: 'Ana Admin' },
+    ...overrides,
+  });
+
+const mountPage = async () => {
+  const wrapper = mount(MetaCapiPage, {
+    global: { stubs: { Spinner: true, Icon: true } },
+    attachTo: document.body,
+  });
+  await flushPromises();
+  return wrapper;
+};
+
+const byTestId = (wrapper, id) => wrapper.get(`[data-testid="${id}"]`);
+
+describe('Meta CAPI settings page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('says what is missing before sending can start', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({ data: settingsData() });
+    const wrapper = await mountPage();
+
+    const blockers = byTestId(wrapper, 'meta-blockers').text();
+    expect(blockers).toContain('META_CAPI.STATUS.MISSING_TOKEN');
+    expect(blockers).toContain('META_CAPI.STATUS.MISSING_TERMS');
+    expect(wrapper.find('[data-testid="meta-module-off"]').exists()).toBe(
+      false
+    );
+    wrapper.unmount();
+  });
+
+  it('warns when the Super Admin turned the module off', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({
+      data: configured({ module_enabled: false }),
+    });
+    const wrapper = await mountPage();
+
+    expect(byTestId(wrapper, 'meta-module-off').exists()).toBe(true);
+    expect(
+      byTestId(wrapper, 'meta-enabled').attributes('disabled')
+    ).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it('saves the token without keeping it on screen', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({ data: settingsData() });
+    MetaCapiAPI.updateSettings.mockResolvedValue({
+      data: settingsData({ token_configured: true, token_status: 'ok' }),
+    });
+    const wrapper = await mountPage();
+
+    const input = wrapper.get('input[data-testid="meta-token-input"]');
+    expect(input.attributes('type')).toBe('password');
+    await input.setValue('  EAAsecret  ');
+    await byTestId(wrapper, 'meta-token-form').trigger('submit');
+    await flushPromises();
+
+    expect(MetaCapiAPI.updateSettings).toHaveBeenCalledWith({
+      token: 'EAAsecret',
+    });
+    expect(wrapper.find('[data-testid="meta-token-input"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.html()).not.toContain('EAAsecret');
+    expect(byTestId(wrapper, 'meta-token-status').text()).toBe(
+      'META_CAPI.TOKEN.STATUSES.ok'
+    );
+    wrapper.unmount();
+  });
+
+  it('shows why an inbox cannot send and offers only the others for the test', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({ data: configured() });
+    const wrapper = await mountPage();
+
+    expect(byTestId(wrapper, 'meta-inbox-reason-4').text()).toBe(
+      'META_CAPI.INBOXES.REASONS.waha_unsupported'
+    );
+    const options = byTestId(wrapper, 'meta-test-inbox')
+      .findAll('option')
+      .map(option => option.text());
+    expect(options).toEqual(['Vendas']);
+    wrapper.unmount();
+  });
+
+  it('links the dataset and shows the Meta error when it fails', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({ data: configured() });
+    MetaCapiAPI.linkDataset.mockRejectedValue({
+      response: { data: { message: 'Missing permission' } },
+    });
+    const wrapper = await mountPage();
+
+    await byTestId(wrapper, 'meta-inbox-link-3').trigger('click');
+    await flushPromises();
+
+    expect(MetaCapiAPI.linkDataset).toHaveBeenCalledWith(3);
+    expect(byTestId(wrapper, 'meta-inbox-error-3').text()).toBe(
+      'Missing permission'
+    );
+    wrapper.unmount();
+  });
+
+  it('sends the test event and shows the answer', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({
+      data: configured({ test_event_code: 'TEST123' }),
+    });
+    MetaCapiAPI.sendTestEvent.mockResolvedValue({
+      data: configured({
+        test_event_code: 'TEST123',
+        last_test: { at: '2026-12-18T12:00:00Z', status: 'ok', message: '' },
+        test_result: { ok: true, message: 'Evento enviado.' },
+      }),
+    });
+    const wrapper = await mountPage();
+
+    await byTestId(wrapper, 'meta-test-send').trigger('click');
+    await flushPromises();
+
+    expect(MetaCapiAPI.sendTestEvent).toHaveBeenCalledWith(3);
+    const result = byTestId(wrapper, 'meta-test-result').text();
+    expect(result).toContain('META_CAPI.TEST.OK');
+    expect(result).toContain('Evento enviado.');
+    wrapper.unmount();
+  });
+
+  it('accepts the terms and turns sending on', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({
+      data: settingsData({ token_configured: true, token_status: 'ok' }),
+    });
+    MetaCapiAPI.updateSettings
+      .mockResolvedValueOnce({ data: configured() })
+      .mockResolvedValueOnce({
+        data: configured({ enabled: true, ready: true }),
+      });
+    const wrapper = await mountPage();
+
+    await byTestId(wrapper, 'meta-terms-accept').trigger('click');
+    await flushPromises();
+    expect(MetaCapiAPI.updateSettings).toHaveBeenCalledWith({
+      accept_terms: true,
+    });
+    expect(byTestId(wrapper, 'meta-terms-accepted').exists()).toBe(true);
+
+    await byTestId(wrapper, 'meta-enabled').trigger('click');
+    await flushPromises();
+    expect(MetaCapiAPI.updateSettings).toHaveBeenLastCalledWith({
+      enabled: true,
+    });
+    expect(byTestId(wrapper, 'meta-ready').text()).toBe(
+      'META_CAPI.STATUS.READY'
+    );
+    wrapper.unmount();
+  });
+
+  it('asks before removing the token', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({ data: configured() });
+    MetaCapiAPI.updateSettings.mockResolvedValue({ data: settingsData() });
+    const wrapper = await mountPage();
+
+    await byTestId(wrapper, 'meta-token-remove').trigger('click');
+    expect(MetaCapiAPI.updateSettings).not.toHaveBeenCalled();
+    await wrapper.get('.dialog-confirm').trigger('click');
+    await flushPromises();
+
+    expect(MetaCapiAPI.updateSettings).toHaveBeenCalledWith({
+      remove_token: true,
+    });
+    expect(alert).toHaveBeenCalledWith('META_CAPI.TOKEN.REMOVED');
+    wrapper.unmount();
+  });
+});

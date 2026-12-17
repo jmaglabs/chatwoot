@@ -1,0 +1,23 @@
+en:
+  meta_capi:
+    test_sent: 'Meta received the test event. Check it in Events Manager > Test events (it can take a few minutes).'
+    errors:
+      currency: 'Use a 3-letter currency code, like BRL or USD.'
+      token_too_long: 'The token is too long.'
+      test_code: 'The test code has only letters, numbers, - and _ (up to 64).'
+      token_required: 'Save the Meta token first.'
+      terms_required: 'Accept the data terms first.'
+      token_refused: 'Meta refused the token. Check it and save a new one.'
+      dataset_id: 'The dataset ID has only numbers.'
+      page_id: 'The Page ID has only numbers.'
+      inbox: 'The inbox is not from this account.'
+      inbox_not_whatsapp: 'Only WhatsApp inboxes send conversion events.'
+      inbox_waha_unsupported: 'WhatsApp inboxes through WAHA (unofficial) do not send conversion events yet.'
+      inbox_provider_unsupported: 'Only WhatsApp Cloud API inboxes send conversion events for now.'
+      inbox_no_waba: 'This inbox has no WhatsApp Business Account ID. Reconnect the number.'
+      dataset_required: 'Link a dataset to this inbox first.'
+      dataset_not_returned: 'Meta did not return a dataset. Try again or type the dataset ID.'
+      dataset_not_linked: 'Meta says this dataset is not linked to the WhatsApp Business Account. Use "Link dataset".'
+      test_code_required: 'Type the test code from Events Manager > Test events first.'
+      meta_unreachable: 'Meta did not answer. Try again in a few minutes.'
+      module_off: 'The Meta Conversions API is turned off for this account.'

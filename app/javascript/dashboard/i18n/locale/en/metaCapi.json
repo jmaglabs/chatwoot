@@ -1,0 +1,96 @@
+{
+  "META_CAPI": {
+    "TITLE": "Meta (Conversions API)",
+    "DESCRIPTION": "Tell Meta which ad conversations became a lead or a sale. Everything lives on this page: token, inboxes, test and privacy.",
+    "LOADING": "Loading…",
+    "LOAD_ERROR": "Could not load the Meta settings.",
+    "RETRY": "Try again",
+    "SAVE_ERROR": "Could not save. Try again.",
+    "SAVED": "Saved.",
+    "STATUS": {
+      "TITLE": "Status",
+      "READY": "Ready: events can go to Meta.",
+      "NOT_READY": "Off: no event goes to Meta.",
+      "MODULE_OFF": "The \"Meta CAPI\" feature is off for this account. Ask the system administrator to turn it on.",
+      "SWITCH_LABEL": "Send events to Meta",
+      "SWITCH_HELP": "Works only with a saved token and accepted terms.",
+      "MISSING_TOKEN": "Save the token first.",
+      "MISSING_TERMS": "Accept the privacy terms first.",
+      "TOKEN_REFUSED": "Meta refused the token. Replace it or check again.",
+      "TEST_MODE": "Test mode on: events go to the Test events tab in Meta."
+    },
+    "TOKEN": {
+      "TITLE": "Connection",
+      "DESCRIPTION": "Access token of a system user of your Business Manager. It is stored encrypted and never shown again on this screen.",
+      "LABEL": "Access token",
+      "PLACEHOLDER": "Paste the token here",
+      "SAVE": "Save token",
+      "SAVED_INFO": "Token saved.",
+      "CHECK": "Check token",
+      "REPLACE": "Replace token",
+      "CANCEL": "Cancel",
+      "REMOVE": "Remove token",
+      "REMOVE_TITLE": "Remove the token?",
+      "REMOVE_DESCRIPTION": "Sending events to Meta will be turned off for this account.",
+      "REMOVE_CONFIRM": "Remove",
+      "REMOVED": "Token removed.",
+      "CHECKED_AT": "Checked on {date}",
+      "PERMISSIONS": "Required permissions: {list}",
+      "STATUSES": {
+        "missing": "No token",
+        "unchecked": "Not checked yet",
+        "ok": "Valid token",
+        "invalid": "Token refused by Meta (expired or revoked)",
+        "missing_permission": "Missing permissions",
+        "error": "Meta did not answer. Try checking again."
+      }
+    },
+    "INBOXES": {
+      "TITLE": "WhatsApp inboxes",
+      "DESCRIPTION": "Each number needs a Meta dataset linked to its WhatsApp Business account.",
+      "EMPTY": "This account has no WhatsApp inbox.",
+      "WABA": "WhatsApp Business account: {id}",
+      "DATASET_LABEL": "Dataset ID",
+      "PAGE_LABEL": "Facebook page ID (optional)",
+      "SAVE": "Save",
+      "LINK": "Link dataset",
+      "LINK_HELP": "Looks up the dataset of this WhatsApp Business account in Meta and creates one if there is none.",
+      "LINKED": "Dataset linked.",
+      "LINKED_AT": "Linked on {date}",
+      "ENABLED_LABEL": "Send events from this inbox",
+      "REASONS": {
+        "not_whatsapp": "Not a WhatsApp inbox.",
+        "waha_unsupported": "Unofficial WhatsApp (WAHA): not part of this phase.",
+        "provider_unsupported": "Only official WhatsApp API (Cloud) inboxes send events.",
+        "no_waba": "The inbox has no WhatsApp Business account yet. Reconnect the number."
+      }
+    },
+    "TEST": {
+      "TITLE": "Test event",
+      "DESCRIPTION": "Sends a fake event (made-up click) to the Test events tab of Events Manager. No real customer goes with it.",
+      "CODE_LABEL": "Test code",
+      "CODE_PLACEHOLDER": "TEST12345",
+      "CODE_HELP": "Copy it from the Test events tab of Events Manager.",
+      "MODE_LABEL": "Test mode",
+      "MODE_HELP": "While on, real events also carry the test code.",
+      "SAVE": "Save",
+      "INBOX_LABEL": "Inbox",
+      "SEND": "Send test event",
+      "LAST": "Last test: {date}",
+      "OK": "Worked",
+      "FAILED": "Failed"
+    },
+    "PRIVACY": {
+      "TITLE": "Privacy",
+      "TERMS": "Once on, this account sends Meta, to measure ads: the ad click identifier, the WhatsApp Business account, the event type, the date and, for a sale, the value. We do not send name, phone number or message text. The account is responsible for telling its customers in its privacy policy.",
+      "ACCEPT": "I have read and accept",
+      "ACCEPTED": "Accepted by {name} on {date}",
+      "ACCEPTED_NO_NAME": "Accepted on {date}",
+      "OUTDATED": "The text changed. Accept again to keep sending.",
+      "LDU_LABEL": "Limited Data Use (LDU)",
+      "LDU_HELP": "For customers in California (USA). In Brazil, leave it off.",
+      "CURRENCY_LABEL": "Sales currency",
+      "SAVE": "Save"
+    }
+  }
+}
