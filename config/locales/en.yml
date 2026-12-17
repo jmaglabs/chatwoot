@@ -889,6 +889,7 @@ en:
       content_blank: 'Write the content of the article.'
       content_long: 'The content can have up to 4,000 characters.'
       too_many: 'The knowledge base can have up to %{max} articles.'
+      already_reviewed: 'This suggestion was already reviewed.'
   crm_contact_memories:
     errors:
       content_blank: 'Write the note.'

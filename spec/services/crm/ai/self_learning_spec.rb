@@ -1,0 +1,86 @@
+require 'rails_helper'
+
+RSpec.describe Crm::Ai::SelfLearning do
+  let(:account) { create(:account) }
+  let(:now) { Time.zone.parse('2026-12-17 07:10:00') }
+  let(:client) { instance_double(Crm::Ai::Client, blocked_reason: nil) }
+  let!(:setting) { create(:crm_ai_setting, :active, account: account, self_learning_enabled: true) }
+
+  def answer(*items)
+    Crm::Ai::Result.success(content: { items: items }.to_json, usage: nil)
+  end
+
+  def resolved_conversation(at: now - 2.hours, human_reply: true)
+    conversation = create(:conversation, account: account)
+    create(:message, conversation: conversation, account: account, inbox: conversation.inbox, content: 'Vocês trocam?')
+    if human_reply
+      create(:message, conversation: conversation, account: account, inbox: conversation.inbox, message_type: :outgoing,
+                       content: 'Trocamos em até 30 dias com a nota.')
+    end
+    conversation.update_columns(status: Conversation.statuses[:resolved], updated_at: at) # rubocop:disable Rails/SkipsModelValidations
+    conversation
+  end
+
+  before do
+    allow(Crm::Ai::Client).to receive(:new).and_return(client)
+  end
+
+  it 'turns what an agent taught into pending suggestions, never into knowledge' do
+    conversation = resolved_conversation
+    allow(client).to receive(:chat).and_return(answer({ title: 'Trocas', content: 'Até 30 dias com a nota fiscal.' }))
+
+    expect(described_class.new(account, now: now).perform).to eq(1)
+
+    expect(CrmKnowledgeSuggestion.last).to have_attributes(title: 'Trocas', status: 'pending', source_conversation: conversation)
+    expect(CrmKnowledgeItem.count).to eq(0)
+    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'self_learning', conversation: conversation)
+    expect(setting.reload.self_learning_checked_until).to eq(now)
+  end
+
+  it 'does nothing while self-learning is off' do
+    setting.update!(self_learning_enabled: false)
+    resolved_conversation
+    allow(client).to receive(:chat)
+
+    expect(described_class.new(account, now: now).perform).to eq(0)
+    expect(client).not_to have_received(:chat)
+  end
+
+  it 'reads only resolved conversations with a reply written by a person, once' do
+    resolved_conversation(human_reply: false)
+    open_conversation = resolved_conversation
+    open_conversation.update_columns(status: Conversation.statuses[:open]) # rubocop:disable Rails/SkipsModelValidations
+    done = resolved_conversation
+    create(:crm_knowledge_suggestion, account: account, source_conversation: done)
+    allow(client).to receive(:chat)
+
+    described_class.new(account, now: now).perform
+
+    expect(client).not_to have_received(:chat)
+  end
+
+  it 'drops personal data, duplicates and answers that are not JSON' do
+    create(:crm_knowledge_item, account: account, title: 'Horário')
+    resolved_conversation
+    resolved_conversation(at: now - 1.hour)
+    allow(client).to receive(:chat).and_return(
+      answer({ title: 'horário', content: 'Das 9h às 18h.' }, { title: 'Contato', content: 'Escreva para ana@cliente.com' },
+             { title: 'Reembolso', content: 'CPF 123.456.789-09 recebe em 5 dias.' }, { title: '', content: 'Sem título' }),
+      Crm::Ai::Result.success(content: 'Não achei nada.', usage: nil)
+    )
+
+    expect(described_class.new(account, now: now).perform).to eq(0)
+    expect(CrmKnowledgeSuggestion.count).to eq(0)
+  end
+
+  it 'stops when the budget runs out and starts there next time' do
+    resolved_conversation(at: now - 3.hours)
+    blocked_at = now - 1.hour
+    resolved_conversation(at: blocked_at)
+    allow(client).to receive(:chat).and_return(answer({ title: 'Trocas', content: 'Até 30 dias.' }),
+                                               Crm::Ai::Result.blocked(:over_budget, usage: nil))
+
+    expect(described_class.new(account, now: now).perform).to eq(1)
+    expect(setting.reload.self_learning_checked_until).to be < blocked_at
+  end
+end

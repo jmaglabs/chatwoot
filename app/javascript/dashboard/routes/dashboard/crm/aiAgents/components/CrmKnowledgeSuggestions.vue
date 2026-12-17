@@ -1,0 +1,385 @@
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
+import CrmAiAPI from 'dashboard/api/crmAi';
+import CrmKnowledgeSuggestionsAPI from 'dashboard/api/crmKnowledgeSuggestions';
+import Button from 'dashboard/components-next/button/Button.vue';
+import Input from 'dashboard/components-next/input/Input.vue';
+import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
+import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import { apiErrorMessage } from '../helpers';
+
+// Self-learning queue of the "Base de conhecimento" tab. Once a day the AI
+// reads resolved conversations and suggests articles; nothing reaches the
+// knowledge base before an administrator approves it here.
+const emit = defineEmits(['approved']);
+
+const { t, locale } = useI18n();
+const { accountScopedRoute } = useAccount();
+
+const DEFAULT_META = {
+  self_learning_enabled: false,
+  max_title: 150,
+  max_content: 4000,
+};
+
+const suggestions = ref([]);
+const history = ref([]);
+const meta = ref({ ...DEFAULT_META });
+const isLoading = ref(true);
+const hasError = ref(false);
+const isToggling = ref(false);
+const showHistory = ref(false);
+const editingId = ref(null);
+const form = reactive({ title: '', content: '' });
+// { id, action } of the suggestion being approved or rejected.
+const busy = ref(null);
+
+const enabled = computed(() => !!meta.value.self_learning_enabled);
+const canApproveEdited = computed(
+  () => !!form.title.trim() && !!form.content.trim() && !busy.value
+);
+
+const load = async () => {
+  isLoading.value = true;
+  hasError.value = false;
+  try {
+    const { data } = await CrmKnowledgeSuggestionsAPI.get();
+    suggestions.value = data.payload || [];
+    history.value = data.history || [];
+    meta.value = { ...DEFAULT_META, ...(data.meta || {}) };
+  } catch (error) {
+    hasError.value = true;
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const toggleLearning = async value => {
+  isToggling.value = true;
+  try {
+    const { data } = await CrmAiAPI.updateSettings({
+      self_learning_enabled: value,
+    });
+    meta.value = {
+      ...meta.value,
+      self_learning_enabled: !!data.settings?.self_learning_enabled,
+    };
+    useAlert(
+      t(
+        value ? 'CRM_KNOWLEDGE_SUGGESTIONS.ON' : 'CRM_KNOWLEDGE_SUGGESTIONS.OFF'
+      )
+    );
+  } catch (error) {
+    useAlert(
+      apiErrorMessage(error, t('CRM_KNOWLEDGE_SUGGESTIONS.GENERIC_ERROR'))
+    );
+  } finally {
+    isToggling.value = false;
+  }
+};
+
+const conversationRoute = suggestion =>
+  accountScopedRoute('inbox_conversation', {
+    conversation_id: suggestion.conversation_display_id,
+  });
+
+const formatDate = timestamp =>
+  timestamp
+    ? new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
+        day: '2-digit',
+        month: 'short',
+      }).format(new Date(timestamp * 1000))
+    : '';
+
+const openEdit = suggestion => {
+  editingId.value = suggestion.id;
+  form.title = suggestion.title;
+  form.content = suggestion.content;
+};
+
+const closeEdit = () => {
+  editingId.value = null;
+  form.title = '';
+  form.content = '';
+};
+
+const moveToHistory = reviewed => {
+  suggestions.value = suggestions.value.filter(row => row.id !== reviewed.id);
+  history.value = [reviewed, ...history.value];
+};
+
+const review = async (suggestion, action) => {
+  if (busy.value) return;
+  const edited = action === 'approve' && editingId.value === suggestion.id;
+  if (edited && !canApproveEdited.value) return;
+  busy.value = { id: suggestion.id, action };
+  try {
+    if (action === 'approve') {
+      const body = edited
+        ? { title: form.title.trim(), content: form.content.trim() }
+        : {};
+      const { data } = await CrmKnowledgeSuggestionsAPI.approve(
+        suggestion.id,
+        body
+      );
+      moveToHistory(data.payload);
+      if (data.knowledge_item) emit('approved', data.knowledge_item);
+      useAlert(t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED'));
+    } else {
+      const { data } = await CrmKnowledgeSuggestionsAPI.reject(suggestion.id);
+      moveToHistory(data.payload);
+      useAlert(t('CRM_KNOWLEDGE_SUGGESTIONS.REJECTED'));
+    }
+    if (editingId.value === suggestion.id) closeEdit();
+  } catch (error) {
+    useAlert(
+      apiErrorMessage(error, t('CRM_KNOWLEDGE_SUGGESTIONS.GENERIC_ERROR'))
+    );
+  } finally {
+    busy.value = null;
+  }
+};
+
+const isBusy = (suggestion, action) =>
+  busy.value?.id === suggestion.id && busy.value?.action === action;
+
+const statusLabel = item =>
+  item.status === 'approved'
+    ? t('CRM_KNOWLEDGE_SUGGESTIONS.STATUS_APPROVED')
+    : t('CRM_KNOWLEDGE_SUGGESTIONS.STATUS_REJECTED');
+
+onMounted(load);
+</script>
+
+<template>
+  <section
+    class="flex flex-col gap-3 p-4 border rounded-xl border-n-weak"
+    data-testid="knowledge-suggestions"
+  >
+    <div class="flex items-start gap-3">
+      <div class="flex flex-col flex-1 min-w-0 gap-1">
+        <h3 class="mb-0 text-sm font-medium break-words text-n-slate-12">
+          {{ t('CRM_KNOWLEDGE_SUGGESTIONS.TITLE') }}
+        </h3>
+        <p class="mb-0 text-xs break-words text-n-slate-11">
+          {{ t('CRM_KNOWLEDGE_SUGGESTIONS.HINT') }}
+        </p>
+      </div>
+      <Switch
+        v-if="!isLoading && !hasError"
+        :model-value="enabled"
+        class="mt-1"
+        :disabled="isToggling"
+        :aria-label="t('CRM_KNOWLEDGE_SUGGESTIONS.TITLE')"
+        :title="t('CRM_KNOWLEDGE_SUGGESTIONS.TITLE')"
+        data-testid="suggestions-toggle"
+        @update:model-value="toggleLearning"
+      />
+    </div>
+
+    <div v-if="isLoading" class="flex justify-center py-4">
+      <Spinner />
+    </div>
+    <div
+      v-else-if="hasError"
+      class="flex flex-wrap items-center gap-2"
+      data-testid="suggestions-error"
+    >
+      <p role="alert" class="mb-0 text-xs text-n-ruby-11">
+        {{ t('CRM_KNOWLEDGE_SUGGESTIONS.LOAD_ERROR') }}
+      </p>
+      <Button
+        :label="t('CRM_KNOWLEDGE_SUGGESTIONS.RETRY')"
+        variant="faded"
+        size="xs"
+        type="button"
+        @click="load"
+      />
+    </div>
+    <template v-else>
+      <p
+        v-if="!suggestions.length"
+        data-testid="suggestions-empty"
+        class="mb-0 text-xs break-words text-n-slate-11"
+      >
+        {{
+          enabled
+            ? t('CRM_KNOWLEDGE_SUGGESTIONS.EMPTY_ON')
+            : t('CRM_KNOWLEDGE_SUGGESTIONS.EMPTY_OFF')
+        }}
+      </p>
+      <ul
+        v-else
+        class="flex flex-col m-0 list-none border divide-y rounded-lg border-n-weak divide-n-weak"
+      >
+        <li
+          v-for="suggestion in suggestions"
+          :key="suggestion.id"
+          data-testid="suggestion-row"
+          class="flex flex-col gap-2 px-3 py-3"
+        >
+          <form
+            v-if="editingId === suggestion.id"
+            class="flex flex-col gap-3"
+            data-testid="suggestion-form"
+            @submit.prevent="review(suggestion, 'approve')"
+          >
+            <Input
+              v-model="form.title"
+              :label="t('CRM_KNOWLEDGE.TITLE_LABEL')"
+              :maxlength="meta.max_title"
+              data-testid="suggestion-title"
+            />
+            <TextArea
+              v-model="form.content"
+              :label="t('CRM_KNOWLEDGE.CONTENT_LABEL')"
+              :max-length="meta.max_content"
+              show-character-count
+              auto-height
+              min-height="6rem"
+              max-height="20rem"
+              data-testid="suggestion-content"
+            />
+            <div class="flex flex-wrap gap-2">
+              <Button
+                data-testid="suggestion-approve-edited"
+                type="submit"
+                size="xs"
+                :label="t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVE_EDITED')"
+                :disabled="!canApproveEdited"
+                :is-loading="isBusy(suggestion, 'approve')"
+              />
+              <Button
+                type="button"
+                size="xs"
+                variant="faded"
+                color="slate"
+                :label="t('CRM_KNOWLEDGE.CANCEL')"
+                @click="closeEdit"
+              />
+            </div>
+          </form>
+          <template v-else>
+            <div class="flex flex-col min-w-0 gap-1">
+              <span class="text-sm font-medium break-words text-n-slate-12">
+                {{ suggestion.title }}
+              </span>
+              <span
+                class="text-xs break-words whitespace-pre-line text-n-slate-11"
+              >
+                {{ suggestion.content }}
+              </span>
+              <span class="text-xs break-words text-n-slate-10">
+                <router-link
+                  v-if="suggestion.conversation_display_id"
+                  :to="conversationRoute(suggestion)"
+                  data-testid="suggestion-conversation"
+                  class="text-n-blue-11 hover:underline"
+                >
+                  {{
+                    t('CRM_KNOWLEDGE_SUGGESTIONS.FROM_CONVERSATION', {
+                      id: suggestion.conversation_display_id,
+                    })
+                  }}
+                </router-link>
+                <template v-else>
+                  {{ t('CRM_KNOWLEDGE_SUGGESTIONS.NO_CONVERSATION') }}
+                </template>
+                · {{ formatDate(suggestion.created_at) }}
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <Button
+                data-testid="suggestion-approve"
+                :label="t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVE')"
+                icon="i-lucide-check"
+                size="xs"
+                type="button"
+                :disabled="!!busy"
+                :is-loading="isBusy(suggestion, 'approve')"
+                @click="review(suggestion, 'approve')"
+              />
+              <Button
+                data-testid="suggestion-edit"
+                :label="t('CRM_KNOWLEDGE.EDIT')"
+                icon="i-lucide-pencil"
+                variant="ghost"
+                color="slate"
+                size="xs"
+                type="button"
+                :disabled="!!busy"
+                @click="openEdit(suggestion)"
+              />
+              <Button
+                data-testid="suggestion-reject"
+                :label="t('CRM_KNOWLEDGE_SUGGESTIONS.REJECT')"
+                icon="i-lucide-x"
+                variant="ghost"
+                color="slate"
+                size="xs"
+                type="button"
+                :disabled="!!busy"
+                :is-loading="isBusy(suggestion, 'reject')"
+                @click="review(suggestion, 'reject')"
+              />
+            </div>
+          </template>
+        </li>
+      </ul>
+
+      <div v-if="history.length" class="flex flex-col gap-2">
+        <Button
+          data-testid="suggestions-history-toggle"
+          :label="
+            showHistory
+              ? t('CRM_KNOWLEDGE_SUGGESTIONS.HIDE_HISTORY')
+              : t('CRM_KNOWLEDGE_SUGGESTIONS.SHOW_HISTORY', {
+                  count: history.length,
+                })
+          "
+          :icon="showHistory ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+          variant="ghost"
+          color="slate"
+          size="xs"
+          type="button"
+          class="self-start"
+          @click="showHistory = !showHistory"
+        />
+        <ul v-if="showHistory" class="flex flex-col gap-2 m-0 list-none">
+          <li
+            v-for="item in history"
+            :key="item.id"
+            data-testid="suggestion-history-row"
+            class="flex flex-col min-w-0 gap-0.5"
+          >
+            <span class="text-xs font-medium break-words text-n-slate-12">
+              {{ item.title }}
+            </span>
+            <span class="text-xs break-words text-n-slate-11">
+              <span
+                :class="
+                  item.status === 'approved'
+                    ? 'text-n-teal-11'
+                    : 'text-n-slate-10'
+                "
+              >
+                {{ statusLabel(item) }}
+              </span>
+              <template v-if="item.reviewed_by">
+                ·
+                {{
+                  t('CRM_KNOWLEDGE_SUGGESTIONS.BY', { name: item.reviewed_by })
+                }}
+              </template>
+              · {{ formatDate(item.reviewed_at) }}
+            </span>
+          </li>
+        </ul>
+      </div>
+    </template>
+  </section>
+</template>

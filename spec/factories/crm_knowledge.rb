@@ -12,4 +12,10 @@ FactoryBot.define do
     contact { association :contact, account: account }
     content { 'Prefere ser atendido pela manhã.' }
   end
+
+  factory :crm_knowledge_suggestion do
+    account
+    sequence(:title) { |n| "Sugestão #{n}" }
+    content { 'Trocas em até 30 dias com a nota fiscal.' }
+  end
 end

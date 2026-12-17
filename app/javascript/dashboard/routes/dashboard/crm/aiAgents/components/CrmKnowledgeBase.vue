@@ -8,6 +8,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import CrmKnowledgeSuggestions from './CrmKnowledgeSuggestions.vue';
 import { apiErrorMessage } from '../helpers';
 
 // "Base de conhecimento" tab of the AI agents page: articles of the account
@@ -101,6 +102,12 @@ const save = async () => {
   }
 };
 
+// An approved self-learning suggestion becomes a new article on top.
+const addApproved = saved => {
+  if (!saved) return;
+  replaceItem(saved);
+};
+
 const toggleActive = async (item, active) => {
   busyId.value = item.id;
   try {
@@ -136,6 +143,7 @@ onMounted(load);
 <template>
   <section class="flex flex-col gap-4" data-testid="crm-knowledge">
     <p class="mb-0 text-sm text-n-slate-11">{{ t('CRM_KNOWLEDGE.INTRO') }}</p>
+    <CrmKnowledgeSuggestions @approved="addApproved" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
