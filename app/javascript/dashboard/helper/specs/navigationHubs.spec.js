@@ -1,0 +1,90 @@
+import {
+  NAV_HUBS,
+  NAV_HUB_ITEMS,
+  hubRouteNames,
+  hubSections,
+  isNavHub,
+} from '../navigationHubs';
+import en from '../../i18n/locale/en/navHub.json';
+import ptBR from '../../i18n/locale/pt_BR/navHub.json';
+
+describe('navigationHubs', () => {
+  it('only accepts the known hubs', () => {
+    expect(NAV_HUBS).toEqual(['crm', 'ai', 'analysis', 'settings']);
+    expect(isNavHub('crm')).toBe(true);
+    expect(isNavHub('billing')).toBe(false);
+    expect(isNavHub(undefined)).toBe(false);
+  });
+
+  it('gives every hub at least one section', () => {
+    NAV_HUBS.forEach(hub => {
+      expect(hubSections(hub).length).toBeGreaterThan(0);
+    });
+  });
+
+  it('keeps sections in order of first appearance', () => {
+    expect(hubSections('crm').map(s => s.section)).toEqual([
+      'SALES_DAY',
+      'SALES_PREP',
+    ]);
+    expect(hubSections('ai').map(s => s.section)).toEqual([
+      'AI_BUILD',
+      'AI_WATCH',
+    ]);
+    expect(hubSections('settings').map(s => s.section)).toEqual([
+      'YOUR_ACCOUNT',
+      'YOUR_COMPANY',
+      'CHANNELS',
+      'DATA_ACCESS',
+    ]);
+  });
+
+  it('drops cards the user cannot open and the sections left empty', () => {
+    const sections = hubSections('analysis', item => item.key !== 'AUDIT_LOGS');
+    expect(sections.map(s => s.section)).toEqual(['PERIOD_NUMBERS']);
+    expect(sections[0].items.map(i => i.key)).not.toContain('AUDIT_LOGS');
+  });
+
+  it('never repeats a card inside the same hub', () => {
+    NAV_HUBS.forEach(hub => {
+      const ids = NAV_HUB_ITEMS.filter(i => i.hub === hub).map(
+        i => `${i.route}:${JSON.stringify(i.query || {})}`
+      );
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+  });
+
+  it('lists the routes of a hub, with their detail pages', () => {
+    expect(hubRouteNames('ai')).toContain('crm_cases');
+    expect(hubRouteNames('ai')).toContain('crm_case');
+    expect(hubRouteNames('ai')).not.toContain('crm_funnels');
+    expect(hubRouteNames('settings')).toContain('settings_teams_edit');
+  });
+
+  it('gives a screen listed in two hubs to the first hub only', () => {
+    expect(hubRouteNames('crm')).toContain('labels_list');
+    expect(hubRouteNames('settings')).not.toContain('labels_list');
+    expect(hubRouteNames('analysis')).toContain('auditlogs_list');
+    expect(hubRouteNames('settings')).not.toContain('auditlogs_list');
+    const all = NAV_HUBS.flatMap(hubRouteNames);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it.each([
+    ['en', en],
+    ['pt_BR', ptBR],
+  ])('has %s texts for every hub, section and card', (_locale, file) => {
+    const { NAV_HUB: texts } = file;
+    NAV_HUBS.forEach(hub => {
+      const hubTexts = texts[hub.toUpperCase()];
+      expect(hubTexts.TITLE).toBeTruthy();
+      expect(hubTexts.DESCRIPTION).toBeTruthy();
+      expect(hubTexts.SEE_ALL).toBeTruthy();
+    });
+    NAV_HUB_ITEMS.forEach(item => {
+      expect(texts.SECTIONS[item.section]).toBeTruthy();
+      expect(texts.ITEMS[item.key].TITLE).toBeTruthy();
+      expect(texts.ITEMS[item.key].DESCRIPTION).toBeTruthy();
+    });
+  });
+});

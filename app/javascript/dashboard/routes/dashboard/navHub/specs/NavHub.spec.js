@@ -1,0 +1,113 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { withFullI18n } from 'test-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import NavHub from '../NavHub.vue';
+import en from '../../../../i18n/locale/en/navHub.json';
+
+// Real messages: also proves navHub.json is picked up by the locale glob.
+withFullI18n();
+
+vi.mock('dashboard/composables/usePolicy');
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    accountScopedRoute: (name, params, query) => ({
+      name,
+      params: { accountId: 7, ...params },
+      query: { ...query },
+    }),
+  }),
+}));
+
+const page = { template: '<div />' };
+const adminOnly = { permissions: ['administrator'] };
+
+const buildRouter = () =>
+  createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/app/accounts/:accountId/hub/:hub',
+        name: 'nav_hub',
+        component: page,
+      },
+      ...[
+        ['crm_ai_agents_index', 'ai-agents', adminOnly],
+        ['crm_followups', 'followups', adminOnly],
+        ['crm_cases', 'cases', { permissions: ['administrator', 'agent'] }],
+        ['crm_send_stop_settings', 'send-stop', adminOnly],
+        ['bot_reports', 'bot-reports', adminOnly],
+        [
+          'copilot_settings_index',
+          'copilot',
+          { ...adminOnly, featureFlag: 'captain_integration' },
+        ],
+      ].map(([name, path, meta]) => ({
+        path: `/app/accounts/:accountId/${path}`,
+        name,
+        meta,
+        component: page,
+      })),
+    ],
+  });
+
+const mountHub = async ({ hub = 'ai', isAdmin = true, flags = [] } = {}) => {
+  usePolicy.mockReturnValue({
+    shouldShow: (flag, permissions) =>
+      (!flag || flags.includes(flag)) &&
+      (isAdmin || !permissions.length || permissions.includes('agent')),
+  });
+  const router = buildRouter();
+  await router.push(`/app/accounts/7/hub/${hub}`);
+  await router.isReady();
+  const wrapper = mount(NavHub, {
+    global: {
+      plugins: [router],
+      stubs: {
+        Icon: true,
+        CrmPageLayout: {
+          props: ['title', 'description'],
+          template: '<main><h1>{{ title }}</h1><slot /></main>',
+        },
+      },
+    },
+  });
+  await flushPromises();
+  return wrapper;
+};
+
+describe('NavHub', () => {
+  it('shows the hub title and its sections in order', async () => {
+    const wrapper = await mountHub();
+    expect(wrapper.find('h1').text()).toBe(en.NAV_HUB.AI.TITLE);
+    const sections = wrapper
+      .findAll('[data-hub-section]')
+      .map(s => s.attributes('data-hub-section'));
+    expect(sections).toEqual(['AI_BUILD', 'AI_WATCH']);
+  });
+
+  it('links each card to its account route, keeping the query', async () => {
+    const wrapper = await mountHub();
+    const hrefs = wrapper.findAll('a').map(a => a.attributes('href'));
+    expect(hrefs).toContain('/app/accounts/7/ai-agents');
+    expect(hrefs).toContain('/app/accounts/7/ai-agents?tab=costs');
+    expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.CASES.DESCRIPTION);
+  });
+
+  it('hides cards of routes that are missing or not allowed', async () => {
+    const wrapper = await mountHub({ isAdmin: false });
+    const titles = wrapper.findAll('a').map(a => a.text());
+    expect(titles.join(' ')).toContain(en.NAV_HUB.ITEMS.CASES.TITLE);
+    expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.AI_AGENTS.TITLE);
+    // agent_bots is not registered in this router: never a dead link.
+    expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.BOTS.TITLE);
+    expect(wrapper.find('[data-hub-section="AI_BUILD"]').exists()).toBe(false);
+  });
+
+  it('respects feature flags of the target route', async () => {
+    const off = await mountHub();
+    expect(off.text()).not.toContain(en.NAV_HUB.ITEMS.COPILOT.TITLE);
+    const on = await mountHub({ flags: ['captain_integration'] });
+    expect(on.text()).toContain(en.NAV_HUB.ITEMS.COPILOT.TITLE);
+  });
+});
