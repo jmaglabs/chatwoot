@@ -141,6 +141,14 @@
         "TITLE": "Sales",
         "DESCRIPTION": "Funnels by stage, won and lost cards, where the leads come from and what the ads brought."
       },
+      "AI_REPORTS": {
+        "TITLE": "AI",
+        "DESCRIPTION": "Conversations handled by AI, resolved without a person, handoffs and actions."
+      },
+      "CALL_REPORTS": {
+        "TITLE": "Calls",
+        "DESCRIPTION": "WhatsApp calls: volume, unanswered, length and who answered."
+      },
       "CONVERSATION_REPORTS": {
         "TITLE": "Conversations",
         "DESCRIPTION": "Volume, first response and resolution time for the period."

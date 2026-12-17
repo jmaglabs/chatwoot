@@ -10,8 +10,9 @@
 # choices in the prompt, then re-checks every call and applies it after the
 # answer was accounted and outside the conversation lock, as the agent bot
 # (Current.executed_by). Every call, done or refused, becomes one line of a
-# single private note, so the team sees what the AI did.
-class Crm::AiAgents::Actions
+# single private note, so the team sees what the AI did; done actions are also
+# recorded for the AI report (CrmAiActionEvent).
+class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   MAX_CALLS = 5
   MAX_FUNNELS = 10
   MAX_STAGES_PER_FUNNEL = 15
@@ -100,6 +101,7 @@ class Crm::AiAgents::Actions
     task ||= stage.funnel.tasks.new(account_id: @conversation.account_id, conversation: @conversation,
                                     title: Crm::Funnels::TaskTitle.for(@conversation))
     task.place!(stage, 0)
+    track('move_card')
     line(:card_moved, stage: stage_label(stage))
   end
 
@@ -154,6 +156,7 @@ class Crm::AiAgents::Actions
     return line(:case_already_open) if open_case_record
 
     SupportCase.create!(conversation: @conversation, title: title, details: details)
+    track('open_case')
     line(:case_opened, title: title)
   end
 
@@ -177,7 +180,10 @@ class Crm::AiAgents::Actions
     return line(:followup_unavailable) if flow.nil?
 
     run = Crm::Followups::Starter.start(flow: flow, conversation: @conversation, reason: FOLLOWUP_START_REASON)
-    run ? line(:followup_started, flow: flow.name) : line(:followup_already_running, flow: flow.name)
+    return line(:followup_already_running, flow: flow.name) unless run
+
+    track('start_followup')
+    line(:followup_started, flow: flow.name)
   end
 
   def cancel_followup(arguments)
@@ -185,6 +191,7 @@ class Crm::AiAgents::Actions
     return line(:followup_not_running) if runs.empty?
 
     runs.each { |run| Crm::Followups::Runner.new(run).cancel!(FOLLOWUP_CANCEL_REASON) }
+    track('cancel_followup')
     line(:followup_cancelled, flow: runs.first.flow.name)
   end
 
@@ -208,6 +215,13 @@ class Crm::AiAgents::Actions
         "#{' [running in this conversation]' if running.include?(flow.id)}"
     end
     "### Follow-ups (start_followup, cancel_followup)\n#{lines.join("\n")}"
+  end
+
+  # --- report ---
+
+  # Done actions feed the AI report (CrmAiActionEvent); refused ones do not.
+  def track(action)
+    CrmAiActionEvent.record(agent: @agent, conversation: @conversation, action: action)
   end
 
   # --- note ---

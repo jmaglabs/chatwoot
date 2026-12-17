@@ -141,6 +141,112 @@
         "EMPTY": "Nenhum clique de anúncio ainda. A página Anúncios começa a encher sozinha quando alguém chega por um anúncio de clique para o WhatsApp.",
         "OPEN_ADS": "Abrir Anúncios"
       }
+    },
+    "AI": {
+      "TITLE": "IA",
+      "DESCRIPTION": "O que os agentes de IA fizeram com os clientes: conversas atendidas, quantas resolveram sozinhos, quando passaram para uma pessoa e as ações que tomaram.",
+      "TOTALS": {
+        "TITLE": "Atendimento da IA",
+        "CONVERSATIONS": "Conversas atendidas",
+        "CONVERSATIONS_HINT": "com ao menos uma resposta da IA",
+        "REPLIES": "Mensagens respondidas",
+        "RESOLVED": "Resolvidas sem pessoa",
+        "RESOLVED_HINT": "{rate} das conversas atendidas",
+        "HANDOFF_RATE": "Passadas para uma pessoa",
+        "HANDOFF_RATE_HINT": "das conversas atendidas"
+      },
+      "DAILY": {
+        "TITLE": "Por dia",
+        "CONVERSATIONS": "Conversas",
+        "REPLIES": "Respostas",
+        "HANDOFFS": "Transferências"
+      },
+      "HANDOFFS": {
+        "TITLE": "Transferências para pessoas",
+        "TOTAL": "Transferências",
+        "ATTENDED": "Assumidas por alguém",
+        "WAIT": "Tempo até assumir",
+        "WAIT_HINT": "média das assumidas",
+        "OPEN_NOW": "Esperando agora",
+        "OPEN_NOW_HINT": "de qualquer data",
+        "BY_REASON": "Por motivo",
+        "COUNT": "Transferências",
+        "EMPTY": "Nenhuma transferência neste período.",
+        "REASONS": {
+          "REQUESTED_BY_AI": "A IA não conseguiu ajudar",
+          "CUSTOMER_ASKED": "Cliente pediu uma pessoa",
+          "AI_UNAVAILABLE": "IA indisponível",
+          "REPLY_LIMIT": "Limite de respostas atingido",
+          "MANUAL": "Uma pessoa assumiu"
+        }
+      },
+      "ACTIONS": {
+        "TITLE": "Ações da IA",
+        "MOVE_CARD": "Cards movidos",
+        "OPEN_CASE": "Casos abertos",
+        "START_FOLLOWUP": "Follow-ups iniciados",
+        "CANCEL_FOLLOWUP": "Follow-ups parados",
+        "NOTE": "Contadas desde que este relatório chegou; antes disso as ações ficavam só na nota da conversa."
+      },
+      "AGENTS": {
+        "TITLE": "Por agente de IA",
+        "CONVERSATIONS": "Conversas",
+        "REPLIES": "Respostas",
+        "HANDOFFS": "Transferências",
+        "ACTIONS": "Ações",
+        "EMPTY": "Nenhum agente de IA atendeu neste período.",
+        "NOTE": "Mostra os 20 agentes com mais conversas."
+      },
+      "EMPTY": "Nenhum agente de IA ainda",
+      "EMPTY_HINT": "Crie um agente de IA para responder clientes e veja aqui o que ele fez.",
+      "OPEN_AGENTS": "Abrir Agentes de IA"
+    },
+    "CALLS": {
+      "TITLE": "Ligações",
+      "DESCRIPTION": "Ligações do WhatsApp recebidas e feitas pela equipe: quantas foram atendidas, quantas ficaram sem resposta, quanto duraram e quem atendeu.",
+      "TOTALS": {
+        "CALLS": "Ligações",
+        "CALLS_HINT": "{inbound} recebidas · {outbound} feitas",
+        "ANSWERED": "Atendidas",
+        "ANSWERED_HINT": "{rate} das encerradas",
+        "MISSED": "Sem resposta",
+        "MISSED_HINT": "ninguém atendeu",
+        "REJECTED": "Recusadas",
+        "FAILED": "Falharam",
+        "AVG_DURATION": "Duração média",
+        "AVG_DURATION_HINT": "das atendidas",
+        "TOTAL_DURATION": "Tempo total em ligação",
+        "LIVE_NOW": "Em andamento agora"
+      },
+      "DIRECTIONS": {
+        "TITLE": "Recebidas e feitas",
+        "INBOUND": "Recebidas",
+        "INBOUND_HINT": "o cliente ligou",
+        "OUTBOUND": "Feitas",
+        "OUTBOUND_HINT": "a equipe ligou",
+        "CALLS": "Ligações",
+        "ANSWERED": "Atendidas",
+        "MISSED": "Sem resposta",
+        "REJECTED": "Recusadas"
+      },
+      "DAILY": {
+        "TITLE": "Por dia",
+        "INBOUND": "Recebidas",
+        "OUTBOUND": "Feitas",
+        "MISSED": "Sem resposta"
+      },
+      "AGENTS": {
+        "TITLE": "Por pessoa da equipe",
+        "CALLS": "Ligações",
+        "ANSWERED": "Atendidas",
+        "OUTBOUND": "Feitas",
+        "AVG_DURATION": "Duração média",
+        "EMPTY": "Ninguém da equipe atendeu ou fez ligações neste período.",
+        "NOTE": "Mostra as 20 pessoas com mais ligações."
+      },
+      "EMPTY": "Nenhuma ligação ainda",
+      "EMPTY_HINT": "As ligações aparecem aqui quando uma caixa do WhatsApp Oficial (API da Meta) tem as chamadas ativadas.",
+      "OPEN_INBOXES": "Abrir Caixas de entrada"
     }
   }
 }

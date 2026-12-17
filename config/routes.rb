@@ -611,6 +611,8 @@ Rails.application.routes.draw do
           end
           resource :email_report, only: [:show]
           resource :sales_report, only: [:show]
+          resource :ai_report, only: [:show]
+          resource :call_report, only: [:show]
         end
       end
     end
