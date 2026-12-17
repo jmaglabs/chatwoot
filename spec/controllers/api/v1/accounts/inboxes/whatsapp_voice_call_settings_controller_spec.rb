@@ -17,7 +17,7 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include('enabled' => false, 'phone_number' => channel.phone_number)
-    expect(response.parsed_body['webhook_url']).to end_with("/webhooks/whatsapp/#{channel.phone_number}")
+    expect(response.parsed_body['webhook_url']).to end_with('/webhooks/whatsapp')
   end
 
   it 'turns "Receber ligações" on and off' do

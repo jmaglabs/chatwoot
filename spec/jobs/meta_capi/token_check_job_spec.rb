@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe MetaCapi::TokenCheckJob do
+  include_context 'with the Meta CAPI module on'
+
   it 'checks only the accounts that saved a token and have the module on' do
     with_token = create(:crm_meta_connection, :configured)
     module_off = create(:crm_meta_connection, :configured)
@@ -15,6 +17,17 @@ RSpec.describe MetaCapi::TokenCheckJob do
     described_class.perform_now
 
     expect(checked).to eq([with_token.id])
+  end
+
+  it 'checks nobody and calls nobody while the module is off by default' do
+    create(:crm_meta_connection, :configured, enabled: true)
+    allow(MetaCapi::Gate).to receive(:module_on?).and_call_original
+    allow(MetaCapi::TokenCheck).to receive(:new)
+
+    described_class.perform_now
+
+    expect(MetaCapi::TokenCheck).not_to have_received(:new)
+    expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
   end
 
   it 'goes on to the next account when one check fails' do

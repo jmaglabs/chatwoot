@@ -102,7 +102,8 @@ RSpec.describe Whatsapp::HealthService do
         business_account_name: 'Example WABA',
         business_portfolio_id: 'test_business_portfolio_id',
         business_portfolio_name: 'Example Business Portfolio',
-        expected_webhook_url: 'https://example.test/webhooks/whatsapp/+15550001111'
+        expected_webhook_url: 'https://example.test/webhooks/whatsapp',
+        accepted_webhook_urls: %w[https://example.test/webhooks/whatsapp https://example.test/webhooks/whatsapp/+15550001111]
       )
     end
 

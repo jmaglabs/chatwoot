@@ -34,7 +34,7 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
       outbound_enabled: @channel.make_voice_calls?,
       embedded_signup: @channel.provider_config['source'] == 'embedded_signup',
       phone_number: @channel.phone_number,
-      webhook_url: "#{ENV.fetch('FRONTEND_URL', '')}/webhooks/whatsapp/#{@channel.phone_number}"
+      webhook_url: @channel.webhook_url
     }
   end
 end

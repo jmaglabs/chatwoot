@@ -35,8 +35,11 @@ class Channel::Whatsapp < ApplicationRecord
 
   # default at the moment is 360dialog lets change later.
   PROVIDERS = %w[default whatsapp_cloud waha].freeze
+  # Super Admin setting: the verify token of the single webhook URL, the same for every number.
+  GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG = 'WHATSAPP_WEBHOOK_VERIFY_TOKEN'.freeze
   before_validation :ensure_webhook_verify_token
   before_validation :ensure_webhook_token
+  before_validation :keep_saved_api_key, on: :update
 
   validates :provider, inclusion: { in: PROVIDERS }
   validates :phone_number, presence: true, uniqueness: true
@@ -80,6 +83,44 @@ class Channel::Whatsapp < ApplicationRecord
     before&.dig('source') == 'embedded_signup' && after['source'] != 'embedded_signup'
   end
 
+  # WhatsApp Cloud inboxes share one callback URL; the inbox comes from the payload (JMAG Labs fork).
+  def self.unified_webhook_url
+    "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/whatsapp"
+  end
+
+  # Callback URL to give Meta: the single one for WhatsApp Cloud; 360dialog keeps the per-number one.
+  def webhook_url
+    provider == 'whatsapp_cloud' ? self.class.unified_webhook_url : legacy_webhook_url
+  end
+
+  # The per-number URL keeps working, so a number still pointing to it is configured too.
+  def legacy_webhook_url
+    "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/whatsapp/#{phone_number}"
+  end
+
+  def accepted_webhook_urls
+    [webhook_url, legacy_webhook_url].uniq
+  end
+
+  def self.global_webhook_verify_token
+    GlobalConfig.get_value(GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG).to_s.strip.presence
+  end
+
+  # The callback URL and verify token to register with Meta. The single URL only answers Meta's check
+  # with the Super Admin token, so until that token is set the per-number URL and the inbox token are used.
+  def webhook_registration
+    global_token = self.class.global_webhook_verify_token
+    return [webhook_url, global_token] if global_token && webhook_url == self.class.unified_webhook_url
+
+    [legacy_webhook_url, provider_config['webhook_verify_token']]
+  end
+
+  # Last characters of the access token, to show it masked: the full token never goes to the browser.
+  def api_key_last_digits
+    api_key = provider_config.to_h['api_key'].to_s
+    api_key.length > 8 ? api_key.last(4) : nil
+  end
+
   def app_secret_pending?
     manual_cloud_setup? && provider_config['app_secret'].blank?
   end
@@ -113,6 +154,16 @@ class Channel::Whatsapp < ApplicationRecord
 
   def ensure_webhook_verify_token
     provider_config['webhook_verify_token'] ||= SecureRandom.hex(16) if provider == 'whatsapp_cloud'
+  end
+
+  # The inbox API does not send the access token to the browser, so the settings forms send
+  # provider_config back without it: keep the saved one unless a new one comes in.
+  def keep_saved_api_key
+    return if waha? || !will_save_change_to_provider_config?
+    return if provider_config.to_h['api_key'].present?
+
+    saved_api_key = provider_config_in_database.to_h['api_key']
+    self.provider_config = provider_config.to_h.merge('api_key' => saved_api_key) if saved_api_key.present?
   end
 
   def ensure_webhook_token

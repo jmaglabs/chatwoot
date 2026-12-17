@@ -438,11 +438,15 @@ const webhookUrl = computed(
 
 const webhookConfigured = computed(() => !!webhookUrl.value);
 
-const webhookUrlMismatch = computed(
-  () =>
-    webhookConfigured.value &&
-    webhookUrl.value !== props.healthData?.expected_webhook_url
-);
+// The single URL and the old per-number one both deliver events, so either counts as configured.
+const webhookUrlMismatch = computed(() => {
+  if (!webhookConfigured.value) return false;
+  const accepted = props.healthData?.accepted_webhook_urls;
+  if (Array.isArray(accepted) && accepted.length) {
+    return !accepted.includes(webhookUrl.value);
+  }
+  return webhookUrl.value !== props.healthData?.expected_webhook_url;
+});
 
 const handleRegisterWebhook = () => {
   emit('registerWebhook');

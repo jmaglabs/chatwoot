@@ -1304,6 +1304,28 @@ en:
         uazapi:
           name: 'Uazapi'
           description: 'Connect numbers through a Uazapi server.'
+    whatsapp_webhook:
+      title: 'Single webhook URL'
+      description: 'One callback URL and one verify token for every official WhatsApp Cloud number of this installation. Each message goes to the right inbox and account.'
+      url_label: 'Callback URL'
+      copy: 'Copy'
+      copied: 'Copied'
+      generate: 'Generate new'
+      generated: 'New token generated. Save the changes to use it.'
+      legacy_note: 'The old URL with the number keeps working.'
+      not_configured: 'No verify token yet: Meta cannot verify the single URL until you generate one and save.'
+      steps_title: 'How to set it up in Meta'
+      steps:
+        - 'Generate the verify token below (or type your own, at least 16 characters, no spaces) and click Save changes.'
+        - 'In your Meta app, open WhatsApp › Configuration › Webhook and click Edit.'
+        - 'Paste the callback URL and the verify token, then click Verify and save.'
+        - 'Under Webhook fields, subscribe to messages and the other fields you use (for example calls and message_template_status_update).'
+      fields:
+        whatsapp_webhook_verify_token: 'Webhook verify token'
+      hints:
+        whatsapp_webhook_verify_token: 'The same for every WhatsApp Cloud number. If you change it, update it in the Meta app too.'
+      errors:
+        invalid_token: 'The webhook verify token needs at least 16 characters and no spaces.'
     triage_provider:
       saved_key: 'Key saved. Leave blank to keep it.'
     webhook_audits:

@@ -6,6 +6,8 @@ import { useAlert } from 'dashboard/composables';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
+import { copyTextToClipboard } from 'shared/helpers/clipboard';
 
 // "Receber ligações" and "Fazer ligações" switches of a WhatsApp Cloud API inbox,
 // with the steps to turn Calling on at Meta.
@@ -27,6 +29,11 @@ const settings = ref({});
 const STEPS = ['NUMBER', 'WEBHOOK', 'ENABLE', 'LIMITS', 'AGENTS'];
 const ENABLE_CALLING_SNIPPET =
   'POST /<PHONE_NUMBER_ID>/settings {"calling":{"status":"ENABLED"}}';
+
+const copyWebhookUrl = async () => {
+  await copyTextToClipboard(settings.value.webhook_url);
+  useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.STEPS.WEBHOOK.COPIED'));
+};
 
 const load = async () => {
   isLoading.value = true;
@@ -165,12 +172,36 @@ onMounted(load);
               <span v-if="settings.embedded_signup" class="block mt-1">
                 {{ t('WHATSAPP_VOICE_CALL.SETTINGS.STEPS.WEBHOOK.AUTOMATIC') }}
               </span>
-              <code
-                v-else-if="settings.webhook_url"
-                class="block mt-1 break-all rounded bg-n-alpha-2 px-2 py-1 text-xs"
-              >
-                {{ settings.webhook_url }}
-              </code>
+              <template v-else-if="settings.webhook_url">
+                <span class="flex items-center gap-2 mt-1 min-w-0">
+                  <code
+                    class="flex-1 min-w-0 break-all rounded bg-n-alpha-2 px-2 py-1 text-xs"
+                  >
+                    {{ settings.webhook_url }}
+                  </code>
+                  <Button
+                    v-tooltip.top="
+                      t('WHATSAPP_VOICE_CALL.SETTINGS.STEPS.WEBHOOK.COPY')
+                    "
+                    type="button"
+                    ghost
+                    slate
+                    xs
+                    icon="i-lucide-copy"
+                    class="flex-shrink-0"
+                    :aria-label="
+                      t('WHATSAPP_VOICE_CALL.SETTINGS.STEPS.WEBHOOK.COPY')
+                    "
+                    data-test-id="whatsapp-calls-copy-webhook-url"
+                    @click="copyWebhookUrl"
+                  />
+                </span>
+                <span class="block mt-1 text-xs text-n-slate-10">
+                  {{
+                    t('WHATSAPP_VOICE_CALL.SETTINGS.STEPS.WEBHOOK.LEGACY_NOTE')
+                  }}
+                </span>
+              </template>
             </template>
             <code
               v-if="step === 'ENABLE'"

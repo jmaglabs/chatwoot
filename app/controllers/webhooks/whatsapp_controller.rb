@@ -32,10 +32,14 @@ class Webhooks::WhatsappController < ActionController::API
     changes.present? && changes.all? { |change| change[:field] == 'tracking_events' }
   end
 
+  # The inbox token, or the Super Admin one of the single URL, so a number can move to the
+  # single URL at Meta without this check failing in between (JMAG Labs fork).
   def valid_token?(token)
+    return false if token.blank?
+
     channel = Channel::Whatsapp.find_by(phone_number: params[:phone_number])
-    whatsapp_webhook_verify_token = channel.provider_config['webhook_verify_token'] if channel.present?
-    token == whatsapp_webhook_verify_token if whatsapp_webhook_verify_token.present?
+    accepted_tokens = [channel&.provider_config&.dig('webhook_verify_token'), Channel::Whatsapp.global_webhook_verify_token]
+    accepted_tokens.compact_blank.any? { |accepted| ActiveSupport::SecurityUtils.secure_compare(token.to_s, accepted.to_s) }
   end
 
   def meta_app_secrets
