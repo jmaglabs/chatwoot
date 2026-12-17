@@ -234,7 +234,7 @@
       "LIST": "Lista de conversas"
     },
     "COMMANDS": {
-      "GO_TO_MY_INBOX": "Ir para Minha Caixa de Entrada",
+      "GO_TO_MY_INBOX": "Ir para a Visão geral",
       "GO_TO_CONVERSATION_DASHBOARD": "Ir para Painel de Conversação",
       "GO_TO_MENTIONS": "Ir para Menções",
       "GO_TO_PARTICIPATING": "Ir para Conversas de que Participo",
