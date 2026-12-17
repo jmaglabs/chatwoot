@@ -73,11 +73,8 @@ const showMeta = computed(() => {
     <template v-if="showMeta">
       <div
         v-if="fromEmail[0]"
-        class="[overflow-wrap:anywhere]"
         :class="hasError ? 'text-n-ruby-11' : 'text-n-slate-12'"
-        data-email-field="from"
       >
-        {{ $t('EMAIL_HEADER.FROM') }}:
         <template v-if="senderName">
           <span>
             {{ senderName }}
@@ -88,36 +85,20 @@ const showMeta = computed(() => {
           {{ fromEmail[0] }}
         </template>
       </div>
-      <div
-        v-if="toEmail.length"
-        class="[overflow-wrap:anywhere]"
-        data-email-field="to"
-      >
+      <div v-if="toEmail.length">
         {{ $t('EMAIL_HEADER.TO') }}: {{ toEmail.join(', ') }}
       </div>
-      <div
-        v-if="ccEmail.length"
-        class="[overflow-wrap:anywhere]"
-        data-email-field="cc"
-      >
+      <div v-if="ccEmail.length">
         {{ $t('EMAIL_HEADER.CC') }}:
         {{ ccEmail.join(', ') }}
       </div>
-      <div
-        v-if="bccEmail.length"
-        class="[overflow-wrap:anywhere]"
-        data-email-field="bcc"
-      >
+      <div v-if="bccEmail.length">
         {{ $t('EMAIL_HEADER.BCC') }}:
         {{ bccEmail.join(', ') }}
       </div>
-      <div
-        v-if="subject"
-        :class="hasError ? 'text-n-ruby-11' : 'text-n-slate-12'"
-        data-email-field="subject"
-      >
+      <div v-if="subject">
         {{ $t('EMAIL_HEADER.SUBJECT') }}:
-        <span class="font-medium">{{ subject }}</span>
+        {{ subject }}
       </div>
     </template>
   </section>

@@ -125,18 +125,6 @@ export const actions = {
     }
   },
 
-  bulkUpdate: async ({ commit }, { ids, action }) => {
-    commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true });
-    try {
-      const { data } = await NotificationsAPI.bulkUpdate({ ids, action });
-      commit(types.BULK_UPDATE_NOTIFICATIONS, { ids: data.ids || [], action });
-      commit(types.SET_NOTIFICATIONS_UNREAD_COUNT, data.unread_count);
-      return data.ids || [];
-    } finally {
-      commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false });
-    }
-  },
-
   snooze: async ({ commit }, { id, snoozedUntil }) => {
     commit(types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true });
     try {

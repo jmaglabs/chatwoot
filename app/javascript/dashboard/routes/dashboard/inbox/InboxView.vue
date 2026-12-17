@@ -24,8 +24,6 @@ const router = useRouter();
 const store = useStore();
 const { uiSettings } = useUISettings();
 provide(CONTACT_CONVERSATION_NAVIGATION, useContactConversationNavigation());
-// Emails open whole in the Caixa de Entrada (see the email bubble).
-provide('emailFullView', true);
 
 const isConversationLoading = ref(false);
 

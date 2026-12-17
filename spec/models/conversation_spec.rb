@@ -304,21 +304,6 @@ RSpec.describe Conversation do
                               content: "Assigned to #{new_assignee.name} by #{old_assignee.name}" }))
     end
 
-    it 'writes the activity notes in the account language, also for the default policy' do
-      account.update!(locale: 'pt_BR')
-      Current.user = nil
-      Current.executed_by = conversation.inbox
-
-      I18n.with_locale(:en) { conversation.update(assignee: new_assignee) }
-
-      expect(Conversations::ActivityMessageJob)
-        .to(have_been_enqueued.at_least(:once)
-        .with(conversation, { account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
-                              content: "Atribuído a #{new_assignee.name} por Política Padrão" }))
-    ensure
-      Current.reset
-    end
-
     it 'adds a message for system auto resolution if marked resolved by system' do
       account.update(auto_resolve_after: 40 * 24 * 60)
       conversation2 = create(:conversation, status: 'open', account: account, assignee: old_assignee)

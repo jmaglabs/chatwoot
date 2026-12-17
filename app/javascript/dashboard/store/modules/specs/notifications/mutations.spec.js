@@ -183,45 +183,4 @@ describe('#mutations', () => {
       expect(state.records).toEqual({});
     });
   });
-
-  describe('#BULK_UPDATE_NOTIFICATIONS', () => {
-    const buildState = () => ({
-      meta: { count: 3 },
-      records: {
-        1: { id: 1, read_at: null },
-        2: { id: 2, read_at: 1700000000 },
-        3: { id: 3, read_at: null },
-      },
-    });
-
-    it('marks the notifications as read', () => {
-      const state = buildState();
-      mutations[types.BULK_UPDATE_NOTIFICATIONS](state, {
-        ids: [1, 3, 99],
-        action: 'read',
-      });
-      expect(state.records[1].read_at).toBeTruthy();
-      expect(state.records[3].read_at).toBeTruthy();
-      expect(state.records[99]).toBeUndefined();
-    });
-
-    it('marks the notifications as unread', () => {
-      const state = buildState();
-      mutations[types.BULK_UPDATE_NOTIFICATIONS](state, {
-        ids: [2],
-        action: 'unread',
-      });
-      expect(state.records[2].read_at).toBeNull();
-    });
-
-    it('removes deleted notifications and lowers the count', () => {
-      const state = buildState();
-      mutations[types.BULK_UPDATE_NOTIFICATIONS](state, {
-        ids: [1, 2],
-        action: 'delete',
-      });
-      expect(Object.keys(state.records)).toEqual(['3']);
-      expect(state.meta.count).toBe(1);
-    });
-  });
 });

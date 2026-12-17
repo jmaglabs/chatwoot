@@ -1,4 +1,4 @@
-import { defineComponent, nextTick, ref } from 'vue';
+import { defineComponent, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import EmailBubble from '../Index.vue';
 import { provideMessageContext } from '../../../provider.js';
@@ -16,7 +16,7 @@ vi.mock('dashboard/composables/useTranslations', async () => {
 
 const html = '<p>Latest reply</p><div class="gmail_quote">Older reply</div>';
 
-const mountBubble = (contentAttributes, provide = {}) => {
+const mountBubble = contentAttributes => {
   const Host = defineComponent({
     components: { EmailBubble },
     setup() {
@@ -39,7 +39,6 @@ const mountBubble = (contentAttributes, provide = {}) => {
 
   return mount(Host, {
     global: {
-      provide,
       mocks: { $store: { getters: { getSelectedChatAttachments: [] } } },
       stubs: {
         BaseBubble: { template: '<div><slot /></div>' },
@@ -69,32 +68,5 @@ describe('Email bubble', () => {
     expect(letter.text()).toContain('Latest reply');
     expect(letter.text()).toContain('Older reply');
     expect(wrapper.text()).not.toContain('CHAT_LIST.SHOW_QUOTED_TEXT');
-  });
-
-  describe('long emails', () => {
-    let spy;
-    beforeEach(() => {
-      spy = vi
-        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
-        .mockReturnValue(900);
-    });
-    afterEach(() => spy.mockRestore());
-
-    it('clamps a long email behind the expand button in the conversation', async () => {
-      const wrapper = mountBubble({});
-      await nextTick();
-
-      expect(wrapper.find('.max-h-\\[400px\\]').exists()).toBe(true);
-      expect(wrapper.text()).toContain('EMAIL_HEADER.EXPAND');
-    });
-
-    it('shows the whole email in the Caixa de Entrada', async () => {
-      const wrapper = mountBubble({}, { emailFullView: true });
-      await nextTick();
-
-      expect(wrapper.find('.max-h-\\[400px\\]').exists()).toBe(false);
-      expect(wrapper.text()).not.toContain('EMAIL_HEADER.EXPAND');
-      expect(wrapper.find('.overflow-x-auto').exists()).toBe(true);
-    });
   });
 });

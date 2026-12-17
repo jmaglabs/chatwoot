@@ -3,15 +3,6 @@ module AssigneeActivityMessageHandler
 
   private
 
-  # Activity notes are shared by every agent of the account and are often
-  # written by jobs (auto-assignment, automations) that run in English:
-  # write them in the account language, as "Atribuído a … por Política Padrão".
-  def with_account_locale(&)
-    locale = account&.locale.presence
-    locale = I18n.default_locale unless locale && I18n.available_locales.map(&:to_s).include?(locale.to_s)
-    I18n.with_locale(locale, &)
-  end
-
   def create_assignee_change_activity(user_name)
     user_name = activity_message_owner(user_name)
 

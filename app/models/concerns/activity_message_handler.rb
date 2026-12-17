@@ -10,14 +10,12 @@ module ActivityMessageHandler
   private
 
   def create_activity
-    with_account_locale do
-      user_name = determine_user_name
+    user_name = determine_user_name
 
-      handle_status_change(user_name)
-      handle_priority_change(user_name)
-      handle_label_change(user_name)
-      handle_sla_policy_change(user_name)
-    end
+    handle_status_change(user_name)
+    handle_priority_change(user_name)
+    handle_label_change(user_name)
+    handle_sla_policy_change(user_name)
   end
 
   def determine_user_name

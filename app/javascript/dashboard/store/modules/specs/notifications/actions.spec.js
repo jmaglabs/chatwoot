@@ -281,34 +281,4 @@ describe('#actions', () => {
       ]);
     });
   });
-
-  describe('#bulkUpdate', () => {
-    beforeEach(() => commit.mockClear());
-
-    it('updates the records and the unread count', async () => {
-      axios.post.mockResolvedValue({ data: { ids: [1, 2], unread_count: 4 } });
-      const ids = await actions.bulkUpdate(
-        { commit },
-        { ids: [1, 2, 3], action: 'read' }
-      );
-      expect(ids).toEqual([1, 2]);
-      expect(commit.mock.calls).toEqual([
-        [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true }],
-        [types.BULK_UPDATE_NOTIFICATIONS, { ids: [1, 2], action: 'read' }],
-        [types.SET_NOTIFICATIONS_UNREAD_COUNT, 4],
-        [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false }],
-      ]);
-    });
-
-    it('lets the error reach the caller and resets the flag', async () => {
-      axios.post.mockRejectedValue({ message: 'Erro fictício' });
-      await expect(
-        actions.bulkUpdate({ commit }, { ids: [1], action: 'delete' })
-      ).rejects.toEqual({ message: 'Erro fictício' });
-      expect(commit.mock.calls).toEqual([
-        [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: true }],
-        [types.SET_NOTIFICATIONS_UI_FLAG, { isUpdating: false }],
-      ]);
-    });
-  });
 });
