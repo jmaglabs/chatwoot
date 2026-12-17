@@ -48,9 +48,10 @@ defineProps({
         </div>
       </slot>
     </div>
+    <!-- Metrics keep one row while their labels fit whole; on phones they wrap. -->
     <div
       v-if="!isLoading"
-      class="card-body max-w-full w-full ml-auto mr-auto justify-between flex flex-wrap gap-x-4 gap-y-2"
+      class="card-body max-w-full w-full ml-auto mr-auto justify-between flex flex-wrap gap-x-4 gap-y-2 md:gap-x-2"
     >
       <slot />
     </div>

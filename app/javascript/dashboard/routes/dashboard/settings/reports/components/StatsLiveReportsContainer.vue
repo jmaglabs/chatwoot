@@ -111,7 +111,7 @@ onMounted(() => {
         <div
           v-for="(metric, name, index) in conversationMetrics"
           :key="index"
-          class="flex-1 min-w-[6rem] pb-2"
+          class="flex-1 min-w-[6rem] pb-2 md:min-w-max"
         >
           <h3 class="text-base text-n-slate-11 break-words">
             {{ name }}
@@ -127,7 +127,7 @@ onMounted(() => {
         <div
           v-for="(metric, name, index) in agentStatusMetrics"
           :key="index"
-          class="flex-1 min-w-[6rem] pb-2"
+          class="flex-1 min-w-[6rem] pb-2 md:min-w-max"
         >
           <h3 class="text-base text-n-slate-11 break-words">
             {{ name }}
