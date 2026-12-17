@@ -17,7 +17,7 @@ RSpec.describe Channel::TwilioVoice do
     end
 
     it 'refuses to store secrets when encryption is not configured' do
-      allow(described_class).to receive(:available?).and_return(false)
+      allow(described_class).to receive(:encryption_ready?).and_return(false)
       channel = build(:channel_twilio_voice, account: account)
 
       expect(channel).not_to be_valid
@@ -81,6 +81,11 @@ RSpec.describe Channel::TwilioVoice do
       expect(payload.dig('grants', 'voice', 'outgoing', 'application_sid')).to eq(channel.twiml_app_sid)
       expect(payload.dig('grants', 'voice')).not_to have_key('incoming')
     end
+  end
+
+  it 'is unavailable without the public URL Twilio calls back' do
+    expect(described_class.available?).to be(true)
+    with_modified_env(FRONTEND_URL: '') { expect(described_class.available?).to be(false) }
   end
 
   it 'gives the URLs to paste in the Twilio Console' do

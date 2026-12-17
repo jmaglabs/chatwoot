@@ -1,6 +1,7 @@
 pt_BR:
   twilio_voice_calls:
     unavailable: 'Nenhum atendente disponível no momento. Por favor, ligue mais tarde.'
+    hidden_caller: 'Número oculto'
     log:
       ringing: 'Ligação recebida de %{number}: chamando'
       accepting: 'Ligação: conectando (%{agent})'

@@ -67,6 +67,17 @@ RSpec.describe 'Twilio::VoiceCallsController', type: :request do
       expect(TwilioVoiceCall.last.conversation).to eq(conversation)
     end
 
+    it 'gives each hidden caller a contact of their own' do
+      twilio_post(event_path('incoming'), params.merge('From' => 'anonymous'))
+      twilio_post(event_path('incoming'), params.merge('CallSid' => 'CA0002', 'From' => '+266696687'))
+
+      first, second = TwilioVoiceCall.order(:id).to_a
+      expect(response).to have_http_status(:ok)
+      expect(first.contact).not_to eq(second.contact)
+      expect(first.conversation).not_to eq(second.conversation)
+      expect([first.contact.name, first.contact.phone_number]).to eq(['Hidden number', nil])
+    end
+
     it 'rejects blocked contacts' do
       create(:contact, account: account, phone_number: customer_number, blocked: true)
 

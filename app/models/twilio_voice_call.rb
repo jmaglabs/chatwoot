@@ -9,7 +9,7 @@ class TwilioVoiceCall < ApplicationRecord
   DIRECTIONS = %w[inbound outbound].freeze
   STATUSES = %w[ringing accepting dialing in_progress completed missed rejected failed].freeze
   LIVE_STATUSES = %w[ringing accepting dialing in_progress].freeze
-  # Seconds an accepted call may wait for the agent's browser to join before it rings the others again.
+  # Seconds an accepted call may wait for the agent's browser to join; after that it ends as missed.
   ACCEPT_WINDOW = 30.seconds
 
   belongs_to :account

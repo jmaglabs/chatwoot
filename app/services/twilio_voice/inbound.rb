@@ -7,6 +7,9 @@
 # browser; nobody in `ring_seconds` and RingTimeoutJob plays a short message and hangs up.
 # Twilio retries the same CallSid on errors: the call is created once.
 class TwilioVoice::Inbound
+  # Number Twilio shows for a caller who hid it.
+  HIDDEN_NUMBER = '+266696687'.freeze
+
   def initialize(channel:, params:)
     @channel = channel
     @params = params
@@ -40,10 +43,24 @@ class TwilioVoice::Inbound
     @params['From'].to_s.strip
   end
 
-  # Hidden caller IDs ("anonymous", "+266696687") still ring; they just get a contact of their own.
   def resolve_conversation
-    TwilioVoice::ConversationResolver.new(inbox: inbox, number: from_number.presence || 'anonymous',
-                                          name: @params['CallerName'].presence).perform
+    TwilioVoice::ConversationResolver.new(inbox: inbox, number: hidden_caller? ? "hidden:#{call_sid}" : from_number,
+                                          name: @params['CallerName'].presence || hidden_caller_name).perform
+  end
+
+  # Hidden caller IDs ("anonymous", "Restricted", Twilio's "+266696687") still ring. Each call gets a
+  # contact of its own, so calls of different people never share a conversation.
+  def hidden_caller?
+    from_number == HIDDEN_NUMBER || !Channel::TwilioVoice::E164.match?(from_number)
+  end
+
+  def hidden_caller_name
+    I18n.t('twilio_voice_calls.hidden_caller', locale: account_locale) if hidden_caller?
+  end
+
+  def account_locale
+    locale = inbox.account.locale.to_s.tr('-', '_')
+    I18n.available_locales.map(&:to_s).include?(locale) ? locale : I18n.default_locale
   end
 
   def create_call!(contact, conversation)

@@ -56,12 +56,8 @@ class TwilioVoice::Outbound
   def start!
     reason = blocked_reason
     raise Blocked, reason if reason
-    raise Blocked, 'call_in_progress' if live_call
 
-    call_contact, conversation = TwilioVoice::ConversationResolver.new(
-      inbox: inbox, number: number, contact: contact_for_number, conversation: @conversation
-    ).perform
-    call = create_call!(call_contact, conversation)
+    call = create_single_call!
     TwilioVoice::Notifier.new(call).updated!
     TwilioVoice::RingTimeoutJob.set(wait: CONNECT_WINDOW + channel.ring_seconds.seconds).perform_later(call.id)
     call
@@ -112,6 +108,18 @@ class TwilioVoice::Outbound
     return if digits.blank?
 
     digits.start_with?('+') ? digits : "+#{digits}"
+  end
+
+  # The agent's row lock makes a double click start one call, not two.
+  def create_single_call!
+    user.with_lock do
+      raise Blocked, 'call_in_progress' if live_call
+
+      call_contact, conversation = TwilioVoice::ConversationResolver.new(
+        inbox: inbox, number: number, contact: contact_for_number, conversation: @conversation
+      ).perform
+      create_call!(call_contact, conversation)
+    end
   end
 
   def create_call!(call_contact, conversation)

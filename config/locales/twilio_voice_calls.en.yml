@@ -1,6 +1,7 @@
 en:
   twilio_voice_calls:
     unavailable: 'No agent is available right now. Please call again later.'
+    hidden_caller: 'Hidden number'
     log:
       ringing: 'Incoming call from %{number}: ringing'
       accepting: 'Call: connecting (%{agent})'

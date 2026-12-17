@@ -213,7 +213,7 @@ RSpec.describe 'Twilio voice calls API', type: :request do
     end
 
     it 'is refused while the server has no encryption keys' do
-      allow(Channel::TwilioVoice).to receive(:available?).and_return(false)
+      allow(Channel::TwilioVoice).to receive(:encryption_ready?).and_return(false)
 
       expect do
         post "/api/v1/accounts/#{account.id}/inboxes", params: { name: 'Ligações RJ', channel: channel_params },

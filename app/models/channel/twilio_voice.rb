@@ -73,7 +73,12 @@ class Channel::TwilioVoice < ApplicationRecord
     super(value) unless persisted? && value.blank?
   end
 
+  # Calls need the encryption keys (credentials) and the public URL Twilio calls back (FRONTEND_URL).
   def self.available?
+    encryption_ready? && ENV.fetch('FRONTEND_URL', '').present?
+  end
+
+  def self.encryption_ready?
     Chatwoot.encryption_configured?
   end
 
@@ -122,7 +127,7 @@ class Channel::TwilioVoice < ApplicationRecord
   private
 
   def encryption_available
-    errors.add(:base, :encryption_unavailable, message: 'encryption_unavailable') unless self.class.available?
+    errors.add(:base, :encryption_unavailable, message: 'encryption_unavailable') unless self.class.encryption_ready?
   end
 
   def normalize_fields
