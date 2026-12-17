@@ -950,6 +950,22 @@ const sectionEntries = computed(() => ({
       to: accountScopedRoute('sales_reports'),
       activeOn: ['sales_reports'],
     },
+    {
+      // What the AI agents did: handled, solved alone, handoffs, actions.
+      name: 'AI Reports',
+      label: t('NAV_HUB.ITEMS.AI_REPORTS.TITLE'),
+      icon: 'i-lucide-bot',
+      to: accountScopedRoute('ai_reports'),
+      activeOn: ['ai_reports'],
+    },
+    {
+      // WhatsApp calls: volume, unanswered, length, who answered.
+      name: 'Call Reports',
+      label: t('NAV_HUB.ITEMS.CALL_REPORTS.TITLE'),
+      icon: 'i-lucide-phone',
+      to: accountScopedRoute('call_reports'),
+      activeOn: ['call_reports'],
+    },
   ],
 }));
 
