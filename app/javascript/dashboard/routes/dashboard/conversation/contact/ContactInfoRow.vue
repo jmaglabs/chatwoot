@@ -33,7 +33,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['update']);
+const emit = defineEmits(['update', 'close']);
 
 const { t } = useI18n();
 const isEditing = ref(false);
@@ -59,11 +59,16 @@ const saveEdit = () => {
   if (trimmed !== (props.value || '')) {
     emit('update', trimmed);
   }
+  emit('close');
 };
 
 const cancelEdit = () => {
   isEditing.value = false;
+  emit('close');
 };
+
+// Lets the contact header open an empty field straight in edit mode.
+defineExpose({ startEditing });
 </script>
 
 <template>

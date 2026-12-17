@@ -36,6 +36,15 @@ vi.mock('dashboard/composables/useAccount', () => ({
 }));
 vi.mock('dashboard/api/crmFunnels', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmLeadSources', () => ({ default: { get: vi.fn() } }));
+vi.mock('dashboard/api/whatsappFlows', () => ({
+  default: {
+    getAll: vi.fn(() =>
+      Promise.resolve({
+        data: { payload: [{ id: 8, name: 'Cadastro', inbox_name: 'Oficial' }] },
+      })
+    ),
+  },
+}));
 vi.mock('dashboard/api/crmLeadRules', () => ({
   default: {
     show: vi.fn(),
@@ -103,6 +112,9 @@ describe('LeadRulePage', () => {
     expect(wrapper.findComponent(LeadRuleForm).props('funnels')).toHaveLength(
       1
     );
+    expect(
+      wrapper.findComponent(LeadRuleForm).props('whatsappFlows')
+    ).toHaveLength(1);
     wrapper.findComponent(LeadRuleForm).vm.$emit('submit', payload);
     await flushPromises();
 

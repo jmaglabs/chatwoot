@@ -30,6 +30,7 @@ import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/Lin
 import StripeCustomer from 'dashboard/components/widgets/conversation/StripeCustomer.vue';
 import ConversationFunnels from 'dashboard/routes/dashboard/crm/funnels/components/ConversationFunnels.vue';
 import ConversationFollowups from 'dashboard/routes/dashboard/crm/followups/components/ConversationFollowups.vue';
+import ConversationCases from 'dashboard/routes/dashboard/crm/components/ConversationCases.vue';
 
 const props = defineProps({
   conversationId: {
@@ -42,9 +43,13 @@ const props = defineProps({
   },
 });
 
-const casesRole = useMapGetter('getCurrentRole');
+const currentRole = useMapGetter('getCurrentRole');
+const canUseCrm = computed(() =>
+  ['administrator', 'agent'].includes(currentRole.value)
+);
 
 const {
+  uiSettings,
   updateUISettings,
   isContactSidebarItemOpen,
   conversationSidebarItemsOrder,
@@ -64,7 +69,7 @@ const isShopifyFeatureEnabled = computed(
   () => shopifyIntegration.value.enabled
 );
 
-const { isCloudFeatureEnabled, accountScopedRoute } = useAccount();
+const { isCloudFeatureEnabled } = useAccount();
 
 const isLinearFeatureEnabled = computed(() =>
   isCloudFeatureEnabled(FEATURE_FLAGS.LINEAR)
@@ -101,7 +106,19 @@ const conversationAdditionalAttributes = computed(
   () => currentConversationMetaData.value.additional_attributes || {}
 );
 
-const channelType = computed(() => currentChat.value.meta?.channel);
+const inboxGetter = useMapGetter('inboxes/getInbox');
+const inbox = computed(() => {
+  const inboxId = props.inboxId || currentChat.value.inbox_id;
+  return (inboxId && inboxGetter.value(inboxId)) || {};
+});
+
+// The CRM section opens by default; the choice is remembered like the others.
+const isCrmSectionOpen = computed(
+  () => uiSettings.value?.is_crm_section_open !== false
+);
+const toggleCrmSection = () => {
+  updateUISettings({ is_crm_section_open: !isCrmSectionOpen.value });
+};
 
 const contactGetter = useMapGetter('contacts/getContact');
 const contactId = computed(() => currentChat.value.meta?.sender?.id);
@@ -158,29 +175,29 @@ onMounted(() => {
       :title="$t('CONVERSATION.SIDEBAR.CONTACT')"
       @close="closeContactPanel"
     />
-    <ContactInfo :contact="contact" :channel-type="channelType">
+    <ContactInfo :contact="contact" :inbox="inbox">
       <template v-if="isUnverifiedSession" #verification>
         <UnverifiedVisitorBadge align="end" />
       </template>
     </ContactInfo>
-    <RouterLink
-      v-if="['administrator', 'agent'].includes(casesRole)"
-      :to="
-        accountScopedRoute('crm_cases', {}, { conversation: conversationId })
-      "
-      class="mx-3 mb-3 flex items-center gap-2 rounded-lg border border-n-weak p-2 text-sm text-n-slate-12 hover:bg-n-alpha-2"
-    >
-      <span class="i-lucide-clipboard-list size-4" />
-      {{ $t('CRM_CASES.TITLE') }}
-    </RouterLink>
-    <ConversationFunnels
-      v-if="['administrator', 'agent'].includes(casesRole)"
-      :conversation-id="conversationId"
-    />
-    <ConversationFollowups
-      v-if="['administrator', 'agent'].includes(casesRole)"
-      :conversation-id="conversationId"
-    />
+    <div v-if="canUseCrm" class="px-2 pb-3" data-testid="contact-panel-crm">
+      <AccordionItem
+        :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CRM')"
+        :is-open="isCrmSectionOpen"
+        compact
+        fixed
+        @toggle="toggleCrmSection"
+      >
+        <div class="flex flex-col divide-y divide-n-weak">
+          <ConversationFunnels :conversation-id="conversationId" class="p-3" />
+          <ConversationCases :conversation-id="conversationId" class="p-3" />
+          <ConversationFollowups
+            :conversation-id="conversationId"
+            class="p-3"
+          />
+        </div>
+      </AccordionItem>
+    </div>
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"

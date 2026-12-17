@@ -1,0 +1,65 @@
+{
+  "CONVERSATION_EXPORTS": {
+    "MENU": {
+      "EXPORT_PDF": "Exportar conversa (PDF)",
+      "VIEW_EXPORTS": "Ver exportações"
+    },
+    "EXPORT": {
+      "TITLE": "Exportar conversa (PDF)",
+      "DESCRIPTION": "Gera um PDF de registro desta conversa com todas as mensagens, data e hora, autor, status de entrega, anexos com SHA-256 e um código de integridade em todas as páginas.",
+      "WHAT": "O que entra no PDF",
+      "WHOLE_CONVERSATION": "A conversa inteira",
+      "PERIOD": "Só um período",
+      "SINCE": "De",
+      "UNTIL": "Até",
+      "INCLUDE_PRIVATE": "Incluir notas privadas",
+      "INCLUDE_PRIVATE_HINT": "Notas privadas são internas da equipe. Inclua só quando o registro for para uso interno.",
+      "AUDIT_NOTICE": "A exportação fica salva no histórico e nos registros de auditoria com o seu nome.",
+      "CONFIRM": "Gerar PDF",
+      "CANCEL": "Cancelar",
+      "PERIOD_REQUIRED": "Preencha pelo menos uma data do período.",
+      "PERIOD_INVALID": "A data inicial precisa ser antes da data final.",
+      "QUEUED": "Gerando o PDF. Avisaremos quando ficar pronto em \"Ver exportações\".",
+      "ERROR": "Não foi possível pedir a exportação. Tente novamente."
+    },
+    "HISTORY": {
+      "TITLE": "Exportações da conversa",
+      "DESCRIPTION": "PDFs gerados desta conversa. Cada PDF fica disponível por 30 dias; depois disso o arquivo é apagado e só o registro continua. Administradores veem todas as exportações; agentes, só as que pediram.",
+      "CLOSE": "Fechar",
+      "NEW_EXPORT": "Nova exportação",
+      "LOADING": "Carregando exportações…",
+      "LOAD_ERROR": "Não foi possível carregar as exportações. Tente novamente.",
+      "EMPTY": "Nenhuma exportação ainda.",
+      "ITEM_TITLE": "Exportação #{id} · {date}",
+      "REQUESTED_BY": "Pedida por {name}",
+      "UNKNOWN_USER": "usuário removido",
+      "WHOLE_CONVERSATION": "Conversa inteira",
+      "PERIOD": "Período: {since} a {until}",
+      "WITH_PRIVATE": "Com notas privadas",
+      "WITHOUT_PRIVATE": "Sem notas privadas",
+      "SUMMARY": "{count} mensagens · {size}",
+      "FILE_HASH": "SHA-256 do PDF:",
+      "COPY_HASH": "Copiar SHA-256",
+      "HASH_COPIED": "SHA-256 copiado",
+      "DOWNLOAD": "Abrir PDF",
+      "DOWNLOAD_ERROR": "Não foi possível baixar o PDF. Tente novamente.",
+      "EXPIRED": "O PDF venceu e foi apagado. Gere uma nova exportação se precisar.",
+      "AVAILABLE_UNTIL": "Disponível até {date}",
+      "STATUS": {
+        "PENDING": "Na fila",
+        "PROCESSING": "Gerando",
+        "COMPLETED": "Pronto",
+        "FAILED": "Falhou",
+        "EXPIRED": "Expirado"
+      },
+      "ERRORS": {
+        "TOO_MANY_MESSAGES": "A conversa é grande demais para um PDF só. Exporte por período.",
+        "GENERATION_FAILED": "Não foi possível gerar o PDF. Tente novamente."
+      }
+    },
+    "TOAST": {
+      "READY": "O PDF da conversa está pronto. Abra ⋮ › Ver exportações para abrir.",
+      "FAILED": "Não foi possível gerar o PDF da conversa. Abra ⋮ › Ver exportações para ver o motivo."
+    }
+  }
+}

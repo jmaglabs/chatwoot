@@ -9,6 +9,7 @@ import {
 } from 'dashboard/helper/templateHelper';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useI18n } from 'vue-i18n';
+import { hasFlowButton } from '../WhatsappFlows/helpers';
 
 const props = defineProps({
   inboxId: {
@@ -16,6 +17,11 @@ const props = defineProps({
     default: undefined,
   },
   requestContactInfoOnly: {
+    type: Boolean,
+    default: false,
+  },
+  // Only templates with a WhatsApp Flow button (outside the 24-hour window).
+  flowOnly: {
     type: Boolean,
     default: false,
   },
@@ -40,7 +46,13 @@ const hasRequestContactInfoButton = template => {
   );
 };
 
+const isFlowTemplate = template =>
+  hasFlowButton(findComponentByType(template, COMPONENT_TYPES.BUTTONS));
+
 const availableTemplateMessages = computed(() => {
+  if (props.flowOnly) {
+    return whatsAppTemplateMessages.value.filter(isFlowTemplate);
+  }
   if (!props.requestContactInfoOnly) return whatsAppTemplateMessages.value;
   return whatsAppTemplateMessages.value.filter(hasRequestContactInfoButton);
 });
@@ -122,8 +134,16 @@ const refreshTemplates = async () => {
         >
           <div>
             <div class="flex justify-between items-center mb-2.5">
-              <p class="text-sm">
+              <p class="flex items-center gap-2 text-sm">
                 {{ template.name }}
+                <span
+                  v-if="isFlowTemplate(template)"
+                  class="inline-flex items-center gap-1 px-2 py-1 text-xs leading-none rounded-lg bg-n-blue-3 text-n-blue-11"
+                  data-test-id="template-flow-chip"
+                >
+                  <span class="i-lucide-clipboard-list size-3" />
+                  {{ t('WHATSAPP_FLOWS.TEMPLATES.FLOW_CHIP') }}
+                </span>
               </p>
               <span
                 class="inline-block px-2 py-1 text-xs leading-none rounded-lg cursor-default bg-n-slate-3 text-n-slate-12"

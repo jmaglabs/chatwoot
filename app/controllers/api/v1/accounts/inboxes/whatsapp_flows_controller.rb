@@ -1,0 +1,189 @@
+# "WhatsApp Flows" tab of a WhatsApp Cloud API inbox. Administrators only:
+# list the Flows copied from Meta, sync them, create or clone a Flow, upload its
+# Flow JSON, publish, deprecate or delete a draft, open the preview and choose
+# which answers are copied to the contact. Publish and deprecate cannot be
+# undone on Meta; the screen asks for confirmation before calling them.
+class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::BaseController
+  before_action :fetch_inbox
+  before_action :fetch_flow, except: [:index, :sync, :create]
+
+  rescue_from Whatsapp::Flows::ApiClient::Error do |error|
+    render json: { error: error.message }, status: :unprocessable_entity
+  end
+
+  def index
+    render json: list_payload(flows.ordered)
+  end
+
+  def sync
+    render json: list_payload(sync_service.perform)
+  end
+
+  def create
+    error_key, error_options = create_error
+    return render_error(error_key, **error_options.to_h) if error_key
+
+    created = client.create_flow(name: new_flow_name, categories: new_flow_categories, clone_flow_id: clone_source&.flow_id)
+    return render_error('create_failed') if created['id'].blank?
+
+    flow = refreshed(created['id'])
+    render json: flow.push_payload.merge(validation_errors: validation_errors_from(created, flow))
+  end
+
+  def flow_json
+    json = client.flow_json(@flow.flow_id)
+    render json: { flow_json: json ? JSON.pretty_generate(json) : nil }
+  end
+
+  # The Flow JSON is sent as text (pasted or read from a file by the browser).
+  def upload_json
+    return render_error('flow_not_draft') unless @flow.draft?
+
+    text = params[:flow_json].to_s
+    return render_error('flow_json_required') if text.blank?
+    return render_error('flow_json_too_large') if text.bytesize > Whatsapp::Flows::ApiClient::MAX_FLOW_JSON_BYTES
+    return if invalid_json?(text)
+
+    uploaded = client.upload_flow_json(@flow.flow_id, text)
+    flow = refreshed(@flow.flow_id)
+    render json: flow.push_payload.merge(validation_errors: validation_errors_from(uploaded, flow))
+  end
+
+  def publish
+    return render_error('flow_not_draft') unless @flow.draft?
+
+    client.publish(@flow.flow_id)
+    render json: refreshed(@flow.flow_id, status: 'PUBLISHED').push_payload
+  end
+
+  def deprecate
+    return render_error('flow_not_deprecatable') unless @flow.deprecatable?
+
+    client.deprecate(@flow.flow_id)
+    render json: refreshed(@flow.flow_id, status: 'DEPRECATED').push_payload
+  end
+
+  def update
+    @flow.update!(contact_mapping: contact_mapping_params)
+    render json: @flow.push_payload
+  end
+
+  def destroy
+    return render_error('flow_not_draft') unless @flow.draft?
+
+    client.delete_flow(@flow.flow_id)
+    @flow.destroy!
+    head :ok
+  end
+
+  def preview
+    preview = client.preview(@flow.flow_id) || {}
+    render json: { preview_url: preview['preview_url'], expires_at: preview['expires_at'] }
+  end
+
+  private
+
+  def fetch_inbox
+    @inbox = Current.account.inboxes.find(params[:inbox_id])
+    authorize @inbox, :update?
+    @channel = @inbox.channel
+    return if @channel.is_a?(Channel::Whatsapp) && @channel.provider == 'whatsapp_cloud'
+
+    render json: { error: I18n.t('whatsapp_flows.errors.not_cloud_inbox') }, status: :unprocessable_entity
+  end
+
+  def fetch_flow
+    @flow = flows.find(params[:id])
+  end
+
+  def flows
+    WhatsappFlow.where(inbox_id: @inbox.id)
+  end
+
+  def client
+    @client ||= Whatsapp::Flows::ApiClient.new(@channel)
+  end
+
+  def sync_service
+    @sync_service ||= Whatsapp::Flows::SyncService.new(@inbox)
+  end
+
+  # Copies the Flow again from Meta. The action already worked there, so when
+  # reading it back fails the known status is kept instead of an error.
+  def refreshed(meta_flow_id, status: nil)
+    sync_service.refresh(meta_flow_id) || known_flow(meta_flow_id, status)
+  rescue Whatsapp::Flows::ApiClient::Error => e
+    Rails.logger.info("[WHATSAPP_FLOWS] refresh skipped flow=#{meta_flow_id}: #{e.message}")
+    known_flow(meta_flow_id, status)
+  end
+
+  def known_flow(meta_flow_id, status)
+    flow = flows.find_or_initialize_by(flow_id: meta_flow_id.to_s)
+    flow.assign_attributes(account_id: @inbox.account_id, name: flow.name.presence || params[:name].presence || meta_flow_id.to_s)
+    flow.categories = Array(params[:categories]).map(&:to_s) if flow.new_record?
+    flow.status = status if status
+    flow.save!(validate: false)
+    flow
+  end
+
+  # The answer of the action is the newest list of errors; the copied Flow is
+  # used when Meta sends none.
+  def validation_errors_from(response, flow)
+    errors = Whatsapp::Flows::SyncService.validation_errors(response['validation_errors'])
+    errors.presence || flow.validation_errors
+  end
+
+  # Caught here so the administrator sees the line and column right away.
+  def invalid_json?(text)
+    JSON.parse(text)
+    false
+  rescue JSON::ParserError => e
+    render json: { error: I18n.t('whatsapp_flows.errors.flow_json_invalid'), details: e.message.truncate(300) },
+           status: :unprocessable_entity
+    true
+  end
+
+  def render_error(key, **)
+    render json: { error: I18n.t("whatsapp_flows.errors.#{key}", **) }, status: :unprocessable_entity
+  end
+
+  def new_flow_name
+    params[:name].to_s.strip
+  end
+
+  def new_flow_categories
+    Array(params[:categories]).map(&:to_s).uniq
+  end
+
+  def clone_source
+    return if params[:clone_flow_id].blank?
+
+    @clone_source ||= flows.find_by(id: params[:clone_flow_id])
+  end
+
+  def create_error
+    return ['name_required'] if new_flow_name.blank?
+    return ['name_too_long', { max: WhatsappFlow::MAX_NAME_LENGTH }] if new_flow_name.length > WhatsappFlow::MAX_NAME_LENGTH
+    return ['categories_invalid'] if new_flow_categories.empty? || (new_flow_categories - WhatsappFlow::CATEGORIES).any?
+
+    ['flow_not_found'] if params[:clone_flow_id].present? && clone_source.nil?
+  end
+
+  # Only fields the Flow has; empty choices are dropped.
+  def contact_mapping_params
+    raw = params[:contact_mapping]
+    raw = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
+    mapping = raw.to_h.transform_keys(&:to_s).transform_values(&:to_s).compact_blank
+    mapping = mapping.slice(*@flow.field_keys) if @flow.field_keys.any?
+    mapping.first(100).to_h
+  end
+
+  def list_payload(records)
+    records = records.to_a
+    {
+      payload: records.map(&:push_payload),
+      synced_at: records.filter_map(&:synced_at).max&.to_i,
+      business_account_id: @channel.provider_config['business_account_id']
+    }
+  end
+end

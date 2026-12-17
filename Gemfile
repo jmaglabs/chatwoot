@@ -52,6 +52,8 @@ gem 'net-smtp',  '~> 0.3.4'
 # Prevent CSV injection
 gem 'csv-safe'
 gem 'rubyzip', '~> 3.7', require: false
+# PDF da conversa para auditoria (Exportar conversa (PDF))
+gem 'prawn', '~> 2.5', require: false
 
 ##-- for active storage --##
 gem 'aws-sdk-s3', require: false
@@ -255,6 +257,8 @@ group :test do
   # test profiling
   gem 'test-prof'
   gem 'simplecov_json_formatter', require: false
+  # lê o texto dos PDFs nos testes (Exportar conversa (PDF))
+  gem 'pdf-reader', require: false
 end
 
 group :development, :test do

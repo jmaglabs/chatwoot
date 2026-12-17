@@ -179,7 +179,7 @@ watch(
 
 <template>
   <section
-    class="flex flex-col gap-3 p-3 mx-3 mb-3 border rounded-lg border-n-weak"
+    class="flex flex-col gap-2"
     aria-labelledby="crm-conversation-funnels-title"
   >
     <header class="flex items-center gap-2">
@@ -190,6 +190,13 @@ watch(
       >
         {{ t('CRM_FUNNELS.CONVERSATION.TITLE') }}
       </h3>
+      <span
+        v-if="hasLoaded"
+        class="inline-flex items-center justify-center h-5 px-1.5 rounded-full min-w-5 bg-n-alpha-2 text-xs tabular-nums text-n-slate-11"
+        data-test="funnels-count"
+      >
+        {{ tasks.length }}
+      </span>
       <Spinner
         v-if="isLoading && hasLoaded"
         :size="14"
@@ -216,11 +223,11 @@ watch(
       </div>
     </div>
     <template v-else-if="hasLoaded">
-      <p v-if="!funnels.length" class="text-sm text-n-slate-11 mb-0">
+      <p v-if="!funnels.length" class="text-xs text-n-slate-11 mb-0">
         {{ t('CRM_FUNNELS.CONVERSATION.NO_FUNNELS') }}
       </p>
       <template v-else>
-        <p v-if="!tasks.length" class="text-sm text-n-slate-11 mb-0">
+        <p v-if="!tasks.length" class="text-xs text-n-slate-11 mb-0">
           {{ t('CRM_FUNNELS.CONVERSATION.EMPTY') }}
         </p>
         <ul v-else class="flex flex-col gap-3 m-0 list-none">

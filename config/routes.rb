@@ -102,6 +102,7 @@ Rails.application.routes.draw do
               post :resolve, on: :member
             end
             resource :send_settings, only: [:show, :update]
+            resources :ads, only: [:index, :show]
             resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
               member do
                 post :test, action: :send_test
@@ -174,6 +175,7 @@ Rails.application.routes.draw do
                 end
               end
               resource :contact_info_request, only: [:show, :create]
+              resources :whatsapp_flows, only: [:index, :create]
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]
@@ -183,6 +185,9 @@ Rails.application.routes.draw do
               resource :participants, only: [:show, :create, :update, :destroy]
               resources :reminders, only: [:index, :create, :update, :destroy] do
                 post :complete, on: :member
+              end
+              resources :exports, only: [:index, :show, :create] do
+                get :download, on: :member
               end
               resource :direct_uploads, only: [:create]
               resource :draft_messages, only: [:show, :update, :destroy]
@@ -290,6 +295,7 @@ Rails.application.routes.draw do
 
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
+          resources :whatsapp_flows, only: [:index]
           resources :whatsapp_voice_calls, only: [:index, :show, :create] do
             collection do
               get :outbound_status
@@ -317,6 +323,14 @@ Rails.application.routes.draw do
             post :reset_secret, on: :member
             post :rotate_hmac_token, on: :member
             resource :whatsapp_voice_call_settings, only: [:show, :update], controller: 'inboxes/whatsapp_voice_call_settings'
+            resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do
+              post :sync, on: :collection
+              get :preview, on: :member
+              get :flow_json, on: :member
+              post :upload_json, on: :member
+              post :publish, on: :member
+              post :deprecate, on: :member
+            end
             resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
             resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
 

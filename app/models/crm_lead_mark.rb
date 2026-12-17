@@ -47,20 +47,24 @@ class CrmLeadMark < ApplicationRecord
   scope :active, -> { where(active: true) }
 
   class << self
-    def mark_by_rule!(contact, rule)
+    def mark_by_rule!(contact, rule, ad_headline: nil)
       return if exists?(contact_id: contact.id)
 
       mark = create_or_find_by!(contact_id: contact.id) do |record|
-        record.assign_attributes(rule_attributes(rule).merge(account_id: contact.account_id, marked_at: Time.current))
+        attributes = rule_attributes(rule, ad_headline: ad_headline)
+        record.assign_attributes(attributes.merge(account_id: contact.account_id, marked_at: Time.current))
       end
       mark if mark.previously_new_record?
     end
 
     # Where a mark made by the rule comes from. The name is kept so the origin
-    # still reads well after the rule or the lead source is deleted.
-    def rule_attributes(rule)
+    # still reads well after the rule or the lead source is deleted. A rule of
+    # WhatsApp ads adds the title of the ad the contact answered, when known.
+    def rule_attributes(rule, ad_headline: nil)
       source = rule.lead_source if rule.condition_type == 'lead_source'
-      { origin: source ? 'lead_source' : 'rule', origin_name: (source || rule).name, rule_id: rule.id, lead_source_id: source&.id }
+      headline = ad_headline.to_s.squish.presence if rule.condition_type == 'whatsapp_ad'
+      name = [(source || rule).name, headline].compact.join(' · ').truncate(120)
+      { origin: source ? 'lead_source' : 'rule', origin_name: name, rule_id: rule.id, lead_source_id: source&.id }
     end
 
     def mark_manually!(contact, user)
@@ -89,14 +93,24 @@ class CrmLeadMark < ApplicationRecord
     end
   end
 
-  # Name of the rule or lead source, or who marked by hand.
+  # Name of the rule or lead source, or who marked by hand. A WhatsApp ad rule
+  # also shows the title of the ad kept in origin_name.
   def origin_label
     return marked_by&.available_name if origin == 'manual'
 
-    (origin == 'rule' ? rule : lead_source)&.name || origin_name
+    record = origin == 'rule' ? rule : lead_source
+    return origin_name if record.nil?
+
+    [record.name, ad_headline_in_origin].compact.join(' · ')
   end
 
   private
+
+  def ad_headline_in_origin
+    return unless origin == 'rule' && rule&.condition_type == 'whatsapp_ad'
+
+    origin_name.to_s.partition(' · ').last.presence
+  end
 
   def contact_in_account
     return if contact.nil? || contact.account_id == account_id

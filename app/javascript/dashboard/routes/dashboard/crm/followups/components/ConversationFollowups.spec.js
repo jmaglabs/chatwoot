@@ -152,6 +152,9 @@ describe('ConversationFollowups', () => {
 
     expect(wrapper.find('[data-test="no-flows"]').exists()).toBe(true);
     expect(wrapper.find('form').exists()).toBe(false);
+    // One line only: no second "nothing running" message.
+    expect(wrapper.find('[data-test="no-runs"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="followups-count"]').text()).toBe('0');
   });
 
   it('shows a red error with retry when loading fails', async () => {

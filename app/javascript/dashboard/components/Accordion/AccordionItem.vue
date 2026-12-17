@@ -22,6 +22,11 @@ defineProps({
     type: Boolean,
     default: true,
   },
+  // A section that stays in place (not part of the drag-to-reorder list).
+  fixed: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['toggle']);
@@ -34,8 +39,14 @@ const onToggle = () => {
 <template>
   <div class="text-sm">
     <button
-      class="flex items-center select-none w-full rounded-lg bg-n-slate-2 outline outline-1 outline-n-weak m-0 cursor-grab justify-between py-2 px-4 drag-handle"
-      :class="{ 'rounded-bl-none rounded-br-none': isOpen }"
+      type="button"
+      class="flex items-center select-none w-full rounded-lg bg-n-slate-2 outline outline-1 outline-n-weak m-0 justify-between py-2 px-4"
+      :class="{
+        'rounded-bl-none rounded-br-none': isOpen,
+        'cursor-grab drag-handle': !fixed,
+        'cursor-pointer': fixed,
+      }"
+      :aria-expanded="isOpen ? 'true' : 'false'"
       @click.stop="onToggle"
     >
       <div class="flex justify-between">

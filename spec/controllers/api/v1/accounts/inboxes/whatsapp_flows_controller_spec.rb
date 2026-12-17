@@ -1,0 +1,261 @@
+require 'rails_helper'
+
+RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
+  let(:account) { create(:account) }
+  let(:admin) { create(:user, account: account, role: :administrator) }
+  let(:agent) { create(:user, account: account, role: :agent) }
+  let(:channel) do
+    create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+  end
+  let(:inbox) { channel.inbox }
+  let(:url) { "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}/whatsapp_flows" }
+  let!(:flow) { create(:whatsapp_flow, inbox: inbox, flow_id: '501', name: 'Cadastro', synced_at: Time.zone.parse('2026-12-17 10:00')) }
+
+  it 'lists the Flows of the inbox' do
+    create(:whatsapp_flow)
+
+    get url, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['payload'].pluck('name')).to eq(['Cadastro'])
+    expect(response.parsed_body).to include('business_account_id' => '123456789', 'synced_at' => flow.synced_at.to_i)
+  end
+
+  it 'syncs from Meta' do
+    sync = instance_double(Whatsapp::Flows::SyncService, perform: WhatsappFlow.where(id: flow.id))
+    allow(Whatsapp::Flows::SyncService).to receive(:new).with(inbox).and_return(sync)
+
+    post "#{url}/sync", headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['payload'].first['flow_id']).to eq('501')
+  end
+
+  it 'shows Meta errors on sync' do
+    stub_request(:get, %r{graph.facebook.com/.*/123456789/flows})
+      .to_return(status: 401, headers: { 'Content-Type' => 'application/json' }, body: { error: { message: 'Token expirado' } }.to_json)
+
+    post "#{url}/sync", headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['error']).to eq('Token expirado')
+  end
+
+  it 'returns the preview link' do
+    stub_request(:get, %r{graph.facebook.com/v\d+\.\d+/501\?fields=preview})
+      .to_return(status: 200, headers: { 'Content-Type' => 'application/json' },
+                 body: { preview: { preview_url: 'https://business.facebook.com/wa/manage/flows/501/preview/?token=x',
+                                    expires_at: '2027-01-16T10:00:00+0000' }, id: '501' }.to_json)
+
+    get "#{url}/#{flow.id}/preview", headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body['preview_url']).to start_with('https://business.facebook.com/')
+  end
+
+  it 'saves where each answer is copied' do
+    patch "#{url}/#{flow.id}", params: { contact_mapping: { full_name: 'name', email: '', plan: 'email' } },
+                               headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(flow.reload.contact_mapping).to eq('full_name' => 'name', 'plan' => 'email')
+  end
+
+  it 'ignores fields the Flow does not have' do
+    patch "#{url}/#{flow.id}", params: { contact_mapping: { full_name: 'name', ghost: 'email' } }, headers: admin.create_new_auth_token, as: :json
+
+    expect(flow.reload.contact_mapping).to eq('full_name' => 'name')
+  end
+
+  it 'rejects an unknown target' do
+    patch "#{url}/#{flow.id}", params: { contact_mapping: { full_name: 'phone_number' } }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
+  it 'is limited to administrators' do
+    create(:inbox_member, inbox: inbox, user: agent)
+
+    get url, headers: agent.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'refuses inboxes that are not WhatsApp Cloud API' do
+    api_inbox = create(:channel_api, account: account).inbox
+
+    get "/api/v1/accounts/#{account.id}/inboxes/#{api_inbox.id}/whatsapp_flows", headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
+  it 'lists the Flows of the account for lead rules, to administrators only' do
+    get "/api/v1/accounts/#{account.id}/whatsapp_flows", headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload'].first).to include('name' => 'Cadastro', 'inbox_name' => inbox.name)
+
+    get "/api/v1/accounts/#{account.id}/whatsapp_flows", headers: agent.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  describe 'Flow management' do
+    let(:graph) { %r{https://graph\.facebook\.com/v\d+\.\d+} }
+    let(:json_headers) { { 'Content-Type' => 'application/json' } }
+    let!(:draft) { create(:whatsapp_flow, inbox: inbox, flow_id: '601', name: 'Rascunho', status: 'DRAFT') }
+    let(:auth) { admin.create_new_auth_token }
+
+    def stub_meta(method, path, body: { success: true }, status: 200)
+      stub_request(method, %r{#{graph}/#{path}}).to_return(status: status, headers: json_headers, body: body.to_json)
+    end
+
+    def stub_details(meta_id, status:, errors: [])
+      details = { id: meta_id, name: 'Rascunho', status: status, categories: ['SURVEY'], validation_errors: errors }
+      stub_meta(:get, "#{meta_id}\\?fields=", body: details)
+      stub_meta(:get, "#{meta_id}/assets", body: { data: [] })
+    end
+
+    it 'creates a Flow with name and categories' do
+      stub_meta(:post, '123456789/flows', body: { id: '777', success: true, validation_errors: [] })
+      stub_details('777', status: 'DRAFT')
+
+      post url, params: { name: 'Pesquisa NPS', categories: %w[SURVEY OTHER] }, headers: auth, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('flow_id' => '777', 'status' => 'DRAFT')
+      expect(a_request(:post, %r{#{graph}/123456789/flows}).with(body: { name: 'Pesquisa NPS', categories: %w[SURVEY OTHER] })).to have_been_made
+      expect(WhatsappFlow.find_by(inbox_id: inbox.id, flow_id: '777')).to be_present
+    end
+
+    it 'explains a name that is too long' do
+      post url, params: { name: 'a' * 201, categories: ['OTHER'] }, headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to include('200')
+    end
+
+    it 'clones a Flow of the inbox' do
+      stub_meta(:post, '123456789/flows', body: { id: '778', success: true })
+      stub_details('778', status: 'DRAFT')
+
+      post url, params: { name: 'Cópia', categories: ['SIGN_UP'], clone_flow_id: flow.id }, headers: auth, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(a_request(:post, %r{#{graph}/123456789/flows}).with(body: hash_including('clone_flow_id' => '501'))).to have_been_made
+    end
+
+    it 'refuses categories outside the Meta list without calling Meta' do
+      post url, params: { name: 'Teste', categories: ['PROMO'] }, headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(a_request(:post, %r{#{graph}/123456789/flows})).not_to have_been_made
+    end
+
+    it 'returns the current Flow JSON as text' do
+      stub_meta(:get, '601/assets', body: { data: [{ asset_type: 'FLOW_JSON', download_url: 'https://cdn.example.test/601.json' }] })
+      stub_request(:get, 'https://cdn.example.test/601.json').to_return(status: 200, body: { version: '7.3', screens: [] }.to_json)
+
+      get "#{url}/#{draft.id}/flow_json", headers: auth, as: :json
+
+      expect(JSON.parse(response.parsed_body['flow_json'])).to eq('version' => '7.3', 'screens' => [])
+    end
+
+    it 'uploads the Flow JSON and returns the errors with line and column' do
+      error = { error: 'INVALID_PROPERTY_VALUE', error_type: 'FLOW_JSON_ERROR', message: 'Valor inválido', line_start: 5, line_end: 5,
+                column_start: 9, column_end: 20, pointers: [{ line_start: 5, line_end: 5, column_start: 9, column_end: 20,
+                                                              path: 'screens[0].layout.children[0].type' }] }
+      upload = stub_meta(:post, '601/assets', body: { success: true, validation_errors: [error] })
+      stub_details('601', status: 'DRAFT', errors: [error])
+
+      post "#{url}/#{draft.id}/upload_json", params: { flow_json: '{"version":"7.3","screens":[]}' }, headers: auth, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(upload).to have_been_requested
+      expect(a_request(:post, %r{#{graph}/601/assets}).with do |request|
+        request.headers['Content-Type'].start_with?('multipart/form-data') &&
+          request.body.include?('filename="flow.json"') && request.body.include?('Content-Type: application/json') &&
+          request.body.include?('FLOW_JSON') && request.body.include?('"version":"7.3"')
+      end).to have_been_made
+      returned = response.parsed_body['validation_errors'].first
+      expect(returned).to include('line_start' => 5, 'column_start' => 9, 'message' => 'Valor inválido')
+      expect(returned['pointers'].first['path']).to eq('screens[0].layout.children[0].type')
+      expect(draft.reload.validation_errors.first['line_start']).to eq(5)
+    end
+
+    it 'catches invalid JSON before calling Meta' do
+      post "#{url}/#{draft.id}/upload_json", params: { flow_json: "{\n  \"version\": \"7.3\",\n  screens\n}" }, headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['details']).to be_present
+      expect(a_request(:post, %r{#{graph}/601/assets})).not_to have_been_made
+    end
+
+    it 'does not change the JSON of a published Flow' do
+      post "#{url}/#{flow.id}/upload_json", params: { flow_json: '{}' }, headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'publishes a draft' do
+      publish = stub_meta(:post, '601/publish')
+      stub_details('601', status: 'PUBLISHED')
+
+      post "#{url}/#{draft.id}/publish", headers: auth, as: :json
+
+      expect(publish).to have_been_requested
+      expect(response.parsed_body['status']).to eq('PUBLISHED')
+    end
+
+    it 'keeps the new status when reading the Flow back fails' do
+      stub_meta(:post, '601/publish')
+      stub_meta(:get, '601\\?fields=', status: 500, body: { error: { message: 'Erro temporário' } })
+
+      post "#{url}/#{draft.id}/publish", headers: auth, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(draft.reload.status).to eq('PUBLISHED')
+    end
+
+    it 'deprecates a published Flow' do
+      deprecate = stub_meta(:post, '501/deprecate')
+      stub_details('501', status: 'DEPRECATED')
+
+      post "#{url}/#{flow.id}/deprecate", headers: auth, as: :json
+
+      expect(deprecate).to have_been_requested
+      expect(flow.reload.status).to eq('DEPRECATED')
+    end
+
+    it 'does not deprecate a draft' do
+      post "#{url}/#{draft.id}/deprecate", headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'deletes a draft on Meta and here' do
+      deleted = stub_meta(:delete, '601')
+
+      delete "#{url}/#{draft.id}", headers: auth, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(deleted).to have_been_requested
+      expect(WhatsappFlow.exists?(draft.id)).to be(false)
+    end
+
+    it 'does not delete a published Flow' do
+      delete "#{url}/#{flow.id}", headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(WhatsappFlow.exists?(flow.id)).to be(true)
+    end
+
+    it 'keeps every action for administrators' do
+      create(:inbox_member, inbox: inbox, user: agent)
+      agent_auth = agent.create_new_auth_token
+
+      post url, params: { name: 'X', categories: ['OTHER'] }, headers: agent_auth, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      post "#{url}/#{draft.id}/publish", headers: agent_auth, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      delete "#{url}/#{draft.id}", headers: agent_auth, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+end

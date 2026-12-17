@@ -26,17 +26,31 @@ const ROUTES = {
   crm_funnels: EVERYONE,
   contacts_dashboard_index: EVERYONE,
   contacts_dashboard_active: EVERYONE,
+  companies_dashboard_index: EVERYONE,
+  leads_dashboard_index: EVERYONE,
+  crm_lead_sources: ADMIN,
+  crm_lead_rules: ADMIN,
   crm_reminders: EVERYONE,
+  crm_ads: ADMIN,
+  campaigns_whatsapp_index: ADMIN,
+  campaigns_livechat_index: ADMIN,
+  campaigns_sms_index: ADMIN,
   crm_ai_agents_index: ADMIN,
   crm_followups: ADMIN,
   crm_cases: EVERYONE,
   settings_inbox_list: ADMIN,
+  settings_templates: ADMIN,
   settings_integrations_webhook: ADMIN,
   portals_articles_index: ADMIN,
   portals_categories_index: ADMIN,
   portals_locales_index: ADMIN,
   portals_settings_index: ADMIN,
   account_overview_reports: REPORTS,
+  conversation_reports: REPORTS,
+  agent_reports_index: REPORTS,
+  team_reports_index: REPORTS,
+  inbox_reports_index: REPORTS,
+  label_reports_index: REPORTS,
   csat_reports: REPORTS,
 };
 
@@ -151,6 +165,7 @@ describe('Sidebar sections', () => {
     expect(sectionNames(wrapper)).toEqual([
       'service',
       'crm',
+      'marketing',
       'ai',
       'channels',
       'analysis',
@@ -165,8 +180,14 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'crm')).toEqual([
       'CRM Funnels',
       'Contacts',
+      'Leads',
       'CRM Reminders',
       'See all crm',
+    ]);
+    expect(itemsOf(wrapper, 'marketing')).toEqual([
+      'CRM Ads',
+      'Campaigns',
+      'Portals',
     ]);
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM AI Agents',
@@ -176,11 +197,11 @@ describe('Sidebar sections', () => {
     ]);
     expect(itemsOf(wrapper, 'channels')).toEqual([
       'Connections',
+      'WhatsApp Templates',
       'Webhooks',
-      'Portals',
     ]);
     expect(itemsOf(wrapper, 'analysis')).toEqual([
-      'Performance',
+      'Reports',
       'Satisfaction',
       'See all analysis',
     ]);
@@ -216,6 +237,7 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'crm')).toEqual([
       'CRM Funnels',
       'Contacts',
+      'Leads',
       'CRM Reminders',
       'See all crm',
     ]);
@@ -223,7 +245,8 @@ describe('Sidebar sections', () => {
       .findAll('[data-section] [data-item]')
       .map(i => i.attributes('data-item'));
     ['CRM AI Agents', 'CRM Followups', 'Connections', 'Webhooks', 'Portals']
-      .concat(['Performance', 'Satisfaction', 'See all analysis'])
+      .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
+      .concat(['Reports', 'Satisfaction', 'See all analysis'])
       .forEach(name => expect(items).not.toContain(name));
     // The settings hub opens for agents (profile and the cards they may use).
     expect(groupNamed(wrapper, 'Settings')).toBeTruthy();
@@ -232,10 +255,12 @@ describe('Sidebar sections', () => {
   it('lights "See all" only on screens without their own entry', async () => {
     const wrapper = await mountSidebar();
     const crm = groupNamed(wrapper, 'See all crm').props('activeOn');
-    expect(crm).toContain('leads_dashboard_index');
-    expect(crm).toContain('companies_dashboard_show');
-    expect(crm).not.toContain('crm_funnels');
-    expect(crm).not.toContain('contacts_dashboard_index');
+    expect(crm).toContain('labels_list');
+    expect(crm).toContain('settings_data_imports');
+    ['crm_funnels', 'crm_funnels_manage', 'contacts_dashboard_index']
+      .concat(['leads_dashboard_index', 'crm_lead_rules', 'crm_ads'])
+      .concat(['companies_dashboard_show', 'campaigns_whatsapp_index'])
+      .forEach(name => expect(crm).not.toContain(name));
 
     const settings = groupNamed(wrapper, 'Settings').props('activeOn');
     expect(settings).toContain('agent_list');
@@ -244,6 +269,33 @@ describe('Sidebar sections', () => {
     expect(settings).not.toContain('canned_list');
     // Labels belong to CRM: only one entry lights up.
     expect(settings).not.toContain('labels_list');
+  });
+
+  it('splits funnels and leads, and groups reports in one dropdown', async () => {
+    const wrapper = await mountSidebar();
+    const funnels = groupNamed(wrapper, 'CRM Funnels').props('activeOn');
+    expect(funnels).toContain('crm_funnel');
+    expect(funnels).not.toContain('crm_lead_rules');
+    const leads = groupNamed(wrapper, 'Leads').props('children');
+    expect(leads.map(child => child.name)).toEqual([
+      'All Leads',
+      'Lead Sources',
+      'Lead Rules',
+    ]);
+    expect(leads[2].activeOn).toContain('crm_lead_rule');
+    const reports = groupNamed(wrapper, 'Reports').props('children');
+    expect(reports.map(child => child.to.name)).toEqual([
+      'account_overview_reports',
+      'conversation_reports',
+      'agent_reports_index',
+      'team_reports_index',
+      'inbox_reports_index',
+      'label_reports_index',
+    ]);
+    expect(groupNamed(wrapper, 'CRM Ads').props('activeOn')).toEqual([
+      'crm_ads',
+      'crm_ad',
+    ]);
   });
 
   it('saves which sections are folded', async () => {

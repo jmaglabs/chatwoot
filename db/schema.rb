@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_120001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -899,6 +899,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
     t.index ["phone_number", "account_id"], name: "index_contacts_on_phone_number_and_account_id"
   end
 
+  create_table "conversation_exports", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id"
+    t.integer "status", default: 0, null: false
+    t.jsonb "options", default: {}, null: false
+    t.integer "messages_count"
+    t.string "content_sha256", limit: 64
+    t.string "file_sha256", limit: 64
+    t.bigint "file_size"
+    t.string "error_message"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "expires_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_conversation_exports_on_account_id_and_created_at"
+    t.index ["conversation_id", "created_at"], name: "index_conversation_exports_on_conversation_id_and_created_at"
+    t.index ["expires_at"], name: "index_conversation_exports_on_expires_at", where: "(status = 2)"
+  end
+
   create_table "conversation_monitor_automation_deliveries", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "monitor_id", null: false
@@ -1226,6 +1247,44 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
     t.index ["status"], name: "index_copilot_tool_calls_running", where: "((status)::text = 'running'::text)"
   end
 
+  create_table "crm_ad_clicks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "ad_id", null: false
+    t.bigint "message_id"
+    t.bigint "conversation_id"
+    t.bigint "contact_id"
+    t.bigint "inbox_id"
+    t.string "ctwa_clid", limit: 255
+    t.datetime "clicked_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "clicked_at"], name: "index_crm_ad_clicks_on_account_id_and_clicked_at"
+    t.index ["ad_id", "clicked_at"], name: "index_crm_ad_clicks_on_ad_id_and_clicked_at"
+    t.index ["contact_id"], name: "index_crm_ad_clicks_on_contact_id"
+    t.index ["conversation_id"], name: "index_crm_ad_clicks_on_conversation_id"
+    t.index ["message_id"], name: "index_crm_ad_clicks_on_message_id", unique: true
+  end
+
+  create_table "crm_ads", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "source_id", limit: 255, null: false
+    t.string "source_type", limit: 20
+    t.string "platform", limit: 20
+    t.string "headline", limit: 255
+    t.text "body"
+    t.text "source_url"
+    t.string "media_type", limit: 20
+    t.text "image_url"
+    t.text "thumbnail_url"
+    t.integer "clicks_count", default: 0, null: false
+    t.datetime "first_seen_at", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "last_seen_at"], name: "index_crm_ads_on_account_id_and_last_seen_at"
+    t.index ["account_id", "source_id"], name: "index_crm_ads_on_account_id_and_source_id", unique: true
+  end
+
   create_table "crm_ai_agent_inboxes", force: :cascade do |t|
     t.bigint "crm_ai_agent_id", null: false
     t.bigint "inbox_id", null: false
@@ -1480,12 +1539,14 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
     t.bigint "stage_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "whatsapp_flow_id"
     t.index "account_id, lower((name)::text)", name: "index_crm_lead_rules_on_account_id_and_lower_name", unique: true
     t.index ["funnel_id"], name: "index_crm_lead_rules_on_funnel_id"
     t.index ["inbox_id"], name: "index_crm_lead_rules_on_inbox_id"
     t.index ["label_id"], name: "index_crm_lead_rules_on_label_id"
     t.index ["lead_source_id"], name: "index_crm_lead_rules_on_lead_source_id"
     t.index ["stage_id"], name: "index_crm_lead_rules_on_stage_id"
+    t.index ["whatsapp_flow_id"], name: "index_crm_lead_rules_on_whatsapp_flow_id"
   end
 
   create_table "crm_lead_source_events", force: :cascade do |t|
@@ -2433,6 +2494,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
     t.index ["account_id", "url"], name: "index_webhooks_on_account_id_and_url", unique: true
   end
 
+  create_table "whatsapp_flows", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "flow_id", null: false
+    t.string "name", null: false
+    t.string "status", default: "DRAFT", null: false
+    t.jsonb "categories", default: [], null: false
+    t.string "json_version"
+    t.jsonb "validation_errors", default: [], null: false
+    t.jsonb "screens", default: [], null: false
+    t.jsonb "field_labels", default: {}, null: false
+    t.jsonb "field_options", default: {}, null: false
+    t.jsonb "contact_mapping", default: {}, null: false
+    t.datetime "synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_whatsapp_flows_on_account_id"
+    t.index ["inbox_id", "flow_id"], name: "index_whatsapp_flows_on_inbox_id_and_flow_id", unique: true
+    t.index ["inbox_id"], name: "index_whatsapp_flows_on_inbox_id"
+  end
+
   create_table "whatsapp_voice_calls", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -2487,6 +2569,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
+  add_foreign_key "conversation_exports", "accounts", on_delete: :cascade
+  add_foreign_key "conversation_exports", "conversations", on_delete: :cascade
+  add_foreign_key "conversation_exports", "users", on_delete: :nullify
   add_foreign_key "conversation_monitor_daily_usages", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "conversation_monitors", column: "monitor_id", on_delete: :cascade
@@ -2500,6 +2585,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
+  add_foreign_key "crm_ad_clicks", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ad_clicks", "contacts", on_delete: :nullify
+  add_foreign_key "crm_ad_clicks", "conversations", on_delete: :nullify
+  add_foreign_key "crm_ad_clicks", "crm_ads", column: "ad_id", on_delete: :cascade
+  add_foreign_key "crm_ad_clicks", "inboxes", on_delete: :nullify
+  add_foreign_key "crm_ad_clicks", "messages", on_delete: :nullify
+  add_foreign_key "crm_ads", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "inboxes", on_delete: :cascade
   add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", column: "target_agent_id", on_delete: :cascade
@@ -2547,6 +2639,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
   add_foreign_key "crm_lead_rules", "crm_lead_sources", column: "lead_source_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "labels", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "whatsapp_flows", on_delete: :nullify
   add_foreign_key "crm_lead_source_events", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_source_events", "contacts", on_delete: :nullify
   add_foreign_key "crm_lead_source_events", "crm_lead_sources", column: "lead_source_id", on_delete: :cascade
@@ -2599,6 +2692,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
   add_foreign_key "support_cases", "users", column: "opened_by_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "resolved_by_id", on_delete: :nullify
   add_foreign_key "user_sessions", "users"
+  add_foreign_key "whatsapp_flows", "accounts", on_delete: :cascade
+  add_foreign_key "whatsapp_flows", "inboxes", on_delete: :cascade
   add_foreign_key "whatsapp_voice_calls", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_voice_calls", "contacts", on_delete: :nullify
   add_foreign_key "whatsapp_voice_calls", "conversations", on_delete: :nullify

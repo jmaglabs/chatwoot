@@ -30,6 +30,7 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { CMD_AI_ASSIST } from 'dashboard/helper/commandbar/events';
 import { getUndefinedVariablesInMessage } from '@chatwoot/utils';
 import WhatsappTemplates from './WhatsappTemplates/Modal.vue';
+import WhatsappFlowSendModal from './WhatsappFlows/SendModal.vue';
 import ContentTemplates from './ContentTemplates/ContentTemplatesModal.vue';
 import { MESSAGE_MAX_LENGTH } from 'shared/helpers/MessageTypeHelper';
 import { isComposing } from 'shared/helpers/KeyboardHelpers';
@@ -84,6 +85,7 @@ export default {
     ReplyTopPanel,
     ContentTemplates,
     WhatsappTemplates,
+    WhatsappFlowSendModal,
     WootMessageEditor,
     QuotedEmailPreview,
     CopilotEditorSection,
@@ -182,6 +184,7 @@ export default {
       doAutoSaveDraft: () => {},
       showWhatsAppTemplatesModal: false,
       requestContactInfoTemplatesOnly: false,
+      flowTemplatesOnly: false,
       showContentTemplatesModal: false,
       updateEditorSelectionWith: '',
       undefinedVariableMessage: '',
@@ -667,7 +670,17 @@ export default {
   },
   methods: {
     openContactInfoTemplateModal() {
+      this.flowTemplatesOnly = false;
       this.requestContactInfoTemplatesOnly = true;
+      this.showWhatsAppTemplatesModal = true;
+    },
+    openWhatsappFlowModal() {
+      this.$refs.whatsappFlowSendModal?.open();
+    },
+    // Outside the 24-hour window a Flow goes inside an approved template.
+    openFlowTemplateModal() {
+      this.requestContactInfoTemplatesOnly = false;
+      this.flowTemplatesOnly = true;
       this.showWhatsAppTemplatesModal = true;
     },
     getDraftKey(
@@ -871,11 +884,13 @@ export default {
     },
     openWhatsappTemplateModal() {
       this.requestContactInfoTemplatesOnly = false;
+      this.flowTemplatesOnly = false;
       this.showWhatsAppTemplatesModal = true;
     },
     hideWhatsappTemplatesModal() {
       this.showWhatsAppTemplatesModal = false;
       this.requestContactInfoTemplatesOnly = false;
+      this.flowTemplatesOnly = false;
     },
     openContentTemplateModal() {
       this.showContentTemplatesModal = true;
@@ -1618,6 +1633,7 @@ export default {
         @select-content-template="openContentTemplateModal"
         @toggle-insert-article="toggleInsertArticle"
         @request-contact-info-template="openContactInfoTemplateModal"
+        @select-whatsapp-flow="openWhatsappFlowModal"
       />
     </Transition>
 
@@ -1626,9 +1642,17 @@ export default {
       :show="showWhatsAppTemplatesModal"
       :send-rendered-content="isAPIInbox"
       :request-contact-info-only="requestContactInfoTemplatesOnly"
+      :flow-only="flowTemplatesOnly"
       @close="hideWhatsappTemplatesModal"
       @on-send="onSendWhatsAppReply"
       @cancel="hideWhatsappTemplatesModal"
+    />
+
+    <WhatsappFlowSendModal
+      v-if="isAWhatsAppCloudChannel && conversationId"
+      ref="whatsappFlowSendModal"
+      :conversation-id="conversationId"
+      @use-template="openFlowTemplateModal"
     />
 
     <ContentTemplates

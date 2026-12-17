@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import MessageMeta from '../MessageMeta.vue';
 import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import TranslationToggle from '../TranslationToggle.vue';
+import WhatsappReferral from './Text/WhatsappReferral.vue';
 
 import { emitter } from 'shared/helpers/mitt';
 import { useMessageContext } from '../provider.js';
@@ -25,6 +26,7 @@ const {
   id,
   isCaptainMessage,
   showingOriginal,
+  contentAttributes,
 } = useMessageContext();
 const { t } = useI18n();
 
@@ -88,6 +90,13 @@ const scrollToMessage = () => {
   });
 };
 
+// The ad the customer answered, at the top of their first message.
+const adReferral = computed(() =>
+  variant.value === MESSAGE_VARIANTS.USER
+    ? contentAttributes?.value?.referral || null
+    : null
+);
+
 const shouldShowMeta = computed(
   () =>
     !props.hideMeta &&
@@ -133,6 +142,7 @@ const replyToPreview = computed(() => {
         class="prose prose-bubble line-clamp-2"
       />
     </div>
+    <WhatsappReferral v-if="adReferral" :referral="adReferral" />
     <slot />
     <template v-if="shouldShowMeta">
       <CaptainGenerationDetails

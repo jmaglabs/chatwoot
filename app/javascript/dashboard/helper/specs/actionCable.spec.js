@@ -156,6 +156,44 @@ describe('ActionCableConnector - Copilot Tests', () => {
     });
   });
 
+  describe('conversation_export.updated', () => {
+    it('refreshes the history and tells the agent the PDF is ready', () => {
+      const data = { account_id: 1, id: 5, status: 'completed' };
+
+      actionCable.onReceived({ event: 'conversation_export.updated', data });
+
+      expect(emitter.emit).toHaveBeenCalledWith(
+        BUS_EVENTS.CONVERSATION_EXPORT_UPDATED,
+        data
+      );
+      expect(emitter.emit).toHaveBeenCalledWith(BUS_EVENTS.SHOW_TOAST, {
+        message: 'CONVERSATION_EXPORTS.TOAST.READY',
+        action: { usei18n: true, duration: 8000 },
+      });
+    });
+
+    it('warns the agent when the PDF failed', () => {
+      actionCable.onReceived({
+        event: 'conversation_export.updated',
+        data: { account_id: 1, id: 5, status: 'failed' },
+      });
+
+      expect(emitter.emit).toHaveBeenCalledWith(BUS_EVENTS.SHOW_TOAST, {
+        message: 'CONVERSATION_EXPORTS.TOAST.FAILED',
+        action: { usei18n: true, duration: 8000 },
+      });
+    });
+
+    it('ignores exports of another account', () => {
+      actionCable.onReceived({
+        event: 'conversation_export.updated',
+        data: { account_id: 2, id: 5, status: 'completed' },
+      });
+
+      expect(emitter.emit).not.toHaveBeenCalled();
+    });
+  });
+
   describe('article.bulk_action_completed', () => {
     it('tells the article list that the background work is done', () => {
       actionCable.onReceived({

@@ -95,7 +95,17 @@
     "UNSUPPORTED_MESSAGE_WHATSAPP_LEARN_MORE": "Documentação da Meta",
     "WHATSAPP_FLOW_RESPONSE": "Enviou uma resposta de um Flow",
     "WHATSAPP_REFERRAL": {
-      "AD": "Anúncio"
+      "AD": "Anúncio",
+      "REPLIED_AD": "Respondeu a um anúncio",
+      "REPLIED_AD_ON": "Respondeu a um anúncio no {platform}",
+      "REPLIED_POST": "Respondeu a uma publicação",
+      "REPLIED_POST_ON": "Respondeu a uma publicação no {platform}",
+      "PLATFORMS": {
+        "FACEBOOK": "Facebook",
+        "INSTAGRAM": "Instagram"
+      },
+      "MEDIA_UNAVAILABLE": "Mídia do anúncio indisponível",
+      "OPEN": "Abrir o anúncio"
     },
     "SUCCESS_DELETE_MESSAGE": "Mensagem excluída com sucesso",
     "FAIL_DELETE_MESSSAGE": "Não foi possível excluir a mensagem! Tente novamente",
@@ -511,6 +521,7 @@
       "PLACEHOLDER": "Nenhuma"
     },
     "ACCORDION": {
+      "CRM": "CRM",
       "CONTACT_DETAILS": "Detalhes do contato",
       "CONVERSATION_ACTIONS": "Ações da conversa",
       "CONVERSATION_LABELS": "Etiquetas da conversa",
