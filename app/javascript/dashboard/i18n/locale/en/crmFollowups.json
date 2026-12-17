@@ -276,7 +276,8 @@
       "case_opened": "case opened",
       "lead_received": "lead received",
       "appointment_no_show": "missed appointment",
-      "ai_agent": "started by the AI"
+      "ai_agent": "started by the AI",
+      "campaign": "started by a funnel campaign"
     },
     "END_REASONS": {
       "customer_replied": "The customer replied",
@@ -290,6 +291,7 @@
       "conversation_resolved": "The conversation was resolved",
       "cancelled_by_agent": "Cancelled by an agent",
       "cancelled_by_ai": "Stopped by the AI",
+      "campaign_cancelled": "The funnel campaign was cancelled",
       "error": "Unexpected error"
     },
     "EVENTS": {

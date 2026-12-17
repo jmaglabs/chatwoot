@@ -32,6 +32,9 @@ const meta = {
   permissions: ['administrator', 'report_manage'],
 };
 
+// Sales, AI, calls and email reports: the "New reports" account module.
+const newReportsMeta = { ...meta, featureFlag: FEATURE_FLAGS.NEW_REPORTS };
+
 const oldReportRoutes = [
   {
     path: 'agent',
@@ -132,25 +135,25 @@ export default {
         {
           path: 'email',
           name: 'email_reports',
-          meta,
+          meta: newReportsMeta,
           component: EmailReports,
         },
         {
           path: 'sales',
           name: 'sales_reports',
-          meta,
+          meta: newReportsMeta,
           component: SalesReports,
         },
         {
           path: 'ai',
           name: 'ai_reports',
-          meta,
+          meta: newReportsMeta,
           component: AiReports,
         },
         {
           path: 'calls',
           name: 'call_reports',
-          meta,
+          meta: newReportsMeta,
           component: CallReports,
         },
         {

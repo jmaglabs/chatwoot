@@ -7,6 +7,7 @@
 # Publishing is refused here too while the Flow has validation errors, and
 # deleting a draft turns off the lead rules that use it.
 class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::BaseController
+  requires_account_module :whatsapp_flows
   before_action :fetch_inbox
   before_action :fetch_flow, except: [:index, :sync, :create]
 

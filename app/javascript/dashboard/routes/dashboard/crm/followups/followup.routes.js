@@ -1,7 +1,11 @@
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { ROUTES } from './helpers/constants';
 
 // Follow-up flows are configured by administrators only.
-const administrators = { permissions: ['administrator'] };
+const administrators = {
+  permissions: ['administrator'],
+  featureFlag: FEATURE_FLAGS.CRM_FOLLOWUPS,
+};
 
 export const routes = [
   {

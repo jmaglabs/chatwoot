@@ -1,7 +1,7 @@
 # Public address of a lead source: POST /crm/leads/:token
 #
 # Accepts JSON, url-encoded and multipart forms (files are ignored), up to
-# 64 KB. Unknown token or inactive source: 404 with no body. Lead created:
+# 64 KB. Unknown token, inactive source or Leads module off: 404 with no body. Lead created:
 # 201 { ok: true }.
 #
 # A lead the form fields of the source do not accept (a required field
@@ -66,6 +66,8 @@ class Crm::LeadsController < ActionController::API
   def fetch_lead_source
     token = request.get_header(LeadIntakePath::KEY)&.call.to_s
     @lead_source = CrmLeadSource.find_by(token: token, active: true) if token.match?(TOKEN_FORMAT)
+    # Leads module off for the account: same 404 as an unknown token.
+    @lead_source = nil if @lead_source && !AccountModules.enabled?(@lead_source.account, 'crm_leads')
     head :not_found if @lead_source.blank?
   end
 

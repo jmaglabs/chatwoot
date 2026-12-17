@@ -11,6 +11,8 @@ class Crm::Followups::AdvanceJob < ApplicationJob
   def perform(run_id)
     run = CrmFollowupRun.find_by(id: run_id)
     return if run.nil? || !run.active?
+    # Module off: the run stays as it is and moves on when it is turned back on.
+    return unless AccountModules.enabled?(run.account, 'crm_followups')
 
     Crm::Followups::Runner.new(run).advance!
   end

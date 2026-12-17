@@ -1,9 +1,10 @@
 # Starts a run of a flow on a conversation. Returns the run, or nil when the
-# flow is off, the conversation belongs to another account or the flow is
+# flow is off, the Follow-ups module is off for the account, the conversation
+# belongs to another account or the flow is
 # already running on that conversation (one active run per flow and
 # conversation, enforced by a unique index).
 class Crm::Followups::Starter
-  REASONS = %w[manual silence stage_entered case_opened lead_received appointment_no_show ai_agent].freeze
+  REASONS = %w[manual silence stage_entered case_opened lead_received appointment_no_show ai_agent campaign].freeze
 
   def self.start(flow:, conversation:, reason:, started_by: nil)
     new(flow: flow, conversation: conversation, reason: reason, started_by: started_by).start
@@ -30,7 +31,7 @@ class Crm::Followups::Starter
 
   def startable?
     @flow.present? && @conversation.present? && @flow.active? && @flow.steps.present? &&
-      @conversation.account_id == @flow.account_id
+      @conversation.account_id == @flow.account_id && AccountModules.enabled?(@flow.account, 'crm_followups')
   end
 
   def create_run

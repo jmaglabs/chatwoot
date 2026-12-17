@@ -7,6 +7,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import SelectInput from 'dashboard/components-next/select/Select.vue';
 import InboxAiAgents from 'dashboard/routes/dashboard/crm/aiAgents/components/InboxAiAgents.vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { isAccountModuleOff } from 'dashboard/helper/accountModules';
 
 const MODES = {
   INTERNAL: 'crm_ai_agents',
@@ -45,8 +46,16 @@ export default {
       agentBots: 'agentBots/getBots',
       uiFlags: 'agentBots/getUIFlags',
       accountId: 'getCurrentAccountId',
+      getAccount: 'accounts/getAccount',
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
     }),
+    // AI agents module (Super Admin > account > Modules)
+    aiAgentsEnabled() {
+      return !isAccountModuleOff(
+        this.getAccount?.(this.accountId),
+        FEATURE_FLAGS.AI_AGENTS
+      );
+    },
     externalBotsEnabled() {
       return this.isFeatureEnabledonAccount(
         this.accountId,
@@ -84,6 +93,7 @@ export default {
     },
     mode() {
       if (!this.externalBotsEnabled) return MODES.INTERNAL;
+      if (!this.aiAgentsEnabled) return MODES.EXTERNAL;
       return this.selectedMode || this.currentMode || MODES.INTERNAL;
     },
   },
@@ -157,7 +167,7 @@ export default {
 <template>
   <div class="flex flex-col gap-8 mx-6 max-w-4xl">
     <fieldset
-      v-if="externalBotsEnabled"
+      v-if="externalBotsEnabled && aiAgentsEnabled"
       data-testid="inbox-automation-mode"
       class="flex flex-col gap-2 p-0 m-0 border-0"
     >
@@ -196,7 +206,11 @@ export default {
       </label>
     </fieldset>
 
-    <div v-show="mode === MODES.INTERNAL" class="flex flex-col gap-3">
+    <div
+      v-if="aiAgentsEnabled"
+      v-show="mode === MODES.INTERNAL"
+      class="flex flex-col gap-3"
+    >
       <div
         v-if="botConnected"
         data-testid="inbox-mode-conflict-bot"

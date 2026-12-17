@@ -1,5 +1,6 @@
 # Lead rules ("Regras de lead") of the account: administrators only.
 class Api::V1::Accounts::Crm::LeadRulesController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :crm_leads
   before_action :authorize_lead_rules
   before_action :fetch_lead_rule, except: [:index, :create]
 

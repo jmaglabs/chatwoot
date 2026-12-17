@@ -4,6 +4,7 @@
 # (only the last characters come back) and are never logged. The monthly
 # budget is optional.
 class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :ai_agents
   KEY_PARAMS = %i[api_key openrouter_api_key].freeze
 
   before_action :authorize_ai_settings

@@ -5,7 +5,8 @@ class Crm::Ads::BackfillJob < ApplicationJob
 
   def perform
     counted = CrmAdClick.where.not(message_id: nil).select(:message_id)
-    Message.incoming.with_ad_referral.where.not(id: counted).find_each do |message|
+    messages = Message.incoming.with_ad_referral.where.not(id: counted).where(account_id: Account.feature_crm_ads.select(:id))
+    messages.find_each do |message|
       Crm::Ads::Tracker.new(message).perform
     end
   end

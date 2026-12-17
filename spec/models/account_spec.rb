@@ -190,7 +190,18 @@ RSpec.describe Account do
         feature_shopify_custom_apps: 1 << 15,
         feature_captain_mcp_servers: 1 << 16,
         feature_last_message_sort: 1 << 17,
-        feature_article_version_history: 1 << 18
+        feature_article_version_history: 1 << 18,
+        feature_ai_agents: 1 << 19,
+        feature_crm_funnels: 1 << 20,
+        feature_crm_leads: 1 << 21,
+        feature_crm_ads: 1 << 22,
+        feature_whatsapp_calls: 1 << 23,
+        feature_whatsapp_flows: 1 << 24,
+        feature_conversation_pdf_export: 1 << 25,
+        feature_support_cases: 1 << 26,
+        feature_crm_followups: 1 << 27,
+        feature_new_reports: 1 << 28,
+        feature_meta_capi: 1 << 29
       )
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_whatsapp_manual_transfer]).to eq(1)
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_data_import]).to eq(2)

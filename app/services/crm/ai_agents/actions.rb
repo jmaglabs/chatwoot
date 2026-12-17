@@ -26,6 +26,8 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   CASE_DETAILS_MAX = 4_000
   FOLLOWUP_START_REASON = 'ai_agent'.freeze
   FOLLOWUP_CANCEL_REASON = 'cancelled_by_ai'.freeze
+  # A capability whose module is off for the account is left out of the tools and the prompt.
+  CAPABILITY_MODULES = { 'move_card' => 'crm_funnels', 'open_case' => 'support_cases', 'schedule_followup' => 'crm_followups' }.freeze
 
   def initialize(agent:, conversation:)
     @agent = agent
@@ -33,7 +35,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   end
 
   def tools
-    TOOLS.flat_map { |capability, tools| @agent.capability?(capability) ? Array(tools) : [] }
+    TOOLS.flat_map { |capability, tools| capability?(capability) ? Array(tools) : [] }
   end
 
   def tool_names
@@ -65,6 +67,10 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   end
 
   private
+
+  def capability?(name)
+    @agent.capability?(name) && AccountModules.enabled?(@conversation.account, CAPABILITY_MODULES.fetch(name))
+  end
 
   def requested(tool_calls)
     Array(tool_calls).select { |call| tool_names.include?(call[:name].to_s) }
@@ -122,7 +128,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   end
 
   def move_card_section
-    return unless @agent.capability?('move_card')
+    return unless capability?('move_card')
 
     stages = movable_stages
     return "### Funnel stages (move_card)\nNo funnel is linked to this inbox: do not call move_card." if stages.empty?
@@ -165,7 +171,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   end
 
   def open_case_section
-    return unless @agent.capability?('open_case')
+    return unless capability?('open_case')
 
     existing = open_case_record
     return "### Support case (open_case)\nNo case is open for this conversation." if existing.nil?
@@ -204,7 +210,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   end
 
   def followups_section
-    return unless @agent.capability?('schedule_followup')
+    return unless capability?('schedule_followup')
 
     flows = active_flows
     return "### Follow-ups (start_followup, cancel_followup)\nNo follow-up is on: do not call these tools." if flows.empty?

@@ -1,0 +1,23 @@
+{
+  "ACCOUNT_MODULES": {
+    "NAMES": {
+      "agent_bots": "Robôs e MCP",
+      "ai_agents": "Agentes de IA",
+      "crm_funnels": "Funis",
+      "crm_leads": "Leads",
+      "crm_ads": "Anúncios",
+      "whatsapp_calls": "Chamadas de WhatsApp",
+      "whatsapp_flows": "WhatsApp Flows",
+      "conversation_pdf_export": "Exportar conversa em PDF",
+      "support_cases": "Casos",
+      "crm_followups": "Follow-ups",
+      "new_reports": "Novos relatórios",
+      "meta_capi": "CAPI da Meta"
+    },
+    "UNAVAILABLE": {
+      "TITLE": "Módulo indisponível",
+      "MESSAGE": "O módulo {module} não está ativo nesta conta. Peça ao administrador da plataforma para ativá-lo; seus dados continuam guardados.",
+      "GO_HOME": "Ir para as conversas"
+    }
+  }
+}

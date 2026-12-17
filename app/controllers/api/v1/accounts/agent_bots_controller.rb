@@ -1,4 +1,5 @@
 class Api::V1::Accounts::AgentBotsController < Api::V1::Accounts::BaseController
+  requires_account_module :agent_bots
   before_action :check_authorization
   before_action :agent_bot, except: [:index, :create]
 

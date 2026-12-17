@@ -1,0 +1,23 @@
+{
+  "ACCOUNT_MODULES": {
+    "NAMES": {
+      "agent_bots": "Robots and MCP",
+      "ai_agents": "AI agents",
+      "crm_funnels": "Funnels",
+      "crm_leads": "Leads",
+      "crm_ads": "Ads",
+      "whatsapp_calls": "WhatsApp calls",
+      "whatsapp_flows": "WhatsApp Flows",
+      "conversation_pdf_export": "Conversation PDF export",
+      "support_cases": "Cases",
+      "crm_followups": "Follow-ups",
+      "new_reports": "New reports",
+      "meta_capi": "Meta CAPI"
+    },
+    "UNAVAILABLE": {
+      "TITLE": "Module not available",
+      "MESSAGE": "The {module} module is not turned on for this account. Ask the platform administrator to turn it on; your data is kept.",
+      "GO_HOME": "Go to conversations"
+    }
+  }
+}

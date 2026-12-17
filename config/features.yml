@@ -46,6 +46,7 @@
   display_name: Agent Bots
   enabled: true
   help_url: https://chwt.app/hc/agent-bots
+  module: true
 - name: macros
   display_name: Macros
   enabled: true
@@ -314,4 +315,65 @@
 - name: article_version_history
   display_name: Article Version History
   enabled: false
+  column: feature_flags_ext_1
+# Fork modules (Super Admin > account > Modules): `module: true` marks the
+# flags a super admin turns on or off per client account; AccountModules
+# (app/services/account_modules.rb) reads them from here. agent_bots above is a
+# module too (Robots and the MCP server). Append only, never reorder.
+- name: ai_agents
+  display_name: AI agents
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: crm_funnels
+  display_name: CRM funnels
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: crm_leads
+  display_name: Leads
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: crm_ads
+  display_name: Ads
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: whatsapp_calls
+  display_name: WhatsApp calls
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: whatsapp_flows
+  display_name: WhatsApp Flows
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: conversation_pdf_export
+  display_name: Conversation PDF export
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: support_cases
+  display_name: Cases
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: crm_followups
+  display_name: Follow-ups
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: new_reports
+  display_name: New reports
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+# Off by default: every account starts without the Meta Conversions API until a
+# super admin turns it on (MetaCapi::Gate). Keep it last (bit order).
+- name: meta_capi
+  display_name: Meta Conversions API
+  enabled: false
+  module: true
   column: feature_flags_ext_1

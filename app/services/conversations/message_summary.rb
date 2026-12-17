@@ -1,7 +1,18 @@
 # What a conversation payload shows from the conversation's messages.
 class Conversations::MessageSummary
-  def initialize(conversation)
+  # include_private: false for external bots of an account that keeps private
+  # notes from them (Account#bots_can_read_private_notes?).
+  def initialize(conversation, include_private: true)
     @conversation = conversation
+    @include_private = include_private
+  end
+
+  # The summary a conversation payload uses for the requester: external bots
+  # (AgentBot token) do not see private notes when the account turned it off.
+  def self.for(conversation, viewer)
+    return conversation.message_summary unless viewer.is_a?(AgentBot) && !conversation.account.bots_can_read_private_notes?
+
+    new(conversation, include_private: false)
   end
 
   # The dashboard seeds the message thread from this message and then paginates BACKWARD
@@ -23,6 +34,7 @@ class Conversations::MessageSummary
   private
 
   def messages
-    @conversation.messages.where(account_id: @conversation.account_id)
+    scope = @conversation.messages.where(account_id: @conversation.account_id)
+    @include_private ? scope : scope.where(private: false)
   end
 end

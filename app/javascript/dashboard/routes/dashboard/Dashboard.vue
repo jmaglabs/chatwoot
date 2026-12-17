@@ -19,6 +19,8 @@ import CopilotLauncher from 'dashboard/components-next/copilot/CopilotLauncher.v
 import CopilotContainer from 'dashboard/components/copilot/CopilotContainer.vue';
 
 import MobileSidebarLauncher from 'dashboard/components-next/sidebar/MobileSidebarLauncher.vue';
+import ModuleUnavailable from './moduleUnavailable/ModuleUnavailable.vue';
+import { unavailableRouteModule } from 'dashboard/helper/accountModules';
 
 export default {
   components: {
@@ -29,16 +31,18 @@ export default {
     CopilotLauncher,
     CopilotContainer,
     MobileSidebarLauncher,
+    ModuleUnavailable,
   },
   setup() {
     const { uiSettings, updateUISettings } = useUISettings();
-    const { accountId } = useAccount();
+    const { accountId, currentAccount } = useAccount();
     const { width: windowWidth } = useWindowSize();
 
     return {
       uiSettings,
       updateUISettings,
       accountId,
+      currentAccount,
       windowWidth,
     };
   },
@@ -53,6 +57,10 @@ export default {
   computed: {
     isSmallScreen() {
       return this.windowWidth < wootConstants.SMALL_SCREEN_BREAKPOINT;
+    },
+    // A direct link to a page whose account module is off.
+    unavailableModule() {
+      return unavailableRouteModule(this.currentAccount, this.$route.matched);
     },
     previouslyUsedDisplayType() {
       const {
@@ -119,7 +127,8 @@ export default {
     <main
       class="relative flex flex-1 h-full w-full min-h-0 px-0 overflow-hidden bg-n-surface-1"
     >
-      <router-view />
+      <ModuleUnavailable v-if="unavailableModule" :module="unavailableModule" />
+      <router-view v-else />
       <CopilotLauncher />
       <MobileSidebarLauncher
         :is-mobile-sidebar-open="isMobileSidebarOpen"

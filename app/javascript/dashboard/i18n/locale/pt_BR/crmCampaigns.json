@@ -1,0 +1,160 @@
+{
+  "CRM_CAMPAIGNS": {
+    "TITLE": "Campanhas do funil",
+    "DESCRIPTION": "Envie uma mensagem ou inicie um follow-up para os cards de um funil. Nada sai antes de você clicar em Iniciar.",
+    "GENERIC_ERROR": "Algo deu errado. Tente de novo.",
+    "RETRY": "Tentar de novo",
+    "CANCEL": "Voltar",
+    "BACK": "Campanhas do funil",
+    "KINDS": {
+      "message": "Mensagem",
+      "flow": "Follow-up"
+    },
+    "KIND_HINTS": {
+      "message": "Envia uma mensagem de texto para cada contato, pelos freios de envio da caixa de entrada.",
+      "flow": "Inicia um follow-up em cada conversa. O follow-up precisa estar ligado."
+    },
+    "STATUSES": {
+      "draft": "Rascunho",
+      "running": "Enviando",
+      "finished": "Concluída",
+      "cancelled": "Cancelada"
+    },
+    "RECIPIENT_STATUSES": {
+      "pending": "Aguardando",
+      "queued": "Na fila",
+      "sent": "Enviada",
+      "enrolled": "Follow-up iniciado",
+      "skipped": "Pulado",
+      "failed": "Falhou",
+      "cancelled": "Cancelado"
+    },
+    "ERROR_CODES": {
+      "contact_opted_out": "O contato pediu para não receber mensagens automáticas",
+      "account_paused": "Os envios automáticos estavam pausados",
+      "already_running": "Este follow-up já estava rodando na conversa",
+      "flow_inactive": "O follow-up estava desligado",
+      "content_blank": "A mensagem ficou vazia",
+      "campaign_cancelled": "A campanha foi cancelada",
+      "messaging_window_closed": "A janela de mensagens do canal estava fechada",
+      "contact_blocked": "O contato está bloqueado",
+      "inbox_missing": "A caixa de entrada não existe mais",
+      "inbox_disconnected": "A caixa de entrada está desconectada",
+      "inbox_changed": "A conversa mudou de caixa de entrada",
+      "conversation_missing": "A conversa não existe mais",
+      "message_invalid": "O canal recusou a mensagem",
+      "error": "Erro inesperado",
+      "OTHER": "Motivo: {code}"
+    },
+    "VARIABLES": {
+      "contact_name": "Nome do cliente",
+      "contact_first_name": "Primeiro nome do cliente",
+      "agent_name": "Nome do atendente",
+      "inbox_name": "Nome da caixa de entrada"
+    },
+    "LIST": {
+      "CREATE": "Nova campanha",
+      "EMPTY": "Nenhuma campanha ainda. Crie uma para alcançar os cards de um funil.",
+      "LOAD_ERROR": "Não foi possível carregar as campanhas.",
+      "FUNNEL": "Funil: {name}",
+      "RECIPIENTS": "{count} contatos",
+      "DONE": "{count} concluídos",
+      "WAITING": "{count} aguardando",
+      "FAILED": "{count} com falha",
+      "CREATED_AT": "Criada em {time}",
+      "DELETE": "Excluir campanha"
+    },
+    "FORM": {
+      "NEW_TITLE": "Nova campanha do funil",
+      "EDIT_TITLE": "Editar campanha",
+      "DESCRIPTION": "Salvar mantém a campanha como rascunho. Ela só envia quando você abri-la e clicar em Iniciar.",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "ex.: Reativar negócios perdidos",
+      "KIND": "O que a campanha faz",
+      "CHOOSE": "Escolha",
+      "MESSAGE": "Mensagem",
+      "MESSAGE_PLACEHOLDER": "Oi {'{{'}contact.first_name{'}}'}, ...",
+      "MESSAGE_HINT": "Mensagens longas são divididas em balões. Valem a janela e o intervalo de envio da caixa de entrada.",
+      "INSERT_VARIABLE": "Inserir",
+      "FLOW": "Follow-up",
+      "FLOW_EMPTY": "Nenhum follow-up ainda. Crie um em Follow-ups antes.",
+      "FLOW_OFF": "(desligado)",
+      "AUDIENCE": "Público",
+      "AUDIENCE_HINT": "Cada contato é alcançado uma vez, pela conversa com atividade mais recente. Cards sem conversa ficam de fora.",
+      "FUNNEL": "Funil",
+      "STAGES": "Etapas",
+      "STAGES_HINT": "Nenhuma escolhida: todos os cards abertos do funil. Escolha etapas de ganho ou perda para alcançar cards fechados.",
+      "INBOXES": "Caixas de entrada",
+      "INBOXES_HINT": "Nenhuma escolhida: todas as caixas.",
+      "LABEL": "Etiqueta da conversa",
+      "ANY_LABEL": "Qualquer etiqueta",
+      "PREVIEW": "Ver público",
+      "SAVE": "Salvar rascunho",
+      "SAVED": "Campanha salva como rascunho.",
+      "LOAD_ERROR": "Não foi possível carregar a campanha.",
+      "NOT_EDITABLE": "Esta campanha já foi iniciada e não pode mais ser alterada.",
+      "OPEN_CAMPAIGN": "Abrir campanha"
+    },
+    "PREVIEW": {
+      "TITLE": "Quem ela alcança agora",
+      "COUNT": "{count} contatos",
+      "OVER_LIMIT": "Mais de {max} contatos: restrinja os filtros antes de iniciar.",
+      "OPTED_OUT": "{count} deles pediram para não receber mensagens automáticas e serão pulados.",
+      "PAUSED": "Os envios automáticos estão pausados nesta conta. A campanha não pode ser iniciada até serem retomados.",
+      "EMPTY": "Nenhum card corresponde a esses filtros.",
+      "SAMPLE": "Alguns dos cards",
+      "NO_CONTACT": "Sem nome"
+    },
+    "DETAIL": {
+      "LOAD_ERROR": "Não foi possível carregar a campanha.",
+      "EDIT": "Editar",
+      "START": "Iniciar",
+      "CANCEL_CAMPAIGN": "Cancelar campanha",
+      "DELETE": "Excluir",
+      "REFRESH": "Atualizar",
+      "KIND": "Tipo",
+      "MESSAGE": "Mensagem",
+      "FLOW": "Follow-up",
+      "AUDIENCE": "Público",
+      "FUNNEL": "Funil",
+      "STAGES": "Etapas",
+      "OPEN_CARDS": "Cards abertos",
+      "INBOXES": "Caixas de entrada",
+      "ALL_INBOXES": "Todas",
+      "LABEL": "Etiqueta",
+      "NO_LABEL": "Qualquer",
+      "CREATED": "Criada em {time} por {name}",
+      "CREATED_NO_USER": "Criada em {time}",
+      "STARTED": "Iniciada em {time} por {name}",
+      "STARTED_NO_USER": "Iniciada em {time}",
+      "FINISHED": "Encerrada em {time}",
+      "PROGRESS": "Andamento",
+      "RECIPIENTS": "Últimos contatos",
+      "RECIPIENTS_HINT": "Os 50 atualizados mais recentemente.",
+      "NO_RECIPIENTS": "Ninguém ainda. Os contatos aparecem aqui depois de Iniciar.",
+      "OPEN_CONVERSATION": "Abrir conversa #{id}",
+      "NO_CONTACT": "Sem nome",
+      "STARTED_ALERT": "Campanha iniciada.",
+      "CANCELLED_ALERT": "Campanha cancelada.",
+      "DELETED_ALERT": "Campanha excluída."
+    },
+    "START": {
+      "TITLE": "Iniciar a campanha?",
+      "LOADING": "Contando o público...",
+      "DESCRIPTION_MESSAGE": "A mensagem entra na fila para {count} contatos agora. Não dá para desfazer, só cancelar o que ainda estiver na fila.",
+      "DESCRIPTION_FLOW": "O follow-up começa para {count} contatos agora. Cada um ainda pode ser cancelado depois.",
+      "OPTED_OUT": "{count} contatos pediram para não receber mensagens automáticas e serão pulados.",
+      "CONFIRM": "Iniciar agora"
+    },
+    "CANCEL_DIALOG": {
+      "TITLE": "Cancelar a campanha?",
+      "DESCRIPTION": "As mensagens ainda na fila e os follow-ups que ela iniciou são parados. O que já foi enviado continua enviado.",
+      "CONFIRM": "Cancelar campanha"
+    },
+    "DELETE": {
+      "TITLE": "Excluir a campanha?",
+      "DESCRIPTION": "A campanha \"{name}\" e a lista de contatos dela serão excluídas. Mensagens já enviadas continuam nas conversas.",
+      "CONFIRM": "Excluir"
+    }
+  }
+}

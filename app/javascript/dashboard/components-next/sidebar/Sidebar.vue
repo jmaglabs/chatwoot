@@ -78,7 +78,7 @@ const LEAD_ROUTE_NAMES = [
   FUNNEL_ROUTES.LEAD_RULE,
 ];
 
-const { accountScopedRoute, isOnChatwootCloud } = useAccount();
+const { accountScopedRoute, isOnChatwootCloud, isModuleOn } = useAccount();
 const store = useStore();
 
 const searchShortcut = useKbd([`$mod`, 'k']);
@@ -1227,6 +1227,8 @@ const toggleSection = name => {
         :class="{ 'bg-n-brand': isResizing }"
       />
     </div>
-    <CrmAlertsWatcher v-if="isAdminOrAgent" />
+    <CrmAlertsWatcher
+      v-if="isAdminOrAgent && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
+    />
   </aside>
 </template>

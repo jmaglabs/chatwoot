@@ -62,7 +62,37 @@ export const FEATURE_FLAGS = {
   CONVERSATION_REQUIRED_ATTRIBUTES: 'conversation_required_attributes',
   CONVERSATION_UNREAD_COUNTS: 'conversation_unread_counts',
   UNREAD_COUNT_FOR_FILTERS: 'unread_count_for_filters',
+  AI_AGENTS: 'ai_agents',
+  CRM_FUNNELS: 'crm_funnels',
+  CRM_LEADS: 'crm_leads',
+  CRM_ADS: 'crm_ads',
+  WHATSAPP_CALLS: 'whatsapp_calls',
+  WHATSAPP_FLOWS: 'whatsapp_flows',
+  CONVERSATION_PDF_EXPORT: 'conversation_pdf_export',
+  SUPPORT_CASES: 'support_cases',
+  CRM_FOLLOWUPS: 'crm_followups',
+  NEW_REPORTS: 'new_reports',
+  META_CAPI: 'meta_capi',
 };
+
+// Fork modules a super admin turns on or off per account (config/features.yml
+// entries with `module: true`). Unlike the other flags, they are honored on
+// every installation type: an off module leaves the sidebar, the nav hubs and
+// its routes (helper/accountModules.js).
+export const ACCOUNT_MODULE_FLAGS = [
+  FEATURE_FLAGS.AGENT_BOTS,
+  FEATURE_FLAGS.AI_AGENTS,
+  FEATURE_FLAGS.CRM_FUNNELS,
+  FEATURE_FLAGS.CRM_LEADS,
+  FEATURE_FLAGS.CRM_ADS,
+  FEATURE_FLAGS.WHATSAPP_CALLS,
+  FEATURE_FLAGS.WHATSAPP_FLOWS,
+  FEATURE_FLAGS.CONVERSATION_PDF_EXPORT,
+  FEATURE_FLAGS.SUPPORT_CASES,
+  FEATURE_FLAGS.CRM_FOLLOWUPS,
+  FEATURE_FLAGS.NEW_REPORTS,
+  FEATURE_FLAGS.META_CAPI,
+];
 
 export const PREMIUM_FEATURES = [
   FEATURE_FLAGS.CAMPAIGN_ANALYTICS,

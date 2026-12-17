@@ -200,6 +200,24 @@ describe('Helper functions', () => {
       expect(logActionKey).toEqual('AUDIT_LOGS.ACCOUNT_USER.EDIT.OTHER');
     });
 
+    it('labels the bots private notes option apart from other account edits', () => {
+      const item = changes => ({
+        auditable_type: 'Account',
+        action: 'update',
+        audited_changes: changes,
+      });
+
+      expect(
+        generateLogActionKey(item({ bots_read_private_notes: [true, false] }))
+      ).toEqual('AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_OFF');
+      expect(
+        generateLogActionKey(item({ bots_read_private_notes: [false, true] }))
+      ).toEqual('AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_ON');
+      expect(generateLogActionKey(item({ name: ['Old', 'New'] }))).toEqual(
+        'AUDIT_LOGS.ACCOUNT.EDIT'
+      );
+    });
+
     it('labels a super admin sign in like any user sign in', () => {
       expect(
         generateLogActionKey({
@@ -330,6 +348,71 @@ describe('Helper functions', () => {
         page: 1,
         types: ['CrmAiSetting'],
       });
+    });
+  });
+
+  describe('account modules switched in Super Admin', () => {
+    const modulesChange = (before, after, enabled, disabled) => ({
+      auditable_type: 'Account',
+      auditable_id: 4,
+      action: 'update',
+      user_id: 99,
+      audited_changes: {
+        modules: [before, after],
+        enabled,
+        disabled,
+        super_admin: 'Admin Teste',
+      },
+    });
+    const names = { ai_agents: 'Agentes de IA', crm_ads: 'Anúncios' };
+    const translate = name => names[name] || name;
+
+    it('names the super admin and the modules turned off', () => {
+      const item = modulesChange(
+        ['ai_agents', 'crm_ads'],
+        ['crm_ads'],
+        [],
+        ['ai_agents']
+      );
+      expect(generateLogActionKey(item)).toBe('AUDIT_LOGS.ACCOUNT.MODULES_OFF');
+      expect(
+        generateTranslationPayload(item, agentList, translate)
+      ).toMatchObject({
+        agentName: 'Admin Teste',
+        enabled: '',
+        disabled: 'Agentes de IA',
+      });
+    });
+
+    it('tells apart modules turned on, and both at once', () => {
+      const on = modulesChange([], ['crm_ads'], ['crm_ads'], []);
+      const both = modulesChange(
+        ['ai_agents'],
+        ['crm_ads'],
+        ['crm_ads'],
+        ['ai_agents']
+      );
+      expect(generateLogActionKey(on)).toBe('AUDIT_LOGS.ACCOUNT.MODULES_ON');
+      expect(generateLogActionKey(both)).toBe(
+        'AUDIT_LOGS.ACCOUNT.MODULES_BOTH'
+      );
+      expect(
+        generateTranslationPayload(both, agentList, translate)
+      ).toMatchObject({ enabled: 'Anúncios', disabled: 'Agentes de IA' });
+    });
+
+    it('keeps the plain account update for other account changes', () => {
+      const item = {
+        auditable_type: 'Account',
+        auditable_id: 4,
+        action: 'update',
+        user_id: 1,
+        audited_changes: { name: ['Old', 'New'] },
+      };
+      expect(generateLogActionKey(item)).toBe('AUDIT_LOGS.ACCOUNT.EDIT');
+      expect(generateTranslationPayload(item, agentList).agentName).toBe(
+        'Agent 1'
+      );
     });
   });
 

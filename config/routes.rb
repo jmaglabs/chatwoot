@@ -173,6 +173,13 @@ Rails.application.routes.draw do
                 get :runs
               end
             end
+            resources :campaigns, only: [:index, :show, :create, :update, :destroy] do
+              post :preview, on: :collection
+              member do
+                post :start
+                post :cancel
+              end
+            end
           end
           resources :contact_inboxes, only: [] do
             collection do
@@ -834,6 +841,7 @@ Rails.application.routes.draw do
         post :seed, on: :member
         post :reset_cache, on: :member
         patch :branding, on: :member
+        patch :modules, on: :member
       end
       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         delete :avatar, on: :member, action: :destroy_avatar

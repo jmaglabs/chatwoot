@@ -1,4 +1,5 @@
 class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseController
+  requires_account_module :support_cases
   before_action :require_staff!
   before_action :find_support_case, only: [:show, :resolve]
 

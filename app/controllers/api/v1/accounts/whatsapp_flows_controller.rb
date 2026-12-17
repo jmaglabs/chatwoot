@@ -3,6 +3,7 @@
 # Administrators only. Actions on one Flow (sync, create, publish...) use the
 # inbox routes (Api::V1::Accounts::Inboxes::WhatsappFlowsController).
 class Api::V1::Accounts::WhatsappFlowsController < Api::V1::Accounts::BaseController
+  requires_account_module :whatsapp_flows
   def index
     authorize CrmLeadRule, :index?
     inboxes = cloud_inboxes

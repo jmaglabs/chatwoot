@@ -17,6 +17,8 @@ module AccountSettingsSchema
         'auto_resolve_label': { 'type': %w[string null] },
         'enforce_mfa': { 'type': %w[boolean null] },
         'keep_pending_on_bot_failure': { 'type': %w[boolean null] },
+        # Robôs externos (MCP e webhook de robô) podem ler notas privadas. nil = sim.
+        'bots_read_private_notes': { 'type': %w[boolean null] },
         'copilot_classic_layout': { 'type': %w[boolean null] },
         'captain_auto_resolve_mode': { 'type': %w[string null], 'enum': ['evaluated', 'legacy', 'disabled', nil] },
         'conversation_required_attributes': {

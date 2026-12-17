@@ -1,0 +1,50 @@
+pt_BR:
+  account_modules:
+    agent_bots:
+      name: 'Robôs e MCP'
+      description: 'Robôs, as chamadas de API deles e o servidor MCP.'
+    ai_agents:
+      name: 'Agentes de IA'
+      description: 'Agentes de IA do CRM, configurações e consumo de IA, sugestões de resposta, base de conhecimento, alertas e evolução da IA.'
+    crm_funnels:
+      name: 'Funis'
+      description: 'Funis de vendas, etapas, tarefas, atividades e automações do funil.'
+    crm_leads:
+      name: 'Leads'
+      description: 'Leads, origens de leads (formulários e webhooks) e regras de leads.'
+    crm_ads:
+      name: 'Anúncios'
+      description: 'Rastreamento de conversas iniciadas por anúncios.'
+    whatsapp_calls:
+      name: 'Chamadas de WhatsApp'
+      description: 'Chamadas de voz do WhatsApp e as configurações delas na caixa de entrada.'
+    whatsapp_flows:
+      name: 'WhatsApp Flows'
+      description: 'Formulários do WhatsApp Flows: criação, envio e configurações na caixa de entrada.'
+    conversation_pdf_export:
+      name: 'Exportar conversa em PDF'
+      description: 'Exporta uma conversa como PDF de auditoria.'
+    support_cases:
+      name: 'Casos'
+      description: 'Casos de atendimento ligados a contatos e conversas.'
+    crm_followups:
+      name: 'Follow-ups'
+      description: 'Fluxos automáticos de follow-up. As execuções pausam enquanto desligado e continuam quando religar.'
+    new_reports:
+      name: 'Novos relatórios'
+      description: 'Relatórios de vendas, IA, chamadas e e-mail.'
+    meta_capi:
+      name: 'CAPI da Meta'
+      description: 'Envia eventos de conversão à API de Conversões da Meta. Cada conta ainda liga o envio na própria página da Meta.'
+  errors:
+    account_modules:
+      disabled: 'O módulo %{module} não está ativo nesta conta.'
+  super_admin:
+    accounts:
+      modules:
+        title: 'Módulos'
+        count: '%{on} de %{total} ligados'
+        description: 'Os módulos marcados ficam ligados nesta conta. Desligar um módulo esconde ele e para as automações dele; nenhum dado é apagado, e religar devolve tudo.'
+        save: 'Salvar módulos'
+        saved: 'Módulos da conta atualizados.'
+        unchanged: 'Nenhum módulo mudou.'

@@ -3,6 +3,7 @@
 # conferido de novo a cada pedido (BaseController). Administradores veem e
 # abrem todas as exportações da conversa; agentes, só as que eles pediram.
 class Api::V1::Accounts::Conversations::ExportsController < Api::V1::Accounts::Conversations::BaseController
+  requires_account_module :conversation_pdf_export
   HISTORY_LIMIT = 50
 
   before_action :require_staff!
