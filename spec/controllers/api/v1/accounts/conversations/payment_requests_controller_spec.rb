@@ -40,7 +40,7 @@ RSpec.describe 'Conversation payment request API', type: :request do
     expect(message.sender).to eq(agent)
     expect(message.message_type).to eq('outgoing')
     expect(request).to include(
-      'source' => 'manual', 'amount_cents' => 60_000, 'currency' => 'BRL', 'description' => 'Mensalidade de julho',
+      'amount_cents' => 60_000, 'currency' => 'BRL', 'description' => 'Mensalidade de julho',
       'pix_key' => '12345678909', 'pix_key_type' => 'CPF', 'pix_merchant_name' => 'LOJA EXEMPLO',
       'boleto_line' => fake_boleto_line, 'payment_link' => 'https://pagamento.example.com/abc', 'via' => 'interactive'
     )

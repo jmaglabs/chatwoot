@@ -51,15 +51,15 @@ describe('PaymentRequests RequestModal', () => {
     vi.clearAllMocks();
   });
 
-  it('shows the manual tab and keeps "Cobrança existente" disabled', async () => {
+  it('shows only the manual form, with no tabs and no native billing', async () => {
     const wrapper = await mountModal();
-    expect(
-      field(wrapper, 'payment-tab-existing').attributes('disabled')
-    ).toBeDefined();
-    expect(field(wrapper, 'payment-tab-existing').text()).toContain('em breve');
-    expect(
-      field(wrapper, 'payment-tab-manual').attributes('aria-selected')
-    ).toBe('true');
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Cobrança existente');
+    expect(wrapper.text()).not.toContain('em breve');
+    expect(wrapper.text()).toContain(
+      'O pagamento não é confirmado automaticamente. Confira o recebimento no seu sistema de cobrança.'
+    );
+    expect(field(wrapper, 'payment-amount').exists()).toBe(true);
   });
 
   it('sends the filled form and closes', async () => {

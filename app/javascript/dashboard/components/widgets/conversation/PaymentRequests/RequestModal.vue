@@ -13,9 +13,9 @@ import {
   todayInBrasilia,
 } from './helpers';
 
-// "Solicitar pagamento" of a conversation. Phase 1 has only the "Manual" tab:
-// the agent types the amount and pastes PIX, boleto or link made elsewhere.
-// "Cobrança existente" needs a billing system and stays disabled ("em breve").
+// "Solicitar pagamento" of a conversation: the agent types the amount and pastes
+// the PIX, boleto or link made in their own billing system. Chatwoot has no
+// native billing, so payment is never confirmed here (user decision, 17/12/2026).
 const props = defineProps({
   conversationId: {
     type: Number,
@@ -154,39 +154,6 @@ defineExpose({ open, close });
     @confirm="send"
   >
     <div class="flex flex-col gap-4 min-w-0" data-test-id="payment-request">
-      <div
-        class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-n-alpha-black2"
-        role="tablist"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected="false"
-          disabled
-          :title="t('PAYMENT_REQUEST.MODAL.EXISTING_SOON')"
-          class="flex flex-wrap items-center justify-center gap-1 px-2 py-1.5 text-sm rounded-md text-n-slate-10 cursor-not-allowed"
-          data-test-id="payment-tab-existing"
-        >
-          <span class="i-lucide-file-text size-4 shrink-0" />
-          <span>{{ t('PAYMENT_REQUEST.MODAL.TAB_EXISTING') }}</span>
-          <span
-            class="px-1.5 rounded-full text-xxs font-medium bg-n-slate-3 text-n-slate-11"
-          >
-            {{ t('PAYMENT_REQUEST.MODAL.SOON') }}
-          </span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected="true"
-          class="flex items-center justify-center gap-1 px-2 py-1.5 text-sm font-medium rounded-md bg-n-solid-1 text-n-slate-12 shadow-sm"
-          data-test-id="payment-tab-manual"
-        >
-          <span class="i-lucide-pencil size-4 shrink-0" />
-          <span>{{ t('PAYMENT_REQUEST.MODAL.TAB_MANUAL') }}</span>
-        </button>
-      </div>
-
       <Spinner v-if="isLoading" class="mx-auto" />
       <div
         v-else-if="!status.can_reply"

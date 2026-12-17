@@ -91,7 +91,7 @@ class PaymentRequests::SendService
 
   def payment_attributes
     {
-      source: 'manual', amount_cents: amount_cents, currency: 'BRL', description: description,
+      amount_cents: amount_cents, currency: 'BRL', description: description,
       due_date: due_date&.iso8601, **pix_attributes, boleto_line: boleto_line, payment_link: payment_link,
       reference_id: reference_id, via: delivery == 'whatsapp_cloud' ? 'interactive' : 'text',
       requested_by: requested_by, requested_at: Time.current.iso8601
