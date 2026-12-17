@@ -60,6 +60,40 @@ RSpec.describe Crm::Ai::ReplySuggestion do
     expect(client).to have_received(:chat).with(hash_including(system: a_string_including('Trate por você.', 'Frete grátis')))
   end
 
+  it 'adds the account knowledge base and the notes about the contact' do
+    create(:crm_knowledge_item, account: account, title: 'Entregas', content: 'Entregamos em Campinas em 2 dias.')
+    create(:crm_knowledge_item, account: account, title: 'Antigo', content: 'Texto desativado.', active: false)
+    create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Prefere contato pela manhã.')
+    other = create(:account)
+    create(:crm_knowledge_item, account: other, title: 'Outra conta', content: 'Não pode aparecer.')
+    add_message('Vocês entregam em Campinas?')
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'Entregamos sim.', usage: nil))
+
+    suggest
+
+    expect(client).to have_received(:chat) do |args|
+      expect(args[:system]).to include('## Company knowledge base', 'Entregamos em Campinas em 2 dias.')
+      expect(args[:system]).to include('## What the team knows about this customer', 'Prefere contato pela manhã.')
+      expect(args[:system]).not_to include('Texto desativado.')
+      expect(args[:system]).not_to include('Não pode aparecer.')
+    end
+  end
+
+  it 'matches the knowledge base to the last customer messages' do
+    stub_const('Crm::Ai::Context::KNOWLEDGE_CHARS', 60)
+    create(:crm_knowledge_item, account: account, title: 'Entregas', content: 'Entregamos em Campinas em 2 dias.')
+    create(:crm_knowledge_item, account: account, title: 'Pagamento', content: 'Aceitamos boleto e cartão de crédito.')
+    add_message('Aceitam boleto?')
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'Sim.', usage: nil))
+
+    suggest
+
+    expect(client).to have_received(:chat) do |args|
+      expect(args[:system]).to include('Aceitamos boleto')
+      expect(args[:system]).not_to include('Entregamos em Campinas')
+    end
+  end
+
   it 'keeps only the last messages, each truncated' do
     stub_const("#{described_class}::HISTORY_LIMIT", 2)
     add_message('primeira')
