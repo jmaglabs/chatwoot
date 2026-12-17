@@ -6,11 +6,15 @@ import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import FlowBuilder from './builder/FlowBuilder.vue';
+import { newFlowModel } from './builder/blocks';
+import { saveFlowModel } from './builder/save';
 import { FLOW_CATEGORIES } from './helpers';
 
 // New Flow (own view): number (Cloud inbox), name, categories and, optionally,
 // a Flow of the same number to copy. It is created as a draft on Meta; nothing
-// comes pre-selected.
+// comes pre-selected. Without a copy, the pages are built in the visual editor
+// and their Flow JSON is sent right after the draft is created.
 const props = defineProps({
   inboxes: {
     type: Array,
@@ -31,6 +35,13 @@ const categories = ref([]);
 const cloneFlowId = ref('');
 const isSaving = ref(false);
 const errorMessage = ref('');
+const builder = ref(null);
+const showErrors = ref(false);
+const currentModel = ref(null);
+const initialModel = newFlowModel({
+  title: t('WHATSAPP_FLOWS.BUILDER.DEFAULTS.PAGE_TITLE', { number: 1 }),
+  footerLabel: t('WHATSAPP_FLOWS.BUILDER.DEFAULTS.FOOTER_SUBMIT'),
+});
 
 const categoryOptions = computed(() =>
   FLOW_CATEGORIES.map(value => ({
@@ -58,6 +69,10 @@ const cloneOptions = computed(() => [
   ...inboxFlows.value.map(flow => ({ value: flow.id, label: flow.name })),
 ]);
 
+const isCloning = computed(
+  () => cloneFlowId.value !== '' && cloneFlowId.value !== NO_CLONE
+);
+
 watch(inboxId, () => {
   cloneFlowId.value = '';
 });
@@ -77,16 +92,35 @@ const toggleCategory = (value, checked) => {
 
 const submit = async () => {
   if (!canSubmit.value) return;
+  if (!isCloning.value) {
+    showErrors.value = true;
+    if (builder.value?.issues?.length) {
+      builder.value.focusFirstIssue();
+      return;
+    }
+  }
   isSaving.value = true;
   errorMessage.value = '';
   try {
     const { data } = await WhatsappFlowsAPI.create(inboxId.value, {
       name: name.value.trim(),
       categories: categories.value,
-      cloneFlowId: cloneFlowId.value === NO_CLONE ? '' : cloneFlowId.value,
+      cloneFlowId: isCloning.value ? cloneFlowId.value : '',
     });
-    useAlert(t('WHATSAPP_FLOWS.CREATE.SUCCESS'));
-    emit('created', data);
+    if (isCloning.value) {
+      useAlert(t('WHATSAPP_FLOWS.CREATE.SUCCESS'));
+      emit('created', data);
+      return;
+    }
+    // The draft exists now; a failure here keeps it, without pages.
+    let flow = data;
+    try {
+      flow = await saveFlowModel(inboxId.value, data.id, currentModel.value);
+      useAlert(t('WHATSAPP_FLOWS.CREATE.SUCCESS'));
+    } catch (error) {
+      useAlert(t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_ERROR'));
+    }
+    emit('created', flow);
   } catch (error) {
     errorMessage.value =
       error?.response?.data?.error || t('WHATSAPP_FLOWS.CREATE.ERROR');
@@ -97,7 +131,7 @@ const submit = async () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 max-w-2xl">
+  <div class="flex flex-col gap-6">
     <div>
       <NextButton
         link
@@ -109,7 +143,7 @@ const submit = async () => {
         @click="emit('back')"
       />
     </div>
-    <div class="flex flex-col gap-1">
+    <div class="flex flex-col gap-1 max-w-2xl">
       <h3 class="text-base font-medium text-n-slate-12">
         {{ t('WHATSAPP_FLOWS.CREATE.TITLE') }}
       </h3>
@@ -118,7 +152,7 @@ const submit = async () => {
       </p>
     </div>
 
-    <div class="flex flex-col gap-1">
+    <div class="flex flex-col gap-1 max-w-2xl">
       <span class="text-sm font-medium text-n-slate-12">
         {{ t('WHATSAPP_FLOWS.CREATE.INBOX') }}
       </span>
@@ -132,7 +166,7 @@ const submit = async () => {
       />
     </div>
 
-    <label class="flex flex-col gap-1">
+    <label class="flex flex-col gap-1 max-w-2xl">
       <span class="text-sm font-medium text-n-slate-12">
         {{ t('WHATSAPP_FLOWS.CREATE.NAME') }}
       </span>
@@ -146,7 +180,7 @@ const submit = async () => {
       />
     </label>
 
-    <fieldset class="flex flex-col gap-2">
+    <fieldset class="flex flex-col gap-2 max-w-2xl">
       <legend class="text-sm font-medium text-n-slate-12">
         {{ t('WHATSAPP_FLOWS.CREATE.CATEGORIES') }}
       </legend>
@@ -171,7 +205,7 @@ const submit = async () => {
       </div>
     </fieldset>
 
-    <div v-if="inboxFlows.length" class="flex flex-col gap-1">
+    <div v-if="inboxFlows.length" class="flex flex-col gap-1 max-w-2xl">
       <span class="text-sm font-medium text-n-slate-12">
         {{ t('WHATSAPP_FLOWS.CREATE.CLONE') }}
       </span>
@@ -182,6 +216,23 @@ const submit = async () => {
         :aria-label="t('WHATSAPP_FLOWS.CREATE.CLONE')"
         class="max-w-full [&>select]:max-w-full"
         data-test-id="flow-create-clone"
+      />
+    </div>
+
+    <div v-if="!isCloning" class="flex flex-col gap-3">
+      <div class="flex flex-col gap-1">
+        <h4 class="text-sm font-medium text-n-slate-12">
+          {{ t('WHATSAPP_FLOWS.BUILDER.TITLE') }}
+        </h4>
+        <p class="text-sm text-n-slate-11">
+          {{ t('WHATSAPP_FLOWS.BUILDER.DESCRIPTION') }}
+        </p>
+      </div>
+      <FlowBuilder
+        ref="builder"
+        :initial-model="initialModel"
+        :show-errors="showErrors"
+        @change="value => (currentModel = value)"
       />
     </div>
 

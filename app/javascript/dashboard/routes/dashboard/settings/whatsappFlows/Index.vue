@@ -17,6 +17,7 @@ import SettingsLayout from '../SettingsLayout.vue';
 import FlowRow from './FlowRow.vue';
 import WhatsappFlowCreate from './components/WhatsappFlowCreate.vue';
 import WhatsappFlowDetail from './components/WhatsappFlowDetail.vue';
+import WhatsappFlowEdit from './components/WhatsappFlowEdit.vue';
 import { useFlowActions } from './components/useFlowActions';
 import {
   FLOW_CATEGORIES,
@@ -52,6 +53,7 @@ const selectedCategory = ref('all');
 const openFilterMenu = ref(null);
 const isCreating = ref(false);
 const selectedFlowId = ref(null);
+const editingFlowId = ref(null);
 
 const categoryLabel = category =>
   t(`WHATSAPP_FLOWS.CATEGORIES.${category}`, category.replace(/_/g, ' '));
@@ -330,7 +332,19 @@ const onFlowDeleted = deleted => {
 const { confirmDialog, isActing, pendingTexts, askAction, runAction } =
   useFlowActions({ onSaved: onFlowSaved, onDeleted: onFlowDeleted });
 
-const isListView = computed(() => !isCreating.value && !selectedFlow.value);
+const editingFlow = computed(() =>
+  flows.value.find(flow => flow.id === editingFlowId.value)
+);
+
+const onFlowEdited = updated => {
+  onFlowSaved(updated);
+  editingFlowId.value = null;
+  selectedFlowId.value = updated.id;
+};
+
+const isListView = computed(
+  () => !isCreating.value && !selectedFlow.value && !editingFlow.value
+);
 
 onActivated(load);
 </script>
@@ -453,6 +467,13 @@ onActivated(load);
         @back="isCreating = false"
         @created="onFlowCreated"
       />
+      <WhatsappFlowEdit
+        v-else-if="editingFlow"
+        :key="editingFlow.id"
+        :flow="editingFlow"
+        @back="editingFlowId = null"
+        @saved="onFlowEdited"
+      />
       <WhatsappFlowDetail
         v-else-if="selectedFlow"
         :key="selectedFlow.id"
@@ -460,6 +481,7 @@ onActivated(load);
         @back="selectedFlowId = null"
         @saved="onFlowSaved"
         @deleted="onFlowDeleted"
+        @edit="editingFlowId = selectedFlow.id"
       />
       <div
         v-else-if="!filteredFlows.length"
@@ -482,6 +504,7 @@ onActivated(load);
           :inbox="rowInbox(flow)"
           :is-preview-loading="previewLoadingId === flow.id"
           @open="selectedFlowId = flow.id"
+          @edit="editingFlowId = flow.id"
           @preview="preview(flow)"
           @action="action => askAction(action, flow)"
         />

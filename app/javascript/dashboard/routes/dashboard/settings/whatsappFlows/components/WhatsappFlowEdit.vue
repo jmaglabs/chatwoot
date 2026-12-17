@@ -1,0 +1,176 @@
+<script setup>
+import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
+import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
+import NextButton from 'dashboard/components-next/button/Button.vue';
+import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import FlowBuilder from './builder/FlowBuilder.vue';
+import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
+import { importFlowJson } from './builder/importer';
+import { newFlowModel } from './builder/blocks';
+import { saveFlowModel } from './builder/save';
+
+// Visual editing of a draft: reads the current Flow JSON from Meta and opens
+// it in the editor. A Flow the editor cannot represent (endpoint, dynamic
+// data, other components) opens in the advanced JSON mode instead.
+const props = defineProps({
+  flow: { type: Object, required: true },
+});
+
+const emit = defineEmits(['back', 'saved']);
+
+const { t } = useI18n();
+const isLoading = ref(true);
+const loadError = ref('');
+const unsupported = ref('');
+const initialModel = ref(null);
+const currentModel = ref(null);
+const builder = ref(null);
+const showErrors = ref(false);
+const isSaving = ref(false);
+const saveError = ref('');
+
+const blankModel = () =>
+  newFlowModel({
+    title: t('WHATSAPP_FLOWS.BUILDER.DEFAULTS.PAGE_TITLE', { number: 1 }),
+    footerLabel: t('WHATSAPP_FLOWS.BUILDER.DEFAULTS.FOOTER_SUBMIT'),
+  });
+
+const load = async () => {
+  isLoading.value = true;
+  loadError.value = '';
+  try {
+    const { data } = await WhatsappFlowsAPI.flowJson(
+      props.flow.inbox_id,
+      props.flow.id
+    );
+    if (!data?.flow_json) {
+      initialModel.value = blankModel();
+      return;
+    }
+    const { model, reason } = importFlowJson(data.flow_json);
+    if (model) initialModel.value = model;
+    else unsupported.value = reason;
+  } catch (error) {
+    loadError.value =
+      error?.response?.data?.error || t('WHATSAPP_FLOWS.JSON.LOAD_ERROR');
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const save = async () => {
+  showErrors.value = true;
+  saveError.value = '';
+  if (builder.value?.issues?.length) {
+    builder.value.focusFirstIssue();
+    return;
+  }
+  isSaving.value = true;
+  try {
+    const data = await saveFlowModel(
+      props.flow.inbox_id,
+      props.flow.id,
+      currentModel.value
+    );
+    const count = (data.validation_errors || []).length;
+    useAlert(
+      count
+        ? t('WHATSAPP_FLOWS.BUILDER.SAVE_WITH_ERRORS', { count }, count)
+        : t('WHATSAPP_FLOWS.BUILDER.SAVE_SUCCESS')
+    );
+    emit('saved', data);
+  } catch (error) {
+    saveError.value =
+      error?.response?.data?.error || t('WHATSAPP_FLOWS.BUILDER.SAVE_ERROR');
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+onMounted(load);
+</script>
+
+<template>
+  <div class="flex flex-col gap-6">
+    <div>
+      <NextButton
+        link
+        slate
+        sm
+        icon="i-lucide-arrow-left"
+        :label="t('WHATSAPP_FLOWS.DETAIL.BACK')"
+        data-test-id="flow-edit-back"
+        @click="emit('back')"
+      />
+    </div>
+    <div class="flex flex-col gap-1">
+      <h3 class="break-words text-base font-medium text-n-slate-12">
+        {{ t('WHATSAPP_FLOWS.BUILDER.EDIT_TITLE', { name: flow.name }) }}
+      </h3>
+      <p class="text-sm text-n-slate-11">
+        {{ t('WHATSAPP_FLOWS.BUILDER.DESCRIPTION') }}
+      </p>
+    </div>
+
+    <div v-if="isLoading" class="flex justify-center py-10">
+      <Spinner />
+    </div>
+    <p
+      v-else-if="loadError"
+      class="text-sm text-n-ruby-11"
+      data-test-id="flow-edit-load-error"
+    >
+      {{ loadError }}
+    </p>
+    <template v-else-if="unsupported">
+      <div
+        class="flex flex-col gap-1 rounded-xl bg-n-amber-3 p-4"
+        data-test-id="flow-edit-unsupported"
+      >
+        <p class="text-sm font-medium text-n-amber-11">
+          {{ t('WHATSAPP_FLOWS.BUILDER.UNSUPPORTED.TITLE') }}
+        </p>
+        <p class="text-sm text-n-amber-11">
+          {{ t(`WHATSAPP_FLOWS.BUILDER.UNSUPPORTED.${unsupported}`) }}
+        </p>
+      </div>
+      <WhatsappFlowJsonEditor
+        :inbox-id="flow.inbox_id"
+        :flow-id="flow.id"
+        @saved="data => emit('saved', data)"
+      />
+    </template>
+    <template v-else-if="initialModel">
+      <FlowBuilder
+        ref="builder"
+        :initial-model="initialModel"
+        :show-errors="showErrors"
+        @change="value => (currentModel = value)"
+      />
+      <p
+        v-if="saveError"
+        class="text-sm text-n-ruby-11"
+        data-test-id="flow-edit-error"
+      >
+        {{ saveError }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <NextButton
+          :label="t('WHATSAPP_FLOWS.BUILDER.SAVE')"
+          :is-loading="isSaving"
+          :disabled="isSaving"
+          data-test-id="flow-edit-save"
+          @click="save"
+        />
+        <NextButton
+          faded
+          slate
+          :label="t('WHATSAPP_FLOWS.CREATE.CANCEL')"
+          @click="emit('back')"
+        />
+      </div>
+    </template>
+  </div>
+</template>
