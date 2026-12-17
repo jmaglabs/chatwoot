@@ -9,17 +9,19 @@ RSpec.describe Whatsapp::MetaError do
   end
 
   describe '#kind' do
-    it 'sorts the common Meta codes' do
-      expect(error(190).kind).to eq(:token)
-      expect(error(102, subcode: 463).kind).to eq(:token)
-      expect(error(102, subcode: 467).kind).to eq(:token)
-      expect(error(10).kind).to eq(:permission)
-      expect(error(200).kind).to eq(:permission)
-      expect(error(100).kind).to eq(:parameter)
-      expect(error(131_008).kind).to eq(:parameter)
-      expect(error(4).kind).to eq(:rate_limit)
-      expect(error(80_007).kind).to eq(:rate_limit)
-      expect(error(1).kind).to eq(:generic)
+    {
+      [190, nil] => :token, [102, 463] => :token, [102, 467] => :token,
+      [10, nil] => :permission, [200, nil] => :permission,
+      [100, nil] => :parameter, [131_008, nil] => :parameter,
+      [4, nil] => :rate_limit, [80_007, nil] => :rate_limit,
+      [1, nil] => :generic
+    }.each do |(code, subcode), kind|
+      it "sorts code #{code}#{" subcode #{subcode}" if subcode} as #{kind}" do
+        expect(error(code, subcode: subcode).kind).to eq(kind)
+      end
+    end
+
+    it 'sorts a missing error as generic' do
       expect(described_class.new(nil).kind).to eq(:generic)
     end
   end
