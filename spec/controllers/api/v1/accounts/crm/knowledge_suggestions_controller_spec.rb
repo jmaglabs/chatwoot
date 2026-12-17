@@ -62,4 +62,59 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
                                                               'content' => 'Prefere falar depois das 18h.')
     expect(CrmContactMemory.last).to have_attributes(source: 'ai_suggestion', source_conversation_id: conversation.id)
   end
+
+  describe 'instruction suggestions' do
+    let(:ai_agent) { create(:crm_ai_agent, account: account, name: 'Vendas', instructions: 'Seja cordial.') }
+    let!(:instruction) do
+      create(:crm_knowledge_suggestion, :instruction, account: account, crm_ai_agent: ai_agent, source_conversation: conversation,
+                                                      content: 'Peça o número do pedido.')
+    end
+
+    it 'lists them with their agent' do
+      get path, headers: admin.create_new_auth_token
+
+      listed = response.parsed_body['payload'].find { |item| item['id'] == instruction.id }
+      expect(listed).to include('kind' => 'instruction', 'content' => 'Peça o número do pedido.',
+                                'crm_ai_agent' => { 'id' => ai_agent.id, 'name' => 'Vendas' })
+      expect(response.parsed_body['payload'].find { |item| item['id'] == suggestion.id }['crm_ai_agent']).to be_nil
+      expect(response.parsed_body['meta']).to include('max_instruction' => CrmKnowledgeSuggestion::MAX_INSTRUCTION)
+    end
+
+    it 'adds the edited text to the agent instructions when approved' do
+      post "#{path}/#{instruction.id}/approve", params: { title: 'Trocas', content: 'Peça o número do pedido antes.' },
+                                                headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(ai_agent.reload.instructions).to eq("Seja cordial.\n\nPeça o número do pedido antes.")
+      expect(response.parsed_body['crm_ai_agent']).to eq('id' => ai_agent.id, 'name' => 'Vendas')
+      expect(response.parsed_body['payload']).to include('status' => 'approved', 'title' => 'Trocas')
+      expect(CrmKnowledgeItem.count).to eq(0)
+    end
+
+    it 'explains when the instructions have no room left' do
+      ai_agent.update!(instructions: 'x' * CrmAiAgent::MAX_INSTRUCTIONS)
+
+      post "#{path}/#{instruction.id}/approve", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_knowledge.errors.instructions_full'))
+      expect(instruction.reload.status).to eq('pending')
+    end
+
+    it 'is for administrators only and never shows another account' do
+      post "#{path}/#{instruction.id}/approve", headers: agent_user.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      post "#{path}/#{instruction.id}/reject", headers: agent_user.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      foreign = create(:crm_knowledge_suggestion, :instruction)
+      post "#{path}/#{foreign.id}/approve", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+      post "#{path}/#{foreign.id}/reject", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+      expect(foreign.crm_ai_agent.reload.instructions).to eq('Seja cordial.')
+      expect(foreign.reload.status).to eq('pending')
+      expect(ai_agent.reload.instructions).to eq('Seja cordial.')
+    end
+  end
 end
