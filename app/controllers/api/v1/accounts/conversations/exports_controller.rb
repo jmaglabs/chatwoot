@@ -1,5 +1,7 @@
 # Exportar conversa (PDF) e Ver exportações. Quem vê a conversa (administrador,
-# agente da caixa ou da equipe) pode exportar e baixar; robôs não.
+# agente da caixa ou da equipe) pode exportar; robôs não. O acesso à conversa é
+# conferido de novo a cada pedido (BaseController). Administradores veem e
+# abrem todas as exportações da conversa; agentes, só as que eles pediram.
 class Api::V1::Accounts::Conversations::ExportsController < Api::V1::Accounts::Conversations::BaseController
   HISTORY_LIMIT = 50
 
@@ -7,7 +9,7 @@ class Api::V1::Accounts::Conversations::ExportsController < Api::V1::Accounts::C
   before_action :find_export, only: [:show, :download]
 
   def index
-    @exports = @conversation.exports.includes(:user, file_attachment: :blob).order(created_at: :desc, id: :desc).limit(HISTORY_LIMIT)
+    @exports = visible_exports.includes(:user, file_attachment: :blob).order(created_at: :desc, id: :desc).limit(HISTORY_LIMIT)
   end
 
   def show; end
@@ -17,13 +19,16 @@ class Api::V1::Accounts::Conversations::ExportsController < Api::V1::Accounts::C
     render :show
   end
 
+  # Entrega o PDF por esta rota autenticada (o arquivo nunca ganha link
+  # público). Vencido, responde 410 mesmo que a limpeza ainda não tenha rodado.
   def download
+    return render json: { error: 'expired' }, status: :gone if @export.expired? || @export.past_expiry?
     return head :not_found unless @export.downloadable?
 
+    pdf = @export.file.open(&:read)
     AuditLogs::Recorder.conversation_export(@export, current_user, request.remote_ip, action: 'export_download')
-    ActiveStorage::Current.set(url_options: { host: request.base_url }) do
-      render json: { download_url: @export.download_url, filename: @export.filename }
-    end
+    response.headers['Cache-Control'] = 'no-store'
+    send_data pdf, type: 'application/pdf', disposition: 'inline', filename: @export.filename
   end
 
   private
@@ -54,7 +59,13 @@ class Api::V1::Accounts::Conversations::ExportsController < Api::V1::Accounts::C
   end
 
   def find_export
-    @export = @conversation.exports.find(params[:id])
+    @export = visible_exports.find(params[:id])
+  end
+
+  def visible_exports
+    return @conversation.exports if Current.account_user.administrator?
+
+    @conversation.exports.where(user: current_user)
   end
 
   def require_staff!

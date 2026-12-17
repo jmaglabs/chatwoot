@@ -9,8 +9,9 @@ import ConversationExportsAPI from 'dashboard/api/conversationExports';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 
-// "Ver exportações": every PDF export of this conversation, who asked for it,
-// with which options, its SHA-256 and a download button.
+// "Ver exportações": the PDF exports of this conversation (administrators see
+// all, agents their own), who asked, with which options, its SHA-256 and an
+// "Open PDF" button while the file is within its 30 days.
 const props = defineProps({
   conversationId: {
     type: [String, Number],
@@ -21,6 +22,7 @@ const props = defineProps({
 const emit = defineEmits(['export']);
 
 const POLL_INTERVAL_MS = 5000;
+const OBJECT_URL_TTL_MS = 60000;
 const IN_PROGRESS = ['pending', 'processing'];
 
 const { t, locale } = useI18n();
@@ -75,12 +77,14 @@ const statusLabel = status =>
     processing: t('CONVERSATION_EXPORTS.HISTORY.STATUS.PROCESSING'),
     completed: t('CONVERSATION_EXPORTS.HISTORY.STATUS.COMPLETED'),
     failed: t('CONVERSATION_EXPORTS.HISTORY.STATUS.FAILED'),
+    expired: t('CONVERSATION_EXPORTS.HISTORY.STATUS.EXPIRED'),
   })[status] || status;
 
 const statusClass = status =>
   ({
     completed: 'bg-n-teal-3 text-n-teal-11',
     failed: 'bg-n-ruby-3 text-n-ruby-11',
+    expired: 'bg-n-slate-3 text-n-slate-11',
   })[status] || 'bg-n-amber-3 text-n-amber-11';
 
 const stopPolling = () => {
@@ -125,16 +129,38 @@ function onClose() {
   emitter.off(BUS_EVENTS.CONVERSATION_EXPORT_UPDATED, onExportUpdated);
 }
 
+const showPdf = (blob, tab) => {
+  const url = URL.createObjectURL(blob);
+  if (tab && !tab.closed) {
+    tab.location.href = url;
+  } else {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.click();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), OBJECT_URL_TTL_MS);
+};
+
 async function download(item) {
   downloadingId.value = item.id;
+  // Opened during the click so the browser does not block it as a pop-up.
+  const tab = window.open('', '_blank');
   try {
     const { data } = await ConversationExportsAPI.download(
       props.conversationId,
       item.id
     );
-    window.location.assign(data.download_url);
-  } catch {
-    useAlert(t('CONVERSATION_EXPORTS.HISTORY.DOWNLOAD_ERROR'));
+    showPdf(new Blob([data], { type: 'application/pdf' }), tab);
+  } catch (error) {
+    tab?.close();
+    if (error?.response?.status === 410) {
+      useAlert(t('CONVERSATION_EXPORTS.HISTORY.EXPIRED'));
+      load({ silent: true });
+    } else {
+      useAlert(t('CONVERSATION_EXPORTS.HISTORY.DOWNLOAD_ERROR'));
+    }
   } finally {
     downloadingId.value = null;
   }
@@ -217,7 +243,7 @@ defineExpose({ open, reload: () => load({ silent: true }) });
             <Button
               v-if="item.downloadable"
               size="sm"
-              icon="i-lucide-download"
+              icon="i-lucide-file-text"
               :label="t('CONVERSATION_EXPORTS.HISTORY.DOWNLOAD')"
               :is-loading="downloadingId === item.id"
               @click="download(item)"
@@ -236,13 +262,23 @@ defineExpose({ open, reload: () => load({ silent: true }) });
                 : t('CONVERSATION_EXPORTS.HISTORY.WITHOUT_PRIVATE')
             }}
           </li>
-          <li v-if="item.status === 'completed'">
+          <li v-if="item.messages_count != null">
             {{
               t('CONVERSATION_EXPORTS.HISTORY.SUMMARY', {
                 count: item.messages_count,
                 size: formatSize(item.file_size),
               })
             }}
+          </li>
+          <li v-if="item.downloadable && item.expires_at">
+            {{
+              t('CONVERSATION_EXPORTS.HISTORY.AVAILABLE_UNTIL', {
+                date: formatDateTime(item.expires_at),
+              })
+            }}
+          </li>
+          <li v-if="item.status === 'expired'">
+            {{ t('CONVERSATION_EXPORTS.HISTORY.EXPIRED') }}
           </li>
           <li v-if="item.status === 'failed'" class="text-n-ruby-11">
             {{ errorLabel(item) }}

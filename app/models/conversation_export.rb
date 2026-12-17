@@ -6,6 +6,7 @@
 #  completed_at    :datetime
 #  content_sha256  :string(64)
 #  error_message   :string
+#  expires_at      :datetime
 #  file_sha256     :string(64)
 #  file_size       :bigint
 #  messages_count  :integer
@@ -22,6 +23,7 @@
 #
 #  index_conversation_exports_on_account_id_and_created_at       (account_id,created_at)
 #  index_conversation_exports_on_conversation_id_and_created_at  (conversation_id,created_at)
+#  index_conversation_exports_on_expires_at                      (expires_at) WHERE (status = 2)
 #
 # Foreign Keys
 #
@@ -32,9 +34,11 @@
 
 # Exportar conversa (PDF): cada pedido de exportação de uma conversa, para
 # auditoria. O PDF é gerado em segundo plano (ConversationExports::GenerateJob)
-# e fica no Active Storage. Os arquivos não expiram: servem de registro.
+# e fica no Active Storage (privado). O arquivo vale RETENTION: depois disso o
+# download é recusado e ConversationExports::ExpireJob apaga o arquivo e marca
+# como expirada; o registro (quem, quando, opções e hashes) continua.
 class ConversationExport < ApplicationRecord
-  DOWNLOAD_URL_TTL = 5.minutes
+  RETENTION = 30.days
   # Uma conversa maior que isso precisa de um período menor.
   MAX_MESSAGES = 20_000
   # Considera travada uma exportação que não terminou nesse tempo.
@@ -45,13 +49,14 @@ class ConversationExport < ApplicationRecord
   belongs_to :user, optional: true
   has_one_attached :file
 
-  enum :status, { pending: 0, processing: 1, completed: 2, failed: 3 }
+  enum :status, { pending: 0, processing: 1, completed: 2, failed: 3, expired: 4 }
 
   attr_readonly :account_id, :conversation_id, :user_id, :options
 
   validate :options_shape
 
   scope :active, -> { where(status: [:pending, :processing]).where('conversation_exports.created_at > ?', STALLED_AFTER.ago) }
+  scope :due_for_expiry, -> { completed.where(expires_at: ..Time.current) }
 
   def include_private?
     ActiveModel::Type::Boolean.new.cast(options['include_private']) == true
@@ -73,18 +78,27 @@ class ConversationExport < ApplicationRecord
     options['locale'].presence_in(I18n.available_locales.map(&:to_s)) || I18n.default_locale.to_s
   end
 
+  # A data vale mesmo antes da limpeza rodar.
   def downloadable?
-    completed? && file.attached?
+    completed? && file.attached? && !past_expiry?
+  end
+
+  def past_expiry?
+    expires_at.present? && expires_at <= Time.current
+  end
+
+  # Status mostrado: um arquivo vencido aparece como expirado antes da limpeza.
+  def display_status
+    completed? && past_expiry? ? 'expired' : status
+  end
+
+  def expire!
+    file.purge if file.attached?
+    update!(status: :expired)
   end
 
   def filename
     "conversa-#{conversation.display_id}-exportacao-#{id}.pdf"
-  end
-
-  def download_url
-    return unless downloadable?
-
-    file.url(disposition: :attachment, filename: ActiveStorage::Filename.new(filename), expires_in: DOWNLOAD_URL_TTL)
   end
 
   private

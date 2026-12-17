@@ -20,10 +20,11 @@ class ConversationExports::GenerateJob < ApplicationJob
   private
 
   def generate(export)
-    content = ConversationExports::Content.new(export).build
+    content = ConversationExports::Content.new(export).prepare
     pdf = ConversationExports::PdfBuilder.new(content).render
     export.file.attach(io: StringIO.new(pdf), filename: export.filename, content_type: 'application/pdf')
-    export.update!(status: :completed, completed_at: Time.current, messages_count: content.entries.size,
+    now = Time.current
+    export.update!(status: :completed, completed_at: now, expires_at: now + ConversationExport::RETENTION, messages_count: content.total,
                    content_sha256: content.content_sha256, file_sha256: Digest::SHA256.hexdigest(pdf), file_size: pdf.bytesize,
                    error_message: nil)
   end

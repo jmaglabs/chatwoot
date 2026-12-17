@@ -1,5 +1,5 @@
 json.id export.id
-json.status export.status
+json.status export.display_status
 json.include_private export.include_private?
 json.since export.options['since']
 json.until export.options['until']
@@ -12,6 +12,7 @@ json.error_message export.error_message
 json.downloadable export.downloadable?
 json.created_at export.created_at.to_i
 json.completed_at export.completed_at&.to_i
+json.expires_at export.expires_at&.to_i
 if export.user
   json.user do
     json.id export.user.id

@@ -19,8 +19,14 @@ class ConversationExportsAPI extends ApiClient {
     return axios.post(this.exportsUrl(conversationId), options);
   }
 
+  // The PDF comes through this authenticated route (no public link).
   download(conversationId, exportId) {
-    return axios.get(`${this.exportsUrl(conversationId)}/${exportId}/download`);
+    return axios.get(
+      `${this.exportsUrl(conversationId)}/${exportId}/download`,
+      {
+        responseType: 'blob',
+      }
+    );
   }
 }
 

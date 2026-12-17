@@ -1,5 +1,6 @@
 # Exportar conversa (PDF): histórico das exportações de cada conversa, com quem
 # pediu, as opções, o resultado e os hashes SHA-256 do conteúdo e do arquivo.
+# O arquivo vale 30 dias (expires_at); depois some, e o registro fica.
 class CreateConversationExports < ActiveRecord::Migration[7.1]
   def change
     create_table :conversation_exports do |t|
@@ -15,10 +16,12 @@ class CreateConversationExports < ActiveRecord::Migration[7.1]
       t.string :error_message
       t.datetime :started_at
       t.datetime :completed_at
+      t.datetime :expires_at
       t.timestamps
     end
 
     add_index :conversation_exports, [:conversation_id, :created_at]
     add_index :conversation_exports, [:account_id, :created_at]
+    add_index :conversation_exports, :expires_at, where: 'status = 2'
   end
 end

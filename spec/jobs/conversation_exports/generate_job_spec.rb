@@ -53,17 +53,18 @@ RSpec.describe ConversationExports::GenerateJob do
       File.binwrite(ENV['EXPORT_PDF_OUT'], export.reload.file.download) if ENV['EXPORT_PDF_OUT']
     end
 
-    it 'records the result and both hashes' do
+    it 'records the result, both hashes and the 30-day expiry' do
       export.reload
       expect(export).to be_completed
       expect(export.messages_count).to eq(6)
+      expect(export.expires_at).to be_within(1.minute).of(ConversationExport::RETENTION.from_now)
       expect(export.content_sha256).to match(/\A\h{64}\z/)
       expect(export.file_sha256).to eq(Digest::SHA256.hexdigest(export.file.download))
       expect(export.file_size).to eq(export.file.byte_size)
     end
 
     it 'prints the header' do
-      expect(text).to include('Registro da conversa', 'Conta Ficticia', 'Caixa Teste', "##{conversation.display_id}")
+      expect(text).to include('Auditoria de conversa', 'Conta Ficticia', 'Caixa Teste', "##{conversation.display_id}")
       expect(text).to include('Cliente Ficticio', '+5511900000000', 'cliente@example.com', 'agente.teste@example.com')
       expect(text).to include('America/Sao_Paulo', 'Notas privadas: Não incluídas')
     end
@@ -74,9 +75,14 @@ RSpec.describe ConversationExports::GenerateJob do
       expect(text).not_to include('Nota interna secreta')
     end
 
-    it 'prints events, the ad card, deleted and edited markers and emoji codes' do
+    it 'prints events, the ad card, deleted and edited markers and emoji' do
       expect(text).to include('Conversa atribuída a Agente Teste', 'Anuncio Ficticio', 'AD-123')
-      expect(text).to include('[U+1F64F]', '[Mensagem apagada]', '[Mensagem editada]', 'Texto antigo')
+      expect(text).to include('🙏', '[Mensagem apagada]', '[Mensagem editada]', 'Texto antigo')
+      expect(text).not_to include('[U+1F64F]')
+    end
+
+    it 'numbers the messages and closes with the stamp' do
+      expect(text).to include('#1 ', '#6 ', "Exportação ##{export.id} · 6 mensagens")
     end
 
     it 'lists attachments with their SHA-256 and prints the footer hash on every page' do
@@ -109,9 +115,22 @@ RSpec.describe ConversationExports::GenerateJob do
   it 'gives the same content hash for the same data' do
     described_class.perform_now(export.id)
     first = export.reload.content_sha256
-    again = ConversationExports::Content.new(export).build
+    again = ConversationExports::Content.new(export).prepare
+    again.each_entry { |_entry| nil }
 
     expect(again.content_sha256).to eq(first)
+  end
+
+  it 'keeps chronological order across batches' do
+    stub_const('ConversationExports::Content::BATCH_SIZE', 2)
+    imported = message(message_type: :incoming, sender: contact, content: 'Importada depois', created_at: Time.zone.parse('2026-12-16 19:00:00 UTC'))
+    content = ConversationExports::Content.new(export).prepare
+    times = []
+    content.each_entry { |entry| times << [entry.message.created_at, entry.message.id] }
+
+    expect(times).to eq(times.sort)
+    expect(times.size).to eq(content.total)
+    expect(times.first.last).to eq(imported.id)
   end
 
   it 'marks the export as failed when the conversation is too large' do

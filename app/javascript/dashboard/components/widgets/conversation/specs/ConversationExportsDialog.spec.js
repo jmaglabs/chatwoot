@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { useAlert } from 'dashboard/composables';
 import ConversationExportsAPI from 'dashboard/api/conversationExports';
 import ConversationExportsDialog from '../ConversationExportsDialog.vue';
 
@@ -36,6 +37,7 @@ const completed = {
   file_sha256: HASH,
   downloadable: true,
   created_at: 1767261600,
+  expires_at: 1769853600,
   user: { id: 1, name: 'Agente Teste' },
 };
 const pending = {
@@ -45,8 +47,11 @@ const pending = {
   include_private: false,
   since: '2026-01-10T12:00:00Z',
   until: '2026-01-11T12:00:00Z',
+  messages_count: null,
+  file_size: null,
   file_sha256: null,
   downloadable: false,
+  expires_at: null,
   user: null,
 };
 
@@ -61,24 +66,29 @@ const renderDialog = async () => {
   return wrapper;
 };
 
+const openButton = wrapper =>
+  wrapper.findAll('button').find(item => item.text() === 'Open PDF');
+
 describe('Conversation exports history', () => {
-  let assign;
+  let tab;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    assign = vi.fn();
-    vi.stubGlobal('location', { ...window.location, assign });
+    tab = { closed: false, close: vi.fn(), location: { href: '' } };
+    vi.spyOn(window, 'open').mockReturnValue(tab);
+    URL.createObjectURL = vi.fn(() => 'blob:pdf-1');
+    URL.revokeObjectURL = vi.fn();
     ConversationExportsAPI.list.mockResolvedValue({
       data: { payload: [pending, completed] },
     });
     ConversationExportsAPI.download.mockResolvedValue({
-      data: { download_url: 'https://files.example.com/x.pdf' },
+      data: new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
     });
   });
 
   afterEach(() => {
     mounted.splice(0).forEach(wrapper => wrapper.unmount());
-    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -93,7 +103,8 @@ describe('Conversation exports history', () => {
     expect(first.text()).toContain('Requested by removed user');
     expect(first.text()).toContain('Period:');
     expect(first.text()).toContain('Without private notes');
-    expect(first.text()).not.toContain('Download');
+    expect(first.text()).not.toContain('Open PDF');
+    expect(first.text()).not.toContain('messages ·');
 
     expect(second.text()).toContain('Export #12');
     expect(second.text()).toContain('Requested by Agente Teste');
@@ -102,18 +113,45 @@ describe('Conversation exports history', () => {
     expect(second.text()).toContain('With private notes');
     expect(second.text()).toContain('34 messages · 200 KB');
     expect(second.text()).toContain(HASH);
+    expect(second.text()).toContain('Available until');
   });
 
-  it('downloads through a fresh short-lived link', async () => {
+  it('opens the PDF from the authenticated route in a new tab', async () => {
     const wrapper = await renderDialog();
-    const button = wrapper
-      .findAll('button')
-      .find(item => item.text() === 'Download');
-    await button.trigger('click');
+    await openButton(wrapper).trigger('click');
     await flushPromises();
 
+    expect(window.open).toHaveBeenCalledWith('', '_blank');
     expect(ConversationExportsAPI.download).toHaveBeenCalledWith(42, 12);
-    expect(assign).toHaveBeenCalledWith('https://files.example.com/x.pdf');
+    expect(tab.location.href).toBe('blob:pdf-1');
+  });
+
+  it('tells the user when the PDF has expired', async () => {
+    ConversationExportsAPI.download.mockRejectedValue({
+      response: { status: 410 },
+    });
+    const wrapper = await renderDialog();
+    await openButton(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(tab.close).toHaveBeenCalled();
+    expect(useAlert).toHaveBeenCalledWith(
+      'This PDF has expired and was deleted. Create a new export if you need it.'
+    );
+    expect(ConversationExportsAPI.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows an expired export without the open button', async () => {
+    ConversationExportsAPI.list.mockResolvedValue({
+      data: {
+        payload: [{ ...completed, status: 'expired', downloadable: false }],
+      },
+    });
+    const wrapper = await renderDialog();
+
+    expect(wrapper.text()).toContain('Expired');
+    expect(wrapper.text()).toContain('This PDF has expired');
+    expect(openButton(wrapper)).toBeUndefined();
   });
 
   it('reloads while an export is still being generated', async () => {

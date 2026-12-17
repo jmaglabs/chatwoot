@@ -912,10 +912,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_030000) do
     t.string "error_message"
     t.datetime "started_at"
     t.datetime "completed_at"
+    t.datetime "expires_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id", "created_at"], name: "index_conversation_exports_on_account_id_and_created_at"
     t.index ["conversation_id", "created_at"], name: "index_conversation_exports_on_conversation_id_and_created_at"
+    t.index ["expires_at"], name: "index_conversation_exports_on_expires_at", where: "(status = 2)"
   end
 
   create_table "conversation_monitor_automation_deliveries", force: :cascade do |t|

@@ -24,7 +24,7 @@
     },
     "HISTORY": {
       "TITLE": "Exportações da conversa",
-      "DESCRIPTION": "PDFs gerados desta conversa. O link de download é criado a cada clique e vale por poucos minutos.",
+      "DESCRIPTION": "PDFs gerados desta conversa. Cada PDF fica disponível por 30 dias; depois disso o arquivo é apagado e só o registro continua. Administradores veem todas as exportações; agentes, só as que pediram.",
       "CLOSE": "Fechar",
       "NEW_EXPORT": "Nova exportação",
       "LOADING": "Carregando exportações…",
@@ -41,13 +41,16 @@
       "FILE_HASH": "SHA-256 do PDF:",
       "COPY_HASH": "Copiar SHA-256",
       "HASH_COPIED": "SHA-256 copiado",
-      "DOWNLOAD": "Baixar",
+      "DOWNLOAD": "Abrir PDF",
       "DOWNLOAD_ERROR": "Não foi possível baixar o PDF. Tente novamente.",
+      "EXPIRED": "O PDF venceu e foi apagado. Gere uma nova exportação se precisar.",
+      "AVAILABLE_UNTIL": "Disponível até {date}",
       "STATUS": {
         "PENDING": "Na fila",
         "PROCESSING": "Gerando",
         "COMPLETED": "Pronto",
-        "FAILED": "Falhou"
+        "FAILED": "Falhou",
+        "EXPIRED": "Expirado"
       },
       "ERRORS": {
         "TOO_MANY_MESSAGES": "A conversa é grande demais para um PDF só. Exporte por período.",
@@ -55,7 +58,7 @@
       }
     },
     "TOAST": {
-      "READY": "O PDF da conversa está pronto. Abra ⋮ › Ver exportações para baixar.",
+      "READY": "O PDF da conversa está pronto. Abra ⋮ › Ver exportações para abrir.",
       "FAILED": "Não foi possível gerar o PDF da conversa. Abra ⋮ › Ver exportações para ver o motivo."
     }
   }
