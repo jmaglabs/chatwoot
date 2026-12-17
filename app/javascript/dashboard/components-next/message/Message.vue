@@ -320,7 +320,11 @@ const shouldShowAvatar = computed(() => {
 });
 
 const componentToRender = computed(() => {
-  if (props.contentAttributes?.paymentRequest && !props.private) {
+  if (
+    props.contentAttributes?.paymentRequest &&
+    !props.private &&
+    props.messageType === MESSAGE_TYPES.OUTGOING
+  ) {
     return PaymentRequestBubble;
   }
 
