@@ -1,0 +1,48 @@
+{
+  "CRM_AI_EVOLUTION": {
+    "TITLE": "Evolução da IA",
+    "DESCRIPTION": "Onde os agentes de IA erraram e como estão indo em comparação com o período anterior. Só leitura.",
+    "PERIODS": {
+      "DAYS_7": "7 dias",
+      "DAYS_30": "30 dias",
+      "DAYS_90": "90 dias"
+    },
+    "COMPARED": "Últimos {days} dias comparados com os {days} dias anteriores.",
+    "HISTORY_LINK": "Ver histórico de chamadas da IA",
+    "LOAD_ERROR": "Não foi possível carregar a evolução da IA.",
+    "RETRY": "Tentar de novo",
+    "EMPTY": "Nenhum agente de IA nem chamada de IA ainda.",
+    "EMPTY_HINT": "Crie um agente de IA para acompanhar aqui como ele evolui.",
+    "AGENTS": {
+      "TITLE": "Agentes",
+      "EMPTY": "Nenhum agente de IA nesta conta."
+    },
+    "METRICS": {
+      "REPLIES": "Respostas",
+      "HANDOFFS": "Passou para uma pessoa",
+      "ERRORS": "Erros"
+    },
+    "BLOCKED": "Chamadas bloqueadas (orçamento, IA desligada ou sem chave): {count}",
+    "CHANGE": {
+      "MORE": "+{count} vs período anterior",
+      "LESS": "-{count} vs período anterior",
+      "SAME": "Igual ao período anterior"
+    },
+    "REASONS": {
+      "TITLE": "Por que passou para uma pessoa",
+      "EMPTY": "Nenhuma conversa passada para uma pessoa neste período."
+    },
+    "FAILURES": {
+      "TITLE": "Onde a IA errou",
+      "EMPTY": "Nenhuma falha neste período.",
+      "ERROR": "Erro em {feature}",
+      "OPEN_CONVERSATION": "Abrir conversa #{id}",
+      "NO_CONVERSATION": "Conversa apagada",
+      "NO_CODE": "Sem código de erro"
+    },
+    "ERRORS_BY_CODE": {
+      "TITLE": "Erros por tipo",
+      "EMPTY": "Nenhum erro neste período."
+    }
+  }
+}

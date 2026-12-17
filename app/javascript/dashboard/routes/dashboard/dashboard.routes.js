@@ -21,6 +21,7 @@ import { routes as aiAgentRoutes } from './crm/aiAgents/aiAgents.routes';
 import { routes as crmAlertRoutes } from './crm/alerts/alerts.routes';
 import { routes as crmAttendanceRoutes } from './crm/attendance/attendance.routes';
 import { routes as crmActivityRoutes } from './crm/activity/activity.routes';
+import { routes as crmAiEvolutionRoutes } from './crm/aiEvolution/aiEvolution.routes';
 import { routes as followupRoutes } from './crm/followups/followup.routes';
 
 export default {
@@ -50,6 +51,7 @@ export default {
         ...crmAlertRoutes,
         ...crmAttendanceRoutes,
         ...crmActivityRoutes,
+        ...crmAiEvolutionRoutes,
         ...followupRoutes,
         {
           path: 'crm/radar',

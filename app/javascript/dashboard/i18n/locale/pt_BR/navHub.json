@@ -129,6 +129,10 @@
         "TITLE": "Uso e orçamento",
         "DESCRIPTION": "Quanto a IA consumiu e qual é o teto de gasto do mês."
       },
+      "AI_EVOLUTION": {
+        "TITLE": "Evolução da IA",
+        "DESCRIPTION": "Onde os agentes de IA erraram e como estão evoluindo, período a período."
+      },
       "BOT_REPORTS": {
         "TITLE": "Resultados dos robôs",
         "DESCRIPTION": "Conversas que os robôs resolveram e as que passaram para uma pessoa."

@@ -129,6 +129,10 @@
         "TITLE": "Usage and budget",
         "DESCRIPTION": "How much the AI spent and the monthly spending cap."
       },
+      "AI_EVOLUTION": {
+        "TITLE": "AI evolution",
+        "DESCRIPTION": "Where the AI agents failed and how they are doing, period by period."
+      },
       "BOT_REPORTS": {
         "TITLE": "Bot results",
         "DESCRIPTION": "Conversations bots solved and the ones they handed to a person."
