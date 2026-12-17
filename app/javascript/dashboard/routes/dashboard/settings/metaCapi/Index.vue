@@ -11,6 +11,7 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import SendHistory from './components/SendHistory.vue';
 
 const REFUSED_STATUSES = ['invalid', 'missing_permission'];
 
@@ -73,6 +74,16 @@ const blockers = computed(() => {
   if (!data.terms_accepted) list.push(t('META_CAPI.STATUS.MISSING_TERMS'));
   return list;
 });
+
+const summary = computed(() => settings.value?.summary || null);
+const lastSentText = computed(() =>
+  summary.value?.last_sent_at
+    ? t('META_CAPI.STATUS.LAST_SENT', {
+        date: formatDate(summary.value.last_sent_at),
+      })
+    : t('META_CAPI.STATUS.NEVER_SENT')
+);
+const alertInfo = computed(() => settings.value?.alert || null);
 
 const tokenStatusText = computed(() =>
   t(`META_CAPI.TOKEN.STATUSES.${settings.value?.token_status || 'missing'}`)
@@ -312,6 +323,37 @@ onMounted(loadSettings);
             >
               <li v-for="item in blockers" :key="item">{{ item }}</li>
             </ul>
+            <div
+              v-if="alertInfo"
+              role="alert"
+              class="flex flex-col gap-1 rounded-xl bg-n-ruby-3 text-n-ruby-11 px-4 py-3 text-body-main"
+              data-testid="meta-alert"
+            >
+              <span class="font-medium break-words">
+                {{ t(`META_CAPI.STATUS.ALERTS.${alertInfo.kind}`) }}
+              </span>
+              <span v-if="alertInfo.message" class="break-words">
+                {{ alertInfo.message }}
+              </span>
+            </div>
+            <div
+              v-if="summary"
+              class="flex flex-col gap-1 text-body-main text-n-slate-11"
+              data-testid="meta-summary"
+            >
+              <span class="break-words">{{ lastSentText }}</span>
+              <span class="break-words">
+                {{
+                  t('META_CAPI.STATUS.LAST_DAY', {
+                    sent: summary.sent_24h,
+                    failed: summary.failed_24h,
+                  })
+                }}
+              </span>
+              <span v-if="summary.waiting" class="break-words">
+                {{ t('META_CAPI.STATUS.WAITING', { count: summary.waiting }) }}
+              </span>
+            </div>
             <p
               v-if="settings.test_mode"
               class="text-body-main text-n-amber-11 mb-0"
@@ -638,10 +680,17 @@ onMounted(loadSettings);
                 :label="t('META_CAPI.TEST.SEND')"
                 icon="i-lucide-send"
                 :is-loading="busy === 'test'"
-                :disabled="!!busy || !testInboxId"
+                :disabled="!!busy || !testInboxId || !settings.terms_accepted"
                 @click="sendTestEvent"
               />
             </div>
+            <p
+              v-if="!settings.terms_accepted"
+              class="text-label-small text-n-amber-11 mb-0"
+              data-testid="meta-test-terms"
+            >
+              {{ t('META_CAPI.TEST.TERMS_FIRST') }}
+            </p>
             <div
               v-if="testResult"
               role="status"
@@ -761,6 +810,8 @@ onMounted(loadSettings);
               {{ errors.privacy }}
             </p>
           </section>
+
+          <SendHistory :events="settings.events || []" />
         </template>
       </div>
 

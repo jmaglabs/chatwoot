@@ -13,6 +13,8 @@ vi.mock('dashboard/api/metaCapi', () => ({
     sendTestEvent: vi.fn(),
     updateInbox: vi.fn(),
     linkDataset: vi.fn(),
+    getEvents: vi.fn(),
+    resendEvent: vi.fn(),
   },
 }));
 vi.mock('../../components/BaseSettingsHeader.vue', () => ({
@@ -111,6 +113,9 @@ const byTestId = (wrapper, id) => wrapper.get(`[data-testid="${id}"]`);
 describe('Meta CAPI settings page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    MetaCapiAPI.getEvents.mockResolvedValue({
+      data: { payload: [], meta: { total: 0, page: 1, per_page: 25 } },
+    });
   });
 
   it('says what is missing before sending can start', async () => {
@@ -262,6 +267,52 @@ describe('Meta CAPI settings page', () => {
       remove_token: true,
     });
     expect(alert).toHaveBeenCalledWith('META_CAPI.TOKEN.REMOVED');
+    wrapper.unmount();
+  });
+
+  it('shows the open alert and the last day summary', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({
+      data: configured({
+        enabled: true,
+        ready: true,
+        summary: {
+          last_sent_at: '2026-12-18T12:00:00Z',
+          sent_24h: 4,
+          failed_24h: 1,
+          waiting: 2,
+        },
+        alert: {
+          kind: 'send_failed',
+          message: 'Invalid parameter',
+          at: '2026-12-18T12:05:00Z',
+        },
+      }),
+    });
+    const wrapper = await mountPage();
+
+    const alertBox = byTestId(wrapper, 'meta-alert').text();
+    expect(alertBox).toContain('META_CAPI.STATUS.ALERTS.send_failed');
+    expect(alertBox).toContain('Invalid parameter');
+    const summary = byTestId(wrapper, 'meta-summary').text();
+    expect(summary).toContain('META_CAPI.STATUS.LAST_SENT');
+    expect(summary).toContain('META_CAPI.STATUS.LAST_DAY');
+    expect(summary).toContain('META_CAPI.STATUS.WAITING');
+    expect(byTestId(wrapper, 'meta-history').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('keeps the test button off until the terms are accepted', async () => {
+    MetaCapiAPI.getSettings.mockResolvedValue({
+      data: configured({ terms_accepted: false }),
+    });
+    const wrapper = await mountPage();
+
+    expect(
+      byTestId(wrapper, 'meta-test-send').attributes('disabled')
+    ).toBeDefined();
+    expect(byTestId(wrapper, 'meta-test-terms').text()).toBe(
+      'META_CAPI.TEST.TERMS_FIRST'
+    );
     wrapper.unmount();
   });
 });

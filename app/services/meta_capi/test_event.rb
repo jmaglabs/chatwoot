@@ -35,6 +35,7 @@ class MetaCapi::TestEvent
   def precondition_error
     return CrmMetaConnection.error_text(:module_off) unless MetaCapi::Gate.module_on?(@connection.account)
     return CrmMetaConnection.error_text(:token_required) unless @connection.token_configured?
+    return CrmMetaConnection.error_text(:terms_required) unless @connection.terms_accepted?
     return CrmMetaConnection.error_text(:test_code_required) if @connection.test_event_code.blank?
 
     reason = @dataset.unsupported_reason

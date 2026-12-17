@@ -21,3 +21,18 @@ en:
       test_code_required: 'Type the test code from Events Manager > Test events first.'
       meta_unreachable: 'Meta did not answer. Try again in a few minutes.'
       module_off: 'The Meta Conversions API is turned off for this account.'
+      retry_not_allowed: 'Only failed events, or events skipped for a setting, younger than 6 days can be sent again.'
+    alerts:
+      link: 'Open the Meta settings'
+      token_invalid:
+        subject: 'Meta refused the token of your Conversions API'
+        body: 'Conversion events stopped going to Meta because Meta refused the saved token. Save a new token on the Meta settings page.'
+      send_failed:
+        subject: 'Meta refused a conversion event'
+        body: 'Meta refused a conversion event of your account. See the reason in the send history on the Meta settings page.'
+      silence:
+        subject: 'No conversion event reached Meta in 7 days'
+        body: 'Your account had conversion events in the last 7 days, but none reached Meta. See the send history on the Meta settings page.'
+        details:
+          one: '1 event did not reach Meta.'
+          other: '%{count} events did not reach Meta.'

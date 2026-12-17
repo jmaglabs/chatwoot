@@ -21,3 +21,18 @@ pt_BR:
       test_code_required: 'Digite antes o código de teste do Gerenciador de Eventos > Eventos de teste.'
       meta_unreachable: 'A Meta não respondeu. Tente de novo em alguns minutos.'
       module_off: 'A API de Conversões da Meta está desligada para esta conta.'
+      retry_not_allowed: 'Só eventos com falha, ou pulados por uma configuração, com menos de 6 dias podem ser enviados de novo.'
+    alerts:
+      link: 'Abrir as configurações da Meta'
+      token_invalid:
+        subject: 'A Meta recusou o token da sua API de Conversões'
+        body: 'Os eventos de conversão pararam de ir à Meta porque ela recusou o token salvo. Salve um token novo na página Meta das configurações.'
+      send_failed:
+        subject: 'A Meta recusou um evento de conversão'
+        body: 'A Meta recusou um evento de conversão da sua conta. Veja o motivo no histórico de envios da página Meta das configurações.'
+      silence:
+        subject: 'Nenhum evento de conversão chegou à Meta em 7 dias'
+        body: 'Sua conta teve eventos de conversão nos últimos 7 dias, mas nenhum chegou à Meta. Veja o histórico de envios na página Meta das configurações.'
+        details:
+          one: '1 evento não chegou à Meta.'
+          other: '%{count} eventos não chegaram à Meta.'

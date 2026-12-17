@@ -129,6 +129,9 @@ Rails.application.routes.draw do
               resources :inboxes, only: [:update], controller: 'meta_datasets', param: :inbox_id do
                 post :link_dataset, on: :member
               end
+              resources :events, only: [:index], controller: 'meta_conversion_events' do
+                post :resend, on: :member
+              end
             end
             resources :knowledge_items, only: [:index, :create, :update, :destroy]
             resources :contact_memories, only: [:index, :create, :update, :destroy]

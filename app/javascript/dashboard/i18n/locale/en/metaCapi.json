@@ -17,7 +17,16 @@
       "MISSING_TOKEN": "Save the token first.",
       "MISSING_TERMS": "Accept the privacy terms first.",
       "TOKEN_REFUSED": "Meta refused the token. Replace it or check again.",
-      "TEST_MODE": "Test mode on: events go to the Test events tab in Meta."
+      "TEST_MODE": "Test mode on: events go to the Test events tab in Meta.",
+      "LAST_SENT": "Last event accepted by Meta: {date}",
+      "NEVER_SENT": "No event reached Meta yet.",
+      "LAST_DAY": "Last 24 h: {sent} sent, {failed} failed.",
+      "WAITING": "{count} waiting to be sent.",
+      "ALERTS": {
+        "token_invalid": "Meta refused the token and sending stopped. Save a new token.",
+        "send_failed": "Meta refused an event. See the reason in the send history.",
+        "silence": "No event reached Meta in the last 7 days."
+      }
     },
     "TOKEN": {
       "TITLE": "Connection",
@@ -78,7 +87,8 @@
       "SEND": "Send test event",
       "LAST": "Last test: {date}",
       "OK": "Worked",
-      "FAILED": "Failed"
+      "FAILED": "Failed",
+      "TERMS_FIRST": "Accept the privacy terms before sending the test."
     },
     "PRIVACY": {
       "TITLE": "Privacy",
@@ -91,6 +101,49 @@
       "LDU_HELP": "For customers in California (USA). In Brazil, leave it off.",
       "CURRENCY_LABEL": "Sales currency",
       "SAVE": "Save"
+    },
+    "HISTORY": {
+      "TITLE": "Send history",
+      "DESCRIPTION": "Each conversion event of the account, what happened to it and why. Failed events younger than 6 days can be sent again.",
+      "REFRESH": "Refresh",
+      "ALL_STATUSES": "All statuses",
+      "ALL_EVENTS": "All events",
+      "STATUS_FILTER": "Filter by status",
+      "EVENT_FILTER": "Filter by event",
+      "LOAD_ERROR": "Could not load the history.",
+      "EMPTY": "No events yet.",
+      "WHEN": "On {date}",
+      "AD": "ad: {name}",
+      "HTTP": "Meta answer: HTTP {code}",
+      "ATTEMPTS": "{count} attempts",
+      "TEST": "Test",
+      "RESEND": "Try again",
+      "RESENT": "Event queued for sending.",
+      "RESEND_ERROR": "Could not send it again.",
+      "EXPIRED_HELP": "Past Meta's 7-day limit; it can no longer be sent.",
+      "NEWER": "Newer",
+      "OLDER": "Older",
+      "PAGE": "Page {page} of {pages}",
+      "STATUSES": {
+        "pending": "Queued",
+        "sending": "Sending",
+        "sent": "Sent",
+        "failed": "Failed",
+        "skipped": "Skipped",
+        "expired": "Expired"
+      },
+      "SKIP_REASONS": {
+        "module_off": "The \"Meta CAPI\" feature was off for the account.",
+        "disabled": "Event sending was off.",
+        "no_token": "There was no valid token.",
+        "consent": "The privacy terms were not accepted.",
+        "no_dataset": "The inbox had no linked dataset.",
+        "waha_unsupported": "WAHA (unofficial) inboxes do not send events yet.",
+        "inbox_unsupported": "This inbox does not send conversion events.",
+        "no_click": "The contact did not come from an ad (no click id).",
+        "no_value": "Sale without a value: fill in the value to send it.",
+        "invalid_event": "Event Meta does not accept for WhatsApp."
+      }
     }
   }
 }

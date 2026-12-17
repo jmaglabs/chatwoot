@@ -30,6 +30,15 @@ RSpec.describe MetaCapi::TestEvent do
     expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
   end
 
+  it 'does not send before the data terms are accepted' do
+    connection.update!(terms_version: nil, terms_accepted_at: nil)
+
+    outcome = described_class.new(connection: connection, dataset: dataset).perform
+
+    expect(outcome).to have_attributes(ok: false, message: CrmMetaConnection.error_text(:terms_required))
+    expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
+  end
+
   it 'does not send while the account module is off' do
     allow(MetaCapi::Gate).to receive(:module_on?).and_return(false)
 
