@@ -1,7 +1,7 @@
 {
   "INBOX": {
     "LIST": {
-      "TITLE": "Caixa de Entrada",
+      "TITLE": "Visão geral",
       "DISPLAY_DROPDOWN": "Exibir",
       "LOADING": "Carregando notificações",
       "404": "Não há conversas ativas neste grupo.",
@@ -170,6 +170,36 @@
           "4H_24H": "4–24h",
           "OVER_24H": ">24h"
         }
+      },
+      "MINE": {
+        "TITLE": "Meu desempenho",
+        "NOTE": "Só os seus números",
+        "PERIOD": "Período",
+        "PERIODS": {
+          "24H": "24 h",
+          "7D": "7 dias",
+          "30D": "30 dias"
+        },
+        "CSAT": "CSAT",
+        "CSAT_AVERAGE": "Nota média {value} de 5",
+        "OUT_OF": "/5",
+        "SATISFIED": "{percent}% satisfeitos",
+        "RATINGS_COUNT": "{count} avaliação | {count} avaliações",
+        "RESOLVED": "Resolvidas",
+        "OPEN_NOW": "Abertas comigo agora",
+        "FIRST_RESPONSE": "1ª resposta (média)",
+        "RESOLUTION": "Resolução (média)",
+        "RATINGS_TITLE": "Minhas avaliações",
+        "SEE_ALL": "Ver todas",
+        "EMPTY": "Você ainda não recebeu avaliações neste período.",
+        "NO_COMMENT": "Sem comentário",
+        "RATING": "Nota {rating} de 5",
+        "OPEN_CONVERSATION": "Abrir conversa #{id}",
+        "ERROR": "Não foi possível carregar seus números.",
+        "RETRY": "Tentar de novo",
+        "ALL_TITLE": "Minhas avaliações · {period}",
+        "LOAD_MORE": "Carregar mais",
+        "CLOSE": "Fechar"
       }
     },
     "FILTERS": {

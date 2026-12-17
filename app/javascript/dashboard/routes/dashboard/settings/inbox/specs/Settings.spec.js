@@ -34,6 +34,27 @@ describe('Inbox Settings', () => {
     expect(result).toBe(false);
   });
 
+  it('asks a manual WhatsApp Cloud inbox for a new token once Meta refused it', () => {
+    const tokenRejected = context =>
+      Settings.computed.whatsappTokenRejected.call({
+        isAWhatsAppCloudChannel: true,
+        isEmbeddedSignupWhatsApp: false,
+        ...context,
+      });
+
+    expect(tokenRejected({ inbox: { meta_token_rejected: true } })).toBe(true);
+    expect(tokenRejected({ inbox: { meta_token_rejected: false } })).toBe(
+      false
+    );
+    // Embedded signup keeps its own reconnect banner.
+    expect(
+      tokenRejected({
+        isEmbeddedSignupWhatsApp: true,
+        inbox: { meta_token_rejected: true },
+      })
+    ).toBe(false);
+  });
+
   it('offers the safety brakes tab on every inbox', () => {
     const tabs = Settings.computed.tabs.call({
       $t: key => key,

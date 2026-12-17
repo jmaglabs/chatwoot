@@ -1051,6 +1051,15 @@ en:
       target_inbox_not_supported: 'This inbox cannot open a conversation without a message. Choose an API, website, email, WhatsApp or SMS inbox.'
       assignee_not_allowed: 'This agent cannot be responsible for cards in this funnel.'
       contact_not_in_account: 'The contact does not belong to this account.'
+  whatsapp_meta_errors:
+    token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Settings › Inboxes › %{inbox} › Configuration.'
+    token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Settings › Inboxes › %{inbox}.'
+    permission: 'The token of the %{inbox} inbox has no permission for this on Meta. Use a permanent token with whatsapp_business_management and whatsapp_business_messaging.'
+    parameter: 'Meta refused some data of this request. Check the fields and try again.'
+    rate_limit: 'Meta is limiting the requests of this account right now. Wait a few minutes and try again.'
+    generic: 'Meta could not finish the request. Try again in a few minutes.'
+    generic_with_code: 'Meta could not finish the request (code %{code}). Try again in a few minutes.'
+    network: 'Could not reach Meta right now. Try again in a few minutes.'
   whatsapp_flows:
     errors:
       not_cloud_inbox: 'WhatsApp Flows are only available for WhatsApp Cloud API (official API) inboxes.'

@@ -69,6 +69,8 @@ module Redis::RedisKeys
   # Used to track token expiry and such issues for facebook slack integrations etc
   AUTHORIZATION_ERROR_COUNT = 'AUTHORIZATION_ERROR_COUNT:%<obj_type>s:%<obj_id>d'.freeze
   REAUTHORIZATION_REQUIRED =  'REAUTHORIZATION_REQUIRED:%<obj_type>s:%<obj_id>d'.freeze
+  # WhatsApp Cloud inbox whose access token Meta refused (error 190); cleared by the next call that works
+  WHATSAPP_META_TOKEN_REJECTED = 'WHATSAPP_META_TOKEN_REJECTED:%<channel_id>d'.freeze
 
   ## Internal Installation related keys
   CHATWOOT_INSTALLATION_ONBOARDING = 'CHATWOOT_INSTALLATION_ONBOARDING'.freeze

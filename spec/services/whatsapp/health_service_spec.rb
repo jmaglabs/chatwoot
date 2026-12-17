@@ -156,6 +156,15 @@ RSpec.describe Whatsapp::HealthService do
   end
 
   describe '#sync_health_status!' do
+    it 'clears the refused-token mark once Meta answers again' do
+      channel.meta_token_rejected!
+
+      service.sync_health_status!
+
+      expect(channel).not_to be_meta_token_rejected
+      expect(channel).not_to be_reauthorization_required
+    end
+
     it 'persists the latest successful snapshot and clears an earlier error' do
       channel.phone_number_health_error = 'Previous failure'
       channel.save!
@@ -214,8 +223,18 @@ RSpec.describe Whatsapp::HealthService do
           channel.reload
           expect(channel.phone_number_health).to eq('quality_rating' => 'GREEN', 'status' => 'CONNECTED')
           expect(channel.phone_number_health_checked_at).to eq(Time.current)
-          expect(channel.phone_number_health_error).to eq('The access token cannot authorize this request.')
+          expect(channel.phone_number_health_error).to eq(
+            I18n.t('whatsapp_meta_errors.token_expired_embedded', inbox: channel.inbox.name)
+          )
         end
+      end
+
+      it 'marks the inbox as needing a new token and keeps the Meta text out of the error' do
+        expect { service.sync_health_status! }.to raise_error(described_class::ApiError) do |error|
+          expect(error.message).not_to include('cannot authorize')
+        end
+        expect(channel.reload).to be_meta_token_rejected
+        expect(channel).to be_reauthorization_required
       end
     end
 
@@ -250,7 +269,7 @@ RSpec.describe Whatsapp::HealthService do
           'messaging_limit_tier' => 'TIER_250',
           'status' => 'CONNECTED'
         )
-        expect(channel.phone_number_health_error).to eq('(#200) You do not have permission to access this field.')
+        expect(channel.phone_number_health_error).to eq(I18n.t('whatsapp_meta_errors.permission', inbox: channel.inbox.name))
       end
 
       it 'preserves the phone health when the enrichment request times out' do
@@ -295,7 +314,7 @@ RSpec.describe Whatsapp::HealthService do
           'quality_rating' => 'GREEN',
           'status' => 'CONNECTED'
         )
-        expect(channel.phone_number_health_error).to eq('(#200) You do not have permission to access this field.')
+        expect(channel.phone_number_health_error).to eq(I18n.t('whatsapp_meta_errors.permission', inbox: channel.inbox.name))
       end
     end
 
@@ -342,7 +361,7 @@ RSpec.describe Whatsapp::HealthService do
         end
 
         travel_to(attempted_at) do
-          expect { service.sync_health_status! }.to raise_error(described_class::ApiError, 'Older request failed')
+          expect { service.sync_health_status! }.to raise_error(described_class::ApiError, I18n.t('whatsapp_meta_errors.generic'))
         end
         channel.reload
 

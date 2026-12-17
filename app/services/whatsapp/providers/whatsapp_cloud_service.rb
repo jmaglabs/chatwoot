@@ -70,6 +70,12 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
     csat_template_service.get_template_status(template_name)
   end
 
+  # A refused token (error 190) marks the inbox; the next call that works clears it.
+  def process_response(response, message)
+    Whatsapp::MetaError.track(whatsapp_channel, response)
+    super
+  end
+
   def media_url(media_id)
     "#{api_base_path}/v13.0/#{media_id}"
   end
@@ -141,7 +147,7 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
 
   def error_message(response)
     # https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes/#sample-response
-    response.parsed_response.dig('error', 'message') if response.parsed_response.is_a?(Hash)
+    Whatsapp::MetaError.failed_message_text(whatsapp_channel, response)
   end
 
   def voice_message?(type, attachment)

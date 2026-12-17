@@ -428,6 +428,9 @@ Rails.application.routes.draw do
             end
           end
           resource :notification_settings, only: [:show, :update]
+          resource :my_performance, only: [:show], controller: 'my_performance' do
+            get :ratings
+          end
 
           resources :teams do
             resources :team_members, only: [:index, :create] do
