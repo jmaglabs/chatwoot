@@ -196,6 +196,8 @@ const LIST_KEYS = {
   Enter: 'open',
   u: 'toggle_read',
   Delete: 'delete',
+  x: 'toggle_select',
+  Escape: 'clear_selection',
 };
 
 export const listKeyAction = event => {

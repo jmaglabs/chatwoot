@@ -19,6 +19,7 @@ import {
 
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
+import InboxBulkBar from './components/InboxBulkBar.vue';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
 import CmdBarConversationSnooze from 'dashboard/routes/dashboard/commands/CmdBarConversationSnooze.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -40,6 +41,9 @@ const inboxId = ref(null);
 const reasons = ref([]);
 const isInboxContextMenuOpen = ref(false);
 const focusedId = ref(null);
+const BULK_LIMIT = 100;
+const selectedIds = ref([]);
+const selectionMode = ref(false);
 
 const infiniteLoaderOptions = computed(() => ({
   root: notificationList.value,
@@ -157,9 +161,75 @@ const emptyState = computed(() => {
 
 const stateInbox = id => inboxById.value(id);
 
+const isSelecting = computed(
+  () => selectionMode.value || selectedIds.value.length > 0
+);
+const isSelected = id => selectedIds.value.includes(id);
+
+const clearSelection = () => {
+  selectedIds.value = [];
+  selectionMode.value = false;
+};
+
+const toggleSelect = item => {
+  if (isSelected(item.id)) {
+    selectedIds.value = selectedIds.value.filter(id => id !== item.id);
+    return;
+  }
+  if (selectedIds.value.length >= BULK_LIMIT) {
+    useAlert(t('INBOX.BULK.LIMIT'));
+    return;
+  }
+  selectedIds.value = [...selectedIds.value, item.id];
+};
+
+const selectAll = () => {
+  selectionMode.value = true;
+  selectedIds.value = orderedNotifications.value
+    .slice(0, BULK_LIMIT)
+    .map(item => item.id);
+};
+
+const toggleSelectionMode = () => {
+  if (isSelecting.value) clearSelection();
+  else selectionMode.value = true;
+};
+
+const redirectToInbox = () => {
+  if (route.name === 'inbox_view') return;
+  router.replace({ name: 'inbox_view' });
+};
+
+const BULK_ALERTS = {
+  read: 'INBOX.ALERTS.BULK_READ',
+  unread: 'INBOX.ALERTS.BULK_UNREAD',
+  delete: 'INBOX.ALERTS.BULK_DELETE',
+};
+
+const runBulkAction = async action => {
+  const ids = [...selectedIds.value];
+  if (!ids.length) return;
+  const openId = orderedNotifications.value.find(
+    item => item.primaryActor?.id === currentConversationId.value
+  )?.id;
+  try {
+    const done = await store.dispatch('notifications/bulkUpdate', {
+      ids,
+      action,
+    });
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    useAlert(t(BULK_ALERTS[action], { count: done.length }));
+    if (action !== 'read' && done.includes(openId)) redirectToInbox();
+    clearSelection();
+  } catch {
+    useAlert(t('INBOX.ALERTS.BULK_ERROR'));
+  }
+};
+
 const fetchNotifications = () => {
   page.value = 1;
   focusedId.value = null;
+  clearSelection();
   store.dispatch('notifications/clear');
   store.dispatch('notifications/index', inboxFilters.value);
 };
@@ -167,11 +237,6 @@ const fetchNotifications = () => {
 const scrollActiveIntoView = () => {
   const activeEl = notificationList.value?.querySelector('.inbox-card.active');
   activeEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-};
-
-const redirectToInbox = () => {
-  if (route.name === 'inbox_view') return;
-  router.replace({ name: 'inbox_view' });
 };
 
 const loadMoreNotifications = () => {
@@ -362,6 +427,8 @@ const onListKeydown = event => {
         ? markNotificationAsUnRead(focused)
         : markNotificationAsRead(focused)),
     delete: () => focused && deleteNotification(focused),
+    toggle_select: () => focused && toggleSelect(focused),
+    clear_selection: () => clearSelection(),
   };
   event.preventDefault();
   actions[action]();
@@ -401,7 +468,9 @@ onMounted(() => {
         :inbox-id="inboxId"
         :reasons="activeReasons"
         :show-reasons="showReasons"
+        :is-selecting="isSelecting"
         @filter="onFilterChange"
+        @toggle-selection="toggleSelectionMode"
         @redirect="redirectToInbox"
         @update:inbox-id="setInboxFilter"
         @update:reasons="setReasonsFilter"
@@ -459,6 +528,16 @@ onMounted(() => {
           {{ $t('INBOX.FILTERS.CLEAR') }}
         </button>
       </div>
+      <InboxBulkBar
+        v-if="isSelecting"
+        :selected-count="selectedIds.length"
+        :visible-count="orderedNotifications.length"
+        :is-updating="uiFlags.isUpdating"
+        :limit="BULK_LIMIT"
+        @select-all="selectAll"
+        @clear="clearSelection"
+        @action="runBulkAction"
+      />
       <div
         ref="notificationList"
         tabindex="0"
@@ -485,6 +564,8 @@ onMounted(() => {
             :state-inbox="stateInbox(notificationItem.primaryActor?.inboxId)"
             :account-labels="accountLabels"
             :is-focused="focusedId === notificationItem.id"
+            :selection-mode="isSelecting"
+            :is-selected="isSelected(notificationItem.id)"
             class="rounded-lg inbox-card hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3"
             :class="{
               'bg-n-alpha-1 dark:bg-n-alpha-3 active':
@@ -493,6 +574,7 @@ onMounted(() => {
             @mark-notification-as-read="markNotificationAsRead"
             @mark-notification-as-un-read="markNotificationAsUnRead"
             @delete-notification="deleteNotification"
+            @toggle-select="toggleSelect"
             @context-menu-open="isInboxContextMenuOpen = true"
             @context-menu-close="isInboxContextMenuOpen = false"
             @click="openConversation(notificationItem)"

@@ -14,7 +14,8 @@
       "SNOOZED_UNTIL_NEXT_WEEK": "Snoozed until next week",
       "UNREAD_COUNT": "{count} unread",
       "MORE_ACTIONS": "More actions",
-      "KEYBOARD_HINT": "Notifications. Use the arrow keys or J and K to move, Enter to open, U to mark as read or unread and Delete to remove."
+      "KEYBOARD_HINT": "Notifications. Use the arrows or J and K to move, Enter to open, U to mark as read or unread, X to select, Esc to clear the selection and Delete to remove.",
+      "SELECT": "Select"
     },
     "ACTION_HEADER": {
       "SNOOZE": "Snooze notification",
@@ -79,7 +80,11 @@
       "DELETE": "Notification deleted",
       "MARK_ALL_READ": "All notifications marked as read",
       "DELETE_ALL": "All notifications deleted",
-      "DELETE_ALL_READ": "All read notifications deleted"
+      "DELETE_ALL_READ": "All read notifications deleted",
+      "BULK_READ": "{count} notifications marked as read",
+      "BULK_UNREAD": "{count} notifications marked as unread",
+      "BULK_DELETE": "{count} notifications deleted",
+      "BULK_ERROR": "Could not update the selected notifications. Try again."
     },
     "REAUTHORIZE": {
       "TITLE": "Reauthorization Required",
@@ -182,6 +187,16 @@
       "SLA": "SLA missed",
       "CALL": "Missed call",
       "REMINDER": "Reminder"
+    },
+    "BULK": {
+      "SELECTED": "{count} selected",
+      "SELECT_ALL": "Select all",
+      "READ": "Mark as read",
+      "UNREAD": "Mark as unread",
+      "DELETE": "Delete",
+      "CANCEL": "Cancel selection",
+      "LIMIT": "Up to 100 at a time",
+      "SELECT_ITEM": "Select {name}"
     }
   }
 }

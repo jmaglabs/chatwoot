@@ -192,4 +192,42 @@ describe('InboxCard', () => {
       expect(await menuKeys(mountCard())).toEqual(['mark_as_read', 'delete']);
     });
   });
+
+  describe('selection', () => {
+    const CHECKBOX = '.inbox-card-select checkbox-stub';
+
+    it('emits toggleSelect from the checkbox', async () => {
+      const wrapper = mountCard({}, { selectionMode: true });
+      await wrapper.get(CHECKBOX).trigger('change');
+
+      expect(wrapper.emitted('toggleSelect')[0][0].id).toBe(1);
+      expect(wrapper.emitted('click')).toBeUndefined();
+    });
+
+    it('selects instead of opening on click while selecting', async () => {
+      const wrapper = mountCard({}, { selectionMode: true });
+      await wrapper.trigger('click');
+
+      expect(wrapper.emitted('toggleSelect')).toHaveLength(1);
+      expect(wrapper.emitted('click')).toBeUndefined();
+    });
+
+    it('shows the checkbox on hover only outside selection mode', () => {
+      expect(mountCard().get('.inbox-card-select').classes()).toContain(
+        'hidden'
+      );
+      expect(
+        mountCard({}, { selectionMode: true })
+          .get('.inbox-card-select')
+          .classes()
+      ).toContain('flex');
+    });
+
+    it('highlights a selected card', () => {
+      expect(mountCard({}, { isSelected: true }).classes()).toContain(
+        'bg-n-brand/5'
+      );
+      expect(mountCard().classes()).not.toContain('bg-n-brand/5');
+    });
+  });
 });
