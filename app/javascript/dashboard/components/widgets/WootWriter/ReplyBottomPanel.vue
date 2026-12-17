@@ -274,7 +274,7 @@ export default {
 </script>
 
 <template>
-  <div class="flex justify-between p-3" :class="wrapClass">
+  <div class="flex items-end justify-between gap-2 p-3" :class="wrapClass">
     <div class="left-wrap">
       <NextButton
         v-if="!isEditorDisabled"
@@ -417,12 +417,14 @@ export default {
 </template>
 
 <style lang="scss" scoped>
+// On narrow screens (320–375 px) the tool buttons wrap to a second row,
+// so the send button always stays inside the reply box.
 .left-wrap {
-  @apply items-center flex gap-2;
+  @apply items-center flex flex-wrap gap-2 min-w-0;
 }
 
 .right-wrap {
-  @apply flex;
+  @apply flex flex-shrink-0;
 }
 
 :deep(.file-uploads) {
