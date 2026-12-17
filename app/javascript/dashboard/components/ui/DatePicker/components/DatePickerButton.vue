@@ -1,7 +1,9 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { dateRanges } from '../helpers/DatePickerHelper';
-import { format, isSameYear, isValid } from 'date-fns';
+import { isValid } from 'date-fns';
+import { toIntlLocale } from 'dashboard/routes/dashboard/settings/reports/helpers/reportDates';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
@@ -28,23 +30,23 @@ const props = defineProps({
 
 const emit = defineEmits(['open', 'navigateMonth']);
 
+const { t, locale } = useI18n();
+
+// The range follows the interface language ("10 – 17 de dez. de 2026" in
+// pt_BR), not the English month names date-fns prints by default.
 const formatDateRange = computed(() => {
   const startDate = props.selectedStartDate;
   const endDate = props.selectedEndDate;
 
   if (!isValid(startDate) || !isValid(endDate)) {
-    return 'Select a date range';
+    return t('DATE_PICKER.DATE_RANGE_OPTIONS.TITLE');
   }
 
-  const crossesYears = !isSameYear(startDate, endDate);
-
-  // Always show years when crossing year boundaries
-  if (crossesYears) {
-    return `${format(startDate, 'MMM d, yyyy')} - ${format(endDate, 'MMM d, yyyy')}`;
-  }
-
-  // For same year, always show the year for clarity
-  return `${format(startDate, 'MMM d')} - ${format(endDate, 'MMM d, yyyy')}`;
+  return new Intl.DateTimeFormat(toIntlLocale(locale.value), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).formatRange(startDate, endDate);
 });
 
 const activeDateRange = computed(
