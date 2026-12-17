@@ -367,7 +367,7 @@
           "SUBTITLE": "You have to configure the webhook URL and the verification token in the Facebook Developer portal with the values shown below.",
           "WEBHOOK_URL": "Webhook URL",
           "WEBHOOK_VERIFICATION_TOKEN": "Webhook Verification Token",
-          "SUPER_ADMIN_NOTE": "The webhook URL and token are the same for every number and are set in Super Admin.",
+          "SUPER_ADMIN_NOTE": "The URL and the token are the same for every number. Copy the token on the inbox Configuration tab; to change it, use Super Admin.",
           "URL_COPIED": "Webhook URL copied"
         },
         "MANUAL_SETUP": {
@@ -1468,7 +1468,17 @@
       },
       "UPDATE_PRE_CHAT_FORM_SETTINGS": "Update Pre Chat Form Settings",
       "WHATSAPP_WEBHOOK_URL_TITLE": "Webhook callback URL",
-      "WHATSAPP_WEBHOOK_URL_SUBHEADER": "The webhook URL and token are the same for every number and are set in Super Admin."
+      "WHATSAPP_WEBHOOK_URL_SUBHEADER": "The URL and the token are the same for every number. To change the token, use Super Admin.",
+      "WHATSAPP_WEBHOOK_TOKEN_TITLE": "Webhook verify token",
+      "WHATSAPP_WEBHOOK_TOKEN_SUBHEADER": "Paste it in your Meta app together with the URL, then click Verify and save.",
+      "WHATSAPP_WEBHOOK_TOKEN_MISSING": "There is no webhook verify token yet. Generate one in Super Admin (WhatsApp › Official).",
+      "SECRET_FIELD": {
+        "SHOW": "Show",
+        "HIDE": "Hide",
+        "COPY": "Copy",
+        "COPIED": "Copied",
+        "ERROR": "Could not load this value. Try again."
+      }
     },
     "HELP_CENTER": {
       "LABEL": "Help Center",

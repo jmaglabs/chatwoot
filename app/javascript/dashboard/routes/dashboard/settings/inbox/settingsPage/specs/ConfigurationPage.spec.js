@@ -3,6 +3,7 @@ import { createStore } from 'vuex';
 import ConfigurationPage from '../ConfigurationPage.vue';
 import SmtpSettings from '../../SmtpSettings.vue';
 import WebhookUrlField from '../../components/WebhookUrlField.vue';
+import WhatsappSecretField from '../../components/WhatsappSecretField.vue';
 
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
@@ -150,18 +151,66 @@ describe('ConfigurationPage', () => {
     expect(wrapper.html()).not.toContain('inbox-verify-token');
   });
 
-  it('shows the access token masked, without a copy of the full value', () => {
+  const secretFields = wrapper =>
+    wrapper
+      .findAllComponents(WhatsappSecretField)
+      .map(field => [field.props('field'), field.props('mask')]);
+
+  it('shows the access token masked, fetched only on demand', () => {
     const wrapper = mountComponent({
+      id: 6,
       channel_type: 'Channel::Whatsapp',
       provider: 'whatsapp_cloud',
       api_key_last_digits: 'f00d',
       provider_config: { source: 'manual_setup_v2' },
     });
 
-    expect(
-      wrapper.find('[data-test-id="whatsapp-api-key-masked"]').text()
-    ).toBe('••••••••f00d');
+    expect(secretFields(wrapper)).toContainEqual(['api_key', '••••••••f00d']);
     expect(wrapper.find('woot-code-stub').exists()).toBe(false);
+  });
+
+  it('shows the Super Admin verify token below the single URL, hidden with eye and Copy', () => {
+    const wrapper = mountComponent({
+      id: 6,
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      callback_webhook_url: 'https://chat.example.test/webhooks/whatsapp',
+      webhook_verify_token_configured: true,
+      app_secret_configured: true,
+      provider_config: { source: 'manual_setup_v2' },
+    });
+
+    expect(secretFields(wrapper).map(([field]) => field)).toEqual([
+      'webhook_verify_token',
+      'api_key',
+      'app_secret',
+    ]);
+    expect(
+      wrapper.find('[data-test-id="webhook-token-missing"]').exists()
+    ).toBe(false);
+    expect(wrapper.find('[data-test-id="app-secret-missing"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('warns when Super Admin has no verify token or the inbox has no app secret', () => {
+    const wrapper = mountComponent({
+      id: 6,
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      callback_webhook_url: 'https://chat.example.test/webhooks/whatsapp',
+      webhook_verify_token_configured: false,
+      app_secret_configured: false,
+      provider_config: { source: 'manual_setup_v2' },
+    });
+
+    expect(secretFields(wrapper).map(([field]) => field)).toEqual(['api_key']);
+    expect(
+      wrapper.find('[data-test-id="webhook-token-missing"]').exists()
+    ).toBe(true);
+    expect(wrapper.find('[data-test-id="app-secret-missing"]').exists()).toBe(
+      true
+    );
   });
 
   it('keeps the browser from autofilling the access token and app secret fields', () => {

@@ -66,7 +66,8 @@
               </div>
               <% if key == Channel::Whatsapp::GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG %>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
-                  <%= render "button", label: t("super_admin.whatsapp_webhook.generate"), variant: :secondary,
+                  <%= render "button", label: t(@app_config[key].present? ? "super_admin.whatsapp_webhook.reset" : "super_admin.whatsapp_webhook.generate"),
+                                       variant: :secondary,
                                        data: { generate_secret: field_id } %>
                   <%= render "button", label: t("super_admin.whatsapp_webhook.copy"), variant: :secondary,
                                        data: { copy_input: field_id, copied_label: t("super_admin.whatsapp_webhook.copied") } %>

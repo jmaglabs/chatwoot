@@ -237,12 +237,15 @@ RSpec.describe Channel::Whatsapp do
       end
     end
 
-    it 'cannot be removed once configured' do
+    it 'cannot be removed once configured: a form without it, or with a blank one, keeps the saved one' do
       channel = build_manual_channel(manual_config.merge('app_secret' => 'secret'))
       channel.save!
-      channel.provider_config = channel.provider_config.except('app_secret')
 
-      expect(channel).not_to be_valid
+      channel.update!(provider_config: channel.provider_config.except('app_secret'))
+      expect(channel.reload.provider_config['app_secret']).to eq('secret')
+
+      channel.update!(provider_config: channel.provider_config.merge('app_secret' => ''))
+      expect(channel.reload.provider_config['app_secret']).to eq('secret')
     end
 
     it 'is required when a 360dialog channel switches to whatsapp cloud' do
@@ -346,6 +349,15 @@ RSpec.describe Channel::Whatsapp do
       channel.update!(provider_config: channel.provider_config.merge('api_key' => 'fake-access-token-1234'))
 
       expect(channel.reload.provider_config['api_key']).to eq('fake-access-token-1234')
+    end
+
+    it 'keeps the saved app secret when a form sends provider_config without it' do
+      channel.update_column(:provider_config, channel.provider_config.merge('app_secret' => 'fake-app-secret-5555')) # rubocop:disable Rails/SkipsModelValidations
+      channel.reload
+
+      channel.update!(provider_config: channel.provider_config.except('api_key', 'app_secret').merge('api_key' => 'fake-access-token-1234'))
+
+      expect(channel.reload.provider_config).to include('api_key' => 'fake-access-token-1234', 'app_secret' => 'fake-app-secret-5555')
     end
   end
 

@@ -166,9 +166,13 @@ if resource.whatsapp?
     provider_config = resource.channel.try(:provider_config)
     # WAHA webhook token and HMAC key never leave the server.
     provider_config = provider_config.to_h.except('webhook_token', 'hmac_key') if resource.channel.try(:waha?)
-    # The access token (api_key) never goes to the browser either; the page shows its last digits only.
-    json.provider_config provider_config.to_h.except('api_key')
+    # The access token, the app secret and the old per-inbox verify token never go in this payload (it is cached in
+    # the browser): the page shows only whether they are set, and an administrator fetches one on demand (eye or
+    # Copy) from inboxes/:id/whatsapp_secret.
+    json.provider_config provider_config.to_h.except('api_key', 'app_secret', 'webhook_verify_token')
     json.api_key_last_digits resource.channel.try(:api_key_last_digits)
+    json.app_secret_configured resource.channel.provider_config.to_h['app_secret'].present?
+    json.webhook_verify_token_configured Channel::Whatsapp.global_webhook_verify_token.present? if resource.channel.provider == 'whatsapp_cloud'
   end
   if Current.account_user&.administrator? &&
      ChatwootApp.chatwoot_cloud? &&

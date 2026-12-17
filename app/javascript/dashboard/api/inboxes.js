@@ -29,6 +29,13 @@ class Inboxes extends CacheEnabledApiClient {
     });
   }
 
+  // One WhatsApp secret (webhook_verify_token, api_key or app_secret), fetched on demand: administrators only.
+  getWhatsappSecret(inboxId, field) {
+    return axios.get(`${this.url}/${inboxId}/whatsapp_secret`, {
+      params: { field },
+    });
+  }
+
   syncTemplates(inboxId) {
     return axios.post(`${this.url}/${inboxId}/sync_templates`);
   }

@@ -18,12 +18,14 @@ import { sanitizeAllowedDomains } from 'dashboard/helper/URLHelper';
 import WhatsappBusinessManagementToken from './WhatsappBusinessManagementToken.vue';
 import HmacSecretKey from './components/HmacSecretKey.vue';
 import WebhookUrlField from '../components/WebhookUrlField.vue';
+import WhatsappSecretField from '../components/WhatsappSecretField.vue';
 import WahaConnection from '../channels/waha/WahaConnection.vue';
 
 export default {
   components: {
     SettingsFieldSection,
     WebhookUrlField,
+    WhatsappSecretField,
     SettingsToggleSection,
     SettingsAccordion,
     ImapSettings,
@@ -81,7 +83,7 @@ export default {
       return lastDigits ? `••••••••${lastDigits}` : '••••••••';
     },
     isWhatsAppAppSecretMissing() {
-      return !this.inbox.provider_config?.app_secret;
+      return !this.inbox.app_secret_configured;
     },
     showWhatsAppReconfigure() {
       return this.isEmbeddedSignupWhatsApp;
@@ -418,7 +420,7 @@ export default {
   </div>
   <div v-else-if="isAWhatsAppChannel && !isATwilioChannel">
     <div v-if="inbox.provider_config">
-      <!-- One URL and one verify token for every number, set in Super Admin: no token per inbox here. -->
+      <!-- One URL and one verify token for every number. The token is set in Super Admin and shown here on demand. -->
       <SettingsFieldSection
         v-if="isAWhatsAppCloudChannel && inbox.callback_webhook_url"
         :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_URL_TITLE')"
@@ -427,6 +429,22 @@ export default {
         "
       >
         <WebhookUrlField :url="inbox.callback_webhook_url" />
+      </SettingsFieldSection>
+      <SettingsFieldSection
+        v-if="isAWhatsAppCloudChannel && inbox.callback_webhook_url"
+        :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_TOKEN_TITLE')"
+        :help-text="
+          $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_TOKEN_SUBHEADER')
+        "
+      >
+        <WhatsappSecretField
+          v-if="inbox.webhook_verify_token_configured"
+          :inbox-id="inbox.id"
+          field="webhook_verify_token"
+        />
+        <Banner v-else color="amber" data-test-id="webhook-token-missing">
+          {{ $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_TOKEN_MISSING') }}
+        </Banner>
       </SettingsFieldSection>
       <!-- Embedded Signup Section -->
       <template v-if="isEmbeddedSignupWhatsApp">
@@ -457,13 +475,12 @@ export default {
             $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_SECTION_SUBHEADER')
           "
         >
-          <!-- Masked: the API sends only the last digits, never the full access token. -->
-          <code
-            data-test-id="whatsapp-api-key-masked"
-            class="block break-all rounded-lg bg-n-alpha-1 px-3 py-2 text-sm text-n-slate-12"
-          >
-            {{ maskedWhatsAppApiKey }}
-          </code>
+          <!-- Masked: the inbox API sends only the last digits; the eye or Copy fetches the full token on demand. -->
+          <WhatsappSecretField
+            :inbox-id="inbox.id"
+            field="api_key"
+            :mask="maskedWhatsAppApiKey"
+          />
         </SettingsFieldSection>
         <SettingsFieldSection
           :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_SECTION_UPDATE_TITLE')"
@@ -503,9 +520,20 @@ export default {
             $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_SUBHEADER')
           "
         >
-          <Banner v-if="isWhatsAppAppSecretMissing" color="amber" class="mb-3">
+          <Banner
+            v-if="isWhatsAppAppSecretMissing"
+            color="amber"
+            class="mb-3"
+            data-test-id="app-secret-missing"
+          >
             {{ $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_MISSING') }}
           </Banner>
+          <WhatsappSecretField
+            v-else
+            class="mb-3"
+            :inbox-id="inbox.id"
+            field="app_secret"
+          />
           <div
             class="flex flex-1 justify-between items-center whatsapp-settings--content"
           >

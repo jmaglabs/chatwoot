@@ -72,7 +72,10 @@
     "INBOX": {
       "ADD": "{agentName} criou uma caixa de entrada (#{id})",
       "EDIT": "{agentName} atualizou uma caixa de entrada (#{id})",
-      "DELETE": "{agentName} excluiu uma caixa de entrada (#{id})"
+      "DELETE": "{agentName} excluiu uma caixa de entrada (#{id})",
+      "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revelou o token de verificação do webhook numa caixa de entrada (#{id})",
+      "SECRET_REVEALED_API_KEY": "{agentName} revelou a chave API de uma caixa de entrada (#{id})",
+      "SECRET_REVEALED_APP_SECRET": "{agentName} revelou o segredo do aplicativo de uma caixa de entrada (#{id})"
     },
     "WEBHOOK": {
       "ADD": "{agentName} criou um webhook (#{id})",

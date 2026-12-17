@@ -72,7 +72,10 @@
     "INBOX": {
       "ADD": "{agentName} created a new inbox (#{id})",
       "EDIT": "{agentName} updated an inbox (#{id})",
-      "DELETE": "{agentName} deleted an inbox (#{id})"
+      "DELETE": "{agentName} deleted an inbox (#{id})",
+      "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revealed the webhook verify token in an inbox (#{id})",
+      "SECRET_REVEALED_API_KEY": "{agentName} revealed the API key of an inbox (#{id})",
+      "SECRET_REVEALED_APP_SECRET": "{agentName} revealed the app secret of an inbox (#{id})"
     },
     "WEBHOOK": {
       "ADD": "{agentName} created a new webhook (#{id})",

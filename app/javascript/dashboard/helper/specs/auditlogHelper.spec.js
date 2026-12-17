@@ -172,6 +172,21 @@ describe('Helper functions', () => {
   });
 
   describe('generateLogActionKey', () => {
+    it('names the revealed WhatsApp secret without its value', () => {
+      const auditLogItem = {
+        auditable_type: 'Inbox',
+        action: 'secret_revealed',
+        user_id: 1,
+        auditable_id: 6,
+        audited_changes: { field: 'api_key' },
+      };
+
+      expect(generateLogActionKey(auditLogItem)).toEqual(
+        'AUDIT_LOGS.INBOX.SECRET_REVEALED_API_KEY'
+      );
+      expect(generateTranslationPayload(auditLogItem, agentList).id).toBe(6);
+    });
+
     it('should generate correct action key when user updates self', () => {
       const auditLogItem = {
         auditable_type: 'AccountUser',

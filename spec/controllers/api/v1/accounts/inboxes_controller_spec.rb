@@ -180,6 +180,21 @@ RSpec.describe 'Inboxes API', type: :request do
           expect(response.parsed_body['provider_config']).not_to have_key('api_key')
           expect(response.parsed_body['api_key_last_digits']).to eq('9876')
         end
+
+        it 'never puts the WhatsApp secrets in the inbox list, only whether they are set' do
+          secrets = { 'api_key' => 'fake-access-token-9876', 'app_secret' => 'fake-app-secret-5555',
+                      'webhook_verify_token' => 'fake-old-inbox-token' }
+          inbox.channel.update_columns(provider: 'whatsapp_cloud', provider_config: inbox.channel.provider_config.merge(secrets)) # rubocop:disable Rails/SkipsModelValidations
+
+          get "/api/v1/accounts/#{account.id}/inboxes", headers: admin.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:success)
+          secrets.each_value { |value| expect(response.body).not_to include(value) }
+          payload = response.parsed_body['payload'].find { |item| item['id'] == inbox.id }
+          expect(payload['provider_config'].keys).not_to include('api_key', 'app_secret', 'webhook_verify_token')
+          expect(payload).to include('app_secret_configured' => true)
+          expect(payload).to have_key('webhook_verify_token_configured')
+        end
       end
     end
   end

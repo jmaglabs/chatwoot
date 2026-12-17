@@ -40,9 +40,11 @@ class Channel::Whatsapp < ApplicationRecord
   GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG = 'WHATSAPP_WEBHOOK_VERIFY_TOKEN'.freeze
   # Raised when Meta would be given the single URL while Super Admin has no verify token for it.
   class WebhookVerifyTokenMissing < StandardError; end
+  # Secrets the inbox API does not send to the browser (see keep_saved_secrets).
+  KEPT_SECRETS = %w[api_key app_secret].freeze
 
   before_validation :ensure_webhook_token
-  before_validation :keep_saved_api_key, on: :update
+  before_validation :keep_saved_secrets, on: :update
 
   validates :provider, inclusion: { in: PROVIDERS }
   validates :phone_number, presence: true, uniqueness: true
@@ -156,14 +158,14 @@ class Channel::Whatsapp < ApplicationRecord
 
   private
 
-  # The inbox API does not send the access token to the browser, so the settings forms send
-  # provider_config back without it: keep the saved one unless a new one comes in.
-  def keep_saved_api_key
+  # The inbox API does not send the access token or the app secret to the browser, so the settings forms send
+  # provider_config back without them: keep the saved ones unless new ones come in.
+  def keep_saved_secrets
     return if waha? || !will_save_change_to_provider_config?
-    return if provider_config.to_h['api_key'].present?
 
-    saved_api_key = provider_config_in_database.to_h['api_key']
-    self.provider_config = provider_config.to_h.merge('api_key' => saved_api_key) if saved_api_key.present?
+    saved = provider_config_in_database.to_h.slice(*KEPT_SECRETS).compact_blank
+    missing = saved.reject { |key, _| provider_config.to_h[key].present? }
+    self.provider_config = provider_config.to_h.merge(missing) if missing.any?
   end
 
   def ensure_webhook_token

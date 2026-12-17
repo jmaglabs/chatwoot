@@ -1327,8 +1327,9 @@ pt_BR:
       url_label: 'URL de retorno'
       copy: 'Copiar'
       copied: 'Copiado'
-      generate: 'Gerar novo'
-      generated: 'Novo token gerado. Salve as alterações para usá-lo.'
+      generate: 'Gerar token'
+      reset: 'Redefinir token'
+      generated: 'Novo token gerado. Salve as alterações e depois reconfigure a Meta: cole o novo token no app da Meta (WhatsApp › Configuração › Webhook) e clique em Verificar e salvar. As caixas mostram o token novo na aba Configuração.'
       not_configured: 'Ainda não há token de verificação: a Meta não consegue verificar a URL única até você gerar um e salvar.'
       steps_title: 'Como configurar na Meta'
       steps:
@@ -1339,7 +1340,7 @@ pt_BR:
       fields:
         whatsapp_webhook_verify_token: 'Token de verificação do webhook'
       hints:
-        whatsapp_webhook_verify_token: 'O mesmo para todos os números do WhatsApp Cloud. Se trocar, atualize também no app da Meta.'
+        whatsapp_webhook_verify_token: 'O mesmo para todos os números do WhatsApp Cloud. Os administradores das contas copiam o token na aba Configuração da caixa. Redefina só se precisar de um novo: depois, a Meta precisa ser reconfigurada.'
       errors:
         invalid_token: 'O token de verificação do webhook precisa de pelo menos 16 caracteres e nenhum espaço.'
     triage_provider:

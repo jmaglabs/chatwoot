@@ -1324,8 +1324,9 @@ en:
       url_label: 'Callback URL'
       copy: 'Copy'
       copied: 'Copied'
-      generate: 'Generate new'
-      generated: 'New token generated. Save the changes to use it.'
+      generate: 'Generate token'
+      reset: 'Reset token'
+      generated: 'New token generated. Save the changes, then reconfigure Meta: paste the new token in the Meta app (WhatsApp › Configuration › Webhook) and click Verify and save. The inboxes show the new token on their Configuration tab.'
       not_configured: 'No verify token yet: Meta cannot verify the single URL until you generate one and save.'
       steps_title: 'How to set it up in Meta'
       steps:
@@ -1336,7 +1337,7 @@ en:
       fields:
         whatsapp_webhook_verify_token: 'Webhook verify token'
       hints:
-        whatsapp_webhook_verify_token: 'The same for every WhatsApp Cloud number. If you change it, update it in the Meta app too.'
+        whatsapp_webhook_verify_token: 'The same for every WhatsApp Cloud number. Account administrators copy it on the inbox Configuration tab. Reset it only if you need a new one: Meta must then be reconfigured.'
       errors:
         invalid_token: 'The webhook verify token needs at least 16 characters and no spaces.'
     triage_provider:

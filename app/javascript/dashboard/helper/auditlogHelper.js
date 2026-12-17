@@ -19,6 +19,10 @@ const translationKeys = {
   'inbox:create': `AUDIT_LOGS.INBOX.ADD`,
   'inbox:update': `AUDIT_LOGS.INBOX.EDIT`,
   'inbox:destroy': `AUDIT_LOGS.INBOX.DELETE`,
+  // WhatsApp secret revealed (eye or Copy) on the inbox Configuration tab: only which one, never the value.
+  'inbox:secret_revealed:webhook_verify_token': `AUDIT_LOGS.INBOX.SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN`,
+  'inbox:secret_revealed:api_key': `AUDIT_LOGS.INBOX.SECRET_REVEALED_API_KEY`,
+  'inbox:secret_revealed:app_secret': `AUDIT_LOGS.INBOX.SECRET_REVEALED_APP_SECRET`,
   'user:sign_in': `AUDIT_LOGS.USER_ACTION.SIGN_IN`,
   'user:sign_out': `AUDIT_LOGS.USER_ACTION.SIGN_OUT`,
   // Older entries of super admins were stored with the STI class name.
@@ -309,6 +313,10 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
     isAccountModulesChange(auditableType, action, auditLogItem.audited_changes)
   ) {
     logActionKey += modulesSuffix(auditLogItem.audited_changes);
+  }
+
+  if (auditableType === 'inbox' && action === 'secret_revealed') {
+    logActionKey += `:${auditLogItem.audited_changes?.field}`;
   }
 
   if (auditableType === 'agentbot' && action === 'mcp_call') {
