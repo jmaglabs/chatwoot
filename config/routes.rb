@@ -610,6 +610,7 @@ Rails.application.routes.draw do
             end
           end
           resource :email_report, only: [:show]
+          resource :sales_report, only: [:show]
         end
       end
     end

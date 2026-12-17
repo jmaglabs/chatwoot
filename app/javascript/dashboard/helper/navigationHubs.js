@@ -223,6 +223,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'analysis',
     section: 'PERIOD_NUMBERS',
+    key: 'SALES_REPORTS',
+    icon: 'i-lucide-handshake',
+    route: 'sales_reports',
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
     key: 'CONVERSATION_REPORTS',
     icon: 'i-lucide-messages-square',
     route: 'conversation_reports',

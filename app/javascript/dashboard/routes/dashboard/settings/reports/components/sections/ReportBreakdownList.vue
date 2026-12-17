@@ -19,7 +19,8 @@ defineProps({
       <li
         v-for="row in rows"
         :key="row.key"
-        class="flex flex-col gap-3 p-3 rounded-xl sm:flex-row sm:items-center bg-n-solid-1 outline outline-1 -outline-offset-1 outline-n-container"
+        class="flex gap-3 p-3 rounded-xl sm:flex-row sm:items-center bg-n-solid-1 outline outline-1 -outline-offset-1 outline-n-container"
+        :class="row.metrics.length === 1 ? 'flex-row items-center' : 'flex-col'"
         data-testid="breakdown-row"
       >
         <div class="flex flex-col flex-1 min-w-0 gap-0.5">
@@ -34,8 +35,20 @@ defineProps({
           </span>
         </div>
         <!-- Two columns on phones: four short columns at 320 px broke
-             words like "Recebidos" in the middle. -->
+             words like "Recebidos" in the middle. A single number stays on
+             the side of the title, right-aligned. -->
+        <dl v-if="row.metrics.length === 1" class="flex-shrink-0 m-0 text-end">
+          <div class="flex flex-col">
+            <dt class="text-xs text-n-slate-11">
+              {{ row.metrics[0].label }}
+            </dt>
+            <dd class="m-0 font-medium tabular-nums text-n-slate-12">
+              {{ row.metrics[0].value }}
+            </dd>
+          </div>
+        </dl>
         <dl
+          v-else
           class="grid flex-shrink-0 grid-cols-2 gap-3 m-0 sm:w-96 sm:grid-cols-[repeat(var(--metric-cols),minmax(0,1fr))]"
           :style="{ '--metric-cols': row.metrics.length }"
         >
