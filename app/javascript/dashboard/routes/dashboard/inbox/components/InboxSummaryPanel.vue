@@ -75,16 +75,20 @@ const tiles = computed(() =>
     const label = t(`INBOX.SUMMARY.TILES.${tile.key.toUpperCase()}`);
     const shown = typeof count === 'number' ? count : '–';
     const active = isTileActive(tile, props.view);
+    const hint = tileHint(tile.key);
+    // The hint goes in the spoken name too: "não lidas" tells that the
+    // number is only part of the list the card opens.
+    const params = { label, count: shown, hint };
     return {
       ...tile,
       label,
       shown,
-      hint: tileHint(tile.key),
+      hint,
       active,
       highlight: typeof count === 'number' && count > 0,
       ariaLabel: active
-        ? t('INBOX.SUMMARY.OPEN_ACTIVE', { label, count: shown })
-        : t('INBOX.SUMMARY.OPEN', { label, count: shown }),
+        ? t('INBOX.SUMMARY.OPEN_ACTIVE', params)
+        : t('INBOX.SUMMARY.OPEN', params),
     };
   })
 );
@@ -217,7 +221,10 @@ onUnmounted(() => clearTimeout(refreshTimer));
           >
             {{ tile.shown }}
           </span>
-          <span class="text-xs break-words text-n-slate-10">
+          <span
+            class="text-xs break-words text-n-slate-10"
+            :data-summary-hint="tile.key"
+          >
             {{ tile.hint }}
           </span>
         </button>

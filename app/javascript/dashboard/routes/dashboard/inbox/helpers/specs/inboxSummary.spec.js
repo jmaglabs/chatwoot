@@ -4,9 +4,12 @@ import {
   activeTileOf,
   isAllView,
   isTileActive,
+  shouldShowFilterChips,
   tileClickView,
 } from '../inboxSummary';
 import { INBOX_REASONS, isInboxTab } from '../inboxFilters';
+import en from 'dashboard/i18n/locale/en/inbox.json';
+import ptBR from 'dashboard/i18n/locale/pt_BR/inbox.json';
 
 const SUMMARY = {
   unread: { total: 9, conversations: 5, emails: 3, mentions: 1 },
@@ -103,5 +106,52 @@ describe('the cards as the only filter row', () => {
     expect(
       tileClickView(tile('waiting'), { tab: 'emails', reasons: [] })
     ).toEqual({ tab: 'all', reasons: ['waiting'] });
+  });
+});
+
+describe('cards that count only unread', () => {
+  // Server: unread.* counts only unread; assigned, waiting, ai_alerts and
+  // followups count read ones too (Notification::InboxSummaryService).
+  it('are the four numbers of summary.unread', () => {
+    expect(
+      SUMMARY_TILES.filter(item => item.unreadOnly).map(item => item.key)
+    ).toEqual(['unread', 'conversations', 'emails', 'mentions']);
+  });
+
+  it('say "não lidas" on the card, in pt_BR and en', () => {
+    [
+      [ptBR, /não lid[ao]s/i],
+      [en, /unread/i],
+    ].forEach(([locale, unread]) => {
+      const { TILES, HINTS } = locale.INBOX.SUMMARY;
+      SUMMARY_TILES.forEach(item => {
+        const key = item.key.toUpperCase();
+        const text = `${TILES[key]} ${HINTS[key] || ''}`;
+        expect(unread.test(text)).toBe(!!item.unreadOnly);
+      });
+    });
+  });
+});
+
+describe('shouldShowFilterChips', () => {
+  const card = tile('emails');
+
+  it('hides the chips while the marked card is on screen', () => {
+    expect(
+      shouldShowFilterChips({ activeTile: card, activeTileVisible: true })
+    ).toBe(false);
+  });
+
+  it('shows the chips when the marked card scrolls out of the list', () => {
+    expect(
+      shouldShowFilterChips({ activeTile: card, activeTileVisible: false })
+    ).toBe(true);
+  });
+
+  it('shows the chips with the Resumo hidden or no card marked', () => {
+    expect(shouldShowFilterChips({ collapsed: true, activeTile: card })).toBe(
+      true
+    );
+    expect(shouldShowFilterChips({ activeTile: null })).toBe(true);
   });
 });
