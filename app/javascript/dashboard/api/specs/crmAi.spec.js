@@ -6,6 +6,8 @@ describe('#CrmAiAPI', () => {
   const axiosMock = {
     get: vi.fn(() => Promise.resolve()),
     patch: vi.fn(() => Promise.resolve()),
+    post: vi.fn(() => Promise.resolve()),
+    delete: vi.fn(() => Promise.resolve()),
   };
 
   beforeEach(() => {
@@ -32,6 +34,20 @@ describe('#CrmAiAPI', () => {
     expect(axiosMock.patch).toHaveBeenCalledWith(
       '/api/v1/accounts/7/crm/ai_settings',
       { crm_ai_setting: payload }
+    );
+  });
+
+  it('tests the connection with the saved account key', () => {
+    CrmAiAPI.testConnection();
+    expect(axiosMock.post).toHaveBeenCalledWith(
+      '/api/v1/accounts/7/crm/ai_settings/test_connection'
+    );
+  });
+
+  it('removes the account API key', () => {
+    CrmAiAPI.removeKey();
+    expect(axiosMock.delete).toHaveBeenCalledWith(
+      '/api/v1/accounts/7/crm/ai_settings/api_key'
     );
   });
 

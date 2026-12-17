@@ -658,7 +658,7 @@ pt_BR:
     copilot_disabled: 'O Copilot não está disponível nesta conta.'
     upgrade: 'Atualize seu plano para habilitar o Captain AI'
     disabled: 'O Captain AI está desativado para esta conta.'
-    api_key_missing: 'A chave de API do Captain AI não está configurada.'
+    api_key_missing: 'Configure a sua API key em Configurações › Inteligência artificial.'
     copilot:
       using_tool: 'Usando a ferramenta %{function_name}'
       approval_superseded: 'O agente enviou uma nova mensagem em vez de aprovar esta alteração.'
@@ -975,9 +975,16 @@ pt_BR:
     errors:
       budget_invalid: 'O orçamento mensal precisa ser maior que zero (até R$ 1.000.000) ou ficar vazio.'
       threshold_invalid: 'O alerta precisa ficar entre 1% e 100%.'
-      provider_invalid: 'Escolha OpenAI, Anthropic ou Gemini, ou deixe vazio para usar o padrão do Super Admin.'
+      provider_invalid: 'Escolha OpenAI, Anthropic ou Gemini.'
       model_invalid: 'Informe o identificador do modelo sem espaços.'
-      budget_locked: 'O orçamento da IA é definido pelo administrador da plataforma.'
+      api_key_invalid: 'Cole a API key inteira, sem espaços (de 12 a 500 caracteres).'
+      api_key_for_provider: 'Esta key é do provedor anterior. Cole a key do novo provedor.'
+      encryption_unavailable: 'Este servidor ainda não consegue guardar API keys: falta configurar a criptografia. Peça a quem cuida do servidor para definir as variáveis ACTIVE_RECORD_ENCRYPTION.'
+      api_base_url_invalid: 'Informe o endereço completo, como https://api.exemplo.com/v1.'
+      api_base_url_https_required: 'O endereço precisa começar com https://.'
+      api_base_url_credentials_in_url: 'Tire o usuário e a senha do endereço. Use o campo da API key.'
+      api_base_url_internal_address: 'Este endereço aponta para uma rede interna e não é permitido.'
+      api_base_url_port_not_allowed: 'Use a porta padrão do HTTPS (443) ou a 8443.'
   crm_send_stop:
     errors:
       too_many_keywords: 'Use no máximo %{count} palavras de saída.'
@@ -1279,33 +1286,7 @@ pt_BR:
           name: 'Uazapi'
           description: 'Conecte números por um servidor Uazapi.'
     triage_provider:
-      description: 'Escolha o provedor do piloto de triagem da Community Edition.'
       saved_key: 'Chave salva. Deixe em branco para mantê-la.'
-      invalid_provider: 'Selecione OpenAI, Anthropic ou Gemini.'
-      invalid_pricing: 'Os preços da IA do CRM precisam ser um objeto JSON.'
-      invalid_model: 'Informe o identificador do modelo sem espaços.'
-      fields:
-        crm_triage_provider: 'Provedor da triagem'
-        captain_open_ai_api_key: 'Chave de API da OpenAI'
-        captain_open_ai_model: 'Modelo da OpenAI'
-        captain_open_ai_endpoint: 'Endereço da API da OpenAI (opcional)'
-        crm_triage_anthropic_api_key: 'Chave de API da Anthropic'
-        crm_triage_anthropic_model: 'Modelo da Anthropic'
-        crm_triage_gemini_api_key: 'Chave de API do Gemini'
-        crm_triage_gemini_model: 'Modelo do Gemini'
-        captain_openrouter_api_key: 'Chave de API do OpenRouter'
-        captain_openrouter_decision_model_endpoint: 'Endereço do modelo de decisão do OpenRouter'
-        crm_ai_pricing: 'Preços da IA do CRM (opcional)'
-      hints:
-        crm_triage_provider: 'Somente o provedor selecionado recebe as solicitações de triagem.'
-        captain_open_ai_api_key: 'Chave da OpenAI usada pelo piloto quando esse provedor estiver selecionado.'
-        captain_open_ai_model: 'Identificador do modelo. Deixe em branco para usar o padrão.'
-        captain_open_ai_endpoint: 'Endereço opcional para as integrações existentes do Captain.'
-        crm_triage_anthropic_model: 'Informe o identificador de um modelo Claude habilitado na sua conta da Anthropic.'
-        crm_triage_gemini_model: 'Informe o identificador de um modelo Gemini habilitado na sua conta do Google.'
-        captain_openrouter_api_key: 'Chave das integrações existentes com classificadores e monitores.'
-        captain_openrouter_decision_model_endpoint: 'Endereço base das integrações existentes com o OpenRouter.'
-        crm_ai_pricing: 'JSON com preços em dólar por 1 milhão de tokens e a cotação do dólar, por exemplo {"usd_brl": 5.4, "models": {"meu-modelo": {"input": 0.5, "output": 2}}}. Deixe em branco para usar a tabela padrão.'
     webhook_audits:
       timestamp_format: '%d/%m/%Y %H:%M %Z'
       title: 'Auditoria de webhooks'
@@ -1377,6 +1358,7 @@ pt_BR:
           automation_webhook: 'Automação'
           macro_webhook: 'Macro'
           installation_webhook: 'Instalação (conta criada)'
+          meta_capi: 'API de Conversões da Meta'
         states:
           delivered: 'Entregue'
           retrying: 'Aguardando nova tentativa'
@@ -1402,24 +1384,6 @@ pt_BR:
         unknown_user: 'Usuário desconhecido'
         empty: 'Nenhum histórico de suspensão registrado.'
     accounts:
-      ai_budget:
-        tab: 'IA'
-        title: 'Orçamento da IA'
-        description: 'Limite mensal de gasto da IA do CRM desta conta (agentes de IA, sugestão de resposta, follow-ups e autoaprendizado). Vazio significa sem orçamento: a IA não faz chamadas. A conta vê esses valores, mas não pode alterá-los.'
-        spent_label: 'Gasto neste mês'
-        limit_label: 'Limite mensal'
-        no_budget: 'Sem orçamento: chamadas de IA bloqueadas'
-        percent_used: '%{percent}% usado'
-        budget_label: 'Orçamento mensal (R$)'
-        budget_placeholder: '150,00'
-        budget_hint: 'Por exemplo 150,00. Deixe vazio para bloquear as chamadas de IA.'
-        threshold_label: 'Alertar em (% do orçamento)'
-        threshold_hint: 'De 1 a 100. Os administradores da conta são avisados uma vez por mês quando o gasto chega a esse ponto.'
-        save: 'Salvar orçamento'
-        saved: 'Orçamento da IA atualizado.'
-        last_change: 'Última alteração por %{name} em %{time}'
-        unknown_user: 'um usuário desconhecido'
-        time_format: '%d/%m/%Y às %H:%M'
       branding:
         title: 'Marca da plataforma'
         shown_description: 'O widget, a central de ajuda e os e-mails desta conta mostram "Feito com" e o nome da marca.'
@@ -1524,9 +1488,6 @@ pt_BR:
       help_center:
         name: 'Central de ajuda'
         description: 'Permite que os agentes escrevam artigos de ajuda e os publiquem em um portal.'
-      captain:
-        name: 'Inteligência artificial'
-        description: 'Chave, modelo e endereço da OpenAI usados pelos recursos de IA.'
       live_chat:
         name: 'Chat ao vivo'
         description: 'Melhore o atendimento com um chat ao vivo no seu site.'

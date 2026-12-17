@@ -11,6 +11,17 @@ FactoryBot.define do
       enabled { true }
       monthly_budget_cents { 10_000 }
     end
+
+    # Needs the 'with CRM AI account key encryption' shared context.
+    trait :with_api_key do
+      provider { 'openai' }
+      api_key { 'fixture-provider-key' }
+    end
+
+    # Needs the 'with CRM AI account key encryption' shared context.
+    trait :with_openrouter_key do
+      openrouter_api_key { 'fixture-openrouter-key' }
+    end
   end
 
   factory :crm_ai_usage do

@@ -272,8 +272,9 @@ function getAccountUserUpdateSuffix(auditLogItem) {
     : ':other';
 }
 
-// The AI budget is changed in Super Admin: an author who is not an agent of the
-// account is the platform administrator.
+// The AI budget used to be changed in Super Admin: in those old entries the
+// author is not an agent of the account, so it is the platform administrator.
+// Today the account admin changes the AI settings (key, model, limit).
 const isPlatformAuthor = (auditLogItem, agentList) =>
   Array.isArray(agentList) &&
   auditLogItem.user_id !== null &&

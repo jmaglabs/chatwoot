@@ -31,22 +31,14 @@ module Llm::Config
 
     private
 
+    # No key here: each call brings the key of its account (or of the account's
+    # OpenAI integration) through a RubyLLM context.
     def configure_ruby_llm
       RubyLLM.configure do |config|
-        config.openai_api_key = system_api_key if system_api_key.present?
-        config.openai_api_base = "#{openai_endpoint.chomp('/')}/v1" if openai_endpoint.present?
         config.model_registry_file = Rails.root.join('config/llm_models.json').to_s
         config.openai_protocol = :chat_completions
         config.logger = Rails.logger
       end
-    end
-
-    def system_api_key
-      InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_API_KEY')&.value
-    end
-
-    def openai_endpoint
-      InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT')&.value
     end
   end
 end

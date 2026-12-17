@@ -13,6 +13,8 @@ const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   inbox: { type: Object, default: () => ({}) },
   contact: { type: Object, default: null },
+  // Icon only, for narrow headers (phones): the label comes back as tooltip and aria-label.
+  compact: { type: Boolean, default: false },
 });
 
 const { t, locale } = useI18n();
@@ -185,8 +187,10 @@ const startCall = () => {
 <template>
   <template v-if="visible">
     <NextButton
+      v-tooltip.top="compact ? t('WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON') : ''"
       icon="i-ph-phone"
-      :label="t('WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON')"
+      :label="compact ? '' : t('WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON')"
+      :aria-label="t('WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON')"
       color="slate"
       size="sm"
       variant="faded"

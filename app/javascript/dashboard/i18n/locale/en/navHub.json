@@ -193,6 +193,10 @@
         "TITLE": "Account",
         "DESCRIPTION": "Company name, language and general rules of this account."
       },
+      "AI_SETTINGS": {
+        "TITLE": "Artificial intelligence",
+        "DESCRIPTION": "This account's AI provider, key and model."
+      },
       "AGENTS": {
         "TITLE": "Team members",
         "DESCRIPTION": "Who works here and with which role."
@@ -229,6 +233,10 @@
         "TITLE": "WhatsApp templates",
         "DESCRIPTION": "Approved templates to start conversations on the official WhatsApp API."
       },
+      "WHATSAPP_FLOWS": {
+        "TITLE": "WhatsApp Flows",
+        "DESCRIPTION": "Forms that open inside WhatsApp, from every official API number."
+      },
       "WEBHOOKS": {
         "TITLE": "Webhooks",
         "DESCRIPTION": "Tell other systems when something happens here."
@@ -236,6 +244,10 @@
       "INTEGRATIONS": {
         "TITLE": "Integrations",
         "DESCRIPTION": "Apps connected to this account."
+      },
+      "META_CAPI": {
+        "TITLE": "Meta (Conversions API)",
+        "DESCRIPTION": "Tell Meta which ad conversations became a lead or a sale."
       }
     },
     "SIDEBAR": {

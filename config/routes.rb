@@ -39,6 +39,8 @@ Rails.application.routes.draw do
   end
 
   get '/health', to: 'health#show'
+  # Public page of a conversation video call (the contact joins without login)
+  get '/video-call/:token', to: 'video_calls#show', as: :public_video_call, format: false
   get '/robots.txt', to: 'robots#show', format: false
   get '/api', to: 'api#index'
   # Servidor MCP dos robôs (Claude, Codex etc.), com o token de acesso do robô
@@ -95,7 +97,12 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
-            resource :ai_settings, only: [:show, :update]
+            resource :ai_settings, only: [:show, :update] do
+              post :test_connection
+              delete :api_key, action: :remove_api_key
+              post :test_openrouter
+              delete :openrouter_api_key, action: :remove_openrouter_api_key
+            end
             resources :ai_usages, only: [:index]
             resource :ai_reply_suggestion, only: [:show, :create]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy]
@@ -116,6 +123,16 @@ Rails.application.routes.draw do
               end
             end
             resource :send_settings, only: [:show, :update]
+            resource :meta_connection, only: [:show, :update] do
+              post :check_token
+              post :test_event
+              resources :inboxes, only: [:update], controller: 'meta_datasets', param: :inbox_id do
+                post :link_dataset, on: :member
+              end
+              resources :events, only: [:index], controller: 'meta_conversion_events' do
+                post :resend, on: :member
+              end
+            end
             resources :knowledge_items, only: [:index, :create, :update, :destroy]
             resources :contact_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]
@@ -207,6 +224,9 @@ Rails.application.routes.draw do
                 post :cancel, on: :member
               end
               resource :participants, only: [:show, :create, :update, :destroy]
+              resource :video_call, only: [:show, :create, :destroy] do
+                post :send_link
+              end
               resources :reminders, only: [:index, :create, :update, :destroy] do
                 post :complete, on: :member
               end
@@ -320,6 +340,18 @@ Rails.application.routes.draw do
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
           resources :whatsapp_flows, only: [:index]
+          resources :twilio_voice_calls, only: [:index, :show, :create] do
+            collection do
+              get :origins
+              get :preflight
+              get :token
+            end
+            member do
+              post :accept
+              post :hangup
+              get :recording
+            end
+          end
           resources :whatsapp_voice_calls, only: [:index, :show, :create] do
             collection do
               get :outbound_status
@@ -757,6 +789,11 @@ Rails.application.routes.draw do
   namespace :twilio do
     resources :callback, only: [:create]
     resources :delivery_status, only: [:create]
+    # "Ligação (Twilio)" inboxes (JMAG Labs fork)
+    post 'voice/outbound', to: 'voice_calls#outbound', as: :voice_outbound
+    post 'voice/:webhook_token/incoming', to: 'voice_calls#incoming', as: :voice_incoming
+    post 'voice/:webhook_token/:event', to: 'voice_calls#event', as: :voice_event,
+                                        constraints: { event: /status|dial_complete|conference|recording/ }
   end
 
   get 'microsoft/callback', to: 'microsoft/callbacks#show'
@@ -794,7 +831,6 @@ Rails.application.routes.draw do
         post :seed, on: :member
         post :reset_cache, on: :member
         patch :branding, on: :member
-        patch :ai_budget, on: :member
         patch :modules, on: :member
       end
       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do

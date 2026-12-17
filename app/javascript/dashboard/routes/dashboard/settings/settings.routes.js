@@ -14,6 +14,7 @@ import auditlogs from './auditlogs/audit.routes';
 import canned from './canned/canned.routes';
 import inbox from './inbox/inbox.routes';
 import templates from './templates/templates.routes';
+import whatsappFlows from './whatsappFlows/whatsappFlows.routes';
 import integrations from './integrations/integrations.routes';
 import labels from './labels/labels.routes';
 import macros from './macros/macros.routes';
@@ -26,6 +27,7 @@ import copilot from './copilot/copilot.routes';
 import crmAi from './crmAi/crmAi.routes';
 import data from './data/data.routes';
 import crmSendStop from './crmSendStop/crmSendStop.routes';
+import metaCapi from './metaCapi/metaCapi.routes';
 
 export default {
   routes: [
@@ -56,6 +58,7 @@ export default {
     ...canned.routes,
     ...inbox.routes,
     ...templates.routes,
+    ...whatsappFlows.routes,
     ...integrations.routes,
     ...data.routes,
     ...labels.routes,
@@ -67,5 +70,6 @@ export default {
     ...copilot.routes,
     ...crmAi.routes,
     ...crmSendStop.routes,
+    ...metaCapi.routes,
   ],
 };

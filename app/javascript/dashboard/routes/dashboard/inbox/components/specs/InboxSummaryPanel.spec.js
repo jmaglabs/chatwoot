@@ -62,6 +62,24 @@ describe('InboxSummaryPanel', () => {
     ]);
   });
 
+  it('says "não lidas" on the cards that count only unread', async () => {
+    const wrapper = await mountPanel();
+
+    ['conversations', 'mentions'].forEach(key => {
+      expect(wrapper.get(`[data-summary-hint="${key}"]`).text()).toBe(
+        'não lidas'
+      );
+      expect(tile(wrapper, key).attributes('aria-label')).toContain(
+        ', não lidas. Mostrar na lista'
+      );
+    });
+    expect(wrapper.get('[data-summary-hint="emails"]').text()).toBe(
+      'não lidos'
+    );
+    expect(tile(wrapper, 'unread').text()).toContain('Não lidas');
+    expect(tile(wrapper, 'assigned').text()).not.toMatch(/não lid/i);
+  });
+
   it('marks the card of the filter in use', async () => {
     const wrapper = await mountPanel({
       view: { tab: 'all', reasons: ['ai_handoff'], inboxId: null },
@@ -69,6 +87,36 @@ describe('InboxSummaryPanel', () => {
 
     expect(tile(wrapper, 'ai_alerts').attributes('aria-pressed')).toBe('true');
     expect(tile(wrapper, 'unread').attributes('aria-pressed')).toBe('false');
+  });
+
+  it('goes back to "Tudo" from the marked card or the header', async () => {
+    const wrapper = await mountPanel({
+      view: { tab: 'conversations', reasons: [], inboxId: null },
+    });
+
+    expect(tile(wrapper, 'conversations').attributes('aria-label')).toContain(
+      'ative de novo para mostrar tudo'
+    );
+    expect(wrapper.find('[data-view-all]').exists()).toBe(false);
+    await tile(wrapper, 'conversations').trigger('click');
+    await wrapper.get('[data-show-all]').trigger('click');
+
+    expect(wrapper.emitted('select')).toEqual([
+      [{ tab: 'all', reasons: [] }],
+      [{ tab: 'all', reasons: [] }],
+    ]);
+  });
+
+  it('says when nothing is filtered, open or hidden', async () => {
+    const view = { tab: 'all', reasons: [], inboxId: null };
+    const wrapper = await mountPanel({ view });
+
+    expect(wrapper.get('[data-view-all]').text()).toBe('Mostrando tudo');
+    expect(
+      wrapper.find('[data-summary-tile][aria-pressed="true"]').exists()
+    ).toBe(false);
+    await wrapper.setProps({ collapsed: true });
+    expect(wrapper.get('[data-view-all]').text()).toBe('Mostrando tudo');
   });
 
   it('does not load anything while hidden and asks to show it', async () => {
@@ -89,6 +137,8 @@ describe('InboxSummaryPanel', () => {
     expect(wrapper.get('[data-summary-error]').text()).toContain(
       'Não foi possível carregar o resumo.'
     );
+    // The cards stay: they are the filter row of the page.
+    expect(tile(wrapper, 'unread').text()).toContain('–');
     await wrapper.get('[data-summary-error] button').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-summary-error]').exists()).toBe(false);

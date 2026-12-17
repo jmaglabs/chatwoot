@@ -8,10 +8,10 @@ RSpec.describe Captain::ConversationClassifierService do
       usage: { input_tokens: 15, output_tokens: 0 } }
   end
 
+  include_context 'with CRM AI account key encryption'
+
   before do
-    allow(GlobalConfigService).to receive(:load).with('CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT', nil)
-                                                .and_return('https://openrouter.ai/api')
-    allow(GlobalConfigService).to receive(:load).with('CAPTAIN_OPENROUTER_API_KEY', nil).and_return('test-key')
+    create(:crm_ai_setting, :with_openrouter_key, account: conversation.account)
     stub_request(:post, endpoint).to_return(status: 200, body: response.to_json, headers: { 'Content-Type' => 'application/json' })
   end
 
@@ -39,5 +39,12 @@ RSpec.describe Captain::ConversationClassifierService do
     expect { described_class.new(conversation: conversation).priority }
       .to raise_error(described_class::Error, 'Jev request failed with status 401: invalid key')
     expect(WebMock).to have_requested(:post, endpoint).once
+  end
+
+  it 'raises KeyMissing without calling OpenRouter when the account has no OpenRouter key' do
+    CrmAiSetting.where(account_id: conversation.account_id).delete_all
+
+    expect { described_class.new(conversation: conversation).priority }.to raise_error(described_class::KeyMissing)
+    expect(a_request(:post, endpoint)).not_to have_been_made
   end
 end
