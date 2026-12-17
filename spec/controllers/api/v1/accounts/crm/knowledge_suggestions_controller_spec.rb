@@ -27,7 +27,8 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
 
     get path, headers: admin.create_new_auth_token
     expect(response.parsed_body['payload']).to be_empty
-    expect(response.parsed_body['history'].first).to include('status' => 'approved', 'reviewed_by' => admin.available_name)
+    expect(response.parsed_body['history'].first).to include('status' => 'approved', 'reviewed_by' => admin.available_name,
+                                                             'content' => 'Até 30 dias com a nota.')
   end
 
   it 'rejects once and refuses a second review' do

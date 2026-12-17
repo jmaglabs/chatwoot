@@ -125,6 +125,18 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(CrmContactMemory.count).to eq(1)
   end
 
+  it 'drops phone numbers in notes but keeps amounts and dates' do
+    conversation = resolved_conversation
+    phones = ['Ligar no 11987654321.', 'Fixo 3333-4444.', 'WhatsApp 98765 4321.', 'Fala no +1 415 555 0100.']
+    kept = ['Orçamento de R$ 1.500.000 aprovado.', 'Volta a falar em 17/12/2026.', 'Pediu 10.000 unidades em 2026-12-17.']
+    allow(client).to receive(:chat).and_return(answer(memories: phones + kept))
+    stub_const("#{described_class}::MAX_MEMORIES", 10)
+
+    described_class.new(account, now: now).perform
+
+    expect(CrmKnowledgeSuggestion.where(contact: conversation.contact).pluck(:content)).to match_array(kept)
+  end
+
   it 'skips notes when the contact has no room for more' do
     conversation = resolved_conversation
     create_list(:crm_contact_memory, CrmContactMemory::MAX_PER_CONTACT, account: account, contact: conversation.contact)
