@@ -90,18 +90,26 @@ class Whatsapp::Flows::ResponseProcessor
 
   def assign(target, value)
     case target
-    when 'name' then @contact.name = value.to_s
-    when 'email'
-      return false unless value.to_s.match?(URI::MailTo::EMAIL_REGEXP)
-      return false if email_taken?(value.to_s)
-
-      @contact.email = value.to_s
-    when 'phone'
-      return false unless assign_phone(value.to_s)
-    else
-      key = target.to_s.delete_prefix(WhatsappFlow::CUSTOM_ATTRIBUTE_PREFIX)
-      @contact.custom_attributes = (@contact.custom_attributes || {}).merge(key => value)
+    when 'name'
+      @contact.name = value.to_s
+      true
+    when 'email' then assign_email(value.to_s)
+    when 'phone' then assign_phone(value.to_s)
+    else assign_custom_attribute(target, value)
     end
+  end
+
+  def assign_email(value)
+    return false unless value.match?(URI::MailTo::EMAIL_REGEXP)
+    return false if email_taken?(value)
+
+    @contact.email = value
+    true
+  end
+
+  def assign_custom_attribute(target, value)
+    key = target.to_s.delete_prefix(WhatsappFlow::CUSTOM_ATTRIBUTE_PREFIX)
+    @contact.custom_attributes = (@contact.custom_attributes || {}).merge(key => value)
     true
   end
 
@@ -114,6 +122,7 @@ class Whatsapp::Flows::ResponseProcessor
     return false if phone.nil? || phone_taken?(phone)
 
     @contact.phone_number = phone
+    true
   end
 
   def normalized_phone(value)
