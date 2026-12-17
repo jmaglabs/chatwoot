@@ -66,6 +66,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'crm.task_created': this.onCrmTaskCreated,
       'crm.task_updated': this.onCrmTaskUpdated,
       'crm.task_deleted': this.onCrmTaskDeleted,
+      'crm.ai_handoff.updated': this.onCrmAiHandoffUpdated,
       'conversation_export.updated': this.onConversationExportUpdated,
       'whatsapp_voice_call.ringing': this.onWhatsappVoiceCallRinging,
       'whatsapp_voice_call.updated': this.onWhatsappVoiceCallUpdated,
@@ -101,6 +102,13 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onCrmTaskDeleted = data => {
     emitter.emit(BUS_EVENTS.CRM_TASK_DELETED, data);
+  };
+
+  // Central de alertas: the sidebar count, the alerts page and the toast of a
+  // new alert listen to this (CrmAlertsWatcher).
+  // eslint-disable-next-line class-methods-use-this
+  onCrmAiHandoffUpdated = data => {
+    emitter.emit(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, data);
   };
 
   // Conversation PDF export (background job): tells the agent who asked for it

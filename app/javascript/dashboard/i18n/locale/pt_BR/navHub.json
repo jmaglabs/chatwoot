@@ -109,6 +109,10 @@
         "TITLE": "Copiloto",
         "DESCRIPTION": "O assistente que ajuda a sua equipe dentro da conversa."
       },
+      "ALERTS": {
+        "TITLE": "Central de alertas",
+        "DESCRIPTION": "Conversas que a IA passou para a equipe: assuma ou devolva à IA."
+      },
       "CASES": {
         "TITLE": "Casos",
         "DESCRIPTION": "Pedidos que a equipe precisa responder, abertos numa conversa por uma pessoa ou pelo agente."

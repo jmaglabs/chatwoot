@@ -1,4 +1,4 @@
-# Handoffs: administrators see all; agents see and release the ones of
+# Handoffs: administrators see all; agents see, attend and release the ones of
 # inboxes they belong to (filtered in the controller).
 class CrmAiHandoffPolicy < ApplicationPolicy
   def index?
@@ -10,5 +10,9 @@ class CrmAiHandoffPolicy < ApplicationPolicy
     return true if account_user.administrator?
 
     record.conversation.inbox.members.exists?(id: user.id)
+  end
+
+  def acknowledge?
+    resolve?
   end
 end

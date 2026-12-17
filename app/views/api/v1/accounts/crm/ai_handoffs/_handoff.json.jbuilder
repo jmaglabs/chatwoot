@@ -10,6 +10,9 @@ json.inbox_id conversation.inbox_id
 json.inbox_name conversation.inbox&.name
 json.contact_name conversation.contact&.name
 json.assignee_name conversation.assignee&.name
+json.conversation_status conversation.status
+json.acknowledged_by_name handoff.acknowledged_by&.name
+json.released_by_name handoff.released_by&.name
 json.acknowledged_at handoff.acknowledged_at&.iso8601
 json.released_at handoff.released_at&.iso8601
 json.created_at handoff.created_at&.iso8601

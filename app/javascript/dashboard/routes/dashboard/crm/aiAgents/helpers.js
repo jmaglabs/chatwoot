@@ -7,11 +7,12 @@ export const ROUTES = {
 export const ROUTE_NAMES = Object.values(ROUTES);
 
 // Tabs of the AI agents page (?tab=). Old Settings pages land here.
+// The old "handoffs" tab moved to the Central de alertas (crm_alerts).
 export const TABS = {
   AGENTS: 'agents',
-  HANDOFFS: 'handoffs',
   COSTS: 'costs',
 };
+export const OLD_HANDOFFS_TAB = 'handoffs';
 export const TAB_LIST = Object.values(TABS);
 
 // triage answers first in an inbox and passes the conversation on.
