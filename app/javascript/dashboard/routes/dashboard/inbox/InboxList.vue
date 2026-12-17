@@ -13,7 +13,6 @@ import { emitter } from 'shared/helpers/mitt';
 import { getUnixTime } from 'date-fns';
 import { useCommandBar } from '@chatwoot/jumpbar';
 import {
-  INBOX_TABS,
   DEFAULT_INBOX_TAB,
   isInboxTab,
   buildInboxQuery,
@@ -22,6 +21,7 @@ import {
   listKeyAction,
 } from './helpers/inboxFilters';
 import { notificationTarget } from './helpers/notificationTarget';
+import { activeTileOf, shouldShowFilterChips } from './helpers/inboxSummary';
 
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
@@ -108,14 +108,6 @@ const inboxFilters = computed(() => ({
   }),
 }));
 
-const tabs = computed(() =>
-  INBOX_TABS.map(item => ({
-    ...item,
-    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-    label: t(`INBOX.TABS.${item.key.toUpperCase()}`),
-  }))
-);
-
 const inboxes = computed(() =>
   [...(allInboxes.value || [])].sort((a, b) => a.name.localeCompare(b.name))
 );
@@ -143,8 +135,66 @@ const hasFilters = computed(
   () => !!inboxId.value || activeReasons.value.length > 0
 );
 
+const isSummaryCollapsed = computed(
+  () => uiSettings.value.inbox_summary_collapsed === true
+);
+
+const activeTile = computed(() => activeTileOf(view.value));
+
+// The marked card lives inside the scrolling list. When it scrolls out (or
+// mostly out) of sight, the filter shows as chips above the list, which do
+// not scroll. Until the first measure, the card counts as visible.
+// window.IntersectionObserver: the imported component shadows the global.
+const activeTileVisible = ref(true);
+let tileObserver = null;
+
+const stopWatchingTile = () => {
+  tileObserver?.disconnect();
+  tileObserver = null;
+};
+
+const watchActiveTile = () => {
+  stopWatchingTile();
+  activeTileVisible.value = true;
+  const Observer = window.IntersectionObserver;
+  if (!Observer || isSummaryCollapsed.value || !activeTile.value) return;
+  nextTick(() => {
+    const card = notificationList.value?.querySelector(
+      `[data-summary-tile="${activeTile.value?.key}"]`
+    );
+    if (!card || tileObserver) return;
+    tileObserver = new Observer(
+      ([entry]) => {
+        activeTileVisible.value =
+          entry.isIntersecting && entry.intersectionRatio >= 0.5;
+      },
+      { root: notificationList.value, threshold: [0, 0.5, 1] }
+    );
+    tileObserver.observe(card);
+  });
+};
+
+watch(() => [isSummaryCollapsed.value, activeTile.value?.key], watchActiveTile);
+
+// The cards of the Resumo are the only filter row (no tabs). A filter always
+// shows: by the marked card while it is on screen, else as chips.
 const activeFilterChips = computed(() => {
+  if (
+    !shouldShowFilterChips({
+      collapsed: isSummaryCollapsed.value,
+      activeTile: activeTile.value,
+      activeTileVisible: activeTileVisible.value,
+    })
+  )
+    return [];
   const chips = [];
+  if (tab.value !== DEFAULT_INBOX_TAB) {
+    chips.push({
+      key: 'tab',
+      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      label: t(`INBOX.TABS.${tab.value.toUpperCase()}`),
+    });
+  }
   if (inboxId.value) {
     chips.push({
       key: 'inbox',
@@ -314,13 +364,6 @@ const saveView = () => {
   updateUISettings({ inbox_filter_by: { ...filterBy, tab: tab.value } });
 };
 
-const selectTab = key => {
-  if (tab.value === key) return;
-  tab.value = key;
-  saveView();
-  fetchNotifications();
-};
-
 const setInboxFilter = id => {
   inboxId.value = id;
   fetchNotifications();
@@ -341,10 +384,6 @@ const applySummaryView = summaryView => {
   notificationList.value?.scrollTo?.({ top: 0 });
 };
 
-const isSummaryCollapsed = computed(
-  () => uiSettings.value.inbox_summary_collapsed === true
-);
-
 const toggleSummary = () => {
   updateUISettings({ inbox_summary_collapsed: !isSummaryCollapsed.value });
 };
@@ -352,10 +391,20 @@ const toggleSummary = () => {
 const clearFilters = () => {
   inboxId.value = null;
   reasons.value = [];
+  if (tab.value !== DEFAULT_INBOX_TAB) {
+    tab.value = DEFAULT_INBOX_TAB;
+    saveView();
+  }
   fetchNotifications();
 };
 
 const removeFilterChip = key => {
+  if (key === 'tab') {
+    tab.value = DEFAULT_INBOX_TAB;
+    saveView();
+    fetchNotifications();
+    return;
+  }
   if (key === 'inbox') {
     setInboxFilter(null);
     return;
@@ -513,18 +562,18 @@ onMounted(() => {
   emitter.on(CMD_SNOOZE_NOTIFICATION, onCmdSnoozeNotification);
   setSavedFilter();
   fetchNotifications();
+  watchActiveTile();
 });
 
 onUnmounted(() => {
   emitter.off(CMD_SNOOZE_NOTIFICATION, onCmdSnoozeNotification);
+  stopWatchingTile();
 });
 </script>
 
 <template>
   <section class="flex w-full h-full min-w-0 bg-n-surface-1">
-    <div
-      class="flex flex-col w-full h-full max-w-3xl min-w-0 mx-auto lg:border-x border-n-weak"
-    >
+    <div class="flex flex-col w-full h-full min-w-0">
       <InboxListHeader
         :is-context-menu-open="isInboxContextMenuOpen"
         :unread-count="meta.unreadCount || 0"
@@ -539,30 +588,6 @@ onUnmounted(() => {
         @update:reasons="setReasonsFilter"
         @clear-filters="clearFilters"
       />
-      <div
-        role="tablist"
-        class="flex flex-wrap gap-1 px-3 pb-2"
-        :aria-label="$t('INBOX.LIST.TITLE')"
-      >
-        <button
-          v-for="item in tabs"
-          :key="item.key"
-          type="button"
-          role="tab"
-          :aria-selected="tab === item.key"
-          :data-tab="item.key"
-          class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium transition-colors rounded-lg outline outline-1"
-          :class="
-            tab === item.key
-              ? 'bg-n-solid-active text-n-slate-12 outline-n-container shadow-sm'
-              : 'text-n-slate-11 outline-transparent hover:bg-n-alpha-2 hover:text-n-slate-12'
-          "
-          @click="selectTab(item.key)"
-        >
-          <Icon :icon="item.icon" class="flex-shrink-0 size-3.5" />
-          <span class="break-words">{{ item.label }}</span>
-        </button>
-      </div>
       <div
         v-if="activeFilterChips.length"
         class="flex flex-wrap items-center gap-1 px-3 pb-2"
@@ -610,7 +635,7 @@ onUnmounted(() => {
         ref="notificationList"
         tabindex="0"
         :aria-label="$t('INBOX.LIST.KEYBOARD_HINT')"
-        class="flex flex-col flex-1 w-full min-h-0 px-2 pb-4 overflow-x-hidden overflow-y-auto border-t outline-none border-n-weak"
+        class="flex flex-col flex-1 w-full min-h-0 px-2 pb-4 overflow-x-hidden overflow-y-auto border-t outline-none lg:px-4 border-n-weak"
         @keydown="onListKeydown"
       >
         <InboxSummaryPanel
@@ -620,6 +645,30 @@ onUnmounted(() => {
           @select="applySummaryView"
           @toggle="toggleSummary"
         />
+        <div
+          v-if="groups.length"
+          class="items-center hidden gap-3 px-3 pt-3 text-xs font-medium xl:flex text-n-slate-10"
+          data-list-columns
+        >
+          <span class="flex-shrink-0 size-8" />
+          <span class="flex-1 min-w-0">{{
+            $t('INBOX.LIST.COLUMNS.NOTIFICATION')
+          }}</span>
+          <span class="flex flex-shrink-0 gap-4">
+            <span class="w-40 2xl:w-48">{{
+              $t('INBOX.LIST.COLUMNS.INBOX')
+            }}</span>
+            <span class="w-36 2xl:w-44">{{
+              $t('INBOX.LIST.COLUMNS.ASSIGNEE')
+            }}</span>
+            <span class="w-48 2xl:w-56">{{
+              $t('INBOX.LIST.COLUMNS.STATUS')
+            }}</span>
+            <span class="w-24 text-end">{{
+              $t('INBOX.LIST.COLUMNS.TIME')
+            }}</span>
+          </span>
+        </div>
         <section
           v-for="group in groups"
           :key="group.key"
@@ -671,7 +720,7 @@ onUnmounted(() => {
             {{ emptyState.description }}
           </p>
           <NextButton
-            v-if="hasFilters"
+            v-if="hasFilters || tab !== DEFAULT_INBOX_TAB"
             :label="$t('INBOX.FILTERS.CLEAR')"
             slate
             sm

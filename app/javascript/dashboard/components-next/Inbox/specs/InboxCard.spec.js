@@ -141,6 +141,66 @@ describe('InboxCard', () => {
     expect(text).toContain('INBOX.CARD.STATUS.RESOLVED');
   });
 
+  describe('wide row columns', () => {
+    const column = (wrapper, key) =>
+      wrapper.get(`[data-card-column="${key}"]`).text();
+
+    it('shows inbox, assignee, status with labels and time', () => {
+      const wrapper = mountCard(
+        {
+          lastActivityAt: 1700000000,
+          primaryActor: {
+            id: 10,
+            status: 'open',
+            labels: ['vip'],
+            meta: {
+              sender: { name: 'Jane Doe' },
+              assignee: { id: 3, name: 'Agente Exemplo' },
+            },
+          },
+        },
+        { accountLabels: [{ id: 1, title: 'vip', color: '#f00' }] }
+      );
+
+      expect(column(wrapper, 'inbox')).toBe('Support');
+      expect(column(wrapper, 'assignee')).toBe('Agente Exemplo');
+      expect(column(wrapper, 'status')).toContain('INBOX.CARD.STATUS.OPEN');
+      expect(column(wrapper, 'status')).toContain('vip');
+      expect(column(wrapper, 'time')).not.toBe('');
+      // The stacked footer keeps leaving "open" out.
+      expect(wrapper.get('.inbox-card-footer').text()).not.toContain(
+        'INBOX.CARD.STATUS.OPEN'
+      );
+    });
+
+    it('names the unread dot in the time column', () => {
+      const unread = mountCard({ readAt: null });
+      const dot = unread.get('[data-card-column="time"] [role="img"]');
+      expect(dot.attributes('aria-label')).toBe('INBOX.CARD.UNREAD');
+
+      const read = mountCard({ readAt: 1700000100 });
+      expect(read.find('[data-card-column="time"] [role="img"]').exists()).toBe(
+        false
+      );
+    });
+
+    it('says when nobody is assigned', () => {
+      const wrapper = mountCard();
+
+      expect(column(wrapper, 'assignee')).toBe('INBOX.CARD.NO_ASSIGNEE');
+      expect(wrapper.get('[data-card-info="assignee"]').text()).toBe(
+        'INBOX.CARD.NO_ASSIGNEE'
+      );
+    });
+
+    it('has no columns when the conversation is unavailable', () => {
+      const wrapper = mountCard({ available: false, primaryActor: null });
+
+      expect(wrapper.find('.inbox-card-columns').exists()).toBe(false);
+      expect(wrapper.find('[data-card-info]').exists()).toBe(false);
+    });
+  });
+
   it('marks as read, unread, snoozes or deletes from the hover actions', async () => {
     const wrapper = mountCard();
     await wrapper.get('[data-action="mark_as_read"]').trigger('click');

@@ -1,10 +1,10 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import MessageContextMenu from '../MessageContextMenu.vue';
 
 withFullI18n();
 
-const mountMenu = enabledOptions =>
+const mountMenu = (enabledOptions, extraStubs = {}) =>
   mount(MessageContextMenu, {
     props: {
       message: { id: 1, content: 'Hello', conversation_id: 2 },
@@ -29,6 +29,7 @@ const mountMenu = enabledOptions =>
         ReportCaptainMessageDialog: true,
         NextButton: true,
         FluentIcon: true,
+        ...extraStubs,
       },
     },
   });
@@ -54,5 +55,41 @@ describe('MessageContextMenu', () => {
 
     expect(menuItem(wrapper, 'Forward email')).toBeUndefined();
     expect(menuItem(wrapper, 'Copy')).toBeDefined();
+  });
+});
+
+describe('MessageContextMenu details', () => {
+  it('offers "View message details" only when enabled', () => {
+    expect(
+      menuItem(mountMenu({ copy: true }), 'View message details')
+    ).toBeUndefined();
+    expect(
+      menuItem(mountMenu({ details: true }), 'View message details')
+    ).toBeDefined();
+  });
+
+  it('closes the menu and opens the details dialog on click', async () => {
+    const open = vi.fn();
+    const wrapper = mountMenu(
+      { details: true },
+      {
+        MessageDetailsDialog: {
+          name: 'MessageDetailsDialog',
+          props: ['conversationId', 'messageId'],
+          template: '<div data-details />',
+          methods: { open },
+        },
+      }
+    );
+
+    expect(wrapper.find('[data-details]').exists()).toBe(false);
+
+    await menuItem(wrapper, 'View message details').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    const dialog = wrapper.findComponent({ name: 'MessageDetailsDialog' });
+    expect(dialog.props()).toEqual({ conversationId: 2, messageId: 1 });
+    expect(open).toHaveBeenCalled();
   });
 });

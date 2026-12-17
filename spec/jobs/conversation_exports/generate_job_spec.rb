@@ -40,7 +40,7 @@ RSpec.describe ConversationExports::GenerateJob do
       message(message_type: :outgoing, sender: agent, content: 'Mensagem que falhou', status: :failed,
               content_attributes: { external_error: 'Número inválido' })
       message(message_type: :incoming, sender: contact, content: 'This message was deleted', content_attributes: { deleted: true })
-      message(message_type: :incoming, sender: contact, content: 'Texto novo',
+      message(message_type: :incoming, sender: contact, content: "Texto novo \uE000",
               content_attributes: { is_edited: true, previous_content: 'Texto antigo' })
     end
   end
@@ -66,23 +66,29 @@ RSpec.describe ConversationExports::GenerateJob do
     it 'prints the header' do
       expect(text).to include('Auditoria de conversa', 'Conta Ficticia', 'Caixa Teste', "##{conversation.display_id}")
       expect(text).to include('Cliente Ficticio', '+5511900000000', 'cliente@example.com', 'agente.teste@example.com')
-      expect(text).to include('America/Sao_Paulo', 'Notas privadas: Não incluídas')
+      expect(text).to include('America/Sao_Paulo', 'Notas privadas', 'Não incluídas')
     end
 
     it 'prints each message with time zone, author, direction and delivery' do
-      expect(text).to include('16/12/2026 17:01:02 (UTC-03:00)', 'Cliente: Cliente Ficticio', 'Agente: Gi (Agente Teste)')
+      expect(text).to include('16/12/2026 17:01:02 (UTC-03:00)')
+      expect(text).to match(/Cliente Ficticio\s+Cliente/).and match(/Gi \(Agente Teste\)\s+Agente/)
       expect(text).to include('Recebida (cliente → empresa)', 'Enviada (empresa → cliente)', 'Lida', 'Falhou: Número inválido')
       expect(text).not_to include('Nota interna secreta')
     end
 
     it 'prints events, the ad card, deleted and edited markers and emoji' do
-      expect(text).to include('Conversa atribuída a Agente Teste', 'Anuncio Ficticio', 'AD-123')
-      expect(text).to include('🙏', '[Mensagem apagada]', '[Mensagem editada]', 'Texto antigo')
+      expect(text).to include('Conversa atribuída a Agente Teste', 'Título: Anuncio Ficticio', 'AD-123')
+      expect(text).to match(/Agente Teste.*Sistema · Evento da conversa · Tipo: texto/m)
+      expect(text).to include('🙏', 'Mensagem apagada', 'Mensagem editada', 'Texto antigo')
       expect(text).not_to include('[U+1F64F]')
     end
 
+    it 'prints private-use characters as their code instead of a font icon' do
+      expect(text).to include('Texto novo [U+E000]')
+    end
+
     it 'numbers the messages and closes with the stamp' do
-      expect(text).to include('#1 ', '#6 ', "Exportação ##{export.id} · 6 mensagens")
+      expect(text).to include('#1 ', '#6 ', 'Fim do registro', "Exportação ##{export.id} · 6 mensagens")
     end
 
     it 'lists attachments with their SHA-256 and prints the footer hash on every page' do

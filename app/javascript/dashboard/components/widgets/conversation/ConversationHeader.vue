@@ -11,6 +11,7 @@ import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import WhatsappCallButton from 'dashboard/components/whatsappVoiceCall/WhatsappCallButton.vue';
 import TwilioCallButton from 'dashboard/components/twilioVoiceCall/TwilioCallButton.vue';
+import ConversationVideoCallButton from 'dashboard/components/conversationVideoCall/ConversationVideoCallButton.vue';
 import wootConstants from 'dashboard/constants/globals';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
@@ -187,6 +188,11 @@ const copyConversationId = async () => {
         :conversation-id="currentChat.id"
         :inbox="inbox"
         :contact="currentContact"
+      />
+      <ConversationVideoCallButton
+        :conversation-id="currentChat.id"
+        :contact-name="currentContact.name || ''"
+        :can-reply="currentChat.can_reply !== false"
       />
       <MoreActions :conversation-id="currentChat.id" />
     </div>
