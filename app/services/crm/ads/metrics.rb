@@ -28,11 +28,11 @@ class Crm::Ads::Metrics
   end
 
   # Clicks per day of the last 30 days, in the given time zone.
-  def daily(ad, time_zone)
+  def daily(crm_ad, time_zone)
     zone = ActiveSupport::TimeZone[time_zone.to_s] || ActiveSupport::TimeZone['UTC']
     first_day = zone.today - (DAILY_DAYS - 1)
     day = Arel.sql(ActiveRecord::Base.sanitize_sql_array(["date(crm_ad_clicks.clicked_at AT TIME ZONE 'UTC' AT TIME ZONE ?)", zone.tzinfo.name]))
-    counts = ad.clicks.where(clicked_at: first_day.in_time_zone(zone)..).group(day).count
+    counts = crm_ad.clicks.where(clicked_at: first_day.in_time_zone(zone)..).group(day).count
     (first_day..zone.today).map { |date| { date: date.iso8601, clicks: counts.fetch(date, 0) } }
   end
 

@@ -21,9 +21,9 @@ class Crm::Ads::Tracker
   def perform
     return unless trackable?
 
-    ad = find_or_create_ad
-    refresh(ad)
-    add_click(ad) unless counted?(ad)
+    crm_ad = find_or_create_ad
+    refresh(crm_ad)
+    add_click(crm_ad) unless counted?(crm_ad)
   rescue ActiveRecord::RecordNotUnique
     nil
   end
@@ -54,12 +54,12 @@ class Crm::Ads::Tracker
   end
 
   # The newest click brings the current texts of the ad.
-  def refresh(ad)
-    attributes = { first_seen_at: [ad.first_seen_at, clicked_at].min, last_seen_at: [ad.last_seen_at, clicked_at].max }
-    attributes.merge!(details) if clicked_at >= ad.last_seen_at || ad.headline.blank?
+  def refresh(crm_ad)
+    attributes = { first_seen_at: [crm_ad.first_seen_at, clicked_at].min, last_seen_at: [crm_ad.last_seen_at, clicked_at].max }
+    attributes.merge!(details) if clicked_at >= crm_ad.last_seen_at || crm_ad.headline.blank?
     stored = @referral['stored_thumbnail_url'].presence
     attributes[:thumbnail_url] = stored if stored
-    ad.update!(attributes)
+    crm_ad.update!(attributes)
   end
 
   def details
@@ -80,14 +80,14 @@ class Crm::Ads::Tracker
     value if value.is_a?(String) && value.match?(%r{\Ahttps?://}i)
   end
 
-  def counted?(ad)
+  def counted?(crm_ad)
     return true if CrmAdClick.exists?(message_id: @message.id)
 
-    ad.clicks.where(conversation_id: @message.conversation_id).exists?(ctwa_clid: ctwa_clid)
+    crm_ad.clicks.where(conversation_id: @message.conversation_id).exists?(ctwa_clid: ctwa_clid)
   end
 
-  def add_click(ad)
-    ad.clicks.create!(
+  def add_click(crm_ad)
+    crm_ad.clicks.create!(
       account_id: @message.account_id, message_id: @message.id, conversation_id: @message.conversation_id,
       contact_id: @message.conversation&.contact_id, inbox_id: @message.inbox_id, ctwa_clid: ctwa_clid, clicked_at: clicked_at
     )

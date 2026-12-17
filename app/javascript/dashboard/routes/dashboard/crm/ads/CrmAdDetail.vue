@@ -10,7 +10,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import CrmPageLayout from '../components/CrmPageLayout.vue';
 import AdPicture from './AdPicture.vue';
-import { useAdLabels } from './useAdLabels';
+import { joinWithDot, useAdLabels } from './useAdLabels';
 import {
   DEFAULT_PERIOD,
   PERIOD_DAYS,
@@ -25,7 +25,7 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const { accountScopedRoute } = useAccount();
 const { run, isPending } = useAbortableRequest();
-const { platformLabel, kindLabel, adTitle } = useAdLabels();
+const { adTitle, adSource } = useAdLabels();
 
 const days = ref(DEFAULT_PERIOD);
 const ad = ref(null);
@@ -141,7 +141,7 @@ watch([() => route.params.adId, days], () => load(), { immediate: true });
               :class="platformIcon(ad.platform)"
               class="flex-shrink-0 size-3.5"
             />
-            {{ platformLabel(ad.platform) }} · {{ kindLabel(ad.source_type) }}
+            {{ adSource(ad) }}
           </span>
           <p
             v-if="ad.body"
@@ -154,10 +154,13 @@ watch([() => route.params.adId, days], () => load(), { immediate: true });
           </span>
           <span class="text-xs text-n-slate-11">
             {{
-              t('CRM_ADS.FIRST_CLICK', { date: formatDate(ad.first_seen_at) })
+              joinWithDot(
+                t('CRM_ADS.FIRST_CLICK', {
+                  date: formatDate(ad.first_seen_at),
+                }),
+                t('CRM_ADS.LAST_CLICK', { date: formatDate(ad.last_seen_at) })
+              )
             }}
-            ·
-            {{ t('CRM_ADS.LAST_CLICK', { date: formatDate(ad.last_seen_at) }) }}
           </span>
           <a
             v-if="adLink"

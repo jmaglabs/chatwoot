@@ -51,16 +51,6 @@ import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/
 import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
 
-// Lead sources and rules live under Leads, not under Funnels.
-const LEAD_ROUTE_NAMES = [
-  FUNNEL_ROUTES.LEAD_SOURCES,
-  FUNNEL_ROUTES.LEAD_SOURCE_NEW,
-  FUNNEL_ROUTES.LEAD_SOURCE,
-  FUNNEL_ROUTES.LEAD_RULES,
-  FUNNEL_ROUTES.LEAD_RULE_NEW,
-  FUNNEL_ROUTES.LEAD_RULE,
-];
-
 const props = defineProps({
   isMobileSidebarOpen: {
     type: Boolean,
@@ -74,6 +64,16 @@ const emit = defineEmits([
   'showCreateAccountModal',
   'closeMobileSidebar',
 ]);
+
+// Lead sources and rules live under Leads, not under Funnels.
+const LEAD_ROUTE_NAMES = [
+  FUNNEL_ROUTES.LEAD_SOURCES,
+  FUNNEL_ROUTES.LEAD_SOURCE_NEW,
+  FUNNEL_ROUTES.LEAD_SOURCE,
+  FUNNEL_ROUTES.LEAD_RULES,
+  FUNNEL_ROUTES.LEAD_RULE_NEW,
+  FUNNEL_ROUTES.LEAD_RULE,
+];
 
 const { accountScopedRoute, isOnChatwootCloud } = useAccount();
 const store = useStore();

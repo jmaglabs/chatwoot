@@ -10,7 +10,7 @@ import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import AdPicture from './AdPicture.vue';
-import { useAdLabels } from './useAdLabels';
+import { joinWithDot, useAdLabels } from './useAdLabels';
 import {
   DEFAULT_PERIOD,
   PERIOD_DAYS,
@@ -24,7 +24,7 @@ const SORTS = ['recent', 'clicks'];
 const { t, locale } = useI18n();
 const { accountId, accountScopedRoute } = useAccount();
 const { run, isPending } = useAbortableRequest();
-const { platformLabel, kindLabel, adTitle } = useAdLabels();
+const { adTitle, adSource } = useAdLabels();
 
 const days = ref(DEFAULT_PERIOD);
 const sort = ref('recent');
@@ -180,16 +180,19 @@ watch([accountId, days, sort], () => load(), { immediate: true });
                   :class="platformIcon(ad.platform)"
                   class="flex-shrink-0 size-3.5"
                 />
-                {{ platformLabel(ad.platform) }} ·
-                {{ kindLabel(ad.source_type) }}
+                {{ adSource(ad) }}
               </span>
               <span class="font-medium break-words line-clamp-2">
                 {{ adTitle(ad) }}
               </span>
               <span class="text-xs break-all text-n-slate-11">
-                {{ t('CRM_ADS.AD_ID', { id: ad.source_id }) }} ·
                 {{
-                  t('CRM_ADS.LAST_CLICK', { date: formatDate(ad.last_seen_at) })
+                  joinWithDot(
+                    t('CRM_ADS.AD_ID', { id: ad.source_id }),
+                    t('CRM_ADS.LAST_CLICK', {
+                      date: formatDate(ad.last_seen_at),
+                    })
+                  )
                 }}
               </span>
             </div>

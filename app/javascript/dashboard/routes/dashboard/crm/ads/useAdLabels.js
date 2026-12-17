@@ -1,5 +1,8 @@
 import { useI18n } from 'vue-i18n';
 
+// Joins short texts with a middle dot, outside the template (no raw text).
+export const joinWithDot = (...parts) => parts.join(' · ');
+
 // Name of the network and kind (ad or post) of an ad, with static keys.
 export function useAdLabels() {
   const { t } = useI18n();
@@ -15,5 +18,9 @@ export function useAdLabels() {
 
   const adTitle = ad => ad?.headline || t('CRM_ADS.NO_TITLE');
 
-  return { platformLabel, kindLabel, adTitle };
+  // "Instagram · Ad"
+  const adSource = ad =>
+    joinWithDot(platformLabel(ad.platform), kindLabel(ad.source_type));
+
+  return { platformLabel, kindLabel, adTitle, adSource };
 }

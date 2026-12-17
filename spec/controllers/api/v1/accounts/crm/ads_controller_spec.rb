@@ -8,11 +8,11 @@ RSpec.describe 'CRM ads API', type: :request do
     CrmAd.create!(account: account, source_id: '777001', headline: 'Anúncio fictício', platform: 'facebook',
                   thumbnail_url: 'https://app.example.com/copia.jpg', first_seen_at: 2.days.ago, last_seen_at: 1.day.ago)
   end
-  let!(:old_ad) { CrmAd.create!(account: account, source_id: '777002', first_seen_at: 60.days.ago, last_seen_at: 60.days.ago) }
   let(:contact) { create(:contact, account: account, name: 'Cliente Teste') }
   let(:conversation) { create(:conversation, account: account, contact: contact) }
 
   before do
+    CrmAd.create!(account: account, source_id: '777002', first_seen_at: 60.days.ago, last_seen_at: 60.days.ago)
     ad.clicks.create!(account: account, conversation: conversation, contact: contact, clicked_at: 1.day.ago)
     create(:crm_lead_mark, account: account, contact: contact)
     CrmAd.create!(account: create(:account), source_id: '777001', first_seen_at: 1.day.ago, last_seen_at: 1.day.ago)
