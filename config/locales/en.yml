@@ -1021,6 +1021,9 @@ en:
       whatsapp_flow_required: 'Choose a WhatsApp Flow of this account.'
       funnel_not_found: 'Choose one of your funnels.'
       stage_not_in_funnel: 'Choose a stage of this funnel.'
+      target_inbox_not_found: 'Choose one of your inboxes.'
+      target_inbox_not_supported: 'This inbox cannot open a conversation without a message. Choose an API, website, email, WhatsApp or SMS inbox.'
+      assignee_not_allowed: 'This agent cannot be responsible for cards in this funnel.'
       contact_not_in_account: 'The contact does not belong to this account.'
   whatsapp_flows:
     errors:

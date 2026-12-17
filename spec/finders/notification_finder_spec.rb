@@ -67,21 +67,11 @@ RSpec.describe NotificationFinder do
         expect(subject.count).to eq(3)
       end
 
-      it 'avoids duplicate filtering in unread_count method' do
-        # Test the logical fix: when no 'read' filter is included,
-        # @notifications is already filtered to unread, so unread_count
-        # should just count without adding another read_at filter
+      it 'counts unread notifications whatever tab is open' do
+        filtered = described_class.new(user, account, { includes: ['read'], reasons: ['mention'] })
 
-        allow(subject.instance_variable_get(:@notifications)).to receive(:where).and_call_original
-        allow(subject.instance_variable_get(:@notifications)).to receive(:count).and_call_original
-
-        result = subject.unread_count
-
-        # Should return correct count without additional where clause
-        expect(result).to eq(3)
-
-        # The fix ensures that when params[:includes] doesn't contain 'read',
-        # unread_count uses @notifications.count instead of @notifications.where(read_at: nil).count
+        expect(filtered.count).to eq(0)
+        expect(filtered.unread_count).to eq(3)
       end
     end
 
@@ -136,6 +126,67 @@ RSpec.describe NotificationFinder do
       expect(notification_finder.notifications.map(&:primary_actor_id)).to include(other_conversation.id)
       expect(notification_finder.unread_count).to eq(4)
       expect(notification_finder.count).to eq(4)
+    end
+  end
+
+  describe 'Caixa de Entrada filters' do
+    let(:params) { {} }
+    let(:email_inbox) { create(:inbox, account: account, channel: create(:channel_email, account: account)) }
+    let(:chat_inbox) { create(:inbox, account: account) }
+    let(:email_conversation) { create(:conversation, account: account, inbox: email_inbox) }
+    let(:chat_conversation) { create(:conversation, account: account, inbox: chat_inbox, assignee: user) }
+    let!(:email_notification) do
+      create(:notification, account: account, user: user, primary_actor: email_conversation, notification_type: :conversation_assignment)
+    end
+    let!(:mention_notification) do
+      create(:notification, account: account, user: user, primary_actor: chat_conversation, notification_type: :conversation_mention)
+    end
+
+    def ids_for(filter_params)
+      described_class.new(user, account, filter_params).notifications.map(&:id)
+    end
+
+    it 'splits emails from the other conversations' do
+      expect(ids_for(channel: 'email')).to contain_exactly(email_notification.id)
+      expect(ids_for(channel: 'conversation')).to include(mention_notification.id)
+      expect(ids_for(channel: 'conversation')).not_to include(email_notification.id)
+    end
+
+    it 'ignores an unknown channel' do
+      expect(ids_for(channel: 'fax').size).to eq(5)
+    end
+
+    it 'filters by inbox of the account only' do
+      expect(ids_for(inbox_id: chat_inbox.id)).to contain_exactly(mention_notification.id)
+      expect(ids_for(inbox_id: create(:inbox).id)).to be_empty
+    end
+
+    it 'filters by reason' do
+      expect(ids_for(reasons: ['mention'])).to contain_exactly(mention_notification.id)
+      expect(ids_for(reasons: ['assignment'])).not_to include(mention_notification.id)
+      expect(ids_for(reasons: %w[mention assignment]).size).to eq(5)
+      expect(ids_for(reasons: ['unknown']).size).to eq(5)
+    end
+
+    it 'finds conversations the AI passed to a person' do
+      CrmAiHandoff.create!(account: account, conversation: email_conversation, reason: 'requested_by_ai')
+      released = create(:conversation, account: account, inbox: chat_inbox)
+      create(:notification, account: account, user: user, primary_actor: released)
+      CrmAiHandoff.create!(account: account, conversation: released, reason: 'requested_by_ai', status: 'released')
+
+      expect(ids_for(reasons: ['ai_handoff'])).to contain_exactly(email_notification.id)
+      expect(ids_for(reasons: %w[ai_handoff mention])).to contain_exactly(email_notification.id, mention_notification.id)
+    end
+
+    it 'keeps only conversations assigned to the user' do
+      expect(ids_for(assigned_to_me: 'true')).to contain_exactly(mention_notification.id)
+    end
+
+    it 'combines the filters with the read status' do
+      email_notification.update!(read_at: Time.current)
+
+      expect(ids_for(channel: 'email')).to be_empty
+      expect(ids_for(channel: 'email', includes: ['read'])).to contain_exactly(email_notification.id)
     end
   end
 end

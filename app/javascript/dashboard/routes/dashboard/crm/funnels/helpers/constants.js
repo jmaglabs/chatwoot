@@ -28,6 +28,9 @@ export const LEAD_CONDITIONS = [
   'whatsapp_flow',
 ];
 
+// Lead rule "Lead chegou pela fonte de captação" for every source.
+export const ANY_LEAD_SOURCE = 'any';
+
 export const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
 
 export const NO_VALUE = 'none';

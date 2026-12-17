@@ -26,7 +26,7 @@ class CrmLeadListener < BaseListener
   def crm_lead_received(event)
     return if event.data[:test] || event.data[:contact].nil?
 
-    Crm::Leads::RuleEngine.new(event.data[:contact]).lead_received(event.data[:lead_source], conversation: event.data[:conversation])
+    Crm::Leads::RuleEngine.new(event.data[:contact]).lead_received(event.data[:lead_source])
   end
 
   private

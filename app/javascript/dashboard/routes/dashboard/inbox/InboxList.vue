@@ -7,25 +7,39 @@ import { useAlert, useTrack } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import wootConstants from 'dashboard/constants/globals';
 import { INBOX_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
+import {
+  INBOX_TABS,
+  DEFAULT_INBOX_TAB,
+  isInboxTab,
+  buildInboxQuery,
+  matchesInboxView,
+  groupByDay,
+  listKeyAction,
+} from './helpers/inboxFilters';
 
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
 import CmdBarConversationSnooze from 'dashboard/routes/dashboard/commands/CmdBarConversationSnooze.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+import NextButton from 'dashboard/components-next/button/Button.vue';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
-const { uiSettings } = useUISettings();
+const { uiSettings, updateUISettings } = useUISettings();
 
 const notificationList = ref(null);
 const page = ref(1);
 const status = ref('');
-const type = ref('');
 const sortOrder = ref(wootConstants.INBOX_SORT_BY.NEWEST);
+const tab = ref(DEFAULT_INBOX_TAB);
+const inboxId = ref(null);
+const reasons = ref([]);
 const isInboxContextMenuOpen = ref(false);
+const focusedId = ref(null);
 
 const infiniteLoaderOptions = computed(() => ({
   root: notificationList.value,
@@ -36,18 +50,83 @@ const meta = useMapGetter('notifications/getMeta');
 const uiFlags = useMapGetter('notifications/getUIFlags');
 const records = useMapGetter('notifications/getFilteredNotificationsV4');
 const inboxById = useMapGetter('inboxes/getInboxById');
+const allInboxes = useMapGetter('inboxes/getInboxes');
+const accountLabels = useMapGetter('labels/getLabels');
+const currentUserId = useMapGetter('getCurrentUserID');
 
 const currentConversationId = computed(() => Number(route.params.id));
 
-const inboxFilters = computed(() => ({
-  page: page.value,
-  status: status.value,
-  type: type.value,
-  sortOrder: sortOrder.value,
+// The Menções tab is a reason itself: the other reasons stay saved for the
+// other tabs, but do not filter here (it would hide every mention).
+const showReasons = computed(() => tab.value !== 'mentions');
+const activeReasons = computed(() => (showReasons.value ? reasons.value : []));
+
+const view = computed(() => ({
+  tab: tab.value,
+  inboxId: inboxId.value,
+  reasons: activeReasons.value,
 }));
 
-const notifications = computed(() => {
-  return records.value(inboxFilters.value);
+const inboxFilters = computed(() => ({
+  ...buildInboxQuery({
+    ...view.value,
+    status: status.value,
+    sortOrder: sortOrder.value,
+    page: page.value,
+  }),
+}));
+
+const tabs = computed(() =>
+  INBOX_TABS.map(item => ({
+    ...item,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    label: t(`INBOX.TABS.${item.key.toUpperCase()}`),
+  }))
+);
+
+const inboxes = computed(() =>
+  [...(allInboxes.value || [])].sort((a, b) => a.name.localeCompare(b.name))
+);
+
+// Server pages already match the view; this keeps real-time arrivals of
+// other tabs and filters out of the list.
+const notifications = computed(() =>
+  records
+    .value(inboxFilters.value)
+    .filter(item => matchesInboxView(item, view.value, currentUserId.value))
+);
+
+const groups = computed(() =>
+  groupByDay(notifications.value).map(group => ({
+    ...group,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    label: t(`INBOX.GROUPS.${group.key.toUpperCase()}`),
+  }))
+);
+const orderedNotifications = computed(() =>
+  groups.value.flatMap(group => group.items)
+);
+
+const hasFilters = computed(
+  () => !!inboxId.value || activeReasons.value.length > 0
+);
+
+const activeFilterChips = computed(() => {
+  const chips = [];
+  if (inboxId.value) {
+    chips.push({
+      key: 'inbox',
+      label: inboxById.value(inboxId.value)?.name || '',
+    });
+  }
+  activeReasons.value.forEach(reason => {
+    chips.push({
+      key: reason,
+      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      label: t(`INBOX.FILTERS.REASONS.${reason.toUpperCase()}`),
+    });
+  });
+  return chips;
 });
 
 const showEndOfList = computed(() => {
@@ -58,15 +137,31 @@ const showEmptyState = computed(() => {
   return !uiFlags.value.isFetching && !notifications.value.length;
 });
 
-const stateInbox = inboxId => {
-  return inboxById.value(inboxId);
-};
+const emptyState = computed(() => {
+  if (hasFilters.value) {
+    return {
+      icon: 'i-lucide-list-filter',
+      title: t('INBOX.EMPTY.FILTERED.TITLE'),
+      description: t('INBOX.EMPTY.FILTERED.DESCRIPTION'),
+    };
+  }
+  const key = tab.value.toUpperCase();
+  return {
+    icon: tab.value === 'unread' ? 'i-lucide-check-check' : 'i-lucide-inbox',
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    title: t(`INBOX.EMPTY.${key}.TITLE`),
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    description: t(`INBOX.EMPTY.${key}.DESCRIPTION`),
+  };
+});
+
+const stateInbox = id => inboxById.value(id);
 
 const fetchNotifications = () => {
   page.value = 1;
+  focusedId.value = null;
   store.dispatch('notifications/clear');
-  const filter = inboxFilters.value;
-  store.dispatch('notifications/index', filter);
+  store.dispatch('notifications/index', inboxFilters.value);
 };
 
 const scrollActiveIntoView = () => {
@@ -83,12 +178,7 @@ const loadMoreNotifications = () => {
   if (uiFlags.value.isAllNotificationsLoaded) return;
 
   page.value += 1;
-  store.dispatch('notifications/index', {
-    page: page.value,
-    status: status.value,
-    type: type.value,
-    sortOrder: sortOrder.value,
-  });
+  store.dispatch('notifications/index', inboxFilters.value);
 };
 
 const markNotificationAsRead = async notificationItem => {
@@ -142,13 +232,46 @@ const deleteNotification = async notificationItem => {
   }
 };
 
+const saveView = () => {
+  const { inbox_filter_by: filterBy = {} } = uiSettings.value;
+  updateUISettings({ inbox_filter_by: { ...filterBy, tab: tab.value } });
+};
+
+const selectTab = key => {
+  if (tab.value === key) return;
+  tab.value = key;
+  saveView();
+  fetchNotifications();
+};
+
+const setInboxFilter = id => {
+  inboxId.value = id;
+  fetchNotifications();
+};
+
+const setReasonsFilter = list => {
+  reasons.value = list;
+  fetchNotifications();
+};
+
+const clearFilters = () => {
+  inboxId.value = null;
+  reasons.value = [];
+  fetchNotifications();
+};
+
+const removeFilterChip = key => {
+  if (key === 'inbox') {
+    setInboxFilter(null);
+    return;
+  }
+  setReasonsFilter(reasons.value.filter(reason => reason !== key));
+};
+
 const onFilterChange = option => {
-  const { STATUS, TYPE, SORT_ORDER } = wootConstants.INBOX_FILTER_TYPE;
+  const { STATUS, SORT_ORDER } = wootConstants.INBOX_FILTER_TYPE;
   if (option.type === STATUS) {
     status.value = option.selected ? option.key : '';
-  }
-  if (option.type === TYPE) {
-    type.value = option.selected ? option.key : '';
   }
   if (option.type === SORT_ORDER) {
     sortOrder.value = option.key;
@@ -158,9 +281,9 @@ const onFilterChange = option => {
 
 const setSavedFilter = () => {
   const { inbox_filter_by: filterBy = {} } = uiSettings.value;
-  const { status: savedStatus, type: savedType, sort_by: sortBy } = filterBy;
-  status.value = savedStatus;
-  type.value = savedType;
+  const { status: savedStatus, tab: savedTab, sort_by: sortBy } = filterBy;
+  status.value = savedStatus || '';
+  tab.value = isInboxTab(savedTab) ? savedTab : DEFAULT_INBOX_TAB;
   sortOrder.value = sortBy || wootConstants.INBOX_SORT_BY.NEWEST;
   store.dispatch('notifications/setNotificationFilters', inboxFilters.value);
 };
@@ -170,10 +293,11 @@ const openConversation = async notificationItem => {
     id,
     primaryActorId,
     primaryActorType,
-    primaryActor: { inboxId, id: conversationId },
+    primaryActor: { inboxId: conversationInboxId, id: conversationId },
     notificationType,
   } = notificationItem;
 
+  focusedId.value = id;
   if (route.params.id === String(conversationId)) return;
 
   useTrack(INBOX_EVENTS.OPEN_CONVERSATION_VIA_INBOX, {
@@ -193,11 +317,54 @@ const openConversation = async notificationItem => {
 
     router.push({
       name: 'inbox_view_conversation',
-      params: { inboxId, type: 'conversation', id: conversationId },
+      params: {
+        inboxId: conversationInboxId,
+        type: 'conversation',
+        id: conversationId,
+      },
     });
   } catch {
     // error
   }
+};
+
+// Keyboard: ↑/↓ or j/k move, Enter opens, u toggles read, Delete removes.
+const focusedIndex = computed(() =>
+  orderedNotifications.value.findIndex(item => item.id === focusedId.value)
+);
+
+const moveFocus = step => {
+  const list = orderedNotifications.value;
+  if (!list.length) return;
+  const index = focusedIndex.value;
+  const next =
+    index === -1 ? 0 : Math.min(Math.max(index + step, 0), list.length - 1);
+  focusedId.value = list[next].id;
+  nextTick(() => {
+    notificationList.value
+      ?.querySelector(`[data-notification-id="${focusedId.value}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
+  });
+};
+
+const onListKeydown = event => {
+  const action = listKeyAction(event);
+  if (!action) return;
+  const focused = orderedNotifications.value[focusedIndex.value];
+  const actions = {
+    next: () => moveFocus(1),
+    previous: () => moveFocus(-1),
+    open: () =>
+      focused && focused.available !== false && openConversation(focused),
+    toggle_read: () =>
+      focused &&
+      (focused.readAt
+        ? markNotificationAsUnRead(focused)
+        : markNotificationAsRead(focused)),
+    delete: () => focused && deleteNotification(focused),
+  };
+  event.preventDefault();
+  actions[action]();
 };
 
 watch(
@@ -224,45 +391,140 @@ onMounted(() => {
 <template>
   <section class="flex w-full h-full min-w-0 bg-n-surface-1">
     <div
-      class="flex flex-col h-full w-full lg:min-w-[340px] lg:max-w-[340px] ltr:border-r rtl:border-l border-n-weak"
+      class="flex flex-col h-full w-full min-w-0 lg:min-w-[360px] lg:max-w-[360px] ltr:border-r rtl:border-l border-n-weak"
       :class="!currentConversationId ? 'flex' : 'hidden xl:flex'"
     >
       <InboxListHeader
         :is-context-menu-open="isInboxContextMenuOpen"
+        :unread-count="meta.unreadCount || 0"
+        :inboxes="inboxes"
+        :inbox-id="inboxId"
+        :reasons="activeReasons"
+        :show-reasons="showReasons"
         @filter="onFilterChange"
         @redirect="redirectToInbox"
+        @update:inbox-id="setInboxFilter"
+        @update:reasons="setReasonsFilter"
+        @clear-filters="clearFilters"
       />
       <div
-        ref="notificationList"
-        class="flex flex-col gap-0.5 w-full h-[calc(100%-56px)] pb-4 overflow-x-hidden px-2 overflow-y-auto divide-y divide-n-weak [&>*:hover]:!border-y-transparent [&>*.active]:!border-y-transparent [&>*:hover+*]:!border-t-transparent [&>*.active+*]:!border-t-transparent"
+        role="tablist"
+        class="flex flex-wrap gap-1 px-3 pb-2"
+        :aria-label="$t('INBOX.LIST.TITLE')"
       >
-        <InboxCard
-          v-for="notificationItem in notifications"
-          :key="notificationItem.id"
-          :inbox-item="notificationItem"
-          :state-inbox="stateInbox(notificationItem.primaryActor?.inboxId)"
-          class="inbox-card rounded-none hover:rounded-lg hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3"
+        <button
+          v-for="item in tabs"
+          :key="item.key"
+          type="button"
+          role="tab"
+          :aria-selected="tab === item.key"
+          :data-tab="item.key"
+          class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium transition-colors rounded-lg outline outline-1"
           :class="
-            currentConversationId === notificationItem.primaryActor?.id
-              ? 'bg-n-alpha-1 dark:bg-n-alpha-3 !rounded-lg active'
-              : ''
+            tab === item.key
+              ? 'bg-n-solid-active text-n-slate-12 outline-n-container shadow-sm'
+              : 'text-n-slate-11 outline-transparent hover:bg-n-alpha-2 hover:text-n-slate-12'
           "
-          @mark-notification-as-read="markNotificationAsRead"
-          @mark-notification-as-un-read="markNotificationAsUnRead"
-          @delete-notification="deleteNotification"
-          @context-menu-open="isInboxContextMenuOpen = true"
-          @context-menu-close="isInboxContextMenuOpen = false"
-          @click="openConversation(notificationItem)"
-        />
+          @click="selectTab(item.key)"
+        >
+          <Icon :icon="item.icon" class="flex-shrink-0 size-3.5" />
+          <span class="break-words">{{ item.label }}</span>
+        </button>
+      </div>
+      <div
+        v-if="activeFilterChips.length"
+        class="flex flex-wrap items-center gap-1 px-3 pb-2"
+      >
+        <span
+          v-for="chip in activeFilterChips"
+          :key="chip.key"
+          class="inline-flex items-center min-w-0 gap-1 py-0.5 ltr:pl-2 ltr:pr-1 rtl:pr-2 rtl:pl-1 text-xs rounded-md bg-n-alpha-2 text-n-slate-12"
+          :data-filter-chip="chip.key"
+        >
+          <span class="break-words">{{ chip.label }}</span>
+          <button
+            type="button"
+            class="flex items-center justify-center rounded size-4 text-n-slate-11 hover:text-n-slate-12"
+            :aria-label="$t('INBOX.FILTERS.REMOVE', { name: chip.label })"
+            @click="removeFilterChip(chip.key)"
+          >
+            <Icon icon="i-lucide-x" class="size-3" />
+          </button>
+        </span>
+        <button
+          type="button"
+          class="px-1 text-xs font-medium text-n-blue-11 hover:underline"
+          @click="clearFilters"
+        >
+          {{ $t('INBOX.FILTERS.CLEAR') }}
+        </button>
+      </div>
+      <div
+        ref="notificationList"
+        tabindex="0"
+        :aria-label="$t('INBOX.LIST.KEYBOARD_HINT')"
+        class="flex flex-col flex-1 w-full min-h-0 px-2 pb-4 overflow-x-hidden overflow-y-auto border-t outline-none border-n-weak"
+        @keydown="onListKeydown"
+      >
+        <section
+          v-for="group in groups"
+          :key="group.key"
+          class="flex flex-col"
+          :data-group="group.key"
+        >
+          <h2
+            class="sticky top-0 z-10 px-2 pt-3 pb-1 m-0 text-xs font-medium bg-n-surface-1 text-n-slate-10"
+          >
+            {{ group.label }}
+          </h2>
+          <InboxCard
+            v-for="notificationItem in group.items"
+            :key="notificationItem.id"
+            :data-notification-id="notificationItem.id"
+            :inbox-item="notificationItem"
+            :state-inbox="stateInbox(notificationItem.primaryActor?.inboxId)"
+            :account-labels="accountLabels"
+            :is-focused="focusedId === notificationItem.id"
+            class="rounded-lg inbox-card hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3"
+            :class="{
+              'bg-n-alpha-1 dark:bg-n-alpha-3 active':
+                currentConversationId === notificationItem.primaryActor?.id,
+            }"
+            @mark-notification-as-read="markNotificationAsRead"
+            @mark-notification-as-un-read="markNotificationAsUnRead"
+            @delete-notification="deleteNotification"
+            @context-menu-open="isInboxContextMenuOpen = true"
+            @context-menu-close="isInboxContextMenuOpen = false"
+            @click="openConversation(notificationItem)"
+          />
+        </section>
         <div v-if="uiFlags.isFetching" class="flex justify-center my-4">
           <Spinner class="text-n-brand" />
         </div>
-        <p
+        <div
           v-if="showEmptyState"
-          class="p-4 text-sm font-medium text-center text-n-slate-10"
+          class="flex flex-col items-center gap-2 px-6 py-12 text-center inbox-empty"
         >
-          {{ $t('INBOX.LIST.NO_NOTIFICATIONS') }}
-        </p>
+          <span
+            class="flex items-center justify-center rounded-full size-10 bg-n-alpha-2"
+          >
+            <Icon :icon="emptyState.icon" class="size-5 text-n-slate-11" />
+          </span>
+          <p class="mb-0 text-sm font-medium text-n-slate-12">
+            {{ emptyState.title }}
+          </p>
+          <p class="mb-0 text-sm text-n-slate-11">
+            {{ emptyState.description }}
+          </p>
+          <NextButton
+            v-if="hasFilters"
+            :label="$t('INBOX.FILTERS.CLEAR')"
+            slate
+            sm
+            faded
+            @click="clearFilters"
+          />
+        </div>
         <IntersectionObserver
           v-if="!showEndOfList && !uiFlags.isFetching"
           :options="infiniteLoaderOptions"

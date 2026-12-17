@@ -1025,6 +1025,9 @@ pt_BR:
       whatsapp_flow_required: 'Escolha um WhatsApp Flow desta conta.'
       funnel_not_found: 'Escolha um dos seus funis.'
       stage_not_in_funnel: 'Escolha uma etapa deste funil.'
+      target_inbox_not_found: 'Escolha uma das suas caixas de entrada.'
+      target_inbox_not_supported: 'Esta caixa de entrada não abre conversa sem mensagem. Escolha uma caixa de API, site, e-mail, WhatsApp ou SMS.'
+      assignee_not_allowed: 'Este agente não pode ser responsável por cards deste funil.'
       contact_not_in_account: 'O contato não é desta conta.'
   whatsapp_flows:
     errors:

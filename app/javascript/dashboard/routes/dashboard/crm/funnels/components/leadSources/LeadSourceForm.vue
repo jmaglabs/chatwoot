@@ -1,25 +1,19 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import Select from 'dashboard/components-next/select/Select.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
-import { NO_VALUE } from '../../helpers/constants';
 import {
   LEAD_SOURCE_MAPPING_FIELDS,
   LEAD_SOURCE_MAX_LABELS,
-  assignableAgents,
-  leadSourceInboxes,
 } from '../../helpers/leadSources';
 
 // Form of a lead source. It only collects the choices and emits them; the
-// page saves them.
+// page saves them. Funnel, stage, inbox and assignee are chosen in the lead
+// rules ("Lead chegou pela fonte de captação"), not here.
 const props = defineProps({
   source: { type: Object, default: null },
-  funnels: { type: Array, default: () => [] },
-  inboxes: { type: Array, default: () => [] },
-  agents: { type: Array, default: () => [] },
   labels: { type: Array, default: () => [] },
   isSaving: { type: Boolean, default: false },
   error: { type: String, default: '' },
@@ -32,17 +26,8 @@ const { t } = useI18n();
 const NAME_MAX = 120;
 const PATH_MAX = 100;
 
-const optional = (source, value) => {
-  if (!source) return '';
-  return value ?? NO_VALUE;
-};
-
 const form = reactive({
   name: props.source?.name || '',
-  funnelId: props.source?.funnel_id ?? '',
-  stageId: props.source?.stage_id ?? '',
-  inboxId: optional(props.source, props.source?.inbox_id),
-  assigneeId: optional(props.source, props.source?.default_assignee_id),
   labels: [...(props.source?.labels || [])],
   active: props.source ? !!props.source.active : true,
   mapping: Object.fromEntries(
@@ -57,39 +42,6 @@ const submitted = ref(false);
 const showMapping = ref(
   Object.values(form.mapping).some(value => !!value.trim())
 );
-
-const funnel = computed(
-  () => props.funnels.find(item => item.id === Number(form.funnelId)) || null
-);
-
-const funnelOptions = computed(() =>
-  props.funnels.map(item => ({ value: item.id, label: item.name }))
-);
-
-// Leads arrive in open stages; a won or lost stage chosen before stays listed.
-const stageOptions = computed(() =>
-  (funnel.value?.stages || [])
-    .filter(
-      stage => stage.kind === 'open' || stage.id === props.source?.stage_id
-    )
-    .map(stage => ({ value: stage.id, label: stage.name }))
-);
-
-const inboxOptions = computed(() => [
-  { value: NO_VALUE, label: t('CRM_LEAD_SOURCES.FORM.NO_INBOX') },
-  ...leadSourceInboxes(props.inboxes).map(inbox => ({
-    value: inbox.id,
-    label: inbox.name,
-  })),
-]);
-
-const agentOptions = computed(() => [
-  { value: NO_VALUE, label: t('CRM_LEAD_SOURCES.FORM.NO_ASSIGNEE') },
-  ...assignableAgents(props.agents, funnel.value).map(agent => ({
-    value: agent.id,
-    label: agent.available_name || agent.name,
-  })),
-]);
 
 const labelTitles = computed(() =>
   props.labels.map(label => label.title).sort()
@@ -113,33 +65,9 @@ const toggleLabel = title => {
   }
 };
 
-watch(
-  () => form.funnelId,
-  (current, previous) => {
-    if (previous === undefined || current === previous) return;
-    form.stageId = '';
-    const stillAllowed = agentOptions.value.some(
-      option => option.value === form.assigneeId
-    );
-    if (!stillAllowed) form.assigneeId = '';
-  }
-);
-
 const nameError = computed(() =>
   submitted.value && !form.name.trim()
     ? t('CRM_LEAD_SOURCES.FORM.NAME_REQUIRED')
-    : ''
-);
-
-const funnelError = computed(() =>
-  submitted.value && !form.funnelId
-    ? t('CRM_LEAD_SOURCES.FORM.FUNNEL_REQUIRED')
-    : ''
-);
-
-const stageError = computed(() =>
-  submitted.value && form.funnelId && !form.stageId
-    ? t('CRM_LEAD_SOURCES.FORM.STAGE_REQUIRED')
     : ''
 );
 
@@ -175,12 +103,9 @@ const mappingFields = computed(() => {
   return LEAD_SOURCE_MAPPING_FIELDS.map(field => ({ field, ...texts[field] }));
 });
 
-const chosenId = value =>
-  value === '' || value === NO_VALUE || value === null ? null : Number(value);
-
 const onSubmit = () => {
   submitted.value = true;
-  if (nameError.value || funnelError.value || stageError.value) return;
+  if (nameError.value) return;
   const fieldMapping = {};
   LEAD_SOURCE_MAPPING_FIELDS.forEach(field => {
     const path = form.mapping[field].trim();
@@ -188,10 +113,6 @@ const onSubmit = () => {
   });
   emit('submit', {
     name: form.name.trim(),
-    funnel_id: Number(form.funnelId),
-    stage_id: Number(form.stageId),
-    inbox_id: chosenId(form.inboxId),
-    default_assignee_id: chosenId(form.assigneeId),
     labels: [...form.labels],
     active: form.active,
     field_mapping: fieldMapping,
@@ -211,82 +132,6 @@ const onSubmit = () => {
       :maxlength="NAME_MAX"
       :disabled="isSaving"
     />
-
-    <div class="grid gap-5 sm:grid-cols-2">
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-medium text-n-slate-12">
-          {{ t('CRM_LEAD_SOURCES.FORM.FUNNEL_LABEL') }}
-        </span>
-        <Select
-          v-model="form.funnelId"
-          class="!w-full [&>select]:w-full"
-          data-field="funnel"
-          :options="funnelOptions"
-          :placeholder="t('CRM_LEAD_SOURCES.SELECT_PLACEHOLDER')"
-          :error="funnelError"
-          :disabled="isSaving"
-        />
-        <span v-if="funnelError" class="text-sm text-n-ruby-9">
-          {{ funnelError }}
-        </span>
-      </label>
-
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-medium text-n-slate-12">
-          {{ t('CRM_LEAD_SOURCES.FORM.STAGE_LABEL') }}
-        </span>
-        <Select
-          v-model="form.stageId"
-          class="!w-full [&>select]:w-full"
-          data-field="stage"
-          :options="stageOptions"
-          :placeholder="
-            funnel
-              ? t('CRM_LEAD_SOURCES.SELECT_PLACEHOLDER')
-              : t('CRM_LEAD_SOURCES.FORM.STAGE_PICK_FUNNEL')
-          "
-          :error="stageError"
-          :disabled="isSaving || !funnel"
-        />
-        <span v-if="stageError" class="text-sm text-n-ruby-9">
-          {{ stageError }}
-        </span>
-      </label>
-
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-medium text-n-slate-12">
-          {{ t('CRM_LEAD_SOURCES.FORM.INBOX_LABEL') }}
-        </span>
-        <Select
-          v-model="form.inboxId"
-          class="!w-full [&>select]:w-full"
-          data-field="inbox"
-          :options="inboxOptions"
-          :placeholder="t('CRM_LEAD_SOURCES.SELECT_PLACEHOLDER')"
-          :disabled="isSaving"
-        />
-        <span class="text-sm text-n-slate-11">
-          {{ t('CRM_LEAD_SOURCES.FORM.INBOX_HINT') }}
-        </span>
-      </label>
-
-      <label class="flex flex-col gap-1">
-        <span class="text-sm font-medium text-n-slate-12">
-          {{ t('CRM_LEAD_SOURCES.FORM.ASSIGNEE_LABEL') }}
-        </span>
-        <Select
-          v-model="form.assigneeId"
-          class="!w-full [&>select]:w-full"
-          data-field="assignee"
-          :options="agentOptions"
-          :placeholder="t('CRM_LEAD_SOURCES.SELECT_PLACEHOLDER')"
-          :disabled="isSaving || !funnel"
-        />
-        <span class="text-sm text-n-slate-11">
-          {{ t('CRM_LEAD_SOURCES.FORM.ASSIGNEE_HINT') }}
-        </span>
-      </label>
-    </div>
 
     <fieldset class="flex flex-col gap-2 p-0 m-0 border-0">
       <legend class="mb-1 text-sm font-medium text-n-slate-12">

@@ -40,13 +40,17 @@ class Crm::Followups::Runner
   end
 
   # A customer message arrived in the run's conversation.
-  def handle_reply!(message, now: Time.current)
+  # A step in mode "ai" reads the reply with AI before taking the row lock, so
+  # the lock is never held during the provider call.
+  # use_ai: false on job retries, so one customer reply costs at most one AI call.
+  def handle_reply!(message, now: Time.current, use_ai: true)
+    ai_reading = use_ai ? read_with_ai(message) : { skipped: true }
     locked(now) do
       next unless reply_for_run?(message)
 
       step = run.current_step
       if awaiting_reply_at?(step, message)
-        classify_reply(step, message)
+        classify_reply(step, message, ai_reading)
         process if runnable?
       elsif stop_for_reply?(message)
         finish(:cancelled, 'customer_replied')
@@ -125,23 +129,42 @@ class Crm::Followups::Runner
     finish(:failed, 'too_many_steps')
   end
 
-  def classify_reply(step, message)
-    category = classify(step, message)
+  def classify_reply(step, message, ai_reading = nil)
+    category, detail = classify(step, message, ai_reading)
     branch = category || 'other'
     label = Array(step['categories']).find { |item| item.is_a?(Hash) && item['key'] == category }&.dig('label')
-    record(step, 'reply_classified', category: branch, label: label, mode: step['mode'], message_id: message.id)
+    record(step, 'reply_classified', category: branch, label: label, mode: step['mode'], message_id: message.id, **detail)
     run.state = run.state.except('pending_step_id', 'awaiting_reply_since')
                    .merge('classified_at' => @now.iso8601, 'last_category' => branch)
     run.status = :running
     move_to(tree.branch_entry(step['id'], branch))
   end
 
-  # Keywords only for now. Mode "ai" belongs to wave 2: until then the reply
-  # goes to "other".
-  def classify(step, message)
-    return nil unless step['mode'] == 'keywords'
+  # Mode "ai" uses the AI reading when it worked; when AI is off, out of budget
+  # or failed, the step keywords (optional in this mode) decide, else "other".
+  def classify(step, message, ai_reading)
+    keywords = -> { Crm::Followups::KeywordClassifier.classify(message.content, step['categories']) }
+    return [keywords.call, {}] unless step['mode'] == 'ai'
 
-    Crm::Followups::KeywordClassifier.classify(message.content, step['categories'])
+    outcome = ai_reading[:outcome] if ai_reading && ai_reading[:step_id] == step['id']
+    outcome ||= unread_outcome(ai_reading)
+    return [outcome.category, { ai: 'ok' }] if outcome.ok?
+
+    [keywords.call, { ai: outcome.status, ai_reason: outcome.reason, fallback: 'keywords' }]
+  end
+
+  def unread_outcome(ai_reading)
+    return Crm::Followups::AiClassifier::Outcome.new(status: 'skipped', reason: 'retry') if ai_reading&.dig(:skipped)
+
+    Crm::Followups::AiClassifier::Outcome.new(status: 'error', reason: 'not_read')
+  end
+
+  def read_with_ai(message)
+    step = run.current_step
+    return unless step.is_a?(Hash) && step['mode'] == 'ai'
+    return unless reply_for_run?(message) && awaiting_reply_at?(step, message)
+
+    { step_id: step['id'], outcome: Crm::Followups::AiClassifier.new(run: run, step: step, message: message).perform }
   end
 
   def awaiting_reply_at?(step, message)

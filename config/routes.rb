@@ -106,6 +106,8 @@ Rails.application.routes.draw do
                 post :resolve
               end
             end
+            resources :activities, only: [:index]
+            resource :ai_evolution, only: [:show], controller: 'ai_evolution'
             resources :attendance, only: [:index], controller: 'attendance' do
               member do
                 post :take

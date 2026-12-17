@@ -99,7 +99,7 @@ describe CrmFollowupListener do
     end
 
     it 'starts the flow tied to the lead source that received the lead' do
-      lead_source = create(:crm_lead_source, funnel: create(:crm_funnel, :with_stages, account: account))
+      lead_source = create(:crm_lead_source, account: account)
       chosen = flow_for('lead_received', { 'lead_source_id' => lead_source.id })
 
       listener.crm_lead_received(event('crm.lead_received', conversation: conversation, lead_source: lead_source, account: account))

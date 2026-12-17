@@ -2,9 +2,7 @@
 
 FactoryBot.define do
   factory :crm_lead_source do
-    association :funnel, factory: [:crm_funnel, :with_stages]
-    account { funnel.account }
-    stage { funnel.stages.first }
+    account
     sequence(:name) { |n| "Formulário do site #{n}" }
 
     trait :active do

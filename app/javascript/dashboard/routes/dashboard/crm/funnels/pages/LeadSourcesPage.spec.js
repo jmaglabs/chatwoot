@@ -40,8 +40,10 @@ const SOURCES = [
     id: 5,
     name: 'Site',
     active: true,
-    funnel_name: 'Vendas',
-    stage_name: 'Novo lead',
+    rules: [
+      { id: 7, name: 'Site', active: true, funnel_name: 'Vendas' },
+      { id: 8, name: 'Antiga', active: false, funnel_name: 'Vendas' },
+    ],
     received_count: 3,
     last_received_at: '2026-12-15T12:00:00Z',
   },
@@ -49,8 +51,7 @@ const SOURCES = [
     id: 6,
     name: 'Landing page',
     active: false,
-    funnel_name: 'Vendas',
-    stage_name: null,
+    rules: [],
     received_count: 0,
     last_received_at: null,
   },
@@ -83,6 +84,16 @@ describe('LeadSourcesPage', () => {
       name: ROUTES.LEAD_SOURCE,
       params: { accountId: 1, sourceId: 5 },
     });
+  });
+
+  it('shows the switched-on rules of each source or warns there is none', async () => {
+    CrmLeadSourcesAPI.get.mockResolvedValue({ data: { payload: SOURCES } });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const rules = wrapper.findAll('[data-field="rules"]');
+    expect(rules[0].text()).toBe('CRM_LEAD_SOURCES.LIST.RULES');
+    expect(rules[1].text()).toBe('CRM_LEAD_SOURCES.LIST.NO_RULE');
   });
 
   it('links back to the list of funnels', async () => {

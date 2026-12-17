@@ -19,8 +19,13 @@ class Crm::Leads::RuleEngine
     apply_first(%w[label], conversation) { |rule| rule.label.present? && titles.include?(rule.label.title) }
   end
 
-  def lead_received(lead_source, conversation: nil)
-    apply_first(%w[lead_source], conversation) { |rule| rule.lead_source_id == lead_source.id }
+  # A lead from a lead source is always a lead, with or without a rule. The
+  # rule actions (card, conversation) already ran in the intake, so here the
+  # contact is only marked, with the first matching rule when there is one.
+  def lead_received(lead_source)
+    return if CrmLeadMark.exists?(contact_id: @contact.id)
+
+    CrmLeadMark.mark_by_lead_source!(@contact, lead_source, rule: CrmLeadRule.for_lead_source(lead_source).first)
   end
 
   private

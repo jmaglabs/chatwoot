@@ -6,14 +6,31 @@ class NotificationsAPI extends ApiClient {
     super('notifications', { accountScoped: true });
   }
 
-  get({ page, status, type, sortOrder }) {
+  get({
+    page,
+    status,
+    type,
+    sortOrder,
+    channel,
+    inboxId,
+    reasons = [],
+    assignedToMe = false,
+  }) {
     const includesFilter = [status, type].filter(value => !!value);
+    // Filters of the Caixa de Entrada: only the ones in use reach the server.
+    const filters = {
+      channel: channel || undefined,
+      inbox_id: inboxId || undefined,
+      reasons: reasons.length ? reasons : undefined,
+      assigned_to_me: assignedToMe || undefined,
+    };
 
     return axios.get(this.url, {
       params: {
         page,
         sort_order: sortOrder,
         includes: includesFilter,
+        ...filters,
       },
     });
   }

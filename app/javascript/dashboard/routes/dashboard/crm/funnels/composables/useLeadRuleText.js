@@ -27,6 +27,9 @@ export const useLeadRuleText = () => {
   // With the chosen inbox, label, source or text. A deleted one leaves only
   // the kind of condition.
   const conditionSummary = rule => {
+    if (rule.condition_type === 'lead_source' && rule.any_lead_source) {
+      return t('CRM_LEADS.CONDITIONS.SUMMARY.ANY_LEAD_SOURCE');
+    }
     const summaries = {
       inbox: ['CRM_LEADS.CONDITIONS.SUMMARY.INBOX', rule.inbox_name],
       label: ['CRM_LEADS.CONDITIONS.SUMMARY.LABEL', rule.label_title],

@@ -4,7 +4,9 @@ class Api::V1::Accounts::Crm::LeadSourcesController < Api::V1::Accounts::Crm::Ba
   before_action :fetch_lead_source, except: [:index, :create]
 
   def index
-    @lead_sources = lead_sources.includes(:funnel, :stage, :inbox, :default_assignee).ordered.to_a
+    @lead_sources = lead_sources.ordered.to_a
+    @lead_rules = CrmLeadRule.where(account_id: Current.account.id, condition_type: 'lead_source').includes(:funnel)
+                             .order(:any_lead_source, :id).to_a
   end
 
   def show; end
@@ -59,7 +61,6 @@ class Api::V1::Accounts::Crm::LeadSourcesController < Api::V1::Accounts::Crm::Ba
   end
 
   def lead_source_params
-    params.permit(:name, :funnel_id, :stage_id, :inbox_id, :default_assignee_id, :active,
-                  labels: [], field_mapping: CrmLeadSource::MAPPING_FIELDS)
+    params.permit(:name, :active, labels: [], field_mapping: CrmLeadSource::MAPPING_FIELDS)
   end
 end

@@ -41,6 +41,20 @@ const receivedText = source =>
       })
     : t('CRM_LEAD_SOURCES.LIST.NEVER_RECEIVED');
 
+// Funnel, stage, inbox and assignee live in the lead rules: the list shows
+// which switched-on rules act on each source, or warns when none does.
+const activeRules = source => (source.rules || []).filter(rule => rule.active);
+
+const rulesText = source => {
+  const rules = activeRules(source);
+  if (!rules.length) return t('CRM_LEAD_SOURCES.LIST.NO_RULE');
+  return t(
+    'CRM_LEAD_SOURCES.LIST.RULES',
+    { names: rules.map(rule => rule.name).join(', ') },
+    rules.length
+  );
+};
+
 onMounted(load);
 </script>
 
@@ -96,9 +110,9 @@ onMounted(load);
           class="flex items-center gap-3 px-4 py-3 group"
         >
           <span class="flex flex-col flex-1 min-w-0 gap-1">
-            <span class="flex items-center min-w-0 gap-2">
+            <span class="flex items-start min-w-0 gap-2">
               <span
-                class="text-sm font-medium truncate text-n-slate-12 group-hover:underline"
+                class="min-w-0 text-sm font-medium break-words text-n-slate-12 group-hover:underline"
               >
                 {{ source.name }}
               </span>
@@ -118,14 +132,16 @@ onMounted(load);
                 }}
               </span>
             </span>
-            <span class="text-sm truncate text-n-slate-11">
-              {{
-                t('CRM_LEAD_SOURCES.LIST.DESTINATION', {
-                  funnel: source.funnel_name,
-                  stage:
-                    source.stage_name || t('CRM_LEAD_SOURCES.LIST.FIRST_STAGE'),
-                })
-              }}
+            <span
+              class="text-sm break-words"
+              :class="
+                activeRules(source).length
+                  ? 'text-n-slate-11'
+                  : 'text-n-amber-11'
+              "
+              data-field="rules"
+            >
+              {{ rulesText(source) }}
             </span>
             <span
               class="flex flex-wrap items-center text-xs gap-x-3 gap-y-1 text-n-slate-11"

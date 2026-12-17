@@ -54,8 +54,13 @@ const copy = async text => {
 const sendTest = async () => {
   isTesting.value = true;
   try {
-    await CrmLeadSourcesAPI.sendTest(props.source.id);
-    useAlert(t('CRM_LEAD_SOURCES.INTEGRATION.TEST_SENT'));
+    const { data } = await CrmLeadSourcesAPI.sendTest(props.source.id);
+    // Without a switched-on lead rule the test lead becomes a contact only.
+    useAlert(
+      data?.task
+        ? t('CRM_LEAD_SOURCES.INTEGRATION.TEST_SENT')
+        : t('CRM_LEAD_SOURCES.INTEGRATION.TEST_SENT_NO_CARD')
+    );
     emit('tested');
   } catch (error) {
     useAlert(apiErrorMessage(error, t('CRM_LEAD_SOURCES.GENERIC_ERROR')));

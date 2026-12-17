@@ -53,14 +53,19 @@ class Crm::Funnels::AutomationService
     safely(funnel) { as_funnel(funnel) { conversation.update!(status: :resolved) } }
   end
 
-  # A lead rule marked the contact -> card in the stage chosen in the rule.
-  # Without a conversation the card points to the contact.
+  # A lead rule marked the contact -> conversation in the inbox chosen in the
+  # rule (no message is sent) and card in the chosen stage, with the chosen
+  # assignee or the funnel round robin. Without a conversation the card points
+  # to the contact.
   def contact_marked_as_lead(rule, contact, conversation)
+    conversation = rule_conversation(rule, contact, conversation)
     funnel = rule.funnel
     return if funnel.blank?
     return if conversation.nil? && funnel.tasks.open_tasks.exists?(contact_id: contact.id)
 
-    safely(funnel) { create_task(funnel, conversation, stage: rule.target_stage, contact: contact) }
+    safely(funnel) do
+      create_task(funnel, conversation, stage: rule.target_stage, contact: contact, assignee: rule_assignee(rule, funnel))
+    end
   end
 
   private
@@ -69,15 +74,29 @@ class Crm::Funnels::AutomationService
     performer.is_a?(AgentBot) && CrmAiAgent.exists?(agent_bot_id: performer.id)
   end
 
-  def create_task(funnel, conversation, stage: funnel.first_open_stage, contact: nil)
+  def create_task(funnel, conversation, stage: funnel.first_open_stage, contact: nil, assignee: nil)
     return if stage.blank? || (conversation && funnel.tasks.exists?(conversation_id: conversation.id))
 
     as_funnel(funnel) do
       task = funnel.tasks.new(account_id: funnel.account_id, conversation: conversation, title: task_title(conversation, contact))
       task.contact = contact if conversation.nil?
-      task.assignee = funnel.next_round_robin_assignee! if funnel.auto_assign_task
+      task.assignee = assignee || (funnel.next_round_robin_assignee! if funnel.auto_assign_task)
       task.place!(stage, 0)
     end
+  end
+
+  # The conversation where the contact talked, unless the rule chose another
+  # inbox. When that inbox cannot hold one, the card keeps the first one.
+  def rule_conversation(rule, contact, conversation)
+    inbox = rule.target_inbox
+    return conversation if inbox.blank? || conversation&.inbox_id == inbox.id
+
+    Crm::Leads::ConversationOpener.new(contact, inbox).perform || conversation
+  end
+
+  # Someone removed from the funnel (or the account) falls back to the round robin.
+  def rule_assignee(rule, funnel)
+    rule.assignee if rule.assignee.present? && funnel.assignable_user?(rule.assignee)
   end
 
   def task_title(conversation, contact)

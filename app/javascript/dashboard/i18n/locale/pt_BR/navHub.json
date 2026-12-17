@@ -45,6 +45,10 @@
         "TITLE": "Lembretes",
         "DESCRIPTION": "O que você prometeu fazer e quando: seus retornos em aberto com clientes."
       },
+      "ACTIVITY": {
+        "TITLE": "Atividades",
+        "DESCRIPTION": "Quem fez o quê no CRM: cards, leads, follow-ups e conversas passadas pela IA."
+      },
       "LEADS": {
         "TITLE": "Leads",
         "DESCRIPTION": "Quem chegou e a origem registrada de cada contato."
@@ -124,6 +128,10 @@
       "AI_USAGE": {
         "TITLE": "Uso e orçamento",
         "DESCRIPTION": "Quanto a IA consumiu e qual é o teto de gasto do mês."
+      },
+      "AI_EVOLUTION": {
+        "TITLE": "Evolução da IA",
+        "DESCRIPTION": "Onde os agentes de IA erraram e como estão evoluindo, período a período."
       },
       "BOT_REPORTS": {
         "TITLE": "Resultados dos robôs",

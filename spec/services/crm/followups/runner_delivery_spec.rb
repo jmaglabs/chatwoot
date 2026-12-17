@@ -67,9 +67,10 @@ RSpec.describe Crm::Followups::Runner do
 
   context 'when a lead enters or moves to a monitored stage' do
     let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
-    let(:source) { create(:crm_lead_source, :active, account: account, funnel: funnel, inbox: inbox) }
+    let(:source) { create(:crm_lead_source, :active, account: account) }
 
     before do
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source, funnel: funnel, target_inbox: inbox)
       funnel.stages.first(2).each do |stage|
         create(:crm_followup_flow, :active, account: account, steps: steps, trigger_type: 'stage_entered',
                                             trigger_config: { 'funnel_id' => funnel.id, 'stage_id' => stage.id })

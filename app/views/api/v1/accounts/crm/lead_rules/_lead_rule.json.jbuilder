@@ -9,6 +9,7 @@ json.label_id lead_rule.label_id
 json.label_title lead_rule.label&.title
 json.lead_source_id lead_rule.lead_source_id
 json.lead_source_name lead_rule.lead_source&.name
+json.any_lead_source lead_rule.any_lead_source
 json.keyword lead_rule.keyword
 json.whatsapp_flow_id lead_rule.whatsapp_flow_id
 json.whatsapp_flow_name lead_rule.whatsapp_flow&.name
@@ -16,5 +17,9 @@ json.funnel_id lead_rule.funnel_id
 json.funnel_name lead_rule.funnel&.name
 json.stage_id lead_rule.stage_id
 json.stage_name lead_rule.stage&.name
+json.target_inbox_id lead_rule.target_inbox_id
+json.target_inbox_name lead_rule.target_inbox&.name
+json.assignee_id lead_rule.assignee_id
+json.assignee_name lead_rule.assignee&.available_name
 json.created_at lead_rule.created_at&.iso8601
 json.updated_at lead_rule.updated_at&.iso8601

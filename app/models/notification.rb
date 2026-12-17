@@ -66,12 +66,14 @@ class Notification < ApplicationRecord
       primary_actor_id: primary_actor_id,
       read_at: read_at,
       secondary_actor: secondary_actor&.push_event_data,
+      secondary_actor_type: secondary_actor_type,
       user: user&.push_event_data,
       created_at: created_at.to_i,
       last_activity_at: last_activity_at.to_i,
       snoozed_until: snoozed_until,
       meta: meta,
-      account_id: account_id
+      account_id: account_id,
+      ai_handoff: ai_handoff?
     }
     payload.merge!(primary_actor_data) if primary_actor.present?
     payload
@@ -136,6 +138,14 @@ class Notification < ApplicationRecord
   end
 
   private
+
+  # The AI passed the conversation to a person and nobody attended it yet:
+  # realtime cards need it to keep the badge and the "Passada pela IA" filter.
+  def ai_handoff?
+    return false unless primary_actor_type == 'Conversation'
+
+    CrmAiHandoff.alerts.exists?(account_id: account_id, conversation_id: primary_actor_id)
+  end
 
   def message_body(actor)
     sender_name = sender_name(actor)

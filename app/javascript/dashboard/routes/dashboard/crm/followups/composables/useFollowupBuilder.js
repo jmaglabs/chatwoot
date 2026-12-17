@@ -35,6 +35,8 @@ export function useFollowupBuilder() {
     agents: ref([]),
     teams: ref([]),
     labels: ref([]),
+    // Why the account AI cannot run now (from the AI settings), null when it can.
+    aiBlockedReason: ref(null),
   };
 
   const stepCount = computed(() => countSteps(steps.value));

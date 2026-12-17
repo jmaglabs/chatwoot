@@ -13,13 +13,19 @@
 #  created_at          :datetime         not null
 #  updated_at          :datetime         not null
 #  account_id          :bigint           not null
+#  converted_rule_id   :bigint
 #  default_assignee_id :bigint
-#  funnel_id           :bigint           not null
+#  funnel_id           :bigint
 #  inbox_id            :bigint
 #  stage_id            :bigint
 #
 # A public address ("fonte de captação") that receives leads from websites,
-# forms and other systems and drops them as cards into a funnel stage.
+# forms and other systems: it finds or creates the contact, applies the labels
+# and marks it as a lead. Funnel, stage, inbox and assignee are set in the lead
+# rules ("Lead chegou pela fonte de captação"); without a rule no card is made.
+#
+# funnel_id, stage_id, inbox_id and default_assignee_id are kept only as a
+# record of the old settings: they were copied to the rule in converted_rule.
 class CrmLeadSource < ApplicationRecord
   TOKEN_LENGTH = 36
   MAPPING_FIELDS = %w[name email phone title value notes].freeze
@@ -40,10 +46,7 @@ class CrmLeadSource < ApplicationRecord
   ].freeze
 
   belongs_to :account
-  belongs_to :funnel, class_name: 'CrmFunnel'
-  belongs_to :stage, class_name: 'CrmFunnelStage', optional: true
-  belongs_to :inbox, optional: true
-  belongs_to :default_assignee, class_name: 'User', optional: true
+  belongs_to :converted_rule, class_name: 'CrmLeadRule', optional: true
   has_many :events, -> { order(created_at: :desc, id: :desc) }, class_name: 'CrmLeadSourceEvent',
                                                                 foreign_key: :lead_source_id, dependent: :delete_all,
                                                                 inverse_of: :lead_source
@@ -54,13 +57,6 @@ class CrmLeadSource < ApplicationRecord
                    length: { maximum: 120, message: ->(*) { I18n.t('crm_lead_sources.errors.name_too_long') } }
   validates :name, uniqueness: { scope: :account_id, case_sensitive: false,
                                  message: ->(*) { I18n.t('crm_lead_sources.errors.name_taken') } }
-  validates :stage, presence: { message: ->(*) { I18n.t('crm_lead_sources.errors.stage_blank') } }
-  validate :funnel_belongs_to_account
-  validate :stage_belongs_to_funnel
-  validate :inbox_allowed, if: -> { inbox_id.present? && will_save_change_to_inbox_id? }
-  validate :default_assignee_allowed, if: lambda {
-    default_assignee_id.present? && (will_save_change_to_default_assignee_id? || will_save_change_to_funnel_id?)
-  }
   validate :labels_allowed, if: :will_save_change_to_labels?
   validate :field_mapping_allowed, if: :will_save_change_to_field_mapping?
 
@@ -78,10 +74,16 @@ class CrmLeadSource < ApplicationRecord
     [mapped, *DEFAULT_KEYS.fetch(field, [])].compact.uniq
   end
 
-  # Where a lead lands: the chosen stage, or (when that stage was deleted) the
-  # first open stage of the funnel.
-  def target_stage
-    stage || funnel.first_open_stage
+  # Active rules that act on the leads of this source.
+  def rules
+    CrmLeadRule.for_lead_source(self)
+  end
+
+  # Rules of this source and the "any source" ones, on or off (shown on the
+  # source page).
+  def linked_rules
+    rules = CrmLeadRule.where(account_id: account_id, condition_type: 'lead_source')
+    rules.where(lead_source_id: id).or(rules.where(any_lead_source: true)).includes(:funnel).order(:any_lead_source, :id)
   end
 
   def regenerate_token!
@@ -101,32 +103,6 @@ class CrmLeadSource < ApplicationRecord
     return field_mapping unless field_mapping.is_a?(Hash)
 
     field_mapping.to_h.transform_keys(&:to_s).transform_values { |value| value.is_a?(String) ? value.strip : value }.compact_blank
-  end
-
-  def funnel_belongs_to_account
-    return if funnel.blank? || funnel.account_id == account_id
-
-    errors.add(:funnel, I18n.t('crm_lead_sources.errors.funnel_not_found'))
-  end
-
-  def stage_belongs_to_funnel
-    return if stage.blank? || stage.funnel_id == funnel_id
-
-    errors.add(:stage, I18n.t('crm_lead_sources.errors.stage_not_in_funnel'))
-  end
-
-  def inbox_allowed
-    if inbox.blank? || inbox.account_id != account_id
-      errors.add(:inbox, I18n.t('crm_lead_sources.errors.inbox_not_found'))
-    elsif CONVERSATION_CHANNELS.exclude?(inbox.channel_type)
-      errors.add(:inbox, I18n.t('crm_lead_sources.errors.inbox_not_supported'))
-    end
-  end
-
-  def default_assignee_allowed
-    return if default_assignee.present? && funnel.present? && funnel.account_id == account_id && funnel.assignable_user?(default_assignee)
-
-    errors.add(:default_assignee, I18n.t('crm_lead_sources.errors.assignee_not_allowed'))
   end
 
   def labels_allowed

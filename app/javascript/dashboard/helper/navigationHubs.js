@@ -44,6 +44,14 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_reminders',
   },
   {
+    // Administrators only (the route says so): who did what in the CRM.
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'ACTIVITY',
+    icon: 'i-lucide-activity',
+    route: 'crm_activity',
+  },
+  {
     hub: 'crm',
     section: 'SALES_DAY',
     key: 'LEADS',
@@ -196,6 +204,14 @@ export const NAV_HUB_ITEMS = [
     icon: 'i-lucide-gauge',
     route: 'crm_ai_agents_index',
     query: { tab: 'costs' },
+  },
+  {
+    // Administrators only (the route says so): where the agents failed.
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'AI_EVOLUTION',
+    icon: 'i-lucide-trending-up',
+    route: 'crm_ai_evolution',
   },
   {
     hub: 'ai',

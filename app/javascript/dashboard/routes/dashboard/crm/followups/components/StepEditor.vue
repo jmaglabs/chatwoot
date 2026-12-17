@@ -62,6 +62,22 @@ const modeOptions = computed(() =>
   options(CLASSIFY_MODES, 'CRM_FOLLOWUPS.CLASSIFY_MODES')
 );
 
+// Mode "ai" reads the reply with the account AI; while it is off or out of
+// budget the keywords decide, so the editor says so.
+const AI_BLOCKED_REASONS = [
+  'disabled',
+  'no_budget',
+  'over_budget',
+  'provider_missing',
+];
+const isAiMode = computed(() => step.value?.mode === 'ai');
+const aiWarning = computed(() => {
+  const reason = builder.lookups.aiBlockedReason?.value;
+  if (!isAiMode.value || !reason) return '';
+  const key = AI_BLOCKED_REASONS.includes(reason) ? reason : 'other';
+  return t(`CRM_FOLLOWUPS.EDITOR.AI_BLOCKED.${key.toUpperCase()}`);
+});
+
 const funnelOptions = computed(() =>
   builder.lookups.funnels.value.map(funnel => ({
     value: funnel.id,
@@ -309,8 +325,15 @@ const setWaitUpTo = changes =>
             :placeholder="placeholder"
             @update:model-value="value => set({ mode: value })"
           />
-          <span v-if="step.mode === 'ai'" class="text-sm text-n-amber-11">
+          <span v-if="isAiMode" class="text-sm text-n-slate-11">
             {{ t('CRM_FOLLOWUPS.EDITOR.MODE_AI_HINT') }}
+          </span>
+          <span
+            v-if="aiWarning"
+            class="text-sm text-n-amber-11"
+            data-test="ai-blocked"
+          >
+            {{ aiWarning }}
           </span>
         </label>
         <div class="grid grid-cols-2 gap-3">
@@ -344,7 +367,11 @@ const setWaitUpTo = changes =>
             {{ t('CRM_FOLLOWUPS.EDITOR.CATEGORIES') }}
           </legend>
           <p class="mb-0 text-sm text-n-slate-11">
-            {{ t('CRM_FOLLOWUPS.EDITOR.CATEGORIES_HINT') }}
+            {{
+              isAiMode
+                ? t('CRM_FOLLOWUPS.EDITOR.CATEGORIES_HINT_AI')
+                : t('CRM_FOLLOWUPS.EDITOR.CATEGORIES_HINT')
+            }}
           </p>
           <div
             v-for="category in categories"
@@ -376,7 +403,11 @@ const setWaitUpTo = changes =>
             </div>
             <Input
               :model-value="keywordText(category)"
-              :label="t('CRM_FOLLOWUPS.EDITOR.KEYWORDS')"
+              :label="
+                isAiMode
+                  ? t('CRM_FOLLOWUPS.EDITOR.KEYWORDS_AI')
+                  : t('CRM_FOLLOWUPS.EDITOR.KEYWORDS')
+              "
               :placeholder="t('CRM_FOLLOWUPS.EDITOR.KEYWORDS_PLACEHOLDER')"
               @update:model-value="value => onKeywords(category.key, value)"
             />
