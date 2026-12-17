@@ -2,7 +2,10 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
   def send_message(phone_number, message)
     @message = message
 
-    if message.attachments.present?
+    flow = Whatsapp::Flows::InteractivePayload.new(whatsapp_channel, message)
+    if flow.flow_message?
+      send_flow_message(phone_number, message, flow)
+    elsif message.attachments.present?
       send_attachment_message(phone_number, message)
     elsif message.content_type == 'input_select'
       send_interactive_text_message(phone_number, message)
@@ -213,6 +216,16 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
     {
       message_id: reply_to
     }
+  end
+
+  # WhatsApp Flow chosen with "Enviar Flow" (Whatsapp::Flows::SendService).
+  def send_flow_message(phone_number, message, flow)
+    return flow.fail_unavailable! unless flow.sendable?
+
+    body = { messaging_product: 'whatsapp', context: whatsapp_reply_context(message), **recipient_params(phone_number),
+             **messaging_account_params, type: 'interactive', interactive: flow.payload }.compact
+    url = "#{phone_id_path(GlobalConfigService.load('WHATSAPP_API_VERSION', 'v22.0'))}/messages"
+    process_response(HTTParty.post(url, headers: api_headers, body: body.to_json), message)
   end
 
   def send_interactive_text_message(phone_number, message)

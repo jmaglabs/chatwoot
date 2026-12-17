@@ -8,3 +8,16 @@ en:
       missed: 'Missed call'
       rejected: 'Call declined by %{agent}'
       failed: 'Call failed (%{error})'
+    log_outbound:
+      dialing: 'WhatsApp call: %{agent} is calling'
+      in_progress: 'WhatsApp call in progress · made by %{agent}'
+      completed: 'Call made · %{duration} · by %{agent}'
+      missed: 'Call not answered · made by %{agent}'
+      rejected: 'Call declined by the customer · made by %{agent}'
+      failed: 'Call failed (%{error}) · made by %{agent}'
+    permission:
+      request_text: 'Can we call you on WhatsApp? Tap the button to allow calls from us.'
+      reply:
+        accepted_temporary: '✅ Allowed calls from the business until %{until}'
+        accepted_permanent: '✅ Allowed calls from the business (no expiry)'
+        rejected: '❌ Declined calls from the business'

@@ -129,6 +129,7 @@ export default {
     'selectWhatsappTemplate',
     'selectContentTemplate',
     'requestContactInfoTemplate',
+    'selectWhatsappFlow',
   ],
   setup(props) {
     const { setSignatureFlagForInbox, fetchSignatureFlagFromUISettings } =
@@ -344,6 +345,16 @@ export default {
       <RequestContactInfoButton
         v-if="!isOnPrivateNote"
         @request-template="$emit('requestContactInfoTemplate')"
+      />
+      <NextButton
+        v-if="isAWhatsAppCloudChannel && !isOnPrivateNote"
+        v-tooltip.top-end="$t('WHATSAPP_FLOWS.SEND.BUTTON')"
+        icon="i-lucide-clipboard-list"
+        slate
+        faded
+        sm
+        data-test-id="send-whatsapp-flow"
+        @click="$emit('selectWhatsappFlow')"
       />
       <NextButton
         v-if="enableContentTemplates"

@@ -8,6 +8,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmLeadRulesAPI from 'dashboard/api/crmLeadRules';
 import CrmLeadSourcesAPI from 'dashboard/api/crmLeadSources';
+import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -30,6 +31,7 @@ const labels = useMapGetter('labels/getLabels');
 const rule = ref(null);
 const funnels = ref([]);
 const leadSources = ref([]);
+const whatsappFlows = ref([]);
 const isLoading = ref(true);
 const hasError = ref(false);
 const isMissing = ref(false);
@@ -53,14 +55,20 @@ const load = async () => {
   isMissing.value = false;
   saveError.value = '';
   try {
-    const [funnelsResponse, sourcesResponse, ruleResponse] = await Promise.all([
-      CrmFunnelsAPI.get(),
-      CrmLeadSourcesAPI.get(),
-      isNew.value ? null : CrmLeadRulesAPI.show(ruleId.value),
-    ]);
+    const [funnelsResponse, sourcesResponse, ruleResponse, flowsResponse] =
+      await Promise.all([
+        CrmFunnelsAPI.get(),
+        CrmLeadSourcesAPI.get(),
+        isNew.value ? null : CrmLeadRulesAPI.show(ruleId.value),
+        // Optional list: without it the page still works for other conditions.
+        Promise.resolve()
+          .then(() => WhatsappFlowsAPI.getAll())
+          .catch(() => null),
+      ]);
     if (current !== loadCount) return;
     funnels.value = funnelsResponse.data.payload || [];
     leadSources.value = sourcesResponse.data.payload || [];
+    whatsappFlows.value = flowsResponse?.data?.payload || [];
     rule.value = ruleResponse ? ruleResponse.data : null;
     formKey.value += 1;
   } catch (error) {
@@ -161,6 +169,7 @@ watch(() => [route.name, ruleId.value], load, { immediate: true });
         :inboxes="inboxes"
         :labels="labels"
         :lead-sources="leadSources"
+        :whatsapp-flows="whatsappFlows"
         :is-saving="isSaving"
         :error="saveError"
         @submit="onSubmit"

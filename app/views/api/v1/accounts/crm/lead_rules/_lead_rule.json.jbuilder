@@ -10,6 +10,8 @@ json.label_title lead_rule.label&.title
 json.lead_source_id lead_rule.lead_source_id
 json.lead_source_name lead_rule.lead_source&.name
 json.keyword lead_rule.keyword
+json.whatsapp_flow_id lead_rule.whatsapp_flow_id
+json.whatsapp_flow_name lead_rule.whatsapp_flow&.name
 json.funnel_id lead_rule.funnel_id
 json.funnel_name lead_rule.funnel&.name
 json.stage_id lead_rule.stage_id

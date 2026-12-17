@@ -8,3 +8,16 @@ pt_BR:
       missed: 'Ligação perdida'
       rejected: 'Ligação recusada por %{agent}'
       failed: 'Ligação falhou (%{error})'
+    log_outbound:
+      dialing: 'Ligação do WhatsApp: %{agent} está chamando'
+      in_progress: 'Ligação do WhatsApp em andamento · feita por %{agent}'
+      completed: 'Ligação feita · %{duration} · por %{agent}'
+      missed: 'Ligação não atendida · feita por %{agent}'
+      rejected: 'Cliente recusou a ligação · feita por %{agent}'
+      failed: 'Ligação falhou (%{error}) · feita por %{agent}'
+    permission:
+      request_text: 'Podemos te ligar pelo WhatsApp? Toque no botão para permitir nossas ligações.'
+      reply:
+        accepted_temporary: '✅ Permitiu ligações da empresa até %{until}'
+        accepted_permanent: '✅ Permitiu ligações da empresa (sem prazo)'
+        rejected: '❌ Recusou ligações da empresa'
