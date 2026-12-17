@@ -94,6 +94,33 @@ RSpec.describe 'CRM lead sources API', type: :request do
       expect(response.parsed_body['attributes']).to include('labels')
     end
 
+    it 'saves the form fields and returns them' do
+      fields = [
+        { key: 'name', kind: 'standard', enabled: true, required: true, form_key: '' },
+        { key: 'notes', kind: 'standard', enabled: false },
+        { key: 'cidade', kind: 'custom', label: 'Cidade', type: 'list', options: %w[Recife Natal], enabled: true, required: true,
+          form_key: 'city' }
+      ]
+
+      post path, params: params.except(:field_mapping).merge(form_fields: fields), headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:created)
+      body = response.parsed_body
+      expect(body['require_contact_identity']).to be(true)
+      expect(body['form_fields'].pluck('key')).to eq(%w[name notes email phone title value cidade])
+      expect(body['form_fields'].last).to include('label' => 'Cidade', 'type' => 'list', 'options' => %w[Recife Natal],
+                                                  'required' => true, 'form_key' => 'city')
+      expect(body['form_fields'].second).to include('enabled' => false)
+    end
+
+    it 'explains what is wrong with the form fields' do
+      post path, params: params.merge(form_fields: [{ key: 'cidade', kind: 'custom', label: 'Cidade', type: 'list', options: [] }]),
+                 headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['attributes']).to include('form_fields')
+    end
+
     it 'ignores funnel, stage, inbox and assignee (they belong to the lead rules)' do
       post path, params: params.merge(funnel_id: funnel.id, stage_id: funnel.stages.first.id, inbox_id: create(:inbox, account: account).id,
                                       default_assignee_id: admin.id),
@@ -199,14 +226,16 @@ RSpec.describe 'CRM lead sources API', type: :request do
   describe 'GET /api/v1/accounts/:account_id/crm/lead_sources/:id/events' do
     it 'lists the last 50 deliveries, newest first' do
       create_list(:crm_lead_source_event, 51, lead_source: source, created_at: 2.hours.ago)
-      newest = create(:crm_lead_source_event, lead_source: source, status: :rejected, error_code: 'missing_contact_data')
+      newest = create(:crm_lead_source_event, lead_source: source, status: :rejected, error_code: 'missing_required_fields',
+                                              error_fields: %w[nome empresa])
 
       get "#{path}/#{source.id}/events", headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
       payload = response.parsed_body['payload']
       expect(payload.size).to eq(50)
-      expect(payload.first).to include('id' => newest.id, 'status' => 'rejected', 'error_code' => 'missing_contact_data')
+      expect(payload.first).to include('id' => newest.id, 'status' => 'rejected', 'error_code' => 'missing_required_fields',
+                                       'error_fields' => %w[nome empresa])
     end
 
     it 'is refused to agents' do

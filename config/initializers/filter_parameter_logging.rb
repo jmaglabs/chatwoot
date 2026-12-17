@@ -12,6 +12,9 @@ Rails.application.config.filter_parameters += [/\Afiles\z/]
 # OAuth callback values are short-lived credentials.
 Rails.application.config.filter_parameters += [/\A(?:code|state)\z/]
 
+# Contact data typed in the "Test connection" form of the external contact lookup.
+Rails.application.config.filter_parameters += [/\Alookup_test\.(?:phone|email|identifier)\z/]
+
 # Regex to filter all occurrences of 'token' in keys except for 'website_token'
 filter_regex = /\A(?!.*\bwebsite_token\b).*token/i
 

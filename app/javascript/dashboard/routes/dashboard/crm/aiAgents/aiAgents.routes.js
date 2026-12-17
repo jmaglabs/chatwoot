@@ -1,6 +1,10 @@
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { ROUTES } from './helpers';
 
-const administrators = { permissions: ['administrator'] };
+const administrators = {
+  permissions: ['administrator'],
+  featureFlag: FEATURE_FLAGS.AI_AGENTS,
+};
 
 export const routes = [
   {

@@ -1,7 +1,19 @@
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { ROUTES } from './helpers/constants';
 
-const everyone = { permissions: ['administrator', 'agent'] };
-const administrators = { permissions: ['administrator'] };
+const everyone = {
+  permissions: ['administrator', 'agent'],
+  featureFlag: FEATURE_FLAGS.CRM_FUNNELS,
+};
+const administrators = {
+  permissions: ['administrator'],
+  featureFlag: FEATURE_FLAGS.CRM_FUNNELS,
+};
+// Lead sources and lead rules belong to the Leads module.
+const leadAdministrators = {
+  permissions: ['administrator'],
+  featureFlag: FEATURE_FLAGS.CRM_LEADS,
+};
 
 const FUNNEL = 'crm/funnels/:funnelId(\\d+)';
 
@@ -33,37 +45,37 @@ export const routes = [
   {
     path: 'crm/funnels/lead-sources',
     name: ROUTES.LEAD_SOURCES,
-    meta: administrators,
+    meta: leadAdministrators,
     component: () => import('./pages/LeadSourcesPage.vue'),
   },
   {
     path: 'crm/funnels/lead-sources/new',
     name: ROUTES.LEAD_SOURCE_NEW,
-    meta: administrators,
+    meta: leadAdministrators,
     component: () => import('./pages/LeadSourcePage.vue'),
   },
   {
     path: 'crm/funnels/lead-sources/:sourceId(\\d+)',
     name: ROUTES.LEAD_SOURCE,
-    meta: administrators,
+    meta: leadAdministrators,
     component: () => import('./pages/LeadSourcePage.vue'),
   },
   {
     path: 'crm/funnels/lead-rules',
     name: ROUTES.LEAD_RULES,
-    meta: administrators,
+    meta: leadAdministrators,
     component: () => import('./pages/LeadRulesPage.vue'),
   },
   {
     path: 'crm/funnels/lead-rules/new',
     name: ROUTES.LEAD_RULE_NEW,
-    meta: administrators,
+    meta: leadAdministrators,
     component: () => import('./pages/LeadRulePage.vue'),
   },
   {
     path: 'crm/funnels/lead-rules/:ruleId(\\d+)',
     name: ROUTES.LEAD_RULE,
-    meta: administrators,
+    meta: leadAdministrators,
     component: () => import('./pages/LeadRulePage.vue'),
   },
   {

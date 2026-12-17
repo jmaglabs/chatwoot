@@ -113,8 +113,13 @@ class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseServic
     @processed_params ||= params.dig(:entry, 0, :changes, 0, :value)
   end
 
+  # The inbox takes calls and the calls module is on (off: the call is not rung).
+  def voice_calls_on?
+    inbox.channel.try(:receive_voice_calls?) && AccountModules.enabled?(inbox.account, 'whatsapp_calls')
+  end
+
   def handle_connect(call_payload)
-    return unless inbox.channel.try(:receive_voice_calls?)
+    return unless voice_calls_on?
     return if WhatsappVoiceCall.exists?(provider_call_id: call_payload[:id])
 
     set_contact

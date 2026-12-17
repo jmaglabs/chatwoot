@@ -318,6 +318,15 @@ pt_BR:
       invalid_credentials: 'Esta chave do Google Cloud não está funcionando. Verifique o ID do projeto e o arquivo da chave e tente novamente.'
     leadsquared:
       invalid_endpoint_url: 'A URL do endpoint deve ser uma URL da API do LeadSquared.'
+    external_contact_lookup:
+      encryption_unavailable: 'Este servidor não tem as chaves de criptografia configuradas, então o token de acesso não pode ser guardado com segurança. Peça a quem administra o servidor para definir as chaves ACTIVE_RECORD_ENCRYPTION.'
+      invalid_system_name: 'Informe o nome do sistema (até 60 caracteres).'
+      endpoint:
+        invalid: 'Informe uma URL válida para o endpoint, por exemplo https://seu-sistema.com/chatwoot/contato.'
+        https_required: 'A URL do endpoint precisa começar com https://.'
+        credentials_in_url: 'Não coloque usuário ou senha na URL. O Chatwoot envia o token de acesso no cabeçalho Authorization.'
+        internal_address: 'Este endereço aponta para uma rede local ou interna e foi bloqueado por segurança.'
+        port_not_allowed: 'Use a porta padrão do https (443) ou a 8443.'
     openai:
       invalid_api_key: 'A chave da API da OpenAI é inválida ou revogada. Por favor, verifique sua chave no seu painel da OpenAI.'
     inboxes:
@@ -575,6 +584,10 @@ pt_BR:
     online:
       delete: '%{contact_name} está Online, por favor, tente novamente mais tarde'
   integration_apps:
+    external_contact_lookup:
+      name: 'Consulta de contato externo'
+      short_description: 'Mostra quem é o contato no seu próprio sistema, ao lado da conversa.'
+      description: 'Ao abrir uma conversa, pergunta ao seu sistema (ERP, CRM, loja) se o contato existe lá e mostra a resposta ao atendente. Somente leitura: o contato nunca é alterado.'
     stripe:
       name: 'Stripe'
       short_description: 'Veja os detalhes de cobrança do cliente nas conversas.'
@@ -645,7 +658,7 @@ pt_BR:
     copilot_disabled: 'O Copilot não está disponível nesta conta.'
     upgrade: 'Atualize seu plano para habilitar o Captain AI'
     disabled: 'O Captain AI está desativado para esta conta.'
-    api_key_missing: 'A chave de API do Captain AI não está configurada.'
+    api_key_missing: 'Configure a sua API key em Configurações › Inteligência artificial.'
     copilot:
       using_tool: 'Usando a ferramenta %{function_name}'
       approval_superseded: 'O agente enviou uma nova mensagem em vez de aprovar esta alteração.'
@@ -894,6 +907,11 @@ pt_BR:
       content_long: 'O conteúdo pode ter até 4.000 caracteres.'
       too_many: 'A base de conhecimento pode ter até %{max} artigos.'
       already_reviewed: 'Esta sugestão já foi revisada.'
+      instruction_title_blank: 'Informe um motivo curto para a mudança.'
+      instruction_content_blank: 'Escreva o texto a adicionar às instruções.'
+      instruction_content_long: 'O texto a adicionar pode ter até 1.000 caracteres.'
+      instructions_full: 'As instruções do agente passariam do limite de 8.000 caracteres. Encurte o texto ou as instruções do agente.'
+      agent_invalid: 'Escolha um agente de IA desta conta.'
   crm_contact_memories:
     errors:
       content_blank: 'Escreva a nota.'
@@ -957,9 +975,16 @@ pt_BR:
     errors:
       budget_invalid: 'O orçamento mensal precisa ser maior que zero (até R$ 1.000.000) ou ficar vazio.'
       threshold_invalid: 'O alerta precisa ficar entre 1% e 100%.'
-      provider_invalid: 'Escolha OpenAI, Anthropic ou Gemini, ou deixe vazio para usar o padrão do Super Admin.'
+      provider_invalid: 'Escolha OpenAI, Anthropic ou Gemini.'
       model_invalid: 'Informe o identificador do modelo sem espaços.'
-      budget_locked: 'O orçamento da IA é definido pelo administrador da plataforma.'
+      api_key_invalid: 'Cole a API key inteira, sem espaços (de 12 a 500 caracteres).'
+      api_key_for_provider: 'Esta key é do provedor anterior. Cole a key do novo provedor.'
+      encryption_unavailable: 'Este servidor ainda não consegue guardar API keys: falta configurar a criptografia. Peça a quem cuida do servidor para definir as variáveis ACTIVE_RECORD_ENCRYPTION.'
+      api_base_url_invalid: 'Informe o endereço completo, como https://api.exemplo.com/v1.'
+      api_base_url_https_required: 'O endereço precisa começar com https://.'
+      api_base_url_credentials_in_url: 'Tire o usuário e a senha do endereço. Use o campo da API key.'
+      api_base_url_internal_address: 'Este endereço aponta para uma rede interna e não é permitido.'
+      api_base_url_port_not_allowed: 'Use a porta padrão do HTTPS (443) ou a 8443.'
   crm_send_stop:
     errors:
       too_many_keywords: 'Use no máximo %{count} palavras de saída.'
@@ -1071,8 +1096,23 @@ pt_BR:
       label_not_found: 'Escolha etiquetas que existem nesta conta.'
       too_many_labels: 'Escolha até 20 etiquetas.'
       field_mapping_invalid: 'Confira o mapeamento: use só nome, e-mail, telefone, título, valor e observações, cada um com o nome de um campo.'
+      fields_invalid: 'Não foi possível ler os campos do formulário. Recarregue a página e tente de novo.'
+      too_many_fields: 'Crie até %{max} campos personalizados.'
+      field_label_blank: 'Dê um nome para cada campo personalizado.'
+      field_label_too_long: 'O nome do campo "%{field}" pode ter até %{max} caracteres.'
+      field_key_invalid: 'A chave do campo "%{field}" deve começar com letra e ter só letras minúsculas sem acento, números e _ (até 40).'
+      field_key_taken: 'A chave do campo "%{field}" já está em uso. Escolha outra.'
+      field_type_invalid: 'Escolha o tipo do campo "%{field}".'
+      field_options_blank: 'Informe as opções da lista do campo "%{field}".'
+      field_options_too_many: 'A lista do campo "%{field}" pode ter até %{max} opções.'
+      field_option_too_long: 'Cada opção do campo "%{field}" pode ter até %{max} caracteres.'
+      field_form_key_invalid: 'O nome no formulário do campo "%{field}" não pode ter espaços nem começar com ponto.'
+      field_form_key_taken: 'Dois campos usam o nome "%{name}" no formulário. Mude o do campo "%{field}".'
+      field_type_conflict: 'O contato já tem um atributo com a chave do campo "%{field}", de outro tipo. Use o mesmo tipo ou outra chave.'
       intake:
         missing_contact_data: 'O lead precisa ter nome, e-mail ou telefone.'
+        missing_required_fields: 'Faltam campos obrigatórios: %{fields}.'
+        invalid_fields: 'Confira o valor destes campos: %{fields}.'
         invalid_payload: 'Não foi possível ler os dados enviados.'
         stage_missing: 'A etapa desta fonte foi excluída. Escolha outra etapa.'
     intake:
@@ -1083,6 +1123,9 @@ pt_BR:
       raw_email: 'E-mail enviado (inválido): %{value}'
       raw_phone: 'Telefone enviado (não reconhecido): %{value}'
       test_notes: 'Este é um lead de teste enviado pela tela da fonte de captação. Pode excluir.'
+      either: '%{first} ou %{second}'
+      'yes': 'Sim'
+      'no': 'Não'
   agent_capacity_policy:
     inbox_already_assigned: 'A caixa de entrada já foi atribuída a esta política'
   crm_campaigns:
@@ -1265,33 +1308,7 @@ pt_BR:
           name: 'Uazapi'
           description: 'Conecte números por um servidor Uazapi.'
     triage_provider:
-      description: 'Escolha o provedor do piloto de triagem da Community Edition.'
       saved_key: 'Chave salva. Deixe em branco para mantê-la.'
-      invalid_provider: 'Selecione OpenAI, Anthropic ou Gemini.'
-      invalid_pricing: 'Os preços da IA do CRM precisam ser um objeto JSON.'
-      invalid_model: 'Informe o identificador do modelo sem espaços.'
-      fields:
-        crm_triage_provider: 'Provedor da triagem'
-        captain_open_ai_api_key: 'Chave de API da OpenAI'
-        captain_open_ai_model: 'Modelo da OpenAI'
-        captain_open_ai_endpoint: 'Endereço da API da OpenAI (opcional)'
-        crm_triage_anthropic_api_key: 'Chave de API da Anthropic'
-        crm_triage_anthropic_model: 'Modelo da Anthropic'
-        crm_triage_gemini_api_key: 'Chave de API do Gemini'
-        crm_triage_gemini_model: 'Modelo do Gemini'
-        captain_openrouter_api_key: 'Chave de API do OpenRouter'
-        captain_openrouter_decision_model_endpoint: 'Endereço do modelo de decisão do OpenRouter'
-        crm_ai_pricing: 'Preços da IA do CRM (opcional)'
-      hints:
-        crm_triage_provider: 'Somente o provedor selecionado recebe as solicitações de triagem.'
-        captain_open_ai_api_key: 'Chave da OpenAI usada pelo piloto quando esse provedor estiver selecionado.'
-        captain_open_ai_model: 'Identificador do modelo. Deixe em branco para usar o padrão.'
-        captain_open_ai_endpoint: 'Endereço opcional para as integrações existentes do Captain.'
-        crm_triage_anthropic_model: 'Informe o identificador de um modelo Claude habilitado na sua conta da Anthropic.'
-        crm_triage_gemini_model: 'Informe o identificador de um modelo Gemini habilitado na sua conta do Google.'
-        captain_openrouter_api_key: 'Chave das integrações existentes com classificadores e monitores.'
-        captain_openrouter_decision_model_endpoint: 'Endereço base das integrações existentes com o OpenRouter.'
-        crm_ai_pricing: 'JSON com preços em dólar por 1 milhão de tokens e a cotação do dólar, por exemplo {"usd_brl": 5.4, "models": {"meu-modelo": {"input": 0.5, "output": 2}}}. Deixe em branco para usar a tabela padrão.'
     webhook_audits:
       timestamp_format: '%d/%m/%Y %H:%M %Z'
       title: 'Auditoria de webhooks'
@@ -1363,6 +1380,7 @@ pt_BR:
           automation_webhook: 'Automação'
           macro_webhook: 'Macro'
           installation_webhook: 'Instalação (conta criada)'
+          meta_capi: 'API de Conversões da Meta'
         states:
           delivered: 'Entregue'
           retrying: 'Aguardando nova tentativa'
@@ -1388,24 +1406,6 @@ pt_BR:
         unknown_user: 'Usuário desconhecido'
         empty: 'Nenhum histórico de suspensão registrado.'
     accounts:
-      ai_budget:
-        tab: 'IA'
-        title: 'Orçamento da IA'
-        description: 'Limite mensal de gasto da IA do CRM desta conta (agentes de IA, sugestão de resposta, follow-ups e autoaprendizado). Vazio significa sem orçamento: a IA não faz chamadas. A conta vê esses valores, mas não pode alterá-los.'
-        spent_label: 'Gasto neste mês'
-        limit_label: 'Limite mensal'
-        no_budget: 'Sem orçamento: chamadas de IA bloqueadas'
-        percent_used: '%{percent}% usado'
-        budget_label: 'Orçamento mensal (R$)'
-        budget_placeholder: '150,00'
-        budget_hint: 'Por exemplo 150,00. Deixe vazio para bloquear as chamadas de IA.'
-        threshold_label: 'Alertar em (% do orçamento)'
-        threshold_hint: 'De 1 a 100. Os administradores da conta são avisados uma vez por mês quando o gasto chega a esse ponto.'
-        save: 'Salvar orçamento'
-        saved: 'Orçamento da IA atualizado.'
-        last_change: 'Última alteração por %{name} em %{time}'
-        unknown_user: 'um usuário desconhecido'
-        time_format: '%d/%m/%Y às %H:%M'
       branding:
         title: 'Marca da plataforma'
         shown_description: 'O widget, a central de ajuda e os e-mails desta conta mostram "Feito com" e o nome da marca.'
@@ -1510,9 +1510,6 @@ pt_BR:
       help_center:
         name: 'Central de ajuda'
         description: 'Permite que os agentes escrevam artigos de ajuda e os publiquem em um portal.'
-      captain:
-        name: 'Inteligência artificial'
-        description: 'Chave, modelo e endereço da OpenAI usados pelos recursos de IA.'
       live_chat:
         name: 'Chat ao vivo'
         description: 'Melhore o atendimento com um chat ao vivo no seu site.'

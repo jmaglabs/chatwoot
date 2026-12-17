@@ -1,5 +1,6 @@
-# Numbers of the "Ligações" report: the WhatsApp voice calls of the account
-# (WhatsappVoiceCall, Meta Calling API), counted by when the call started.
+# Numbers of the "Ligações" report: the voice calls of the account, WhatsApp (WhatsappVoiceCall,
+# Meta Calling API) and "Ligação (Twilio)" inboxes (TwilioVoiceCall), counted by when the call started.
+# Both tables use the same status names; they are read together as one `whatsapp_voice_calls` relation.
 #
 #   totals    calls in the period, received and made, answered, missed (nobody
 #             answered), rejected and failed, answer rate (answered calls that
@@ -16,6 +17,7 @@ class Reports::CallsOverview
   PERIODS = Reports::SalesOverview::PERIODS
   DEFAULT_PERIOD = Reports::SalesOverview::DEFAULT_PERIOD
   MAX_AGENTS = 20
+  CALL_COLUMNS = %w[id account_id inbox_id agent_id direction status answered_at duration_seconds created_at].freeze
   ENDED_STATUSES = WhatsappVoiceCall::STATUSES - WhatsappVoiceCall::LIVE_STATUSES
 
   def initialize(account:, days: DEFAULT_PERIOD, time_zone: nil)
@@ -113,7 +115,14 @@ class Reports::CallsOverview
   end
 
   def account_calls
-    WhatsappVoiceCall.where(account_id: @account.id)
+    WhatsappVoiceCall.from("#{all_calls_sql} AS whatsapp_voice_calls")
+  end
+
+  def all_calls_sql
+    columns = CALL_COLUMNS.join(', ')
+    account_id = @account.id.to_i
+    "(SELECT #{columns} FROM whatsapp_voice_calls WHERE account_id = #{account_id} " \
+      "UNION ALL SELECT #{columns} FROM twilio_voice_calls WHERE account_id = #{account_id})"
   end
 
   def calls

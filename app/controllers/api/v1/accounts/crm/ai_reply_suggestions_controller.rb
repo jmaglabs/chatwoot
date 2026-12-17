@@ -4,6 +4,7 @@
 # Any agent who can see the conversation may ask. Blocked or failed calls answer
 # 422 with the reason code, so the editor can say why.
 class Api::V1::Accounts::Crm::AiReplySuggestionsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :ai_agents
   def show
     reason = Crm::Ai::ReplySuggestion.blocked_reason(Current.account)
     render json: { available: reason.nil?, reason: reason }

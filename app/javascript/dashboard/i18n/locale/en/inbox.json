@@ -14,8 +14,15 @@
       "SNOOZED_UNTIL_NEXT_WEEK": "Snoozed until next week",
       "UNREAD_COUNT": "{count} unread",
       "MORE_ACTIONS": "More actions",
-      "KEYBOARD_HINT": "Notifications. Use the arrows or J and K to move, Enter to open, U to mark as read or unread, X to select, Esc to clear the selection and Delete to remove.",
-      "SELECT": "Select"
+      "KEYBOARD_HINT": "Notifications. Use the arrows or J and K to move, Enter to open, U to mark as read or unread, S to snooze, X to select, Esc to clear the selection and Delete to remove.",
+      "SELECT": "Select",
+      "COLUMNS": {
+        "NOTIFICATION": "Notification",
+        "INBOX": "Inbox",
+        "ASSIGNEE": "Assignee",
+        "STATUS": "Status and labels",
+        "TIME": "When"
+      }
     },
     "ACTION_HEADER": {
       "SNOOZE": "Snooze notification",
@@ -112,6 +119,59 @@
       "ASSIGNED": "Assigned to me",
       "UNREAD": "Unread"
     },
+    "SUMMARY": {
+      "TITLE": "Overview",
+      "SHOW": "Show overview",
+      "HIDE": "Hide overview",
+      "REFRESH": "Refresh overview",
+      "ERROR": "Could not load the overview.",
+      "RETRY": "Try again",
+      "OPEN": "{label}: {count}, {hint}. Show in the list",
+      "OPEN_ACTIVE": "{label}: {count}, {hint}. Filter in use, press again to show everything",
+      "SHOWING_ALL": "Showing everything",
+      "SHOW_ALL": "Show everything",
+      "TILES": {
+        "UNREAD": "Unread",
+        "CONVERSATIONS": "Conversations",
+        "EMAILS": "Emails",
+        "MENTIONS": "Mentions",
+        "WAITING": "Waiting for a reply",
+        "ASSIGNED": "Assigned to me",
+        "AI_ALERTS": "AI alerts",
+        "FOLLOWUPS": "Follow-ups today"
+      },
+      "HINTS": {
+        "UNREAD": "of every type",
+        "CONVERSATIONS": "unread",
+        "EMAILS": "unread",
+        "MENTIONS": "unread",
+        "WAITING_OLDEST": "oldest: {time}",
+        "WAITING_NONE": "nobody waiting",
+        "ASSIGNED": "conversations",
+        "AI_ALERTS": "handed over by the AI",
+        "FOLLOWUPS": "due today"
+      },
+      "CHARTS": {
+        "VOLUME_TITLE": "Notifications received",
+        "VOLUME_SERIES": "Notifications",
+        "VOLUME_EMPTY": "No notifications in this period.",
+        "PERIOD": "Period",
+        "PERIODS": {
+          "LAST_24H": "24 h",
+          "LAST_7D": "7 days"
+        },
+        "WAITING_TITLE": "Waiting time for a reply",
+        "WAITING_SERIES": "Conversations",
+        "WAITING_EMPTY": "No conversation is waiting for a reply.",
+        "SEE_LIST": "See list",
+        "BUCKETS": {
+          "UNDER_1H": "<1h",
+          "1H_4H": "1–4h",
+          "4H_24H": "4–24h",
+          "OVER_24H": ">24h"
+        }
+      }
+    },
     "FILTERS": {
       "TITLE": "Filters",
       "BUTTON": "Filters",
@@ -129,7 +189,9 @@
         "AI_HANDOFF": "Handed over by the AI",
         "NEW_CONVERSATION": "New conversation",
         "REMINDER": "Reminder",
-        "CALL": "Missed call"
+        "CALL": "Missed call",
+        "WAITING": "Waiting for a reply",
+        "FOLLOWUP_TODAY": "Follow-up today"
       }
     },
     "GROUPS": {
@@ -174,10 +236,12 @@
       "UNREAD": "Unread",
       "MORE_LABELS": "+{count}",
       "STATUS": {
+        "OPEN": "Open",
         "RESOLVED": "Resolved",
         "PENDING": "Pending",
         "SNOOZED": "Snoozed"
-      }
+      },
+      "NO_ASSIGNEE": "Unassigned"
     },
     "REASON_BADGE": {
       "AI_HANDOFF": "Handed over by the AI",
@@ -201,6 +265,7 @@
     "SWIPE": {
       "READ": "Read",
       "UNREAD": "Unread",
+      "SNOOZE": "Snooze",
       "DELETE": "Delete"
     },
     "WEBMAIL": {

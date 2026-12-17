@@ -28,7 +28,7 @@ import BandwidthConfiguration from './settingsPage/BandwidthConfiguration.vue';
 import InboxReconnectionRequired from './components/InboxReconnectionRequired.vue';
 import CrmSendGuardsPage from './settingsPage/CrmSendGuardsPage.vue';
 import WhatsappVoiceCallsPage from './settingsPage/WhatsappVoiceCallsPage.vue';
-import WhatsappFlowsPage from './settingsPage/WhatsappFlowsPage.vue';
+import TwilioVoiceSettingsPage from './settingsPage/TwilioVoiceSettingsPage.vue';
 import CustomerSatisfactionPage from './settingsPage/CustomerSatisfactionPage.vue';
 import CollaboratorsPage from './settingsPage/CollaboratorsPage.vue';
 import BotConfiguration from './components/BotConfiguration.vue';
@@ -37,6 +37,7 @@ import TwilioHealth from './components/TwilioHealth.vue';
 import WhatsappManualMigrationDialog from './components/WhatsappManualMigrationDialog.vue';
 import WhatsappManualMigrationBanner from './components/WhatsappManualMigrationBanner.vue';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
+import { isAccountModuleOff } from 'dashboard/helper/accountModules';
 import SenderNameExamplePreview from './components/SenderNameExamplePreview.vue';
 import LockToSingleConversationPreview from './components/LockToSingleConversationPreview.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -69,7 +70,7 @@ export default {
     InboxReconnectionRequired,
     CrmSendGuardsPage,
     WhatsappVoiceCallsPage,
-    WhatsappFlowsPage,
+    TwilioVoiceSettingsPage,
     CustomerSatisfactionPage,
     FacebookReauthorize,
     GreetingsEditor,
@@ -151,6 +152,10 @@ export default {
     }),
     accountName() {
       return this.getAccount(this.accountId)?.name || '';
+    },
+    isModuleOn() {
+      const account = this.getAccount(this.accountId);
+      return flag => !isAccountModuleOff(account, flag);
     },
     senderNameHelpText() {
       return this.accountName
@@ -271,13 +276,18 @@ export default {
 
       // AI agents (and the optional webhook bot) of the inbox: every channel,
       // email included.
-      visibleToAllChannelTabs = [
-        ...visibleToAllChannelTabs,
-        {
-          key: 'bot-configuration',
-          name: this.$t('INBOX_MGMT.TABS.BOT_CONFIGURATION'),
-        },
-      ];
+      if (
+        this.isModuleOn(FEATURE_FLAGS.AI_AGENTS) ||
+        this.isModuleOn(FEATURE_FLAGS.AGENT_BOTS)
+      ) {
+        visibleToAllChannelTabs = [
+          ...visibleToAllChannelTabs,
+          {
+            key: 'bot-configuration',
+            name: this.$t('INBOX_MGMT.TABS.BOT_CONFIGURATION'),
+          },
+        ];
+      }
       if (this.shouldShowWhatsAppConfiguration) {
         visibleToAllChannelTabs = [
           ...visibleToAllChannelTabs,
@@ -299,16 +309,26 @@ export default {
       }
 
       // Received WhatsApp calls
-      if (this.isAWhatsAppCloudChannel) {
+      if (
+        this.isAWhatsAppCloudChannel &&
+        this.isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS)
+      ) {
         visibleToAllChannelTabs = [
           ...visibleToAllChannelTabs,
           {
             key: 'wa-voice-calls',
             name: this.$t('WHATSAPP_VOICE_CALL.SETTINGS.TAB'),
           },
+        ];
+      }
+
+      // "Ligação (Twilio)": credentials, ring time, recording and Twilio console URLs
+      if (this.inbox.channel_type === INBOX_TYPES.TWILIO_VOICE) {
+        visibleToAllChannelTabs = [
+          ...visibleToAllChannelTabs,
           {
-            key: 'wa-flows',
-            name: this.$t('WHATSAPP_FLOWS.SETTINGS.TAB'),
+            key: 'twilio-voice',
+            name: this.$t('TWILIO_VOICE_CALL.CHANNEL.TAB'),
           },
         ];
       }
@@ -340,7 +360,7 @@ export default {
         'bot-configuration',
         'crm-send-guards',
         'wa-voice-calls',
-        'wa-flows',
+        'twilio-voice',
       ];
       const wideIfWebWidget = ['configuration', 'inbox-settings'];
       if (narrowTabs.includes(this.selectedTabKey)) return 'max-w-4xl';
@@ -1514,8 +1534,8 @@ export default {
         <div v-if="selectedTabKey === 'wa-voice-calls'" class="mx-6 max-w-4xl">
           <WhatsappVoiceCallsPage :key="inbox.id" :inbox="inbox" />
         </div>
-        <div v-if="selectedTabKey === 'wa-flows'" class="mx-6 max-w-4xl">
-          <WhatsappFlowsPage :key="inbox.id" :inbox="inbox" />
+        <div v-if="selectedTabKey === 'twilio-voice'" class="mx-6 max-w-4xl">
+          <TwilioVoiceSettingsPage :key="inbox.id" :inbox="inbox" />
         </div>
         <div v-if="selectedTabKey === 'crm-send-guards'" class="mx-6 max-w-4xl">
           <CrmSendGuardsPage :key="inbox.id" :inbox="inbox" />

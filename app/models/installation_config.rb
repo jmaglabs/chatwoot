@@ -15,18 +15,13 @@
 #  index_installation_configs_on_name_and_created_at  (name,created_at) UNIQUE
 #
 class InstallationConfig < ApplicationRecord
-  CAPTAIN_LLM_CONFIG_KEYS = %w[
-    CAPTAIN_OPEN_AI_API_KEY
-    CAPTAIN_OPEN_AI_ENDPOINT
-    CAPTAIN_OPEN_AI_MODEL
-  ].freeze
-
-  RESTART_REQUIRED_CONFIG_KEYS = (CAPTAIN_LLM_CONFIG_KEYS + %w[
+  # AI keys are per account (Configurações > Inteligência artificial), not here.
+  RESTART_REQUIRED_CONFIG_KEYS = %w[
     LANGFUSE_BASE_URL
     LANGFUSE_PUBLIC_KEY
     LANGFUSE_SECRET_KEY
     OTEL_PROVIDER
-  ]).freeze
+  ].freeze
 
   MOBILE_APP_VERSION_CONFIG_KEYS = %w[MOBILE_APP_MIN_IOS_VERSION MOBILE_APP_MIN_ANDROID_VERSION].freeze
   # MAJOR.MINOR.PATCH without leading zeros, as semantic versioning requires.

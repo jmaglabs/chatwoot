@@ -64,6 +64,7 @@ const isActive = computed(() => {
     'line',
     'instagram',
     'tiktok',
+    'twilio_voice',
   ].includes(key);
 });
 

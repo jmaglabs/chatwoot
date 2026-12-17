@@ -1,7 +1,12 @@
-# CRM AI settings of the account plus this month's usage summary. Administrators only.
-# Key data never leaves Super Admin: only whether a provider is configured. The
-# monthly budget and the alert are set in Super Admin: shown here, never changed.
+# AI settings of the account (Configurações > Inteligência artificial) plus this
+# month's usage summary. Administrators only. The account brings its own
+# provider key and, optionally, an OpenRouter key: they are write-only here
+# (only the last characters come back) and are never logged. The monthly
+# budget is optional.
 class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :ai_agents
+  KEY_PARAMS = %i[api_key openrouter_api_key].freeze
+
   before_action :authorize_ai_settings
   before_action :fetch_setting
 
@@ -10,9 +15,35 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
   end
 
   def update
-    return render_budget_locked if budget_change_requested?
+    assign_budget
+    @setting.assign_attributes(setting_params.except(*KEY_PARAMS, :monthly_budget_cents, :alert_threshold_percent))
+    # A blank key field keeps the saved key; removing it has its own action.
+    KEY_PARAMS.each { |name| @setting.public_send("#{name}=", setting_params[name]) if setting_params[name].present? }
+    @setting.save!
+    load_summary
+    render :show
+  end
 
-    @setting.update!(setting_params)
+  # "Testar conexão": the smallest call with the saved key. Not recorded as usage.
+  def test_connection
+    error_code = Crm::Ai::AccountProvider.new(@setting).test_connection
+    render json: { ok: error_code.nil?, error_code: error_code }
+  end
+
+  def remove_api_key
+    @setting.remove_api_key.save! if @setting.persisted?
+    load_summary
+    render :show
+  end
+
+  # "Testar" for the OpenRouter key: a free call that only checks the key.
+  def test_openrouter
+    error_code = Captain::JevClient.test_key(@setting.openrouter_api_key)
+    render json: { ok: error_code.nil?, error_code: error_code }
+  end
+
+  def remove_openrouter_api_key
+    @setting.remove_openrouter_api_key.save! if @setting.persisted?
     load_summary
     render :show
   end
@@ -27,9 +58,17 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
     @setting = CrmAiSetting.for(Current.account)
   end
 
+  def assign_budget
+    return unless CrmAiSetting::BUDGET_ATTRIBUTES.any? { |name| setting_params.key?(name) }
+
+    budget = setting_params.key?(:monthly_budget_cents) ? setting_params[:monthly_budget_cents].presence : @setting.monthly_budget_cents
+    threshold = setting_params.fetch(:alert_threshold_percent, @setting.alert_threshold_percent)
+    @setting.assign_budget(budget, threshold)
+  end
+
   def load_summary
     @budget = Crm::Ai::Budget.new(Current.account, settings: @setting)
-    @provider = SupportTriage::Provider.new(Current.account, provider: @setting.provider, model: @setting.model)
+    @provider = Crm::Ai::AccountProvider.new(@setting)
     month_usages = CrmAiUsage.where(account_id: Current.account.id).created_between(@budget.month_range)
     @calls_by_feature = month_usages.group(:feature, :status).count
     @cost_by_feature = month_usages.group(:feature).sum(:cost_cents)
@@ -37,19 +76,8 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
   end
 
   def setting_params
-    params.require(:crm_ai_setting).permit(:enabled, :provider, :model, :self_learning_enabled)
-  end
-
-  # Sending the saved values back is fine; only a different value is refused.
-  def budget_change_requested?
-    requested = params.require(:crm_ai_setting)
-    CrmAiSetting::BUDGET_ATTRIBUTES.any? do |name|
-      requested.key?(name) && CrmAiSetting.type_for_attribute(name).cast(requested[name]) != @setting.public_send(name)
-    end
-  end
-
-  def render_budget_locked
-    render json: { message: I18n.t('crm_ai_settings.errors.budget_locked'), attributes: CrmAiSetting::BUDGET_ATTRIBUTES },
-           status: :unprocessable_content
+    @setting_params ||= params.require(:crm_ai_setting).permit(:enabled, :provider, :model, :self_learning_enabled, :api_key,
+                                                               :openrouter_api_key, :api_base_url, :monthly_budget_cents,
+                                                               :alert_threshold_percent)
   end
 end

@@ -1,13 +1,21 @@
 # Public address of a lead source: POST /crm/leads/:token
 #
 # Accepts JSON, url-encoded and multipart forms (files are ignored), up to
-# 64 KB. Unknown token or inactive source: 404 with no body. Payload without
-# name, e-mail or phone: 422 { ok: false }. Lead created: 201 { ok: true }.
-# Nothing about the account, funnel or the error is returned, and the payload
-# is never logged.
+# 64 KB. Unknown token, inactive source or Leads module off: 404 with no body. Lead created:
+# 201 { ok: true }.
+#
+# A lead the form fields of the source do not accept (a required field
+# missing, a value that does not fit) gets 422 with what to fix, in the account
+# language (pt-BR or English):
+#   { ok: false, error: 'missing_required_fields', fields: ['nome'],
+#     message: 'Faltam campos obrigatórios: nome.' }
+# Only the form names are returned, which the form already has. Other errors
+# get 422 { ok: false }. Nothing about the account or the funnel is returned,
+# and the payload is never logged.
 class Crm::LeadsController < ActionController::API
   class InvalidPayload < StandardError; end
 
+  FIELD_ERRORS = %w[missing_contact_data missing_required_fields invalid_fields].freeze
   MAX_BODY_BYTES = 64.kilobytes
   TOKEN_FORMAT = /\A[a-zA-Z0-9]{24,64}\z/
 
@@ -16,12 +24,20 @@ class Crm::LeadsController < ActionController::API
 
   def create
     result = Crm::LeadSources::Intake.new(@lead_source, lead_payload, remote_ip: request.remote_ip).perform
-    render json: { ok: result.ok? }, status: result.ok? ? :created : :unprocessable_entity
+    return render json: { ok: true }, status: :created if result.ok?
+
+    render json: error_body(result), status: :unprocessable_entity
   rescue ActionDispatch::Http::Parameters::ParseError, InvalidPayload
     reject_invalid_payload
   end
 
   private
+
+  def error_body(result)
+    return { ok: false } unless FIELD_ERRORS.include?(result.error_code)
+
+    { ok: false, error: result.error_code, message: result.error_message, fields: result.error_fields }
+  end
 
   # Every value of this endpoint is personal data (and the path holds the token).
   # Rails would also write a JSON body it cannot parse to the debug log, so JSON
@@ -50,6 +66,8 @@ class Crm::LeadsController < ActionController::API
   def fetch_lead_source
     token = request.get_header(LeadIntakePath::KEY)&.call.to_s
     @lead_source = CrmLeadSource.find_by(token: token, active: true) if token.match?(TOKEN_FORMAT)
+    # Leads module off for the account: same 404 as an unknown token.
+    @lead_source = nil if @lead_source && !AccountModules.enabled?(@lead_source.account, 'crm_leads')
     head :not_found if @lead_source.blank?
   end
 

@@ -83,10 +83,9 @@ class Integrations::LlmBaseService
     self.class::CACHEABLE_EVENTS.include?(event_name)
   end
 
+  # The OpenAI integration key always talks to api.openai.com.
   def api_base
-    endpoint = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT')&.value.presence || 'https://api.openai.com/'
-    endpoint = endpoint.chomp('/')
-    "#{endpoint}/v1"
+    "#{LlmConstants::OPENAI_API_ENDPOINT}/v1"
   end
 
   def make_api_call(body)

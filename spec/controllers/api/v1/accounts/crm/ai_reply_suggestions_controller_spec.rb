@@ -8,19 +8,18 @@ RSpec.describe 'CRM AI reply suggestion API', type: :request do
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
   let(:path) { "/api/v1/accounts/#{account.id}/crm/ai_reply_suggestion" }
 
-  around { |example| with_modified_env(CRM_TRIAGE_PILOT_OPENAI_API_KEY: nil) { example.run } }
+  include_context 'with CRM AI account key encryption'
 
   describe 'GET /crm/ai_reply_suggestion' do
     it 'says why a suggestion cannot be asked yet' do
       get path, headers: agent.create_new_auth_token
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to eq('available' => false, 'reason' => 'no_budget')
+      expect(response.parsed_body).to eq('available' => false, 'reason' => 'provider_missing')
     end
 
-    it 'is available with AI on, a budget and a provider' do
-      create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'fixture-provider-key')
-      create(:crm_ai_setting, :active, account: account)
+    it 'is available with AI on and the account key' do
+      create(:crm_ai_setting, :active, :with_api_key, account: account, monthly_budget_cents: nil)
 
       get path, headers: agent.create_new_auth_token
 

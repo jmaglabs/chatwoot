@@ -2,7 +2,7 @@
 # rule. Called by CrmLeadListener, so it only sees new events; old contacts are
 # marked by Crm::Leads::ExistingContacts, when an administrator asks for it.
 # The oldest matching rule wins. Contacts that already have a mark, even one
-# removed by hand, are left alone.
+# removed by hand, are left alone. Nothing runs while the Leads module is off.
 class Crm::Leads::RuleEngine
   def initialize(contact)
     @contact = contact
@@ -31,6 +31,8 @@ class Crm::Leads::RuleEngine
   private
 
   def apply_first(condition_types, conversation, ad_headline: nil, &)
+    return unless AccountModules.enabled?(@contact.account, 'crm_leads')
+
     rules = CrmLeadRule.active.where(account_id: @contact.account_id, condition_type: condition_types).order(:id).to_a
     return if rules.empty? || CrmLeadMark.exists?(contact_id: @contact.id)
 

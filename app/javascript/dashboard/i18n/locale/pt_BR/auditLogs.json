@@ -33,7 +33,7 @@
         "CONVERSATION_DELETIONS": "Conversas (exclusões e exportações)",
         "MESSAGE_DELETIONS": "Exclusões de mensagens",
         "MCP_CALLS": "Chamadas MCP de robôs",
-        "AI_BUDGET": "Orçamento da IA"
+        "AI_BUDGET": "Configurações da IA"
       },
       "SORT": {
         "NEWEST": "Mais recentes primeiro",
@@ -102,7 +102,10 @@
       "REMOVE": "{agentName} removeu {user} do time (#{team_id})"
     },
     "ACCOUNT": {
-      "EDIT": "O {agentName} atualizou a configuração da conta (#{id})"
+      "EDIT": "O {agentName} atualizou a configuração da conta (#{id})",
+      "MODULES_ON": "{agentName} (super admin) ligou módulos da conta: {enabled}",
+      "MODULES_OFF": "{agentName} (super admin) desligou módulos da conta: {disabled}",
+      "MODULES_BOTH": "{agentName} (super admin) alterou os módulos da conta. Ligados: {enabled}. Desligados: {disabled}"
     },
     "CONVERSATION": {
       "DELETE": "{agentName} excluiu a conversa #{id}",
@@ -119,7 +122,7 @@
       "MCP_CALL_CONVERSATION_FAILED": "O robô {botName} tentou {tool} pelo MCP na conversa #{conversationId} (recusado)"
     },
     "CRM_AI_SETTING": {
-      "EDIT": "{agentName} alterou o orçamento mensal da IA ou o alerta de gasto",
+      "EDIT": "{agentName} alterou as configurações da IA (provedor, API key, modelo, limite mensal ou alerta)",
       "EDIT_BY_PLATFORM": "O administrador da plataforma alterou o orçamento mensal da IA ou o alerta de gasto"
     }
   }

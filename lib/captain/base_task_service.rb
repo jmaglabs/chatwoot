@@ -2,6 +2,7 @@ class Captain::BaseTaskService
   include Integrations::LlmInstrumentation
   include Captain::ToolInstrumentation
   include Llm::ExceptionTrackable
+  include Captain::AccountLlmCredential
 
   # Sized for a 128,000-token context window
   # 1 token is approx 4 characters
@@ -22,17 +23,11 @@ class Captain::BaseTaskService
     @conversation ||= account.conversations.find_by(display_id: conversation_display_id)
   end
 
-  def api_base
-    endpoint = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT')&.value.presence || 'https://api.openai.com/'
-    endpoint = endpoint.chomp('/')
-    "#{endpoint}/v1"
-  end
-
   def make_api_call(messages:, model: nil, feature: nil, schema: nil, tools: [])
     return { error: I18n.t('captain.disabled'), error_code: 403 } unless captain_tasks_enabled?
     return { error: I18n.t('captain.api_key_missing'), error_code: 401 } unless api_key_configured?
 
-    model = resolved_model(model: model, feature: feature)
+    model = account_model(resolved_model(model: model, feature: feature))
     instrumentation_params = build_instrumentation_params(model, messages, feature: feature)
     instrumentation_method = tools.any? ? :instrument_tool_session : :instrument_llm_call
 
@@ -57,7 +52,7 @@ class Captain::BaseTaskService
   def execute_ruby_llm_request(model:, messages:, schema: nil, tools: [], feature: nil)
     credential = llm_credential
 
-    Llm::Config.with_api_key(credential[:api_key], api_base: api_base) do |context|
+    with_llm_context(credential) do |context|
       chat = build_chat(context, model: model, messages: messages, schema: schema, tools: tools, feature: feature)
 
       conversation_messages = messages.reject { |m| m[:role] == 'system' }
@@ -73,8 +68,8 @@ class Captain::BaseTaskService
 
   def build_chat(context, model:, messages:, **request)
     tools = request.fetch(:tools, [])
-    options = Captain::ResponsesConfig.options(model: model, temperature: nil, feature: request[:feature])
-    chat = context.chat(model: model, **options.slice(:protocol))
+    options = chat_options(model, request[:feature])
+    chat = context.chat(model: model, **options.slice(:protocol, :provider, :assume_model_exists))
     chat.with_thinking(**options[:thinking]) if options[:thinking]
     system_msg = messages.find { |m| m[:role] == 'system' }
     chat.with_instructions(system_msg[:content]) if system_msg
@@ -114,7 +109,7 @@ class Captain::BaseTaskService
       model: model,
       messages: messages,
       temperature: nil,
-      metadata: instrumentation_metadata.merge(Captain::ResponsesConfig.request_metadata(model: model, feature: feature))
+      metadata: instrumentation_metadata.merge(request_metadata(model, feature))
     }
   end
 
@@ -157,16 +152,10 @@ class Captain::BaseTaskService
     llm_credential.present?
   end
 
-  def api_key
-    llm_credential&.dig(:api_key)
-  end
-
+  # Where the key comes from: the account's OpenAI integration (features that
+  # allow it) or the account's AI settings. There is no instance-wide key.
   def llm_credential
-    @llm_credential ||= if use_account_openai_hook?
-                          hook_llm_credential || system_llm_credential
-                        else
-                          system_llm_credential
-                        end
+    @llm_credential ||= (hook_llm_credential if use_account_openai_hook?) || account_llm_credential
   end
 
   def use_account_openai_hook?
@@ -178,16 +167,8 @@ class Captain::BaseTaskService
     { api_key: key, source: :hook } if key
   end
 
-  def system_llm_credential
-    { api_key: system_api_key, source: :system } if system_api_key.present?
-  end
-
   def openai_hook
     @openai_hook ||= account.hooks.find_by(app_id: 'openai', status: 'enabled')
-  end
-
-  def system_api_key
-    @system_api_key ||= InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_API_KEY')&.value
   end
 
   def exception_tracking_account

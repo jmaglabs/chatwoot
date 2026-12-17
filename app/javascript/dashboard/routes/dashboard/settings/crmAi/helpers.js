@@ -49,3 +49,29 @@ export const usageLevel = (percent, threshold) => {
   if (percent >= threshold) return 'alert';
   return 'ok';
 };
+
+// Label of an AI error code (usage rows and the connection test). Literal keys
+// (no dynamic i18n keys); unknown codes show as they come.
+export const aiErrorLabel = (t, code) => {
+  if (!code) return '';
+  const labels = {
+    rate_limited: () => t('CRM_AI.USAGE.ERROR_CODE.RATE_LIMITED'),
+    unauthorized: () => t('CRM_AI.USAGE.ERROR_CODE.UNAUTHORIZED'),
+    payment_required: () => t('CRM_AI.USAGE.ERROR_CODE.PAYMENT_REQUIRED'),
+    context_too_long: () => t('CRM_AI.USAGE.ERROR_CODE.CONTEXT_TOO_LONG'),
+    content_filtered: () => t('CRM_AI.USAGE.ERROR_CODE.CONTENT_FILTERED'),
+    provider_unavailable: () =>
+      t('CRM_AI.USAGE.ERROR_CODE.PROVIDER_UNAVAILABLE'),
+    bad_request: () => t('CRM_AI.USAGE.ERROR_CODE.BAD_REQUEST'),
+    model_not_found: () => t('CRM_AI.USAGE.ERROR_CODE.MODEL_NOT_FOUND'),
+    configuration: () => t('CRM_AI.USAGE.ERROR_CODE.CONFIGURATION'),
+    timeout: () => t('CRM_AI.USAGE.ERROR_CODE.TIMEOUT'),
+    connection_failed: () => t('CRM_AI.USAGE.ERROR_CODE.CONNECTION_FAILED'),
+    provider_missing: () => t('CRM_AI.USAGE.ERROR_CODE.PROVIDER_MISSING'),
+    disabled: () => t('CRM_AI.USAGE.ERROR_CODE.DISABLED'),
+    endpoint_blocked: () => t('CRM_AI.USAGE.ERROR_CODE.ENDPOINT_BLOCKED'),
+    no_budget: () => t('CRM_AI.USAGE.ERROR_CODE.NO_BUDGET'),
+    over_budget: () => t('CRM_AI.USAGE.ERROR_CODE.OVER_BUDGET'),
+  };
+  return labels[code]?.() || t('CRM_AI.USAGE.ERROR_CODE.OTHER', { code });
+};

@@ -10,4 +10,30 @@ RSpec.describe Crm::Ai::SelfLearningJob do
 
     expect { described_class.perform_now }.to have_enqueued_job(Crm::Ai::SelfLearningAccountJob).with(on.account_id).exactly(:once)
   end
+
+  it 'runs the self-learning and the instruction review of the account' do
+    account = create(:account)
+    learning = instance_double(Crm::Ai::SelfLearning, perform: 0)
+    coach = instance_double(Crm::Ai::InstructionCoach, perform: 0)
+    allow(Crm::Ai::SelfLearning).to receive(:new).with(account).and_return(learning)
+    allow(Crm::Ai::InstructionCoach).to receive(:new).with(account).and_return(coach)
+
+    Crm::Ai::SelfLearningAccountJob.perform_now(account.id)
+    Crm::Ai::SelfLearningAccountJob.perform_now(0)
+
+    expect(learning).to have_received(:perform).once
+    expect(coach).to have_received(:perform).once
+  end
+
+  it 'skips the account when the AI agents module is off' do
+    account = create(:account)
+    account.disable_features!('ai_agents')
+    allow(Crm::Ai::SelfLearning).to receive(:new)
+    allow(Crm::Ai::InstructionCoach).to receive(:new)
+
+    Crm::Ai::SelfLearningAccountJob.perform_now(account.id)
+
+    expect(Crm::Ai::SelfLearning).not_to have_received(:new)
+    expect(Crm::Ai::InstructionCoach).not_to have_received(:new)
+  end
 end

@@ -1,6 +1,7 @@
 # "Funis" section of the conversation sidebar: the cards of this conversation
 # in the funnels the user can see, and adding the conversation to a funnel.
 class Api::V1::Accounts::Conversations::CrmTasksController < Api::V1::Accounts::Conversations::BaseController
+  requires_account_module :crm_funnels
   include CrmFunnelAccess
 
   def index

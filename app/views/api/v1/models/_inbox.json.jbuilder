@@ -90,6 +90,18 @@ if resource.twilio?
   end
 end
 
+## "Ligação (Twilio)" (JMAG Labs fork). The auth token and the API key secret never leave the server.
+if resource.twilio_voice?
+  json.twilio_voice_recording_enabled resource.channel.recording_enabled
+  if Current.account_user&.administrator?
+    json.account_sid resource.channel.account_sid
+    json.api_key_sid resource.channel.api_key_sid
+    json.twiml_app_sid resource.channel.twiml_app_sid
+    json.ring_seconds resource.channel.ring_seconds
+    json.twilio_voice_webhook_urls resource.channel.webhook_urls
+  end
+end
+
 if resource.email?
   ## Email Channel Attributes
   json.email resource.channel.try(:email)

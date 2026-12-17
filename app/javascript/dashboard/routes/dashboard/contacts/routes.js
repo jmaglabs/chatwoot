@@ -45,7 +45,7 @@ export const routes = [
     path: frontendURL('accounts/:accountId/leads'),
     name: 'leads_dashboard_index',
     component: LeadsIndex,
-    meta: commonMeta,
+    meta: { ...commonMeta, featureFlag: FEATURE_FLAGS.CRM_LEADS },
   },
   {
     path: frontendURL('accounts/:accountId/contacts/:contactId'),

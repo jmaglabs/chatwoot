@@ -104,6 +104,7 @@
         "ACCOUNT_PAUSED": "Os envios automáticos da conta estavam pausados.",
         "HUMAN_TOOK_OVER": "Uma pessoa assumiu a conversa antes do envio.",
         "CONVERSATION_CLOSED": "A conversa foi resolvida ou adiada antes do envio.",
+        "MODULE_DISABLED": "O módulo que a colocou na fila foi desligado na conta.",
         "OTHER": "Motivo: {code}"
       }
     }

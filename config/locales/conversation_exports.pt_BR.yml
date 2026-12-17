@@ -4,6 +4,12 @@ pt_BR:
       title: 'Auditoria de conversa'
       subtitle: 'Registro gerado pelo Chatwoot. Mensagens numeradas em ordem cronológica, com data, hora e fuso horário.'
       time_format: '%d/%m/%Y %H:%M:%S'
+      day_format: '%{weekday}, %{day} de %{month} de %{year}'
+      weekdays: ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
+      months: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+      sections:
+        details: 'Dados do registro'
+        messages: 'Mensagens'
       header:
         account: 'Conta'
         inbox: 'Caixa de entrada'
@@ -30,6 +36,9 @@ pt_BR:
         time_zone: 'Fuso horário'
         export_id: 'Exportação'
       counts:
+        total:
+          one: 'mensagem'
+          other: 'mensagens'
         customer: 'do cliente'
         agent: 'de agentes'
         bot: 'de robôs'
@@ -65,9 +74,9 @@ pt_BR:
         template: 'Modelo'
         url: 'Link'
         image_unavailable: '[Imagem indisponível]'
-        deleted: '[Mensagem apagada]'
-        recorded_at: 'registro alterado em'
-        edited: '[Mensagem editada]'
+        deleted: 'Mensagem apagada'
+        deleted_note: 'Conteúdo apagado; registro alterado em %{time}'
+        edited: 'Mensagem editada'
         previous_content: 'Texto anterior'
         content_type: 'conteúdo do tipo'
         ad_card: 'Cartão de anúncio (cliente veio por um anúncio)'
@@ -120,10 +129,12 @@ pt_BR:
         fallback: 'Link'
       integrity:
         title: 'Verificação de integridade'
-        content_hash: 'SHA-256 do conteúdo exportado: %{hash}. Calculado sobre os dados mostrados neste documento (cabeçalho, mensagens e hashes dos anexos, uma linha JSON por item, em ordem), antes de gerar o PDF.'
+        content_hash_label: 'SHA-256 do conteúdo exportado'
+        content_hash_help: 'Calculado sobre os dados mostrados neste documento (cabeçalho, mensagens e hashes dos anexos, uma linha JSON por item, em ordem), antes de gerar o PDF.'
+        end: 'Fim do registro'
         file_hash: 'O SHA-256 deste arquivo PDF fica registrado no Chatwoot, em "Ver exportações" da conversa e no log de auditoria. Para conferir se o arquivo não foi alterado, calcule o SHA-256 do PDF (por exemplo: sha256sum arquivo.pdf) e compare com o registrado.'
         unicode: 'Emojis aparecem em preto e branco. Caracteres que as fontes do PDF não desenham aparecem como o código Unicode entre colchetes, por exemplo [U+E000].'
-        stamp: 'Fim do registro · gerado em %{time} · Conversa #%{conversation} · Exportação #%{export} · %{total} mensagens.'
+        stamp: 'Gerado em %{time} · Conversa #%{conversation} · Exportação #%{export} · %{total} mensagens.'
       footer:
         conversation: 'Conversa'
         export: 'Exportação'

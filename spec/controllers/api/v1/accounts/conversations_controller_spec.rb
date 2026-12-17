@@ -1017,6 +1017,19 @@ RSpec.describe 'Conversations API', type: :request do
         expect(conversation.reload.assignee_last_seen_at).not_to be_nil
       end
 
+      it 'records which agent read the conversation, once per new message' do
+        create(:message, account: account, inbox: conversation.inbox, conversation: conversation, message_type: :incoming)
+
+        2.times do
+          post "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/update_last_seen",
+               headers: agent.create_new_auth_token,
+               as: :json
+        end
+
+        expect(response).to have_http_status(:success)
+        expect(ConversationRead.where(conversation: conversation).pluck(:user_id, :account_id)).to eq([[agent.id, account.id]])
+      end
+
       it 'marks unread notifications as read when updating last seen' do
         allow(Rails.configuration.dispatcher).to receive(:dispatch)
         notification = create(:notification, account: account, user: agent, primary_actor: conversation, read_at: nil)

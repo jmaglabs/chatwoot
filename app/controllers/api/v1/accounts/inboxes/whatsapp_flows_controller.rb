@@ -1,4 +1,5 @@
-# "WhatsApp Flows" tab of a WhatsApp Cloud API inbox. Administrators only:
+# Flows of one WhatsApp Cloud API inbox, used by the "Flows do WhatsApp" screen
+# of the account. Administrators only:
 # list the Flows copied from Meta, sync them, create or clone a Flow, upload its
 # Flow JSON, publish, deprecate or delete a draft, open the preview and choose
 # which answers are copied to the contact. Publish and deprecate cannot be
@@ -6,6 +7,7 @@
 # Publishing is refused here too while the Flow has validation errors, and
 # deleting a draft turns off the lead rules that use it.
 class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::BaseController
+  requires_account_module :whatsapp_flows
   before_action :fetch_inbox
   before_action :fetch_flow, except: [:index, :sync, :create]
 
@@ -192,9 +194,8 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     mapping.first(100).to_h
   end
 
-  # The lead rules are shown before deleting a draft (they are turned off).
   def flow_payload(flow)
-    flow.push_payload.merge(lead_rules: flow.lead_rules.sort_by(&:id).map { |rule| { id: rule.id, name: rule.name, active: rule.active } })
+    flow.admin_payload
   end
 
   def list_payload(records)

@@ -10,8 +10,8 @@
     { key: "overview", label: t("super_admin.record.overview"), icon: "i-lucide-layout-list" },
     { key: "users", label: t("super_admin.accounts.users"), icon: "i-lucide-users", count: users_count },
     ({ key: "features", label: t("super_admin.features.title"), icon: "i-lucide-toggle-right" } if fields["all_features"]),
+    { key: "modules", label: t("super_admin.accounts.modules.title"), icon: "i-lucide-blocks" },
     ({ key: "captain", label: t("super_admin.accounts.captain_models"), icon: "i-lucide-sparkles" } if fields["captain_models"]),
-    { key: "ai", label: t("super_admin.accounts.ai_budget.tab"), icon: "i-lucide-wallet" },
     { key: "maintenance", label: t("super_admin.accounts.maintenance"), icon: "i-lucide-wrench" }
   ].compact
   active = active_tab(tabs)
@@ -91,6 +91,10 @@
   </div>
 <% end %>
 
+<div role="tabpanel" id="panel-modules" aria-labelledby="tab-modules" data-tab-panel="modules" <%= "hidden" unless active == "modules" %>>
+  <%= render "modules", page: page %>
+</div>
+
 <% if fields["captain_models"] %>
   <div role="tabpanel" id="panel-captain" aria-labelledby="tab-captain" data-tab-panel="captain" <%= "hidden" unless active == "captain" %>>
     <div class="rounded-xl border border-n-weak bg-n-solid-1 mt-6 p-4">
@@ -99,12 +103,6 @@
     </div>
   </div>
 <% end %>
-
-<div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" data-tab-panel="ai" <%= "hidden" unless active == "ai" %>>
-  <div class="pt-6">
-    <%= render "ai_budget", account: account %>
-  </div>
-</div>
 
 <div role="tabpanel" id="panel-maintenance" aria-labelledby="tab-maintenance" data-tab-panel="maintenance" <%= "hidden" unless active == "maintenance" %>>
   <div class="rounded-xl border border-n-weak bg-n-solid-1 mt-6 divide-y divide-n-weak">

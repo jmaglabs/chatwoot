@@ -47,44 +47,14 @@ RSpec.describe Llm::FeatureRouter do
       )
     end
 
-    it 'uses the installation model for conversation completion on paid self-hosted installations' do
+    it 'ignores the old instance model: models come from the account or the defaults' do
       allow(ChatwootApp).to receive(:self_hosted_paid?).and_return(true)
       InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_MODEL').update!(value: 'gpt-5.1')
 
       resolved = described_class.resolve(feature: 'conversation_completion', account: account)
 
-      expect(resolved).to eq(
-        feature: 'conversation_completion',
-        provider: 'openai',
-        model: 'gpt-5.1',
-        source: :installation_override
-      )
-    end
-
-    it 'keeps the OpenAI provider for a custom installation model' do
-      allow(ChatwootApp).to receive(:self_hosted_paid?).and_return(true)
-      InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_MODEL').update!(value: 'custom-openai-model')
-
-      resolved = described_class.resolve(feature: 'conversation_completion', account: account)
-
-      expect(resolved).to include(
-        provider: 'openai',
-        model: 'custom-openai-model',
-        source: :installation_override
-      )
-    end
-
-    it 'keeps account overrides ahead of the installation model' do
-      allow(ChatwootApp).to receive(:self_hosted_paid?).and_return(true)
-      InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_MODEL').update!(value: 'gpt-5.1')
-      account.update!(captain_models: { 'conversation_completion' => 'gpt-5.2' })
-
-      resolved = described_class.resolve(feature: 'conversation_completion', account: account)
-
-      expect(resolved).to include(
-        model: 'gpt-5.2',
-        source: :account_override
-      )
+      expect(resolved[:model]).not_to eq('gpt-5.1')
+      expect(resolved[:source]).to eq(:default)
     end
 
     it 'resolves GPT-5.2 as the assistant default when Captain V2 is enabled without storing an account override' do
@@ -141,10 +111,11 @@ RSpec.describe Llm::FeatureRouter do
       expect(described_class.reasoning_effort(feature: 'copilot_workflows', model: 'gpt-5.2')).to eq(:high)
     end
 
-    it 'does not force reasoning parameters onto custom endpoints' do
+    it 'ignores the old instance endpoint' do
+      allow(Llm::Models).to receive(:features).and_return('copilot_workflows' => { 'reasoning_effort' => 'high' })
       InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT').update!(value: 'https://custom.example')
 
-      expect(described_class.reasoning_effort(feature: 'copilot_workflows', model: 'gpt-5.2')).to be_nil
+      expect(described_class.reasoning_effort(feature: 'copilot_workflows', model: 'gpt-5.2')).to eq(:high)
     end
 
     it 'raises for unknown features' do

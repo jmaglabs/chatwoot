@@ -1,6 +1,4 @@
 class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
-  helper SuperAdmin::AiBudgetHelper
-
   before_action :validate_suspension_metadata, only: :update
 
   # Overwrite any of the RESTful controller actions to implement custom behavior
@@ -64,17 +62,21 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
     redirect_back(fallback_location: [namespace, requested_resource], notice: t('.saved'))
   end
 
-  # Orçamento mensal da IA do CRM desta conta (R$) e alerta de gasto (%). Vazio = sem
-  # orçamento, e a IA não faz chamadas. Só aqui: a conta vê, mas não muda.
-  def ai_budget
-    setting = CrmAiSetting.for(requested_resource)
-    budget_cents = CrmAiSetting.cents_from_input(ai_budget_params[:monthly_budget])
-    return redirect_ai_budget(error: CrmAiSetting.error_text(:budget_invalid)) if budget_cents == :invalid
+  # Liga ou desliga os módulos do fork nesta conta (AccountModules). Desligar
+  # não apaga dados; a troca fica na Auditoria da conta, com o super admin.
+  def modules
+    account = requested_resource
+    before = AccountModules.enabled_names(account)
+    wanted = requested_modules
+    return redirect_modules(notice: t('.unchanged')) if wanted.sort == before.sort
 
-    setting.assign_budget(budget_cents, ai_budget_params[:alert_threshold_percent].to_s.strip.presence)
-    return redirect_ai_budget(notice: t('.saved')) if setting.save
+    account.enable_features(*(wanted - before))
+    account.disable_features(*(before - wanted))
+    return redirect_modules(alert: account.errors.full_messages.to_sentence) unless account.save
 
-    redirect_ai_budget(error: setting.errors.map(&:message).uniq.to_sentence)
+    AuditLogs::Recorder.account_modules(account, current_super_admin, request.remote_ip,
+                                        before: before, after: AccountModules.enabled_names(account))
+    redirect_modules(notice: t('.saved'))
   end
 
   # See https://administrate-prototype.herokuapp.com/customizing_controller_actions
@@ -105,19 +107,13 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
 
   private
 
-  # Autor gravado pelo audited (config/initializers/audited.rb). Só o orçamento da IA
-  # registra o super admin; as outras ações seguem sem autor, como antes.
-  def audit_actor
-    current_super_admin if action_name == 'ai_budget'
+  # Checked boxes of the Modules card; names that are not modules are ignored.
+  def requested_modules
+    Array(params[:modules]).map(&:to_s) & AccountModules::NAMES
   end
 
-  def ai_budget_params
-    params.fetch(:ai_budget, {}).permit(:monthly_budget, :alert_threshold_percent)
-  end
-
-  def redirect_ai_budget(notice: nil, error: nil)
-    flash[:error] = error if error
-    redirect_back(fallback_location: [namespace, requested_resource], notice: notice)
+  def redirect_modules(**flash_messages)
+    redirect_back(fallback_location: [namespace, requested_resource], **flash_messages)
   end
 
   def validate_suspension_metadata

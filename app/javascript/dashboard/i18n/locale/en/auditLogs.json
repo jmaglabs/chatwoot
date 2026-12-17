@@ -33,7 +33,7 @@
         "CONVERSATION_DELETIONS": "Conversations (deletions and exports)",
         "MESSAGE_DELETIONS": "Message deletions",
         "MCP_CALLS": "Bot MCP calls",
-        "AI_BUDGET": "AI budget"
+        "AI_BUDGET": "AI settings"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -102,7 +102,10 @@
       "REMOVE": "{agentName} removed {user} from the team(#{team_id})"
     },
     "ACCOUNT": {
-      "EDIT": "{agentName} updated the account configuration (#{id})"
+      "EDIT": "{agentName} updated the account configuration (#{id})",
+      "MODULES_ON": "{agentName} (super admin) turned on account modules: {enabled}",
+      "MODULES_OFF": "{agentName} (super admin) turned off account modules: {disabled}",
+      "MODULES_BOTH": "{agentName} (super admin) changed account modules. On: {enabled}. Off: {disabled}"
     },
     "CONVERSATION": {
       "DELETE": "{agentName} deleted conversation #{id}",
@@ -119,7 +122,7 @@
       "MCP_CALL_CONVERSATION_FAILED": "Bot {botName} tried {tool} through MCP in conversation #{conversationId} (refused)"
     },
     "CRM_AI_SETTING": {
-      "EDIT": "{agentName} changed the monthly AI budget or its spending alert",
+      "EDIT": "{agentName} changed the AI settings (provider, API key, model, monthly limit or alert)",
       "EDIT_BY_PLATFORM": "The platform administrator changed the monthly AI budget or its spending alert"
     }
   }

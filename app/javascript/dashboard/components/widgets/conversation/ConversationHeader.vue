@@ -10,6 +10,8 @@ import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import WhatsappCallButton from 'dashboard/components/whatsappVoiceCall/WhatsappCallButton.vue';
+import TwilioCallButton from 'dashboard/components/twilioVoiceCall/TwilioCallButton.vue';
+import ConversationVideoCallButton from 'dashboard/components/conversationVideoCall/ConversationVideoCallButton.vue';
 import wootConstants from 'dashboard/constants/globals';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
@@ -18,6 +20,8 @@ import { useSessionVerification } from 'dashboard/composables/useSessionVerifica
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 const props = defineProps({
   chat: {
@@ -35,7 +39,11 @@ const store = useStore();
 const route = useRoute();
 const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader);
+// On 320 px phones (296 px inside the header padding) the call buttons drop their
+// labels so the action row (calls, video call, resolve) fits without squeezing.
+const compactActions = computed(() => width.value > 0 && width.value < 320);
 const { isAnEmailChannel } = useInbox();
+const { isModuleOn } = useAccountModules();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const accountId = computed(() => store.getters.getCurrentAccountId);
@@ -178,9 +186,22 @@ const copyConversationId = async () => {
         class="hidden md:flex"
       />
       <WhatsappCallButton
+        v-if="isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS)"
         :conversation-id="currentChat.id"
         :inbox="inbox"
         :contact="currentContact"
+        :compact="compactActions"
+      />
+      <TwilioCallButton
+        :conversation-id="currentChat.id"
+        :inbox="inbox"
+        :contact="currentContact"
+        :compact="compactActions"
+      />
+      <ConversationVideoCallButton
+        :conversation-id="currentChat.id"
+        :contact-name="currentContact.name || ''"
+        :can-reply="currentChat.can_reply !== false"
       />
       <MoreActions :conversation-id="currentChat.id" />
     </div>

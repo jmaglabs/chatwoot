@@ -1,7 +1,7 @@
 import { LocalStorage } from 'shared/helpers/localStorage';
 import { LAST_FUNNEL_STORAGE_KEY } from './constants';
 
-// Last board opened, per account, so the sidebar link goes back to it.
+// Last board opened, per account.
 const storedFunnels = () => {
   const stored = LocalStorage.get(LAST_FUNNEL_STORAGE_KEY);
   return stored && typeof stored === 'object' ? stored : {};
@@ -24,11 +24,6 @@ export const forgetLastFunnelId = (accountId, funnelId) => {
   if (getLastFunnelId(accountId) !== Number(funnelId)) return;
   LocalStorage.updateJsonStore(LAST_FUNNEL_STORAGE_KEY, accountId, null);
 };
-
-// The funnel to open: the last one used if it is still visible, otherwise the
-// first one of the list.
-export const pickFunnel = (funnels, lastFunnelId) =>
-  funnels.find(funnel => funnel.id === lastFunnelId) || funnels[0] || null;
 
 export const agentName = agent => agent?.available_name || agent?.name || '';
 

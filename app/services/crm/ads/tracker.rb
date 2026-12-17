@@ -31,7 +31,7 @@ class Crm::Ads::Tracker
   private
 
   def trackable?
-    @message.incoming? && source_id.present?
+    @message.incoming? && source_id.present? && AccountModules.enabled?(@message.account, 'crm_ads')
   end
 
   def source_id

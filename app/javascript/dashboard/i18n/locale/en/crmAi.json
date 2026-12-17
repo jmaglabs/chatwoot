@@ -1,38 +1,34 @@
 {
   "CRM_AI": {
     "TITLE": "CRM AI",
-    "DESCRIPTION": "Follow the spending of the AI used by CRM features and choose its provider and model. The monthly budget is set by the platform administrator. Nothing is sent to customers from here.",
+    "DESCRIPTION": "Follow the spending of the AI used by CRM features and, if you want, set a monthly limit. The cost is charged to this account's API key. Nothing is sent to customers from here.",
     "LOADING": "Loading settings...",
     "LOAD_ERROR": "Could not load the CRM AI settings.",
     "RETRY": "Try again",
-    "PROVIDER_MISSING": "Register the AI key in Super Admin. Until then no AI call is made.",
+    "PROVIDER_MISSING": "Set up your API key. Until then no AI call is made.",
+    "PROVIDER_LINK": "Open Artificial intelligence",
     "SAVE": "Save",
     "SAVED": "CRM AI settings saved.",
     "SAVE_ERROR": "Could not save the settings.",
-    "BUDGET_CARD": {
-      "TITLE": "Monthly budget",
-      "LIMIT": "Monthly limit",
-      "NO_LIMIT": "No budget: AI calls are blocked",
-      "ALERT": "Spending alert",
-      "ALERT_VALUE": "At {percent}% of the budget",
-      "MANAGED": "The limit and the alert are set by the platform administrator. Spending is estimated and resets each calendar month."
+    "VALIDATION": {
+      "BUDGET": "Enter a limit above zero, for example 150.00, or leave it empty for no limit.",
+      "THRESHOLD": "The alert must be a whole number between 1 and 100."
     },
     "FORM": {
-      "ENABLED": "Use AI in the CRM",
-      "ENABLED_HELP": "Off by default. While off, or without a budget, no AI call is made.",
-      "PROVIDER_TITLE": "Provider and model",
-      "PROVIDER_HELP": "Keys are managed in Super Admin. Leave empty to use the Super Admin default.",
-      "PROVIDER": "Provider",
-      "MODEL": "Model",
-      "DEFAULT_OPTION": "Super Admin default"
+      "BUDGET_TITLE": "Monthly limit (optional)",
+      "BUDGET": "Limit per month (R$)",
+      "BUDGET_PLACEHOLDER": "No limit",
+      "BUDGET_HELP": "Empty: the AI has no spending limit. With a limit, the AI stops when the estimated spending reaches it and resumes next month.",
+      "THRESHOLD": "Alert at (% of the limit)",
+      "THRESHOLD_HELP": "Administrators are notified once a month when spending reaches this share of the limit."
     },
     "USAGE_CARD": {
       "TITLE": "Spending this month",
       "PERCENT": "{percent}% used",
       "SPENT_OF": "{spent} of {budget}",
       "SPENT_NO_BUDGET": "{spent} spent",
-      "NO_BUDGET": "No budget set: AI calls stay blocked. The limit is set by the platform administrator.",
-      "OVER": "Budget used up: AI calls are blocked until next month or until the platform administrator raises the limit.",
+      "NO_BUDGET": "No monthly limit: the AI does not stop because of spending. The cost is charged to this account's API key.",
+      "OVER": "Monthly limit reached: AI calls stay stopped until next month or until you raise the limit.",
       "FEATURE_LINE": "{calls} calls · {cost}"
     },
     "FEATURES": {
@@ -40,7 +36,9 @@
       "ROUTER": "Router",
       "REPLY_SUGGESTION": "Reply suggestion",
       "CLASSIFY_REPLY": "Reply classification",
-      "SELF_LEARNING": "Self-learning"
+      "SELF_LEARNING": "Self-learning",
+      "INSTRUCTION_COACH": "Instruction suggestions",
+      "FAQ_ANSWER": "FAQ answer"
     },
     "USAGE": {
       "TITLE": "Recent usage",
@@ -79,10 +77,71 @@
         "CONFIGURATION": "Provider configuration problem",
         "TIMEOUT": "Provider took too long",
         "CONNECTION_FAILED": "Could not reach the provider",
-        "NO_BUDGET": "No budget set",
+        "NO_BUDGET": "No budget set (old rule)",
         "OVER_BUDGET": "Budget used up",
+        "PROVIDER_MISSING": "No API key",
+        "DISABLED": "AI paused",
+        "ENDPOINT_BLOCKED": "API address not allowed",
         "OTHER": "Error: {code}"
       }
+    },
+    "PROVIDER": {
+      "TITLE": "AI provider",
+      "DESCRIPTION": "Used by all of this account's AI: agents, knowledge base, reply suggestions, summaries, follow-ups and self-learning. The cost is charged directly to your provider account.",
+      "READY": "Ready: the AI uses {provider} with the {model} model.",
+      "NOT_READY": "Set up your API key. Until then no AI call is made.",
+      "ENCRYPTION_MISSING": "This server cannot store API keys yet: encryption is not configured (ACTIVE_RECORD_ENCRYPTION variables). Ask whoever runs the server.",
+      "PROVIDER": "Provider",
+      "PROVIDER_PLACEHOLDER": "Choose the provider",
+      "API_KEY": "API key",
+      "API_KEY_PLACEHOLDER": "Paste the provider API key",
+      "API_KEY_HELP": "Stored encrypted. Once saved, only its ending is shown.",
+      "API_KEY_NEW_PROVIDER": "When you switch providers, paste the key of the new provider.",
+      "SAVED_KEY": "Saved key: ••••{hint}",
+      "SAVED_KEY_DATE": "Saved on {date}",
+      "REPLACE": "Replace",
+      "CANCEL_REPLACE": "Keep the saved key",
+      "TEST": "Test connection",
+      "TEST_HELP": "The test uses the saved key and model.",
+      "TEST_OK": "Connection works.",
+      "TEST_FAILED": "The connection failed: {reason}",
+      "TEST_ERROR": "Could not run the test now.",
+      "REMOVE": "Remove",
+      "CONFIRM_REMOVE": "Remove the API key? The AI stops until you add another one.",
+      "CONFIRM_REMOVE_YES": "Remove key",
+      "CANCEL": "Cancel",
+      "REMOVED": "API key removed.",
+      "REMOVE_ERROR": "Could not remove the API key.",
+      "MODEL": "Model",
+      "MODEL_DEFAULT": "Default ({model})",
+      "MODEL_PICK_PROVIDER": "Choose the provider first",
+      "BASE_URL": "API address (optional)",
+      "BASE_URL_PLACEHOLDER": "https://api.example.com/v1",
+      "BASE_URL_HELP": "Only for a proxy or compatible service. Empty uses the provider's official address.",
+      "NEED_PROVIDER": "Choose the provider.",
+      "NEED_KEY": "Paste the API key.",
+      "SAVE": "Save provider",
+      "SAVED": "AI provider saved."
+    },
+    "SETTINGS_PAGE": {
+      "TITLE": "Artificial intelligence",
+      "DESCRIPTION": "This account's own AI keys. Every AI feature (agents, suggestions, summaries, classifier and automations) uses only what is set here. Without a key, AI stays off.",
+      "COSTS": "The optional monthly limit and the costs are in",
+      "COSTS_LINK": "AI agents › Costs and usage"
+    },
+    "OPENROUTER": {
+      "TITLE": "OpenRouter key (optional)",
+      "DESCRIPTION": "Used by the conversation classifier and by Captain conditions in automations. Without it, those two stay off.",
+      "OFF": "No OpenRouter key: the classifier and Captain conditions are off.",
+      "API_KEY": "OpenRouter key",
+      "API_KEY_PLACEHOLDER": "Paste the OpenRouter key",
+      "NEED_KEY": "Paste the OpenRouter key.",
+      "SAVE": "Save key",
+      "SAVED": "OpenRouter key saved.",
+      "TEST_OK": "Key working.",
+      "CONFIRM_REMOVE": "Remove the OpenRouter key? The classifier and Captain conditions stop until you add another.",
+      "REMOVED": "OpenRouter key removed.",
+      "REMOVE_ERROR": "Could not remove the OpenRouter key."
     }
   }
 }

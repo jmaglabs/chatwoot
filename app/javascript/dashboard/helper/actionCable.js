@@ -7,6 +7,7 @@ import { useImpersonation } from 'dashboard/composables/useImpersonation';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { WHATSAPP_VOICE_CALL_EVENTS } from 'dashboard/composables/useWhatsappVoiceCall';
+import { TWILIO_VOICE_CALL_EVENTS } from 'dashboard/composables/useTwilioVoiceCall';
 
 const { isImpersonating } = useImpersonation();
 const UNREAD_COUNTS_REFETCH_THROTTLE_MS = 5000;
@@ -70,6 +71,8 @@ class ActionCableConnector extends BaseActionCableConnector {
       'conversation_export.updated': this.onConversationExportUpdated,
       'whatsapp_voice_call.ringing': this.onWhatsappVoiceCallRinging,
       'whatsapp_voice_call.updated': this.onWhatsappVoiceCallUpdated,
+      'twilio_voice_call.ringing': this.onTwilioVoiceCallRinging,
+      'twilio_voice_call.updated': this.onTwilioVoiceCallUpdated,
     };
   }
 
@@ -136,6 +139,17 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onWhatsappVoiceCallUpdated = data => {
     emitter.emit(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, data);
+  };
+
+  // "Ligação (Twilio)" calls: the call widget rings and follows the call.
+  // eslint-disable-next-line class-methods-use-this
+  onTwilioVoiceCallRinging = data => {
+    emitter.emit(TWILIO_VOICE_CALL_EVENTS.RINGING, data);
+  };
+
+  // eslint-disable-next-line class-methods-use-this
+  onTwilioVoiceCallUpdated = data => {
+    emitter.emit(TWILIO_VOICE_CALL_EVENTS.UPDATED, data);
   };
 
   // eslint-disable-next-line class-methods-use-this

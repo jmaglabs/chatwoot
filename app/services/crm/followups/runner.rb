@@ -43,15 +43,18 @@ class Crm::Followups::Runner
   # A step in mode "ai" reads the reply with AI before taking the row lock, so
   # the lock is never held during the provider call.
   # use_ai: false on job retries, so one customer reply costs at most one AI call.
-  def handle_reply!(message, now: Time.current, use_ai: true)
-    ai_reading = use_ai ? read_with_ai(message) : { skipped: true }
+  # paused: true when the account's Follow-ups module is off. The reply still
+  # counts (it stops the run or is classified by keywords, with no AI call), but
+  # nothing is sent: the run waits and goes on when the module is back on.
+  def handle_reply!(message, now: Time.current, use_ai: true, paused: false)
+    ai_reading = reading_for(message, use_ai: use_ai, paused: paused)
     locked(now) do
       next unless reply_for_run?(message)
 
       step = run.current_step
       if awaiting_reply_at?(step, message)
         classify_reply(step, message, ai_reading)
-        process if runnable?
+        paused ? wait_until(@now) : (process if runnable?)
       elsif stop_for_reply?(message)
         finish(:cancelled, 'customer_replied')
       end
@@ -154,9 +157,17 @@ class Crm::Followups::Runner
   end
 
   def unread_outcome(ai_reading)
-    return Crm::Followups::AiClassifier::Outcome.new(status: 'skipped', reason: 'retry') if ai_reading&.dig(:skipped)
+    skipped = ai_reading&.dig(:skipped)
+    return Crm::Followups::AiClassifier::Outcome.new(status: 'skipped', reason: ai_reading[:reason] || 'retry') if skipped
 
     Crm::Followups::AiClassifier::Outcome.new(status: 'error', reason: 'not_read')
+  end
+
+  def reading_for(message, use_ai:, paused:)
+    return { skipped: true, reason: 'module_off' } if paused
+    return { skipped: true } unless use_ai
+
+    read_with_ai(message)
   end
 
   def read_with_ai(message)

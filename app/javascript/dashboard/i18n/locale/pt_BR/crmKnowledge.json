@@ -42,12 +42,12 @@
   },
   "CRM_KNOWLEDGE_SUGGESTIONS": {
     "TITLE": "Aprender com as conversas",
-    "HINT": "Uma vez por dia a IA lê as conversas resolvidas que a sua equipe respondeu e sugere artigos e notas sobre o contato. Nada entra na base de conhecimento nem nas notas do contato sem a aprovação de um administrador. Usa o orçamento de IA da conta.",
+    "HINT": "Uma vez por dia a IA lê as conversas resolvidas que a sua equipe respondeu e sugere artigos e notas sobre o contato. Também lê as conversas que um agente de IA passou para uma pessoa e sugere o que acrescentar às instruções desse agente. Nada entra na base de conhecimento, nas notas do contato ou nas instruções sem a aprovação de um administrador. Usa o orçamento de IA da conta.",
     "ON": "Aprender com as conversas está ligado. As sugestões chegam uma vez por dia.",
     "OFF": "Aprender com as conversas está desligado.",
-    "AI_BLOCKED": "Ligado, mas a IA do CRM está desligada, sem orçamento mensal ou sem chave de IA: nenhuma sugestão chega enquanto isso. O orçamento e a chave de IA são definidos pelo administrador da plataforma.",
+    "AI_BLOCKED": "Ligado, mas a IA do CRM está pausada, sem API key ou no limite mensal: nenhuma sugestão chega enquanto isso. Configure a API key e o limite em Agentes de IA > Provedor e Custos e uso.",
     "EMPTY_ON": "Nenhuma sugestão esperando. As novas chegam uma vez por dia.",
-    "EMPTY_OFF": "Ligue para receber sugestões de artigos e notas do contato tiradas das conversas resolvidas.",
+    "EMPTY_OFF": "Ligue para receber sugestões de artigos, notas do contato e instruções para os agentes de IA tiradas das conversas.",
     "FROM_CONVERSATION": "Da conversa #{id}",
     "NO_CONVERSATION": "Conversa excluída",
     "APPROVE": "Aprovar",
@@ -67,6 +67,13 @@
     "MEMORY_FOR": "Nota sobre {name}",
     "MEMORY_HISTORY": "Nota sobre {name}: {content}",
     "NO_NAME": "contato sem nome",
-    "NOTE_LABEL": "Nota"
+    "NOTE_LABEL": "Nota",
+    "INSTRUCTION_FOR": "Instrução para o agente {name}",
+    "INSTRUCTION_ADDS": "Texto que será adicionado às instruções:",
+    "REASON_LABEL": "Motivo",
+    "INSTRUCTION_LABEL": "Texto a adicionar às instruções",
+    "APPROVED_INSTRUCTION": "Texto adicionado às instruções do agente {name}.",
+    "INSTRUCTION_HISTORY": "Instrução para o agente {name}: {title}",
+    "NO_AGENT": "agente de IA"
   }
 }

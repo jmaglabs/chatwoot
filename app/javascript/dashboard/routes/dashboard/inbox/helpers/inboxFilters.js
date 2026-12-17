@@ -17,7 +17,8 @@ export const DEFAULT_INBOX_TAB = 'all';
 
 export const isInboxTab = key => INBOX_TABS.some(tab => tab.key === key);
 
-// Same keys and types as NotificationFinder::REASON_TYPES (+ ai_handoff).
+// Same keys and types as NotificationFinder::REASON_TYPES (+ the reasons of
+// NotificationFinder::CONVERSATION_REASONS, that look at the conversation).
 export const REASON_TYPES = {
   new_message: [
     'assigned_conversation_new_message',
@@ -44,6 +45,8 @@ export const INBOX_REASONS = [
   'new_conversation',
   'reminder',
   'call',
+  'waiting',
+  'followup_today',
 ];
 
 const TAB_CHANNEL = { conversations: 'conversation', emails: 'email' };
@@ -71,13 +74,21 @@ export const buildInboxQuery = ({
 export const isEmailNotification = notification =>
   notification?.primaryActor?.channel === EMAIL_CHANNEL;
 
+// Reasons that look at the conversation, not at the notification type.
+const CONVERSATION_REASON_MATCHERS = {
+  ai_handoff: notification => notification.aiHandoff === true,
+  waiting: ({ primaryActor }) =>
+    primaryActor?.status === 'open' && Number(primaryActor?.waitingSince) > 0,
+  followup_today: notification => notification.followupToday === true,
+};
+
 const matchesReasons = (notification, reasons) => {
   if (!reasons.length) return true;
-  return reasons.some(reason =>
-    reason === 'ai_handoff'
-      ? notification.aiHandoff === true
-      : (REASON_TYPES[reason] || []).includes(notification.notificationType)
-  );
+  return reasons.some(reason => {
+    const matcher = CONVERSATION_REASON_MATCHERS[reason];
+    if (matcher) return matcher(notification);
+    return (REASON_TYPES[reason] || []).includes(notification.notificationType);
+  });
 };
 
 const matchesTab = (notification, tab, currentUserId) => {
@@ -195,6 +206,7 @@ const LIST_KEYS = {
   k: 'previous',
   Enter: 'open',
   u: 'toggle_read',
+  s: 'snooze',
   Delete: 'delete',
   x: 'toggle_select',
   Escape: 'clear_selection',

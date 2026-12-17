@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted, nextTick } from 'vue';
+import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -7,8 +7,12 @@ import { useAlert, useTrack } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import wootConstants from 'dashboard/constants/globals';
 import { INBOX_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
+import { CMD_SNOOZE_NOTIFICATION } from 'dashboard/helper/commandbar/events';
+import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
+import { emitter } from 'shared/helpers/mitt';
+import { getUnixTime } from 'date-fns';
+import { useCommandBar } from '@chatwoot/jumpbar';
 import {
-  INBOX_TABS,
   DEFAULT_INBOX_TAB,
   isInboxTab,
   buildInboxQuery,
@@ -16,14 +20,18 @@ import {
   groupByDay,
   listKeyAction,
 } from './helpers/inboxFilters';
+import { notificationTarget } from './helpers/notificationTarget';
+import { activeTileOf, shouldShowFilterChips } from './helpers/inboxSummary';
 
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
 import InboxBulkBar from './components/InboxBulkBar.vue';
 import InboxWebmailLink from './components/InboxWebmailLink.vue';
+import InboxSummaryPanel from './components/InboxSummaryPanel.vue';
 import { WEBMAIL_ROUTES } from 'dashboard/routes/dashboard/webmail/helpers/folders';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
 import CmdBarConversationSnooze from 'dashboard/routes/dashboard/commands/CmdBarConversationSnooze.vue';
+import CustomSnoozeModal from 'dashboard/components/CustomSnoozeModal.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -46,6 +54,7 @@ const focusedId = ref(null);
 const BULK_LIMIT = 100;
 const selectedIds = ref([]);
 const selectionMode = ref(false);
+const showCustomSnoozeModal = ref(false);
 
 const infiniteLoaderOptions = computed(() => ({
   root: notificationList.value,
@@ -79,8 +88,6 @@ const webmailRoute = computed(() => {
   };
 });
 
-const currentConversationId = computed(() => Number(route.params.id));
-
 // The Menções tab is a reason itself: the other reasons stay saved for the
 // other tabs, but do not filter here (it would hide every mention).
 const showReasons = computed(() => tab.value !== 'mentions');
@@ -100,14 +107,6 @@ const inboxFilters = computed(() => ({
     page: page.value,
   }),
 }));
-
-const tabs = computed(() =>
-  INBOX_TABS.map(item => ({
-    ...item,
-    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-    label: t(`INBOX.TABS.${item.key.toUpperCase()}`),
-  }))
-);
 
 const inboxes = computed(() =>
   [...(allInboxes.value || [])].sort((a, b) => a.name.localeCompare(b.name))
@@ -136,8 +135,66 @@ const hasFilters = computed(
   () => !!inboxId.value || activeReasons.value.length > 0
 );
 
+const isSummaryCollapsed = computed(
+  () => uiSettings.value.inbox_summary_collapsed === true
+);
+
+const activeTile = computed(() => activeTileOf(view.value));
+
+// The marked card lives inside the scrolling list. When it scrolls out (or
+// mostly out) of sight, the filter shows as chips above the list, which do
+// not scroll. Until the first measure, the card counts as visible.
+// window.IntersectionObserver: the imported component shadows the global.
+const activeTileVisible = ref(true);
+let tileObserver = null;
+
+const stopWatchingTile = () => {
+  tileObserver?.disconnect();
+  tileObserver = null;
+};
+
+const watchActiveTile = () => {
+  stopWatchingTile();
+  activeTileVisible.value = true;
+  const Observer = window.IntersectionObserver;
+  if (!Observer || isSummaryCollapsed.value || !activeTile.value) return;
+  nextTick(() => {
+    const card = notificationList.value?.querySelector(
+      `[data-summary-tile="${activeTile.value?.key}"]`
+    );
+    if (!card || tileObserver) return;
+    tileObserver = new Observer(
+      ([entry]) => {
+        activeTileVisible.value =
+          entry.isIntersecting && entry.intersectionRatio >= 0.5;
+      },
+      { root: notificationList.value, threshold: [0, 0.5, 1] }
+    );
+    tileObserver.observe(card);
+  });
+};
+
+watch(() => [isSummaryCollapsed.value, activeTile.value?.key], watchActiveTile);
+
+// The cards of the Resumo are the only filter row (no tabs). A filter always
+// shows: by the marked card while it is on screen, else as chips.
 const activeFilterChips = computed(() => {
+  if (
+    !shouldShowFilterChips({
+      collapsed: isSummaryCollapsed.value,
+      activeTile: activeTile.value,
+      activeTileVisible: activeTileVisible.value,
+    })
+  )
+    return [];
   const chips = [];
+  if (tab.value !== DEFAULT_INBOX_TAB) {
+    chips.push({
+      key: 'tab',
+      // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      label: t(`INBOX.TABS.${tab.value.toUpperCase()}`),
+    });
+  }
   if (inboxId.value) {
     chips.push({
       key: 'inbox',
@@ -216,11 +273,6 @@ const toggleSelectionMode = () => {
   else selectionMode.value = true;
 };
 
-const redirectToInbox = () => {
-  if (route.name === 'inbox_view') return;
-  router.replace({ name: 'inbox_view' });
-};
-
 const BULK_ALERTS = {
   read: 'INBOX.ALERTS.BULK_READ',
   unread: 'INBOX.ALERTS.BULK_UNREAD',
@@ -230,9 +282,6 @@ const BULK_ALERTS = {
 const runBulkAction = async action => {
   const ids = [...selectedIds.value];
   if (!ids.length) return;
-  const openId = orderedNotifications.value.find(
-    item => item.primaryActor?.id === currentConversationId.value
-  )?.id;
   try {
     const done = await store.dispatch('notifications/bulkUpdate', {
       ids,
@@ -240,7 +289,6 @@ const runBulkAction = async action => {
     });
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     useAlert(t(BULK_ALERTS[action], { count: done.length }));
-    if (action !== 'read' && done.includes(openId)) redirectToInbox();
     clearSelection();
   } catch {
     useAlert(t('INBOX.ALERTS.BULK_ERROR'));
@@ -253,11 +301,6 @@ const fetchNotifications = () => {
   clearSelection();
   store.dispatch('notifications/clear');
   store.dispatch('notifications/index', inboxFilters.value);
-};
-
-const scrollActiveIntoView = () => {
-  const activeEl = notificationList.value?.querySelector('.inbox-card.active');
-  activeEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 };
 
 const loadMoreNotifications = () => {
@@ -288,7 +331,6 @@ const markNotificationAsRead = async notificationItem => {
 
 const markNotificationAsUnRead = async notificationItem => {
   useTrack(INBOX_EVENTS.MARK_NOTIFICATION_AS_UNREAD);
-  redirectToInbox();
 
   const { id } = notificationItem;
 
@@ -303,7 +345,6 @@ const markNotificationAsUnRead = async notificationItem => {
 
 const deleteNotification = async notificationItem => {
   useTrack(INBOX_EVENTS.DELETE_NOTIFICATION);
-  redirectToInbox();
 
   try {
     await store.dispatch('notifications/delete', {
@@ -323,13 +364,6 @@ const saveView = () => {
   updateUISettings({ inbox_filter_by: { ...filterBy, tab: tab.value } });
 };
 
-const selectTab = key => {
-  if (tab.value === key) return;
-  tab.value = key;
-  saveView();
-  fetchNotifications();
-};
-
 const setInboxFilter = id => {
   inboxId.value = id;
   fetchNotifications();
@@ -340,13 +374,37 @@ const setReasonsFilter = list => {
   fetchNotifications();
 };
 
+// A card of the panel opens the list with the filter it counted.
+const applySummaryView = summaryView => {
+  tab.value = summaryView.tab;
+  reasons.value = [...summaryView.reasons];
+  inboxId.value = null;
+  saveView();
+  fetchNotifications();
+  notificationList.value?.scrollTo?.({ top: 0 });
+};
+
+const toggleSummary = () => {
+  updateUISettings({ inbox_summary_collapsed: !isSummaryCollapsed.value });
+};
+
 const clearFilters = () => {
   inboxId.value = null;
   reasons.value = [];
+  if (tab.value !== DEFAULT_INBOX_TAB) {
+    tab.value = DEFAULT_INBOX_TAB;
+    saveView();
+  }
   fetchNotifications();
 };
 
 const removeFilterChip = key => {
+  if (key === 'tab') {
+    tab.value = DEFAULT_INBOX_TAB;
+    saveView();
+    fetchNotifications();
+    return;
+  }
   if (key === 'inbox') {
     setInboxFilter(null);
     return;
@@ -374,17 +432,14 @@ const setSavedFilter = () => {
   store.dispatch('notifications/setNotificationFilters', inboxFilters.value);
 };
 
+// The Caixa de Entrada only sorts notices: an item opens where the reply
+// happens (conversation screen, Webmail, or the note of a mention).
 const openConversation = async notificationItem => {
-  const {
-    id,
-    primaryActorId,
-    primaryActorType,
-    primaryActor: { inboxId: conversationInboxId, id: conversationId },
-    notificationType,
-  } = notificationItem;
-
+  const { id, primaryActorId, primaryActorType, notificationType } =
+    notificationItem;
+  const target = notificationTarget(notificationItem, route.params.accountId);
   focusedId.value = id;
-  if (route.params.id === String(conversationId)) return;
+  if (!target) return;
 
   useTrack(INBOX_EVENTS.OPEN_CONVERSATION_VIA_INBOX, {
     notificationType,
@@ -397,20 +452,56 @@ const openConversation = async notificationItem => {
       primaryActorType,
       unreadCount: meta.value.unreadCount,
     });
-
     // to update the unread count in the store realtime
     store.dispatch('notifications/unReadCount');
-
-    router.push({
-      name: 'inbox_view_conversation',
-      params: {
-        inboxId: conversationInboxId,
-        type: 'conversation',
-        id: conversationId,
-      },
-    });
   } catch {
-    // error
+    // Opening the item matters more than marking it as read.
+  }
+  router.push(target);
+};
+
+// "Adiar" on a card (button, menu or swipe) or on the focused card (Ctrl+K)
+// picks the time in the command bar, like the old notification header.
+const focusedNotification = () =>
+  orderedNotifications.value.find(item => item.id === focusedId.value);
+
+const openSnoozeMenu = notificationItem => {
+  focusedId.value = notificationItem.id;
+  useCommandBar().open({ page: 'snooze_notification' });
+};
+
+const snoozeNotification = async snoozedUntil => {
+  const target = focusedNotification();
+  if (!target) return;
+  try {
+    await store.dispatch('notifications/snooze', {
+      id: target.id,
+      snoozedUntil,
+    });
+    useAlert(t('INBOX.ALERTS.SNOOZE'));
+  } catch {
+    // Silently fail without any change in the UI
+  }
+};
+
+const onCmdSnoozeNotification = snoozeType => {
+  if (snoozeType === wootConstants.SNOOZE_OPTIONS.UNTIL_CUSTOM_TIME) {
+    showCustomSnoozeModal.value = true;
+  } else if (typeof snoozeType === 'number') {
+    snoozeNotification(snoozeType);
+  } else {
+    snoozeNotification(findSnoozeTime(snoozeType) || null);
+  }
+};
+
+const hideCustomSnoozeModal = () => {
+  showCustomSnoozeModal.value = false;
+};
+
+const scheduleCustomSnooze = customSnoozeTime => {
+  showCustomSnoozeModal.value = false;
+  if (customSnoozeTime) {
+    snoozeNotification(getUnixTime(customSnoozeTime) || null);
   }
 };
 
@@ -447,6 +538,8 @@ const onListKeydown = event => {
       (focused.readAt
         ? markNotificationAsUnRead(focused)
         : markNotificationAsRead(focused)),
+    snooze: () =>
+      focused && focused.available !== false && openSnoozeMenu(focused),
     delete: () => focused && deleteNotification(focused),
     toggle_select: () => focused && toggleSelect(focused),
     clear_selection: () => clearSelection(),
@@ -465,23 +558,22 @@ watch(
   { deep: true }
 );
 
-watch(currentConversationId, () => {
-  nextTick(scrollActiveIntoView);
-});
-
 onMounted(() => {
-  scrollActiveIntoView();
+  emitter.on(CMD_SNOOZE_NOTIFICATION, onCmdSnoozeNotification);
   setSavedFilter();
   fetchNotifications();
+  watchActiveTile();
+});
+
+onUnmounted(() => {
+  emitter.off(CMD_SNOOZE_NOTIFICATION, onCmdSnoozeNotification);
+  stopWatchingTile();
 });
 </script>
 
 <template>
   <section class="flex w-full h-full min-w-0 bg-n-surface-1">
-    <div
-      class="flex flex-col h-full w-full min-w-0 lg:min-w-[360px] lg:max-w-[360px] ltr:border-r rtl:border-l border-n-weak"
-      :class="!currentConversationId ? 'flex' : 'hidden xl:flex'"
-    >
+    <div class="flex flex-col w-full h-full min-w-0">
       <InboxListHeader
         :is-context-menu-open="isInboxContextMenuOpen"
         :unread-count="meta.unreadCount || 0"
@@ -492,35 +584,10 @@ onMounted(() => {
         :is-selecting="isSelecting"
         @filter="onFilterChange"
         @toggle-selection="toggleSelectionMode"
-        @redirect="redirectToInbox"
         @update:inbox-id="setInboxFilter"
         @update:reasons="setReasonsFilter"
         @clear-filters="clearFilters"
       />
-      <div
-        role="tablist"
-        class="flex flex-wrap gap-1 px-3 pb-2"
-        :aria-label="$t('INBOX.LIST.TITLE')"
-      >
-        <button
-          v-for="item in tabs"
-          :key="item.key"
-          type="button"
-          role="tab"
-          :aria-selected="tab === item.key"
-          :data-tab="item.key"
-          class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium transition-colors rounded-lg outline outline-1"
-          :class="
-            tab === item.key
-              ? 'bg-n-solid-active text-n-slate-12 outline-n-container shadow-sm'
-              : 'text-n-slate-11 outline-transparent hover:bg-n-alpha-2 hover:text-n-slate-12'
-          "
-          @click="selectTab(item.key)"
-        >
-          <Icon :icon="item.icon" class="flex-shrink-0 size-3.5" />
-          <span class="break-words">{{ item.label }}</span>
-        </button>
-      </div>
       <div
         v-if="activeFilterChips.length"
         class="flex flex-wrap items-center gap-1 px-3 pb-2"
@@ -534,7 +601,7 @@ onMounted(() => {
           <span class="break-words">{{ chip.label }}</span>
           <button
             type="button"
-            class="flex items-center justify-center rounded size-4 text-n-slate-11 hover:text-n-slate-12"
+            class="flex items-center justify-center flex-shrink-0 p-0 rounded size-4 text-n-slate-11 hover:text-n-slate-12"
             :aria-label="$t('INBOX.FILTERS.REMOVE', { name: chip.label })"
             @click="removeFilterChip(chip.key)"
           >
@@ -568,9 +635,40 @@ onMounted(() => {
         ref="notificationList"
         tabindex="0"
         :aria-label="$t('INBOX.LIST.KEYBOARD_HINT')"
-        class="flex flex-col flex-1 w-full min-h-0 px-2 pb-4 overflow-x-hidden overflow-y-auto border-t outline-none border-n-weak"
+        class="flex flex-col flex-1 w-full min-h-0 px-2 pb-4 overflow-x-hidden overflow-y-auto border-t outline-none lg:px-4 border-n-weak"
         @keydown="onListKeydown"
       >
+        <InboxSummaryPanel
+          :collapsed="isSummaryCollapsed"
+          :view="view"
+          :refresh-key="meta.unreadCount || 0"
+          @select="applySummaryView"
+          @toggle="toggleSummary"
+        />
+        <div
+          v-if="groups.length"
+          class="items-center hidden gap-3 px-3 pt-3 text-xs font-medium xl:flex text-n-slate-10"
+          data-list-columns
+        >
+          <span class="flex-shrink-0 size-8" />
+          <span class="flex-1 min-w-0">{{
+            $t('INBOX.LIST.COLUMNS.NOTIFICATION')
+          }}</span>
+          <span class="flex flex-shrink-0 gap-4">
+            <span class="w-40 2xl:w-48">{{
+              $t('INBOX.LIST.COLUMNS.INBOX')
+            }}</span>
+            <span class="w-36 2xl:w-44">{{
+              $t('INBOX.LIST.COLUMNS.ASSIGNEE')
+            }}</span>
+            <span class="w-48 2xl:w-56">{{
+              $t('INBOX.LIST.COLUMNS.STATUS')
+            }}</span>
+            <span class="w-24 text-end">{{
+              $t('INBOX.LIST.COLUMNS.TIME')
+            }}</span>
+          </span>
+        </div>
         <section
           v-for="group in groups"
           :key="group.key"
@@ -593,13 +691,10 @@ onMounted(() => {
             :selection-mode="isSelecting"
             :is-selected="isSelected(notificationItem.id)"
             class="rounded-lg inbox-card hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3"
-            :class="{
-              'bg-n-alpha-1 dark:bg-n-alpha-3 active':
-                currentConversationId === notificationItem.primaryActor?.id,
-            }"
             @mark-notification-as-read="markNotificationAsRead"
             @mark-notification-as-un-read="markNotificationAsUnRead"
             @delete-notification="deleteNotification"
+            @snooze-notification="openSnoozeMenu"
             @toggle-select="toggleSelect"
             @context-menu-open="isInboxContextMenuOpen = true"
             @context-menu-close="isInboxContextMenuOpen = false"
@@ -625,7 +720,7 @@ onMounted(() => {
             {{ emptyState.description }}
           </p>
           <NextButton
-            v-if="hasFilters"
+            v-if="hasFilters || tab !== DEFAULT_INBOX_TAB"
             :label="$t('INBOX.FILTERS.CLEAR')"
             slate
             sm
@@ -640,7 +735,15 @@ onMounted(() => {
         />
       </div>
     </div>
-    <router-view />
     <CmdBarConversationSnooze />
+    <woot-modal
+      v-model:show="showCustomSnoozeModal"
+      :on-close="hideCustomSnoozeModal"
+    >
+      <CustomSnoozeModal
+        @close="hideCustomSnoozeModal"
+        @choose-time="scheduleCustomSnooze"
+      />
+    </woot-modal>
   </section>
 </template>

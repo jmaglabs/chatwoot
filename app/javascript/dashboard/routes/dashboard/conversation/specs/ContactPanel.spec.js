@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import ContactPanel from '../ContactPanel.vue';
 
 const { state, updateUISettings } = vi.hoisted(() => ({
-  state: { role: 'agent', uiSettings: {} },
+  state: { role: 'agent', uiSettings: {}, lookupEnabled: false },
   updateUISettings: vi.fn(),
 }));
 
@@ -24,12 +24,32 @@ vi.mock('dashboard/composables/store', () => {
   };
   return {
     useMapGetter: key => computed(() => getters[key]()),
-    useFunctionGetter: () => computed(() => ({ enabled: false })),
+    useFunctionGetter: (_getter, id) =>
+      computed(() => ({
+        enabled: id === 'external_contact_lookup' ? state.lookupEnabled : false,
+      })),
     useStore: () => ({ dispatch: vi.fn() }),
   };
 });
+vi.mock('dashboard/composables/useExternalContactLookup', async () => {
+  const vue = await import('vue');
+  return {
+    useExternalContactLookup: () => ({
+      status: vue.ref('found'),
+      result: vue.ref(null),
+      errorCode: vue.ref(''),
+      systemName: vue.ref('CRM Exemplo'),
+      isPending: vue.ref(false),
+      refresh: vi.fn(),
+      load: vi.fn(),
+    }),
+  };
+});
 vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({ isCloudFeatureEnabled: () => false }),
+  useAccount: () => ({
+    isCloudFeatureEnabled: () => false,
+    isModuleOn: () => true,
+  }),
 }));
 vi.mock('dashboard/composables/useSessionVerification', () => ({
   useSessionVerification: () => ({ isUnverifiedSession: ref(false) }),
@@ -71,6 +91,7 @@ describe('ContactPanel', () => {
   beforeEach(() => {
     state.role = 'agent';
     state.uiSettings = {};
+    state.lookupEnabled = false;
     updateUISettings.mockClear();
   });
 
@@ -128,5 +149,52 @@ describe('ContactPanel', () => {
     const wrapper = mountPanel();
 
     expect(crmSection(wrapper)).toBeUndefined();
+  });
+
+  describe('external contact lookup', () => {
+    const lookupSection = wrapper =>
+      wrapper
+        .findAllComponents(AccordionStub)
+        .find(item => item.props('title') === 'CRM Exemplo');
+
+    it('stays hidden while the integration is off', () => {
+      const wrapper = mountPanel();
+
+      expect(
+        wrapper.find('[data-testid="contact-panel-external-lookup"]').exists()
+      ).toBe(false);
+      expect(lookupSection(wrapper)).toBeUndefined();
+    });
+
+    it('shows a fixed section, open by default, right before CRM', () => {
+      state.lookupEnabled = true;
+      const wrapper = mountPanel();
+      const html = wrapper.html();
+
+      expect(lookupSection(wrapper).props('isOpen')).toBe(true);
+      expect(lookupSection(wrapper).props('fixed')).toBe(true);
+      expect(html.indexOf('contact-panel-external-lookup')).toBeLessThan(
+        html.indexOf('contact-panel-crm')
+      );
+    });
+
+    it('remembers when the section is closed', async () => {
+      state.lookupEnabled = true;
+      const wrapper = mountPanel();
+
+      await lookupSection(wrapper).vm.$emit('toggle');
+
+      expect(updateUISettings).toHaveBeenCalledWith({
+        is_external_lookup_section_open: false,
+      });
+    });
+
+    it('is not shown to users without an agent role', () => {
+      state.lookupEnabled = true;
+      state.role = undefined;
+      const wrapper = mountPanel();
+
+      expect(lookupSection(wrapper)).toBeUndefined();
+    });
   });
 });

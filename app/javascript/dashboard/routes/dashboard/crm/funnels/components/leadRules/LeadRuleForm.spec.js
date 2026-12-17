@@ -75,6 +75,21 @@ describe('LeadRuleForm', () => {
     });
   });
 
+  it('explains the switch in its current state', async () => {
+    const wrapper = mountForm();
+    const hint = () => wrapper.find('#crm-lead-rule-active-hint').text();
+
+    expect(hint()).toBe('When on, it applies to new contacts that match it.');
+
+    await wrapper
+      .find('[aria-labelledby="crm-lead-rule-active"]')
+      .trigger('click');
+
+    expect(hint()).toBe(
+      'When off, it marks nobody. Current leads stay as they are.'
+    );
+  });
+
   it('asks for a name and a condition before saving', async () => {
     const wrapper = mountForm();
 

@@ -4,9 +4,9 @@
 #   result = client.chat(prompt: 'Hi', system: 'You are...', tools: [MyTool], temperature: 0.2, max_tokens: 500)
 #   result.ok? ? result.content : (result.blocked_reason || result.error_code)
 #
-# Before calling it checks, in order: AI enabled for the account, a monthly
-# budget set, a provider key registered in Super Admin, and the budget left for
-# a conservative estimate of the call. Blocked calls never reach the provider.
+# Before calling it checks, in order: AI enabled for the account, the
+# account's own provider key, and, when the account set a monthly budget, the
+# budget left for a conservative estimate of the call. Blocked calls never reach the provider.
 # Every attempt records one CrmAiUsage row (tokens, estimated cost, latency,
 # status); prompt and response text are never stored. Provider errors become a
 # failure result; only programming errors (bad arguments) raise.
@@ -16,8 +16,7 @@ class Crm::Ai::Client
   TOKENS_PER_TOOL = 200
   ROLES = %w[system user assistant].freeze
   BLOCKED_STATUSES = {
-    disabled: 'blocked_disabled', no_budget: 'blocked_budget',
-    over_budget: 'blocked_budget', provider_missing: 'blocked_provider'
+    disabled: 'blocked_disabled', over_budget: 'blocked_budget', provider_missing: 'blocked_provider'
   }.freeze
 
   attr_reader :account, :feature
@@ -42,15 +41,14 @@ class Crm::Ai::Client
   end
 
   def provider
-    @provider ||= SupportTriage::Provider.new(account, provider: settings.provider, model: settings.model)
+    @provider ||= Crm::Ai::AccountProvider.new(settings)
   end
 
-  # Why a call would be blocked right now (:disabled, :no_budget,
-  # :provider_missing, :over_budget), or nil. Records nothing, so callers can
-  # check before building a prompt.
+  # Why a call would be blocked right now (:disabled, :provider_missing,
+  # :over_budget), or nil. Records nothing, so callers can
+  # check before building a prompt. The AI agents module off counts as :disabled.
   def blocked_reason(estimated_cents = 0)
-    return :disabled unless settings.enabled?
-    return :no_budget if settings.monthly_budget_cents.blank?
+    return :disabled unless settings.enabled? && AccountModules.enabled?(account, 'ai_agents')
     return :provider_missing unless provider.configured?
     return :over_budget unless budget.allowed?(estimated_cents)
 

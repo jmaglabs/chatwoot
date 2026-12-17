@@ -14,8 +14,15 @@
       "SNOOZED_UNTIL_NEXT_WEEK": "Adiada até a próxima semana",
       "UNREAD_COUNT": "{count} não lidas",
       "MORE_ACTIONS": "Mais ações",
-      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
-      "SELECT": "Selecionar"
+      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, S para adiar, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
+      "SELECT": "Selecionar",
+      "COLUMNS": {
+        "NOTIFICATION": "Aviso",
+        "INBOX": "Caixa",
+        "ASSIGNEE": "Responsável",
+        "STATUS": "Status e etiquetas",
+        "TIME": "Quando"
+      }
     },
     "ACTION_HEADER": {
       "SNOOZE": "Adiar notificação",
@@ -112,6 +119,59 @@
       "ASSIGNED": "Atribuídas a mim",
       "UNREAD": "Não lidas"
     },
+    "SUMMARY": {
+      "TITLE": "Resumo",
+      "SHOW": "Mostrar resumo",
+      "HIDE": "Ocultar resumo",
+      "REFRESH": "Atualizar resumo",
+      "ERROR": "Não foi possível carregar o resumo.",
+      "RETRY": "Tentar de novo",
+      "OPEN": "{label}: {count}, {hint}. Mostrar na lista",
+      "OPEN_ACTIVE": "{label}: {count}, {hint}. Filtro em uso, ative de novo para mostrar tudo",
+      "SHOWING_ALL": "Mostrando tudo",
+      "SHOW_ALL": "Mostrar tudo",
+      "TILES": {
+        "UNREAD": "Não lidas",
+        "CONVERSATIONS": "Conversas",
+        "EMAILS": "E-mails",
+        "MENTIONS": "Menções",
+        "WAITING": "Aguardando resposta",
+        "ASSIGNED": "Atribuídas a mim",
+        "AI_ALERTS": "Alertas da IA",
+        "FOLLOWUPS": "Follow-ups hoje"
+      },
+      "HINTS": {
+        "UNREAD": "de todos os tipos",
+        "CONVERSATIONS": "não lidas",
+        "EMAILS": "não lidos",
+        "MENTIONS": "não lidas",
+        "WAITING_OLDEST": "mais antiga: {time}",
+        "WAITING_NONE": "ninguém esperando",
+        "ASSIGNED": "conversas",
+        "AI_ALERTS": "passadas pela IA",
+        "FOLLOWUPS": "vencem hoje"
+      },
+      "CHARTS": {
+        "VOLUME_TITLE": "Avisos recebidos",
+        "VOLUME_SERIES": "Avisos",
+        "VOLUME_EMPTY": "Nenhum aviso neste período.",
+        "PERIOD": "Período",
+        "PERIODS": {
+          "LAST_24H": "24 h",
+          "LAST_7D": "7 dias"
+        },
+        "WAITING_TITLE": "Tempo esperando resposta",
+        "WAITING_SERIES": "Conversas",
+        "WAITING_EMPTY": "Nenhuma conversa esperando resposta.",
+        "SEE_LIST": "Ver lista",
+        "BUCKETS": {
+          "UNDER_1H": "<1h",
+          "1H_4H": "1–4h",
+          "4H_24H": "4–24h",
+          "OVER_24H": ">24h"
+        }
+      }
+    },
     "FILTERS": {
       "TITLE": "Filtros",
       "BUTTON": "Filtros",
@@ -129,7 +189,9 @@
         "AI_HANDOFF": "Passada pela IA",
         "NEW_CONVERSATION": "Nova conversa",
         "REMINDER": "Lembrete",
-        "CALL": "Chamada perdida"
+        "CALL": "Chamada perdida",
+        "WAITING": "Aguardando resposta",
+        "FOLLOWUP_TODAY": "Follow-up hoje"
       }
     },
     "GROUPS": {
@@ -174,10 +236,12 @@
       "UNREAD": "Não lida",
       "MORE_LABELS": "+{count}",
       "STATUS": {
+        "OPEN": "Aberta",
         "RESOLVED": "Resolvida",
         "PENDING": "Pendente",
         "SNOOZED": "Adiada"
-      }
+      },
+      "NO_ASSIGNEE": "Sem responsável"
     },
     "REASON_BADGE": {
       "AI_HANDOFF": "Passada pela IA",
@@ -201,6 +265,7 @@
     "SWIPE": {
       "READ": "Lida",
       "UNREAD": "Não lida",
+      "SNOOZE": "Adiar",
       "DELETE": "Excluir"
     },
     "WEBMAIL": {

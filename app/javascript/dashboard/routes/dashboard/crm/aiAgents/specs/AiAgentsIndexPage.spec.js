@@ -30,7 +30,11 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/crmAi/Index.vue', () => ({
-  default: { template: '<section data-testid="costs-stub" />' },
+  default: {
+    emits: ['saved'],
+    template:
+      '<section data-testid="costs-stub"><button data-testid="costs-save" @click="$emit(\'saved\')" /></section>',
+  },
 }));
 vi.mock('../components/CrmKnowledgeBase.vue', () => ({
   default: { template: '<section data-testid="knowledge-stub" />' },
@@ -54,7 +58,7 @@ const agent = (overrides = {}) => ({
 });
 
 const readySettings = {
-  settings: { enabled: true, monthly_budget_cents: 10000 },
+  settings: { enabled: true, monthly_budget_cents: null },
   provider_status: { configured: true },
 };
 
@@ -129,7 +133,7 @@ describe('AI agents list', () => {
     ).toHaveProperty('aria-current', 'page');
   });
 
-  it('shows the knowledge base tab between agents and costs', async () => {
+  it('shows the knowledge base tab between agents and costs, with no provider tab', async () => {
     const wrapper = await mountPage('knowledge');
 
     expect(
@@ -148,44 +152,68 @@ describe('AI agents list', () => {
     expect(wrapper.find('[data-testid="costs-stub"]').exists()).toBe(true);
   });
 
-  it.each([
-    [{ settings: { enabled: false } }, 'CRM_AI_AGENTS.SETUP.DISABLED'],
-    [
-      {
-        settings: { enabled: true, monthly_budget_cents: 500 },
+  it('sends old links to the provider tab to Settings > Inteligência artificial', async () => {
+    await mountPage('provider');
+
+    expect(mocks.replace).toHaveBeenCalledWith({ name: 'settings_ai' });
+  });
+
+  it('asks for the account API key and links to Settings > Inteligência artificial', async () => {
+    CrmAiAPI.getSettings.mockResolvedValue({
+      data: {
+        settings: { enabled: true, monthly_budget_cents: null },
         provider_status: { configured: false },
       },
-      'CRM_AI_AGENTS.SETUP.NO_KEY',
-    ],
-  ])(
-    'warns and links to the costs tab when AI cannot run (%#)',
-    async (data, text) => {
-      CrmAiAPI.getSettings.mockResolvedValue({ data });
-      const wrapper = await mountPage();
-      const warning = wrapper.get('[data-testid="ai-setup-warning"]');
-
-      expect(warning.text()).toContain(text);
-      expect(warning.findComponent(RouterLinkStub).props('to')).toEqual({
-        name: 'crm_ai_agents_index',
-        params: {},
-        query: { tab: 'costs' },
-      });
-    }
-  );
-
-  it('says the platform administrator sets the budget, with no link to change it', async () => {
-    CrmAiAPI.getSettings.mockResolvedValue({
-      data: { settings: { enabled: true, monthly_budget_cents: null } },
     });
     const wrapper = await mountPage();
     const warning = wrapper.get('[data-testid="ai-setup-warning"]');
 
-    expect(warning.text()).toContain('CRM_AI_AGENTS.SETUP.NO_BUDGET');
-    expect(warning.get('[data-testid="ai-setup-budget-hint"]').text()).toBe(
-      'CRM_AI_AGENTS.SETUP.NO_BUDGET_HINT'
+    expect(warning.text()).toContain('CRM_AI_AGENTS.SETUP.NO_KEY');
+    expect(warning.text()).not.toContain('administrador da plataforma');
+    expect(warning.findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'settings_ai',
+    });
+  });
+
+  it('does not warn without a monthly limit: the limit is optional', async () => {
+    CrmAiAPI.getSettings.mockResolvedValue({ data: readySettings });
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
+      false
     );
-    expect(warning.text()).not.toContain('CRM_AI_AGENTS.SETUP.LINK');
+  });
+
+  it('says support paused the AI, with no link', async () => {
+    CrmAiAPI.getSettings.mockResolvedValue({
+      data: { settings: { enabled: false } },
+    });
+    const wrapper = await mountPage();
+    const warning = wrapper.get('[data-testid="ai-setup-warning"]');
+
+    expect(warning.text()).toContain('CRM_AI_AGENTS.SETUP.DISABLED');
     expect(warning.findComponent(RouterLinkStub).exists()).toBe(false);
+  });
+
+  it('checks the setup again after the settings are saved', async () => {
+    CrmAiAPI.getSettings.mockResolvedValueOnce({
+      data: {
+        settings: { enabled: true },
+        provider_status: { configured: false },
+      },
+    });
+    CrmAiAPI.getSettings.mockResolvedValue({ data: readySettings });
+    const wrapper = await mountPage('costs');
+    expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
+      true
+    );
+
+    await wrapper.get('[data-testid="costs-save"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
+      false
+    );
   });
 
   it('deletes an agent only after confirmation', async () => {
