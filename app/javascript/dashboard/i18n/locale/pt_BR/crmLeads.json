@@ -63,15 +63,18 @@
         "INBOX": "Primeira mensagem em {name}",
         "LABEL": "Recebeu a etiqueta {name}",
         "LEAD_SOURCE": "Veio da fonte {name}",
-        "FIRST_MESSAGE": "Primeira mensagem contém \"{name}\""
+        "FIRST_MESSAGE": "Primeira mensagem contém \"{name}\"",
+        "WHATSAPP_FLOW": "Respondeu o Flow {name}"
       },
       "HINTS": {
         "WHATSAPP_AD": "Vale quando o cliente chama por um anúncio do Facebook ou Instagram que abre o WhatsApp. O Chatwoot reconhece o anúncio no WhatsApp Oficial, no Twilio e no WAHA com motor GOWS ou NOWEB.",
         "INBOX": "Vale na primeira mensagem que o contato enviar para a caixa escolhida.",
         "LABEL": "Vale quando a etiqueta é colocada no contato ou em uma conversa dele.",
         "LEAD_SOURCE": "Vale quando o contato chega pelo endereço da fonte, como o formulário do site.",
-        "FIRST_MESSAGE": "Vale só para a primeira mensagem que o contato enviar. Não diferencia maiúsculas de minúsculas, mas diferencia acentos."
-      }
+        "FIRST_MESSAGE": "Vale só para a primeira mensagem que o contato enviar. Não diferencia maiúsculas de minúsculas, mas diferencia acentos.",
+        "WHATSAPP_FLOW": "Vale quando o contato envia as respostas do Flow escolhido (só no WhatsApp Oficial). As respostas aparecem na conversa."
+      },
+      "WHATSAPP_FLOW": "Respondeu um WhatsApp Flow"
     },
     "RULE": {
       "BACK": "Regras de lead",
@@ -80,7 +83,7 @@
       "DESCRIPTION": "Quando a condição acontecer, o contato é marcado como lead.",
       "LOAD_ERROR": "Não foi possível carregar a regra.",
       "NOT_FOUND": "Esta regra não existe mais.",
-      "INCOMPLETE": "A caixa, a etiqueta ou a fonte desta regra foi excluída, então ela não marca ninguém. Escolha outra e salve.",
+      "INCOMPLETE": "A caixa, a etiqueta, a fonte ou o Flow desta regra foi excluído, então ela não marca ninguém. Escolha outro e salve.",
       "CREATED": "Regra criada.",
       "SAVED": "Regra salva.",
       "DELETED": "Regra excluída.",
@@ -108,7 +111,8 @@
       "ACTIVE_LABEL": "Regra ligada",
       "ACTIVE_HINT": "Desligada, ela não marca ninguém. Quem já é lead continua.",
       "CREATE": "Criar regra",
-      "SAVE": "Salvar"
+      "SAVE": "Salvar",
+      "WHATSAPP_FLOW_LABEL": "WhatsApp Flow"
     },
     "EXISTING": {
       "TITLE": "Contatos antigos",

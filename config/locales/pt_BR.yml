@@ -983,9 +983,27 @@ pt_BR:
       label_required: 'Escolha uma etiqueta desta conta.'
       lead_source_required: 'Escolha uma fonte de captação desta conta.'
       first_message_required: 'Informe o texto que a primeira mensagem precisa ter.'
+      whatsapp_flow_required: 'Escolha um WhatsApp Flow desta conta.'
       funnel_not_found: 'Escolha um dos seus funis.'
       stage_not_in_funnel: 'Escolha uma etapa deste funil.'
       contact_not_in_account: 'O contato não é desta conta.'
+  whatsapp_flows:
+    errors:
+      not_cloud_inbox: 'WhatsApp Flows só funcionam em caixas de entrada da API oficial do WhatsApp (Cloud API).'
+      waba_missing: 'Esta caixa de entrada não tem o ID da conta do WhatsApp Business. Informe nas configurações da caixa.'
+      outside_window: 'A janela de 24 horas está fechada. Envie um modelo aprovado com botão de Flow.'
+      flow_not_found: 'Escolha um dos Flows desta caixa de entrada.'
+      flow_not_published: 'Este Flow não está publicado. Publique no Flow Builder da Meta e sincronize de novo.'
+      body_required: 'Escreva o texto da mensagem.'
+      cta_required: 'Escreva o texto do botão.'
+      header_too_long: 'O cabeçalho pode ter até %{max} caracteres.'
+      body_too_long: 'O texto da mensagem pode ter até %{max} caracteres.'
+      footer_too_long: 'O rodapé pode ter até %{max} caracteres.'
+      cta_too_long: 'O texto do botão pode ter até %{max} caracteres.'
+      screen_required: 'Escolha a tela inicial do Flow.'
+      screen_invalid: 'Escolha uma das telas deste Flow.'
+      data_invalid: 'Os dados iniciais podem ter até 50 campos e 10 KB.'
+      mapping_invalid: 'Escolha para onde copiar o campo: nome, e-mail ou um atributo do contato (%{target} não é válido).'
   crm_lead_sources:
     errors:
       name_blank: 'Informe um nome para a fonte de captação.'

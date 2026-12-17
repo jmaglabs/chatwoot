@@ -11,6 +11,7 @@ export const useLeadRuleText = () => {
       label: t('CRM_LEADS.CONDITIONS.LABEL'),
       lead_source: t('CRM_LEADS.CONDITIONS.LEAD_SOURCE'),
       first_message: t('CRM_LEADS.CONDITIONS.FIRST_MESSAGE'),
+      whatsapp_flow: t('CRM_LEADS.CONDITIONS.WHATSAPP_FLOW'),
     })[type] || '';
 
   const conditionHint = type =>
@@ -20,6 +21,7 @@ export const useLeadRuleText = () => {
       label: t('CRM_LEADS.CONDITIONS.HINTS.LABEL'),
       lead_source: t('CRM_LEADS.CONDITIONS.HINTS.LEAD_SOURCE'),
       first_message: t('CRM_LEADS.CONDITIONS.HINTS.FIRST_MESSAGE'),
+      whatsapp_flow: t('CRM_LEADS.CONDITIONS.HINTS.WHATSAPP_FLOW'),
     })[type] || '';
 
   // With the chosen inbox, label, source or text. A deleted one leaves only
@@ -35,6 +37,10 @@ export const useLeadRuleText = () => {
       first_message: [
         'CRM_LEADS.CONDITIONS.SUMMARY.FIRST_MESSAGE',
         rule.keyword,
+      ],
+      whatsapp_flow: [
+        'CRM_LEADS.CONDITIONS.SUMMARY.WHATSAPP_FLOW',
+        rule.whatsapp_flow_name,
       ],
     };
     const [key, name] = summaries[rule.condition_type] || [];

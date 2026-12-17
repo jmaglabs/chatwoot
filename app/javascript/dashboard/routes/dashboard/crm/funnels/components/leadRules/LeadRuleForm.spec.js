@@ -28,6 +28,7 @@ const mountForm = (props = {}) =>
       inboxes: [{ id: 1, name: 'WhatsApp' }],
       labels: [{ id: 2, title: 'campanha' }],
       leadSources: [{ id: 6, name: 'Site' }],
+      whatsappFlows: [{ id: 8, name: 'Cadastro', inbox_name: 'Oficial' }],
       ...props,
     },
   });
@@ -57,6 +58,7 @@ describe('LeadRuleForm', () => {
       inbox_id: null,
       label_id: null,
       lead_source_id: null,
+      whatsapp_flow_id: null,
       keyword: '',
       funnel_id: null,
       stage_id: null,
@@ -77,6 +79,7 @@ describe('LeadRuleForm', () => {
     ['inbox', 'inbox_id', 1],
     ['label', 'label_id', 2],
     ['lead_source', 'lead_source_id', 6],
+    ['whatsapp_flow', 'whatsapp_flow_id', 8],
   ])('asks for the target of the %s condition', async (type, field, id) => {
     const wrapper = mountForm();
     await wrapper.find('#crm-lead-rule-name').setValue('Regra');
@@ -91,6 +94,18 @@ describe('LeadRuleForm', () => {
       condition_type: type,
       [field]: id,
     });
+  });
+
+  it('lists the WhatsApp Flows with their inbox', async () => {
+    const wrapper = mountForm();
+    await select(wrapper, 'condition').setValue('whatsapp_flow');
+
+    expect(optionLabels(select(wrapper, 'target'))).toEqual([
+      'Cadastro (Oficial)',
+    ]);
+    expect(wrapper.get('[data-testid="lead-rule-hint"]').text()).toContain(
+      'submits the chosen Flow'
+    );
   });
 
   it('asks for the text of the first message', async () => {

@@ -63,15 +63,18 @@
         "INBOX": "First message in {name}",
         "LABEL": "Received the label {name}",
         "LEAD_SOURCE": "Came from the source {name}",
-        "FIRST_MESSAGE": "First message contains \"{name}\""
+        "FIRST_MESSAGE": "First message contains \"{name}\"",
+        "WHATSAPP_FLOW": "Answered the Flow {name}"
       },
       "HINTS": {
         "WHATSAPP_AD": "Applies when the customer writes from a Facebook or Instagram ad that opens WhatsApp. Chatwoot recognizes the ad on the official WhatsApp API, on Twilio and on WAHA with the GOWS or NOWEB engine.",
         "INBOX": "Applies to the first message the contact sends to the chosen inbox.",
         "LABEL": "Applies when the label is added to the contact or to one of their conversations.",
         "LEAD_SOURCE": "Applies when the contact arrives through the source address, such as the website form.",
-        "FIRST_MESSAGE": "Applies only to the first message the contact ever sends. Upper and lower case are the same, but accents are not."
-      }
+        "FIRST_MESSAGE": "Applies only to the first message the contact ever sends. Upper and lower case are the same, but accents are not.",
+        "WHATSAPP_FLOW": "Applies when the contact submits the chosen Flow (official WhatsApp API only). The answers show in the conversation."
+      },
+      "WHATSAPP_FLOW": "Answered a WhatsApp Flow"
     },
     "RULE": {
       "BACK": "Lead rules",
@@ -80,7 +83,7 @@
       "DESCRIPTION": "When the condition happens, the contact is marked as a lead.",
       "LOAD_ERROR": "Could not load the rule.",
       "NOT_FOUND": "This rule no longer exists.",
-      "INCOMPLETE": "The inbox, label or source of this rule was deleted, so it marks nobody. Choose another one and save.",
+      "INCOMPLETE": "The inbox, label, source or Flow of this rule was deleted, so it marks nobody. Choose another one and save.",
       "CREATED": "Rule created.",
       "SAVED": "Rule saved.",
       "DELETED": "Rule deleted.",
@@ -108,7 +111,8 @@
       "ACTIVE_LABEL": "Rule on",
       "ACTIVE_HINT": "When off, it marks nobody. Current leads stay as they are.",
       "CREATE": "Create rule",
-      "SAVE": "Save"
+      "SAVE": "Save",
+      "WHATSAPP_FLOW_LABEL": "WhatsApp Flow"
     },
     "EXISTING": {
       "TITLE": "Old contacts",

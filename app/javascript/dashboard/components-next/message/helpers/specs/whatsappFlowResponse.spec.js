@@ -30,14 +30,31 @@ describe('whatsappFlowResponse', () => {
     it('formats empty values', () => {
       expect(formatFlowResponseValue(null)).toBe('—');
       expect(formatFlowResponseValue('')).toBe('—');
+      expect(formatFlowResponseValue([])).toBe('—');
     });
 
-    it('formats structured values without losing data', () => {
+    it('uses yes and no words for booleans when given', () => {
+      expect(formatFlowResponseValue(true, { yes: 'Sim', no: 'Não' })).toBe(
+        'Sim'
+      );
+      expect(formatFlowResponseValue(false, { yes: 'Sim', no: 'Não' })).toBe(
+        'Não'
+      );
+    });
+
+    it('shows option titles instead of ids and joins lists', () => {
+      const optionTitles = { '0_basic': 'Básico', '1_pro': 'Pro' };
+      expect(formatFlowResponseValue('1_pro', { optionTitles })).toBe('Pro');
+      expect(
+        formatFlowResponseValue(['0_basic', '1_pro', 'other'], {
+          optionTitles,
+        })
+      ).toBe('Básico, Pro, other');
+    });
+
+    it('keeps structured values without losing data', () => {
       expect(formatFlowResponseValue({ day: 'Monday' })).toBe(
         '{\n  "day": "Monday"\n}'
-      );
-      expect(formatFlowResponseValue(['morning', 'afternoon'])).toBe(
-        '[\n  "morning",\n  "afternoon"\n]'
       );
     });
   });
@@ -51,12 +68,37 @@ describe('whatsappFlowResponse', () => {
           appointment: { day: 'Monday' },
         })
       ).toEqual([
-        { key: 'rating', label: 'Rating', value: 'excellent' },
+        { key: 'rating', label: 'Rating', value: 'excellent', copied: false },
         {
           key: 'appointment',
           label: 'Appointment',
           value: '{\n  "day": "Monday"\n}',
+          copied: false,
         },
+      ]);
+    });
+
+    it('uses the Flow labels, option titles and copied marks', () => {
+      expect(
+        buildFlowResponseEntries(
+          { full_name: 'Ana Teste', plan: '1_pro', accepts: true },
+          {
+            fieldLabels: { full_name: 'Nome completo' },
+            fieldOptions: { plan: { '1_pro': 'Pro' } },
+            copiedFields: ['full_name'],
+            yes: 'Sim',
+            no: 'Não',
+          }
+        )
+      ).toEqual([
+        {
+          key: 'full_name',
+          label: 'Nome completo',
+          value: 'Ana Teste',
+          copied: true,
+        },
+        { key: 'plan', label: 'Plan', value: 'Pro', copied: false },
+        { key: 'accepts', label: 'Accepts', value: 'Sim', copied: false },
       ]);
     });
 
@@ -66,6 +108,7 @@ describe('whatsappFlowResponse', () => {
           key: 'response',
           label: 'Response',
           value: '{invalid-json',
+          copied: false,
         },
       ]);
     });
