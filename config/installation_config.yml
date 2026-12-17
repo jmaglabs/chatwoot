@@ -181,6 +181,12 @@
   description: 'Configure this if you want to use a different WhatsApp API version. Make sure its prefixed with `v`'
   value: 'v22.0'
   locked: false
+# JMAG Labs fork: one verify token for the single webhook URL (/webhooks/whatsapp) of every WhatsApp Cloud number.
+- name: WHATSAPP_WEBHOOK_VERIFY_TOKEN
+  display_title: 'WhatsApp Webhook Verify Token'
+  description: 'The verify token Meta sends to the single WhatsApp Cloud webhook URL (/webhooks/whatsapp). The same for every number.'
+  locked: false
+  type: secret
 # ------- End of WhatsApp Channel Related Config ------- #
 
 # MARK: Microsoft Email Channel Config

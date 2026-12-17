@@ -166,7 +166,9 @@ if resource.whatsapp?
     provider_config = resource.channel.try(:provider_config)
     # WAHA webhook token and HMAC key never leave the server.
     provider_config = provider_config.to_h.except('webhook_token', 'hmac_key') if resource.channel.try(:waha?)
-    json.provider_config provider_config
+    # The access token (api_key) never goes to the browser either; the page shows its last digits only.
+    json.provider_config provider_config.to_h.except('api_key')
+    json.api_key_last_digits resource.channel.try(:api_key_last_digits)
   end
   if Current.account_user&.administrator? &&
      ChatwootApp.chatwoot_cloud? &&

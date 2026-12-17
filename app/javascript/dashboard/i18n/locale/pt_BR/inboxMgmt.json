@@ -362,7 +362,10 @@
           "TITLE": "URL de callback",
           "SUBTITLE": "Você deve configurar a URL do webhook e o token de verificação no portal do desenvolvedor do Facebook com os valores mostrados abaixo.",
           "WEBHOOK_URL": "URL do Webhook",
-          "WEBHOOK_VERIFICATION_TOKEN": "Token de verificação Webhook"
+          "WEBHOOK_VERIFICATION_TOKEN": "Token de verificação Webhook",
+          "LEGACY_URL_NOTE": "A URL antiga com o número continua funcionando.",
+          "SUPER_ADMIN_NOTE": "A URL e o token do webhook são os mesmos para todos os números e ficam no Super Admin.",
+          "URL_COPIED": "URL do webhook copiada"
         },
         "MANUAL_SETUP": {
           "HEADER": {
@@ -1460,7 +1463,9 @@
         "LABEL": "Ativar chamadas de voz",
         "DESCRIPTION": "Permita que os atendentes iniciem e recebam chamadas de voz do WhatsApp nesta caixa de entrada. Disponível apenas para canais do WhatsApp Cloud com cadastro incorporado e permissão de chamadas concedida pela Meta."
       },
-      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Atualizar configurações do Formulário Pre Chat"
+      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Atualizar configurações do Formulário Pre Chat",
+      "WHATSAPP_WEBHOOK_URL_TITLE": "URL de retorno do webhook",
+      "WHATSAPP_WEBHOOK_URL_SUBHEADER": "A URL e o token do webhook são os mesmos para todos os números e ficam no Super Admin. A URL antiga com o número continua funcionando."
     },
     "HELP_CENTER": {
       "LABEL": "Centro de Ajuda",

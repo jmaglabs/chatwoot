@@ -47,7 +47,10 @@
         "WEBHOOK": {
           "TITLE": "Subscribe to the \"calls\" webhook field.",
           "BODY": "In your Meta app, open WhatsApp › Configuration › Webhook fields and subscribe to \"calls\" (keep \"messages\"). The callback URL is the same one used for messages:",
-          "AUTOMATIC": "This inbox was connected with embedded signup, so Chatwoot subscribes \"calls\" when you turn this option on."
+          "AUTOMATIC": "This inbox was connected with embedded signup, so Chatwoot subscribes \"calls\" when you turn this option on.",
+          "COPY": "Copy URL",
+          "COPIED": "Webhook URL copied",
+          "LEGACY_NOTE": "The old URL with the number keeps working."
         },
         "ENABLE": {
           "TITLE": "Turn calling on for the number.",
