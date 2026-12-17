@@ -26,10 +26,6 @@ class Crm::Followups::AiClassifier
     end
   end
 
-  def self.blocked_reason(account)
-    Crm::Ai::Client.new(account: account, feature: FEATURE).blocked_reason
-  end
-
   def initialize(run:, step:, message:)
     @run = run
     @step = step

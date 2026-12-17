@@ -14,6 +14,6 @@ class Crm::Followups::ReplyJob < ApplicationJob
     message = Message.find_by(id: message_id, conversation_id: run.conversation_id)
     return if message.nil?
 
-    Crm::Followups::Runner.new(run).handle_reply!(message)
+    Crm::Followups::Runner.new(run).handle_reply!(message, use_ai: executions == 1)
   end
 end
