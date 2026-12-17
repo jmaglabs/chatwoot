@@ -50,6 +50,7 @@ import {
 import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
+import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
 
@@ -547,6 +548,16 @@ const sectionEntries = computed(() => ({
         },
       ],
     },
+    // Queue, AI-answered and my conversations, with Assumir/Transferir.
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        name: 'CRM Attendance',
+        label: t('CRM_ATTENDANCE.SIDEBAR'),
+        icon: 'i-lucide-headset',
+        to: accountScopedRoute(ATTENDANCE_ROUTE),
+        activeOn: [ATTENDANCE_ROUTE],
+      },
+    ]),
     {
       // One entry: the mailbox switches between email accounts itself.
       name: 'Webmail',

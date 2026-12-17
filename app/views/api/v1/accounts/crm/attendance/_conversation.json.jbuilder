@@ -1,0 +1,10 @@
+json.id conversation.display_id
+json.status conversation.status
+json.contact_name conversation.contact&.name
+json.inbox_id conversation.inbox_id
+json.inbox_name conversation.inbox&.name
+json.assignee_id conversation.assignee_id
+json.assignee_name conversation.assignee&.name
+json.team_name conversation.team&.name
+json.waiting_since conversation.waiting_since&.iso8601
+json.last_activity_at conversation.last_activity_at&.iso8601

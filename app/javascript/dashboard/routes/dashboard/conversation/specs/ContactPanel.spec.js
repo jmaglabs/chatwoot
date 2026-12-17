@@ -82,7 +82,7 @@ describe('ContactPanel', () => {
     ).toEqual(INBOX);
   });
 
-  it('groups funnel, cases, follow-ups and AI memory in one CRM section, open by default', () => {
+  it('groups funnel, cases, follow-ups, seller and AI memory in one CRM section, open by default', () => {
     const wrapper = mountPanel();
     const section = crmSection(wrapper);
 
@@ -93,12 +93,16 @@ describe('ContactPanel', () => {
       'conversation-funnels-stub',
       'conversation-cases-stub',
       'conversation-followups-stub',
+      'contact-owner-stub',
       'contact-ai-memory-stub',
     ].map(tag => html.indexOf(`<${tag}`));
     expect(positions.every(position => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     expect(
       section.findComponent({ name: 'ContactAiMemory' }).props('contactId')
+    ).toBe(5);
+    expect(
+      section.findComponent({ name: 'ContactOwner' }).props('contactId')
     ).toBe(5);
   });
 

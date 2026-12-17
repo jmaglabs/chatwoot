@@ -36,6 +36,7 @@ const ROUTES = {
   campaigns_livechat_index: ADMIN,
   campaigns_sms_index: ADMIN,
   crm_alerts: EVERYONE,
+  crm_attendance: EVERYONE,
   crm_ai_agents_index: ADMIN,
   crm_followups: ADMIN,
   crm_cases: EVERYONE,
@@ -178,6 +179,7 @@ describe('Sidebar sections', () => {
     ]);
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
+      'CRM Attendance',
       'Webmail',
       'CRM Radar',
       'Canned Responses',
@@ -261,6 +263,7 @@ describe('Sidebar sections', () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
+      'CRM Attendance',
       'Webmail',
       'CRM Radar',
       'Canned Responses',
