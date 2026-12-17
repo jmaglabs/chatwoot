@@ -3,6 +3,8 @@
 # Flow JSON, publish, deprecate or delete a draft, open the preview and choose
 # which answers are copied to the contact. Publish and deprecate cannot be
 # undone on Meta; the screen asks for confirmation before calling them.
+# Publishing is refused here too while the Flow has validation errors, and
+# deleting a draft turns off the lead rules that use it.
 class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::BaseController
   before_action :fetch_inbox
   before_action :fetch_flow, except: [:index, :sync, :create]
@@ -27,7 +29,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     return render_error('create_failed') if created['id'].blank?
 
     flow = refreshed(created['id'])
-    render json: flow.push_payload.merge(validation_errors: validation_errors_from(created, flow))
+    render json: flow_payload(flow).merge(validation_errors: validation_errors_from(created, flow))
   end
 
   def flow_json
@@ -46,34 +48,46 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
 
     uploaded = client.upload_flow_json(@flow.flow_id, text)
     flow = refreshed(@flow.flow_id)
-    render json: flow.push_payload.merge(validation_errors: validation_errors_from(uploaded, flow))
+    render json: flow_payload(flow).merge(validation_errors: validation_errors_from(uploaded, flow))
   end
 
+  # Read again first, so the check uses the newest errors from Meta (the JSON may
+  # have been changed in the Flow Builder); the saved copy is used when that fails.
   def publish
     return render_error('flow_not_draft') unless @flow.draft?
 
+    @flow = refreshed(@flow.flow_id)
+    return render_error('flow_not_draft') unless @flow.draft?
+    return render_error('flow_has_errors', count: @flow.validation_errors.size) if @flow.validation_errors.present?
+
     client.publish(@flow.flow_id)
-    render json: refreshed(@flow.flow_id, status: 'PUBLISHED').push_payload
+    render json: flow_payload(refreshed(@flow.flow_id, status: 'PUBLISHED'))
   end
 
   def deprecate
     return render_error('flow_not_deprecatable') unless @flow.deprecatable?
 
     client.deprecate(@flow.flow_id)
-    render json: refreshed(@flow.flow_id, status: 'DEPRECATED').push_payload
+    render json: flow_payload(refreshed(@flow.flow_id, status: 'DEPRECATED'))
   end
 
   def update
     @flow.update!(contact_mapping: contact_mapping_params)
-    render json: @flow.push_payload
+    render json: flow_payload(@flow)
   end
 
   def destroy
     return render_error('flow_not_draft') unless @flow.draft?
 
     client.delete_flow(@flow.flow_id)
-    @flow.destroy!
-    head :ok
+    turned_off = []
+    ActiveRecord::Base.transaction do
+      rules = @flow.lead_rules.active.to_a
+      rules.each { |rule| rule.update!(active: false) }
+      turned_off = rules.map(&:name)
+      @flow.destroy!
+    end
+    render json: { deactivated_lead_rules: turned_off }
   end
 
   def preview
@@ -178,10 +192,16 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     mapping.first(100).to_h
   end
 
+  # The lead rules are shown before deleting a draft (they are turned off).
+  def flow_payload(flow)
+    flow.push_payload.merge(lead_rules: flow.lead_rules.sort_by(&:id).map { |rule| { id: rule.id, name: rule.name, active: rule.active } })
+  end
+
   def list_payload(records)
     records = records.to_a
+    ActiveRecord::Associations::Preloader.new(records: records, associations: :lead_rules).call
     {
-      payload: records.map(&:push_payload),
+      payload: records.map { |flow| flow_payload(flow) },
       synced_at: records.filter_map(&:synced_at).max&.to_i,
       business_account_id: @channel.provider_config['business_account_id']
     }

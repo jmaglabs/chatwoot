@@ -106,9 +106,10 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
       stub_request(method, %r{#{graph}/#{path}}).to_return(status: status, headers: json_headers, body: body.to_json)
     end
 
-    def stub_details(meta_id, status:, errors: [])
+    def stub_details(meta_id, status:, errors: [], then_status: nil)
       details = { id: meta_id, name: 'Rascunho', status: status, categories: ['SURVEY'], validation_errors: errors }
-      stub_meta(:get, "#{meta_id}\\?fields=", body: details)
+      stub = stub_meta(:get, "#{meta_id}\\?fields=", body: details)
+      stub.then.to_return(status: 200, headers: json_headers, body: details.merge(status: then_status).to_json) if then_status
       stub_meta(:get, "#{meta_id}/assets", body: { data: [] })
     end
 
@@ -195,12 +196,35 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
 
     it 'publishes a draft' do
       publish = stub_meta(:post, '601/publish')
-      stub_details('601', status: 'PUBLISHED')
+      stub_details('601', status: 'DRAFT', then_status: 'PUBLISHED')
 
       post "#{url}/#{draft.id}/publish", headers: auth, as: :json
 
       expect(publish).to have_been_requested
       expect(response.parsed_body['status']).to eq('PUBLISHED')
+    end
+
+    it 'refuses to publish when Meta reports validation errors' do
+      publish = stub_meta(:post, '601/publish')
+      stub_details('601', status: 'DRAFT', errors: [{ error: 'INVALID_PROPERTY_VALUE', message: 'Valor inválido', line_start: 3 }])
+
+      post "#{url}/#{draft.id}/publish", headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to include('1')
+      expect(publish).not_to have_been_requested
+      expect(draft.reload.status).to eq('DRAFT')
+    end
+
+    it 'refuses to publish with saved errors when Meta cannot be read' do
+      draft.update!(validation_errors: [{ 'message' => 'Valor inválido', 'line_start' => 3 }])
+      publish = stub_meta(:post, '601/publish')
+      stub_meta(:get, '601\\?fields=', status: 500, body: { error: { message: 'Erro temporário' } })
+
+      post "#{url}/#{draft.id}/publish", headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(publish).not_to have_been_requested
     end
 
     it 'keeps the new status when reading the Flow back fails' do
@@ -237,6 +261,33 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
       expect(response).to have_http_status(:ok)
       expect(deleted).to have_been_requested
       expect(WhatsappFlow.exists?(draft.id)).to be(false)
+    end
+
+    it 'turns off the lead rules of a deleted draft and lists them' do
+      on_rule = create(:crm_lead_rule, account: account, name: 'Leads do Flow', condition_type: 'whatsapp_flow', whatsapp_flow: draft)
+      off_rule = create(:crm_lead_rule, account: account, name: 'Já desligada', condition_type: 'whatsapp_flow', whatsapp_flow: draft,
+                                        active: false)
+      stub_meta(:delete, '601')
+
+      get url, headers: auth, as: :json
+      listed = response.parsed_body['payload'].find { |item| item['id'] == draft.id }
+      expect(listed['lead_rules'].pluck('name', 'active')).to eq([['Leads do Flow', true], ['Já desligada', false]])
+
+      delete "#{url}/#{draft.id}", headers: auth, as: :json
+
+      expect(response.parsed_body['deactivated_lead_rules']).to eq(['Leads do Flow'])
+      expect(on_rule.reload).to have_attributes(active: false, whatsapp_flow_id: nil)
+      expect(off_rule.reload).to have_attributes(active: false, whatsapp_flow_id: nil)
+    end
+
+    it 'keeps the lead rules on when Meta refuses the delete' do
+      rule = create(:crm_lead_rule, account: account, condition_type: 'whatsapp_flow', whatsapp_flow: draft)
+      stub_meta(:delete, '601', status: 400, body: { error: { message: 'Não foi possível apagar' } })
+
+      delete "#{url}/#{draft.id}", headers: auth, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(rule.reload).to have_attributes(active: true, whatsapp_flow_id: draft.id)
     end
 
     it 'does not delete a published Flow' do
