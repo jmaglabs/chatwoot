@@ -1,7 +1,9 @@
 # Passes a conversation to people from the Atendimento page.
 #   take!     ("Assumir") assigns it to the person, unless someone else has it.
 #   transfer! ("Transferir") passes it to another agent or to a team (the team
-#             then sees it in the queue), with an optional private note.
+#             then sees it in the queue, or Chatwoot assigns someone of the
+#             team when it auto-assigns, never the person transferring), with
+#             an optional private note.
 # Both open the conversation and pause the CRM AI in it, as a human reply
 # does: it stays with people until someone gives it back to the AI. Nothing is
 # sent to the customer (the note is private).
@@ -40,12 +42,19 @@ class Crm::AttendanceHandover
       raise Error, :not_assignable if assignee && !assignable?(assignee)
 
       @conversation.update!(assignee: assignee, team: team || @conversation.team, status: :open)
+      give_back_to_team(assignee)
       pause_ai
       add_note(note.to_s.strip)
     end
   end
 
   private
+
+  # A team with auto-assignment picks someone of the team (Chatwoot's
+  # AssignmentHandler); it must not be the person passing the conversation on.
+  def give_back_to_team(assignee)
+    @conversation.update!(assignee: nil) if assignee.nil? && @conversation.assignee_id == @user.id
+  end
 
   def assignable?(user)
     @conversation.inbox.assignable_agents.include?(user)

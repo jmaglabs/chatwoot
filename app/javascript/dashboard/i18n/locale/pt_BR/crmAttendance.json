@@ -37,6 +37,25 @@
       "CANCEL": "Cancelar",
       "LOADING_ERROR": "Não foi possível carregar as pessoas e os times.",
       "DONE": "Conversa transferida."
-    }
+    },
+    "OWNER": "Vendedor: {name}",
+    "YOUR_CONTACT": "Seu contato"
+  },
+  "CRM_CONTACT_OWNER": {
+    "TITLE": "Vendedor",
+    "HINT": "A pessoa da equipe dona deste contato. Só administradores mudam.",
+    "NONE": "Sem vendedor ainda.",
+    "BY": "Definido por {name}",
+    "CHOOSE": "Escolha uma pessoa",
+    "SET": "Definir vendedor",
+    "CHANGE": "Trocar",
+    "REMOVE": "Remover",
+    "SAVE": "Salvar",
+    "CANCEL": "Cancelar",
+    "YES": "Sim, remover",
+    "CONFIRM_REMOVE": "Remover o vendedor deste contato?",
+    "LOAD_ERROR": "Não foi possível carregar o vendedor.",
+    "RETRY": "Tentar de novo",
+    "GENERIC_ERROR": "Não foi possível salvar. Tente de novo."
   }
 }

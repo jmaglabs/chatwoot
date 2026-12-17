@@ -13,6 +13,12 @@ FactoryBot.define do
     content { 'Prefere ser atendido pela manhã.' }
   end
 
+  factory :crm_contact_owner do
+    account
+    contact { association :contact, account: account }
+    user { association :user, account: account }
+  end
+
   factory :crm_knowledge_suggestion do
     account
     sequence(:title) { |n| "Sugestão #{n}" }

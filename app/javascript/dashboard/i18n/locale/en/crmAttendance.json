@@ -37,6 +37,25 @@
       "CANCEL": "Cancel",
       "LOADING_ERROR": "Could not load the people and teams.",
       "DONE": "Conversation transferred."
-    }
+    },
+    "OWNER": "Seller: {name}",
+    "YOUR_CONTACT": "Your contact"
+  },
+  "CRM_CONTACT_OWNER": {
+    "TITLE": "Seller",
+    "HINT": "The person of the team who owns this contact. Only administrators change it.",
+    "NONE": "No seller yet.",
+    "BY": "Set by {name}",
+    "CHOOSE": "Choose a person",
+    "SET": "Set seller",
+    "CHANGE": "Change",
+    "REMOVE": "Remove",
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "YES": "Yes, remove",
+    "CONFIRM_REMOVE": "Remove the seller of this contact?",
+    "LOAD_ERROR": "Could not load the seller.",
+    "RETRY": "Try again",
+    "GENERIC_ERROR": "Could not save. Try again."
   }
 }
