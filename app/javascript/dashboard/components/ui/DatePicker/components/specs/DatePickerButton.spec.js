@@ -31,4 +31,21 @@ describe('DatePickerButton', () => {
 
     expect(wrapper.text()).toContain('Intervalo de data');
   });
+
+  // A 320 px phone has no room for "Últimos 30 dias" plus a cross-month range.
+  it('lets the period wrap instead of widening the page', () => {
+    const wrapper = mountButton({
+      selectedRange: 'last30days',
+      selectedStartDate: new Date(2026, 10, 18),
+      selectedEndDate: new Date(2026, 11, 17),
+    });
+    const button = wrapper.find('button');
+
+    expect(button.classes()).toEqual(
+      expect.arrayContaining(['min-w-0', 'max-w-full'])
+    );
+    expect(button.classes()).not.toContain('flex-shrink-0');
+    expect(button.classes()).not.toContain('h-8');
+    expect(button.find('.flex-wrap').exists()).toBe(true);
+  });
 });

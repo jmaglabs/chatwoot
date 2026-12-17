@@ -59,20 +59,23 @@ const openDatePicker = () => {
 </script>
 
 <template>
-  <div class="inline-flex items-center gap-1">
+  <div class="inline-flex items-center max-w-full gap-1">
     <button
-      class="inline-flex relative items-center rounded-lg gap-2 py-1.5 px-3 h-8 bg-n-alpha-2 hover:bg-n-alpha-1 active:bg-n-alpha-1 flex-shrink-0"
+      class="inline-flex relative items-center rounded-lg gap-2 py-1.5 px-3 min-h-8 min-w-0 max-w-full text-start bg-n-alpha-2 hover:bg-n-alpha-1 active:bg-n-alpha-1"
       @click="openDatePicker"
     >
       <Icon
         icon="i-lucide-calendar-range"
         class="text-n-slate-11 size-3.5 flex-shrink-0"
       />
-      <span class="text-sm font-medium text-n-slate-12 truncate">
-        {{ navigationLabel || $t(activeDateRange) }}
-      </span>
-      <span class="text-sm font-medium text-n-slate-11 truncate">
-        {{ formatDateRange }}
+      <!-- On a phone the range drops below the label instead of widening the page. -->
+      <span class="flex flex-wrap min-w-0 gap-x-2">
+        <span class="text-sm font-medium break-words text-n-slate-12">
+          {{ navigationLabel || $t(activeDateRange) }}
+        </span>
+        <span class="text-sm font-medium break-words text-n-slate-11">
+          {{ formatDateRange }}
+        </span>
       </span>
       <Icon
         icon="i-lucide-chevron-down"
