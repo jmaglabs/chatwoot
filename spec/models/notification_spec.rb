@@ -191,6 +191,16 @@ has been assigned to you"
     end
   end
 
+  context 'when push event data is built' do
+    it 'flags a conversation that the AI passed to a person' do
+      notification = create(:notification, notification_type: 'conversation_assignment')
+      expect(notification.push_event_data[:ai_handoff]).to be(false)
+
+      CrmAiHandoff.create!(account: notification.account, conversation: notification.primary_actor, reason: 'customer_asked')
+      expect(notification.push_event_data[:ai_handoff]).to be(true)
+    end
+  end
+
   context 'when notification type is conversation_reminder' do
     let(:conversation) { create(:conversation) }
     let(:creator) { create(:user, account: conversation.account, role: :administrator) }

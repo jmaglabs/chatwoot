@@ -3,9 +3,13 @@ const INBOX_SORT_OPTIONS = {
   oldest: 'asc',
 };
 
+// Same order as the server: last activity first, creation as fallback.
+const activityOf = notification =>
+  notification.last_activity_at || notification.created_at;
+
 const sortConfig = {
-  newest: (a, b) => b.created_at - a.created_at,
-  oldest: (a, b) => a.created_at - b.created_at,
+  newest: (a, b) => activityOf(b) - activityOf(a),
+  oldest: (a, b) => activityOf(a) - activityOf(b),
 };
 
 export const sortComparator = (a, b, sortOrder) => {

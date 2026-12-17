@@ -45,6 +45,10 @@
         "TITLE": "Lembretes",
         "DESCRIPTION": "O que você prometeu fazer e quando: seus retornos em aberto com clientes."
       },
+      "ACTIVITY": {
+        "TITLE": "Atividades",
+        "DESCRIPTION": "Quem fez o quê no CRM: cards, leads, follow-ups e conversas passadas pela IA."
+      },
       "LEADS": {
         "TITLE": "Leads",
         "DESCRIPTION": "Quem chegou e a origem registrada de cada contato."

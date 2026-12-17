@@ -3,6 +3,20 @@ class NotificationFinder
 
   RESULTS_PER_PAGE = 15
 
+  # Reasons of the unified Caixa de Entrada filter. ai_handoff is not a
+  # notification type: it matches conversations with an open AI handoff.
+  REASON_TYPES = {
+    'new_message' => %w[assigned_conversation_new_message participating_conversation_new_message],
+    'new_conversation' => %w[conversation_creation],
+    'assignment' => %w[conversation_assignment],
+    'mention' => %w[conversation_mention],
+    'sla' => %w[sla_missed_first_response sla_missed_next_response sla_missed_resolution],
+    'reminder' => %w[conversation_reminder],
+    'call' => %w[voice_call_missed]
+  }.freeze
+  REASONS = (REASON_TYPES.keys + ['ai_handoff']).freeze
+  CHANNELS = %w[email conversation].freeze
+
   def initialize(current_user, current_account, params = {})
     @current_user = current_user
     @current_account = current_account
@@ -14,14 +28,10 @@ class NotificationFinder
     @notifications.page(current_page).per(RESULTS_PER_PAGE).order(last_activity_at: sort_order)
   end
 
+  # The badge of the sidebar: every unread notification of the user, whatever
+  # tab or filter of the Caixa de Entrada is open.
   def unread_count
-    if type_included?('read')
-      # If we're including read notifications, filter to unread
-      @notifications.where(read_at: nil).count
-    else
-      # Already filtered to unread notifications, just count
-      @notifications.count
-    end
+    @unfiltered_notifications.where(read_at: nil).count
   end
 
   def count
@@ -43,6 +53,11 @@ class NotificationFinder
   def set_up
     find_all_notifications
     filter_snoozed_notifications
+    @unfiltered_notifications = @notifications
+    filter_by_channel
+    filter_by_inbox
+    filter_by_reasons
+    filter_assigned_to_me
     filter_read_notifications
   end
 
@@ -72,6 +87,54 @@ class NotificationFinder
 
   def filter_read_notifications
     @notifications = @notifications.where(read_at: nil) unless type_included?('read')
+  end
+
+  def account_conversation_ids
+    Conversation.where(account_id: @current_account.id)
+  end
+
+  def conversation_notifications(conversations)
+    @notifications.where(primary_actor_type: 'Conversation', primary_actor_id: conversations.select(:id))
+  end
+
+  def filter_by_channel
+    channel = params[:channel].to_s
+    return unless CHANNELS.include?(channel)
+
+    email_inboxes = @current_account.inboxes.where(channel_type: 'Channel::Email').select(:id)
+    conversations = account_conversation_ids
+    conversations = channel == 'email' ? conversations.where(inbox_id: email_inboxes) : conversations.where.not(inbox_id: email_inboxes)
+    @notifications = conversation_notifications(conversations)
+  end
+
+  def filter_by_inbox
+    return if params[:inbox_id].blank?
+
+    inbox = @current_account.inboxes.find_by(id: params[:inbox_id])
+    @notifications = inbox ? conversation_notifications(account_conversation_ids.where(inbox_id: inbox.id)) : @notifications.none
+  end
+
+  def filter_by_reasons
+    reasons = Array(params[:reasons]).map(&:to_s) & REASONS
+    return if reasons.empty?
+
+    types = reasons.flat_map { |reason| REASON_TYPES.fetch(reason, []) }
+    conditions = []
+    conditions << Notification.where(notification_type: types) if types.any?
+    if reasons.include?('ai_handoff')
+      conditions << Notification.where(primary_actor_type: 'Conversation', primary_actor_id: open_handoff_conversation_ids)
+    end
+    @notifications = @notifications.and(conditions.reduce { |all, condition| all.or(condition) })
+  end
+
+  def open_handoff_conversation_ids
+    CrmAiHandoff.alerts.where(account_id: @current_account.id).select(:conversation_id)
+  end
+
+  def filter_assigned_to_me
+    return unless ActiveModel::Type::Boolean.new.cast(params[:assigned_to_me])
+
+    @notifications = conversation_notifications(account_conversation_ids.where(assignee_id: current_user.id))
   end
 
   def type_included?(type)

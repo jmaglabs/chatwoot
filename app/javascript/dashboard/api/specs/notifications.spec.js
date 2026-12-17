@@ -58,6 +58,34 @@ describe('#NotificationAPI', () => {
           },
         });
       });
+
+      it('sends the filters of the Caixa de Entrada only when in use', () => {
+        notificationsAPI.get({
+          page: 2,
+          type: 'read',
+          sortOrder: 'desc',
+          channel: 'email',
+          inboxId: 7,
+          reasons: ['mention', 'ai_handoff'],
+          assignedToMe: true,
+        });
+        const { params } = axiosMock.get.mock.calls.at(-1)[1];
+        expect(params).toEqual({
+          page: 2,
+          sort_order: 'desc',
+          includes: ['read'],
+          channel: 'email',
+          inbox_id: 7,
+          reasons: ['mention', 'ai_handoff'],
+          assigned_to_me: true,
+        });
+
+        notificationsAPI.get({ page: 1, reasons: [], assignedToMe: false });
+        const { params: empty } = axiosMock.get.mock.calls.at(-1)[1];
+        expect(
+          Object.keys(empty).filter(key => empty[key] !== undefined)
+        ).toEqual(['page', 'includes']);
+      });
     });
 
     it('#getNotifications', () => {

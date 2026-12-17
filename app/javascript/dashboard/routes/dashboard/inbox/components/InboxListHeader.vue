@@ -1,123 +1,169 @@
-<script>
+<script setup>
+import { ref, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useStore } from 'dashboard/composables/store';
 import { useAlert, useTrack } from 'dashboard/composables';
 import { INBOX_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import InboxOptionMenu from './InboxOptionMenu.vue';
 import InboxDisplayMenu from './InboxDisplayMenu.vue';
+import InboxFilterMenu from './InboxFilterMenu.vue';
 
-export default {
-  components: {
-    NextButton,
-    InboxOptionMenu,
-    InboxDisplayMenu,
+const props = defineProps({
+  isContextMenuOpen: { type: Boolean, default: false },
+  unreadCount: { type: Number, default: 0 },
+  inboxes: { type: Array, default: () => [] },
+  inboxId: { type: Number, default: null },
+  reasons: { type: Array, default: () => [] },
+  showReasons: { type: Boolean, default: true },
+});
+
+const emit = defineEmits([
+  'redirect',
+  'filter',
+  'update:inboxId',
+  'update:reasons',
+  'clearFilters',
+]);
+
+const { t } = useI18n();
+const store = useStore();
+
+const showInboxDisplayMenu = ref(false);
+const showInboxOptionMenu = ref(false);
+const showFilterMenu = ref(false);
+
+const activeFilterCount = computed(
+  () => (props.inboxId ? 1 : 0) + props.reasons.length
+);
+
+const filterLabel = computed(() =>
+  activeFilterCount.value
+    ? t('INBOX.FILTERS.BUTTON_COUNT', { count: activeFilterCount.value })
+    : t('INBOX.FILTERS.BUTTON')
+);
+
+watch(
+  () => props.isContextMenuOpen,
+  isOpen => {
+    if (!isOpen) return;
+    showInboxDisplayMenu.value = false;
+    showInboxOptionMenu.value = false;
+    showFilterMenu.value = false;
   },
-  props: {
-    isContextMenuOpen: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  emits: ['redirect', 'filter'],
-  data() {
-    return {
-      showInboxDisplayMenu: false,
-      showInboxOptionMenu: false,
-    };
-  },
-  watch: {
-    isContextMenuOpen: {
-      handler(val) {
-        if (val) {
-          this.showInboxDisplayMenu = false;
-          this.showInboxOptionMenu = false;
-        }
-      },
-      immediate: true,
-    },
-  },
-  methods: {
-    markAllRead() {
-      useTrack(INBOX_EVENTS.MARK_ALL_NOTIFICATIONS_AS_READ);
-      this.$store.dispatch('notifications/readAll').then(() => {
-        useAlert(this.$t('INBOX.ALERTS.MARK_ALL_READ'));
-      });
-    },
-    deleteAll() {
-      this.$store.dispatch('notifications/deleteAll').then(() => {
-        useAlert(this.$t('INBOX.ALERTS.DELETE_ALL'));
-      });
-    },
-    deleteAllRead() {
-      this.$store.dispatch('notifications/deleteAllRead').then(() => {
-        useAlert(this.$t('INBOX.ALERTS.DELETE_ALL_READ'));
-      });
-    },
-    openInboxDisplayMenu() {
-      this.showInboxDisplayMenu = !this.showInboxDisplayMenu;
-    },
-    openInboxOptionsMenu() {
-      this.showInboxOptionMenu = !this.showInboxOptionMenu;
-    },
-    onInboxOptionMenuClick(key) {
-      const actions = {
-        mark_all_read: () => this.markAllRead(),
-        delete_all: () => this.deleteAll(),
-        delete_all_read: () => this.deleteAllRead(),
-      };
-      const action = actions[key];
-      if (action) action();
-      this.$emit('redirect');
-    },
-    onFilterChange(option) {
-      this.$emit('filter', option);
-      this.showInboxDisplayMenu = false;
-      this.$emit('redirect');
-    },
-  },
+  { immediate: true }
+);
+
+const markAllRead = () => {
+  useTrack(INBOX_EVENTS.MARK_ALL_NOTIFICATIONS_AS_READ);
+  store.dispatch('notifications/readAll').then(() => {
+    useAlert(t('INBOX.ALERTS.MARK_ALL_READ'));
+  });
+};
+
+const deleteAll = () => {
+  store.dispatch('notifications/deleteAll').then(() => {
+    useAlert(t('INBOX.ALERTS.DELETE_ALL'));
+  });
+};
+
+const deleteAllRead = () => {
+  store.dispatch('notifications/deleteAllRead').then(() => {
+    useAlert(t('INBOX.ALERTS.DELETE_ALL_READ'));
+  });
+};
+
+const onInboxOptionMenuClick = key => {
+  const actions = {
+    mark_all_read: markAllRead,
+    delete_all: deleteAll,
+    delete_all_read: deleteAllRead,
+  };
+  actions[key]?.();
+  emit('redirect');
+};
+
+const onFilterChange = option => {
+  emit('filter', option);
+  showInboxDisplayMenu.value = false;
+  emit('redirect');
 };
 </script>
 
 <template>
   <div
-    class="flex items-center justify-between w-full gap-1 h-[3.25rem] ltr:pl-4 rtl:pr-4 ltr:pr-3 rtl:pl-3"
+    class="flex flex-wrap items-center justify-between w-full gap-x-2 gap-y-1 min-h-[3.25rem] py-2 ltr:pl-4 rtl:pr-4 ltr:pr-3 rtl:pl-3"
   >
-    <div class="flex items-center gap-2 min-w-0 flex-1">
-      <h1 class="text-heading-2 truncate text-n-slate-12 min-w-0">
+    <div class="flex items-center flex-1 min-w-0 gap-2">
+      <h1 class="min-w-0 break-words text-heading-3 text-n-slate-12">
         {{ $t('INBOX.LIST.TITLE') }}
       </h1>
+      <span
+        v-if="unreadCount"
+        class="flex-shrink-0 px-1.5 py-0.5 text-xs font-medium rounded-md bg-n-brand/10 text-n-blue-11 unread-count"
+      >
+        {{ $t('INBOX.LIST.UNREAD_COUNT', { count: unreadCount }) }}
+      </span>
+    </div>
+    <div class="relative flex items-center flex-shrink-0 gap-1">
       <div class="relative">
         <NextButton
-          :label="$t('INBOX.LIST.DISPLAY_DROPDOWN')"
-          icon="i-lucide-chevron-down"
-          trailing-icon
+          :label="filterLabel"
+          icon="i-lucide-list-filter"
           slate
           xs
-          :variant="showInboxDisplayMenu ? 'faded' : 'solid'"
-          @click="openInboxDisplayMenu"
+          :variant="showFilterMenu || activeFilterCount ? 'faded' : 'ghost'"
+          data-test="inbox-filter-button"
+          @click="showFilterMenu = !showFilterMenu"
+        />
+        <InboxFilterMenu
+          v-if="showFilterMenu"
+          v-on-clickaway="() => (showFilterMenu = false)"
+          class="absolute mt-1 top-full ltr:right-0 rtl:left-0"
+          :inboxes="inboxes"
+          :inbox-id="inboxId"
+          :reasons="reasons"
+          :show-reasons="showReasons"
+          @update:inbox-id="emit('update:inboxId', $event)"
+          @update:reasons="emit('update:reasons', $event)"
+          @clear="emit('clearFilters')"
+        />
+      </div>
+      <div class="relative">
+        <NextButton
+          v-tooltip.top="$t('INBOX.LIST.DISPLAY_DROPDOWN')"
+          icon="i-lucide-arrow-down-up"
+          slate
+          xs
+          :variant="showInboxDisplayMenu ? 'faded' : 'ghost'"
+          :aria-label="$t('INBOX.LIST.DISPLAY_DROPDOWN')"
+          @click="showInboxDisplayMenu = !showInboxDisplayMenu"
         />
         <InboxDisplayMenu
           v-if="showInboxDisplayMenu"
-          v-on-clickaway="openInboxDisplayMenu"
-          class="absolute mt-1 top-full ltr:left-0 rtl:right-0"
+          v-on-clickaway="() => (showInboxDisplayMenu = false)"
+          class="absolute mt-1 top-full ltr:right-0 rtl:left-0"
           @filter="onFilterChange"
         />
       </div>
-    </div>
-    <div class="relative flex items-center gap-1">
-      <NextButton
-        icon="i-lucide-sliders-vertical"
-        slate
-        sm
-        :variant="showInboxOptionMenu ? 'faded' : 'ghost'"
-        @click="openInboxOptionsMenu"
-      />
-      <InboxOptionMenu
-        v-if="showInboxOptionMenu"
-        v-on-clickaway="openInboxOptionsMenu"
-        class="absolute top-full mt-1 ltr:right-0 ltr:lg:right-[unset] rtl:left-0 rtl:lg:left-[unset]"
-        @option-click="onInboxOptionMenuClick"
-      />
+      <div class="relative">
+        <NextButton
+          v-tooltip.top="$t('INBOX.LIST.MORE_ACTIONS')"
+          icon="i-lucide-ellipsis-vertical"
+          slate
+          xs
+          :variant="showInboxOptionMenu ? 'faded' : 'ghost'"
+          :aria-label="$t('INBOX.LIST.MORE_ACTIONS')"
+          @click="showInboxOptionMenu = !showInboxOptionMenu"
+        />
+        <InboxOptionMenu
+          v-if="showInboxOptionMenu"
+          v-on-clickaway="() => (showInboxOptionMenu = false)"
+          class="absolute mt-1 top-full ltr:right-0 rtl:left-0"
+          @option-click="onInboxOptionMenuClick"
+        />
+      </div>
     </div>
   </div>
 </template>

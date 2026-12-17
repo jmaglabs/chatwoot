@@ -27,6 +27,14 @@ export const eventTone = kind =>
 
 const translatedOr = (t, te, key, fallback) => (te(key) ? t(key) : fallback);
 
+// Mode "ai": "read by AI" when the AI answered, "keywords decided" when it
+// was off, out of budget or failed. Keyword mode keeps the plain text.
+export const replyClassifiedKey = detail => {
+  if (detail?.ai === 'ok') return 'reply_classified_ai';
+  if (detail?.fallback) return 'reply_classified_fallback';
+  return 'reply_classified';
+};
+
 // Plain sentence for one timeline event of a run.
 export const eventText = (event, { t, te, locale }) => {
   const detail = event.detail || {};
@@ -54,7 +62,7 @@ export const eventText = (event, { t, te, locale }) => {
         ? t(`${base}.condition_yes`)
         : t(`${base}.condition_no`);
     case 'reply_classified':
-      return t(`${base}.reply_classified`, {
+      return t(`${base}.${replyClassifiedKey(detail)}`, {
         category: translatedOr(
           t,
           te,
