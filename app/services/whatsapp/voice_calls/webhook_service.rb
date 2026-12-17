@@ -1,21 +1,29 @@
-# Handles the `calls` webhook field of a WhatsApp Cloud API inbox (user-initiated calls only).
+# Handles the `calls` webhook field of a WhatsApp Cloud API inbox.
 #
+# User-initiated (customer calls the business):
 #   connect   -> stores the call with Meta's SDP offer, finds/creates contact and conversation,
 #                logs it in the conversation and rings the agents of the inbox.
 #   terminate -> closes the call: completed (with duration), missed, rejected or failed.
 #
+# Business-initiated (an agent called the customer, see Whatsapp::VoiceCalls::Outbound):
+#   connect   -> Meta's SDP answer for the agent's browser
+#   statuses  -> RINGING / ACCEPTED (customer picked up) / REJECTED
+#   terminate -> completed, not answered (missed), rejected or failed
+# Outbound calls are matched by Meta's call id or by our biz_opaque_callback_data.
+#
 # Contact resolution reuses the message identity rules (phone number, BSUID, parent BSUID),
 # since a call object carries the same `from`, `from_user_id` and `from_parent_user_id` keys.
 class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseService
+  CALLBACK_PATTERN = /\Achatwoot-call-(\d+)\z/
+
   def perform
+    return handle_call_statuses if call_statuses.present?
+
     call_payload = calls_data.first
     return if call_payload.blank?
-    return unless call_payload[:direction].blank? || call_payload[:direction].to_s.casecmp?('USER_INITIATED')
+    return handle_outbound(call_payload) if business_initiated?(call_payload)
 
-    case call_payload[:event].to_s
-    when 'connect' then handle_connect(call_payload)
-    when 'terminate' then handle_terminate(call_payload)
-    end
+    handle_inbound(call_payload)
   end
 
   # The identity helpers read `messages_data.first`; for calls that is the call object.
@@ -27,6 +35,78 @@ class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseServic
 
   def calls_data
     Array(processed_params&.dig(:calls))
+  end
+
+  def call_statuses
+    Array(processed_params&.dig(:statuses)).select { |status| status[:type].to_s == 'call' }
+  end
+
+  def business_initiated?(call_payload)
+    call_payload[:direction].to_s.casecmp?('BUSINESS_INITIATED') || find_outbound_call(call_payload).present?
+  end
+
+  def find_outbound_call(payload)
+    scope = WhatsappVoiceCall.outbound.where(inbox_id: inbox.id)
+    call = scope.find_by(provider_call_id: payload[:id]) if payload[:id].present?
+    match = payload[:biz_opaque_callback_data].to_s.match(CALLBACK_PATTERN)
+    call || (match && scope.find_by(id: match[1]))
+  end
+
+  def handle_inbound(call_payload)
+    return unless call_payload[:direction].blank? || call_payload[:direction].to_s.casecmp?('USER_INITIATED')
+
+    case call_payload[:event].to_s
+    when 'connect' then handle_connect(call_payload)
+    when 'terminate' then handle_terminate(call_payload)
+    end
+  end
+
+  def handle_outbound(call_payload)
+    call = find_outbound_call(call_payload)
+    return if call.blank?
+
+    case call_payload[:event].to_s
+    when 'connect' then handle_outbound_connect(call, call_payload)
+    when 'terminate' then handle_terminate(call_payload, call)
+    end
+  end
+
+  # Meta's SDP answer: the calling agent's browser picks it up through #show.
+  def handle_outbound_connect(call, call_payload)
+    changed = call.with_lock do
+      next false unless call.dialing?
+
+      call.provider_call_id = call_payload[:id] if call_payload[:id].present? && call.provider_call_id.start_with?('pending-')
+      call.sdp_answer = call_payload.dig(:session, :sdp)
+      call.meta_status = 'CONNECT'
+      call.save!
+    end
+    Whatsapp::VoiceCalls::Notifier.new(call).updated! if changed
+  end
+
+  def handle_call_statuses
+    call_statuses.each do |status|
+      call = find_outbound_call(status)
+      next if call.blank?
+
+      changed = call.with_lock { apply_call_status(call, status) }
+      Whatsapp::VoiceCalls::Notifier.new(call).updated! if changed
+    end
+  end
+
+  def apply_call_status(call, status)
+    return false unless call.live?
+
+    meta_status = status[:status].to_s.upcase
+    call.meta_status = meta_status
+    case meta_status
+    when 'ACCEPTED'
+      call.status = 'in_progress'
+      call.answered_at ||= epoch(status[:timestamp]) || Time.zone.now
+    when 'REJECTED'
+      call.assign_attributes(status: 'rejected', ended_at: epoch(status[:timestamp]) || Time.zone.now, sdp_offer: nil, sdp_answer: nil)
+    end
+    call.save!
   end
 
   def processed_params
@@ -55,8 +135,8 @@ class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseServic
     nil
   end
 
-  def handle_terminate(call_payload)
-    call = WhatsappVoiceCall.find_by(provider_call_id: call_payload[:id], inbox_id: inbox.id)
+  def handle_terminate(call_payload, call = nil)
+    call ||= WhatsappVoiceCall.find_by(provider_call_id: call_payload[:id], inbox_id: inbox.id)
     return if call.blank?
 
     call.with_lock do
@@ -73,7 +153,12 @@ class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseServic
     call.duration_seconds = call_payload[:duration].to_i if call_payload[:duration].present?
     call.answered_at ||= epoch(call_payload[:start_time])
     call.status = final_status(call, call.meta_status)
+    clear_sdp(call)
+  end
+
+  def clear_sdp(call)
     call.sdp_offer = nil
+    call.sdp_answer = nil if call.outbound?
   end
 
   def apply_error(call, call_payload)
@@ -85,10 +170,15 @@ class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseServic
   end
 
   def final_status(call, meta_status)
-    return call.status if call.rejected? || call.missed?
+    return call.status if final_already?(call)
     return 'missed' if call.ringing? || call.answered_at.blank?
 
     meta_status == 'FAILED' && call.duration_seconds.to_i.zero? ? 'failed' : 'completed'
+  end
+
+  # Rejected/missed calls keep their status; an outbound call that failed at dial time too.
+  def final_already?(call)
+    call.rejected? || call.missed? || (call.outbound? && call.failed?)
   end
 
   def connect_details(call_payload)

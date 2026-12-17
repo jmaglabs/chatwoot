@@ -1,12 +1,14 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 
-// "Receber ligações" switch of a WhatsApp Cloud API inbox, with the steps to turn Calling on at Meta.
+// "Receber ligações" and "Fazer ligações" switches of a WhatsApp Cloud API inbox,
+// with the steps to turn Calling on at Meta.
 const props = defineProps({
   inbox: {
     type: Object,
@@ -15,9 +17,11 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const store = useStore();
 const isLoading = ref(true);
 const isSaving = ref(false);
 const enabled = ref(false);
+const outboundEnabled = ref(false);
 const settings = ref({});
 
 const STEPS = ['NUMBER', 'WEBHOOK', 'ENABLE', 'LIMITS', 'AGENTS'];
@@ -30,6 +34,7 @@ const load = async () => {
     const { data } = await WhatsappVoiceCallsAPI.getSettings(props.inbox.id);
     settings.value = data;
     enabled.value = !!data.enabled;
+    outboundEnabled.value = !!data.outbound_enabled;
   } catch {
     useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.LOAD_ERROR'));
   } finally {
@@ -43,10 +48,12 @@ const save = async value => {
   try {
     const { data } = await WhatsappVoiceCallsAPI.updateSettings(
       props.inbox.id,
-      value
+      { enabled: value }
     );
     settings.value = data;
     enabled.value = !!data.enabled;
+    outboundEnabled.value = !!data.outbound_enabled;
+    store.dispatch('inboxes/get').catch(() => {});
     useAlert(
       t(
         data.enabled
@@ -56,6 +63,34 @@ const save = async value => {
     );
   } catch {
     enabled.value = !value;
+    useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.SAVE_ERROR'));
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+// Calls made by agents cost per minute at Meta, so they have their own switch.
+const saveOutbound = async value => {
+  outboundEnabled.value = value;
+  isSaving.value = true;
+  try {
+    const { data } = await WhatsappVoiceCallsAPI.updateSettings(
+      props.inbox.id,
+      { outbound_enabled: value }
+    );
+    settings.value = data;
+    outboundEnabled.value = !!data.outbound_enabled;
+    // The "Ligar" button reads the flag from the inbox list.
+    store.dispatch('inboxes/get').catch(() => {});
+    useAlert(
+      t(
+        data.outbound_enabled
+          ? 'WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.ENABLED'
+          : 'WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.DISABLED'
+      )
+    );
+  } catch {
+    outboundEnabled.value = !value;
     useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.SAVE_ERROR'));
   } finally {
     isSaving.value = false;
@@ -85,6 +120,34 @@ onMounted(load);
           :disabled="isSaving"
           data-test-id="whatsapp-calls-switch"
           @update:model-value="save"
+        />
+      </div>
+
+      <div
+        class="flex items-start justify-between gap-4 rounded-xl border border-n-weak p-4"
+      >
+        <div class="flex flex-col gap-1">
+          <h3 class="text-base font-medium text-n-slate-12">
+            {{ t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.TITLE') }}
+          </h3>
+          <p class="text-sm text-n-slate-11">
+            {{ t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.DESCRIPTION') }}
+          </p>
+          <p class="text-sm text-n-slate-11">
+            {{ t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.COST') }}
+          </p>
+          <p class="text-sm text-n-slate-11">
+            {{ t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.LIMITS') }}
+          </p>
+          <p v-if="!enabled" class="text-sm text-n-amber-11">
+            {{ t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.NEEDS_RECEIVE') }}
+          </p>
+        </div>
+        <Switch
+          :model-value="outboundEnabled && enabled"
+          :disabled="isSaving || !enabled"
+          data-test-id="whatsapp-outbound-calls-switch"
+          @update:model-value="saveOutbound"
         />
       </div>
 

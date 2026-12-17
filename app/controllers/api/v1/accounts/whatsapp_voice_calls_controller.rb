@@ -1,16 +1,23 @@
-# Agent actions on received WhatsApp calls. The browser does WebRTC with Meta directly; this
-# controller only relays the SDP answer and actions to the Calling API with the inbox token.
+# Agent actions on WhatsApp calls. The browser does WebRTC with Meta directly; this controller
+# only relays SDP and actions to the Calling API with the inbox token.
 #
+# Received calls:
 #   pre_accept: first agent to answer claims the call, Meta gets the SDP answer (pre_accept)
 #   accept:     after the WebRTC connection is up, the same answer is sent with `accept`
 #   reject / terminate
+# Calls made by the agent (business-initiated):
+#   outbound_status:    permission and blockers for the "Ligar" panel of a conversation
+#   request_permission: sends the "Podemos ligar?" button message
+#   create:             sends the browser's SDP offer (action connect); Meta's answer comes by webhook
+#                       and the agent's browser reads it with #show
 class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseController
   before_action :ensure_agent
-  before_action :fetch_call, except: :index
+  before_action :fetch_call, except: [:index, :create, :outbound_status, :request_permission]
+  before_action :fetch_conversation, only: [:create, :outbound_status, :request_permission]
 
   # Calls still ringing in the inboxes the agent is a member of (restores the ringer after a reload).
   def index
-    calls = WhatsappVoiceCall.ringing
+    calls = WhatsappVoiceCall.inbound.ringing
                              .where(account_id: Current.account.id, inbox_id: Current.user.inboxes.select(:id))
                              .where('created_at > ?', WhatsappVoiceCall::RING_WINDOW.ago)
                              .includes(:inbox, :contact, :conversation, :agent)
@@ -18,7 +25,30 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   end
 
   def show
-    render json: @call.push_payload.merge(sdp_offer: @call.ringing? ? @call.sdp_offer : nil)
+    return render json: @call.push_payload.merge(sdp_offer: @call.ringing? ? @call.sdp_offer : nil) if @call.inbound?
+
+    own_call = @call.agent_id == Current.user.id && @call.live?
+    render json: @call.push_payload.merge(sdp_answer: own_call ? @call.sdp_answer : nil)
+  end
+
+  def outbound_status
+    render json: outbound.status
+  end
+
+  def request_permission
+    message = outbound.request_permission!(params[:body])
+    render json: { message_id: message.id, status: outbound.status }
+  rescue Whatsapp::VoiceCalls::Outbound::Blocked => e
+    render_blocked(e)
+  end
+
+  def create
+    @call = outbound.dial!(params.require(:sdp_offer).to_s)
+    render json: @call.push_payload
+  rescue Whatsapp::VoiceCalls::Outbound::Blocked => e
+    render_blocked(e)
+  rescue Whatsapp::VoiceCalls::ApiClient::Error => e
+    render_meta_error(e)
   end
 
   def pre_accept
@@ -58,7 +88,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
     return render_conflict unless can_terminate?
 
     begin
-      api_client.terminate(@call.provider_call_id)
+      api_client.terminate(@call.provider_call_id) unless @call.provider_call_id.start_with?('pending-')
     rescue Whatsapp::VoiceCalls::ApiClient::Error => e
       Rails.logger.warn("[WHATSAPP_VOICE_CALL] terminate failed call_id=#{@call.id}: #{e.message}")
     end
@@ -75,6 +105,19 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   def fetch_call
     @call = WhatsappVoiceCall.where(account_id: Current.account.id).find(params[:id])
     raise Pundit::NotAuthorizedError unless Current.user.assigned_inboxes.exists?(id: @call.inbox_id)
+  end
+
+  def fetch_conversation
+    @conversation = Current.account.conversations.find_by!(display_id: params.require(:conversation_id))
+  end
+
+  def outbound
+    @outbound ||= Whatsapp::VoiceCalls::Outbound.new(conversation: @conversation, user: Current.user)
+  end
+
+  def render_blocked(error)
+    status = error.reason == 'not_inbox_member' ? :forbidden : :unprocessable_entity
+    render json: { error: error.reason }, status: status
   end
 
   def api_client
@@ -102,6 +145,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
     @call.with_lock do
       attrs = { status: status, ended_at: Time.zone.now, sdp_offer: nil }
       attrs[:agent] = Current.user if status == 'rejected'
+      attrs[:sdp_answer] = nil if @call.outbound?
       attrs[:duration_seconds] = (Time.zone.now - @call.answered_at).round if @call.answered_at.present?
       @call.assign_attributes(error_code: error.code, error_message: error.message.truncate(250)) if error
       @call.update!(attrs)

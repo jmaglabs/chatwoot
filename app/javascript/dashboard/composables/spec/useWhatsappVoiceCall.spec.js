@@ -13,6 +13,7 @@ vi.mock('dashboard/api/whatsappVoiceCalls', () => ({
     accept: vi.fn(),
     reject: vi.fn(),
     terminate: vi.fn(),
+    dial: vi.fn(),
   },
 }));
 
@@ -34,6 +35,11 @@ class FakePeerConnection {
 
   addTrack(track) {
     this.tracks.push(track);
+  }
+
+  createOffer() {
+    this.offerCreated = true;
+    return Promise.resolve({ type: 'offer', sdp: 'v=0 offer' });
   }
 
   createAnswer() {
@@ -270,5 +276,125 @@ describe('useWhatsappVoiceCall', () => {
     await restoreRinging();
 
     expect(ringingCalls.value.map(call => call.id)).toEqual([7]);
+  });
+
+  describe('calls made by the agent', () => {
+    const outboundCall = (overrides = {}) => ({
+      id: 9,
+      direction: 'outbound',
+      status: 'dialing',
+      conversation_id: 42,
+      contact: { name: 'Maria Cliente' },
+      ...overrides,
+    });
+
+    it('sends the browser offer and talks once the customer picks up', async () => {
+      WhatsappVoiceCallsAPI.dial.mockImplementation(() => {
+        expect(track.enabled).toBe(false);
+        return Promise.resolve({ data: outboundCall() });
+      });
+      WhatsappVoiceCallsAPI.show.mockResolvedValue({
+        data: outboundCall({ status: 'in_progress', sdp_answer: 'v=0 meta' }),
+      });
+
+      const { dial, state } = useWhatsappVoiceCall();
+      const result = await dial({ conversationId: 42 });
+
+      expect(result).toBe(true);
+      expect(WhatsappVoiceCallsAPI.dial).toHaveBeenCalledWith(42, 'v=0 offer');
+      expect(FakePeerConnection.last.config).toEqual({ iceServers: [] });
+      expect(FakePeerConnection.last.remoteDescription).toEqual({
+        type: 'answer',
+        sdp: 'v=0 meta',
+      });
+      expect(track.enabled).toBe(true);
+      expect(state.active.phase).toBe('in_call');
+      expect(state.active.startedAt).not.toBeNull();
+    });
+
+    it('shows "Chamando…" until Meta answers and can be cancelled', async () => {
+      let replyDial;
+      WhatsappVoiceCallsAPI.dial.mockReturnValue(
+        new Promise(resolve => {
+          replyDial = resolve;
+        })
+      );
+      WhatsappVoiceCallsAPI.terminate.mockResolvedValue({ data: {} });
+
+      const { dial, hangUp, state } = useWhatsappVoiceCall();
+      const pending = dial({ conversationId: 42 });
+      await vi.waitFor(() =>
+        expect(WhatsappVoiceCallsAPI.dial).toHaveBeenCalled()
+      );
+      expect(state.active.phase).toBe('dialing');
+
+      await hangUp();
+      expect(state.active).toBeNull();
+      replyDial({ data: outboundCall() });
+
+      expect(await pending).toBe(false);
+      expect(WhatsappVoiceCallsAPI.terminate).toHaveBeenCalledTimes(1);
+      expect(WhatsappVoiceCallsAPI.terminate).toHaveBeenCalledWith(9);
+    });
+
+    it('explains a missing call permission', async () => {
+      WhatsappVoiceCallsAPI.dial.mockRejectedValue({
+        response: {
+          status: 422,
+          data: { error: 'No permission', code: 138006 },
+        },
+      });
+
+      const { dial, state } = useWhatsappVoiceCall();
+      expect(await dial({ conversationId: 42 })).toBe(false);
+
+      expect(state.error).toBe('NO_PERMISSION');
+      expect(state.active).toBeNull();
+      expect(track.stop).toHaveBeenCalled();
+    });
+
+    it('explains the emergency pause', async () => {
+      WhatsappVoiceCallsAPI.dial.mockRejectedValue({
+        response: { status: 422, data: { error: 'account_paused' } },
+      });
+
+      const { dial, state } = useWhatsappVoiceCall();
+      await dial({ conversationId: 42 });
+
+      expect(state.error).toBe('PAUSED');
+    });
+
+    it('tells the agent the customer declined', async () => {
+      WhatsappVoiceCallsAPI.dial.mockResolvedValue({ data: outboundCall() });
+      WhatsappVoiceCallsAPI.show.mockResolvedValue({
+        data: outboundCall({ status: 'rejected' }),
+      });
+
+      const { dial, state } = useWhatsappVoiceCall();
+      await dial({ conversationId: 42 });
+
+      expect(state.error).toBe('DECLINED');
+      expect(state.active).toBeNull();
+    });
+
+    it('ends quietly when the customer hangs up during the call', async () => {
+      WhatsappVoiceCallsAPI.dial.mockResolvedValue({ data: outboundCall() });
+      WhatsappVoiceCallsAPI.show.mockResolvedValue({
+        data: outboundCall({ status: 'in_progress', sdp_answer: 'v=0 meta' }),
+      });
+
+      const { dial, onUpdated, state } = useWhatsappVoiceCall();
+      await dial({ conversationId: 42 });
+      onUpdated(outboundCall({ status: 'completed', duration_seconds: 40 }));
+
+      expect(state.active).toBeNull();
+      expect(state.error).toBe('');
+    });
+
+    it('never rings for a call made by an agent', () => {
+      const { onRinging, ringingCalls } = useWhatsappVoiceCall();
+      onRinging(ringingCall({ direction: 'outbound' }));
+      expect(ringingCalls.value).toHaveLength(0);
+    });
   });
 });

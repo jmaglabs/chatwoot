@@ -1,5 +1,6 @@
-# Thin client for the Meta Calling API: POST /<PHONE_NUMBER_ID>/calls.
-# The inbox access token stays on the server; agents only talk to Chatwoot.
+# Thin client for the Meta Calling API: POST /<PHONE_NUMBER_ID>/calls and
+# GET /<PHONE_NUMBER_ID>/call_permissions. The inbox access token stays on the server;
+# agents only talk to Chatwoot.
 class Whatsapp::VoiceCalls::ApiClient
   class Error < StandardError
     attr_reader :code
@@ -32,7 +33,37 @@ class Whatsapp::VoiceCalls::ApiClient
     post_action(call_id, 'terminate')
   end
 
+  # Business-initiated call. `identifier` is the contact's WhatsApp number (digits) or BSUID.
+  # Returns Meta's call id (wacid...). Meta's SDP answer arrives later in the `connect` webhook.
+  def connect(identifier, sdp_offer, callback_data:)
+    body = { messaging_product: 'whatsapp', **recipient_params(identifier), action: 'connect',
+             session: { sdp_type: 'offer', sdp: sdp_offer }, biz_opaque_callback_data: callback_data, **messaging_account_params }
+    response = HTTParty.post(calls_url, headers: headers, body: body.to_json, timeout: 15)
+    call_id = response.parsed_response.dig('calls', 0, 'id') if response.success? && response.parsed_response.is_a?(Hash)
+    return call_id if call_id.present?
+
+    raise_error('connect', response)
+  end
+
+  # Call permission of one contact: { 'permission' => { 'status' => ... }, 'actions' => [...] }.
+  def call_permissions(identifier)
+    key = identifier.to_s.match?(RegexHelper::WHATSAPP_BSUID_REGEX) ? :recipient : :user_wa_id
+    response = HTTParty.get("#{base_url}/call_permissions", headers: headers, query: { key => identifier }, timeout: 10)
+    return response.parsed_response if response.success? && response.parsed_response.is_a?(Hash)
+
+    raise_error('call_permissions', response)
+  end
+
   private
+
+  def recipient_params(identifier)
+    identifier.to_s.match?(RegexHelper::WHATSAPP_BSUID_REGEX) ? { recipient: identifier } : { to: identifier }
+  end
+
+  def messaging_account_params
+    messaging_account_id = @channel.provider_config['messaging_account_id']
+    messaging_account_id.present? ? { messaging_account_id: messaging_account_id } : {}
+  end
 
   def post_action(call_id, action, extra = {})
     body = { messaging_product: 'whatsapp', call_id: call_id, action: action }.merge(extra.compact)
@@ -50,9 +81,13 @@ class Whatsapp::VoiceCalls::ApiClient
   end
 
   def calls_url
+    "#{base_url}/calls"
+  end
+
+  def base_url
     base = ENV.fetch('WHATSAPP_CLOUD_BASE_URL', 'https://graph.facebook.com')
     version = ENV.fetch('WHATSAPP_CALLING_API_VERSION', DEFAULT_API_VERSION)
-    "#{base}/#{version}/#{@channel.provider_config['phone_number_id']}/calls"
+    "#{base}/#{version}/#{@channel.provider_config['phone_number_id']}"
   end
 
   def headers
