@@ -31,14 +31,31 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
     expect(response.parsed_body['payload'].first['flow_id']).to eq('501')
   end
 
-  it 'shows Meta errors on sync' do
+  it 'shows a refused token on sync in our words, with the inbox to fix' do
+    channel.update!(provider_config: channel.provider_config.merge('source' => 'manual', 'app_secret' => 'secret'))
+    expired = { error: { message: 'Error validating access token: Session has expired', type: 'OAuthException', code: 190, error_subcode: 463 } }
     stub_request(:get, %r{graph.facebook.com/.*/123456789/flows})
-      .to_return(status: 401, headers: { 'Content-Type' => 'application/json' }, body: { error: { message: 'Token expirado' } }.to_json)
+      .to_return(status: 400, headers: { 'Content-Type' => 'application/json' }, body: expired.to_json)
 
     post "#{url}/sync", headers: admin.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['error']).to eq('Token expirado')
+    expect(response.parsed_body).to include(
+      'error' => I18n.t('whatsapp_meta_errors.token_expired', inbox: inbox.name), 'error_kind' => 'token', 'inbox_id' => inbox.id
+    )
+    expect(response.body).not_to include('Session has expired')
+    expect(channel).to be_meta_token_rejected
+  end
+
+  it 'shows other Meta errors without the raw Meta text' do
+    stub_request(:get, %r{graph.facebook.com/.*/123456789/flows})
+      .to_return(status: 400, headers: { 'Content-Type' => 'application/json' },
+                 body: { error: { message: '(#4) Application request limit reached', code: 4 } }.to_json)
+
+    post "#{url}/sync", headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body).to include('error' => I18n.t('whatsapp_meta_errors.rate_limit'), 'error_kind' => 'rate_limit')
+    expect(channel).not_to be_meta_token_rejected
   end
 
   it 'returns the preview link' do
@@ -288,6 +305,73 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(rule.reload).to have_attributes(active: true, whatsapp_flow_id: draft.id)
+    end
+
+    context 'when Meta refuses the access token' do
+      let(:expired) do
+        { error: { message: 'Error validating access token: Session has expired', type: 'OAuthException', code: 190, error_subcode: 463 } }
+      end
+      let(:token_text) { I18n.t('whatsapp_meta_errors.token_expired', inbox: inbox.name) }
+
+      before { channel.update!(provider_config: channel.provider_config.merge('source' => 'manual', 'app_secret' => 'secret')) }
+
+      def expect_token_error
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body).to include('error' => token_text, 'error_kind' => 'token', 'inbox_id' => inbox.id)
+        expect(response.body).not_to include('Session has expired')
+        expect(channel).to be_meta_token_rejected
+        expect(channel).to be_reauthorization_required
+      end
+
+      it 'keeps the draft when the delete fails' do
+        stub_meta(:delete, '601', status: 400, body: expired)
+
+        delete "#{url}/#{draft.id}", headers: auth, as: :json
+
+        expect_token_error
+        expect(draft.reload.status).to eq('DRAFT')
+      end
+
+      it 'keeps the draft unpublished when the publish fails' do
+        stub_details('601', status: 'DRAFT')
+        stub_meta(:post, '601/publish', status: 400, body: expired)
+
+        post "#{url}/#{draft.id}/publish", headers: auth, as: :json
+
+        expect_token_error
+        expect(draft.reload.status).to eq('DRAFT')
+      end
+
+      it 'keeps the saved JSON errors when the upload fails' do
+        draft.update!(validation_errors: [{ 'message' => 'Antigo', 'line_start' => 2 }])
+        stub_meta(:post, '601/assets', status: 400, body: expired)
+
+        post "#{url}/#{draft.id}/upload_json", params: { flow_json: '{"version":"7.3","screens":[]}' }, headers: auth, as: :json
+
+        expect_token_error
+        expect(draft.reload).to have_attributes(status: 'DRAFT', validation_errors: [{ 'message' => 'Antigo', 'line_start' => 2 }])
+      end
+
+      it 'sends the disconnect email only once' do
+        stub_meta(:delete, '601', status: 400, body: expired)
+
+        expect do
+          2.times { delete "#{url}/#{draft.id}", headers: auth, as: :json }
+        end.to have_enqueued_mail(AdministratorNotifications::ChannelNotificationsMailer, :whatsapp_disconnect).once
+      end
+
+      it 'clears the mark on the next call that works' do
+        stub_meta(:delete, '601', status: 400, body: expired)
+        delete "#{url}/#{draft.id}", headers: auth, as: :json
+        expect(channel).to be_meta_token_rejected
+
+        stub_meta(:delete, '601')
+        delete "#{url}/#{draft.id}", headers: auth, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(channel).not_to be_meta_token_rejected
+        expect(channel).not_to be_reauthorization_required
+      end
     end
 
     it 'does not delete a published Flow' do
