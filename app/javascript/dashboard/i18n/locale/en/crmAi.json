@@ -1,7 +1,7 @@
 {
   "CRM_AI": {
     "TITLE": "CRM AI",
-    "DESCRIPTION": "Turn on the AI used by CRM features, set a monthly budget for this account and follow the spending. Nothing is sent to customers from here.",
+    "DESCRIPTION": "Follow the spending of the AI used by CRM features and choose its provider and model. The monthly budget is set by the platform administrator. Nothing is sent to customers from here.",
     "LOADING": "Loading settings...",
     "LOAD_ERROR": "Could not load the CRM AI settings.",
     "RETRY": "Try again",
@@ -9,19 +9,17 @@
     "SAVE": "Save",
     "SAVED": "CRM AI settings saved.",
     "SAVE_ERROR": "Could not save the settings.",
-    "VALIDATION": {
-      "BUDGET": "Enter a monthly budget greater than zero, for example 150,00.",
-      "THRESHOLD": "The alert threshold must be a whole number between 1 and 100."
+    "BUDGET_CARD": {
+      "TITLE": "Monthly budget",
+      "LIMIT": "Monthly limit",
+      "NO_LIMIT": "No budget: AI calls are blocked",
+      "ALERT": "Spending alert",
+      "ALERT_VALUE": "At {percent}% of the budget",
+      "MANAGED": "The limit and the alert are set by the platform administrator. Spending is estimated and resets each calendar month."
     },
     "FORM": {
       "ENABLED": "Use AI in the CRM",
       "ENABLED_HELP": "Off by default. While off, or without a budget, no AI call is made.",
-      "BUDGET_TITLE": "Monthly budget",
-      "BUDGET": "Budget per month (R$)",
-      "BUDGET_PLACEHOLDER": "150,00",
-      "BUDGET_HELP": "Empty budget means no AI calls. Spending is estimated and resets each calendar month.",
-      "THRESHOLD": "Alert at (% of the budget)",
-      "THRESHOLD_HELP": "Administrators are warned once a month when spending reaches this share.",
       "PROVIDER_TITLE": "Provider and model",
       "PROVIDER_HELP": "Keys are managed in Super Admin. Leave empty to use the Super Admin default.",
       "PROVIDER": "Provider",
@@ -33,8 +31,8 @@
       "PERCENT": "{percent}% used",
       "SPENT_OF": "{spent} of {budget}",
       "SPENT_NO_BUDGET": "{spent} spent",
-      "NO_BUDGET": "No budget set: AI calls stay blocked.",
-      "OVER": "Budget used up: AI calls are blocked until next month or a higher budget.",
+      "NO_BUDGET": "No budget set: AI calls stay blocked. The limit is set by the platform administrator.",
+      "OVER": "Budget used up: AI calls are blocked until next month or until the platform administrator raises the limit.",
       "FEATURE_LINE": "{calls} calls · {cost}"
     },
     "FEATURES": {

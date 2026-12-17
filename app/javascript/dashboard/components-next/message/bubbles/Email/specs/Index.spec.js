@@ -16,7 +16,7 @@ vi.mock('dashboard/composables/useTranslations', async () => {
 
 const html = '<p>Latest reply</p><div class="gmail_quote">Older reply</div>';
 
-const mountBubble = (contentAttributes, provide = {}) => {
+const mountBubble = contentAttributes => {
   const Host = defineComponent({
     components: { EmailBubble },
     setup() {
@@ -39,7 +39,6 @@ const mountBubble = (contentAttributes, provide = {}) => {
 
   return mount(Host, {
     global: {
-      provide,
       mocks: { $store: { getters: { getSelectedChatAttachments: [] } } },
       stubs: {
         BaseBubble: { template: '<div><slot /></div>' },
@@ -88,12 +87,12 @@ describe('Email bubble', () => {
       expect(wrapper.text()).toContain('EMAIL_HEADER.EXPAND');
     });
 
-    it('shows the whole email in the Caixa de Entrada', async () => {
-      const wrapper = mountBubble({}, { emailFullView: true });
+    it('lets a wide email scroll sideways once expanded', async () => {
+      const wrapper = mountBubble({});
       await nextTick();
+      await wrapper.find('button').trigger('click');
 
       expect(wrapper.find('.max-h-\\[400px\\]').exists()).toBe(false);
-      expect(wrapper.text()).not.toContain('EMAIL_HEADER.EXPAND');
       expect(wrapper.find('.overflow-x-auto').exists()).toBe(true);
     });
   });

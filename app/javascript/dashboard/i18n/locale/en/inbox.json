@@ -14,7 +14,7 @@
       "SNOOZED_UNTIL_NEXT_WEEK": "Snoozed until next week",
       "UNREAD_COUNT": "{count} unread",
       "MORE_ACTIONS": "More actions",
-      "KEYBOARD_HINT": "Notifications. Use the arrows or J and K to move, Enter to open, U to mark as read or unread, X to select, Esc to clear the selection and Delete to remove.",
+      "KEYBOARD_HINT": "Notifications. Use the arrows or J and K to move, Enter to open, U to mark as read or unread, S to snooze, X to select, Esc to clear the selection and Delete to remove.",
       "SELECT": "Select"
     },
     "ACTION_HEADER": {
@@ -112,6 +112,36 @@
       "ASSIGNED": "Assigned to me",
       "UNREAD": "Unread"
     },
+    "SUMMARY": {
+      "TITLE": "Overview",
+      "SHOW": "Show overview",
+      "HIDE": "Hide overview",
+      "REFRESH": "Refresh overview",
+      "ERROR": "Could not load the overview.",
+      "RETRY": "Try again",
+      "OPEN": "{label}: {count}. Show in the list",
+      "TILES": {
+        "UNREAD": "Unread",
+        "CONVERSATIONS": "Conversations",
+        "EMAILS": "Emails",
+        "MENTIONS": "Mentions",
+        "WAITING": "Waiting for a reply",
+        "ASSIGNED": "Assigned to me",
+        "AI_ALERTS": "AI alerts",
+        "FOLLOWUPS": "Follow-ups today"
+      },
+      "HINTS": {
+        "UNREAD": "everything",
+        "CONVERSATIONS": "unread",
+        "EMAILS": "unread",
+        "MENTIONS": "unread",
+        "WAITING_OLDEST": "oldest: {time}",
+        "WAITING_NONE": "nobody waiting",
+        "ASSIGNED": "conversations",
+        "AI_ALERTS": "handed over by the AI",
+        "FOLLOWUPS": "due today"
+      }
+    },
     "FILTERS": {
       "TITLE": "Filters",
       "BUTTON": "Filters",
@@ -129,7 +159,9 @@
         "AI_HANDOFF": "Handed over by the AI",
         "NEW_CONVERSATION": "New conversation",
         "REMINDER": "Reminder",
-        "CALL": "Missed call"
+        "CALL": "Missed call",
+        "WAITING": "Waiting for a reply",
+        "FOLLOWUP_TODAY": "Follow-up today"
       }
     },
     "GROUPS": {
@@ -201,6 +233,7 @@
     "SWIPE": {
       "READ": "Read",
       "UNREAD": "Unread",
+      "SNOOZE": "Snooze",
       "DELETE": "Delete"
     },
     "WEBMAIL": {

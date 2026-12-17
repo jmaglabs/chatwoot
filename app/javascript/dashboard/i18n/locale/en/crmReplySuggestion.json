@@ -5,7 +5,7 @@
     "INSERTED": "Draft added to the editor. Review it before sending.",
     "ERRORS": {
       "DISABLED": "The CRM AI is turned off in this account.",
-      "NO_BUDGET": "Set a monthly CRM AI budget to use reply suggestions.",
+      "NO_BUDGET": "The CRM AI has no monthly budget, so reply suggestions are off. The limit is set by the platform administrator.",
       "PROVIDER_MISSING": "The AI key is missing in Super Admin.",
       "OVER_BUDGET": "This month's CRM AI budget is used up.",
       "EMPTY_CONVERSATION": "There are no messages yet to base a reply on.",

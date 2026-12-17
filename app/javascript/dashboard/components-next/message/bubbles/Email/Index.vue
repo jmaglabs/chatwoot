@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useTemplateRef, ref, onMounted, inject } from 'vue';
+import { computed, useTemplateRef, ref, onMounted } from 'vue';
 import { sanitizeTextForRender } from '@chatwoot/utils';
 
 import Icon from 'next/icon/Icon.vue';
@@ -24,15 +24,12 @@ const {
   isCaptainMessage,
 } = useMessageContext();
 
-// The Caixa de Entrada reads emails whole: no "Expand" step there.
-const isFullView = inject('emailFullView', false);
 const isExpandable = ref(false);
 const isExpanded = ref(false);
 const contentContainer = useTemplateRef('contentContainer');
 
 onMounted(() => {
-  isExpandable.value =
-    !isFullView && contentContainer.value?.scrollHeight > 400;
+  isExpandable.value = contentContainer.value?.scrollHeight > 400;
 });
 
 const isOutgoing = computed(() => messageType.value === MESSAGE_TYPES.OUTGOING);

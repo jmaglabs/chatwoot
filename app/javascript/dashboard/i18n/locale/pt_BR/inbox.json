@@ -14,7 +14,7 @@
       "SNOOZED_UNTIL_NEXT_WEEK": "Adiada até a próxima semana",
       "UNREAD_COUNT": "{count} não lidas",
       "MORE_ACTIONS": "Mais ações",
-      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
+      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, S para adiar, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
       "SELECT": "Selecionar"
     },
     "ACTION_HEADER": {
@@ -112,6 +112,36 @@
       "ASSIGNED": "Atribuídas a mim",
       "UNREAD": "Não lidas"
     },
+    "SUMMARY": {
+      "TITLE": "Resumo",
+      "SHOW": "Mostrar resumo",
+      "HIDE": "Ocultar resumo",
+      "REFRESH": "Atualizar resumo",
+      "ERROR": "Não foi possível carregar o resumo.",
+      "RETRY": "Tentar de novo",
+      "OPEN": "{label}: {count}. Mostrar na lista",
+      "TILES": {
+        "UNREAD": "Não lidas",
+        "CONVERSATIONS": "Conversas",
+        "EMAILS": "E-mails",
+        "MENTIONS": "Menções",
+        "WAITING": "Aguardando resposta",
+        "ASSIGNED": "Atribuídas a mim",
+        "AI_ALERTS": "Alertas da IA",
+        "FOLLOWUPS": "Follow-ups hoje"
+      },
+      "HINTS": {
+        "UNREAD": "tudo",
+        "CONVERSATIONS": "não lidas",
+        "EMAILS": "não lidos",
+        "MENTIONS": "não lidas",
+        "WAITING_OLDEST": "mais antiga: {time}",
+        "WAITING_NONE": "ninguém esperando",
+        "ASSIGNED": "conversas",
+        "AI_ALERTS": "passadas pela IA",
+        "FOLLOWUPS": "vencem hoje"
+      }
+    },
     "FILTERS": {
       "TITLE": "Filtros",
       "BUTTON": "Filtros",
@@ -129,7 +159,9 @@
         "AI_HANDOFF": "Passada pela IA",
         "NEW_CONVERSATION": "Nova conversa",
         "REMINDER": "Lembrete",
-        "CALL": "Chamada perdida"
+        "CALL": "Chamada perdida",
+        "WAITING": "Aguardando resposta",
+        "FOLLOWUP_TODAY": "Follow-up hoje"
       }
     },
     "GROUPS": {
@@ -201,6 +233,7 @@
     "SWIPE": {
       "READ": "Lida",
       "UNREAD": "Não lida",
+      "SNOOZE": "Adiar",
       "DELETE": "Excluir"
     },
     "WEBMAIL": {

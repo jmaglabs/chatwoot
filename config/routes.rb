@@ -374,6 +374,7 @@ Rails.application.routes.draw do
             collection do
               post :read_all
               get :unread_count
+              get :summary
               post :destroy_all
               post :bulk_update
             end
@@ -787,6 +788,7 @@ Rails.application.routes.draw do
         post :seed, on: :member
         post :reset_cache, on: :member
         patch :branding, on: :member
+        patch :ai_budget, on: :member
       end
       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         delete :avatar, on: :member, action: :destroy_avatar

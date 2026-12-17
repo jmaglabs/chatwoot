@@ -10,6 +10,7 @@
     "SETUP": {
       "DISABLED": "A IA desta conta foi pausada pelo suporte, então os agentes não vão responder.",
       "NO_BUDGET": "A IA está sem orçamento mensal, então os agentes não vão responder.",
+      "NO_BUDGET_HINT": "O limite é definido pelo administrador da plataforma.",
       "NO_KEY": "Não há chave de IA cadastrada no Super Admin, então os agentes não vão responder.",
       "LINK": "Abrir Custos e uso"
     },

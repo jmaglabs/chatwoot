@@ -959,6 +959,7 @@ pt_BR:
       threshold_invalid: 'O alerta precisa ficar entre 1% e 100%.'
       provider_invalid: 'Escolha OpenAI, Anthropic ou Gemini, ou deixe vazio para usar o padrão do Super Admin.'
       model_invalid: 'Informe o identificador do modelo sem espaços.'
+      budget_locked: 'O orçamento da IA é definido pelo administrador da plataforma.'
   crm_send_stop:
     errors:
       too_many_keywords: 'Use no máximo %{count} palavras de saída.'
@@ -1383,6 +1384,24 @@ pt_BR:
         unknown_user: 'Usuário desconhecido'
         empty: 'Nenhum histórico de suspensão registrado.'
     accounts:
+      ai_budget:
+        tab: 'IA'
+        title: 'Orçamento da IA'
+        description: 'Limite mensal de gasto da IA do CRM desta conta (agentes de IA, sugestão de resposta, follow-ups e autoaprendizado). Vazio significa sem orçamento: a IA não faz chamadas. A conta vê esses valores, mas não pode alterá-los.'
+        spent_label: 'Gasto neste mês'
+        limit_label: 'Limite mensal'
+        no_budget: 'Sem orçamento: chamadas de IA bloqueadas'
+        percent_used: '%{percent}% usado'
+        budget_label: 'Orçamento mensal (R$)'
+        budget_placeholder: '150,00'
+        budget_hint: 'Por exemplo 150,00. Deixe vazio para bloquear as chamadas de IA.'
+        threshold_label: 'Alertar em (% do orçamento)'
+        threshold_hint: 'De 1 a 100. Os administradores da conta são avisados uma vez por mês quando o gasto chega a esse ponto.'
+        save: 'Salvar orçamento'
+        saved: 'Orçamento da IA atualizado.'
+        last_change: 'Última alteração por %{name} em %{time}'
+        unknown_user: 'um usuário desconhecido'
+        time_format: '%d/%m/%Y às %H:%M'
       branding:
         title: 'Marca da plataforma'
         shown_description: 'O widget, a central de ajuda e os e-mails desta conta mostram "Feito com" e o nome da marca.'

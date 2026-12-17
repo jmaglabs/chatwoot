@@ -955,6 +955,7 @@ en:
       threshold_invalid: 'The alert threshold must be between 1% and 100%.'
       provider_invalid: 'Choose OpenAI, Anthropic or Gemini, or leave it empty to use the Super Admin default.'
       model_invalid: 'Enter a valid model identifier without spaces.'
+      budget_locked: 'The AI budget is set by the platform administrator.'
   crm_send_stop:
     errors:
       too_many_keywords: 'Use at most %{count} exit keywords.'
@@ -1380,6 +1381,24 @@ en:
         unknown_user: 'Unknown user'
         empty: 'No suspension history recorded.'
     accounts:
+      ai_budget:
+        tab: 'AI'
+        title: 'AI budget'
+        description: 'Monthly spending limit of the CRM AI for this account (AI agents, reply suggestions, follow-ups and self-learning). Empty means no budget: the AI makes no calls. The account sees these values but cannot change them.'
+        spent_label: 'Spent this month'
+        limit_label: 'Monthly limit'
+        no_budget: 'No budget: AI calls are blocked'
+        percent_used: '%{percent}% used'
+        budget_label: 'Monthly budget (R$)'
+        budget_placeholder: '150.00'
+        budget_hint: 'For example 150.00. Leave empty to block AI calls.'
+        threshold_label: 'Alert at (% of the budget)'
+        threshold_hint: 'From 1 to 100. Account administrators are notified once a month when spending reaches it.'
+        save: 'Save budget'
+        saved: 'AI budget updated.'
+        last_change: 'Last changed by %{name} on %{time}'
+        unknown_user: 'an unknown user'
+        time_format: '%b %-d, %Y at %H:%M'
       branding:
         title: 'Platform branding'
         shown_description: 'The widget, help center and emails of this account show "Powered by" and the brand name.'

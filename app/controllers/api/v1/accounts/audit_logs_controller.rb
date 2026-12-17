@@ -4,7 +4,8 @@
 class Api::V1::Accounts::AuditLogsController < Api::V1::Accounts::BaseController
   PER_PAGE = 25
   SORT_ORDERS = %w[asc desc].freeze
-  SUPPORTED_TYPES = %w[User AccountUser Team TeamMember InboxMember Account Inbox Webhook AutomationRule Macro Conversation AgentBot].freeze
+  SUPPORTED_TYPES = %w[User AccountUser Team TeamMember InboxMember Account Inbox Webhook AutomationRule Macro Conversation AgentBot
+                       CrmAiSetting].freeze
 
   before_action :check_admin_authorization?
 
