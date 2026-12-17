@@ -109,6 +109,10 @@
         "TITLE": "Copilot",
         "DESCRIPTION": "The assistant that helps your team inside the conversation."
       },
+      "ALERTS": {
+        "TITLE": "Alerts center",
+        "DESCRIPTION": "Conversations the AI passed to people: take them over or give them back to the AI."
+      },
       "CASES": {
         "TITLE": "Cases",
         "DESCRIPTION": "Requests the team must answer, opened from a conversation by a person or the agent."

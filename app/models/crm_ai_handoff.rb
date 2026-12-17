@@ -1,6 +1,11 @@
 # A conversation the AI agent passed to a human. While a handoff is open or
 # acknowledged the AI stays quiet in that conversation; released gives it back.
+#
+# Open handoffs are the alerts of the Central de alertas: someone must look at
+# the conversation. A person attends it (button "Assumir" or a public reply),
+# which acknowledges it; the AI stays quiet until it is released.
 class CrmAiHandoff < ApplicationRecord
+  CABLE_EVENT = 'crm.ai_handoff.updated'.freeze
   REASONS = %w[requested_by_ai customer_asked ai_unavailable reply_limit manual].freeze
   STATUSES = %w[open acknowledged released].freeze
   PAUSED_STATUSES = %w[open acknowledged].freeze
@@ -18,13 +23,43 @@ class CrmAiHandoff < ApplicationRecord
   before_validation { self.summary = summary.to_s.strip.truncate(MAX_SUMMARY).presence }
 
   scope :paused, -> { where(status: PAUSED_STATUSES) }
+  scope :alerts, -> { where(status: 'open') }
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
 
   def self.paused_for?(conversation)
     paused.exists?(conversation_id: conversation.id)
   end
 
+  after_commit :broadcast_alert, on: [:create, :update]
+
   def release!(user = nil)
     update!(status: 'released', released_by: user, released_at: Time.current)
+  end
+
+  # Marks the alert as attended. Only open handoffs change: the first person
+  # who attends stays on record.
+  def acknowledge!(user = nil)
+    return false unless status == 'open'
+
+    update!(status: 'acknowledged', acknowledged_by: user, acknowledged_at: Time.current)
+  end
+
+  def push_event_data
+    { id: id, status: status, reason: reason, conversation_id: conversation.display_id,
+      contact_name: conversation.contact&.name, inbox_name: conversation.inbox&.name }
+  end
+
+  private
+
+  # People who can see the conversation get the change live (sidebar count,
+  # alerts page and a toast for a new alert): administrators and inbox members.
+  def broadcast_alert
+    return if conversation.nil?
+
+    tokens = (conversation.inbox.members.pluck(:pubsub_token) + account.administrators.pluck(:pubsub_token)).compact.uniq
+    return if tokens.empty?
+
+    payload = { account_id: account_id, created: previously_new_record?, handoff: push_event_data }
+    ActionCableBroadcastJob.perform_later(tokens, CABLE_EVENT, payload)
   end
 end

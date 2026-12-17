@@ -1,7 +1,8 @@
 # Wires CRM AI agents to conversation events: customer messages schedule an
-# answer, a human public reply takes the conversation over (pausing the AI),
-# and resolving a conversation gives it back to the AI for the next contact
-# (starting again with the inbox triage agent).
+# answer, a human public reply takes the conversation over (pausing the AI, or
+# attending the open alert of a handoff), and resolving a conversation gives it
+# back to the AI for the next contact (starting again with the inbox triage
+# agent).
 class CrmAiAgentListener < BaseListener
   def message_created(event)
     message = extract_message_and_account(event)[0]
@@ -39,6 +40,8 @@ class CrmAiAgentListener < BaseListener
   end
 
   def human_takeover(message)
+    # Even when the agent left the inbox later, the alert was attended.
+    CrmAiHandoff.alerts.where(conversation_id: message.conversation_id).find_each { |handoff| handoff.acknowledge!(message.sender) }
     agent = CrmAiAgent.for_conversation(message.conversation)
     return if agent.nil?
 

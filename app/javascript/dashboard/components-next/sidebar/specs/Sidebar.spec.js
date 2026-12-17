@@ -35,6 +35,7 @@ const ROUTES = {
   campaigns_whatsapp_index: ADMIN,
   campaigns_livechat_index: ADMIN,
   campaigns_sms_index: ADMIN,
+  crm_alerts: EVERYONE,
   crm_ai_agents_index: ADMIN,
   crm_followups: ADMIN,
   crm_cases: EVERYONE,
@@ -91,6 +92,7 @@ const buildStore = role =>
       'accounts/isRTL': () => false,
       'globalConfig/isACustomBrandedInstance': () => false,
       'conversationUnreadCounts/getAllUnreadCount': () => 0,
+      'crmAlerts/getOpenCount': () => 0,
       'conversationUnreadCounts/getFolderUnreadCount': () => () => 0,
       'conversationUnreadCounts/getInboxUnreadCount': () => () => 0,
       'conversationUnreadCounts/getLabelUnreadCount': () => () => 0,
@@ -191,6 +193,7 @@ describe('Sidebar sections', () => {
       'Portals',
     ]);
     expect(itemsOf(wrapper, 'ai')).toEqual([
+      'CRM Alerts',
       'CRM AI Agents',
       'CRM Followups',
       'CRM Cases',
@@ -224,7 +227,11 @@ describe('Sidebar sections', () => {
   it('hides a section with no screen the user may open', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(sectionNames(wrapper)).toEqual(['service', 'crm', 'ai']);
-    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Cases', 'See all ai']);
+    expect(itemsOf(wrapper, 'ai')).toEqual([
+      'CRM Alerts',
+      'CRM Cases',
+      'See all ai',
+    ]);
   });
 
   it('gives an agent the daily screens and the settings hub, nothing of admin', async () => {

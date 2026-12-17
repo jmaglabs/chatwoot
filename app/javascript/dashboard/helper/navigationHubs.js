@@ -170,6 +170,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_WATCH',
+    key: 'ALERTS',
+    icon: 'i-lucide-bell-ring',
+    route: 'crm_alerts',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_WATCH',
     key: 'CASES',
     icon: 'i-lucide-clipboard-list',
     route: 'crm_cases',

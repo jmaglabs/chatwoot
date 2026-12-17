@@ -49,6 +49,8 @@ import {
 } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
+import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
+import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
 
 const props = defineProps({
@@ -800,6 +802,18 @@ const sectionEntries = computed(() => ({
     },
   ],
   ai: [
+    // Central de alertas: conversations the AI passed to people. The count
+    // shows the ones nobody attended yet.
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        name: 'CRM Alerts',
+        label: t('CRM_ALERTS.SIDEBAR'),
+        icon: 'i-lucide-bell-ring',
+        to: accountScopedRoute(ALERTS_ROUTE),
+        activeOn: [ALERTS_ROUTE],
+        getterKeys: { count: 'crmAlerts/getOpenCount' },
+      },
+    ]),
     ...onlyIf(isAdmin.value, [
       {
         name: 'CRM AI Agents',
@@ -1161,5 +1175,6 @@ const toggleSection = name => {
         :class="{ 'bg-n-brand': isResizing }"
       />
     </div>
+    <CrmAlertsWatcher v-if="isAdminOrAgent" />
   </aside>
 </template>

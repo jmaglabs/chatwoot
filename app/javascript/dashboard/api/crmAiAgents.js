@@ -11,6 +11,14 @@ class CrmAiAgentsAPI extends ApiClient {
     return axios.get(this.handoffsUrl, { params });
   }
 
+  getHandoffSummary() {
+    return axios.get(`${this.handoffsUrl}/summary`);
+  }
+
+  acknowledgeHandoff(id) {
+    return axios.post(`${this.handoffsUrl}/${id}/acknowledge`);
+  }
+
   resolveHandoff(id) {
     return axios.post(`${this.handoffsUrl}/${id}/resolve`);
   }

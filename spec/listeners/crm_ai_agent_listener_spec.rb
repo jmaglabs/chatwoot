@@ -53,6 +53,26 @@ RSpec.describe CrmAiAgentListener do
     expect(CrmAiAgent.for_conversation(conversation)).to eq(agent)
   end
 
+  it 'attends the open alert of a handoff when a person replies in public' do
+    handoff = create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent: agent)
+
+    message(message_type: :outgoing, sender: human, content: 'nota', private: true)
+    message(message_type: :outgoing, sender: agent.agent_bot, content: 'Já chamo alguém')
+    expect(handoff.reload.status).to eq('open')
+
+    message(message_type: :outgoing, sender: human, content: 'Oi, sou a Ana')
+    expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: human)
+    expect(CrmAiHandoff.where(conversation: conversation).count).to eq(1)
+  end
+
+  it 'attends the alert even when the agent left the inbox' do
+    handoff = create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent: agent)
+    agent.crm_ai_agent_inboxes.destroy_all
+
+    message(message_type: :outgoing, sender: human, content: 'Oi')
+    expect(handoff.reload).to have_attributes(status: 'acknowledged', acknowledged_by: human)
+  end
+
   it 'does not treat AI agent bot messages as a takeover' do
     message(message_type: :outgoing, sender: agent.agent_bot, content: 'Olá!')
 
