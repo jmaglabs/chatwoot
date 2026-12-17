@@ -37,6 +37,8 @@ const translationKeys = {
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
   'conversation:destroy': `AUDIT_LOGS.CONVERSATION.DELETE`,
+  'conversation:export_pdf': `AUDIT_LOGS.CONVERSATION.EXPORT_PDF`,
+  'conversation:export_download': `AUDIT_LOGS.CONVERSATION.EXPORT_DOWNLOAD`,
   'message:destroy': `AUDIT_LOGS.MESSAGE.DELETE`,
   'agentbot:mcp_call': `AUDIT_LOGS.AGENT_BOT.MCP_CALL`,
   'agentbot:mcp_call:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_FAILED`,
@@ -174,9 +176,19 @@ export function generateTranslationPayload(auditLogItem, agentList) {
   const auditableType = auditLogItem.auditable_type.toLowerCase();
   const action = auditLogItem.action.toLowerCase();
 
-  if (auditableType === 'conversation' && action === 'destroy') {
+  const isConversationExport =
+    auditableType === 'conversation' && action.startsWith('export_');
+  if (
+    (auditableType === 'conversation' && action === 'destroy') ||
+    isConversationExport
+  ) {
     translationPayload.id =
       auditLogItem.audited_changes?.display_id || auditLogItem.auditable_id;
+  }
+
+  // Exportar conversa (PDF): pedido e download, com o número da exportação.
+  if (isConversationExport) {
+    translationPayload.exportId = auditLogItem.audited_changes?.export_id;
   }
 
   if (auditableType === 'message' && action === 'destroy') {

@@ -66,6 +66,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'crm.task_created': this.onCrmTaskCreated,
       'crm.task_updated': this.onCrmTaskUpdated,
       'crm.task_deleted': this.onCrmTaskDeleted,
+      'conversation_export.updated': this.onConversationExportUpdated,
       'whatsapp_voice_call.ringing': this.onWhatsappVoiceCallRinging,
       'whatsapp_voice_call.updated': this.onWhatsappVoiceCallUpdated,
     };
@@ -100,6 +101,22 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onCrmTaskDeleted = data => {
     emitter.emit(BUS_EVENTS.CRM_TASK_DELETED, data);
+  };
+
+  // Conversation PDF export (background job): tells the agent who asked for it
+  // that the file is ready or failed, and refreshes an open history dialog.
+  // eslint-disable-next-line class-methods-use-this
+  onConversationExportUpdated = data => {
+    emitter.emit(BUS_EVENTS.CONVERSATION_EXPORT_UPDATED, data);
+    const message = {
+      completed: 'CONVERSATION_EXPORTS.TOAST.READY',
+      failed: 'CONVERSATION_EXPORTS.TOAST.FAILED',
+    }[data.status];
+    if (!message) return;
+    emitter.emit(BUS_EVENTS.SHOW_TOAST, {
+      message,
+      action: { usei18n: true, duration: 8000 },
+    });
   };
 
   // Received WhatsApp Cloud API calls: the call widget rings and follows the call.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_030000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -897,6 +897,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
     t.index ["identifier", "account_id"], name: "uniq_identifier_per_account_contact", unique: true
     t.index ["name", "email", "phone_number", "identifier"], name: "index_contacts_on_name_email_phone_number_identifier", opclass: :gin_trgm_ops, using: :gin
     t.index ["phone_number", "account_id"], name: "index_contacts_on_phone_number_and_account_id"
+  end
+
+  create_table "conversation_exports", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id"
+    t.integer "status", default: 0, null: false
+    t.jsonb "options", default: {}, null: false
+    t.integer "messages_count"
+    t.string "content_sha256", limit: 64
+    t.string "file_sha256", limit: 64
+    t.bigint "file_size"
+    t.string "error_message"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_conversation_exports_on_account_id_and_created_at"
+    t.index ["conversation_id", "created_at"], name: "index_conversation_exports_on_conversation_id_and_created_at"
   end
 
   create_table "conversation_monitor_automation_deliveries", force: :cascade do |t|
@@ -2487,6 +2506,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
+  add_foreign_key "conversation_exports", "accounts", on_delete: :cascade
+  add_foreign_key "conversation_exports", "conversations", on_delete: :cascade
+  add_foreign_key "conversation_exports", "users", on_delete: :nullify
   add_foreign_key "conversation_monitor_daily_usages", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitor_evaluations", "conversation_monitors", column: "monitor_id", on_delete: :cascade

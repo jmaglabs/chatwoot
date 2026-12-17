@@ -30,7 +30,7 @@
         "WEBHOOKS": "Webhooks",
         "AUTOMATION_RULES": "Regras de automação",
         "MACROS": "Macros",
-        "CONVERSATION_DELETIONS": "Exclusões de conversas",
+        "CONVERSATION_DELETIONS": "Conversas (exclusões e exportações)",
         "MESSAGE_DELETIONS": "Exclusões de mensagens",
         "MCP_CALLS": "Chamadas MCP de robôs"
       },
@@ -104,7 +104,9 @@
       "EDIT": "O {agentName} atualizou a configuração da conta (#{id})"
     },
     "CONVERSATION": {
-      "DELETE": "{agentName} excluiu a conversa #{id}"
+      "DELETE": "{agentName} excluiu a conversa #{id}",
+      "EXPORT_PDF": "{agentName} exportou a conversa #{id} em PDF (exportação #{exportId})",
+      "EXPORT_DOWNLOAD": "{agentName} baixou o PDF da conversa #{id} (exportação #{exportId})"
     },
     "MESSAGE": {
       "DELETE": "{agentName} excluiu uma mensagem na conversa #{conversationId}"

@@ -30,7 +30,7 @@
         "WEBHOOKS": "Webhooks",
         "AUTOMATION_RULES": "Automation rules",
         "MACROS": "Macros",
-        "CONVERSATION_DELETIONS": "Conversation deletions",
+        "CONVERSATION_DELETIONS": "Conversations (deletions and exports)",
         "MESSAGE_DELETIONS": "Message deletions",
         "MCP_CALLS": "Bot MCP calls"
       },
@@ -104,7 +104,9 @@
       "EDIT": "{agentName} updated the account configuration (#{id})"
     },
     "CONVERSATION": {
-      "DELETE": "{agentName} deleted conversation #{id}"
+      "DELETE": "{agentName} deleted conversation #{id}",
+      "EXPORT_PDF": "{agentName} exported conversation #{id} to PDF (export #{exportId})",
+      "EXPORT_DOWNLOAD": "{agentName} downloaded the PDF of conversation #{id} (export #{exportId})"
     },
     "MESSAGE": {
       "DELETE": "{agentName} deleted a message in conversation #{conversationId}"
