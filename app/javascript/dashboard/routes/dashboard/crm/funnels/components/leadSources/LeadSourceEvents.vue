@@ -41,8 +41,20 @@ const errorTexts = () => ({
 
 const statusLabel = event => statusTexts()[event.status] || '';
 
+// Codes that list the fields the lead missed or sent with a wrong value.
+const FIELD_ERRORS = {
+  missing_required_fields: 'MISSING_REQUIRED_FIELDS',
+  invalid_fields: 'INVALID_FIELDS',
+};
+
 const detail = event => {
   if (!event.error_code) return '';
+  const fieldError = FIELD_ERRORS[event.error_code];
+  if (fieldError) {
+    return t(`CRM_LEAD_SOURCES.EVENTS.ERRORS.${fieldError}`, {
+      fields: (event.error_fields || []).join(', '),
+    });
+  }
   return (
     errorTexts()[event.error_code] ||
     t('CRM_LEAD_SOURCES.EVENTS.ERRORS.UNKNOWN')
@@ -134,7 +146,7 @@ const taskRoute = task =>
               </span>
               <span
                 v-if="detail(event)"
-                class="block mt-1 text-n-slate-11"
+                class="block mt-1 break-words text-n-slate-11"
                 data-detail
               >
                 {{ detail(event) }}

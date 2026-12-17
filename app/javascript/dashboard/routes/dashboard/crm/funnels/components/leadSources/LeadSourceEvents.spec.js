@@ -1,4 +1,5 @@
 import { mount, RouterLinkStub } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
 import LeadSourceEvents from './LeadSourceEvents.vue';
 
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -75,6 +76,38 @@ describe('LeadSourceEvents', () => {
       'CRM_LEAD_SOURCES.EVENTS.ERRORS.UNKNOWN'
     );
     expect(wrapper.text()).not.toContain('something_internal');
+  });
+
+  it('lists the fields a refused lead missed', () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'pt_BR',
+      messages: {
+        pt_BR: {
+          CRM_LEAD_SOURCES: {
+            EVENTS: {
+              ERRORS: { MISSING_REQUIRED_FIELDS: 'Faltaram: {fields}.' },
+            },
+          },
+        },
+      },
+    });
+    const wrapper = mount(LeadSourceEvents, {
+      props: {
+        events: [
+          {
+            ...EVENTS[0],
+            error_code: 'missing_required_fields',
+            error_fields: ['nome', 'empresa'],
+          },
+        ],
+      },
+      global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+    });
+
+    expect(wrapper.find('[data-detail]').text()).toBe(
+      'Faltaram: nome, empresa.'
+    );
   });
 
   it('says when nothing was received yet', () => {

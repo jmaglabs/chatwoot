@@ -43,6 +43,7 @@ class Integrations::Hook < ApplicationRecord
   validate :validate_google_translate_credentials, if: -> { google_translate? && settings_changed_or_enabling? }
   validate :validate_dialogflow_configuration, if: -> { dialogflow? && settings_changed_or_enabling? }
   validates_with LeadsquaredEndpointValidator, if: -> { app_id == 'leadsquared' }
+  validates_with ExternalContactLookupEndpointValidator, if: :external_contact_lookup?
   validates :app_id, uniqueness: { scope: [:account_id], unless: -> { app.present? && app.params[:allow_multiple_hooks].present? } }
 
   # TODO: This seems to be only used for slack at the moment
@@ -107,6 +108,10 @@ class Integrations::Hook < ApplicationRecord
 
   def google_translate?
     app_id == 'google_translate'
+  end
+
+  def external_contact_lookup?
+    app_id == 'external_contact_lookup'
   end
 
   def disable

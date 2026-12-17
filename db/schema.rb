@@ -1651,6 +1651,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_231742) do
     t.bigint "task_id"
     t.string "remote_ip_hash", limit: 64
     t.datetime "created_at", null: false
+    t.string "error_fields", default: [], null: false, array: true
     t.index ["account_id"], name: "index_crm_lead_source_events_on_account_id"
     t.index ["created_at"], name: "index_crm_lead_source_events_on_created_at"
     t.index ["lead_source_id", "created_at"], name: "index_crm_lead_source_events_on_lead_source_id_and_created_at"
@@ -1672,6 +1673,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_231742) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "converted_rule_id"
+    t.jsonb "form_fields", default: [], null: false
+    t.boolean "require_contact_identity", default: true, null: false
     t.index "account_id, lower((name)::text)", name: "index_crm_lead_sources_on_account_id_and_lower_name", unique: true
     t.index ["converted_rule_id"], name: "index_crm_lead_sources_on_converted_rule_id"
     t.index ["funnel_id"], name: "index_crm_lead_sources_on_funnel_id"

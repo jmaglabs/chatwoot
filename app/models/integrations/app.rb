@@ -95,6 +95,8 @@ class Integrations::App
       account.dashboard_apps.exists?
     when 'shopify', 'stripe'
       account.hooks.exists?(app_id: id, status: :enabled)
+    when 'external_contact_lookup'
+      Integrations::ExternalContactLookup.available? && account.hooks.exists?(app_id: id, status: :enabled)
     else
       account.hooks.exists?(app_id: id)
     end

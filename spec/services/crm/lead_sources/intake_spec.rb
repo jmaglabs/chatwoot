@@ -4,7 +4,9 @@ RSpec.describe Crm::LeadSources::Intake do
   let(:account) { create(:account, locale: 'pt_BR') }
   let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
   let(:stage) { funnel.stages.second }
-  let(:source) { create(:crm_lead_source, :active, account: account, name: 'Site') }
+  # The examples below use a source from before the form fields: they check
+  # that such sources keep working as before. New sources: 'form fields'.
+  let(:source) { create(:crm_lead_source, :active, :legacy, account: account, name: 'Site') }
   let!(:rule) do
     create(:crm_lead_rule, account: account, name: 'Leads do site', condition_type: 'lead_source', lead_source: source,
                            funnel: funnel, stage: stage)
@@ -297,6 +299,97 @@ RSpec.describe Crm::LeadSources::Intake do
       expect { result = intake('nome' => 'Ana') }.not_to change(CrmTask, :count)
 
       expect(result.event.error_code).to be_nil
+    end
+  end
+
+  describe 'form fields' do
+    let(:custom_fields) do
+      [
+        { key: 'empresa', kind: 'custom', label: 'Empresa', type: 'text', enabled: true, required: true },
+        { key: 'funcionarios', kind: 'custom', label: 'Funcionários', type: 'number', enabled: true },
+        { key: 'data_evento', kind: 'custom', label: 'Data do evento', type: 'date', enabled: true, form_key: 'quando' },
+        { key: 'plano', kind: 'custom', label: 'Plano', type: 'list', options: %w[Mensal Anual], enabled: true },
+        { key: 'aceite', kind: 'custom', label: 'Aceite', type: 'checkbox', enabled: true }
+      ]
+    end
+    let(:source) { create(:crm_lead_source, :active, account: account, name: 'Site', form_fields: custom_fields) }
+
+    it 'asks a new source for a name and an e-mail or a phone' do
+      no_name = intake('email' => 'ana@example.com', 'empresa' => 'Acme')
+      no_contact = intake('nome' => 'Ana', 'email' => 'invalido', 'empresa' => 'Acme')
+
+      expect(no_name).to have_attributes(error_code: 'missing_required_fields', error_fields: ['nome'],
+                                         error_message: 'Faltam campos obrigatórios: nome.')
+      expect(no_contact.error_fields).to eq(['email ou telefone'])
+      expect(Contact.where(account_id: account.id)).to be_empty
+    end
+
+    it 'refuses a lead without a required field and names it by its form name' do
+      fields = source.form_fields.map { |field| field['key'] == 'title' ? field.merge('required' => true, 'form_key' => 'assunto') : field }
+      source.update!(form_fields: fields)
+
+      result = intake('nome' => 'Ana', 'email' => 'ana@example.com')
+
+      expect(result).not_to be_ok
+      expect(result.error_fields).to eq(%w[assunto empresa])
+      expect(result.event).to have_attributes(status: 'rejected', error_code: 'missing_required_fields', error_fields: %w[assunto empresa])
+      expect(source.reload.received_count).to eq(0)
+    end
+
+    it 'saves the custom fields on the contact, with their types, and lists them on the card' do
+      result = intake('nome' => 'Ana', 'email' => 'ana@example.com', 'empresa' => 'Acme', 'funcionarios' => '1.500',
+                      'quando' => '31/12/2026', 'plano' => 'anual', 'aceite' => 'on')
+
+      expect(result).to be_ok
+      expect(result.contact.reload.custom_attributes).to eq(
+        'empresa' => 'Acme', 'funcionarios' => 1500, 'data_evento' => '2026-12-31', 'plano' => 'Anual', 'aceite' => true
+      )
+      expect(result.task.description).to include('Empresa: Acme', 'Funcionários: 1500', 'Data do evento: 2026-12-31',
+                                                 'Plano: Anual', 'Aceite: Sim')
+      expect(result.task.description).not_to include('Outros campos')
+      expect(CustomAttributeDefinition.where(account_id: account.id, attribute_model: 'contact_attribute').pluck(:attribute_key))
+        .to contain_exactly('empresa', 'funcionarios', 'data_evento', 'plano', 'aceite')
+    end
+
+    it 'refuses values that do not fit the field type' do
+      result = intake('nome' => 'Ana', 'email' => 'ana@example.com', 'empresa' => 'Acme', 'funcionarios' => 'muitos',
+                      'quando' => '31/02/2026', 'plano' => 'Semanal')
+
+      expect(result).to have_attributes(error_code: 'invalid_fields', error_fields: %w[funcionarios quando plano])
+      expect(result.error_message).to eq('Confira o valor destes campos: funcionarios, quando, plano.')
+    end
+
+    it 'needs a required checkbox to be checked' do
+      fields = source.form_fields.map { |field| field['key'] == 'aceite' ? field.merge('required' => true) : field }
+      source.update!(form_fields: fields)
+
+      result = intake('nome' => 'Ana', 'email' => 'ana@example.com', 'empresa' => 'Acme', 'aceite' => 'false')
+
+      expect(result.error_fields).to eq(['aceite'])
+    end
+
+    it 'never overwrites a custom attribute the contact already has' do
+      contact = create(:contact, account: account, email: 'ana@example.com', custom_attributes: { 'empresa' => 'Antiga' })
+
+      intake('nome' => 'Ana', 'email' => 'ana@example.com', 'empresa' => 'Nova', 'plano' => 'Mensal')
+
+      expect(contact.reload.custom_attributes).to eq('empresa' => 'Antiga', 'plano' => 'Mensal')
+    end
+
+    it 'sends the fields turned off to the other fields of the card' do
+      fields = source.form_fields.map { |field| field['key'] == 'notes' ? field.merge('enabled' => false) : field }
+      source.update!(form_fields: fields)
+
+      result = intake('nome' => 'Ana', 'email' => 'ana@example.com', 'empresa' => 'Acme', 'mensagem' => 'Oi')
+
+      expect(result.task.description).to include("Outros campos:\nmensagem: Oi")
+    end
+
+    it 'checks only the name and contact of the test lead' do
+      result = intake({}, test: true)
+
+      expect(result).to be_ok
+      expect(result.contact.custom_attributes).to eq({})
     end
   end
 

@@ -25,4 +25,26 @@ RSpec.describe 'Super Admin settings API', type: :request do
       expect(flash[:notice]).to be_nil
     end
   end
+
+  describe 'GET /super_admin/settings' do
+    before { sign_in(super_admin, scope: :super_admin) }
+
+    it 'shows only the features that have something to configure, without the "Included" section' do
+      get super_admin_settings_path
+
+      expect(response).to have_http_status(:success)
+      page = Nokogiri::HTML(response.body)
+      headings = page.css('h2').map { |heading| heading.text.strip }
+      expect(headings).to include(I18n.t('super_admin.settings.configure'))
+      expect(headings).not_to include(I18n.t('super_admin.settings.included'))
+
+      cards = page.css('[data-filter-item]').map { |card| card.at_css('.text-heading-3')&.text&.strip }
+      included = SuperAdmin::FeaturesHelper.available_features.select { |_key, attrs| attrs[:enabled] && attrs[:config_key].blank? }
+      expect(included).not_to be_empty
+      # The WhatsApp channel shares its name with the WhatsApp settings card, which stays.
+      expect(cards).not_to include(*(included.values.pluck(:name) - [I18n.t('super_admin.whatsapp_providers.title')]))
+      expect(page.css('[data-filter-item]')).to all(satisfy { |card| card.name == 'a' })
+      expect(cards).to include(I18n.t('super_admin.whatsapp_providers.title'), 'Slack')
+    end
+  end
 end
