@@ -3,8 +3,10 @@ class NotificationFinder
 
   RESULTS_PER_PAGE = 15
 
-  # Reasons of the unified Caixa de Entrada filter. ai_handoff is not a
-  # notification type: it matches conversations with an open AI handoff.
+  # Reasons of the unified Caixa de Entrada filter. ai_handoff, waiting and
+  # followup_today are not notification types: they match conversations with
+  # an open AI handoff, waiting for a reply, or with a follow-up step due
+  # today (in the user's time zone, params[:timezone]).
   REASON_TYPES = {
     'new_message' => %w[assigned_conversation_new_message participating_conversation_new_message],
     'new_conversation' => %w[conversation_creation],
@@ -14,7 +16,8 @@ class NotificationFinder
     'reminder' => %w[conversation_reminder],
     'call' => %w[voice_call_missed]
   }.freeze
-  REASONS = (REASON_TYPES.keys + ['ai_handoff']).freeze
+  CONVERSATION_REASONS = %w[ai_handoff waiting followup_today].freeze
+  REASONS = (REASON_TYPES.keys + CONVERSATION_REASONS).freeze
   CHANNELS = %w[email conversation].freeze
 
   def initialize(current_user, current_account, params = {})
@@ -36,6 +39,19 @@ class NotificationFinder
 
   def count
     @notifications.count
+  end
+
+  # Conversations behind the notifications (one conversation can have many).
+  def conversation_ids
+    @notifications.where(primary_actor_type: 'Conversation').distinct.pluck(:primary_actor_id)
+  end
+
+  # Conversations of a page with a follow-up step due today: the card of the
+  # Caixa de Entrada uses it to keep the "Follow-up hoje" filter in real time.
+  def followup_today_conversation_ids(conversation_ids)
+    return [] if conversation_ids.blank?
+
+    reason_conversation_ids('followup_today').where(conversation_id: conversation_ids).distinct.pluck(:conversation_id)
   end
 
   def accessible_conversation_ids(conversation_ids)
@@ -121,14 +137,27 @@ class NotificationFinder
     types = reasons.flat_map { |reason| REASON_TYPES.fetch(reason, []) }
     conditions = []
     conditions << Notification.where(notification_type: types) if types.any?
-    if reasons.include?('ai_handoff')
-      conditions << Notification.where(primary_actor_type: 'Conversation', primary_actor_id: open_handoff_conversation_ids)
+    (reasons & CONVERSATION_REASONS).each do |reason|
+      conditions << Notification.where(primary_actor_type: 'Conversation', primary_actor_id: reason_conversation_ids(reason))
     end
     @notifications = @notifications.and(conditions.reduce { |all, condition| all.or(condition) })
   end
 
-  def open_handoff_conversation_ids
-    CrmAiHandoff.alerts.where(account_id: @current_account.id).select(:conversation_id)
+  def reason_conversation_ids(reason)
+    case reason
+    when 'ai_handoff' then CrmAiHandoff.alerts.where(account_id: @current_account.id).select(:conversation_id)
+    when 'waiting' then account_conversation_ids.open.where.not(waiting_since: nil).select(:id)
+    when 'followup_today'
+      CrmFollowupRun.active.where(account_id: @current_account.id, wake_at: today_range).select(:conversation_id)
+    end
+  end
+
+  def today_range
+    Time.current.in_time_zone(time_zone).all_day
+  end
+
+  def time_zone
+    ActiveSupport::TimeZone[params[:timezone].to_s] || Time.zone
   end
 
   def filter_assigned_to_me

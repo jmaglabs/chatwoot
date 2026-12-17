@@ -113,6 +113,33 @@ describe('matchesInboxView', () => {
       false
     );
   });
+
+  it('keeps only open conversations waiting for a reply', () => {
+    const waiting = status =>
+      notification({
+        primaryActor: { id: 12, inboxId: 3, status, waitingSince: 1700000000 },
+      });
+    expect(matchesInboxView(waiting('open'), { reasons: ['waiting'] })).toBe(
+      true
+    );
+    expect(
+      matchesInboxView(waiting('resolved'), { reasons: ['waiting'] })
+    ).toBe(false);
+    expect(matchesInboxView(notification(), { reasons: ['waiting'] })).toBe(
+      false
+    );
+  });
+
+  it('keeps the conversations with a follow-up due today', () => {
+    expect(
+      matchesInboxView(notification({ followupToday: true }), {
+        reasons: ['followup_today'],
+      })
+    ).toBe(true);
+    expect(
+      matchesInboxView(notification(), { reasons: ['followup_today'] })
+    ).toBe(false);
+  });
 });
 
 describe('reasonBadgeOf', () => {

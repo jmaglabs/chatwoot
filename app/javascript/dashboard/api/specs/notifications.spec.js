@@ -27,6 +27,16 @@ describe('#NotificationAPI', () => {
       window.axios = originalAxios;
     });
 
+    describe('#getSummary', () => {
+      it('asks for the panel numbers in the time zone of the browser', () => {
+        notificationsAPI.getSummary();
+        expect(axiosMock.get).toHaveBeenCalledWith(
+          '/api/v1/notifications/summary',
+          { params: { timezone: expect.any(String) } }
+        );
+      });
+    });
+
     describe('#get', () => {
       it('generates the API call if both params are available', () => {
         notificationsAPI.get({
@@ -40,6 +50,7 @@ describe('#NotificationAPI', () => {
             page: 1,
             sort_order: 'desc',
             includes: ['snoozed', 'read'],
+            timezone: expect.any(String),
           },
         });
       });
@@ -55,6 +66,7 @@ describe('#NotificationAPI', () => {
             page: 1,
             sort_order: 'desc',
             includes: ['read'],
+            timezone: expect.any(String),
           },
         });
       });
@@ -74,6 +86,7 @@ describe('#NotificationAPI', () => {
           page: 2,
           sort_order: 'desc',
           includes: ['read'],
+          timezone: expect.any(String),
           channel: 'email',
           inbox_id: 7,
           reasons: ['mention', 'ai_handoff'],
@@ -84,7 +97,7 @@ describe('#NotificationAPI', () => {
         const { params: empty } = axiosMock.get.mock.calls.at(-1)[1];
         expect(
           Object.keys(empty).filter(key => empty[key] !== undefined)
-        ).toEqual(['page', 'includes']);
+        ).toEqual(['page', 'includes', 'timezone']);
       });
     });
 

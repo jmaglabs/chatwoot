@@ -178,6 +178,32 @@ RSpec.describe NotificationFinder do
       expect(ids_for(reasons: %w[ai_handoff mention])).to contain_exactly(email_notification.id, mention_notification.id)
     end
 
+    it 'finds open conversations waiting for a reply' do
+      Conversation.where(account_id: account.id).update_all(waiting_since: nil) # rubocop:disable Rails/SkipsModelValidations
+      chat_conversation.update_columns(waiting_since: 2.hours.ago) # rubocop:disable Rails/SkipsModelValidations
+      email_conversation.update_columns(waiting_since: 1.hour.ago, status: Conversation.statuses[:resolved]) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(ids_for(reasons: ['waiting'])).to contain_exactly(mention_notification.id)
+    end
+
+    it 'finds conversations with a follow-up step due today in the time zone of the user' do
+      travel_to Time.utc(2026, 12, 17, 23, 30) do
+        flow = create(:crm_followup_flow, account: account)
+        create(:crm_followup_run, flow: flow, conversation: chat_conversation, status: :waiting, wake_at: Time.utc(2026, 12, 18, 1))
+        create(:crm_followup_run, flow: flow, conversation: email_conversation, status: :completed, wake_at: Time.utc(2026, 12, 17, 22))
+
+        expect(ids_for(reasons: ['followup_today'])).to be_empty
+        expect(ids_for(reasons: ['followup_today'], timezone: 'America/Sao_Paulo')).to contain_exactly(mention_notification.id)
+      end
+    end
+
+    it 'lists the conversations behind the filtered notifications' do
+      create(:notification, account: account, user: user, primary_actor: chat_conversation)
+
+      expect(described_class.new(user, account, channel: 'conversation', inbox_id: chat_inbox.id).conversation_ids)
+        .to contain_exactly(chat_conversation.id)
+    end
+
     it 'keeps only conversations assigned to the user' do
       expect(ids_for(assigned_to_me: 'true')).to contain_exactly(mention_notification.id)
     end

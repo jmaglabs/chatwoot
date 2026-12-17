@@ -13,6 +13,7 @@ class Api::V1::Accounts::NotificationsController < Api::V1::Accounts::BaseContro
     @notifications = notification_finder.notifications
     @accessible_conversation_ids = accessible_conversation_ids(@notifications)
     @ai_handoff_conversation_ids = ai_handoff_conversation_ids(@notifications)
+    @followup_today_conversation_ids = notification_finder.followup_today_conversation_ids(page_conversation_ids(@notifications)).to_set
     @unread_count = notification_finder.unread_count
     @count = notification_finder.count
   end
@@ -69,6 +70,11 @@ class Api::V1::Accounts::NotificationsController < Api::V1::Accounts::BaseContro
     render json: @unread_count
   end
 
+  # Panel at the top of the Caixa de Entrada (numbers and small charts).
+  def summary
+    render json: Notification::InboxSummaryService.new(Current.user, Current.account, params.permit(:timezone)).perform
+  end
+
   def snooze
     updated_meta = (@notification.meta || {}).merge('last_snoozed_at' => nil)
     @notification.update(snoozed_until: parse_date_time(params[:snoozed_until].to_s), meta: updated_meta) if params[:snoozed_until]
@@ -115,18 +121,21 @@ class Api::V1::Accounts::NotificationsController < Api::V1::Accounts::BaseContro
     primary_actor_type != 'Conversation' || notification_finder.conversation_accessible?(primary_actor_id)
   end
 
+  def page_conversation_ids(notifications)
+    notifications.filter_map { |notification| notification.primary_actor_id if notification.primary_actor_type == 'Conversation' }.uniq
+  end
+
   def accessible_conversation_ids(notifications)
-    conversation_ids = notifications.filter_map { |notification| notification.primary_actor_id if notification.primary_actor_type == 'Conversation' }
-    notification_finder.accessible_conversation_ids(conversation_ids.uniq).to_set
+    notification_finder.accessible_conversation_ids(page_conversation_ids(notifications)).to_set
   end
 
   # Conversations of this page that the AI passed to a person and nobody
   # attended yet: the card of the Caixa de Entrada shows a badge for them.
   def ai_handoff_conversation_ids(notifications)
-    conversation_ids = notifications.filter_map { |notification| notification.primary_actor_id if notification.primary_actor_type == 'Conversation' }
+    conversation_ids = page_conversation_ids(notifications)
     return Set.new if conversation_ids.empty?
 
-    CrmAiHandoff.alerts.where(account_id: Current.account.id, conversation_id: conversation_ids.uniq).pluck(:conversation_id).to_set
+    CrmAiHandoff.alerts.where(account_id: Current.account.id, conversation_id: conversation_ids).pluck(:conversation_id).to_set
   end
 
   def set_current_page

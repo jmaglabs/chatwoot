@@ -52,6 +52,19 @@ RSpec.describe 'Notifications API', type: :request do
         expect(data['meta']['unread_count']).to eq 2
       end
 
+      it 'flags the conversations with a follow-up step due today' do
+        flow = create(:crm_followup_flow, account: account)
+        create(:crm_followup_run, flow: flow, conversation: email_conversation, status: :waiting, wake_at: Time.current)
+
+        get "/api/v1/accounts/#{account.id}/notifications",
+            headers: admin.create_new_auth_token,
+            params: { reasons: ['followup_today'] }
+
+        payload = response.parsed_body['data']['payload']
+        expect(payload.pluck('id')).to contain_exactly(email_notification.id)
+        expect(payload.first['followup_today']).to be(true)
+      end
+
       it 'flags the conversations the AI passed to a person' do
         CrmAiHandoff.create!(account: account, conversation: email_conversation, reason: 'customer_asked')
 
@@ -288,6 +301,29 @@ RSpec.describe 'Notifications API', type: :request do
         expect(response).to have_http_status(:success)
         expect(response_json).to eq 2
       end
+    end
+  end
+
+  describe 'GET /api/v1/accounts/{account.id}/notifications/summary' do
+    it 'returns unauthorized for an unauthenticated user' do
+      get "/api/v1/accounts/#{account.id}/notifications/summary"
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'returns the numbers of the panel of the Caixa de Entrada' do
+      admin = create(:user, account: account, role: :administrator)
+      create(:notification, account: account, user: admin, notification_type: :conversation_mention)
+
+      get "/api/v1/accounts/#{account.id}/notifications/summary",
+          headers: admin.create_new_auth_token,
+          params: { timezone: 'America/Sao_Paulo' }
+
+      expect(response).to have_http_status(:success)
+      body = response.parsed_body
+      expect(body['unread']).to eq('total' => 1, 'conversations' => 1, 'emails' => 0, 'mentions' => 1)
+      expect(body.keys).to contain_exactly('unread', 'assigned_to_me', 'waiting', 'ai_alerts', 'followups_today', 'volume')
+      expect(body['volume'].keys).to contain_exactly('last_24h', 'last_7d')
     end
   end
 
