@@ -9,12 +9,19 @@
 #   POST /<FLOW_ID>/publish | /deprecate                  irreversible on Meta
 #   DELETE /<FLOW_ID>                                     DRAFT only
 class Whatsapp::Flows::ApiClient
+  # The message is the text for the screen (never the raw Meta text);
+  # kind is :token when Meta refused the inbox access token.
   class Error < StandardError
-    attr_reader :code
+    attr_reader :code, :kind
 
-    def initialize(message, code: nil)
+    def initialize(message, code: nil, kind: nil)
       super(message)
       @code = code
+      @kind = kind
+    end
+
+    def token_invalid?
+      kind == :token
     end
   end
 
@@ -102,20 +109,20 @@ class Whatsapp::Flows::ApiClient
   def request(method, path, **options)
     extra_headers = options.delete(:headers) || {}
     response = HTTParty.send(method, "#{base_url}/#{path}", **options, headers: headers.merge(extra_headers), timeout: TIMEOUT)
-    return response.parsed_response if response.success? && response.parsed_response.is_a?(Hash)
+    error = Whatsapp::MetaError.track(@channel, response)
+    return response.parsed_response if error.nil? && response.parsed_response.is_a?(Hash)
 
-    raise_error(method, path, response)
+    raise_error(method, path, response, error || Whatsapp::MetaError.new(nil))
   rescue *NETWORK_ERRORS => e
-    raise Error, e.message
+    Rails.logger.warn("[WHATSAPP_FLOWS] #{method.upcase} #{path.split('/').last} failed channel_id=#{@channel.id}: #{e.class}")
+    raise Error, I18n.t('whatsapp_meta_errors.network')
   end
 
-  def raise_error(method, path, response)
-    error = response.parsed_response.is_a?(Hash) ? (response.parsed_response['error'] || {}) : {}
-    message = error['error_user_msg'].presence || error['message'].presence || "HTTP #{response.code}"
+  def raise_error(method, path, response, error)
     Rails.logger.warn(
-      "[WHATSAPP_FLOWS] #{method.upcase} #{path.split('/').last} failed channel_id=#{@channel.id} http=#{response.code} code=#{error['code']}"
+      "[WHATSAPP_FLOWS] #{method.upcase} #{path.split('/').last} failed channel_id=#{@channel.id} http=#{response.code} #{error.log_details}"
     )
-    raise Error.new(message, code: error['code'])
+    raise Error.new(error.user_message(@channel), code: error.code, kind: error.kind)
   end
 
   def waba_id

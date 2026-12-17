@@ -788,6 +788,65 @@ describe Whatsapp::Providers::WhatsappCloudService do
     end
   end
 
+  describe 'when Meta refuses the access token' do
+    let(:expired) do
+      { error: { message: 'Error validating access token: Session has expired', type: 'OAuthException', code: 190, error_subcode: 463 } }
+    end
+
+    before do
+      stub_request(:post, 'https://graph.facebook.com/v13.0/123456789/messages')
+        .to_return(status: 400, body: expired.to_json, headers: response_headers)
+    end
+
+    it 'fails the message with our text and marks the inbox' do
+      expect(service.send_message('+123456789', message)).to be_nil
+
+      message.reload
+      expect(message.status).to eq('failed')
+      expect(message.external_error).to eq(I18n.t('whatsapp_meta_errors.token_expired_embedded', inbox: whatsapp_channel.inbox.name))
+      expect(whatsapp_channel).to be_meta_token_rejected
+      expect(whatsapp_channel).to be_reauthorization_required
+    end
+
+    it 'writes the text in the account language, with where to paste a token on a manual inbox' do
+      whatsapp_channel.account.update!(locale: 'pt_BR')
+      whatsapp_channel.update!(provider_config: whatsapp_channel.provider_config.merge('source' => 'manual', 'app_secret' => 'secret'))
+
+      service.send_message('+123456789', message)
+
+      expect(message.reload.external_error).to start_with('A conexão com a Meta expirou na caixa').and include('Cole um token permanente')
+    end
+
+    it 'clears the mark when a later message goes out' do
+      service.send_message('+123456789', message)
+      stub_request(:post, 'https://graph.facebook.com/v13.0/123456789/messages')
+        .to_return(status: 200, body: whatsapp_response.to_json, headers: response_headers)
+
+      expect(service.send_message('+123456789', message)).to eq('message_id')
+      expect(whatsapp_channel).not_to be_meta_token_rejected
+      expect(whatsapp_channel).not_to be_reauthorization_required
+    end
+
+    it 'marks the inbox when the template sync is refused' do
+      stub_request(:get, 'https://graph.facebook.com/v14.0/123456789/message_templates')
+        .to_return(status: 400, body: expired.to_json, headers: response_headers)
+
+      service.sync_templates
+
+      expect(whatsapp_channel).to be_meta_token_rejected
+    end
+
+    it 'keeps other Meta texts on the message' do
+      stub_request(:post, 'https://graph.facebook.com/v13.0/123456789/messages')
+        .to_return(status: 400, body: { error: { message: 'Re-engagement message', code: 131_047 } }.to_json, headers: response_headers)
+
+      service.send_message('+123456789', message)
+
+      expect(message.reload.external_error).to eq('Re-engagement message')
+      expect(whatsapp_channel).not_to be_meta_token_rejected
+    end
+  end
+
   describe 'CSAT template methods' do
     let(:mock_csat_template_service) { instance_double(Whatsapp::CsatTemplateService) }
     let(:expected_template_name) { "customer_satisfaction_survey_#{whatsapp_channel.inbox.id}" }

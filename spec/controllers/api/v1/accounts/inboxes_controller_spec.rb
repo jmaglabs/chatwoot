@@ -284,6 +284,22 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(response.parsed_body['reauthorization_required']).to be(false)
       end
 
+      it 'flags a manual whatsapp channel whose access token Meta refused' do
+        whatsapp_channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                                     validate_provider_config: false)
+        whatsapp_channel.update!(provider_config: whatsapp_channel.provider_config.merge('source' => 'manual', 'app_secret' => 'secret'))
+        whatsapp_inbox = create(:inbox, channel: whatsapp_channel, account: account)
+        whatsapp_channel.meta_token_rejected!
+        url = "/api/v1/accounts/#{account.id}/inboxes/#{whatsapp_inbox.id}"
+
+        get url, headers: admin.create_new_auth_token, as: :json
+        expect(response.parsed_body).to include('reauthorization_required' => true, 'meta_token_rejected' => true)
+
+        whatsapp_channel.meta_token_accepted!
+        get url, headers: admin.create_new_auth_token, as: :json
+        expect(response.parsed_body).to include('reauthorization_required' => false, 'meta_token_rejected' => false)
+      end
+
       it 'returns the inbox if assigned inbox is assigned as agent' do
         create(:inbox_member, user: agent, inbox: inbox)
         get "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}",

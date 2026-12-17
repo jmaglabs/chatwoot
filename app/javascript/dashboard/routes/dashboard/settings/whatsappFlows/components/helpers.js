@@ -8,6 +8,32 @@ export const flowBuilderUrl = businessAccountId => {
     : base;
 };
 
+// Settings › Inboxes › <inbox> › Configuration, where a new access token is
+// pasted. The account id comes from the current route (Vue Router keeps the
+// required params the target does not set).
+export const inboxConfigurationRoute = inboxId => ({
+  name: 'settings_inbox_show',
+  params: { inboxId, tab: 'configuration' },
+});
+
+// Alert with the API text (already in the user's language), else the fallback.
+// When Meta refused the inbox access token, the alert links to the inbox
+// Configuration so the user can paste a new token.
+export const alertFlowError = (error, fallback, linkLabel) => {
+  const data = error?.response?.data || {};
+  const message = data.error || fallback;
+  if (data.error_kind === 'token' && data.inbox_id) {
+    useAlert(message, {
+      type: 'link',
+      to: inboxConfigurationRoute(data.inbox_id),
+      message: linkLabel,
+      duration: 10000,
+    });
+    return;
+  }
+  useAlert(message);
+};
+
 // Value saved in the contact mapping for each choice of the select.
 export const CUSTOM_ATTRIBUTE_PREFIX = 'custom_attribute:';
 export const DONT_COPY = '__dont_copy__';
