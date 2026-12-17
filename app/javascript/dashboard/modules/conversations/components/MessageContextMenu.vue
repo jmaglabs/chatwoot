@@ -16,6 +16,7 @@ import MenuItem from '../../../components/widgets/conversation/contextMenu/menuI
 import { useTrack } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ReportCaptainMessageDialog from './ReportCaptainMessageDialog.vue';
+import MessageDetailsDialog from 'dashboard/components-next/message/MessageDetailsDialog.vue';
 
 export default {
   components: {
@@ -24,6 +25,7 @@ export default {
     ContextMenu,
     NextButton,
     ReportCaptainMessageDialog,
+    MessageDetailsDialog,
   },
   props: {
     message: {
@@ -59,6 +61,7 @@ export default {
     return {
       isCannedResponseModalOpen: false,
       showDeleteModal: false,
+      showDetails: false,
     };
   },
   computed: {
@@ -163,6 +166,12 @@ export default {
     closeDeleteModal() {
       this.showDeleteModal = false;
     },
+    openDetails() {
+      this.handleClose();
+      // Mounted only on demand: every message of the list has this menu.
+      this.showDetails = true;
+      this.$nextTick(() => this.$refs.detailsDialog?.open());
+    },
     openReportDialog() {
       this.handleClose();
       this.$refs.reportDialog?.open();
@@ -262,6 +271,15 @@ export default {
           variant="icon"
           @click.stop="showCannedResponseModal"
         />
+        <MenuItem
+          v-if="enabledOptions['details']"
+          :option="{
+            icon: 'info-outline',
+            label: $t('MESSAGE_DETAILS.MENU'),
+          }"
+          variant="icon"
+          @click.stop="openDetails"
+        />
         <hr v-if="enabledOptions['report']" />
         <MenuItem
           v-if="enabledOptions['report']"
@@ -288,6 +306,13 @@ export default {
       v-if="enabledOptions['report']"
       ref="reportDialog"
       :message-id="messageId"
+    />
+    <MessageDetailsDialog
+      v-if="showDetails && enabledOptions['details']"
+      ref="detailsDialog"
+      :conversation-id="conversationId"
+      :message-id="messageId"
+      @close="showDetails = false"
     />
   </div>
 </template>

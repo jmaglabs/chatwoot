@@ -15,7 +15,14 @@
       "UNREAD_COUNT": "{count} não lidas",
       "MORE_ACTIONS": "Mais ações",
       "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, S para adiar, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
-      "SELECT": "Selecionar"
+      "SELECT": "Selecionar",
+      "COLUMNS": {
+        "NOTIFICATION": "Aviso",
+        "INBOX": "Caixa",
+        "ASSIGNEE": "Responsável",
+        "STATUS": "Status e etiquetas",
+        "TIME": "Quando"
+      }
     },
     "ACTION_HEADER": {
       "SNOOZE": "Adiar notificação",
@@ -140,6 +147,26 @@
         "ASSIGNED": "conversas",
         "AI_ALERTS": "passadas pela IA",
         "FOLLOWUPS": "vencem hoje"
+      },
+      "CHARTS": {
+        "VOLUME_TITLE": "Avisos recebidos",
+        "VOLUME_SERIES": "Avisos",
+        "VOLUME_EMPTY": "Nenhum aviso neste período.",
+        "PERIOD": "Período",
+        "PERIODS": {
+          "LAST_24H": "24 h",
+          "LAST_7D": "7 dias"
+        },
+        "WAITING_TITLE": "Tempo esperando resposta",
+        "WAITING_SERIES": "Conversas",
+        "WAITING_EMPTY": "Nenhuma conversa esperando resposta.",
+        "SEE_LIST": "Ver lista",
+        "BUCKETS": {
+          "UNDER_1H": "<1h",
+          "1H_4H": "1–4h",
+          "4H_24H": "4–24h",
+          "OVER_24H": ">24h"
+        }
       }
     },
     "FILTERS": {
@@ -206,10 +233,12 @@
       "UNREAD": "Não lida",
       "MORE_LABELS": "+{count}",
       "STATUS": {
+        "OPEN": "Aberta",
         "RESOLVED": "Resolvida",
         "PENDING": "Pendente",
         "SNOOZED": "Adiada"
-      }
+      },
+      "NO_ASSIGNEE": "Sem responsável"
     },
     "REASON_BADGE": {
       "AI_HANDOFF": "Passada pela IA",

@@ -197,6 +197,7 @@ Rails.application.routes.draw do
                 member do
                   post :translate
                   post :retry
+                  get :details, to: 'message_details#show'
                 end
               end
               resource :contact_info_request, only: [:show, :create]
