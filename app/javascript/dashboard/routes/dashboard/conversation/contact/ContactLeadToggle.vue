@@ -102,13 +102,13 @@ watch(() => props.contactId, load, { immediate: true });
         <button
           v-if="helpText"
           type="button"
-          class="flex items-center justify-center rounded-full size-5 text-n-slate-10 hover:text-n-slate-12"
+          class="flex items-center justify-center flex-shrink-0 p-0 rounded-full size-5 text-n-slate-10 hover:text-n-slate-12"
           :aria-label="t('CONTACT_PANEL.MARK_HELP')"
           :aria-expanded="showHelp"
           data-testid="contact-lead-help-toggle"
           @click="showHelp = !showHelp"
         >
-          <span class="i-lucide-info size-3.5" />
+          <span class="i-lucide-info size-3.5 flex-shrink-0" />
         </button>
       </span>
       <Switch
