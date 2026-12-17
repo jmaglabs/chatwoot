@@ -361,7 +361,7 @@ RSpec.describe Whatsapp::HealthService do
         end
 
         travel_to(attempted_at) do
-          expect { service.sync_health_status! }.to raise_error(described_class::ApiError, 'Older request failed')
+          expect { service.sync_health_status! }.to raise_error(described_class::ApiError, I18n.t('whatsapp_meta_errors.generic'))
         end
         channel.reload
 
