@@ -2,7 +2,8 @@
 import ApiClient from './ApiClient';
 
 // Meta Conversions API of the account: token (write-only), data terms, test
-// code, sending switch and the Meta dataset of each WhatsApp inbox.
+// code, sending switch, the Meta dataset of each WhatsApp inbox and the send
+// history of the conversion events.
 class MetaCapiAPI extends ApiClient {
   constructor() {
     super('crm/meta_connection', { accountScoped: true });
@@ -32,6 +33,15 @@ class MetaCapiAPI extends ApiClient {
 
   linkDataset(inboxId) {
     return axios.post(`${this.url}/inboxes/${inboxId}/link_dataset`);
+  }
+
+  // Send history: { status, meta_event, page }.
+  getEvents(params = {}) {
+    return axios.get(`${this.url}/events`, { params });
+  }
+
+  resendEvent(eventId) {
+    return axios.post(`${this.url}/events/${eventId}/resend`);
   }
 }
 

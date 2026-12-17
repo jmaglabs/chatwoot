@@ -2,7 +2,7 @@
 # Writing the audit must never stop or change a delivery, so every error here is only logged.
 class OutboundWebhooks::Audit
   KINDS = %w[account_webhook openbot_webhook api_inbox_webhook agent_bot_webhook
-             automation_webhook macro_webhook installation_webhook].freeze
+             automation_webhook macro_webhook installation_webhook meta_capi].freeze
 
   MAX_ATTEMPTS_KEPT = 10
 

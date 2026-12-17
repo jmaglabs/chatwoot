@@ -35,7 +35,10 @@ class MetaCapi::TokenCheck
   end
 
   def record(outcome)
-    @connection.record_token_check(status: outcome.status, error: outcome.message) if @connection.persisted?
+    if @connection.persisted?
+      @connection.record_token_check(status: outcome.status, error: outcome.message)
+      MetaCapi::Alert.resolve(@connection, ['token_invalid']) if outcome.status == 'ok'
+    end
     outcome
   end
 end

@@ -17,7 +17,16 @@
       "MISSING_TOKEN": "Falta salvar o token.",
       "MISSING_TERMS": "Falta aceitar os termos de privacidade.",
       "TOKEN_REFUSED": "A Meta recusou o token. Troque ou cheque de novo.",
-      "TEST_MODE": "Modo teste ligado: os eventos vão para a aba Eventos de teste da Meta."
+      "TEST_MODE": "Modo teste ligado: os eventos vão para a aba Eventos de teste da Meta.",
+      "LAST_SENT": "Último envio aceito pela Meta: {date}",
+      "NEVER_SENT": "Nenhum evento chegou à Meta ainda.",
+      "LAST_DAY": "Últimas 24 h: {sent} enviados, {failed} com falha.",
+      "WAITING": "{count} aguardando envio.",
+      "ALERTS": {
+        "token_invalid": "A Meta recusou o token e os envios pararam. Salve um token novo.",
+        "send_failed": "A Meta recusou um evento. Veja o motivo no histórico de envios.",
+        "silence": "Nenhum evento chegou à Meta nos últimos 7 dias."
+      }
     },
     "TOKEN": {
       "TITLE": "Conexão",
@@ -78,7 +87,8 @@
       "SEND": "Enviar evento de teste",
       "LAST": "Último teste: {date}",
       "OK": "Deu certo",
-      "FAILED": "Falhou"
+      "FAILED": "Falhou",
+      "TERMS_FIRST": "Aceite os termos de privacidade antes de enviar o teste."
     },
     "PRIVACY": {
       "TITLE": "Privacidade",
@@ -91,6 +101,49 @@
       "LDU_HELP": "Para clientes da Califórnia (EUA). No Brasil, deixe desligado.",
       "CURRENCY_LABEL": "Moeda das vendas",
       "SAVE": "Salvar"
+    },
+    "HISTORY": {
+      "TITLE": "Histórico de envios",
+      "DESCRIPTION": "Cada evento de conversão da conta, o que aconteceu com ele e por quê. Eventos com falha e com menos de 6 dias podem ser enviados de novo.",
+      "REFRESH": "Atualizar",
+      "ALL_STATUSES": "Todos os status",
+      "ALL_EVENTS": "Todos os eventos",
+      "STATUS_FILTER": "Filtrar por status",
+      "EVENT_FILTER": "Filtrar por evento",
+      "LOAD_ERROR": "Não foi possível carregar o histórico.",
+      "EMPTY": "Nenhum evento por enquanto.",
+      "WHEN": "Em {date}",
+      "AD": "anúncio: {name}",
+      "HTTP": "Resposta da Meta: HTTP {code}",
+      "ATTEMPTS": "{count} tentativas",
+      "TEST": "Teste",
+      "RESEND": "Tentar de novo",
+      "RESENT": "Evento colocado na fila de envio.",
+      "RESEND_ERROR": "Não foi possível enviar de novo.",
+      "EXPIRED_HELP": "Passou do prazo de 7 dias da Meta e não pode mais ser enviado.",
+      "NEWER": "Mais recentes",
+      "OLDER": "Mais antigos",
+      "PAGE": "Página {page} de {pages}",
+      "STATUSES": {
+        "pending": "Na fila",
+        "sending": "Enviando",
+        "sent": "Enviado",
+        "failed": "Falhou",
+        "skipped": "Pulado",
+        "expired": "Expirado"
+      },
+      "SKIP_REASONS": {
+        "module_off": "O recurso \"CAPI da Meta\" estava desligado para a conta.",
+        "disabled": "O envio de eventos estava desligado.",
+        "no_token": "Faltava um token válido.",
+        "consent": "Os termos de privacidade não estavam aceitos.",
+        "no_dataset": "A caixa de entrada não tinha conjunto de dados ligado.",
+        "waha_unsupported": "Caixas WAHA (não oficial) ainda não enviam eventos.",
+        "inbox_unsupported": "Esta caixa de entrada não envia eventos de conversão.",
+        "no_click": "O contato não veio de um anúncio (sem identificador de clique).",
+        "no_value": "Venda sem valor: preencha o valor para enviar.",
+        "invalid_event": "Evento que a Meta não aceita para WhatsApp."
+      }
     }
   }
 }
