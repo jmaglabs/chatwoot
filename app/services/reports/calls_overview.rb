@@ -43,12 +43,17 @@ class Reports::CallsOverview
   def totals
     by_status = calls.group(:status).count
     answered = answered_calls.count
-    ended = by_status.slice(*ENDED_STATUSES).values.sum
     {
       calls: by_status.values.sum, inbound: calls.inbound.count, outbound: calls.outbound.count, answered: answered,
       missed: by_status.fetch('missed', 0), rejected: by_status.fetch('rejected', 0), failed: by_status.fetch('failed', 0),
-      answer_rate: percentage(answered_calls.where(status: ENDED_STATUSES).count, ended), live_now: account_calls.live.count
+      answer_rate: answer_rate(by_status), live_now: account_calls.live.count
     }.merge(talk_time)
+  end
+
+  # Answered calls that ended over the calls that ended: a call in progress
+  # already has answered_at and stays out of both.
+  def answer_rate(by_status)
+    percentage(answered_calls.where(status: ENDED_STATUSES).count, by_status.slice(*ENDED_STATUSES).values.sum)
   end
 
   def talk_time
