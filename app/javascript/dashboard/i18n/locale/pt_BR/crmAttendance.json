@@ -1,0 +1,42 @@
+{
+  "CRM_ATTENDANCE": {
+    "SIDEBAR": "Atendimento",
+    "TITLE": "Atendimento",
+    "DESCRIPTION": "Conversas esperando uma pessoa, as que uma IA está respondendo e as que estão com você.",
+    "TABS": {
+      "QUEUE": "Fila",
+      "AUTOMATIC": "Automático",
+      "MINE": "Minhas"
+    },
+    "EMPTY": {
+      "QUEUE": "Ninguém está esperando uma pessoa.",
+      "AUTOMATIC": "Nenhuma conversa está sendo respondida por uma IA agora.",
+      "MINE": "Nenhuma conversa aberta está com você."
+    },
+    "NO_CONTACT": "Sem nome",
+    "WAITING_SINCE": "Esperando desde {date}",
+    "LAST_ACTIVITY": "Última atividade {date}",
+    "AI_PASSED": "A IA passou para uma pessoa: {reason}",
+    "TAKE": "Assumir",
+    "TAKEN": "A conversa agora está com você.",
+    "TRANSFER": "Transferir",
+    "LOAD_MORE": "Carregar mais",
+    "LOAD_ERROR": "Não foi possível carregar as conversas.",
+    "RETRY": "Tentar de novo",
+    "ERROR": "Não foi possível concluir. A lista foi atualizada.",
+    "TRANSFER_DIALOG": {
+      "TITLE": "Transferir a conversa #{id}",
+      "DESCRIPTION": "Passe para uma pessoa ou um time. O cliente não é avisado e a IA continua pausada.",
+      "TARGET": "Transferir para",
+      "CHOOSE": "Escolha uma pessoa ou um time",
+      "PEOPLE": "Pessoas",
+      "TEAMS": "Times",
+      "NOTE": "Nota privada (opcional)",
+      "NOTE_PLACEHOLDER": "O que a próxima pessoa precisa saber",
+      "CONFIRM": "Transferir",
+      "CANCEL": "Cancelar",
+      "LOADING_ERROR": "Não foi possível carregar as pessoas e os times.",
+      "DONE": "Conversa transferida."
+    }
+  }
+}
