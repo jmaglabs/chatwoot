@@ -38,21 +38,23 @@ const subscribedEvents = computed(() => {
   <BaseTableRow :item="webhook">
     <template #default>
       <BaseTableCell>
-        <div class="flex gap-2 font-medium break-words text-n-slate-12">
+        <div
+          class="flex flex-wrap items-start gap-x-2 gap-y-1 font-medium break-words text-n-slate-12"
+        >
           <template v-if="webhook.name">
-            {{ webhook.name }}
-            <span class="text-n-slate-11">
+            <span class="min-w-0">{{ webhook.name }}</span>
+            <span class="min-w-0 text-n-slate-11 [overflow-wrap:anywhere]">
               {{ webhook.url }}
             </span>
           </template>
-          <template v-else>
+          <span v-else class="min-w-0 [overflow-wrap:anywhere]">
             {{ webhook.url }}
-          </template>
+          </span>
           <span
-            v-if="webhook.payload_format === 'openbot'"
-            class="px-1.5 py-0.5 text-xs font-medium rounded-md h-fit bg-n-alpha-2 text-n-slate-12"
+            v-if="webhook.signing_secret_set"
+            class="px-1.5 py-0.5 text-xs font-medium rounded-md h-fit whitespace-nowrap bg-n-alpha-2 text-n-slate-12"
           >
-            {{ $t('INTEGRATION_SETTINGS.WEBHOOK.FORM.PAYLOAD_FORMAT.OPENBOT') }}
+            {{ $t('INTEGRATION_SETTINGS.WEBHOOK.SIGNED') }}
           </span>
         </div>
         <div class="block mt-1 text-sm text-n-slate-11">

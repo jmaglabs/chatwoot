@@ -1,9 +1,13 @@
-# Sends one Chatwoot event to an OpenBot routine webhook.
+# Sends one Chatwoot event to a webhook whose signing secret was pasted by the user.
 #
-# Body: { "type": <event>, "occurredAt": <ISO 8601>, "data": <Chatwoot payload> }
-# Headers: x-openbot-timestamp, x-openbot-delivery-id and
-# x-openbot-signature = "sha256=" + HMAC-SHA256(secret, "<timestamp>.<delivery id>.<raw body>").
-# Each attempt signs again with a new timestamp and keeps the same delivery id, so OpenBot can drop duplicates.
+# Body: the usual Chatwoot payload. Webhooks created with the old OpenBot format keep their body:
+# { "type": <event>, "occurredAt": <ISO 8601>, "data": <Chatwoot payload> }.
+# Headers, both signed with the same secret and timestamp, so a generic receiver and an OpenBot routine both work:
+# - Chatwoot: X-Chatwoot-Delivery, X-Chatwoot-Timestamp and
+#   X-Chatwoot-Signature = "sha256=" + HMAC-SHA256(secret, "<timestamp>.<raw body>");
+# - OpenBot: x-openbot-timestamp, x-openbot-delivery-id and
+#   x-openbot-signature = "sha256=" + HMAC-SHA256(secret, "<timestamp>.<delivery id>.<raw body>").
+# Each attempt signs again with a new timestamp and keeps the same delivery id, so the receiver can drop duplicates.
 class Webhooks::OpenbotDelivery
   MAX_BODY_BYTES = 524_288
   MAX_TEXT_LENGTH = 20_000
@@ -31,6 +35,8 @@ class Webhooks::OpenbotDelivery
   end
 
   def request_body
+    return @payload.to_json unless @webhook.format_openbot?
+
     [@payload, trimmed(@payload), identifiers(@payload)].each_with_index do |data, index|
       body = envelope(index.zero? ? data : data.merge('truncated' => true)).to_json
       return body if body.bytesize <= MAX_BODY_BYTES
@@ -43,9 +49,12 @@ class Webhooks::OpenbotDelivery
     {
       'Content-Type' => 'application/json',
       'Accept' => 'application/json',
+      'X-Chatwoot-Delivery' => @delivery_id,
+      'X-Chatwoot-Timestamp' => timestamp,
+      'X-Chatwoot-Signature' => "sha256=#{sign("#{timestamp}.#{body}")}",
       'x-openbot-timestamp' => timestamp,
       'x-openbot-delivery-id' => @delivery_id,
-      'x-openbot-signature' => "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', @webhook.secret, "#{timestamp}.#{@delivery_id}.#{body}")}"
+      'x-openbot-signature' => "sha256=#{sign("#{timestamp}.#{@delivery_id}.#{body}")}"
     }
   end
 
@@ -68,6 +77,10 @@ class Webhooks::OpenbotDelivery
     end
   end
 
+  def sign(data)
+    OpenSSL::HMAC.hexdigest('SHA256', @webhook.secret, data)
+  end
+
   def retryable?(error)
     return true if error.is_a?(SafeFetch::FetchError)
 
@@ -80,10 +93,14 @@ class Webhooks::OpenbotDelivery
   end
 
   def audit(state, http_status: nil, error: nil)
-    @audit ||= OutboundWebhooks::Audit.new(kind: :openbot_webhook, url: @webhook.url, payload: @payload,
+    @audit ||= OutboundWebhooks::Audit.new(kind: audit_kind, url: @webhook.url, payload: @payload,
                                            delivery_id: @delivery_id, account_id: @webhook.account_id)
     @audit.attempt(state, started_at: @started_at, http_status: http_status, error: error,
                           exchange: { request: @sent, response: @answer })
+  end
+
+  def audit_kind
+    @webhook.format_openbot? ? :openbot_webhook : OutboundWebhooks::Audit.kind_for(:account_webhook, @payload)
   end
 
   def envelope(data)
@@ -127,7 +144,7 @@ class Webhooks::OpenbotDelivery
   end
 
   def log_failure(error)
-    Rails.logger.warn("[OpenBot webhook] webhook=#{@webhook.id} delivery=#{@delivery_id} " \
+    Rails.logger.warn("[Signed webhook] webhook=#{@webhook.id} delivery=#{@delivery_id} " \
                       "event=#{@payload['event']} not delivered: #{failure_detail(error)}")
   end
 end

@@ -26,8 +26,8 @@ const uiFlags = computed(() => store.getters['webhooks/getUIFlags']);
 const onSubmit = async webhook => {
   try {
     const result = await store.dispatch('webhooks/create', { webhook });
-    if (result.payload_format === 'openbot') {
-      // The OpenBot routine already has its secret: there is nothing to copy.
+    if (result.signing_secret_set) {
+      // The receiver already has the pasted secret: there is nothing to copy.
       useAlert(t('INTEGRATION_SETTINGS.WEBHOOK.ADD.API.SUCCESS_MESSAGE'));
       props.onClose();
       return;

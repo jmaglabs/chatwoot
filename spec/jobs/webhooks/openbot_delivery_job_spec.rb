@@ -33,9 +33,20 @@ RSpec.describe Webhooks::OpenbotDeliveryJob do
     expect(Webhooks::OpenbotDelivery).not_to have_received(:new)
   end
 
-  it 'skips a webhook that went back to the Chatwoot format' do
+  it 'sends a Chatwoot webhook with a pasted secret' do
+    signed = create(:webhook, account: account, url: 'https://receiver.example.com/hooks',
+                              signing_secret: 'receiver-signing-secret-0123456789')
+    allow(Webhooks::OpenbotDelivery).to receive(:new).and_return(delivery)
+
+    described_class.perform_now(signed.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
+
+    expect(Webhooks::OpenbotDelivery).to have_received(:new)
+      .with(signed, payload, delivery_id: 'delivery-1', occurred_at: '2026-12-16T02:30:00.000Z')
+  end
+
+  it 'skips a webhook whose pasted secret was removed' do
     allow(Webhooks::OpenbotDelivery).to receive(:new)
-    webhook.update!(payload_format: :chatwoot)
+    webhook.update!(remove_signing_secret: true)
 
     described_class.perform_now(webhook.id, payload, 'delivery-1', '2026-12-16T02:30:00.000Z')
 
