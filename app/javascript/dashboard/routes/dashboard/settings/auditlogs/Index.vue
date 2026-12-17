@@ -84,7 +84,7 @@ const clearFilters = () => {
 
 const generateLogText = auditLogItem => {
   const payload = generateTranslationPayload(auditLogItem, agentList.value);
-  const translationKey = generateLogActionKey(auditLogItem);
+  const translationKey = generateLogActionKey(auditLogItem, agentList.value);
 
   const joinIfArray = value => {
     return Array.isArray(value) ? value.join(', ') : value;

@@ -59,4 +59,37 @@ RSpec.describe CrmAiSetting do
 
     expect { account.destroy! }.to change(described_class, :count).by(-1)
   end
+
+  it 'reads the budget typed in reais as cents' do
+    { '150' => 15_000, '150,5' => 15_050, '150.00' => 15_000, '1.234,56' => 123_456, '1234.56' => 123_456,
+      'R$ 1.500,00' => 150_000, '1.500' => :invalid, "R$\u00a0150,00" => 15_000, '1.234.567' => 123_456_700, '' => nil, '  ' => nil, nil => nil,
+      'abc' => :invalid, '10,999' => :invalid, '-5' => :invalid, '1,234,56' => :invalid }.each do |text, cents|
+      expect(described_class.cents_from_input(text)).to eq(cents), "#{text.inspect} -> #{cents.inspect}"
+    end
+  end
+
+  it 'lets the alert fire again this month only when the budget or the alert changes' do
+    setting = create(:crm_ai_setting, :active, account: account, threshold_alerted_at: 1.day.ago)
+
+    setting.assign_budget(10_000, 80)
+    expect(setting.threshold_alerted_at).to be_present
+
+    setting.assign_budget(20_000, 80)
+    expect(setting.threshold_alerted_at).to be_nil
+  end
+
+  it 'audits budget and alert changes only' do
+    setting = create(:crm_ai_setting, account: account)
+    expect(setting.audits).to be_empty
+
+    setting.update!(self_learning_enabled: true, provider: 'openai')
+    expect(setting.audits).to be_empty
+
+    setting.update!(monthly_budget_cents: 5_000)
+    expect(setting.audits.sole).to have_attributes(action: 'update', associated: account,
+                                                   audited_changes: { 'monthly_budget_cents' => [nil, 5_000] })
+
+    create(:crm_ai_setting, monthly_budget_cents: 1_000)
+    expect(Audited::Audit.where(auditable_type: described_class.name, action: 'create').count).to eq(1)
+  end
 end

@@ -45,7 +45,7 @@
     "HINT": "Once a day the AI reads resolved conversations answered by your team and suggests articles and notes about the contact. Nothing enters the knowledge base or the contact's notes until an administrator approves it. Uses the account AI budget.",
     "ON": "Learning from conversations is on. Suggestions arrive once a day.",
     "OFF": "Learning from conversations is off.",
-    "AI_BLOCKED": "On, but the CRM AI is off, has no monthly budget or no AI key: no suggestions arrive until it is set in Settings › CRM AI.",
+    "AI_BLOCKED": "On, but the CRM AI is off, has no monthly budget or no AI key: no suggestions arrive meanwhile. The budget and the AI key are set by the platform administrator.",
     "EMPTY_ON": "No suggestions waiting. New ones arrive once a day.",
     "EMPTY_OFF": "Turn it on to receive suggestions of articles and contact notes from resolved conversations.",
     "FROM_CONVERSATION": "From conversation #{id}",

@@ -3,7 +3,6 @@ import {
   assignableAgents,
   forgetLastFunnelId,
   getLastFunnelId,
-  pickFunnel,
   setLastFunnelId,
   sortByName,
 } from './funnels';
@@ -40,23 +39,6 @@ describe('last funnel used', () => {
   it('ignores broken values', () => {
     window.localStorage.setItem('crmLastFunnel', 'not json');
     expect(getLastFunnelId(1)).toBeNull();
-  });
-});
-
-describe('pickFunnel', () => {
-  const funnels = [{ id: 3 }, { id: 4 }];
-
-  it('opens the last funnel used when it is still visible', () => {
-    expect(pickFunnel(funnels, 4)).toEqual({ id: 4 });
-  });
-
-  it('opens the first funnel otherwise', () => {
-    expect(pickFunnel(funnels, 99)).toEqual({ id: 3 });
-    expect(pickFunnel(funnels, null)).toEqual({ id: 3 });
-  });
-
-  it('returns nothing when there is no funnel', () => {
-    expect(pickFunnel([], 4)).toBeNull();
   });
 });
 

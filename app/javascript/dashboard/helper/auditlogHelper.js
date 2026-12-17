@@ -47,6 +47,11 @@ const translationKeys = {
   'agentbot:mcp_call:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_FAILED`,
   'agentbot:mcp_call:conversation': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION`,
   'agentbot:mcp_call:conversation:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION_FAILED`,
+  // Orçamento da IA: definido no Super Admin, por quem não é agente da conta.
+  'crmaisetting:create': `AUDIT_LOGS.CRM_AI_SETTING.EDIT`,
+  'crmaisetting:update': `AUDIT_LOGS.CRM_AI_SETTING.EDIT`,
+  'crmaisetting:create:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
+  'crmaisetting:update:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
 };
 
 function extractAttrChange(attrChange) {
@@ -240,10 +245,25 @@ function getAccountUserUpdateSuffix(auditLogItem) {
     : ':other';
 }
 
-export const generateLogActionKey = auditLogItem => {
+// The AI budget is changed in Super Admin: an author who is not an agent of the
+// account is the platform administrator.
+const isPlatformAuthor = (auditLogItem, agentList) =>
+  Array.isArray(agentList) &&
+  auditLogItem.user_id !== null &&
+  auditLogItem.user_id !== undefined &&
+  !agentList.some(agent => agent.id === auditLogItem.user_id);
+
+export const generateLogActionKey = (auditLogItem, agentList) => {
   const auditableType = auditLogItem.auditable_type.toLowerCase();
   const action = auditLogItem.action.toLowerCase();
   let logActionKey = `${auditableType}:${action}`;
+
+  if (
+    auditableType === 'crmaisetting' &&
+    isPlatformAuthor(auditLogItem, agentList)
+  ) {
+    logActionKey += ':platform';
+  }
 
   if (auditableType === 'accountuser' && action === 'update') {
     logActionKey += getAccountUserUpdateSuffix(auditLogItem);
@@ -278,6 +298,7 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'AutomationRule', key: 'AUTOMATION_RULES' },
       { value: 'Macro', key: 'MACROS' },
       { value: 'AgentBot', key: 'MCP_CALLS' },
+      { value: 'CrmAiSetting', key: 'AI_BUDGET' },
     ],
   },
   {

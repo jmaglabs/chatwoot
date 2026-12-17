@@ -3,21 +3,15 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import CrmAiAPI from 'dashboard/api/crmAi';
-import Input from 'dashboard/components-next/input/Input.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import {
-  centsToInput,
-  formatCents,
-  localeTag,
-  parseMoneyToCents,
-  usageLevel,
-} from './helpers';
+import { formatCents, localeTag, usageLevel } from './helpers';
 
-// Costs and usage of the account AI (tab of the AI agents page): monthly
-// budget, alert threshold, provider and model, and recent calls. There is no
-// on/off switch here; agents act where they are linked.
+// Costs and usage of the account AI (tab of the AI agents page): spending, the
+// monthly budget and alert (read-only: set by the platform administrator in
+// Super Admin), provider and model, and recent calls. There is no on/off switch
+// here; agents act where they are linked.
 const { t, locale } = useI18n();
 
 const PROVIDER_NAMES = {
@@ -75,20 +69,18 @@ const isSaving = ref(false);
 const saveError = ref('');
 const usage = ref({});
 const savedThreshold = ref(80);
+const budgetLimitCents = ref(null);
 const providerStatus = ref({ configured: true, providers: [] });
 
 const form = reactive({
-  budget: '',
-  threshold: '80',
   provider: '',
   model: '',
 });
 
 const applySettings = data => {
   const settings = data?.settings || {};
-  form.budget = centsToInput(settings.monthly_budget_cents, locale.value);
-  form.threshold = String(settings.alert_threshold_percent ?? 80);
   savedThreshold.value = Number(settings.alert_threshold_percent ?? 80);
+  budgetLimitCents.value = settings.monthly_budget_cents ?? null;
   form.provider = settings.provider || '';
   form.model = settings.model || '';
   usage.value = data?.usage || {};
@@ -97,23 +89,6 @@ const applySettings = data => {
     providers: [],
   };
 };
-
-const budgetCents = computed(() => parseMoneyToCents(form.budget));
-const thresholdValue = computed(() => Number(form.threshold));
-
-const validationError = computed(() => {
-  if (Number.isNaN(budgetCents.value) || budgetCents.value === 0) {
-    return t('CRM_AI.VALIDATION.BUDGET');
-  }
-  if (
-    !Number.isInteger(thresholdValue.value) ||
-    thresholdValue.value < 1 ||
-    thresholdValue.value > 100
-  ) {
-    return t('CRM_AI.VALIDATION.THRESHOLD');
-  }
-  return '';
-});
 
 const providerOptions = computed(() => [
   { value: '', label: t('CRM_AI.FORM.DEFAULT_OPTION') },
@@ -144,9 +119,8 @@ const setProvider = value => {
   form.model = '';
 };
 
+// The budget and the alert are never sent: only Super Admin changes them.
 const payload = () => ({
-  monthly_budget_cents: budgetCents.value,
-  alert_threshold_percent: thresholdValue.value,
   provider: form.provider || null,
   model: form.model || null,
 });
@@ -157,6 +131,9 @@ const level = computed(() => usageLevel(percent.value, savedThreshold.value));
 const barWidth = computed(() => `${Math.min(percent.value || 0, 100)}%`);
 const hasBudget = computed(
   () => usage.value.budget_cents !== null && usage.value.budget_cents > 0
+);
+const hasLimit = computed(
+  () => budgetLimitCents.value !== null && budgetLimitCents.value > 0
 );
 const money = (cents, options) => formatCents(cents, locale.value, options);
 const featureLabel = feature => FEATURE_LABELS[feature]?.() || feature;
@@ -175,7 +152,7 @@ const loadSettings = async () => {
 };
 
 const save = async () => {
-  if (validationError.value || isSaving.value) return;
+  if (isSaving.value) return;
   isSaving.value = true;
   saveError.value = '';
   try {
@@ -365,46 +342,59 @@ onMounted(() => {
           </ul>
         </section>
 
+        <section
+          class="flex flex-col gap-3 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
+          data-testid="ai-budget-card"
+        >
+          <h3 class="text-heading-3 text-n-slate-12 mb-0">
+            {{ t('CRM_AI.BUDGET_CARD.TITLE') }}
+          </h3>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-0">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <dt class="text-label-small text-n-slate-11">
+                {{ t('CRM_AI.BUDGET_CARD.LIMIT') }}
+              </dt>
+              <dd
+                class="text-body-main mb-0"
+                :class="hasLimit ? 'text-n-slate-12' : 'text-n-amber-11'"
+                data-testid="ai-budget-limit"
+              >
+                {{
+                  hasLimit
+                    ? money(budgetLimitCents)
+                    : t('CRM_AI.BUDGET_CARD.NO_LIMIT')
+                }}
+              </dd>
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <dt class="text-label-small text-n-slate-11">
+                {{ t('CRM_AI.BUDGET_CARD.ALERT') }}
+              </dt>
+              <dd
+                class="text-body-main text-n-slate-12 mb-0"
+                data-testid="ai-budget-alert"
+              >
+                {{
+                  t('CRM_AI.BUDGET_CARD.ALERT_VALUE', {
+                    percent: savedThreshold,
+                  })
+                }}
+              </dd>
+            </div>
+          </dl>
+          <p
+            class="text-label-small text-n-slate-11 mb-0"
+            data-testid="ai-budget-managed"
+          >
+            {{ t('CRM_AI.BUDGET_CARD.MANAGED') }}
+          </p>
+        </section>
+
         <form
           class="flex flex-col gap-4"
           data-testid="ai-form"
           @submit.prevent="save"
         >
-          <section
-            class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
-          >
-            <h3 class="text-heading-3 text-n-slate-12 mb-0">
-              {{ t('CRM_AI.FORM.BUDGET_TITLE') }}
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="flex flex-col gap-1">
-                <Input
-                  v-model="form.budget"
-                  data-testid="ai-budget"
-                  inputmode="decimal"
-                  :label="t('CRM_AI.FORM.BUDGET')"
-                  :placeholder="t('CRM_AI.FORM.BUDGET_PLACEHOLDER')"
-                />
-                <p class="text-label-small text-n-slate-11 mb-0">
-                  {{ t('CRM_AI.FORM.BUDGET_HELP') }}
-                </p>
-              </div>
-              <div class="flex flex-col gap-1">
-                <Input
-                  v-model="form.threshold"
-                  type="number"
-                  min="1"
-                  max="100"
-                  data-testid="ai-threshold"
-                  :label="t('CRM_AI.FORM.THRESHOLD')"
-                />
-                <p class="text-label-small text-n-slate-11 mb-0">
-                  {{ t('CRM_AI.FORM.THRESHOLD_HELP') }}
-                </p>
-              </div>
-            </div>
-          </section>
-
           <section
             class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
           >
@@ -443,13 +433,6 @@ onMounted(() => {
             </div>
           </section>
 
-          <p
-            v-if="validationError"
-            class="text-body-main text-n-ruby-11 mb-0"
-            data-testid="ai-validation"
-          >
-            {{ validationError }}
-          </p>
           <div
             v-if="saveError"
             role="alert"
@@ -464,7 +447,7 @@ onMounted(() => {
               data-testid="ai-save"
               :label="t('CRM_AI.SAVE')"
               :is-loading="isSaving"
-              :disabled="isSaving || !!validationError"
+              :disabled="isSaving"
             />
           </div>
         </form>

@@ -52,7 +52,14 @@
       "EMPTY_ADMIN_DESCRIPTION": "Crie um funil para acompanhar conversas e tarefas etapa por etapa.",
       "CREATE": "Criar funil",
       "EMPTY_AGENT_TITLE": "Você ainda não faz parte de nenhum funil",
-      "EMPTY_AGENT_DESCRIPTION": "Peça a um administrador para incluir você em um funil."
+      "EMPTY_AGENT_DESCRIPTION": "Peça a um administrador para incluir você em um funil.",
+      "TITLE": "Funis",
+      "DESCRIPTION": "Escolha um funil para abrir o quadro.",
+      "MANAGE": "Gerenciar funis",
+      "SETTINGS": "Configurações do funil",
+      "STAGES_COUNT": "{count} etapa | {count} etapas",
+      "CARDS_COUNT": "{count} cartão | {count} cartões",
+      "OPEN_CARDS_COUNT": "{count} aberto | {count} abertos"
     },
     "MANAGE": {
       "TITLE": "Gerenciar funis",
@@ -119,7 +126,8 @@
       "CONVERSION_TITLE": "Tarefas que entraram nesta etapa no período e seguiram adiante",
       "WON_BADGE": "Ganho",
       "LOST_BADGE": "Perdido",
-      "MEANING_TITLE": "Significado desta etapa: {meaning}"
+      "MEANING_TITLE": "Significado desta etapa: {meaning}",
+      "FUNNEL_LIST": "Todos os funis"
     },
     "FILTERS": {
       "SEARCH_PLACEHOLDER": "Buscar por título, nome ou e-mail do contato",
