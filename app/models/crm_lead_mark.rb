@@ -27,6 +27,7 @@
 # unmarked by hand; rules never mark it again, only a person can.
 #
 #   CrmLeadMark.mark_by_rule!(contact, rule)   # => mark, or nil when it already had one
+#   CrmLeadMark.mark_by_lead_source!(contact, source, rule: rule)
 #   CrmLeadMark.mark_manually!(contact, user)
 #   CrmLeadMark.unmark!(contact, user)
 class CrmLeadMark < ApplicationRecord
@@ -53,6 +54,18 @@ class CrmLeadMark < ApplicationRecord
       mark = create_or_find_by!(contact_id: contact.id) do |record|
         attributes = rule_attributes(rule, ad_headline: ad_headline)
         record.assign_attributes(attributes.merge(account_id: contact.account_id, marked_at: Time.current))
+      end
+      mark if mark.previously_new_record?
+    end
+
+    # A lead received by a lead source; the rule is the first one that acted
+    # on it, when there was one.
+    def mark_by_lead_source!(contact, source, rule: nil)
+      return if exists?(contact_id: contact.id)
+
+      mark = create_or_find_by!(contact_id: contact.id) do |record|
+        record.assign_attributes(account_id: contact.account_id, marked_at: Time.current, origin: 'lead_source',
+                                 origin_name: source.name.to_s.truncate(120), lead_source_id: source.id, rule_id: rule&.id)
       end
       mark if mark.previously_new_record?
     end

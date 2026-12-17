@@ -3,7 +3,11 @@ require 'rails_helper'
 RSpec.describe 'Lead source public address', type: :request do
   let(:account) { create(:account) }
   let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
-  let!(:source) { create(:crm_lead_source, :active, funnel: funnel, account: account) }
+  let!(:source) { create(:crm_lead_source, :active, account: account) }
+
+  before do
+    create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source, funnel: funnel, stage: funnel.stages.second)
+  end
   let(:path) { "/crm/leads/#{source.token}" }
 
   describe 'POST /crm/leads/:token' do
@@ -15,7 +19,7 @@ RSpec.describe 'Lead source public address', type: :request do
 
       expect(response).to have_http_status(:created)
       expect(response.parsed_body).to eq('ok' => true)
-      expect(CrmTask.last).to have_attributes(funnel_id: funnel.id, stage_id: source.stage_id, title: 'Lead: Maria Souza')
+      expect(CrmTask.last).to have_attributes(funnel_id: funnel.id, stage_id: funnel.stages.second.id, title: 'Lead: Maria Souza')
     end
 
     it 'accepts url-encoded HTML forms' do

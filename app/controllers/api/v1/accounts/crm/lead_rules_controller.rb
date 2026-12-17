@@ -4,7 +4,7 @@ class Api::V1::Accounts::Crm::LeadRulesController < Api::V1::Accounts::Crm::Base
   before_action :fetch_lead_rule, except: [:index, :create]
 
   def index
-    @lead_rules = lead_rules.includes(:inbox, :label, :lead_source, :whatsapp_flow, :funnel, :stage).ordered.to_a
+    @lead_rules = lead_rules.includes(:inbox, :label, :lead_source, :whatsapp_flow, :funnel, :stage, :target_inbox, :assignee).ordered.to_a
   end
 
   def show; end
@@ -51,6 +51,7 @@ class Api::V1::Accounts::Crm::LeadRulesController < Api::V1::Accounts::Crm::Base
   end
 
   def lead_rule_params
-    params.permit(:name, :active, :condition_type, :inbox_id, :label_id, :lead_source_id, :keyword, :whatsapp_flow_id, :funnel_id, :stage_id)
+    params.permit(:name, :active, :condition_type, :inbox_id, :label_id, :lead_source_id, :any_lead_source, :keyword, :whatsapp_flow_id,
+                  :funnel_id, :stage_id, :target_inbox_id, :assignee_id)
   end
 end

@@ -1,12 +1,19 @@
-# Receives one lead for a lead source: finds or creates the contact, opens a
-# conversation when the source has an inbox (no message is ever sent to the
-# customer), creates the card in the funnel stage, applies the labels, logs
-# the delivery and dispatches `crm.lead_received`.
+# Receives one lead for a lead source: finds or creates the contact, applies
+# the labels, logs the delivery and dispatches `crm.lead_received` (which marks
+# the contact as a lead).
+#
+# What else happens comes from the active lead rules "Lead chegou pela fonte de
+# captação" of this source or of any source (CrmLeadRule.for_lead_source):
+# - a conversation in the target inbox of the first rule that has one (no
+#   message is ever sent to the customer);
+# - one card per funnel, in the stage and with the assignee of the first rule
+#   of that funnel (so two rules never make two cards in the same funnel).
+# Without a rule the lead is still received, with no card.
 #
 #   Crm::LeadSources::Intake.new(source, params, remote_ip: ip).perform
 #   Crm::LeadSources::Intake.new(source, {}, remote_ip: ip, test: true).perform
 class Crm::LeadSources::Intake
-  Result = Struct.new(:event, :task, :contact, :conversation, :error_code, keyword_init: true) do
+  Result = Struct.new(:event, :task, :tasks, :contact, :conversation, :error_code, keyword_init: true) do
     def ok?
       event.present? && !event.status_rejected?
     end
@@ -29,10 +36,8 @@ class Crm::LeadSources::Intake
     fields = @test ? test_fields : extract_fields
     return reject('missing_contact_data') if fields.values_at(:name, :email, :phone).all?(&:blank?)
 
-    stage = @source.target_stage
-    return reject('stage_missing') if stage.blank?
-
-    result = ActiveRecord::Base.transaction { create_lead(fields, stage) }
+    @rules = @source.rules.includes(:funnel, :stage, :target_inbox, :assignee).to_a
+    result = ActiveRecord::Base.transaction { create_lead(fields) }
     dispatch_events(result)
     result
   end
@@ -81,41 +86,43 @@ class Crm::LeadSources::Intake
     email.match?(EMAIL_FORMAT) ? email : nil
   end
 
-  def create_lead(fields, stage)
+  def create_lead(fields)
     contact = Crm::LeadSources::ContactResolver.new(@account, fields).perform
     # A test card can move between stages, but has no delivery channel.
-    conversation = open_conversation(contact) if !@test && @source.inbox.present?
-    task = create_task(fields, stage, contact, conversation)
+    conversation = open_conversation(contact) unless @test
+    @warning ||= 'no_rule' if @rules.empty?
+    tasks = create_tasks(fields, contact, conversation)
     apply_labels(contact, conversation) unless @test
-    event = record_event(@test ? :test : :accepted, error_code: @warning, contact: contact, task: task)
+    event = record_event(@test ? :test : :accepted, error_code: @warning, contact: contact, task: tasks.first)
     bump_counters unless @test
-    Result.new(event: event, task: task, contact: contact, conversation: conversation, error_code: @warning)
+    Result.new(event: event, task: tasks.first, tasks: tasks, contact: contact, conversation: conversation, error_code: @warning)
   end
 
   # The conversation is optional: when the inbox cannot hold it (for example a
   # WhatsApp inbox and a lead without phone) the card is still created.
   def open_conversation(contact)
-    conversation = ActiveRecord::Base.transaction(requires_new: true) { build_conversation(contact) }
-    @warning = 'conversation_not_created' if conversation.blank?
+    inbox = @rules.filter_map(&:target_inbox).first
+    return if inbox.blank?
+
+    conversation = Crm::Leads::ConversationOpener.new(contact, inbox).perform
+    @warning ||= 'conversation_not_created' if conversation.blank?
     conversation
-  rescue ActionController::ParameterMissing, ActiveRecord::ActiveRecordError, RuntimeError => e
-    Rails.logger.info("[CRM lead sources] source #{@source.id}: conversation not created (#{e.class})")
-    @warning = 'conversation_not_created'
-    nil
   end
 
-  def build_conversation(contact)
-    contact_inbox = ContactInboxBuilder.new(contact: contact, inbox: @source.inbox).perform
-    raise ActiveRecord::Rollback if contact_inbox.blank?
+  def create_tasks(fields, contact, conversation)
+    @rules.select(&:funnel).uniq(&:funnel_id).filter_map do |rule|
+      stage = rule.target_stage
+      if stage.blank?
+        @warning ||= 'stage_missing'
+        next
+      end
 
-    existing = contact_inbox.conversations.last if @source.inbox.lock_to_single_conversation?
-    existing || Conversation.create!(
-      account_id: @account.id, inbox_id: @source.inbox_id, contact_id: contact.id, contact_inbox_id: contact_inbox.id
-    )
+      create_task(rule, stage, fields, contact, conversation)
+    end
   end
 
-  def create_task(fields, stage, contact, conversation)
-    funnel = @source.funnel
+  def create_task(rule, stage, fields, contact, conversation)
+    funnel = rule.funnel
     # A conversation already linked to a card of this funnel (inbox with a
     # single conversation per contact) stays with its card.
     conversation = nil if conversation && funnel.tasks.exists?(conversation_id: conversation.id)
@@ -124,7 +131,7 @@ class Crm::LeadSources::Intake
       conversation: conversation
     )
     task.contact = contact if conversation.blank?
-    task.assignee = assignee_for(funnel)
+    task.assignee = assignee_for(rule, funnel)
     task.place!(stage, 0)
   end
 
@@ -158,8 +165,8 @@ class Crm::LeadSources::Intake
     lines
   end
 
-  def assignee_for(funnel)
-    assignee = @source.default_assignee
+  def assignee_for(rule, funnel)
+    assignee = rule.assignee
     return assignee if assignee.present? && funnel.assignable_user?(assignee)
 
     funnel.next_round_robin_assignee! if funnel.auto_assign_task
@@ -187,7 +194,7 @@ class Crm::LeadSources::Intake
 
   def reject(error_code)
     event = record_event(:rejected, error_code: error_code)
-    Result.new(event: event, error_code: error_code)
+    Result.new(event: event, tasks: [], error_code: error_code)
   end
 
   def dispatch_events(result)
@@ -197,7 +204,7 @@ class Crm::LeadSources::Intake
       lead_source: @source, task: result.task, contact: result.contact, conversation: result.conversation,
       account: @account, test: @test
     )
-    route_event(result.task)
+    result.tasks.each { |task| route_event(task) }
   end
 
   # The funnel event routes ("Para onde o card vai") are built in another

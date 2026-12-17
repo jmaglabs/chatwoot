@@ -44,11 +44,22 @@ RSpec.describe Crm::Leads::ExistingContacts do
   end
 
   it 'finds who came from the lead source, without test leads' do
-    source = create(:crm_lead_source, account: account, funnel: create(:crm_funnel, :with_stages, account: account))
+    source = create(:crm_lead_source, account: account)
     create(:crm_lead_source_event, lead_source: source, contact: contact)
     create(:crm_lead_source_event, lead_source: source, contact: create(:contact, account: account), status: :test)
 
     expect(matched(condition_type: 'lead_source', lead_source: source)).to eq([contact])
+  end
+
+  it 'finds who came from any lead source of the account' do
+    first = create(:crm_lead_source, account: account)
+    second = create(:crm_lead_source, account: account)
+    other = create(:contact, account: account)
+    create(:crm_lead_source_event, lead_source: first, contact: contact)
+    create(:crm_lead_source_event, lead_source: second, contact: other)
+    create(:crm_lead_source_event, contact: create(:contact))
+
+    expect(matched(condition_type: 'lead_source', any_lead_source: true)).to contain_exactly(contact, other)
   end
 
   it 'finds who answered the WhatsApp Flow' do

@@ -27,6 +27,7 @@ const { route, accountScopedRoute } = useAccount();
 
 const inboxes = useMapGetter('inboxes/getInboxes');
 const labels = useMapGetter('labels/getLabels');
+const agents = useMapGetter('agents/getAgents');
 
 const rule = ref(null);
 const funnels = ref([]);
@@ -44,6 +45,10 @@ let loadCount = 0;
 
 const isNew = computed(() => route.name === ROUTES.LEAD_RULE_NEW);
 const ruleId = computed(() => Number(route.params.ruleId) || null);
+// "Criar regra para esta fonte" opens a new rule with the source chosen.
+const presetLeadSourceId = computed(() =>
+  isNew.value ? Number(route.query?.lead_source_id) || null : null
+);
 
 const goToList = () => router.push(accountScopedRoute(ROUTES.LEAD_RULES));
 
@@ -118,7 +123,10 @@ const confirmDelete = async () => {
   }
 };
 
-onMounted(() => store.dispatch('labels/get'));
+onMounted(() => {
+  store.dispatch('labels/get');
+  store.dispatch('agents/get');
+});
 
 watch(() => [route.name, ruleId.value], load, { immediate: true });
 </script>
@@ -167,8 +175,10 @@ watch(() => [route.name, ruleId.value], load, { immediate: true });
         :rule="rule"
         :funnels="funnels"
         :inboxes="inboxes"
+        :agents="agents"
         :labels="labels"
         :lead-sources="leadSources"
+        :preset-lead-source-id="presetLeadSourceId"
         :whatsapp-flows="whatsappFlows"
         :is-saving="isSaving"
         :error="saveError"

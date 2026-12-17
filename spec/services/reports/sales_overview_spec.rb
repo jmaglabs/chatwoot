@@ -7,7 +7,7 @@ RSpec.describe Reports::SalesOverview do
   let(:won_stage) { funnel.stages.find_by(kind: :won) }
   let(:lost_stage) { funnel.stages.find_by(kind: :lost) }
   let(:rule) { create(:crm_lead_rule, account: account, name: 'Anúncio do Instagram') }
-  let(:lead_source) { create(:crm_lead_source, account: account, funnel: funnel, name: 'Formulário do site') }
+  let(:lead_source) { create(:crm_lead_source, account: account, name: 'Formulário do site') }
 
   def overview(**)
     described_class.new(account: account, time_zone: 'America/Sao_Paulo', **).perform

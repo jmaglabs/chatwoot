@@ -25,7 +25,14 @@ const mountForm = (props = {}) =>
   mount(LeadRuleForm, {
     props: {
       funnels: FUNNELS,
-      inboxes: [{ id: 1, name: 'WhatsApp' }],
+      inboxes: [
+        { id: 1, name: 'WhatsApp', channel_type: 'Channel::Whatsapp' },
+        { id: 7, name: 'Telegram', channel_type: 'Channel::Telegram' },
+      ],
+      agents: [
+        { id: 11, name: 'Ana', available_name: 'Ana', role: 'agent' },
+        { id: 12, name: 'Bruno', available_name: 'Bruno', role: 'agent' },
+      ],
       labels: [{ id: 2, title: 'campanha' }],
       leadSources: [{ id: 6, name: 'Site' }],
       whatsappFlows: [{ id: 8, name: 'Cadastro', inbox_name: 'Oficial' }],
@@ -58,10 +65,13 @@ describe('LeadRuleForm', () => {
       inbox_id: null,
       label_id: null,
       lead_source_id: null,
+      any_lead_source: false,
       whatsapp_flow_id: null,
       keyword: '',
       funnel_id: null,
       stage_id: null,
+      target_inbox_id: null,
+      assignee_id: null,
     });
   });
 
@@ -161,6 +171,73 @@ describe('LeadRuleForm', () => {
       label_id: 2,
       funnel_id: 3,
       stage_id: 32,
+    });
+  });
+
+  it('marks leads of any lead source', async () => {
+    const wrapper = mountForm();
+    await wrapper.find('#crm-lead-rule-name').setValue('Todos os leads');
+    await select(wrapper, 'condition').setValue('lead_source');
+
+    expect(optionLabels(select(wrapper, 'target'))).toEqual([
+      'Any lead source',
+      'Site',
+    ]);
+    await select(wrapper, 'target').setValue('any');
+    await wrapper.find('form').trigger('submit');
+
+    expect(wrapper.emitted('submit')[0][0]).toMatchObject({
+      condition_type: 'lead_source',
+      lead_source_id: null,
+      any_lead_source: true,
+    });
+  });
+
+  it('starts with the source chosen on the source screen', () => {
+    const wrapper = mountForm({ presetLeadSourceId: 6 });
+
+    expect(select(wrapper, 'condition').element.value).toBe('lead_source');
+    expect(select(wrapper, 'target').element.value).toBe('6');
+  });
+
+  it('sends the card to a person and opens a conversation, without a message', async () => {
+    const wrapper = mountForm();
+    await wrapper.find('#crm-lead-rule-name').setValue('Site');
+    await select(wrapper, 'condition').setValue('whatsapp_ad');
+    expect(select(wrapper, 'assignee').exists()).toBe(false);
+    expect(optionLabels(select(wrapper, 'target-inbox'))).toEqual([
+      'Do not open a conversation',
+      'WhatsApp',
+    ]);
+
+    await select(wrapper, 'funnel').setValue(3);
+    expect(optionLabels(select(wrapper, 'assignee'))).toEqual([
+      'Funnel round-robin',
+      'Ana',
+      'Bruno',
+    ]);
+    await select(wrapper, 'assignee').setValue(12);
+    await select(wrapper, 'target-inbox').setValue(1);
+    await wrapper.find('form').trigger('submit');
+
+    expect(wrapper.emitted('submit')[0][0]).toMatchObject({
+      funnel_id: 3,
+      target_inbox_id: 1,
+      assignee_id: 12,
+    });
+  });
+
+  it('opens a conversation even without a card', async () => {
+    const wrapper = mountForm();
+    await wrapper.find('#crm-lead-rule-name').setValue('Site');
+    await select(wrapper, 'condition').setValue('whatsapp_ad');
+    await select(wrapper, 'target-inbox').setValue(1);
+    await wrapper.find('form').trigger('submit');
+
+    expect(wrapper.emitted('submit')[0][0]).toMatchObject({
+      funnel_id: null,
+      target_inbox_id: 1,
+      assignee_id: null,
     });
   });
 });

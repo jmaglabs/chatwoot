@@ -23,7 +23,7 @@ RSpec.describe CrmLeadMark do
     end
 
     it 'uses the lead source as origin, and keeps its name after it is deleted' do
-      source = create(:crm_lead_source, account: account, funnel: create(:crm_funnel, :with_stages, account: account), name: 'Site')
+      source = create(:crm_lead_source, account: account, name: 'Site')
       rule = create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source)
       mark = described_class.mark_by_rule!(contact, rule)
       expect(mark).to have_attributes(origin: 'lead_source', lead_source_id: source.id, origin_label: 'Site')

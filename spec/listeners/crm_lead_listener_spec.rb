@@ -160,23 +160,34 @@ describe CrmLeadListener do
   end
 
   describe 'lead source' do
-    let(:source) { create(:crm_lead_source, :active, account: account, funnel: create(:crm_funnel, :with_stages, account: account)) }
+    let(:source) { create(:crm_lead_source, :active, account: account, name: 'Site') }
+    let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
 
-    before { create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source) }
-
-    it 'marks the contact received by the source' do
-      listener.crm_lead_received(event('crm.lead_received', lead_source: source, contact: contact, conversation: nil, test: false))
-
-      expect(mark).to have_attributes(origin: 'lead_source', lead_source_id: source.id)
+    def receive_lead(lead_source, test: false)
+      listener.crm_lead_received(event('crm.lead_received', lead_source: lead_source, contact: contact, conversation: nil, test: test))
     end
 
-    it 'ignores test leads and other sources' do
-      other = create(:crm_lead_source, account: account, funnel: source.funnel)
+    it 'marks the contact received by the source, with the rule that acted on it' do
+      rule = create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source, funnel: funnel)
 
-      listener.crm_lead_received(event('crm.lead_received', lead_source: source, contact: contact, conversation: nil, test: true))
-      listener.crm_lead_received(event('crm.lead_received', lead_source: other, contact: contact, conversation: nil, test: false))
+      expect { receive_lead(source) }.not_to change(CrmTask, :count)
 
+      expect(mark).to have_attributes(origin: 'lead_source', lead_source_id: source.id, rule_id: rule.id, origin_name: 'Site')
+    end
+
+    it 'marks the contact even when no rule acts on the source' do
+      receive_lead(source)
+
+      expect(mark).to have_attributes(origin: 'lead_source', lead_source_id: source.id, rule_id: nil)
+    end
+
+    it 'ignores test leads and keeps an earlier mark' do
+      receive_lead(source, test: true)
       expect(CrmLeadMark.count).to eq(0)
+
+      CrmLeadMark.mark_manually!(contact, nil)
+      receive_lead(source)
+      expect(mark.origin).to eq('manual')
     end
   end
 
@@ -190,6 +201,28 @@ describe CrmLeadListener do
 
       expect(funnel.tasks.sole).to have_attributes(stage_id: funnel.stages.second.id, conversation_id: conversation.id, contact_id: contact.id,
                                                    title: contact.name)
+    end
+
+    it 'uses the assignee of the rule and opens the conversation in the chosen inbox, without sending anything' do
+      admin = create(:user, account: account, role: :administrator)
+      target = create(:channel_api, account: account).inbox
+      create(:crm_lead_rule, account: account, condition_type: 'inbox', inbox: conversation.inbox, funnel: funnel,
+                             target_inbox: target, assignee: admin)
+
+      receive_message
+
+      task = funnel.tasks.sole
+      expect(task.assignee).to eq(admin)
+      expect(task.conversation).to have_attributes(inbox_id: target.id, contact_id: contact.id)
+      expect(task.conversation.messages.outgoing).to be_empty
+    end
+
+    it 'opens the conversation in the chosen inbox even without a funnel' do
+      target = create(:channel_api, account: account).inbox
+      create(:crm_lead_rule, account: account, condition_type: 'inbox', inbox: conversation.inbox, target_inbox: target)
+
+      expect { receive_message }.to change { Conversation.where(inbox_id: target.id, contact_id: contact.id).count }.by(1)
+      expect(CrmTask.count).to eq(0)
     end
 
     it 'does not repeat a card the conversation already has in the funnel' do
