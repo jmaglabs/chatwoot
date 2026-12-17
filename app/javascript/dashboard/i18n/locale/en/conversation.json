@@ -109,7 +109,17 @@
     "UNSUPPORTED_MESSAGE_WHATSAPP_LEARN_MORE": "Meta’s documentation",
     "WHATSAPP_FLOW_RESPONSE": "Submitted a flow response",
     "WHATSAPP_REFERRAL": {
-      "AD": "Ad"
+      "AD": "Ad",
+      "REPLIED_AD": "Replied to an ad",
+      "REPLIED_AD_ON": "Replied to an ad on {platform}",
+      "REPLIED_POST": "Replied to a post",
+      "REPLIED_POST_ON": "Replied to a post on {platform}",
+      "PLATFORMS": {
+        "FACEBOOK": "Facebook",
+        "INSTAGRAM": "Instagram"
+      },
+      "MEDIA_UNAVAILABLE": "Ad media unavailable",
+      "OPEN": "Open the ad"
     },
     "SUCCESS_DELETE_MESSAGE": "Message deleted successfully",
     "FAIL_DELETE_MESSSAGE": "Couldn't delete message! Try again",

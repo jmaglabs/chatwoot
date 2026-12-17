@@ -43,6 +43,7 @@ class Message < ApplicationRecord
 
   include MessageFilterHelpers
   include Liquidable
+  include MessageAdThumbnail
   NUMBER_OF_PERMITTED_ATTACHMENTS = 15
   BOT_SENDER_TYPES = %w[AgentBot Captain::Assistant].freeze
 
