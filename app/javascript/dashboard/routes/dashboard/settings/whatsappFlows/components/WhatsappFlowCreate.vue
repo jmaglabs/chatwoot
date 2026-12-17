@@ -12,7 +12,8 @@ import { newFlowModel } from './builder/blocks';
 import { TEMPLATES, templateModel } from './builder/templates';
 import { saveFlowModel } from './builder/save';
 import { useContactAttributes } from './useContactAttributes';
-import { FLOW_CATEGORIES } from './helpers';
+import FlowErrorNotice from './FlowErrorNotice.vue';
+import { FLOW_CATEGORIES, alertFlowError, tokenInboxId } from './helpers';
 
 // New Flow (own view): number (Cloud inbox), name, categories and, optionally,
 // a Flow of the same number to copy. It is created as a draft on Meta; nothing
@@ -39,6 +40,7 @@ const categories = ref([]);
 const cloneFlowId = ref('');
 const isSaving = ref(false);
 const errorMessage = ref('');
+const errorInboxId = ref(null);
 const builder = ref(null);
 const showErrors = ref(false);
 const currentModel = ref(null);
@@ -163,6 +165,7 @@ const submit = async () => {
   }
   isSaving.value = true;
   errorMessage.value = '';
+  errorInboxId.value = null;
   try {
     const { data } = await WhatsappFlowsAPI.create(inboxId.value, {
       name: name.value.trim(),
@@ -189,12 +192,21 @@ const submit = async () => {
           : t('WHATSAPP_FLOWS.BUILDER.MAPPING_SAVE_ERROR')
       );
     } catch (error) {
-      useAlert(t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_ERROR'));
+      if (tokenInboxId(error)) {
+        alertFlowError(
+          error,
+          t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_ERROR'),
+          t('WHATSAPP_FLOWS.META_TOKEN.ACTION')
+        );
+      } else {
+        useAlert(t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_ERROR'));
+      }
     }
     emit('created', flow);
   } catch (error) {
     errorMessage.value =
       error?.response?.data?.error || t('WHATSAPP_FLOWS.CREATE.ERROR');
+    errorInboxId.value = tokenInboxId(error);
   } finally {
     isSaving.value = false;
   }
@@ -380,13 +392,12 @@ const submit = async () => {
       />
     </div>
 
-    <p
+    <FlowErrorNotice
       v-if="errorMessage"
-      class="text-sm text-n-ruby-11"
+      :message="errorMessage"
+      :inbox-id="errorInboxId"
       data-test-id="flow-create-error"
-    >
-      {{ errorMessage }}
-    </p>
+    />
 
     <div class="flex gap-2">
       <NextButton

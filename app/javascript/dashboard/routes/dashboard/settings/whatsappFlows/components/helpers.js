@@ -16,16 +16,22 @@ export const inboxConfigurationRoute = inboxId => ({
   params: { inboxId, tab: 'configuration' },
 });
 
+// Inbox whose access token Meta refused, or null for any other error.
+export const tokenInboxId = error => {
+  const data = error?.response?.data || {};
+  return data.error_kind === 'token' && data.inbox_id ? data.inbox_id : null;
+};
+
 // Alert with the API text (already in the user's language), else the fallback.
 // When Meta refused the inbox access token, the alert links to the inbox
 // Configuration so the user can paste a new token.
 export const alertFlowError = (error, fallback, linkLabel) => {
-  const data = error?.response?.data || {};
-  const message = data.error || fallback;
-  if (data.error_kind === 'token' && data.inbox_id) {
+  const message = error?.response?.data?.error || fallback;
+  const inboxId = tokenInboxId(error);
+  if (inboxId) {
     useAlert(message, {
       type: 'link',
-      to: inboxConfigurationRoute(data.inbox_id),
+      to: inboxConfigurationRoute(inboxId),
       message: linkLabel,
       duration: 10000,
     });

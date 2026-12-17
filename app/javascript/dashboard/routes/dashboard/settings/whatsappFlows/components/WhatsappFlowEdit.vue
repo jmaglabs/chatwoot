@@ -12,6 +12,8 @@ import { newFlowModel } from './builder/blocks';
 import { saveFlowModel } from './builder/save';
 import { applyMapping } from './builder/mapping';
 import { useContactAttributes } from './useContactAttributes';
+import FlowErrorNotice from './FlowErrorNotice.vue';
+import { tokenInboxId } from './helpers';
 
 // Visual editing of a draft: reads the current Flow JSON from Meta and opens
 // it in the editor. A Flow the editor cannot represent (endpoint, dynamic
@@ -33,6 +35,8 @@ const builder = ref(null);
 const showErrors = ref(false);
 const isSaving = ref(false);
 const saveError = ref('');
+// Inbox whose token Meta refused while loading or saving, for the shortcut.
+const tokenInbox = ref(null);
 
 const blankModel = () =>
   newFlowModel({
@@ -43,6 +47,7 @@ const blankModel = () =>
 const load = async () => {
   isLoading.value = true;
   loadError.value = '';
+  tokenInbox.value = null;
   try {
     const { data } = await WhatsappFlowsAPI.flowJson(
       props.flow.inbox_id,
@@ -61,6 +66,7 @@ const load = async () => {
   } catch (error) {
     loadError.value =
       error?.response?.data?.error || t('WHATSAPP_FLOWS.JSON.LOAD_ERROR');
+    tokenInbox.value = tokenInboxId(error);
   } finally {
     isLoading.value = false;
   }
@@ -69,6 +75,7 @@ const load = async () => {
 const save = async () => {
   showErrors.value = true;
   saveError.value = '';
+  tokenInbox.value = null;
   if (builder.value?.issues?.length) {
     builder.value.focusFirstIssue();
     return;
@@ -92,6 +99,7 @@ const save = async () => {
   } catch (error) {
     saveError.value =
       error?.response?.data?.error || t('WHATSAPP_FLOWS.BUILDER.SAVE_ERROR');
+    tokenInbox.value = tokenInboxId(error);
   } finally {
     isSaving.value = false;
   }
@@ -125,13 +133,12 @@ onMounted(load);
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
     </div>
-    <p
+    <FlowErrorNotice
       v-else-if="loadError"
-      class="text-sm text-n-ruby-11"
+      :message="loadError"
+      :inbox-id="tokenInbox"
       data-test-id="flow-edit-load-error"
-    >
-      {{ loadError }}
-    </p>
+    />
     <template v-else-if="unsupported">
       <div
         class="flex flex-col gap-1 rounded-xl bg-n-amber-3 p-4"
@@ -158,13 +165,12 @@ onMounted(load);
         :contact-attributes="contactAttributes"
         @change="value => (currentModel = value)"
       />
-      <p
+      <FlowErrorNotice
         v-if="saveError"
-        class="text-sm text-n-ruby-11"
+        :message="saveError"
+        :inbox-id="tokenInbox"
         data-test-id="flow-edit-error"
-      >
-        {{ saveError }}
-      </p>
+      />
       <div class="flex flex-wrap gap-2">
         <NextButton
           :label="t('WHATSAPP_FLOWS.BUILDER.SAVE')"

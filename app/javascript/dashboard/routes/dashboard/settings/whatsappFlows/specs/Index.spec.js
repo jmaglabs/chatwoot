@@ -935,6 +935,101 @@ describe('WhatsApp Flows screen', () => {
     expect(wrapper.find('[data-test-id="flow-json-text"]').exists()).toBe(true);
   });
 
+  it('offers the inbox Configuration when Meta refuses the token in the editor', async () => {
+    const tokenError = {
+      response: {
+        data: {
+          error: 'A conexão com a Meta expirou na caixa Suporte.',
+          error_kind: 'token',
+          inbox_id: 8,
+        },
+      },
+    };
+    WhatsappFlowsAPI.flowJson.mockRejectedValueOnce(tokenError);
+    const wrapper = await mountPage();
+    let menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Edit flow').trigger('click');
+    await flushPromises();
+
+    // Opening: the text from the API and the shortcut to paste a new token.
+    const loadError = wrapper.find('[data-test-id="flow-edit-load-error"]');
+    expect(loadError.text()).toContain(
+      'A conexão com a Meta expirou na caixa Suporte.'
+    );
+    await loadError.find('[data-test-id="flow-token-action"]').trigger('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'settings_inbox_show',
+      params: { inboxId: 8, tab: 'configuration' },
+    });
+
+    // Saving: same shortcut under the editor.
+    await wrapper.find('[data-test-id="flow-edit-back"]').trigger('click');
+    await flushPromises();
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON) },
+    });
+    WhatsappFlowsAPI.uploadJson.mockRejectedValue(tokenError);
+    menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Edit flow').trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-test-id="flow-edit-save"]').trigger('click');
+    await flushPromises();
+    const saveError = wrapper.find('[data-test-id="flow-edit-error"]');
+    expect(saveError.text()).toContain(
+      'A conexão com a Meta expirou na caixa Suporte.'
+    );
+    expect(saveError.find('[data-test-id="flow-token-action"]').exists()).toBe(
+      true
+    );
+  });
+
+  it('shows other editor errors without the inbox shortcut', async () => {
+    WhatsappFlowsAPI.flowJson.mockRejectedValue({
+      response: { data: { error: 'Limite de chamadas da Meta.' } },
+    });
+    const wrapper = await mountPage();
+    const menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Edit flow').trigger('click');
+    await flushPromises();
+
+    const loadError = wrapper.find('[data-test-id="flow-edit-load-error"]');
+    expect(loadError.text()).toBe('Limite de chamadas da Meta.');
+    expect(loadError.find('[data-test-id="flow-token-action"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('offers the inbox Configuration when Meta refuses the token on create', async () => {
+    WhatsappFlowsAPI.create.mockRejectedValue({
+      response: {
+        data: {
+          error: 'A conexão com a Meta expirou na caixa Vendas.',
+          error_kind: 'token',
+          inbox_id: 3,
+        },
+      },
+    });
+    const wrapper = await mountPage();
+    await wrapper.find('[data-test-id="flows-new"]').trigger('click');
+    await wrapper.find('[data-test-id="flow-create-inbox"] select').setValue(3);
+    await wrapper
+      .find('[data-test-id="flow-template-SIGN_UP"]')
+      .trigger('click');
+    await wrapper.find('[data-test-id="flow-create-submit"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.create).toHaveBeenCalled();
+    const error = wrapper.find('[data-test-id="flow-create-error"]');
+    expect(error.text()).toContain(
+      'A conexão com a Meta expirou na caixa Vendas.'
+    );
+    await error.find('[data-test-id="flow-token-action"]').trigger('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'settings_inbox_show',
+      params: { inboxId: 3, tab: 'configuration' },
+    });
+  });
+
   it('keeps the JSON editor of a draft in the collapsed advanced mode', async () => {
     const wrapper = await mountPage();
     await rowNamed(wrapper, 'Pesquisa').trigger('click');

@@ -11,6 +11,7 @@ import {
   mappingPayload,
   positionToLineColumn,
   safePreviewUrl,
+  tokenInboxId,
 } from '../helpers';
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -87,6 +88,20 @@ describe('WhatsApp Flows settings helpers', () => {
     expect(safePreviewUrl('https://evil.example/facebook.com')).toBeNull();
     expect(safePreviewUrl('http://business.facebook.com/x')).toBeNull();
     expect(safePreviewUrl(undefined)).toBeNull();
+  });
+});
+
+describe('tokenInboxId', () => {
+  it('returns the inbox only when Meta refused its token', () => {
+    const data = { error: 'x', error_kind: 'token', inbox_id: 6 };
+    expect(tokenInboxId({ response: { data } })).toBe(6);
+    expect(
+      tokenInboxId({ response: { data: { ...data, error_kind: 'rate' } } })
+    ).toBeNull();
+    expect(
+      tokenInboxId({ response: { data: { ...data, inbox_id: null } } })
+    ).toBeNull();
+    expect(tokenInboxId(null)).toBeNull();
   });
 });
 
