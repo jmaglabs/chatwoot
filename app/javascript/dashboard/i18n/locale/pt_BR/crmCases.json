@@ -3,31 +3,23 @@
     "PANEL": {
       "EMPTY": "Nenhum caso aberto",
       "LOAD_ERROR": "Não foi possível carregar os casos.",
-      "SEE_ALL": "Ver todos os casos"
+      "SEE_ALL": "Ver casos nos alertas"
     },
     "TITLE": "Casos",
-    "OPEN": "Abertos",
-    "RESOLVED": "Resolvidos",
-    "NEW": "Abrir um caso",
-    "SUBJECT": "Assunto",
     "DETAILS": "O que a equipe precisa fazer?",
     "RESOLUTION": "Resposta da equipe",
     "PILOT_RESPONSE": "Resposta para o contato de teste",
     "PILOT_RESOLVE": "Resolver e responder ao contato de teste",
-    "BACK": "Voltar aos casos",
-    "SAVE": "Abrir caso",
+    "BACK": "Voltar aos alertas",
     "RESOLVE": "Resolver caso",
     "CONVERSATION": "Conversa #{id}",
-    "ALL": "Todas as conversas",
     "LOAD": "Não foi possível carregar os casos",
-    "SAVE_ERROR": "Não foi possível abrir o caso",
     "RESOLVE_ERROR": "Não foi possível resolver o caso",
-    "EMPTY": "Nenhum caso",
-    "MORE": "Carregar mais",
     "RETRY": "Tentar novamente",
-    "DESCRIPTION": "Pedidos que precisam de retorno da equipe, abertos a partir de uma conversa.",
-    "EMPTY_HINT": "Abra um caso pela conversa ou pelo radar de respostas quando a equipe precisar agir.",
-    "CONVERSATION_HEADER": "Conversa",
-    "NEW_DESCRIPTION": "Descreva o que a equipe precisa fazer. O caso fica ligado à conversa."
+    "MORE": "Carregar mais",
+    "TAKEN_BY": "Assumido por {name}",
+    "RESOLVED_BY": "Resolvido por {name}",
+    "NOT_TAKEN": "Ainda não assumido",
+    "TAKE_ERROR": "Não foi possível assumir o caso"
   }
 }

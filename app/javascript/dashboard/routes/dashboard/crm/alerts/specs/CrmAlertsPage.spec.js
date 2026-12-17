@@ -1,6 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import SupportCasesAPI from 'dashboard/api/supportCases';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAlertsPage from '../CrmAlertsPage.vue';
@@ -10,10 +11,19 @@ const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   push: vi.fn(),
   dispatch: vi.fn(),
+  replace: vi.fn(),
+  route: null,
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('vue-router', async () => {
+  const { reactive } = await vi.importActual('vue');
+  mocks.route = reactive({ query: {} });
+  return {
+    useRoute: () => mocks.route,
+    useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
+  };
+});
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
   useMapGetter: () => ref({ open: 1, acknowledged: 2 }),
@@ -30,6 +40,10 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
     acknowledgeHandoff: vi.fn(),
     resolveHandoff: vi.fn(),
   },
+}));
+
+vi.mock('dashboard/api/supportCases', () => ({
+  default: { list: vi.fn(), acknowledge: vi.fn() },
 }));
 
 vi.mock('../../components/CrmPageLayout.vue', () => ({
@@ -61,6 +75,23 @@ const alertRow = (overrides = {}) => ({
   ...overrides,
 });
 
+const caseRow = (overrides = {}) => ({
+  id: 7,
+  title: 'Trocar o tamanho do pedido',
+  status: 'open',
+  conversation_id: 50,
+  contact_name: 'Joana',
+  inbox_name: 'WhatsApp',
+  acknowledged_by_name: null,
+  created_at: '2026-12-17T11:00:00Z',
+  ...overrides,
+});
+
+const noCases = () =>
+  SupportCasesAPI.list.mockResolvedValue({
+    data: { payload: [], next_page: null },
+  });
+
 const mounted = [];
 
 const mountPage = async () => {
@@ -85,9 +116,249 @@ afterEach(() => {
 describe('Central de alertas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.route.query = {};
+    mocks.replace.mockImplementation(({ query }) => {
+      mocks.route.query = query;
+    });
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [alertRow()] },
     });
+    noCases();
+  });
+
+  it('lists handoffs and cases the AI opened together, newest first, each with its type', async () => {
+    SupportCasesAPI.list.mockResolvedValue({
+      data: { payload: [caseRow()], next_page: null },
+    });
+    const wrapper = await mountPage();
+
+    expect(SupportCasesAPI.list).toHaveBeenCalledWith({
+      status: ['open'],
+      page: 1,
+    });
+    const rows = wrapper.findAll('[data-testid="crm-alert-row"]');
+    expect(rows.map(row => row.attributes('data-kind'))).toEqual([
+      'case',
+      'handoff',
+    ]);
+    expect(rows[0].get('[data-testid="crm-alert-type"]').text()).toBe(
+      'CRM_ALERTS.TYPES.CASE'
+    );
+    expect(rows[0].get('[data-testid="crm-alert-summary"]').text()).toBe(
+      'Trocar o tamanho do pedido'
+    );
+    expect(rows[0].get('[data-testid="crm-alert-status"]').text()).toBe(
+      'CRM_ALERTS.CASE_NOT_TAKEN'
+    );
+    expect(rows[1].get('[data-testid="crm-alert-type"]').text()).toBe(
+      'CRM_ALERTS.TYPES.HANDOFF'
+    );
+    expect(rows[0].find('[data-testid="crm-alert-give-back"]').exists()).toBe(
+      false
+    );
+    const details = rows[0]
+      .findAllComponents(RouterLinkStub)
+      .map(link => link.props('to'));
+    expect(details).toContainEqual({
+      name: 'crm_alert_case',
+      params: { caseId: 7 },
+    });
+  });
+
+  it('shows resolved cases in the history next to the given back handoffs', async () => {
+    const wrapper = await mountPage();
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+    SupportCasesAPI.list.mockResolvedValue({
+      data: {
+        payload: [
+          caseRow({ status: 'resolved', resolved_at: '2026-12-17T12:00:00Z' }),
+        ],
+        next_page: null,
+      },
+    });
+
+    await wrapper.get('[data-testid="tab-released"]').trigger('click');
+    await flushPromises();
+
+    expect(SupportCasesAPI.list).toHaveBeenLastCalledWith({
+      status: ['resolved'],
+      page: 1,
+    });
+    expect(wrapper.get('[data-testid="crm-alert-status"]').text()).toBe(
+      'CRM_ALERTS.CASE_RESOLVED'
+    );
+    expect(wrapper.find('[data-testid="crm-alert-take-case"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('filters by type through the address', async () => {
+    SupportCasesAPI.list.mockResolvedValue({
+      data: { payload: [caseRow()], next_page: null },
+    });
+    const wrapper = await mountPage();
+    expect(wrapper.findAll('[data-testid="crm-alert-row"]')).toHaveLength(2);
+    expect(
+      wrapper
+        .get('[data-testid="crm-alert-type-all"]')
+        .attributes('aria-pressed')
+    ).toBe('true');
+
+    CrmAiAgentsAPI.getHandoffs.mockClear();
+    await wrapper.get('[data-testid="crm-alert-type-case"]').trigger('click');
+    await flushPromises();
+
+    expect(mocks.replace).toHaveBeenCalledWith({ query: { type: 'case' } });
+    expect(CrmAiAgentsAPI.getHandoffs).not.toHaveBeenCalled();
+    const rows = wrapper.findAll('[data-testid="crm-alert-row"]');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].attributes('data-kind')).toBe('case');
+
+    await wrapper
+      .get('[data-testid="crm-alert-type-handoff"]')
+      .trigger('click');
+    await flushPromises();
+    expect(
+      wrapper
+        .findAll('[data-testid="crm-alert-row"]')
+        .map(row => row.attributes('data-kind'))
+    ).toEqual(['handoff']);
+
+    await wrapper.get('[data-testid="crm-alert-type-all"]').trigger('click');
+    await flushPromises();
+    expect(mocks.replace).toHaveBeenLastCalledWith({ query: {} });
+    expect(wrapper.findAll('[data-testid="crm-alert-row"]')).toHaveLength(2);
+  });
+
+  it('opens on the cases of one conversation from the old cases address', async () => {
+    mocks.route.query = { type: 'case', conversation: '50' };
+    SupportCasesAPI.list.mockResolvedValue({
+      data: { payload: [caseRow()], next_page: null },
+    });
+    const wrapper = await mountPage();
+
+    expect(SupportCasesAPI.list).toHaveBeenCalledWith({
+      status: ['open'],
+      page: 1,
+      conversation_id: '50',
+    });
+    expect(CrmAiAgentsAPI.getHandoffs).not.toHaveBeenCalled();
+    const chip = wrapper.get('[data-testid="crm-alert-conversation-filter"]');
+    expect(chip.text()).toBe('CRM_ALERTS.FILTER.CONVERSATION');
+
+    await chip.trigger('click');
+    await flushPromises();
+    expect(mocks.replace).toHaveBeenLastCalledWith({ query: { type: 'case' } });
+    expect(
+      wrapper.find('[data-testid="crm-alert-conversation-filter"]').exists()
+    ).toBe(false);
+  });
+
+  it('keeps only the handoffs of the conversation in the filter', async () => {
+    mocks.route.query = { conversation: '43' };
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: {
+        payload: [alertRow(), alertRow({ id: 12, conversation_id: 43 })],
+      },
+    });
+    const wrapper = await mountPage();
+
+    const rows = wrapper.findAll('[data-testid="crm-alert-row"]');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].text()).toContain('#43');
+  });
+
+  it('takes a case and opens it to be resolved', async () => {
+    SupportCasesAPI.list.mockResolvedValue({
+      data: { payload: [caseRow()], next_page: null },
+    });
+    SupportCasesAPI.acknowledge.mockResolvedValue({});
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="crm-alert-take-case"]').trigger('click');
+    await flushPromises();
+
+    expect(SupportCasesAPI.acknowledge).toHaveBeenCalledWith(7);
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_ALERTS.CASE_TAKEN');
+    expect(mocks.push).toHaveBeenCalledWith({
+      name: 'crm_alert_case',
+      params: { caseId: 7 },
+    });
+    expect(
+      wrapper
+        .findAll('[data-testid="crm-alert-row"]')
+        .map(row => row.attributes('data-kind'))
+    ).toEqual(['handoff']);
+  });
+
+  it('offers to resolve a case someone is attending', async () => {
+    const wrapper = await mountPage();
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+    SupportCasesAPI.list.mockResolvedValue({
+      data: {
+        payload: [
+          caseRow({
+            status: 'acknowledged',
+            acknowledged_by_name: 'Ana',
+            acknowledged_at: '2026-12-17T11:30:00Z',
+          }),
+        ],
+        next_page: null,
+      },
+    });
+
+    await wrapper.get('[data-testid="tab-acknowledged"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.get('[data-testid="crm-alert-status"]').text()).toBe(
+      'CRM_ALERTS.CASE_TAKEN_BY'
+    );
+    expect(wrapper.get('[data-testid="crm-alert-case-details"]').text()).toBe(
+      'CRM_ALERTS.CASE_RESOLVE'
+    );
+  });
+
+  it('loads more cases when there is another page', async () => {
+    SupportCasesAPI.list
+      .mockResolvedValueOnce({ data: { payload: [caseRow()], next_page: 2 } })
+      .mockResolvedValueOnce({
+        data: { payload: [caseRow({ id: 8 })], next_page: null },
+      });
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="crm-alert-more-cases"]').trigger('click');
+    await flushPromises();
+
+    expect(SupportCasesAPI.list).toHaveBeenLastCalledWith({
+      status: ['open'],
+      page: 2,
+    });
+    expect(wrapper.findAll('[data-kind="case"]')).toHaveLength(2);
+    expect(wrapper.find('[data-testid="crm-alert-more-cases"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('still lists handoffs when cases are off for the account', async () => {
+    SupportCasesAPI.list.mockRejectedValue({ response: { status: 403 } });
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.findAll('[data-testid="crm-alert-row"]')).toHaveLength(1);
+  });
+
+  it('reloads when the AI opens or someone updates a case', async () => {
+    const wrapper = await mountPage();
+    SupportCasesAPI.list.mockResolvedValue({
+      data: { payload: [caseRow()], next_page: null },
+    });
+
+    emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, { created: true });
+    await flushPromises();
+
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(wrapper.findAll('[data-testid="crm-alert-row"]')).toHaveLength(2);
   });
 
   it('lists new alerts with the conversation, reason and who has it', async () => {
@@ -348,5 +619,30 @@ describe('Alerts watcher', () => {
       message: 'CRM_ALERTS.TOAST_ACTION',
       duration: 8000,
     });
+  });
+
+  it('shows a toast when the AI opens a case, and not when it changes', async () => {
+    await mountWatcher();
+
+    emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, {
+      created: false,
+      support_case: { id: 7, status: 'acknowledged', conversation_id: 50 },
+    });
+    expect(mocks.alert).not.toHaveBeenCalled();
+    expect(mocks.dispatch).toHaveBeenCalledTimes(2);
+
+    emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, {
+      created: true,
+      support_case: {
+        id: 7,
+        status: 'open',
+        conversation_id: 50,
+        title: 'Trocar o tamanho',
+      },
+    });
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'CRM_ALERTS.TOAST_CASE',
+      expect.objectContaining({ type: 'link', duration: 8000 })
+    );
   });
 });

@@ -34,7 +34,7 @@ const buildRouter = () =>
       ...[
         ['crm_ai_agents_index', 'ai-agents', adminOnly],
         ['crm_followups', 'followups', adminOnly],
-        ['crm_cases', 'cases', { permissions: ['administrator', 'agent'] }],
+        ['crm_alerts', 'alerts', { permissions: ['administrator', 'agent'] }],
         ['crm_send_stop_settings', 'send-stop', adminOnly],
         ['bot_reports', 'bot-reports', adminOnly],
         [
@@ -91,13 +91,14 @@ describe('NavHub', () => {
     const hrefs = wrapper.findAll('a').map(a => a.attributes('href'));
     expect(hrefs).toContain('/app/accounts/7/ai-agents');
     expect(hrefs).toContain('/app/accounts/7/ai-agents?tab=costs');
-    expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.CASES.DESCRIPTION);
+    expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.ALERTS.DESCRIPTION);
+    expect(wrapper.text()).not.toContain('NAV_HUB.ITEMS.CASES');
   });
 
   it('hides cards of routes that are missing or not allowed', async () => {
     const wrapper = await mountHub({ isAdmin: false });
     const titles = wrapper.findAll('a').map(a => a.text());
-    expect(titles.join(' ')).toContain(en.NAV_HUB.ITEMS.CASES.TITLE);
+    expect(titles.join(' ')).toContain(en.NAV_HUB.ITEMS.ALERTS.TITLE);
     expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.AI_AGENTS.TITLE);
     // agent_bots is not registered in this router: never a dead link.
     expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.BOTS.TITLE);

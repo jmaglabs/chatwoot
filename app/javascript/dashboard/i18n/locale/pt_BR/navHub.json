@@ -119,11 +119,7 @@
       },
       "ALERTS": {
         "TITLE": "Central de alertas",
-        "DESCRIPTION": "Conversas que a IA passou para a equipe: assuma ou devolva à IA."
-      },
-      "CASES": {
-        "TITLE": "Casos",
-        "DESCRIPTION": "Pedidos que a equipe precisa responder, abertos numa conversa por uma pessoa ou pelo agente."
+        "DESCRIPTION": "Conversas que a IA passou para a equipe e casos que ela abriu: assuma, devolva à IA ou resolva."
       },
       "AUTOMATED_SENDS": {
         "TITLE": "Envios automáticos",

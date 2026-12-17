@@ -199,7 +199,9 @@
       },
       "EMPTY": "No AI agent yet",
       "EMPTY_HINT": "Create an AI agent to answer customers and see here what it did.",
-      "OPEN_AGENTS": "Open AI agents"
+      "OPEN_AGENTS": "Open AI agents",
+      "OPEN_ALERTS": "Open the alerts center",
+      "OPEN_CASES": "See cases in the alerts center"
     },
     "CALLS": {
       "TITLE": "Calls",

@@ -127,18 +127,6 @@ watch([accountId, hours], () => load(), { immediate: true });
                 :label="t('CRM_REMINDERS.RADAR_ACTION')"
                 @click="openReminder(row)"
               />
-              <RouterLink
-                :to="
-                  accountScopedRoute(
-                    'crm_case_new',
-                    {},
-                    { conversation: row.id }
-                  )
-                "
-                class="text-sm whitespace-nowrap text-n-blue-11 hover:underline"
-              >
-                {{ t('CRM_CASES.NEW') }}
-              </RouterLink>
             </div>
           </BaseTableCell>
         </BaseTableRow>
