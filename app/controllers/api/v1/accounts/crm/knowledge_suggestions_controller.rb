@@ -16,7 +16,8 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
                                .includes(:source_conversation, :contact, :reviewed_by).map { |item| suggestion_json(item) },
       meta: { self_learning_enabled: CrmAiSetting.for(Current.account).self_learning_enabled,
               max_title: CrmKnowledgeItem::MAX_TITLE, max_content: CrmKnowledgeItem::MAX_CONTENT,
-              max_memory: CrmContactMemory::MAX_CONTENT }
+              max_memory: CrmContactMemory::MAX_CONTENT,
+              ai_blocked: Crm::Ai::Client.new(account: Current.account, feature: Crm::Ai::SelfLearning::FEATURE).blocked_reason }
     }
   end
 

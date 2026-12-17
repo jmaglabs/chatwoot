@@ -84,6 +84,32 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(setting.reload.self_learning_checked_until).to be < blocked_at
   end
 
+  it 'stops at a full queue without skipping the conversation' do
+    stub_const('CrmKnowledgeSuggestion::MAX_PENDING', 1)
+    resolved_conversation(at: now - 3.hours)
+    waiting_at = now - 1.hour
+    waiting = resolved_conversation(at: waiting_at)
+    allow(client).to receive(:chat).and_return(answer({ title: 'Trocas', content: 'Até 30 dias.' }))
+
+    expect(described_class.new(account, now: now).perform).to eq(1)
+    expect(client).to have_received(:chat).once
+    expect(setting.reload.self_learning_checked_until).to be < waiting_at
+
+    CrmKnowledgeSuggestion.last.reject!(user: create(:user, account: account))
+    described_class.new(account, now: now + 1.day).perform
+    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'self_learning', conversation: waiting)
+  end
+
+  it 'checks repeated titles against the whole knowledge base' do
+    stub_const("#{described_class}::KNOWN_TITLES", 1)
+    create(:crm_knowledge_item, account: account, title: 'Trocas')
+    create(:crm_knowledge_item, account: account, title: 'Frete')
+    resolved_conversation
+    allow(client).to receive(:chat).and_return(answer({ title: 'TROCAS', content: 'Até 30 dias.' }))
+
+    expect(described_class.new(account, now: now).perform).to eq(0)
+  end
+
   it 'suggests notes about the contact, never saved alone and never with contact data' do
     conversation = resolved_conversation
     create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Cliente desde 2022.')

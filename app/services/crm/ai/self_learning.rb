@@ -50,10 +50,10 @@ class Crm::Ai::SelfLearning
     created = 0
     cursor = @now
     candidates.each do |conversation|
-      break if pending_full?
-
-      result = analyze(conversation)
-      if result.blocked?
+      # A full queue or a blocked call stops here; the next run starts again
+      # from this conversation instead of skipping it.
+      result = pending_full? ? nil : analyze(conversation)
+      if result.nil? || result.blocked?
         cursor = conversation.updated_at - 1.second
         break
       end
@@ -74,13 +74,11 @@ class Crm::Ai::SelfLearning
       Crm::Ai::Client.new(account: @account, feature: FEATURE).blocked_reason.nil?
   end
 
-  def since
-    settings.self_learning_checked_until || (@now - FIRST_LOOKBACK)
-  end
-
   # Resolved conversations with at least one public reply written by a
-  # person, oldest first, skipping the ones that already gave a suggestion.
+  # person since the last run, oldest first, skipping the ones that already
+  # gave a suggestion.
   def candidates
+    since = settings.self_learning_checked_until || (@now - FIRST_LOOKBACK)
     @candidates ||= @account.conversations.resolved
                             .where(updated_at: since..@now)
                             .where(id: human_replies.select(:conversation_id))
@@ -102,9 +100,7 @@ class Crm::Ai::SelfLearning
     Message.where(account_id: @account.id, message_type: :outgoing, private: false, sender_type: 'User')
   end
 
-  def pending_full?
-    CrmKnowledgeSuggestion.where(account_id: @account.id).pending.count >= CrmKnowledgeSuggestion::MAX_PENDING
-  end
+  def pending_full? = CrmKnowledgeSuggestion.where(account_id: @account.id).pending.count >= CrmKnowledgeSuggestion::MAX_PENDING
 
   def analyze(conversation)
     messages = history(conversation)
@@ -155,6 +151,14 @@ class Crm::Ai::SelfLearning
                       CrmKnowledgeSuggestion.where(account_id: @account.id).pending.recent_first.limit(KNOWN_TITLES).pluck(:title)
   end
 
+  # The prompt lists only the latest titles; the check looks at all of them.
+  def title_taken?(title)
+    lower = title.downcase
+    known_titles.any? { |known| known.casecmp?(title) } ||
+      CrmKnowledgeItem.where(account_id: @account.id).exists?(['LOWER(title) = ?', lower]) ||
+      CrmKnowledgeSuggestion.where(account_id: @account.id).pending.exists?(['LOWER(title) = ?', lower])
+  end
+
   def known_titles_section
     return if known_titles.empty?
 
@@ -187,7 +191,7 @@ class Crm::Ai::SelfLearning
 
   def store_items(conversation, items)
     items.first(MAX_ITEMS).count do |item|
-      next false if known_titles.any? { |known| known.casecmp?(item[:title]) }
+      next false if title_taken?(item[:title])
 
       known_titles << item[:title]
       CrmKnowledgeSuggestion.create!(account: @account, source_conversation: conversation, **item)

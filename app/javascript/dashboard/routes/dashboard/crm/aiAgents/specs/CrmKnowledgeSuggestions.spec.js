@@ -159,6 +159,53 @@ describe('CrmKnowledgeSuggestions', () => {
     expect(mocks.alert).toHaveBeenCalledWith('Esta sugestão já foi revisada.');
   });
 
+  it('drops a suggestion someone else already reviewed', async () => {
+    CrmKnowledgeSuggestionsAPI.approve.mockRejectedValue({
+      response: {
+        status: 422,
+        data: {
+          message: 'Esta sugestão já foi revisada.',
+          attributes: ['status'],
+        },
+      },
+    });
+    const wrapper = await mountQueue();
+    CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
+      listResponse([suggestion({ id: 2, title: 'Frete' })], [reviewed()])
+    );
+
+    await wrapper.find('[data-testid="suggestion-approve"]').trigger('click');
+    await flushPromises();
+
+    expect(mocks.alert).toHaveBeenCalledWith('Esta sugestão já foi revisada.');
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(rows(wrapper)[0].text()).toContain('Frete');
+    expect(CrmKnowledgeSuggestionsAPI.get).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-testid="suggestions-error"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('warns in amber when learning is on but the CRM AI cannot run', async () => {
+    const response = listResponse([]);
+    response.data.meta.ai_blocked = 'no_budget';
+    CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(response);
+    const wrapper = await mountQueue();
+
+    const note = wrapper.find('[data-testid="suggestions-blocked"]');
+    expect(note.text()).toBe('CRM_KNOWLEDGE_SUGGESTIONS.AI_BLOCKED');
+    expect(note.classes()).toContain('text-n-amber-11');
+
+    CrmAiAPI.updateSettings.mockResolvedValue({
+      data: { settings: { self_learning_enabled: false } },
+    });
+    await wrapper.find('[data-testid="suggestions-toggle"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="suggestions-blocked"]').exists()).toBe(
+      false
+    );
+  });
+
   it('turns learning on through the AI settings', async () => {
     CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
       listResponse([], [], false)

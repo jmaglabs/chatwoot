@@ -26,6 +26,7 @@ const DEFAULT_META = {
   max_title: 150,
   max_content: 4000,
   max_memory: 500,
+  ai_blocked: null,
 };
 
 const suggestions = ref([]);
@@ -41,6 +42,8 @@ const form = reactive({ title: '', content: '' });
 const busy = ref(null);
 
 const enabled = computed(() => !!meta.value.self_learning_enabled);
+// On but the CRM AI is off, without budget or without a key: nothing runs.
+const blocked = computed(() => enabled.value && !!meta.value.ai_blocked);
 const isMemory = suggestion => suggestion.kind === 'contact_memory';
 const editingMemory = computed(() => {
   const editing = suggestions.value.find(row => row.id === editingId.value);
@@ -53,16 +56,19 @@ const canApproveEdited = computed(
     !busy.value
 );
 
-const load = async () => {
-  isLoading.value = true;
-  hasError.value = false;
+// quiet: refresh after a stale review without the spinner or the error state.
+const load = async ({ quiet = false } = {}) => {
+  if (!quiet) {
+    isLoading.value = true;
+    hasError.value = false;
+  }
   try {
     const { data } = await CrmKnowledgeSuggestionsAPI.get();
     suggestions.value = data.payload || [];
     history.value = data.history || [];
     meta.value = { ...DEFAULT_META, ...(data.meta || {}) };
   } catch (error) {
-    hasError.value = true;
+    if (!quiet) hasError.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -122,6 +128,15 @@ const moveToHistory = reviewed => {
   history.value = [reviewed, ...history.value];
 };
 
+// Someone else already reviewed it, or it went away with its contact.
+const isStale = error => {
+  const { status, data } = error?.response || {};
+  return (
+    status === 404 ||
+    (status === 422 && (data?.attributes || []).includes('status'))
+  );
+};
+
 const review = async (suggestion, action) => {
   if (busy.value) return;
   const edited = action === 'approve' && editingId.value === suggestion.id;
@@ -156,6 +171,13 @@ const review = async (suggestion, action) => {
     useAlert(
       apiErrorMessage(error, t('CRM_KNOWLEDGE_SUGGESTIONS.GENERIC_ERROR'))
     );
+    if (isStale(error)) {
+      if (editingId.value === suggestion.id) closeEdit();
+      suggestions.value = suggestions.value.filter(
+        row => row.id !== suggestion.id
+      );
+      load({ quiet: true });
+    }
   } finally {
     busy.value = null;
   }
@@ -197,6 +219,14 @@ onMounted(load);
         @update:model-value="toggleLearning"
       />
     </div>
+    <p
+      v-if="!isLoading && !hasError && blocked"
+      role="status"
+      data-testid="suggestions-blocked"
+      class="mb-0 text-xs break-words text-n-amber-11"
+    >
+      {{ t('CRM_KNOWLEDGE_SUGGESTIONS.AI_BLOCKED') }}
+    </p>
 
     <div v-if="isLoading" class="flex justify-center py-4">
       <Spinner />
