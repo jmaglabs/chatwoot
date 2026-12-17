@@ -34,8 +34,7 @@ class Crm::Leads::RuleEngine
     return if rules.empty? || CrmLeadMark.exists?(contact_id: @contact.id)
 
     rule = rules.find(&)
-    headline = ad_headline if rule&.condition_type == 'whatsapp_ad'
-    return if rule.nil? || CrmLeadMark.mark_by_rule!(@contact, rule, ad_headline: headline).nil?
+    return if rule.nil? || CrmLeadMark.mark_by_rule!(@contact, rule, ad_headline: ad_headline).nil?
 
     Crm::Funnels::AutomationService.new.contact_marked_as_lead(rule, @contact, conversation)
   end

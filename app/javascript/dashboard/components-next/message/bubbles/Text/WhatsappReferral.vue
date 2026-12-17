@@ -41,15 +41,25 @@ const showEmptyMedia = computed(
   () => hasMediaError.value || (!imageUrl.value && !videoUrl.value)
 );
 
-const title = computed(() => {
-  const kind = isPost.value ? 'POST' : 'AD';
-  if (!platform.value) {
-    return t(`CONVERSATION.WHATSAPP_REFERRAL.REPLIED_${kind}`);
+const platformName = computed(() => {
+  if (platform.value === 'INSTAGRAM') {
+    return t('CONVERSATION.WHATSAPP_REFERRAL.PLATFORMS.INSTAGRAM');
   }
-
-  return t(`CONVERSATION.WHATSAPP_REFERRAL.REPLIED_${kind}_ON`, {
-    platform: t(`CONVERSATION.WHATSAPP_REFERRAL.PLATFORMS.${platform.value}`),
-  });
+  if (platform.value === 'FACEBOOK') {
+    return t('CONVERSATION.WHATSAPP_REFERRAL.PLATFORMS.FACEBOOK');
+  }
+  return '';
+});
+const title = computed(() => {
+  const name = platformName.value;
+  if (isPost.value) {
+    return name
+      ? t('CONVERSATION.WHATSAPP_REFERRAL.REPLIED_POST_ON', { platform: name })
+      : t('CONVERSATION.WHATSAPP_REFERRAL.REPLIED_POST');
+  }
+  return name
+    ? t('CONVERSATION.WHATSAPP_REFERRAL.REPLIED_AD_ON', { platform: name })
+    : t('CONVERSATION.WHATSAPP_REFERRAL.REPLIED_AD');
 });
 const platformIcon = computed(() => {
   if (platform.value === 'INSTAGRAM') return 'i-ri-instagram-fill';

@@ -34,7 +34,8 @@ const find = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
 describe('whatsappReferral helpers', () => {
   it('accepts only web links', () => {
     expect(safeAdUrl('https://example.com/a')).toBe('https://example.com/a');
-    expect(safeAdUrl('javascript:alert(1)')).toBe('');
+    expect(safeAdUrl('ftp://example.com/a')).toBe('');
+    expect(safeAdUrl('data:text/html,teste')).toBe('');
     expect(safeAdUrl(undefined)).toBe('');
   });
 

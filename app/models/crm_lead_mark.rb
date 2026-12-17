@@ -62,7 +62,8 @@ class CrmLeadMark < ApplicationRecord
     # WhatsApp ads adds the title of the ad the contact answered, when known.
     def rule_attributes(rule, ad_headline: nil)
       source = rule.lead_source if rule.condition_type == 'lead_source'
-      name = [(source || rule).name, ad_headline.to_s.squish.presence].compact.join(' · ').truncate(120)
+      headline = ad_headline.to_s.squish.presence if rule.condition_type == 'whatsapp_ad'
+      name = [(source || rule).name, headline].compact.join(' · ').truncate(120)
       { origin: source ? 'lead_source' : 'rule', origin_name: name, rule_id: rule.id, lead_source_id: source&.id }
     end
 
