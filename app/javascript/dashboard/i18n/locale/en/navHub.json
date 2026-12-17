@@ -205,6 +205,13 @@
         "TITLE": "Integrations",
         "DESCRIPTION": "Apps connected to this account."
       }
+    },
+    "SIDEBAR": {
+      "SERVICE": "Service",
+      "CRM": "CRM",
+      "AI": "AI agent",
+      "CHANNELS": "Channels",
+      "ANALYSIS": "Analysis"
     }
   }
 }
