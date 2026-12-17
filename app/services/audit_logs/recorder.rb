@@ -32,6 +32,12 @@ class AuditLogs::Recorder
       write(bot, account_id: bot.account_id, user: nil, action: 'mcp_call', audited_changes: changes, remote_address: ip)
     end
 
+    # Segredo do WhatsApp revelado (olho ou Copiar) na configuração da caixa: guarda só qual campo, nunca o valor.
+    def whatsapp_secret_revealed(inbox, user, field, ip)
+      write(inbox, account_id: inbox.account_id, user: user, action: 'secret_revealed',
+                   audited_changes: { 'field' => field }, remote_address: ip)
+    end
+
     # Módulos da conta ligados ou desligados pelo super admin (Super Admin > conta > Módulos).
     # O nome do super admin vai junto porque ele não está na lista de agentes da conta.
     def account_modules(account, super_admin, ip, before:, after:)

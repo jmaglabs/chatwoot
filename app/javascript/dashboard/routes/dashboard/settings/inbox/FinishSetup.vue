@@ -9,6 +9,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import DuplicateInboxBanner from './channels/instagram/DuplicateInboxBanner.vue';
 import EmailInboxFinish from './channels/emailChannels/EmailInboxFinish.vue';
 import WebhookUrlField from './components/WebhookUrlField.vue';
+import WhatsappSecretField from './components/WhatsappSecretField.vue';
 import TwilioVoiceWebhookUrls from 'dashboard/components/twilioVoiceCall/TwilioVoiceWebhookUrls.vue';
 import WhatsappChannelAPI from 'dashboard/api/channel/whatsappChannel';
 import { useAlert } from 'dashboard/composables';
@@ -217,9 +218,15 @@ watch(
             {{ $t('INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.WEBHOOK_URL') }}
           </p>
           <WebhookUrlField :url="currentInbox.callback_webhook_url" />
-          <p class="mt-2 text-sm text-n-slate-10">
-            {{ $t('INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.LEGACY_URL_NOTE') }}
-          </p>
+          <template v-if="currentInbox.webhook_verify_token_configured">
+            <p class="mt-4 mb-2 font-medium text-n-slate-11">
+              {{ $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_TOKEN_TITLE') }}
+            </p>
+            <WhatsappSecretField
+              :inbox-id="currentInbox.id"
+              field="webhook_verify_token"
+            />
+          </template>
           <p
             class="mt-2 text-sm text-n-slate-10"
             data-test-id="webhook-super-admin-note"

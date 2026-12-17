@@ -143,7 +143,7 @@ describe('FinishSetup', () => {
     expect(wrapper.find('[data-test-id="webhook-url"]').text()).toBe(
       'https://example.com/whatsapp/callback'
     );
-    expect(wrapper.text()).toContain(
+    expect(wrapper.text()).not.toContain(
       'INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.LEGACY_URL_NOTE'
     );
     // The verify token is the Super Admin one: the inbox token is not shown.
@@ -154,5 +154,32 @@ describe('FinishSetup', () => {
     expect(wrapper.text()).not.toContain(
       'INBOX_MGMT.FINISH.TWILIO_CALLBACK_FALLBACK'
     );
+    expect(
+      wrapper
+        .find('[data-test-id="whatsapp-secret-webhook_verify_token"]')
+        .exists()
+    ).toBe(false);
+  });
+
+  it('shows the Super Admin token hidden, with eye and Copy, when it exists', async () => {
+    mocks.inbox = {
+      id: 1,
+      channel_type: INBOX_TYPES.WHATSAPP,
+      provider: 'whatsapp_cloud',
+      provider_config: {},
+      webhook_verify_token_configured: true,
+      callback_webhook_url: 'https://example.com/webhooks/whatsapp',
+      phone_number: '+15555550100',
+    };
+
+    const wrapper = mountComponent();
+    await flushPromises();
+
+    const token = wrapper.find(
+      '[data-test-id="whatsapp-secret-webhook_verify_token"]'
+    );
+    expect(token.exists()).toBe(true);
+    expect(token.attributes('type')).toBe('password');
+    expect(token.element.value).toBe('');
   });
 });

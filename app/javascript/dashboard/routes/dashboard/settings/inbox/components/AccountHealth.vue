@@ -438,7 +438,7 @@ const webhookUrl = computed(
 
 const webhookConfigured = computed(() => !!webhookUrl.value);
 
-// The single URL and the old per-number one both deliver events, so either counts as configured.
+// The URL Meta must call: the single one for WhatsApp Cloud, the per-number one for 360dialog.
 const webhookUrlMismatch = computed(() => {
   if (!webhookConfigured.value) return false;
   const accepted = props.healthData?.accepted_webhook_urls;

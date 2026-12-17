@@ -14,7 +14,6 @@
       <%= render "button", label: t("super_admin.whatsapp_webhook.copy"), variant: :secondary,
                            data: { copy_source: "whatsapp-webhook-url", copied_label: t("super_admin.whatsapp_webhook.copied") } %>
     </div>
-    <p class="mt-1.5 text-label-small text-n-slate-11"><%= t("super_admin.whatsapp_webhook.legacy_note") %></p>
   </div>
 
   <% unless token_configured %>
