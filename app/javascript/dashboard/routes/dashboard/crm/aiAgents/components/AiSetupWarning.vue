@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { setupProblem } from '../helpers';
+import { ROUTES, TABS, setupProblem } from '../helpers';
 
-// Tells the admin why agents will not answer: CRM AI off, no budget or no key.
+// Tells the admin why agents will not answer: no budget, no key or AI paused
+// for the account by support.
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 
@@ -35,7 +36,7 @@ onMounted(async () => {
     <p class="mb-0">
       {{ t(`CRM_AI_AGENTS.SETUP.${problem}`) }}
       <router-link
-        :to="accountScopedRoute('crm_ai_settings_index')"
+        :to="accountScopedRoute(ROUTES.INDEX, {}, { tab: TABS.COSTS })"
         class="font-medium underline"
       >
         {{ t('CRM_AI_AGENTS.SETUP.LINK') }}

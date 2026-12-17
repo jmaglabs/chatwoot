@@ -1,8 +1,17 @@
-# An AI agent of the account: answers customers in the chosen inboxes using
-# its instructions and knowledge text, and hands the conversation to a human
-# when it cannot help. Off by default; every call goes through Crm::Ai::Client
-# (account switch, monthly budget and Super Admin key).
+# An AI agent of the account: answers customers in the inboxes it is linked
+# to, using its instructions and knowledge text, and hands the conversation to
+# a human when it cannot help. There is no on/off switch: an agent acts where
+# it is linked (the `enabled` column is kept only for rollback and ignored).
+#
+# An inbox can have several agents: at most one triage agent, which answers
+# first and passes the conversation to one of its route targets (for example
+# a finance specialist), and any number of specialists. A route target acts
+# in a conversation once an agent passes it, even when it is not linked to
+# that inbox itself. Every call goes through Crm::Ai::Client (monthly budget
+# and Super Admin key).
 class CrmAiAgent < ApplicationRecord
+  ROLES = %w[triage specialist].freeze
+  MAX_ROUTING_DESCRIPTION = 500
   CAPABILITIES = %w[handoff move_card open_case schedule_followup].freeze
   # Capabilities that work today; the others are planned and ignored.
   ACTIVE_CAPABILITIES = %w[handoff].freeze
@@ -18,31 +27,70 @@ class CrmAiAgent < ApplicationRecord
   has_many :crm_ai_agent_inboxes, dependent: :destroy
   has_many :inboxes, through: :crm_ai_agent_inboxes
   has_many :handoffs, class_name: 'CrmAiHandoff', dependent: :nullify
+  has_many :routes, class_name: 'CrmAiAgentRoute', dependent: :destroy, inverse_of: :crm_ai_agent
+  has_many :route_targets, through: :routes, source: :target_agent
+  has_many :incoming_routes, class_name: 'CrmAiAgentRoute', foreign_key: :target_agent_id, dependent: :destroy,
+                             inverse_of: :target_agent
+  has_many :conversation_agents, class_name: 'CrmAiConversationAgent', dependent: :destroy
 
   validates :name, presence: { message: ->(*) { error_text(:name_blank) } }, length: { maximum: 80, message: ->(*) { error_text(:name_long) } }
   validates :instructions, length: { maximum: MAX_INSTRUCTIONS, message: ->(*) { error_text(:instructions_long) } }
   validates :knowledge, length: { maximum: MAX_KNOWLEDGE, message: ->(*) { error_text(:knowledge_long) } }
   validates :handoff_message, length: { maximum: MAX_HANDOFF_MESSAGE, message: ->(*) { error_text(:handoff_message_long) } }
+  validates :role, inclusion: { in: ROLES, message: ->(*) { error_text(:role_invalid) } }
+  validates :routing_description, length: { maximum: MAX_ROUTING_DESCRIPTION, message: ->(*) { error_text(:routing_description_long) } }
   validates :max_replies_per_conversation,
             numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 200, message: ->(*) { error_text(:reply_limit_invalid) } }
   validate :capabilities_known
   validate :handoff_team_in_account
   validate :handoff_assignee_in_account
+  validate :one_triage_per_inbox, if: -> { triage? && persisted? && will_save_change_to_role? }
 
   before_validation :normalize_capabilities
   before_save :sync_agent_bot
 
-  scope :enabled, -> { where(enabled: true) }
+  # Agents linked to this inbox, triage first.
+  def self.linked_to(inbox)
+    joins(:crm_ai_agent_inboxes).where(crm_ai_agent_inboxes: { inbox_id: inbox.id }, account_id: inbox.account_id)
+                                .order(Arel.sql("CASE WHEN crm_ai_agents.role = 'triage' THEN 0 ELSE 1 END"), :id)
+  end
 
-  # The enabled agent that answers in this inbox, or nil.
+  # The agent that answers first in this inbox (its triage agent, else the
+  # oldest linked agent), or nil when no agent is linked or the inbox uses an
+  # external bot (links made before the exclusive mode are ignored).
   def self.active_for(inbox)
-    return if inbox.nil?
+    return if inbox.nil? || inbox.external_bot_active?
 
-    enabled.joins(:crm_ai_agent_inboxes).find_by(crm_ai_agent_inboxes: { inbox_id: inbox.id }, account_id: inbox.account_id)
+    linked_to(inbox).first
+  end
+
+  # The agent that answers in this conversation now: the one it was passed to,
+  # while that agent can still be reached from the inbox, else the entry agent.
+  def self.for_conversation(conversation)
+    entry = active_for(conversation.inbox)
+    return if entry.nil?
+
+    current = CrmAiConversationAgent.find_by(conversation_id: conversation.id)&.crm_ai_agent
+    current && reachable_ids(conversation.inbox).include?(current.id) ? current : entry
+  end
+
+  # Ids of the agents linked to the inbox and of every agent they can pass to.
+  def self.reachable_ids(inbox)
+    found = linked_to(inbox).pluck(:id)
+    frontier = found
+    while frontier.any?
+      frontier = CrmAiAgentRoute.where(crm_ai_agent_id: frontier).where.not(target_agent_id: found).distinct.pluck(:target_agent_id)
+      found += frontier
+    end
+    found
   end
 
   def self.error_text(key)
     I18n.t("crm_ai_agents.errors.#{key}")
+  end
+
+  def triage?
+    role == 'triage'
   end
 
   def capability?(name)
@@ -53,6 +101,14 @@ class CrmAiAgent < ApplicationRecord
 
   def normalize_capabilities
     self.capabilities = (Array(capabilities).map(&:to_s) | ['handoff']).uniq
+    self.role = role.to_s.strip.presence || 'specialist'
+    self.routing_description = routing_description.to_s.strip.presence
+  end
+
+  def one_triage_per_inbox
+    taken = CrmAiAgentInbox.joins(:crm_ai_agent).where(inbox_id: crm_ai_agent_inboxes.select(:inbox_id))
+                           .where(crm_ai_agents: { role: 'triage' }).where.not(crm_ai_agent_id: id).exists?
+    errors.add(:role, self.class.error_text(:triage_taken)) if taken
   end
 
   def capabilities_known

@@ -1,6 +1,7 @@
 # Wires CRM AI agents to conversation events: customer messages schedule an
 # answer, a human public reply takes the conversation over (pausing the AI),
-# and resolving a conversation gives it back to the AI for the next contact.
+# and resolving a conversation gives it back to the AI for the next contact
+# (starting again with the inbox triage agent).
 class CrmAiAgentListener < BaseListener
   def message_created(event)
     message = extract_message_and_account(event)[0]
@@ -18,6 +19,7 @@ class CrmAiAgentListener < BaseListener
   def conversation_resolved(event)
     conversation = extract_conversation_and_account(event)[0]
     CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each(&:release!)
+    CrmAiConversationAgent.where(conversation_id: conversation.id).delete_all
   rescue StandardError => e
     report(e)
   end
@@ -37,7 +39,7 @@ class CrmAiAgentListener < BaseListener
   end
 
   def human_takeover(message)
-    agent = CrmAiAgent.active_for(message.inbox)
+    agent = CrmAiAgent.for_conversation(message.conversation)
     return if agent.nil?
 
     Crm::AiAgents.cancel_queued(message.conversation)

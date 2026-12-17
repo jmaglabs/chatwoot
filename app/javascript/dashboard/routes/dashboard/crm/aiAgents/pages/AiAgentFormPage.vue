@@ -11,24 +11,26 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import {
   ACTIVE_CAPABILITIES,
   CAPABILITIES,
   LIMITS,
+  ROLES,
   ROUTES,
   apiErrorMessage,
   buildPayload,
   channelName,
   emptyAgent,
   formFromAgent,
+  toggledIds,
   validReplyLimit,
 } from '../helpers';
 
-// Create or edit one AI agent: what it knows, where it answers and who
-// takes over when it hands the conversation to a person.
+// Create or edit one AI agent: its role (triage or specialist), what it
+// knows, where it answers, which agents it may pass the conversation to and
+// who takes over when it hands the conversation to a person.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -43,6 +45,7 @@ const agentId = computed(() => route.params.agentId);
 const isEditing = computed(() => Boolean(agentId.value));
 
 const form = ref(emptyAgent());
+const otherAgents = ref([]);
 const isLoading = ref(false);
 const hasError = ref(false);
 const isSaving = ref(false);
@@ -61,9 +64,37 @@ const fieldClass =
 
 const isInboxChecked = id => form.value.inbox_ids.includes(id);
 const toggleInbox = (id, checked) => {
-  form.value.inbox_ids = checked
-    ? [...form.value.inbox_ids, id]
-    : form.value.inbox_ids.filter(item => item !== id);
+  form.value.inbox_ids = toggledIds(form.value.inbox_ids, id, checked);
+};
+
+const isRouteChecked = id => form.value.route_agent_ids.includes(id);
+const toggleRoute = (id, checked) => {
+  form.value.route_agent_ids = toggledIds(
+    form.value.route_agent_ids,
+    id,
+    checked
+  );
+};
+
+const ROLE_HELP = {
+  triage: () => t('CRM_AI_AGENTS.FORM.ROLE_TRIAGE_HELP'),
+  specialist: () => t('CRM_AI_AGENTS.FORM.ROLE_SPECIALIST_HELP'),
+};
+const ROLE_LABELS = {
+  triage: () => t('CRM_AI_AGENTS.ROLES.TRIAGE'),
+  specialist: () => t('CRM_AI_AGENTS.ROLES.SPECIALIST'),
+};
+
+// Every other agent of the account can receive the conversation.
+const loadOtherAgents = async () => {
+  try {
+    const { data } = await CrmAiAgentsAPI.get();
+    otherAgents.value = (data.payload || []).filter(
+      item => String(item.id) !== String(agentId.value)
+    );
+  } catch (error) {
+    otherAgents.value = [];
+  }
 };
 
 const isActiveCapability = item => ACTIVE_CAPABILITIES.includes(item);
@@ -118,6 +149,7 @@ onMounted(() => {
   store.dispatch('teams/get');
   store.dispatch('agents/get');
   load();
+  loadOtherAgents();
 });
 </script>
 
@@ -157,17 +189,48 @@ onMounted(() => {
             :class="fieldClass"
           />
         </label>
-        <div class="flex items-center gap-3">
-          <Switch v-model="form.enabled" data-testid="ai-agent-enabled" />
-          <div class="flex flex-col">
-            <span class="text-sm text-n-slate-12">
-              {{ t('CRM_AI_AGENTS.FORM.ENABLED') }}
+        <fieldset class="flex flex-col gap-2">
+          <legend class="mb-1 text-sm text-n-slate-12">
+            {{ t('CRM_AI_AGENTS.FORM.ROLE') }}
+          </legend>
+          <label
+            v-for="role in ROLES"
+            :key="role"
+            :data-testid="`ai-agent-role-${role}`"
+            class="flex items-start gap-3 px-3 py-2 text-sm border cursor-pointer rounded-lg border-n-weak"
+            :class="form.role === role ? 'border-n-brand' : ''"
+          >
+            <input
+              v-model="form.role"
+              type="radio"
+              name="ai-agent-role"
+              :value="role"
+              class="mt-1"
+            />
+            <span class="flex flex-col">
+              <span class="text-n-slate-12">{{ ROLE_LABELS[role]() }}</span>
+              <span class="text-xs text-n-slate-11">{{
+                ROLE_HELP[role]()
+              }}</span>
             </span>
-            <span class="text-xs text-n-slate-11">
-              {{ t('CRM_AI_AGENTS.FORM.ENABLED_HELP') }}
-            </span>
-          </div>
-        </div>
+          </label>
+        </fieldset>
+        <label class="flex flex-col gap-1 text-sm text-n-slate-12">
+          {{ t('CRM_AI_AGENTS.FORM.ROUTING_DESCRIPTION') }}
+          <span class="text-xs text-n-slate-11">
+            {{ t('CRM_AI_AGENTS.FORM.ROUTING_DESCRIPTION_HELP') }}
+          </span>
+          <input
+            v-model="form.routing_description"
+            data-testid="ai-agent-routing-description"
+            type="text"
+            :maxlength="LIMITS.ROUTING_DESCRIPTION"
+            :placeholder="
+              t('CRM_AI_AGENTS.FORM.ROUTING_DESCRIPTION_PLACEHOLDER')
+            "
+            :class="fieldClass"
+          />
+        </label>
       </section>
 
       <section class="flex flex-col gap-4">
@@ -236,6 +299,43 @@ onMounted(() => {
               <span class="truncate">{{ inbox.name }}</span>
               <span class="text-xs ms-auto text-n-slate-11">
                 {{ channelName(inbox.channel_type) }}
+              </span>
+            </label>
+          </li>
+        </ul>
+      </section>
+
+      <section class="flex flex-col gap-2">
+        <h2 class="mb-0 text-sm font-medium text-n-slate-12">
+          {{ t('CRM_AI_AGENTS.FORM.ROUTES') }}
+        </h2>
+        <p class="mb-0 text-xs text-n-slate-11">
+          {{ t('CRM_AI_AGENTS.FORM.ROUTES_HELP') }}
+        </p>
+        <p v-if="!otherAgents.length" class="mb-0 text-sm text-n-slate-11">
+          {{ t('CRM_AI_AGENTS.FORM.NO_ROUTES') }}
+        </p>
+        <ul
+          v-else
+          class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+        >
+          <li v-for="other in otherAgents" :key="other.id">
+            <label
+              data-testid="ai-agent-route"
+              class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-n-slate-12"
+            >
+              <Checkbox
+                :model-value="isRouteChecked(other.id)"
+                @update:model-value="checked => toggleRoute(other.id, checked)"
+              />
+              <span class="flex flex-col min-w-0">
+                <span class="truncate">{{ other.name }}</span>
+                <span
+                  v-if="other.routing_description"
+                  class="text-xs truncate text-n-slate-11"
+                >
+                  {{ other.routing_description }}
+                </span>
               </span>
             </label>
           </li>

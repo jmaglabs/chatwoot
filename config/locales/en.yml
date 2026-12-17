@@ -318,6 +318,8 @@ en:
       invalid_api_key: 'OpenAI API key is invalid or revoked. Please check your key in your OpenAI dashboard.'
     inboxes:
       bot_provider_conflict: 'Disconnect %{current_provider} before connecting %{requested_provider}'
+      crm_ai_agents_provider: 'internal AI agents'
+      internal_bot_not_allowed: 'The internal bot of an AI agent cannot be connected as an external bot.'
       imap:
         socket_error: Please check the network connection, IMAP address and try again.
         no_response_error: 'The IMAP server refused the login. Check the username (usually the full email address) and the mailbox password.'
@@ -893,6 +895,10 @@ en:
       assignee_invalid: 'Choose an agent of this account.'
       invalid_inbox: 'Choose inboxes of this account.'
       inbox_taken: 'One of the inboxes already has another AI agent.'
+      role_invalid: 'Choose the agent role: triage or specialist.'
+      routing_description_long: 'The "when to call this agent" text can have up to 500 characters.'
+      triage_taken: 'This inbox already has a triage agent. Each inbox can have only one.'
+      route_invalid: 'Choose other AI agents of this account to receive the conversation.'
     handoff:
       note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
       summary: 'Summary'
@@ -902,6 +908,8 @@ en:
         ai_unavailable: 'the AI is unavailable (off, no budget, no key or provider error)'
         reply_limit: 'reply limit reached'
         manual: 'a person took over'
+    transfer:
+      note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'
   crm_ai_settings:
     errors:
       budget_invalid: 'The monthly budget must be greater than zero (up to R$ 1,000,000), or left empty.'

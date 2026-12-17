@@ -2,26 +2,25 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "AI Agents",
     "TITLE": "AI Agents",
-    "DESCRIPTION": "AI agents answer customers in the inboxes you choose, using your instructions and knowledge, and pass the conversation to a person when needed.",
+    "DESCRIPTION": "Internal AI agents answer customers in the inboxes and emails they are linked to. An inbox can have several: one triage agent, which answers first and passes the conversation to the right specialist (e.g. finance), and as many specialists as you want. Each inbox uses internal agents or an external bot (Settings > Bots), never both.",
     "LOAD_ERROR": "Could not load the AI agents.",
     "RETRY": "Try again",
     "CANCEL": "Cancel",
     "GENERIC_ERROR": "Something went wrong. Try again.",
     "SETUP": {
-      "DISABLED": "CRM AI is off for this account, so agents will not answer.",
-      "NO_BUDGET": "CRM AI has no monthly budget, so agents will not answer.",
+      "DISABLED": "AI was paused for this account by support, so agents will not answer.",
+      "NO_BUDGET": "AI has no monthly budget, so agents will not answer.",
       "NO_KEY": "No AI key is registered in Super Admin, so agents will not answer.",
-      "LINK": "Open Settings › CRM AI"
+      "LINK": "Open Costs and usage"
     },
     "LIST": {
       "CREATE": "New agent",
       "EMPTY": "No AI agents yet. Create one to start answering customers.",
-      "ON": "On",
-      "OFF": "Off",
       "NO_INBOXES": "No inboxes",
       "DELETE": "Delete",
       "CONFIRM_DELETE": "Delete this agent?",
-      "DELETED": "AI agent deleted."
+      "DELETED": "AI agent deleted.",
+      "ROUTES": "Passes to: {names}"
     },
     "HANDOFFS": {
       "TITLE": "Conversations with a person",
@@ -50,15 +49,22 @@
       "NAME": "Name",
       "NAME_PLACEHOLDER": "e.g. Luna",
       "NAME_REQUIRED": "Enter a name for the agent.",
-      "ENABLED": "Answer customers",
-      "ENABLED_HELP": "Off by default. While off, the agent does nothing.",
+      "ROLE": "Role",
+      "ROLE_TRIAGE_HELP": "Answers first in the inbox and passes the conversation to the right specialist. Each inbox can have only one.",
+      "ROLE_SPECIALIST_HELP": "Answers one subject. Answers directly in the inbox when there is no triage agent, or when another agent passes the conversation.",
+      "ROUTING_DESCRIPTION": "When to call this agent",
+      "ROUTING_DESCRIPTION_PLACEHOLDER": "e.g. invoices, payments and refunds",
+      "ROUTING_DESCRIPTION_HELP": "Other agents read this text to decide to pass the conversation to this one.",
       "INSTRUCTIONS": "Instructions",
       "INSTRUCTIONS_PLACEHOLDER": "How the agent should talk and what it should not do.",
       "KNOWLEDGE": "Knowledge",
       "KNOWLEDGE_HELP": "Facts the agent may use: hours, prices, policies, FAQ. It does not invent anything outside this text.",
       "INBOXES": "Inboxes",
-      "INBOXES_HELP": "The agent answers new messages in these inboxes while no person is assigned. An inbox can have one agent.",
+      "INBOXES_HELP": "The agent answers new messages in these inboxes (email too) while no person is assigned. There is no on switch: once linked, it is active.",
       "NO_INBOXES": "No inboxes in this account.",
+      "ROUTES": "Can pass the conversation to",
+      "ROUTES_HELP": "This agent picks one of these when the subject is theirs. The chosen agent continues the conversation, even when it is not linked to the inbox.",
+      "NO_ROUTES": "Create other AI agents to pass conversations between them.",
       "CAPABILITIES": "What the agent can do",
       "SOON": "Coming soon",
       "HANDOFF_TITLE": "Pass to a person",
@@ -73,6 +79,37 @@
       "REPLY_LIMIT_INVALID": "The reply limit must be a whole number from 1 to 200.",
       "SAVE": "Save",
       "SAVED": "AI agent saved."
+    },
+    "TABS": {
+      "AGENTS": "Agents",
+      "HANDOFFS": "Conversations with people",
+      "COSTS": "Costs and usage"
+    },
+    "ROLES": {
+      "TRIAGE": "Triage",
+      "SPECIALIST": "Specialist"
+    },
+    "INBOX": {
+      "TITLE": "Internal AI agents of this inbox",
+      "DESC": "Check the agents that answer here. With a triage agent, it answers first and passes the conversation to the others.",
+      "EMPTY": "No AI agents in this account yet.",
+      "MANAGE": "Manage AI agents",
+      "SAVED": "Inbox AI agents updated.",
+      "UNLINKED": "Internal agents removed from this inbox.",
+      "EXTERNAL_TITLE": "External bot",
+      "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in Settings > Bots.",
+      "MODE": {
+        "TITLE": "Who answers automatically in this inbox",
+        "DESC": "Choose one mode. Both are never active at the same time.",
+        "CRM_AI_AGENTS": "Internal AI agents",
+        "CRM_AI_AGENTS_HELP": "The system AI agents answer here (several per inbox, with triage and specialists).",
+        "EXTERNAL_BOT": "External bot",
+        "EXTERNAL_BOT_HELP": "A bot of yours answers through webhook, API or MCP (Claude, Codex and others).",
+        "ACTIVE": "In use",
+        "BOT_IN_USE": "This inbox uses the external bot \"{name}\". Disconnect the bot to use internal agents.",
+        "AGENTS_IN_USE": "This inbox uses {count} internal AI agent(s). Remove them from this inbox to connect an external bot.",
+        "UNLINK_AGENTS": "Remove internal agents from this inbox"
+      }
     }
   }
 }

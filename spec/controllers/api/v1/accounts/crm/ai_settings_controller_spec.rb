@@ -10,12 +10,12 @@ RSpec.describe 'CRM AI settings API', type: :request do
   around { |example| with_modified_env(CRM_TRIAGE_PILOT_OPENAI_API_KEY: nil) { example.run } }
 
   describe 'GET /crm/ai_settings' do
-    it 'returns the defaults with AI switched off and no provider configured' do
+    it 'returns the defaults with AI on, no budget and no provider configured' do
       get path, headers: admin.create_new_auth_token
 
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
-      expect(body['settings']).to include('id' => nil, 'enabled' => false, 'monthly_budget_cents' => nil,
+      expect(body['settings']).to include('id' => nil, 'enabled' => true, 'monthly_budget_cents' => nil,
                                           'provider' => nil, 'model' => nil, 'alert_threshold_percent' => 80)
       expect(body['usage']).to include('budget_cents' => nil, 'spent_cents' => 0.0, 'percent_used' => nil,
                                        'calls_total' => 0, 'features' => [], 'timezone' => 'America/Sao_Paulo')

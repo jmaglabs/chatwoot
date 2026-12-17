@@ -4,10 +4,10 @@ RSpec.describe CrmAiAgent do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
 
-  it 'is off by default and always keeps the handoff capability' do
+  it 'is a specialist by default and always keeps the handoff capability' do
     agent = create(:crm_ai_agent, account: account, capabilities: ['move_card'])
 
-    expect(agent.enabled).to be(false)
+    expect(agent.role).to eq('specialist')
     expect(agent.max_replies_per_conversation).to eq(20)
     expect(agent.capabilities).to contain_exactly('handoff', 'move_card')
     expect(agent.capability?('handoff')).to be(true)
@@ -58,24 +58,94 @@ RSpec.describe CrmAiAgent do
     expect(AgentBot.exists?(bot.id)).to be(true)
   end
 
-  it 'finds the enabled agent of an inbox and makes the inbox a bot inbox' do
+  it 'acts in an inbox as soon as it is linked, with no on/off switch, and makes the inbox a bot inbox' do
     agent = create(:crm_ai_agent, account: account)
-    agent.crm_ai_agent_inboxes.create!(inbox: inbox)
 
     expect(described_class.active_for(inbox)).to be_nil
     expect(inbox.active_bot?).to be(false)
 
-    agent.update!(enabled: true)
+    agent.crm_ai_agent_inboxes.create!(inbox: inbox)
     expect(described_class.active_for(inbox)).to eq(agent)
     expect(inbox.reload.active_bot?).to be(true)
     expect(create(:conversation, account: account, inbox: inbox)).to be_pending
   end
 
-  it 'allows one agent per inbox and only inboxes of its account' do
-    create(:crm_ai_agent, account: account).crm_ai_agent_inboxes.create!(inbox: inbox)
+  it 'allows several agents per inbox, triage first, and only inboxes of its account' do
+    first = create(:crm_ai_agent, account: account, role: 'triage')
+    first.crm_ai_agent_inboxes.create!(inbox: inbox)
     second = create(:crm_ai_agent, account: account)
 
+    expect(second.crm_ai_agent_inboxes.create!(inbox: inbox)).to be_persisted
     expect(second.crm_ai_agent_inboxes.build(inbox: inbox)).not_to be_valid
     expect(second.crm_ai_agent_inboxes.build(inbox: create(:inbox))).not_to be_valid
+    expect(described_class.active_for(inbox)).to eq(first)
+  end
+
+  it 'refuses a second triage agent in an inbox and unknown roles' do
+    create(:crm_ai_agent, account: account, role: 'triage').crm_ai_agent_inboxes.create!(inbox: inbox)
+    second = create(:crm_ai_agent, account: account)
+    second.crm_ai_agent_inboxes.create!(inbox: inbox)
+
+    second.role = 'triage'
+    expect(second).not_to be_valid
+    expect(second.errors[:role]).to include(I18n.t('crm_ai_agents.errors.triage_taken'))
+    third = create(:crm_ai_agent, account: account, role: 'triage')
+    expect(third.crm_ai_agent_inboxes.build(inbox: inbox)).not_to be_valid
+    expect(build(:crm_ai_agent, account: account, role: 'boss')).not_to be_valid
+  end
+
+  it 'routes only to other agents of the account and follows the conversation agent while reachable' do
+    triage = create(:crm_ai_agent, account: account, role: 'triage')
+    triage.crm_ai_agent_inboxes.create!(inbox: inbox)
+    finance = create(:crm_ai_agent, account: account, routing_description: ' Boletos e pagamentos ')
+    other = create(:crm_ai_agent, account: account)
+
+    expect(finance.routing_description).to eq('Boletos e pagamentos')
+    expect(triage.routes.build(target_agent: triage)).not_to be_valid
+    expect(triage.routes.build(target_agent: create(:crm_ai_agent))).not_to be_valid
+    triage.routes.create!(target_agent: finance)
+
+    conversation = create(:conversation, account: account, inbox: inbox)
+    expect(described_class.for_conversation(conversation)).to eq(triage)
+    CrmAiConversationAgent.assign!(conversation, finance, from: triage)
+    expect(described_class.for_conversation(conversation)).to eq(finance)
+
+    CrmAiConversationAgent.assign!(conversation, other, from: triage)
+    expect(described_class.for_conversation(conversation)).to eq(triage)
+  end
+
+  describe 'exclusive automation mode per inbox' do
+    let(:agent) { create(:crm_ai_agent, account: account) }
+    let(:bot) { create(:agent_bot, account: account) }
+
+    it 'refuses internal agents in an inbox with an external bot and the other way round' do
+      AgentBotInbox.create!(inbox: inbox, agent_bot: bot)
+      expect(inbox.automation_mode).to eq('external_bot')
+
+      link = agent.crm_ai_agent_inboxes.build(inbox: inbox)
+      expect(link).not_to be_valid
+      expect(link.errors[:inbox_id].join).to include('Agent Bot')
+
+      inbox.agent_bot_inbox.destroy!
+      agent.crm_ai_agent_inboxes.create!(inbox: inbox)
+      expect(inbox.reload.automation_mode).to eq('crm_ai_agents')
+
+      bot_link = AgentBotInbox.new(inbox: inbox, agent_bot: bot)
+      expect(bot_link).not_to be_valid
+      expect(bot_link.errors[:base].join).to include(I18n.t('errors.inboxes.crm_ai_agents_provider'))
+    end
+
+    it 'ignores old internal links while an external bot answers and never connects a hidden agent bot' do
+      agent.crm_ai_agent_inboxes.create!(inbox: inbox)
+      AgentBotInbox.new(inbox: inbox, agent_bot: bot).save!(validate: false)
+
+      expect(described_class.active_for(inbox)).to be_nil
+      expect(inbox.automation_mode).to eq('external_bot')
+
+      other_inbox = create(:inbox, account: account)
+      expect(AgentBotInbox.new(inbox: other_inbox, agent_bot: agent.agent_bot)).not_to be_valid
+      expect(inbox.automation_mode).not_to be_nil
+      expect(create(:inbox, account: account).automation_mode).to be_nil
+    end
   end
 end
