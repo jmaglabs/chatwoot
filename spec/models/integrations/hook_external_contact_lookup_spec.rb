@@ -11,8 +11,7 @@ RSpec.describe Integrations::Hook do
 
   context 'without Active Record encryption keys' do
     before do
-      described_class.name
-      allow(Chatwoot).to receive(:encryption_configured?).and_return(false)
+      allow(Integrations::ExternalContactLookup).to receive(:available?).and_return(false)
     end
 
     it 'cannot be saved, so the token is never stored as plain text' do
@@ -32,8 +31,7 @@ RSpec.describe Integrations::Hook do
 
   context 'with Active Record encryption keys' do
     before do
-      described_class.name
-      allow(Chatwoot).to receive(:encryption_configured?).and_return(true)
+      allow(Integrations::ExternalContactLookup).to receive(:available?).and_return(true)
     end
 
     it 'accepts a public https endpoint and a system name' do

@@ -11,9 +11,7 @@ RSpec.describe 'External contact lookup API', type: :request do
   let(:settings) { { enabled: true, system_name: 'CRM Exemplo', endpoint_url: 'https://crm.example.com/api/chatwoot/lookup' } }
 
   before do
-    # Load the model first, so `encrypts` follows the real keys of this machine (none in CI).
-    Integrations::Hook.name
-    allow(Chatwoot).to receive(:encryption_configured?).and_return(true)
+    allow(Integrations::ExternalContactLookup).to receive(:available?).and_return(true)
     allow(Resolv).to receive(:getaddresses).and_call_original
     allow(Resolv).to receive(:getaddresses).with('crm.example.com').and_return(['93.184.216.34'])
     Redis::Alfred.with { |conn| conn.keys('external_contact_lookup:*').each { |key| conn.del(key) } }
@@ -67,7 +65,7 @@ RSpec.describe 'External contact lookup API', type: :request do
     end
 
     it 'does not save anything without encryption keys' do
-      allow(Chatwoot).to receive(:encryption_configured?).and_return(false)
+      allow(Integrations::ExternalContactLookup).to receive(:available?).and_return(false)
 
       patch path, params: { external_contact_lookup: settings }, headers: admin.create_new_auth_token, as: :json
 
@@ -193,7 +191,7 @@ RSpec.describe 'External contact lookup API', type: :request do
       expect(response).to have_http_status(:not_found)
 
       account.hooks.find_by(app_id: 'external_contact_lookup').update!(status: 'enabled')
-      allow(Chatwoot).to receive(:encryption_configured?).and_return(false)
+      allow(Integrations::ExternalContactLookup).to receive(:available?).and_return(false)
       get lookup_path, params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
       expect(response).to have_http_status(:not_found)
       expect(a_request(:any, /.*/)).not_to have_been_made

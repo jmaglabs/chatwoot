@@ -6,7 +6,7 @@
 # - The endpoint URL must follow Integrations::ExternalContactLookup::EndpointPolicy.
 class ExternalContactLookupEndpointValidator < ActiveModel::Validator
   def validate(record)
-    record.errors.add(:base, I18n.t('errors.external_contact_lookup.encryption_unavailable')) unless Chatwoot.encryption_configured?
+    record.errors.add(:base, I18n.t('errors.external_contact_lookup.encryption_unavailable')) unless Integrations::ExternalContactLookup.available?
 
     validate_system_name(record)
     validate_endpoint_url(record)

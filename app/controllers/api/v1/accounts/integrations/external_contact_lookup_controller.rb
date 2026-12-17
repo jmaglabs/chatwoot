@@ -69,13 +69,13 @@ class Api::V1::Accounts::Integrations::ExternalContactLookupController < Api::V1
   end
 
   def active_hook
-    return unless Chatwoot.encryption_configured?
+    return unless Integrations::ExternalContactLookup.available?
 
     Current.account.hooks.find_by(app_id: APP_ID, status: :enabled)
   end
 
   def ensure_encryption_configured
-    return if Chatwoot.encryption_configured?
+    return if Integrations::ExternalContactLookup.available?
 
     render json: { error: 'encryption_unavailable', message: I18n.t('errors.external_contact_lookup.encryption_unavailable') },
            status: :unprocessable_entity
@@ -96,12 +96,12 @@ class Api::V1::Accounts::Integrations::ExternalContactLookupController < Api::V1
 
   def settings_payload(record)
     {
-      available: Chatwoot.encryption_configured?,
+      available: Integrations::ExternalContactLookup.available?,
       configured: record.present?,
       enabled: record.present? && record.enabled?,
       system_name: record&.settings&.dig('system_name'),
       endpoint_url: record&.settings&.dig('endpoint_url'),
-      access_token: (record.access_token if record.present? && Chatwoot.encryption_configured?),
+      access_token: (record.access_token if record.present? && Integrations::ExternalContactLookup.available?),
       updated_at: record&.updated_at
     }
   end

@@ -10,9 +10,7 @@ RSpec.describe Integrations::ExternalContactLookup::Lookup do
   let(:json_headers) { { 'Content-Type' => 'application/json' } }
 
   before do
-    # Load the model first, so `encrypts` follows the real keys of this machine (none in CI).
-    Integrations::Hook.name
-    allow(Chatwoot).to receive(:encryption_configured?).and_return(true)
+    allow(Integrations::ExternalContactLookup).to receive(:available?).and_return(true)
     allow(Resolv).to receive(:getaddresses).and_call_original
     allow(Resolv).to receive(:getaddresses).with('crm.example.com').and_return(['93.184.216.34'])
     cache_keys.each { |key| Redis::Alfred.delete(key) }
