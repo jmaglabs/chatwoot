@@ -42,7 +42,6 @@ import LocationBubble from './bubbles/Location.vue';
 import CSATBubble from './bubbles/CSAT.vue';
 import FormBubble from './bubbles/Form.vue';
 import WhatsappFlowResponseBubble from './bubbles/WhatsappFlowResponse.vue';
-import WhatsappReferral from './bubbles/Text/WhatsappReferral.vue';
 
 import MessageError from './MessageError.vue';
 import ForwardEmailPanel from './forward/ForwardEmailPanel.vue';
@@ -398,12 +397,6 @@ const isForwardedEmail = computed(
   () => !!props.contentAttributes?.forwardedMessageId && !isMessageDeleted.value
 );
 
-const shouldShowWhatsappReferral = computed(
-  () =>
-    variant.value === MESSAGE_VARIANTS.USER &&
-    !!props.contentAttributes?.referral
-);
-
 const payloadForContextMenu = computed(() => {
   return {
     id: props.id,
@@ -461,6 +454,9 @@ const shouldRenderMessage = computed(() => {
     !!props.contentAttributes?.whatsappFlowResponse;
   const isFailedMessage = props.status === MESSAGE_STATUS.FAILED;
   const hasExternalError = !!props.contentAttributes?.externalError;
+  const hasAdReferral =
+    variant.value === MESSAGE_VARIANTS.USER &&
+    !!props.contentAttributes?.referral;
 
   return (
     hasAttachments ||
@@ -469,7 +465,7 @@ const shouldRenderMessage = computed(() => {
     isUnsupported ||
     isAnIntegrationMessage ||
     hasWhatsappFlowResponse ||
-    shouldShowWhatsappReferral.value ||
+    hasAdReferral ||
     isFailedMessage ||
     hasExternalError
   );
@@ -631,15 +627,10 @@ provideMessageContext({
         :class="{
           'ltr:ml-8 rtl:mr-8 justify-end': orientation === ORIENTATION.RIGHT,
           'ltr:mr-8 rtl:ml-8': orientation === ORIENTATION.LEFT,
-          'flex-col items-start gap-2':
-            shouldShowWhatsappReferral || isForwardedEmail,
+          'flex-col items-start gap-2': isForwardedEmail,
         }"
         @contextmenu="openContextMenu($event)"
       >
-        <WhatsappReferral
-          v-if="shouldShowWhatsappReferral"
-          :referral="contentAttributes.referral"
-        />
         <ForwardedEmailBanner v-if="isForwardedEmail" />
         <Component :is="componentToRender" />
       </div>

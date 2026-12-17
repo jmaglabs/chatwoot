@@ -14,6 +14,14 @@ RSpec.describe CrmLeadMark do
       expect(described_class.mark_by_rule!(contact, rule)).to be_nil
     end
 
+    it 'adds the title of the ad to the origin, within the column size' do
+      mark = described_class.mark_by_rule!(contact, rule, ad_headline: "  Promoção   de\nteste ")
+      expect(mark.origin_label).to eq('Anúncios · Promoção de teste')
+
+      other = described_class.mark_by_rule!(create(:contact, account: account), rule, ad_headline: 'x' * 200)
+      expect(other.origin_name.length).to eq(120)
+    end
+
     it 'uses the lead source as origin, and keeps its name after it is deleted' do
       source = create(:crm_lead_source, account: account, funnel: create(:crm_funnel, :with_stages, account: account), name: 'Site')
       rule = create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source)

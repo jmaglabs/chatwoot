@@ -42,6 +42,16 @@ describe CrmLeadListener do
       expect(mark).to have_attributes(active: true, origin: 'rule')
     end
 
+    it 'keeps the headline of the ad in the origin' do
+      create(:crm_lead_rule, account: account, name: 'Anúncios')
+
+      receive_message('Vi o anúncio', content_attributes: { referral: referral })
+
+      expect(mark.origin_name).to eq('Anúncios · Promo')
+      mark.rule.update!(name: 'Campanhas')
+      expect(mark.reload.origin_label).to eq('Campanhas · Promo')
+    end
+
     it 'ignores rules that are off and rules of other accounts' do
       create(:crm_lead_rule, account: account, active: false)
       create(:crm_lead_rule)
