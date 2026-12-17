@@ -57,12 +57,6 @@ export default {
         ...followupRoutes,
         ...crmCampaignRoutes,
         {
-          path: 'crm/radar',
-          name: 'crm_radar',
-          meta: { permissions: ['administrator', 'agent'] },
-          component: () => import('./crm/CrmRadar.vue'),
-        },
-        {
           path: 'crm/ads',
           name: 'crm_ads',
           meta: {

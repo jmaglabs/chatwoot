@@ -570,15 +570,6 @@ const sectionEntries = computed(() => ({
         count: 'webmail/getTotalUnread',
       },
     },
-    ...onlyIf(isAdminOrAgent.value, [
-      {
-        name: 'CRM Radar',
-        label: t('CRM_RADAR.TITLE'),
-        icon: 'i-lucide-radar',
-        to: accountScopedRoute('crm_radar'),
-        activeOn: ['crm_radar'],
-      },
-    ]),
     {
       name: 'Canned Responses',
       label: t('NAV_HUB.ITEMS.CANNED_RESPONSES.TITLE'),

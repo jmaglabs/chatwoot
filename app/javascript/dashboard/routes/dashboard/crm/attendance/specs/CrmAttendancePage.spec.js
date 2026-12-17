@@ -1,6 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
+import CrmRadarAPI from 'dashboard/api/crmRadar';
 import CrmAttendancePage from '../CrmAttendancePage.vue';
 import CrmTransferDialog from '../CrmTransferDialog.vue';
 
@@ -8,10 +9,32 @@ const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   push: vi.fn(),
   isAdmin: { value: false },
+  query: {},
+  userId: 7,
+  openReminder: vi.fn(),
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: mocks.push }),
+  useRoute: () => ({ query: mocks.query }),
+}));
+vi.mock('dashboard/composables/store', async () => {
+  const { computed } = await import('vue');
+  return { useMapGetter: () => computed(() => mocks.userId) };
+});
+vi.mock('dashboard/api/crmRadar', () => ({ default: { list: vi.fn() } }));
+vi.mock(
+  'dashboard/components-next/ConversationReminders/ReminderDialog.vue',
+  () => ({
+    default: {
+      name: 'ReminderDialog',
+      props: ['conversationId', 'inboxId'],
+      template: '<div data-testid="reminder-dialog" />',
+      methods: { open: mocks.openReminder },
+    },
+  })
+);
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: mocks.isAdmin }),
 }));
@@ -103,6 +126,7 @@ const mountPage = async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.isAdmin.value = false;
+  mocks.query = {};
   CrmAttendanceAPI.list.mockResolvedValue(listResponse([row()]));
 });
 
@@ -311,5 +335,122 @@ describe('CrmAttendancePage', () => {
     expect(wrapper.find('[data-testid="attendance-empty"]').exists()).toBe(
       true
     );
+  });
+
+  describe('Atrasadas (the old Radar de respostas)', () => {
+    const lateRow = (overrides = {}) => ({
+      id: 51,
+      contact_name: 'Bruno',
+      assignee_id: null,
+      assignee_name: null,
+      inbox_id: 2,
+      waiting_since: new Date(Date.now() - 30 * 3600000).toISOString(),
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      CrmRadarAPI.list.mockResolvedValue({
+        data: {
+          payload: [
+            lateRow(),
+            lateRow({ id: 52, assignee_id: 7, assignee_name: 'Eu' }),
+            lateRow({
+              id: 53,
+              assignee_id: 9,
+              assignee_name: 'Ana',
+              waiting_since: new Date(Date.now() - 50 * 3600000).toISOString(),
+            }),
+          ],
+          next_page: null,
+        },
+      });
+    });
+
+    it('opens on Atrasadas from the old radar link, with 24 h', async () => {
+      mocks.query = { tab: 'late' };
+      const wrapper = await mountPage();
+
+      expect(CrmAttendanceAPI.list).not.toHaveBeenCalled();
+      expect(CrmRadarAPI.list).toHaveBeenCalledWith({ hours: 24, page: 1 });
+      expect(
+        wrapper
+          .find('[data-testid="attendance-late-24"]')
+          .attributes('aria-pressed')
+      ).toBe('true');
+      const waits = wrapper.findAll('[data-testid="attendance-late-wait"]');
+      expect(waits[0].text()).toContain('CRM_ATTENDANCE.LATE.HOURS');
+      expect(waits[2].text()).toContain('CRM_ATTENDANCE.LATE.DAYS');
+      const assignees = wrapper.findAll(
+        '[data-testid="attendance-late-assignee"]'
+      );
+      expect(assignees[0].text()).toBe('CRM_RADAR.UNASSIGNED');
+      expect(assignees[1].text()).toBe('CRM_ATTENDANCE.LATE.ASSIGNEE');
+    });
+
+    it('changes the wait time and keeps the other tab counts', async () => {
+      const wrapper = await mountPage();
+      await wrapper.find('[data-testid="tab-late"]').trigger('click');
+      await flushPromises();
+      expect(CrmRadarAPI.list).toHaveBeenLastCalledWith({
+        hours: 24,
+        page: 1,
+      });
+
+      await wrapper.find('[data-testid="attendance-late-4"]').trigger('click');
+      await flushPromises();
+
+      expect(CrmRadarAPI.list).toHaveBeenLastCalledWith({ hours: 4, page: 1 });
+      expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(1);
+      expect(wrapper.find('[data-testid="tab-mine"]').text()).toContain('3');
+      expect(
+        wrapper.find('[data-testid="attendance-late-hours"]').exists()
+      ).toBe(true);
+    });
+
+    it('offers Lembrar on every row, Assumir when nobody has it and Transferir on mine', async () => {
+      mocks.query = { tab: 'late' };
+      const wrapper = await mountPage();
+      const rows = wrapper.findAll('[data-testid="attendance-row"]');
+      const has = (rowWrapper, id) =>
+        rowWrapper.find(`[data-testid="attendance-${id}"]`).exists();
+
+      expect(rows.map(r => has(r, 'remind'))).toEqual([true, true, true]);
+      expect(rows.map(r => has(r, 'take'))).toEqual([true, false, false]);
+      expect(rows.map(r => has(r, 'transfer'))).toEqual([false, true, false]);
+      expect(wrapper.text()).not.toContain('CASE');
+
+      await rows[0].find('[data-testid="attendance-remind"]').trigger('click');
+      await flushPromises();
+      expect(mocks.openReminder).toHaveBeenCalled();
+      const dialog = wrapper.findComponent({ name: 'ReminderDialog' });
+      expect(dialog.props()).toEqual({ conversationId: 51, inboxId: 2 });
+
+      CrmAttendanceAPI.take.mockResolvedValue({});
+      await rows[0].find('[data-testid="attendance-take"]').trigger('click');
+      await flushPromises();
+      expect(CrmAttendanceAPI.take).toHaveBeenCalledWith(51);
+    });
+
+    it('lets administrators transfer any late conversation', async () => {
+      mocks.isAdmin.value = true;
+      mocks.query = { tab: 'late' };
+      const wrapper = await mountPage();
+
+      expect(
+        wrapper.findAll('[data-testid="attendance-transfer"]')
+      ).toHaveLength(3);
+    });
+
+    it('shows the radar empty state with a hint', async () => {
+      CrmRadarAPI.list.mockResolvedValue({
+        data: { payload: [], next_page: null },
+      });
+      mocks.query = { tab: 'late' };
+      const wrapper = await mountPage();
+
+      expect(wrapper.find('[data-testid="attendance-empty"]').exists()).toBe(
+        true
+      );
+    });
   });
 });

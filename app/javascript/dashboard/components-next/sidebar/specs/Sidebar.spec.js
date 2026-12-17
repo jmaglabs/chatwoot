@@ -21,7 +21,6 @@ const ROUTES = {
   conversation_unattended: EVERYONE,
   inbox_view: EVERYONE,
   webmail_dashboard: EVERYONE,
-  crm_radar: EVERYONE,
   canned_list: EVERYONE,
   crm_funnels: EVERYONE,
   contacts_dashboard_index: EVERYONE,
@@ -181,7 +180,6 @@ describe('Sidebar sections', () => {
       'Conversation',
       'CRM Attendance',
       'Webmail',
-      'CRM Radar',
       'Canned Responses',
     ]);
     expect(itemsOf(wrapper, 'crm')).toEqual([
@@ -261,7 +259,6 @@ describe('Sidebar sections', () => {
       'Conversation',
       'CRM Attendance',
       'Webmail',
-      'CRM Radar',
       'Canned Responses',
     ]);
     expect(itemsOf(wrapper, 'crm')).toEqual([

@@ -1,0 +1,40 @@
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { routes, ATTENDANCE_ROUTE } from '../attendance.routes';
+
+const makeRouter = () =>
+  createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/app/accounts/:accountId',
+        component: { template: '<router-view />' },
+        children: routes.map(route =>
+          route.component
+            ? { ...route, component: { template: '<div />' } }
+            : route
+        ),
+      },
+    ],
+  });
+
+describe('attendance routes', () => {
+  it('sends the old Radar de respostas address to the Atrasadas tab', async () => {
+    const router = makeRouter();
+    await router.push('/app/accounts/3/crm/radar?from=bookmark');
+
+    expect(router.currentRoute.value.name).toBe(ATTENDANCE_ROUTE);
+    expect(router.currentRoute.value.params).toEqual({ accountId: '3' });
+    expect(router.currentRoute.value.query).toEqual({
+      from: 'bookmark',
+      tab: 'late',
+    });
+    expect(router.currentRoute.value.path).toBe(
+      '/app/accounts/3/crm/attendance'
+    );
+  });
+
+  it('keeps the attendance page open to agents and administrators', () => {
+    const page = routes.find(route => route.name === ATTENDANCE_ROUTE);
+    expect(page.meta.permissions).toEqual(['administrator', 'agent']);
+  });
+});
