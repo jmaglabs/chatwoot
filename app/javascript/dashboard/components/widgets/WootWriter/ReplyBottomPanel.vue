@@ -131,6 +131,7 @@ export default {
     'selectContentTemplate',
     'requestContactInfoTemplate',
     'selectWhatsappFlow',
+    'requestPayment',
   ],
   setup(props) {
     const { setSignatureFlagForInbox, fetchSignatureFlagFromUISettings } =
@@ -363,6 +364,16 @@ export default {
         sm
         data-test-id="send-whatsapp-flow"
         @click="$emit('selectWhatsappFlow')"
+      />
+      <NextButton
+        v-if="!isOnPrivateNote && !isEditorDisabled"
+        v-tooltip.top-end="$t('PAYMENT_REQUEST.BUTTON')"
+        icon="i-lucide-receipt"
+        slate
+        faded
+        sm
+        data-test-id="request-payment"
+        @click="$emit('requestPayment')"
       />
       <NextButton
         v-if="enableContentTemplates"

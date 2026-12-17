@@ -31,6 +31,7 @@ import { CMD_AI_ASSIST } from 'dashboard/helper/commandbar/events';
 import { getUndefinedVariablesInMessage } from '@chatwoot/utils';
 import WhatsappTemplates from './WhatsappTemplates/Modal.vue';
 import WhatsappFlowSendModal from './WhatsappFlows/SendModal.vue';
+import PaymentRequestModal from './PaymentRequests/RequestModal.vue';
 import ContentTemplates from './ContentTemplates/ContentTemplatesModal.vue';
 import { MESSAGE_MAX_LENGTH } from 'shared/helpers/MessageTypeHelper';
 import { isComposing } from 'shared/helpers/KeyboardHelpers';
@@ -86,6 +87,7 @@ export default {
     ContentTemplates,
     WhatsappTemplates,
     WhatsappFlowSendModal,
+    PaymentRequestModal,
     WootMessageEditor,
     QuotedEmailPreview,
     CopilotEditorSection,
@@ -676,6 +678,9 @@ export default {
     },
     openWhatsappFlowModal() {
       this.$refs.whatsappFlowSendModal?.open();
+    },
+    openPaymentRequestModal() {
+      this.$refs.paymentRequestModal?.open();
     },
     // Outside the 24-hour window a Flow goes inside an approved template.
     openFlowTemplateModal() {
@@ -1634,6 +1639,7 @@ export default {
         @toggle-insert-article="toggleInsertArticle"
         @request-contact-info-template="openContactInfoTemplateModal"
         @select-whatsapp-flow="openWhatsappFlowModal"
+        @request-payment="openPaymentRequestModal"
       />
     </Transition>
 
@@ -1653,6 +1659,12 @@ export default {
       ref="whatsappFlowSendModal"
       :conversation-id="conversationId"
       @use-template="openFlowTemplateModal"
+    />
+
+    <PaymentRequestModal
+      v-if="conversationId"
+      ref="paymentRequestModal"
+      :conversation-id="conversationId"
     />
 
     <ContentTemplates
