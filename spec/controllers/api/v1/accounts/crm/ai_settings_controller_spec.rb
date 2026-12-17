@@ -86,6 +86,14 @@ RSpec.describe 'CRM AI settings API', type: :request do
       expect(CrmAiSetting.count).to eq(0)
     end
 
+    it 'turns self-learning on, which starts off' do
+      patch path, params: { crm_ai_setting: { self_learning_enabled: true, self_learning_checked_until: Time.current } },
+                  headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['settings']).to include('self_learning_enabled' => true)
+      expect(CrmAiSetting.sole).to have_attributes(self_learning_enabled: true, self_learning_checked_until: nil)
+    end
+
     it 'ignores attributes outside the form' do
       patch path, params: { crm_ai_setting: { enabled: true, account_id: other_admin.accounts.first.id,
                                               threshold_alerted_at: Time.current } },

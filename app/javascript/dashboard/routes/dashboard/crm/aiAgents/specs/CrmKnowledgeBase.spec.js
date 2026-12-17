@@ -14,6 +14,14 @@ vi.mock('dashboard/api/crmKnowledgeItems', () => ({
   },
 }));
 
+vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
+  default: {
+    name: 'CrmKnowledgeSuggestions',
+    emits: ['approved'],
+    template: '<div data-testid="suggestions-stub" />',
+  },
+}));
+
 const item = (overrides = {}) => ({
   id: 1,
   title: 'Entrega',
@@ -180,5 +188,20 @@ describe('CrmKnowledgeBase', () => {
     expect(CrmKnowledgeItemsAPI.delete).toHaveBeenCalledWith(2);
     expect(rows(wrapper)).toHaveLength(1);
     expect(mocks.alert).toHaveBeenCalledWith('CRM_KNOWLEDGE.DELETED');
+  });
+
+  it('puts an approved suggestion on top of the list', async () => {
+    const wrapper = await mountBase();
+
+    wrapper
+      .findComponent({ name: 'CrmKnowledgeSuggestions' })
+      .vm.$emit(
+        'approved',
+        item({ id: 9, title: 'Trocas', source: 'ai_suggestion' })
+      );
+    await flushPromises();
+
+    expect(rows(wrapper)).toHaveLength(3);
+    expect(rows(wrapper)[0].text()).toContain('Trocas');
   });
 });
