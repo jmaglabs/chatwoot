@@ -1,0 +1,48 @@
+{
+  "CRM_AI_EVOLUTION": {
+    "TITLE": "AI evolution",
+    "DESCRIPTION": "Where the AI agents failed and how they are doing compared with the previous period. Read only.",
+    "PERIODS": {
+      "DAYS_7": "7 days",
+      "DAYS_30": "30 days",
+      "DAYS_90": "90 days"
+    },
+    "COMPARED": "Last {days} days compared with the {days} days before.",
+    "HISTORY_LINK": "See AI call history",
+    "LOAD_ERROR": "Could not load the AI evolution.",
+    "RETRY": "Try again",
+    "EMPTY": "No AI agent or AI call yet.",
+    "EMPTY_HINT": "Create an AI agent to follow here how it evolves.",
+    "AGENTS": {
+      "TITLE": "Agents",
+      "EMPTY": "No AI agent in this account."
+    },
+    "METRICS": {
+      "REPLIES": "Replies",
+      "HANDOFFS": "Handed to a person",
+      "ERRORS": "Errors"
+    },
+    "BLOCKED": "Blocked calls (budget, AI off or no key): {count}",
+    "CHANGE": {
+      "MORE": "+{count} vs previous period",
+      "LESS": "-{count} vs previous period",
+      "SAME": "Same as previous period"
+    },
+    "REASONS": {
+      "TITLE": "Why it handed over",
+      "EMPTY": "No conversation handed to a person in this period."
+    },
+    "FAILURES": {
+      "TITLE": "Where the AI failed",
+      "EMPTY": "No failure in this period.",
+      "ERROR": "Error in {feature}",
+      "OPEN_CONVERSATION": "Open conversation #{id}",
+      "NO_CONVERSATION": "Conversation deleted",
+      "NO_CODE": "No error code"
+    },
+    "ERRORS_BY_CODE": {
+      "TITLE": "Errors by type",
+      "EMPTY": "No error in this period."
+    }
+  }
+}

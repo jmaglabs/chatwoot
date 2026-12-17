@@ -206,6 +206,14 @@ export const NAV_HUB_ITEMS = [
     query: { tab: 'costs' },
   },
   {
+    // Administrators only (the route says so): where the agents failed.
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'AI_EVOLUTION',
+    icon: 'i-lucide-trending-up',
+    route: 'crm_ai_evolution',
+  },
+  {
     hub: 'ai',
     section: 'AI_WATCH',
     key: 'BOT_REPORTS',
