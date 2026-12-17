@@ -84,6 +84,7 @@
     },
     "TABS": {
       "AGENTS": "Agents",
+      "KNOWLEDGE": "Knowledge base",
       "COSTS": "Costs and usage"
     },
     "ROLES": {

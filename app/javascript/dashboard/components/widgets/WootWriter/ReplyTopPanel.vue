@@ -1,5 +1,6 @@
 <script>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { useElementSize } from '@vueuse/core';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useCaptain } from 'dashboard/composables/useCaptain';
 import { useTrack } from 'dashboard/composables';
@@ -9,6 +10,7 @@ import { CAPTAIN_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import EditorModeToggle from './EditorModeToggle.vue';
 import CopilotMenuBar from './CopilotMenuBar.vue';
+import CrmReplySuggestionButton from './CrmReplySuggestionButton.vue';
 
 export default {
   name: 'ReplyTopPanel',
@@ -16,6 +18,7 @@ export default {
     NextButton,
     EditorModeToggle,
     CopilotMenuBar,
+    CrmReplySuggestionButton,
   },
   directives: {
     OnClickOutside: vOnClickOutside,
@@ -79,6 +82,20 @@ export default {
     };
 
     const { captainTasksEnabled } = useCaptain();
+
+    // "Suggest reply" shows its label only when the panel has room for it,
+    // and steps aside when even its icon would push "Mensagem Privada" to a
+    // second line (pt-BR needs 239 px for the mode toggle).
+    const panelRef = ref(null);
+    const { width: panelWidth } = useElementSize(panelRef);
+    const crmSuggestionFits = computed(
+      () => panelWidth.value >= (captainTasksEnabled.value ? 400 : 300)
+    );
+    const crmSuggestionCompact = computed(
+      () =>
+        props.isMessageLengthReachingThreshold ||
+        panelWidth.value < (captainTasksEnabled.value ? 560 : 480)
+    );
     const showCopilotMenu = ref(false);
     const copilotToggleRef = ref(null);
 
@@ -120,6 +137,9 @@ export default {
       handleNoteClick,
       REPLY_EDITOR_MODES,
       captainTasksEnabled,
+      panelRef,
+      crmSuggestionFits,
+      crmSuggestionCompact,
       handleCopilotAction,
       showCopilotMenu,
       copilotToggleRef,
@@ -132,6 +152,13 @@ export default {
       return {
         'is-active': this.mode === REPLY_EDITOR_MODES.REPLY,
       };
+    },
+    showCrmReplySuggestion() {
+      return (
+        this.mode === REPLY_EDITOR_MODES.REPLY &&
+        !this.isReplyRestricted &&
+        this.crmSuggestionFits
+      );
     },
     noteButtonClass() {
       return {
@@ -152,6 +179,7 @@ export default {
 
 <template>
   <div
+    ref="panelRef"
     class="flex justify-between gap-2 h-[3.25rem] items-center ltr:pl-3 ltr:pr-2 rtl:pr-3 rtl:pl-2"
   >
     <EditorModeToggle
@@ -160,15 +188,29 @@ export default {
       :is-reply-restricted="isReplyRestricted"
       @toggle-mode="handleModeToggle"
     />
-    <div class="flex items-center mx-4 my-0">
+    <!-- Margins only with the warning: an empty spacer must not take the
+    room "Mensagem Privada" needs on 320 px screens. -->
+    <div
+      class="flex items-center my-0"
+      :class="{ 'mx-4': isMessageLengthReachingThreshold }"
+    >
       <div v-if="isMessageLengthReachingThreshold" class="text-xs">
         <span :class="charLengthClass">
           {{ characterLengthWarning }}
         </span>
       </div>
     </div>
-    <div v-if="captainTasksEnabled" class="flex items-center gap-2">
-      <div class="relative">
+    <div
+      v-if="showCrmReplySuggestion || captainTasksEnabled"
+      class="flex items-center gap-2"
+    >
+      <CrmReplySuggestionButton
+        v-if="showCrmReplySuggestion"
+        :conversation-id="conversationId"
+        :disabled="disabled || isEditorDisabled"
+        :compact="crmSuggestionCompact"
+      />
+      <div v-if="captainTasksEnabled" class="relative">
         <NextButton
           ref="copilotToggleRef"
           ghost
@@ -195,6 +237,7 @@ export default {
         />
       </div>
       <NextButton
+        v-if="captainTasksEnabled"
         ghost
         class="text-n-slate-11"
         sm

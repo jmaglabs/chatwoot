@@ -1,0 +1,15 @@
+{
+  "CRM_REPLY_SUGGESTION": {
+    "BUTTON": "Sugerir resposta",
+    "HINT": "A IA do CRM escreve um rascunho no editor. Nada é enviado: revise e envie você mesmo.",
+    "INSERTED": "Rascunho colocado no editor. Revise antes de enviar.",
+    "ERRORS": {
+      "DISABLED": "A IA do CRM está desligada nesta conta.",
+      "NO_BUDGET": "Defina um orçamento mensal da IA do CRM para usar a sugestão de resposta.",
+      "PROVIDER_MISSING": "Falta cadastrar a chave de IA no Super Admin.",
+      "OVER_BUDGET": "O orçamento deste mês da IA do CRM acabou.",
+      "EMPTY_CONVERSATION": "Ainda não há mensagens para basear uma resposta.",
+      "FAILED": "Não foi possível sugerir uma resposta agora. Tente de novo."
+    }
+  }
+}

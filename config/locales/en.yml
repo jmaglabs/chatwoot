@@ -882,6 +882,19 @@ en:
 
       Transcript:
       %{format_messages}
+  crm_knowledge:
+    errors:
+      title_blank: 'Enter a title for the article.'
+      title_long: 'The title can have up to 150 characters.'
+      content_blank: 'Write the content of the article.'
+      content_long: 'The content can have up to 4,000 characters.'
+      too_many: 'The knowledge base can have up to %{max} articles.'
+  crm_contact_memories:
+    errors:
+      content_blank: 'Write the note.'
+      content_long: 'The note can have up to 500 characters.'
+      contact_invalid: 'Choose a contact of this account.'
+      too_many: 'A contact can have up to %{max} notes.'
   crm_ai_agents:
     errors:
       name_blank: 'Enter a name for the AI agent.'

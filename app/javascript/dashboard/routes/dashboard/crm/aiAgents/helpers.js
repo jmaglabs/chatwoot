@@ -10,6 +10,7 @@ export const ROUTE_NAMES = Object.values(ROUTES);
 // The old "handoffs" tab moved to the Central de alertas (crm_alerts).
 export const TABS = {
   AGENTS: 'agents',
+  KNOWLEDGE: 'knowledge',
   COSTS: 'costs',
 };
 export const OLD_HANDOFFS_TAB = 'handoffs';
