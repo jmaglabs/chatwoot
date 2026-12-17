@@ -40,8 +40,7 @@ module MessageAdThumbnail
     return if value.nil? || conversation_id.nil?
 
     repeated = Message.where(conversation_id: conversation_id)
-                      .where("(messages.content_attributes #>> '{}')::jsonb -> 'referral' ->> ? = ?", key, value)
-                      .exists?
+                      .exists?(["(messages.content_attributes #>> '{}')::jsonb -> 'referral' ->> ? = ?", key, value])
     self.content_attributes = content_attributes.except('referral') if repeated
   end
 
