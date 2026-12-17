@@ -1089,8 +1089,23 @@ pt_BR:
       label_not_found: 'Escolha etiquetas que existem nesta conta.'
       too_many_labels: 'Escolha até 20 etiquetas.'
       field_mapping_invalid: 'Confira o mapeamento: use só nome, e-mail, telefone, título, valor e observações, cada um com o nome de um campo.'
+      fields_invalid: 'Não foi possível ler os campos do formulário. Recarregue a página e tente de novo.'
+      too_many_fields: 'Crie até %{max} campos personalizados.'
+      field_label_blank: 'Dê um nome para cada campo personalizado.'
+      field_label_too_long: 'O nome do campo "%{field}" pode ter até %{max} caracteres.'
+      field_key_invalid: 'A chave do campo "%{field}" deve começar com letra e ter só letras minúsculas sem acento, números e _ (até 40).'
+      field_key_taken: 'A chave do campo "%{field}" já está em uso. Escolha outra.'
+      field_type_invalid: 'Escolha o tipo do campo "%{field}".'
+      field_options_blank: 'Informe as opções da lista do campo "%{field}".'
+      field_options_too_many: 'A lista do campo "%{field}" pode ter até %{max} opções.'
+      field_option_too_long: 'Cada opção do campo "%{field}" pode ter até %{max} caracteres.'
+      field_form_key_invalid: 'O nome no formulário do campo "%{field}" não pode ter espaços nem começar com ponto.'
+      field_form_key_taken: 'Dois campos usam o nome "%{name}" no formulário. Mude o do campo "%{field}".'
+      field_type_conflict: 'O contato já tem um atributo com a chave do campo "%{field}", de outro tipo. Use o mesmo tipo ou outra chave.'
       intake:
         missing_contact_data: 'O lead precisa ter nome, e-mail ou telefone.'
+        missing_required_fields: 'Faltam campos obrigatórios: %{fields}.'
+        invalid_fields: 'Confira o valor destes campos: %{fields}.'
         invalid_payload: 'Não foi possível ler os dados enviados.'
         stage_missing: 'A etapa desta fonte foi excluída. Escolha outra etapa.'
     intake:
@@ -1101,6 +1116,9 @@ pt_BR:
       raw_email: 'E-mail enviado (inválido): %{value}'
       raw_phone: 'Telefone enviado (não reconhecido): %{value}'
       test_notes: 'Este é um lead de teste enviado pela tela da fonte de captação. Pode excluir.'
+      either: '%{first} ou %{second}'
+      'yes': 'Sim'
+      'no': 'Não'
   agent_capacity_policy:
     inbox_already_assigned: 'A caixa de entrada já foi atribuída a esta política'
   crm_followups:
