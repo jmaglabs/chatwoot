@@ -112,7 +112,6 @@ RSpec.describe 'Super Admin WhatsApp providers page', type: :request do
     it 'shows a single WhatsApp card in the overview, without WAHA or WhatsApp Embedded cards' do
       get super_admin_settings_path
 
-      # Only the cards that open a settings page; "Included" also lists the WhatsApp channel itself, without a link.
       cards = page.css('a[data-filter-item]').map { |card| card.at_css('.text-heading-3')&.text&.strip }
       expect(cards.count(I18n.t('super_admin.whatsapp_providers.title'))).to eq(1)
       expect(cards).not_to include('WAHA', 'WhatsApp Embedded')

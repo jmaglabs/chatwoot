@@ -4,14 +4,19 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import LeadSourceFields from './LeadSourceFields.vue';
 import {
-  LEAD_SOURCE_MAPPING_FIELDS,
   LEAD_SOURCE_MAX_LABELS,
+  formFieldsPayload,
+  formNameErrors,
+  isCustomField,
+  sourceFormFields,
 } from '../../helpers/leadSources';
 
 // Form of a lead source. It only collects the choices and emits them; the
 // page saves them. Funnel, stage, inbox and assignee are chosen in the lead
-// rules ("Lead chegou pela fonte de captação"), not here.
+// rules ("Lead chegou pela fonte de captação"), not here. The fields of the
+// source are edited in LeadSourceFields.
 const props = defineProps({
   source: { type: Object, default: null },
   labels: { type: Array, default: () => [] },
@@ -24,24 +29,20 @@ const emit = defineEmits(['submit', 'cancel']);
 const { t } = useI18n();
 
 const NAME_MAX = 120;
-const PATH_MAX = 100;
+
+// Sources saved before the contact rule accept a lead with only one of name,
+// e-mail or phone until the rule is turned on.
+const legacy = props.source?.require_contact_identity === false;
 
 const form = reactive({
   name: props.source?.name || '',
   labels: [...(props.source?.labels || [])],
   active: props.source ? !!props.source.active : true,
-  mapping: Object.fromEntries(
-    LEAD_SOURCE_MAPPING_FIELDS.map(field => [
-      field,
-      props.source?.field_mapping?.[field] || '',
-    ])
-  ),
+  fields: sourceFormFields(props.source),
+  requireContact: !legacy,
 });
 
 const submitted = ref(false);
-const showMapping = ref(
-  Object.values(form.mapping).some(value => !!value.trim())
-);
 
 const labelTitles = computed(() =>
   props.labels.map(label => label.title).sort()
@@ -71,51 +72,33 @@ const nameError = computed(() =>
     : ''
 );
 
-const mappingTexts = () => ({
-  name: {
-    label: t('CRM_LEAD_SOURCES.FORM.MAPPING.FIELDS.NAME'),
-    placeholder: t('CRM_LEAD_SOURCES.FORM.MAPPING.DEFAULTS.NAME'),
-  },
-  email: {
-    label: t('CRM_LEAD_SOURCES.FORM.MAPPING.FIELDS.EMAIL'),
-    placeholder: t('CRM_LEAD_SOURCES.FORM.MAPPING.DEFAULTS.EMAIL'),
-  },
-  phone: {
-    label: t('CRM_LEAD_SOURCES.FORM.MAPPING.FIELDS.PHONE'),
-    placeholder: t('CRM_LEAD_SOURCES.FORM.MAPPING.DEFAULTS.PHONE'),
-  },
-  title: {
-    label: t('CRM_LEAD_SOURCES.FORM.MAPPING.FIELDS.TITLE'),
-    placeholder: t('CRM_LEAD_SOURCES.FORM.MAPPING.DEFAULTS.TITLE'),
-  },
-  value: {
-    label: t('CRM_LEAD_SOURCES.FORM.MAPPING.FIELDS.VALUE'),
-    placeholder: t('CRM_LEAD_SOURCES.FORM.MAPPING.DEFAULTS.VALUE'),
-  },
-  notes: {
-    label: t('CRM_LEAD_SOURCES.FORM.MAPPING.FIELDS.NOTES'),
-    placeholder: t('CRM_LEAD_SOURCES.FORM.MAPPING.DEFAULTS.NOTES'),
-  },
-});
+const fieldsInvalid = computed(
+  () =>
+    Object.keys(formNameErrors(form.fields)).length > 0 ||
+    form.fields.some(
+      field =>
+        isCustomField(field) &&
+        (!field.label.trim() ||
+          (field.type === 'list' &&
+            !field.options.some(option => option.trim())))
+    )
+);
 
-const mappingFields = computed(() => {
-  const texts = mappingTexts();
-  return LEAD_SOURCE_MAPPING_FIELDS.map(field => ({ field, ...texts[field] }));
-});
+const fieldsError = computed(() =>
+  submitted.value && fieldsInvalid.value
+    ? t('CRM_LEAD_SOURCES.FORM.FIELDS.ERRORS.CHECK')
+    : ''
+);
 
 const onSubmit = () => {
   submitted.value = true;
-  if (nameError.value) return;
-  const fieldMapping = {};
-  LEAD_SOURCE_MAPPING_FIELDS.forEach(field => {
-    const path = form.mapping[field].trim();
-    if (path) fieldMapping[field] = path;
-  });
+  if (nameError.value || fieldsInvalid.value) return;
   emit('submit', {
     name: form.name.trim(),
     labels: [...form.labels],
     active: form.active,
-    field_mapping: fieldMapping,
+    form_fields: formFieldsPayload(form.fields),
+    require_contact_identity: form.requireContact,
   });
 };
 </script>
@@ -171,7 +154,11 @@ const onSubmit = () => {
           {{ t('CRM_LEAD_SOURCES.FORM.ACTIVE_LABEL') }}
         </span>
         <span id="crm-lead-source-active-hint" class="text-sm text-n-slate-11">
-          {{ t('CRM_LEAD_SOURCES.FORM.ACTIVE_HINT') }}
+          {{
+            form.active
+              ? t('CRM_LEAD_SOURCES.FORM.ACTIVE_HINT_ON')
+              : t('CRM_LEAD_SOURCES.FORM.ACTIVE_HINT_OFF')
+          }}
         </span>
       </div>
       <Switch
@@ -183,43 +170,16 @@ const onSubmit = () => {
       />
     </div>
 
-    <section class="flex flex-col gap-3 border rounded-xl border-n-weak">
-      <button
-        type="button"
-        class="flex items-center justify-between w-full gap-2 px-4 py-3 text-sm font-medium text-start text-n-slate-12"
-        :aria-expanded="showMapping"
-        aria-controls="crm-lead-source-mapping"
-        @click="showMapping = !showMapping"
-      >
-        {{ t('CRM_LEAD_SOURCES.FORM.MAPPING.TITLE') }}
-        <span
-          class="size-4"
-          :class="showMapping ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-          aria-hidden="true"
-        />
-      </button>
-      <div
-        v-show="showMapping"
-        id="crm-lead-source-mapping"
-        class="flex flex-col gap-4 px-4 pb-4"
-      >
-        <p class="text-sm text-n-slate-11 mb-0">
-          {{ t('CRM_LEAD_SOURCES.FORM.MAPPING.DESCRIPTION') }}
-        </p>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <Input
-            v-for="item in mappingFields"
-            :id="`crm-lead-source-mapping-${item.field}`"
-            :key="item.field"
-            v-model="form.mapping[item.field]"
-            :label="item.label"
-            :placeholder="item.placeholder"
-            :maxlength="PATH_MAX"
-            :disabled="isSaving"
-          />
-        </div>
-      </div>
-    </section>
+    <LeadSourceFields
+      v-model="form.fields"
+      v-model:require-contact="form.requireContact"
+      :legacy="legacy"
+      :disabled="isSaving"
+    />
+
+    <p v-if="fieldsError" role="alert" class="text-sm text-n-ruby-11 mb-0">
+      {{ fieldsError }}
+    </p>
 
     <p v-if="error" role="alert" class="text-sm text-n-ruby-11 mb-0">
       {{ error }}

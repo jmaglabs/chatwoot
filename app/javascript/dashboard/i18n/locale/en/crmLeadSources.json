@@ -43,27 +43,60 @@
       "NO_LABELS": "No labels in the account.",
       "LABELS_HINT": "Added to the contact and the conversation of each lead.",
       "ACTIVE_LABEL": "Receive leads",
-      "ACTIVE_HINT": "When off, the address refuses new leads.",
+      "ACTIVE_HINT_ON": "On: the address accepts new leads.",
+      "ACTIVE_HINT_OFF": "Off: the address refuses new leads.",
       "SAVE": "Save",
       "CREATE": "Create source",
-      "MAPPING": {
-        "TITLE": "Field mapping (advanced)",
-        "DESCRIPTION": "Only fill this in if your form uses different names. Use the name of the field sent or a dotted path such as contact.email. When empty, the most common names are recognized.",
-        "FIELDS": {
+      "FIELDS": {
+        "TITLE": "Form fields",
+        "DESCRIPTION": "Choose the fields this source receives, the name of each one in your form and which ones a lead must send.",
+        "MINIMUM": "Always required: name and at least an e-mail or a phone. They identify the contact and keep it from being duplicated.",
+        "LEGACY": "This source was created before required fields and accepts a lead with only a name, e-mail or phone.",
+        "LEGACY_SWITCH": "Require a name and at least an e-mail or a phone (recommended). Once saved, it cannot be undone.",
+        "NAMES": {
           "NAME": "Contact name",
-          "EMAIL": "Email",
+          "EMAIL": "E-mail",
           "PHONE": "Phone",
           "TITLE": "Card title",
           "VALUE": "Value",
           "NOTES": "Message"
         },
-        "DEFAULTS": {
-          "NAME": "Automatic: name, nome",
-          "EMAIL": "Automatic: email, e-mail",
-          "PHONE": "Automatic: phone, telefone, whatsapp",
-          "TITLE": "Automatic: title, subject",
-          "VALUE": "Automatic: value, valor",
-          "NOTES": "Automatic: message, mensagem"
+        "TYPES": {
+          "TEXT": "Text",
+          "NUMBER": "Number",
+          "DATE": "Date",
+          "LIST": "List",
+          "CHECKBOX": "Yes/No"
+        },
+        "FIXED": "Fixed field",
+        "STANDARD": "Standard field",
+        "CUSTOM_KIND": "Custom · {type} · key {key}",
+        "FORM_NAME": "Name in the form",
+        "USE": "Use",
+        "ALWAYS_USED": "Always used",
+        "REQUIRED": "Required",
+        "ALWAYS_REQUIRED": "Always required",
+        "REMOVE": "Remove the {name} field",
+        "LABEL": "Field name",
+        "LABEL_PLACEHOLDER": "E.g.: Company",
+        "KEY": "Key",
+        "KEY_HINT": "Saves the answer on the contact, in custom attributes. It cannot change after the field is created.",
+        "TYPE": "Type",
+        "OPTIONS": "Options",
+        "OPTIONS_HINT": "One option per line.",
+        "ADD": "Add custom field",
+        "ADD_TITLE": "New custom field",
+        "ADD_CONFIRM": "Add field",
+        "LIMIT": "Limit of {max} custom fields.",
+        "OTHERS": "Fields sent that are not on the list, or are turned off, show under \"Other fields\" in the card description.",
+        "ERRORS": {
+          "LABEL_REQUIRED": "Give the field a name.",
+          "KEY_INVALID": "The key must start with a letter and use only lowercase letters without accents, numbers and _.",
+          "KEY_TAKEN": "This key is already in use. Choose another one.",
+          "OPTIONS_REQUIRED": "Add at least one option.",
+          "FORM_NAME_INVALID": "No spaces and no dot at the start.",
+          "FORM_NAME_TAKEN": "Another field already uses this name.",
+          "CHECK": "Check the form fields."
         }
       }
     },
@@ -88,7 +121,7 @@
       "COPY_FAILED": "Could not copy. Select the text and copy it manually.",
       "HTML_TITLE": "HTML form",
       "CURL_TITLE": "curl example",
-      "FIELDS_HINT": "Send at least a name, email or phone. Other fields show up in the card description.",
+      "FIELDS_HINT": "Required: {fields}. The other fields are optional.",
       "SAMPLE_NAME": "Maria Souza",
       "SAMPLE_MESSAGE": "I would like a quote",
       "FORM_NAME": "Your name",
@@ -102,7 +135,14 @@
       "REGENERATE": "Generate new address",
       "REGENERATED": "New address generated. Update your website.",
       "REGENERATE_TITLE": "Generate a new address?",
-      "REGENERATE_DESCRIPTION": "The current address stops working right away. Forms and systems that use it will need the new address."
+      "REGENERATE_DESCRIPTION": "The current address stops working right away. Forms and systems that use it will need the new address.",
+      "FIELDS_HINT_ANY": "Send at least a name, e-mail or phone.",
+      "ERRORS_HINT": "If a required field is missing, the address answers with a 422 error, a message and the list of fields.",
+      "OR": "or",
+      "SAMPLE_TITLE": "Quote from the website",
+      "SAMPLE_TEXT": "Example",
+      "FORM_TITLE": "Subject",
+      "FORM_VALUE": "Value"
     },
     "EVENTS": {
       "TITLE": "Latest deliveries",
@@ -120,6 +160,8 @@
       },
       "ERRORS": {
         "MISSING_CONTACT_DATA": "Name, email or phone was missing.",
+        "MISSING_REQUIRED_FIELDS": "Required fields were missing: {fields}.",
+        "INVALID_FIELDS": "Invalid value in: {fields}.",
         "INVALID_PAYLOAD": "The data sent could not be read.",
         "STAGE_MISSING": "The funnel has no open stage to receive the lead.",
         "NO_RULE": "No rule is on for this source: the contact was marked as a lead, with no card.",
