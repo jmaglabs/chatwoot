@@ -70,6 +70,70 @@ RSpec.describe CrmLeadSource do
     end
   end
 
+  describe 'form fields' do
+    it 'starts with the six standard fields, name, e-mail and phone always on' do
+      source.update!(form_fields: [{ key: 'name', kind: 'standard', enabled: false }, { key: 'title', kind: 'standard', enabled: false }])
+
+      expect(source.form_fields.pluck('key')).to eq(%w[name title email phone value notes])
+      expect(source.form_field('name')['enabled']).to be(true)
+      expect(source.field_enabled?('title')).to be(false)
+      expect(source.require_contact_identity).to be(true)
+    end
+
+    it 'keeps field_mapping in sync with the form names, and reads field_mapping from old clients' do
+      source.update!(form_fields: [{ key: 'email', kind: 'standard', form_key: 'contato.email' }])
+      expect(source.field_mapping).to eq('email' => 'contato.email')
+      expect(source.paths_for('email').first).to eq('contato.email')
+
+      source.update!(field_mapping: { 'phone' => 'cel' })
+      expect(source.form_field('phone')['form_key']).to eq('cel')
+      expect(source.form_field('email')['form_key']).to eq('')
+    end
+
+    it 'cannot turn off the name and contact rule once on' do
+      source.save!
+      source.update!(require_contact_identity: false)
+
+      expect(source.reload.require_contact_identity).to be(true)
+    end
+
+    it 'creates the contact attributes of the custom fields, reusing existing ones' do
+      create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute', attribute_key: 'empresa',
+                                           attribute_display_name: 'Empresa', attribute_display_type: 'text')
+
+      source.update!(form_fields: [
+                       { key: 'empresa', kind: 'custom', label: 'Empresa', type: 'text', enabled: true },
+                       { key: 'plano', kind: 'custom', label: 'Plano', type: 'list', options: %w[Mensal Anual], enabled: true }
+                     ])
+
+      definitions = CustomAttributeDefinition.where(account_id: account.id, attribute_model: 'contact_attribute')
+      expect(definitions.pluck(:attribute_key)).to contain_exactly('empresa', 'plano')
+      expect(definitions.find_by(attribute_key: 'plano')).to have_attributes(attribute_display_type: 'list',
+                                                                             attribute_values: %w[Mensal Anual])
+    end
+
+    it 'explains what is wrong with a custom field' do
+      create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute', attribute_key: 'idade',
+                                           attribute_display_name: 'Idade', attribute_display_type: 'number')
+      cases = {
+        { key: 'empresa', kind: 'custom', label: '', type: 'text' } => 'Give each custom field a name.',
+        { key: 'Empresa X', kind: 'custom', label: 'Empresa', type: 'text' } => 'The key of the field "Empresa" must start',
+        { key: 'email', kind: 'custom', label: 'E-mail 2', type: 'text' } => 'The key of the field "E-mail 2" is already in use',
+        { key: 'cor', kind: 'custom', label: 'Cor', type: 'color' } => 'Choose the type of the field "Cor".',
+        { key: 'plano', kind: 'custom', label: 'Plano', type: 'list', options: [] } => 'Enter the list options of the field "Plano".',
+        { key: 'idade', kind: 'custom', label: 'Idade', type: 'text' } => 'of another type',
+        { key: 'fone2', kind: 'custom', label: 'Fone 2', type: 'text', enabled: true, form_key: 'telefone' } => 'Two fields use the form name "telefone"'
+      }
+
+      cases.each do |field, message|
+        invalid = build(:crm_lead_source, account: account, form_fields: [field])
+        expect(invalid).not_to be_valid
+        expect(invalid.errors[:form_fields].join).to include(message)
+      end
+      expect(build(:crm_lead_source, account: account, form_fields: { 'key' => 'name' })).not_to be_valid
+    end
+  end
+
   describe '#paths_for' do
     it 'tries the mapped path before the common keys' do
       source.field_mapping = { 'email' => 'contato.mail' }

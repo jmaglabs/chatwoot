@@ -1066,8 +1066,23 @@ en:
       label_not_found: 'Choose labels that exist in this account.'
       too_many_labels: 'Choose up to 20 labels.'
       field_mapping_invalid: 'Check the field mapping: use only name, email, phone, title, value and notes, each with a field name.'
+      fields_invalid: 'The form fields could not be read. Reload the page and try again.'
+      too_many_fields: 'Create up to %{max} custom fields.'
+      field_label_blank: 'Give each custom field a name.'
+      field_label_too_long: 'The name of the field "%{field}" can have up to %{max} characters.'
+      field_key_invalid: 'The key of the field "%{field}" must start with a letter and have only lowercase letters, numbers and _ (up to 40).'
+      field_key_taken: 'The key of the field "%{field}" is already in use. Choose another one.'
+      field_type_invalid: 'Choose the type of the field "%{field}".'
+      field_options_blank: 'Enter the list options of the field "%{field}".'
+      field_options_too_many: 'The list of the field "%{field}" can have up to %{max} options.'
+      field_option_too_long: 'Each option of the field "%{field}" can have up to %{max} characters.'
+      field_form_key_invalid: 'The form name of the field "%{field}" cannot have spaces or start with a dot.'
+      field_form_key_taken: 'Two fields use the form name "%{name}". Change the one of the field "%{field}".'
+      field_type_conflict: 'Contacts already have an attribute with the key of the field "%{field}", of another type. Use the same type or another key.'
       intake:
         missing_contact_data: 'The lead needs a name, an email or a phone.'
+        missing_required_fields: 'Required fields are missing: %{fields}.'
+        invalid_fields: 'Check the value of these fields: %{fields}.'
         invalid_payload: 'The data sent could not be read.'
         stage_missing: 'The stage of this lead source was deleted. Choose another stage.'
     intake:
@@ -1078,6 +1093,9 @@ en:
       raw_email: 'Email sent (not valid): %{value}'
       raw_phone: 'Phone sent (not recognized): %{value}'
       test_notes: 'This is a test lead sent from the lead source settings. You can delete it.'
+      either: '%{first} or %{second}'
+      'yes': 'Yes'
+      'no': 'No'
   agent_capacity_policy:
     inbox_already_assigned: 'Inbox has already been assigned to this policy'
   crm_followups:

@@ -1,5 +1,7 @@
 # Lead sources ("Fontes de captação") of the account: administrators only.
 class Api::V1::Accounts::Crm::LeadSourcesController < Api::V1::Accounts::Crm::BaseController
+  FORM_FIELD_PARAMS = [:key, :kind, :label, :type, :enabled, :required, :form_key, { options: [] }].freeze
+
   before_action :authorize_lead_sources
   before_action :fetch_lead_source, except: [:index, :create]
 
@@ -30,7 +32,7 @@ class Api::V1::Accounts::Crm::LeadSourcesController < Api::V1::Accounts::Crm::Ba
   # "Enviar lead de teste": a fictitious lead, logged with the test status.
   def send_test
     result = Crm::LeadSources::Intake.new(@lead_source, {}, remote_ip: request.remote_ip, test: true).perform
-    return render json: { message: I18n.t("crm_lead_sources.errors.intake.#{result.error_code}") }, status: :unprocessable_entity unless result.ok?
+    return render json: { message: result.error_message }, status: :unprocessable_entity unless result.ok?
 
     @event = result.event
     render :event, status: :created
@@ -61,6 +63,9 @@ class Api::V1::Accounts::Crm::LeadSourcesController < Api::V1::Accounts::Crm::Ba
   end
 
   def lead_source_params
-    params.permit(:name, :active, labels: [], field_mapping: CrmLeadSource::MAPPING_FIELDS)
+    permitted = params.permit(:name, :active, :require_contact_identity, labels: [], field_mapping: CrmLeadSource::MAPPING_FIELDS,
+                                                                       form_fields: FORM_FIELD_PARAMS)
+    permitted[:form_fields] = permitted[:form_fields].map(&:to_h) if permitted[:form_fields].is_a?(Array)
+    permitted.to_h
   end
 end

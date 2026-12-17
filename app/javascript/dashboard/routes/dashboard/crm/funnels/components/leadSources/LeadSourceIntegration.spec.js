@@ -43,6 +43,38 @@ describe('LeadSourceIntegration', () => {
     expect(examples[1]).toContain(`curl -X POST '${URL}'`);
   });
 
+  it('builds the examples and the hint from the fields of the source', () => {
+    const wrapper = mountSection({
+      require_contact_identity: true,
+      form_fields: [
+        { key: 'notes', kind: 'standard', enabled: false },
+        {
+          key: 'empresa',
+          kind: 'custom',
+          label: 'Empresa',
+          type: 'text',
+          enabled: true,
+          required: true,
+          form_key: 'company',
+        },
+      ],
+    });
+    const [html, curl] = wrapper.findAll('pre').map(pre => pre.text());
+
+    expect(html).toContain('name="company"');
+    expect(html).not.toContain('name="mensagem"');
+    expect(curl).toContain(
+      '"company":"CRM_LEAD_SOURCES.INTEGRATION.SAMPLE_TEXT"'
+    );
+    expect(curl).not.toContain('mensagem');
+    expect(wrapper.text()).toContain(
+      'CRM_LEAD_SOURCES.INTEGRATION.FIELDS_HINT'
+    );
+    expect(wrapper.text()).toContain(
+      'CRM_LEAD_SOURCES.INTEGRATION.ERRORS_HINT'
+    );
+  });
+
   it('copies the address', async () => {
     copyTextToClipboard.mockResolvedValue();
     const wrapper = mountSection();

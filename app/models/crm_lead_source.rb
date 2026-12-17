@@ -5,10 +5,12 @@
 #  id                  :bigint           not null, primary key
 #  active              :boolean          default(FALSE), not null
 #  field_mapping       :jsonb            not null
+#  form_fields         :jsonb            not null
 #  labels              :string           default([]), not null, is an Array
 #  last_received_at    :datetime
 #  name                :string(120)      not null
 #  received_count      :integer          default(0), not null
+#  require_contact_identity :boolean      default(TRUE), not null
 #  token               :string           not null
 #  created_at          :datetime         not null
 #  updated_at          :datetime         not null
@@ -26,6 +28,14 @@
 #
 # funnel_id, stage_id, inbox_id and default_assignee_id are kept only as a
 # record of the old settings: they were copied to the rule in converted_rule.
+#
+# form_fields lists the fields of the source form (see
+# Crm::LeadSources::FieldConfig). field_mapping keeps the form names of the
+# standard fields in the old format, in sync with form_fields.
+#
+# require_contact_identity: the lead needs a name and an e-mail or a phone. Off
+# only on sources created before the form fields, which accept any of the three;
+# once on (always on new sources) it cannot be turned off.
 class CrmLeadSource < ApplicationRecord
   TOKEN_LENGTH = 36
   MAPPING_FIELDS = %w[name email phone title value notes].freeze
@@ -59,6 +69,9 @@ class CrmLeadSource < ApplicationRecord
                                  message: ->(*) { I18n.t('crm_lead_sources.errors.name_taken') } }
   validate :labels_allowed, if: :will_save_change_to_labels?
   validate :field_mapping_allowed, if: :will_save_change_to_field_mapping?
+  validate :form_fields_allowed, if: :will_save_change_to_form_fields?
+
+  after_save :create_custom_attribute_definitions, if: :saved_change_to_form_fields?
 
   before_validation :normalize_attributes
 
@@ -68,10 +81,27 @@ class CrmLeadSource < ApplicationRecord
     "#{ENV.fetch('FRONTEND_URL', '').to_s.chomp('/')}/crm/leads/#{token}"
   end
 
-  # Mapping used by the intake: explicit paths first, then the default keys.
+  # Names read by the intake: the form name first, then the default keys.
   def paths_for(field)
-    mapped = field_mapping.is_a?(Hash) ? field_mapping[field].presence : nil
+    mapped = form_field(field)&.dig('form_key').presence
+    mapped ||= field_mapping[field].presence if field_mapping.is_a?(Hash)
     [mapped, *DEFAULT_KEYS.fetch(field, [])].compact.uniq
+  end
+
+  def fields_list
+    form_fields.presence || Crm::LeadSources::FieldConfig.defaults
+  end
+
+  def form_field(key)
+    fields_list.find { |field| field['key'] == key && !Crm::LeadSources::FieldConfig.custom?(field) }
+  end
+
+  def field_enabled?(key)
+    form_field(key).nil? || form_field(key)['enabled'] == true
+  end
+
+  def enabled_custom_fields
+    fields_list.select { |field| Crm::LeadSources::FieldConfig.custom?(field) && field['enabled'] }
   end
 
   # Active rules that act on the leads of this source.
@@ -96,6 +126,40 @@ class CrmLeadSource < ApplicationRecord
     self.name = name.squish if name.present?
     self.labels = Array(labels).map { |label| label.to_s.strip.downcase }.compact_blank.uniq
     self.field_mapping = normalized_mapping
+    self.require_contact_identity = true if new_record? || require_contact_identity_in_database
+    normalize_form_fields
+  end
+
+  # An old API client may still send only field_mapping: its names go to the
+  # standard fields. Otherwise field_mapping follows form_fields.
+  def normalize_form_fields
+    mapping_only = will_save_change_to_field_mapping? && !will_save_change_to_form_fields? && field_mapping.is_a?(Hash)
+    return unless form_fields.nil? || form_fields.is_a?(Array)
+
+    list = form_fields.presence || Crm::LeadSources::FieldConfig.defaults
+    list = apply_mapping(list) if mapping_only
+    return unless list.all? { |item| item.respond_to?(:to_h) }
+
+    self.form_fields = Crm::LeadSources::FieldConfig.new(list).normalize
+    self.field_mapping = mapping_from_fields unless mapping_only
+  end
+
+  def apply_mapping(list)
+    list.map do |field|
+      field = field.to_h.stringify_keys
+      next field if Crm::LeadSources::FieldConfig.custom?(field) || !MAPPING_FIELDS.include?(field['key'])
+
+      field.merge('form_key' => field_mapping[field['key']].to_s)
+    end
+  end
+
+  def mapping_from_fields
+    form_fields.each_with_object({}) do |field, mapping|
+      next if Crm::LeadSources::FieldConfig.custom?(field) || field['form_key'].blank?
+      next unless field['form_key'].match?(MAPPING_PATH)
+
+      mapping[field['key']] = field['form_key']
+    end
   end
 
   def normalized_mapping
@@ -119,5 +183,41 @@ class CrmLeadSource < ApplicationRecord
       MAPPING_FIELDS.include?(field) && path.is_a?(String) && path.match?(MAPPING_PATH)
     end
     errors.add(:field_mapping, I18n.t('crm_lead_sources.errors.field_mapping_invalid')) unless valid
+  end
+
+  def form_fields_allowed
+    problems = Crm::LeadSources::FieldConfig.new(form_fields).errors
+    problems.concat(custom_attribute_conflicts) if problems.empty?
+    problems.each { |key, values| errors.add(:form_fields, I18n.t("crm_lead_sources.errors.#{key}", **values)) }
+  end
+
+  # A custom field saved in a contact attribute that already exists must have
+  # the same type.
+  def custom_attribute_conflicts
+    custom = fields_list.select { |field| Crm::LeadSources::FieldConfig.custom?(field) }
+    return [] if custom.empty?
+
+    types = contact_attribute_definitions(custom.pluck('key')).to_h { |item| [item.attribute_key, item.attribute_display_type] }
+    custom.filter_map do |field|
+      type = types[field['key']]
+      [:field_type_conflict, { field: field['label'] }] if type && type != field['type']
+    end
+  end
+
+  def contact_attribute_definitions(keys)
+    CustomAttributeDefinition.where(account_id: account_id, attribute_model: :contact_attribute, attribute_key: keys)
+  end
+
+  # Custom fields show up on the contact like any other contact attribute.
+  def create_custom_attribute_definitions
+    custom = fields_list.select { |field| Crm::LeadSources::FieldConfig.custom?(field) }
+    existing = contact_attribute_definitions(custom.pluck('key')).pluck(:attribute_key)
+    custom.reject { |field| existing.include?(field['key']) }.each do |field|
+      CustomAttributeDefinition.create!(
+        account_id: account_id, attribute_model: :contact_attribute, attribute_key: field['key'],
+        attribute_display_name: field['label'], attribute_display_type: field['type'],
+        attribute_values: field['type'] == 'list' ? field['options'] : []
+      )
+    end
   end
 end
