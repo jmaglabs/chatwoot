@@ -200,6 +200,24 @@ describe('Helper functions', () => {
       expect(logActionKey).toEqual('AUDIT_LOGS.ACCOUNT_USER.EDIT.OTHER');
     });
 
+    it('labels the bots private notes option apart from other account edits', () => {
+      const item = changes => ({
+        auditable_type: 'Account',
+        action: 'update',
+        audited_changes: changes,
+      });
+
+      expect(
+        generateLogActionKey(item({ bots_read_private_notes: [true, false] }))
+      ).toEqual('AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_OFF');
+      expect(
+        generateLogActionKey(item({ bots_read_private_notes: [false, true] }))
+      ).toEqual('AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_ON');
+      expect(generateLogActionKey(item({ name: ['Old', 'New'] }))).toEqual(
+        'AUDIT_LOGS.ACCOUNT.EDIT'
+      );
+    });
+
     it('labels a super admin sign in like any user sign in', () => {
       expect(
         generateLogActionKey({

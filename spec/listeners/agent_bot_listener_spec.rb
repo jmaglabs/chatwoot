@@ -32,6 +32,32 @@ describe AgentBotListener do
         listener.message_created(event)
       end
 
+      context 'with a private note' do
+        before do
+          create(:agent_bot_inbox, inbox: inbox, agent_bot: agent_bot)
+          message.update!(private: true)
+        end
+
+        it 'sends it while the account lets bots read private notes (default)' do
+          expect(AgentBots::WebhookJob).to receive(:perform_later).once
+          listener.message_created(event)
+        end
+
+        it 'does not send it when the account keeps private notes away from bots' do
+          account.update!(bots_read_private_notes: false)
+          expect(AgentBots::WebhookJob).not_to receive(:perform_later)
+          listener.message_created(event)
+          listener.message_updated(Events::Base.new('message.updated', Time.zone.now, message: message.reload))
+        end
+
+        it 'still sends public messages when private notes are kept away' do
+          account.update!(bots_read_private_notes: false)
+          message.update!(private: false)
+          expect(AgentBots::WebhookJob).to receive(:perform_later).once
+          listener.message_created(event)
+        end
+      end
+
       it 'does not send message to agent bot if url is empty' do
         agent_bot = create(:agent_bot, outgoing_url: '')
         create(:agent_bot_inbox, inbox: inbox, agent_bot: agent_bot)

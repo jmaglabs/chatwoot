@@ -39,6 +39,8 @@ const translationKeys = {
   'teammember:create': `AUDIT_LOGS.TEAM_MEMBER.ADD`,
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
+  'account:update:bots_private_notes:on': `AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_ON`,
+  'account:update:bots_private_notes:off': `AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_OFF`,
   'conversation:destroy': `AUDIT_LOGS.CONVERSATION.DELETE`,
   'conversation:export_pdf': `AUDIT_LOGS.CONVERSATION.EXPORT_PDF`,
   'conversation:export_download': `AUDIT_LOGS.CONVERSATION.EXPORT_DOWNLOAD`,
@@ -267,6 +269,14 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
 
   if (auditableType === 'accountuser' && action === 'update') {
     logActionKey += getAccountUserUpdateSuffix(auditLogItem);
+  }
+
+  // Option "External bots can read private notes" (Settings > Bots).
+  const botsPrivateNotes =
+    auditLogItem.audited_changes?.bots_read_private_notes;
+  if (auditableType === 'account' && action === 'update' && botsPrivateNotes) {
+    const enabled = extractAttrChange(botsPrivateNotes) !== false;
+    logActionKey += `:bots_private_notes:${enabled ? 'on' : 'off'}`;
   }
 
   if (auditableType === 'agentbot' && action === 'mcp_call') {

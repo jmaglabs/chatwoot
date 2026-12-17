@@ -102,7 +102,9 @@
       "REMOVE": "{agentName} removeu {user} do time (#{team_id})"
     },
     "ACCOUNT": {
-      "EDIT": "O {agentName} atualizou a configuração da conta (#{id})"
+      "EDIT": "O {agentName} atualizou a configuração da conta (#{id})",
+      "BOTS_PRIVATE_NOTES_ON": "O {agentName} permitiu que robôs externos leiam notas privadas",
+      "BOTS_PRIVATE_NOTES_OFF": "O {agentName} impediu que robôs externos leiam notas privadas"
     },
     "CONVERSATION": {
       "DELETE": "{agentName} excluiu a conversa #{id}",

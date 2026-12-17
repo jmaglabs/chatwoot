@@ -102,7 +102,9 @@
       "REMOVE": "{agentName} removed {user} from the team(#{team_id})"
     },
     "ACCOUNT": {
-      "EDIT": "{agentName} updated the account configuration (#{id})"
+      "EDIT": "{agentName} updated the account configuration (#{id})",
+      "BOTS_PRIVATE_NOTES_ON": "{agentName} let external bots read private notes",
+      "BOTS_PRIVATE_NOTES_OFF": "{agentName} stopped external bots from reading private notes"
     },
     "CONVERSATION": {
       "DELETE": "{agentName} deleted conversation #{id}",

@@ -25,7 +25,8 @@ module Mcp::ToolDefinitions
                   status: { type: 'string', enum: %w[pending open snoozed resolved all], default: 'pending' },
                   page: { type: 'integer', minimum: 1, default: 1 } }), read_only: true),
     tool('get_conversation',
-         'Reads a conversation and its latest messages (oldest first). Use before_message_id to read older ones.',
+         'Reads a conversation and its latest messages (oldest first). Use before_message_id to read older ones. ' \
+         'Private notes are left out when the account does not let bots read them.',
          schema({ conversation_id: CONVERSATION_ID,
                   limit: { type: 'integer', minimum: 1, maximum: 50, default: 20 },
                   before_message_id: { type: 'integer' } }, %w[conversation_id]), read_only: true),

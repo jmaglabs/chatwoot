@@ -62,6 +62,7 @@ class Account < ApplicationRecord
   store_accessor :settings, :reporting_timezone
   store_accessor :settings, :keep_pending_on_bot_failure, :copilot_classic_layout
   store_accessor :settings, :enforce_mfa
+  store_accessor :settings, :bots_read_private_notes
   include AccountCaptainAutoResolve
 
   has_many :account_users, dependent: :destroy_async

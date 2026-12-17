@@ -56,12 +56,18 @@ class Mcp::Tools
     conversation = find_conversation
     limit = @args[:limit].to_i.clamp(1, 50)
     limit = 20 if @args[:limit].blank?
-    scope = conversation.messages.includes(:sender, :attachments).reorder(id: :desc)
+    scope = visible_messages(conversation).includes(:sender, :attachments).reorder(id: :desc)
     scope = scope.where(id: ...@args[:before_message_id].to_i) if @args[:before_message_id].present?
     records = scope.limit(limit + 1).to_a
     { conversation: Mcp::Presenter.conversation(conversation),
       messages: records.first(limit).reverse.map { |record| Mcp::Presenter.message(record) },
       has_older: records.size > limit }
+  end
+
+  # Notas privadas só quando a conta deixa robôs externos lerem (Configurações > Robôs).
+  def visible_messages(conversation)
+    scope = conversation.messages
+    @account.bots_can_read_private_notes? ? scope : scope.where(private: false)
   end
 
   def tool_send_message
