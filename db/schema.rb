@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_213000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_233000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2175,6 +2175,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_213000) do
     t.index ["user_id"], name: "index_mentions_on_user_id"
   end
 
+  create_table "message_status_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "message_id", null: false
+    t.string "event", null: false
+    t.datetime "occurred_at", null: false
+    t.text "external_error"
+    t.datetime "created_at", null: false
+    t.index ["account_id", "occurred_at"], name: "index_message_status_events_on_account_id_and_occurred_at"
+    t.index ["message_id", "occurred_at"], name: "index_message_status_events_on_message_id_and_occurred_at"
+  end
+
   create_table "messages", id: :serial, force: :cascade do |t|
     t.text "content"
     t.integer "account_id", null: false
@@ -2788,6 +2799,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_213000) do
   add_foreign_key "mailbox_thread_states", "accounts", on_delete: :cascade
   add_foreign_key "mailbox_thread_states", "conversations", on_delete: :cascade
   add_foreign_key "mailbox_thread_states", "users", column: "moved_by_id", on_delete: :nullify
+  add_foreign_key "message_status_events", "accounts", on_delete: :cascade
+  add_foreign_key "message_status_events", "messages", on_delete: :cascade
   add_foreign_key "shopify_custom_apps", "accounts"
   add_foreign_key "support_cases", "conversations", on_delete: :cascade
   add_foreign_key "support_cases", "messages", column: "source_message_id", on_delete: :nullify

@@ -69,10 +69,18 @@ class Messages::DetailsBuilder
     ActiveModel::Type::Boolean.new.cast(attrs['deleted']) || false
   end
 
-  # Marcos na ordem em que acontecem. Hoje só a criação tem horário guardado.
+  # Marcos na ordem em que acontecem. O horário vem de message_status_events;
+  # mensagens anteriores a essa tabela ficam com `at: nil`.
   def timeline
     first = { key: outgoing? ? 'created' : 'received', at: message.created_at.to_i }
-    [first] + reached_steps.map { |key| { key: key, at: nil } }
+    [first] + reached_steps.map { |key| { key: key, at: recorded_times[key]&.to_i } }
+  end
+
+  # Primeira vez de cada marco; para "falhou", a última tentativa.
+  def recorded_times
+    @recorded_times ||= message.status_events.reorder(:occurred_at).each_with_object({}) do |event, times|
+      times[event.event] = event.occurred_at if event.event == 'failed' || !times.key?(event.event)
+    end
   end
 
   def reached_steps
