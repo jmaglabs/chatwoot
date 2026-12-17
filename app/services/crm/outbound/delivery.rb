@@ -6,8 +6,8 @@
 #   that queued it is off for the account (error_code `module_disabled`: see
 #   AccountModules::OUTBOUND_SOURCES; turning the module back on does not resend
 #   it), the contact opted out, the conversation is gone, the inbox cannot send to it
-#   any more or (AI answers) a person took the conversation (a skipped bubble
-#   is never sent later);
+#   any more, (AI answers) a person took the conversation or (campaigns) the
+#   campaign was cancelled (a skipped bubble is never sent later);
 # - waits for older queued bubbles of the same conversation, so they keep order;
 # - checks the guard again: outside the window or over a cap it reschedules,
 #   it never drops the bubble;
@@ -78,7 +78,19 @@ class Crm::Outbound::Delivery
     return 'inbox_changed' if conversation.inbox_id != @outbound.inbox_id
     return Crm::SendStop::CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
 
-    inbox_skip_reason(conversation) || followup_skip_reason(conversation) || ai_skip_reason(conversation)
+    inbox_skip_reason(conversation) || source_skip_reason(conversation) || ai_skip_reason(conversation)
+  end
+
+  def source_skip_reason(conversation)
+    followup_skip_reason(conversation) || campaign_skip_reason
+  end
+
+  # What a cancelled (or deleted) funnel campaign left in the queue never goes out.
+  def campaign_skip_reason
+    return unless @outbound.source_type == CrmCampaign::OUTBOUND_SOURCE
+
+    status = CrmCampaign.where(id: @outbound.source_id, account_id: @outbound.account_id).pick(:status)
+    'campaign_cancelled' if status.nil? || status == 'cancelled'
   end
 
   def module_disabled?

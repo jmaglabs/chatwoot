@@ -103,6 +103,16 @@ export const NAV_HUB_ITEMS = [
     route: 'campaigns_sms_index',
   },
   {
+    // Administrators only (the route says so): one message or a follow-up
+    // for the cards of a funnel, started by hand.
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'CRM_CAMPAIGNS',
+    icon: 'i-lucide-send',
+    route: 'crm_campaigns',
+    activeOn: ['crm_campaign_new', 'crm_campaign', 'crm_campaign_edit'],
+  },
+  {
     hub: 'crm',
     section: 'SALES_PREP',
     key: 'FUNNELS_MANAGE',
