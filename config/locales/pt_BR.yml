@@ -318,6 +318,15 @@ pt_BR:
       invalid_credentials: 'Esta chave do Google Cloud não está funcionando. Verifique o ID do projeto e o arquivo da chave e tente novamente.'
     leadsquared:
       invalid_endpoint_url: 'A URL do endpoint deve ser uma URL da API do LeadSquared.'
+    external_contact_lookup:
+      encryption_unavailable: 'Este servidor não tem as chaves de criptografia configuradas, então o token de acesso não pode ser guardado com segurança. Peça a quem administra o servidor para definir as chaves ACTIVE_RECORD_ENCRYPTION.'
+      invalid_system_name: 'Informe o nome do sistema (até 60 caracteres).'
+      endpoint:
+        invalid: 'Informe uma URL válida para o endpoint, por exemplo https://seu-sistema.com/chatwoot/contato.'
+        https_required: 'A URL do endpoint precisa começar com https://.'
+        credentials_in_url: 'Não coloque usuário ou senha na URL. O Chatwoot envia o token de acesso no cabeçalho Authorization.'
+        internal_address: 'Este endereço aponta para uma rede local ou interna e foi bloqueado por segurança.'
+        port_not_allowed: 'Use a porta padrão do https (443) ou a 8443.'
     openai:
       invalid_api_key: 'A chave da API da OpenAI é inválida ou revogada. Por favor, verifique sua chave no seu painel da OpenAI.'
     inboxes:
@@ -575,6 +584,10 @@ pt_BR:
     online:
       delete: '%{contact_name} está Online, por favor, tente novamente mais tarde'
   integration_apps:
+    external_contact_lookup:
+      name: 'Consulta de contato externo'
+      short_description: 'Mostra quem é o contato no seu próprio sistema, ao lado da conversa.'
+      description: 'Ao abrir uma conversa, pergunta ao seu sistema (ERP, CRM, loja) se o contato existe lá e mostra a resposta ao atendente. Somente leitura: o contato nunca é alterado.'
     stripe:
       name: 'Stripe'
       short_description: 'Veja os detalhes de cobrança do cliente nas conversas.'
@@ -894,6 +907,11 @@ pt_BR:
       content_long: 'O conteúdo pode ter até 4.000 caracteres.'
       too_many: 'A base de conhecimento pode ter até %{max} artigos.'
       already_reviewed: 'Esta sugestão já foi revisada.'
+      instruction_title_blank: 'Informe um motivo curto para a mudança.'
+      instruction_content_blank: 'Escreva o texto a adicionar às instruções.'
+      instruction_content_long: 'O texto a adicionar pode ter até 1.000 caracteres.'
+      instructions_full: 'As instruções do agente passariam do limite de 8.000 caracteres. Encurte o texto ou as instruções do agente.'
+      agent_invalid: 'Escolha um agente de IA desta conta.'
   crm_contact_memories:
     errors:
       content_blank: 'Escreva a nota.'

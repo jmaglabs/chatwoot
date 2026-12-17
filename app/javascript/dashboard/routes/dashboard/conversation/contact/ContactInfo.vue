@@ -357,6 +357,7 @@ export default {
           @update="value => onFieldUpdate('phone_number', value)"
           @close="stopAdding"
         />
+        <slot name="externalLookup" />
         <ContactInfoRow
           v-if="formattedWhatsappUsername"
           :value="formattedWhatsappUsername"

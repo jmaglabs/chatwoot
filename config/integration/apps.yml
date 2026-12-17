@@ -49,6 +49,25 @@ openai:
         'validation': 'required',
       },
     ]
+external_contact_lookup:
+  id: external_contact_lookup
+  logo: external_contact_lookup.svg
+  i18n_key: external_contact_lookup
+  hook_type: account
+  allow_multiple_hooks: false
+  # The endpoint URL and the token are only returned by the integration's own admin endpoint.
+  visible_properties: []
+  settings_json_schema:
+    {
+      'type': 'object',
+      'properties':
+        {
+          'system_name': { 'type': 'string', 'maxLength': 60 },
+          'endpoint_url': { 'type': 'string', 'maxLength': 2048 },
+        },
+      'required': ['system_name', 'endpoint_url'],
+      'additionalProperties': false,
+    }
 stripe:
   id: stripe
   logo: stripe.svg

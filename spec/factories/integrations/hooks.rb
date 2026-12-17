@@ -54,6 +54,16 @@ FactoryBot.define do
       reference_id { 'test-store.myshopify.com' }
     end
 
+    trait :external_contact_lookup do
+      app_id { 'external_contact_lookup' }
+      settings do
+        {
+          'system_name' => 'CRM Exemplo',
+          'endpoint_url' => 'https://crm.example.com/api/chatwoot/lookup'
+        }
+      end
+    end
+
     trait :leadsquared do
       app_id { 'leadsquared' }
       settings do

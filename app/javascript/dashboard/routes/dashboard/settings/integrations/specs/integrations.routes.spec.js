@@ -32,12 +32,29 @@ vi.mock('../Linear.vue', () => ({ default: {} }));
 vi.mock('../Notion.vue', () => ({ default: {} }));
 vi.mock('../Shopify.vue', () => ({ default: {} }));
 vi.mock('../GoogleTranslate.vue', () => ({ default: {} }));
+vi.mock('../ExternalContactLookup.vue', () => ({ default: {} }));
 
 describe('integration settings routes', () => {
   beforeEach(() => {
     mocks.dispatch.mockReset();
     mocks.getAccount.mockReset().mockReturnValue({ id: 1 });
     mocks.isFeatureEnabled.mockReset();
+  });
+
+  it('serves the external contact lookup page to admins before the generic hook page', () => {
+    const children = integrationsRoutes.routes.flatMap(
+      route => route.children || []
+    );
+    const lookupIndex = children.findIndex(
+      route => route.name === 'settings_integrations_external_contact_lookup'
+    );
+    const genericIndex = children.findIndex(
+      route => route.name === 'settings_applications_integration'
+    );
+
+    expect(children[lookupIndex].path).toBe('external_contact_lookup');
+    expect(children[lookupIndex].meta.permissions).toEqual(['administrator']);
+    expect(lookupIndex).toBeLessThan(genericIndex);
   });
 
   it('protects the Shopify route with the shared availability guard', () => {

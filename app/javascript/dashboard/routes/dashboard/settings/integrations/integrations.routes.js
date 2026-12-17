@@ -12,6 +12,7 @@ import Stripe from './Stripe.vue';
 import Notion from './Notion.vue';
 import Shopify from './Shopify.vue';
 import GoogleTranslate from './GoogleTranslate.vue';
+import ExternalContactLookup from './ExternalContactLookup.vue';
 
 export const redirectShopifyIfUnavailable = async (to, _from, next) => {
   const accountId = Number(to.params.accountId);
@@ -134,6 +135,15 @@ export default {
           },
           beforeEnter: redirectShopifyIfUnavailable,
           props: route => ({ error: route.query.error }),
+        },
+        {
+          path: 'external_contact_lookup',
+          name: 'settings_integrations_external_contact_lookup',
+          component: ExternalContactLookup,
+          meta: {
+            featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+            permissions: ['administrator'],
+          },
         },
         {
           path: ':integration_id',

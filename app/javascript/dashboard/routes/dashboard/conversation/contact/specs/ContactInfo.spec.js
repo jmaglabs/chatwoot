@@ -32,9 +32,15 @@ const CONTACT = {
   additional_attributes: {},
 };
 
-const mountInfo = ({ contact = CONTACT, inbox = {}, companies } = {}) =>
+const mountInfo = ({
+  contact = CONTACT,
+  inbox = {},
+  companies,
+  slots = {},
+} = {}) =>
   mount(ContactInfo, {
     props: { contact, inbox },
+    slots,
     global: {
       plugins: [buildStore({ companies })],
       mocks: { $t: key => key, $route: { params: { accountId: '1' } } },
@@ -61,6 +67,17 @@ const mountInfo = ({ contact = CONTACT, inbox = {}, companies } = {}) =>
 describe('ContactInfo', () => {
   beforeEach(() => {
     isAdmin.value = false;
+  });
+
+  it('shows the external lookup badge right after the phone', () => {
+    const wrapper = mountInfo({
+      slots: { externalLookup: '<span data-testid="lookup-badge" />' },
+    });
+    const html = wrapper.html();
+
+    expect(html.indexOf('lookup-badge')).toBeGreaterThan(
+      html.indexOf('contact-row-phone')
+    );
   });
 
   it('never shows "not available" rows', () => {
