@@ -17,6 +17,8 @@ const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   inbox: { type: Object, default: () => ({}) },
   contact: { type: Object, default: null },
+  // Icon only, for narrow headers (phones): the label comes back as tooltip and aria-label.
+  compact: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -31,6 +33,8 @@ const originId = ref(null);
 const isVoiceInbox = computed(
   () => props.inbox?.channel_type === INBOX_TYPES.TWILIO_VOICE
 );
+
+const showLabel = computed(() => isVoiceInbox.value && !props.compact);
 
 const visible = computed(() => {
   if (!origins.value.length) return false;
@@ -111,11 +115,9 @@ onMounted(loadOrigins);
 <template>
   <template v-if="visible">
     <NextButton
-      v-tooltip.top="
-        isVoiceInbox ? '' : t('TWILIO_VOICE_CALL.OUTBOUND.TOOLTIP')
-      "
+      v-tooltip.top="showLabel ? '' : t('TWILIO_VOICE_CALL.OUTBOUND.TOOLTIP')"
       icon="i-ph-phone-call"
-      :label="isVoiceInbox ? t('TWILIO_VOICE_CALL.OUTBOUND.BUTTON') : ''"
+      :label="showLabel ? t('TWILIO_VOICE_CALL.OUTBOUND.BUTTON') : ''"
       :aria-label="t('TWILIO_VOICE_CALL.OUTBOUND.TOOLTIP')"
       color="slate"
       size="sm"

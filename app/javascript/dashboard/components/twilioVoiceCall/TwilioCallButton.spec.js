@@ -98,6 +98,18 @@ describe('TwilioCallButton', () => {
     );
   });
 
+  it('shows "Ligar" in a voice inbox and only the icon in compact mode', () => {
+    const selector = '[data-test-id="twilio-call-button"]';
+    expect(mountButton().find(selector).attributes('label')).toBe(
+      'TWILIO_VOICE_CALL.OUTBOUND.BUTTON'
+    );
+    const compact = mountButton({ compact: true }).find(selector);
+    expect(compact.attributes('label')).toBe('');
+    expect(compact.attributes('aria-label')).toBe(
+      'TWILIO_VOICE_CALL.OUTBOUND.TOOLTIP'
+    );
+  });
+
   it('checks the call from the conversation inbox and dials', async () => {
     const wrapper = mountButton();
     await openPanel(wrapper);
