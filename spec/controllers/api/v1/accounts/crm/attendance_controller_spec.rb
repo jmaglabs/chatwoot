@@ -13,11 +13,22 @@ RSpec.describe 'CRM attendance API', type: :request do
   end
   let(:path) { "/api/v1/accounts/#{account.id}/crm/attendance" }
 
+  around { |example| with_modified_env(CRM_TRIAGE_PILOT_OPENAI_API_KEY: nil) { example.run } }
+
   before do
+    # The AI answers only with AI on, a monthly budget and a provider key.
+    create(:crm_ai_setting, :active, account: account)
+    create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'fixture-provider-key')
     [ai_inbox, people_inbox].each do |inbox|
       create(:inbox_member, inbox: inbox, user: member)
       create(:inbox_member, inbox: inbox, user: colleague)
     end
+  end
+
+  # Chatwoot's auto-assignment (online people with capacity) picks this person.
+  def auto_assign_to(user)
+    service = instance_double(AutoAssignment::AgentAssignmentService, find_assignee: user)
+    allow(AutoAssignment::AgentAssignmentService).to receive(:new).and_return(service)
   end
 
   def conversation_in(inbox, **attrs)
@@ -74,6 +85,35 @@ RSpec.describe 'CRM attendance API', type: :request do
 
       expect(response.parsed_body['payload'].pluck('id')).to include(opened.display_id)
       expect(response.parsed_body['payload'].pluck('id')).not_to include(with_ai.display_id)
+    end
+
+    it 'sends the AI inbox conversations to the queue while the AI cannot answer' do
+      CrmAiSetting.find_by(account: account).update!(monthly_budget_cents: nil)
+      pending_ai = conversation_in(ai_inbox, status: :pending)
+
+      get path, headers: member.create_new_auth_token
+
+      body = response.parsed_body
+      expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1)
+      expect(body['payload'].pluck('id')).to include(with_ai.display_id, pending_ai.display_id)
+      get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
+    end
+
+    it 'shows the seller who owns each contact' do
+      create(:crm_contact_owner, account: account, contact: waiting.contact, user: colleague)
+      create(:crm_contact_owner, account: account, contact: handed_off.contact, user: outsider)
+      AccountUser.find_by(account: account, user: outsider).destroy!
+
+      get path, headers: member.create_new_auth_token
+
+      rows = response.parsed_body['payload'].index_by { |row| row['id'] }
+      expect(rows[waiting.display_id]).to include('contact_owner_id' => colleague.id, 'contact_owner_name' => colleague.name,
+                                                  'contact_owned_by_me' => false)
+      expect(rows[handed_off.display_id]).to include('contact_owner_id' => nil, 'contact_owner_name' => nil, 'contact_owned_by_me' => false)
+
+      get path, headers: colleague.create_new_auth_token
+      expect(response.parsed_body['payload'].find { |row| row['id'] == waiting.display_id }['contact_owned_by_me']).to be(true)
     end
 
     it 'shows agents only the inboxes they belong to' do
@@ -167,6 +207,30 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(conversation.messages.where(private: true)).to be_empty
       get path, headers: colleague.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to include(conversation.display_id)
+    end
+
+    it 'never gives the conversation back to the person passing it to an auto-assigning team' do
+      team = create(:team, account: account, allow_auto_assign: true)
+      create(:team_member, team: team, user: member)
+      auto_assign_to(member)
+
+      post transfer_path, params: { team_id: team.id }, headers: member.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(conversation.reload).to have_attributes(team: team, assignee: nil)
+      get path, headers: colleague.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to include(conversation.display_id)
+    end
+
+    it 'lets an auto-assigning team pick one of its people' do
+      team = create(:team, account: account, allow_auto_assign: true)
+      create(:team_member, team: team, user: colleague)
+      auto_assign_to(colleague)
+
+      post transfer_path, params: { team_id: team.id }, headers: member.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(conversation.reload).to have_attributes(team: team, assignee: colleague)
     end
 
     it 'keeps the AI paused when a conversation of an AI inbox goes to a team' do

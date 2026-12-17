@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_160000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_170000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1422,6 +1422,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_160000) do
     t.index ["contact_id"], name: "index_crm_contact_opt_outs_on_contact_id"
   end
 
+  create_table "crm_contact_owners", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "assigned_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id"], name: "index_crm_contact_owners_on_account_and_user"
+    t.index ["contact_id"], name: "index_crm_contact_owners_on_contact_id", unique: true
+  end
+
   create_table "crm_followup_flows", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", limit: 120, null: false
@@ -2667,6 +2678,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_160000) do
   add_foreign_key "crm_contact_opt_outs", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_opt_outs", "messages", column: "source_message_id", on_delete: :nullify
   add_foreign_key "crm_contact_opt_outs", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "crm_contact_owners", "accounts", on_delete: :cascade
+  add_foreign_key "crm_contact_owners", "contacts", on_delete: :cascade
+  add_foreign_key "crm_contact_owners", "users", column: "assigned_by_id", on_delete: :nullify
+  add_foreign_key "crm_contact_owners", "users", on_delete: :cascade
   add_foreign_key "crm_followup_flows", "accounts", on_delete: :cascade
   add_foreign_key "crm_followup_flows", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_followup_run_events", "accounts", on_delete: :cascade

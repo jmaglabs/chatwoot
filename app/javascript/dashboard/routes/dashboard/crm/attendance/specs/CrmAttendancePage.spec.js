@@ -75,6 +75,9 @@ const row = (overrides = {}) => ({
   last_activity_at: '2026-12-17T10:05:00Z',
   preview: 'Quero um orçamento',
   ai_paused_reason: null,
+  contact_owner_id: null,
+  contact_owner_name: null,
+  contact_owned_by_me: false,
   ...overrides,
 });
 
@@ -143,6 +146,27 @@ describe('CrmAttendancePage', () => {
     expect(wrapper.find('[data-testid="attendance-transfer"]').exists()).toBe(
       false
     );
+  });
+
+  it('shows the seller who owns the contact, or that it is mine', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        row(),
+        row({ id: 43, contact_owner_id: 7, contact_owner_name: 'Ana' }),
+        row({
+          id: 44,
+          contact_owner_id: 8,
+          contact_owner_name: 'Eu',
+          contact_owned_by_me: true,
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+
+    const owners = wrapper.findAll('[data-testid="attendance-owner"]');
+    expect(owners).toHaveLength(2);
+    expect(owners[0].text()).toBe('CRM_ATTENDANCE.OWNER');
+    expect(owners[1].text()).toBe('CRM_ATTENDANCE.YOUR_CONTACT');
   });
 
   it('takes a conversation and opens it', async () => {

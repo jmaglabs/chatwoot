@@ -900,6 +900,10 @@ pt_BR:
       content_long: 'A nota pode ter até 500 caracteres.'
       contact_invalid: 'Escolha um contato desta conta.'
       too_many: 'Um contato pode ter até %{max} notas.'
+  crm_contact_owners:
+    errors:
+      contact_invalid: 'Escolha um contato desta conta.'
+      user_invalid: 'Escolha uma pessoa desta conta.'
   crm_attendance:
     errors:
       already_taken: 'Outra pessoa já assumiu esta conversa.'

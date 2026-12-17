@@ -14,6 +14,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @page = [params[:page].to_i, 1].max
     @conversations = page_of(attendance.conversations(@tab))
     @previews = previews
+    @owners = owners
     @paused_reasons = CrmAiHandoff.paused.where(conversation_id: @conversations.map(&:id)).pluck(:conversation_id, :reason).to_h
   end
 
@@ -68,9 +69,15 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
 
   # Last customer message of each listed conversation, in one query.
   def previews
-    Message.where(conversation_id: @conversations.map(&:id), message_type: :incoming, private: false)
-           .select('DISTINCT ON (messages.conversation_id) messages.conversation_id, messages.content')
-           .reorder(:conversation_id, created_at: :desc, id: :desc)
-           .to_h { |message| [message.conversation_id, message.content.to_s.squish.truncate(PREVIEW_CHARS)] }
+    last_ids = Message.where(conversation_id: @conversations.map(&:id), message_type: :incoming, private: false)
+                      .unscope(:order).group(:conversation_id).select(Message.arel_table[:id].maximum)
+    Message.where(id: last_ids).unscope(:order).pluck(:conversation_id, :content).to_h
+           .transform_values { |content| content.to_s.squish.truncate(PREVIEW_CHARS) }
+  end
+
+  # Seller who owns each listed contact.
+  def owners
+    CrmContactOwner.current(Current.account).where(contact_id: @conversations.map(&:contact_id)).includes(:user)
+                   .to_h { |owner| [owner.contact_id, owner.user] }
   end
 end

@@ -896,6 +896,10 @@ en:
       content_long: 'The note can have up to 500 characters.'
       contact_invalid: 'Choose a contact of this account.'
       too_many: 'A contact can have up to %{max} notes.'
+  crm_contact_owners:
+    errors:
+      contact_invalid: 'Choose a contact of this account.'
+      user_invalid: 'Choose a person of this account.'
   crm_attendance:
     errors:
       already_taken: 'Someone else already took this conversation.'

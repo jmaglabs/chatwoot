@@ -227,6 +227,17 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refresh);
               </template>
               · {{ timeLine(item) }}
             </span>
+            <span
+              v-if="item.contact_owner_name"
+              data-testid="attendance-owner"
+              class="text-xs break-words text-n-slate-11"
+            >
+              {{
+                item.contact_owned_by_me
+                  ? t('CRM_ATTENDANCE.YOUR_CONTACT')
+                  : t('CRM_ATTENDANCE.OWNER', { name: item.contact_owner_name })
+              }}
+            </span>
             <p
               v-if="item.preview"
               data-testid="attendance-preview"

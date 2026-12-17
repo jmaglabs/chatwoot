@@ -1,6 +1,7 @@
 # Atendimento: who is handling each active (open or pending) conversation.
 #   queue     - waiting for a person: nobody is assigned and no AI answers it
-#               (the inbox has no CRM AI agent, or the AI passed it on).
+#               (the inbox has no CRM AI agent, the AI passed it on, or the
+#               AI cannot answer right now, e.g. no monthly budget).
 #   automatic - nobody is assigned and an AI answers it: a CRM AI agent of the
 #               inbox, or another bot (Chatwoot keeps bot conversations pending).
 #   mine      - assigned to the person.
@@ -36,15 +37,32 @@ class Crm::Attendance
   end
 
   # Inboxes where a CRM AI agent answers first (an inbox with an external
-  # bot ignores its CRM agents, as CrmAiAgent.active_for does).
+  # bot ignores its CRM agents, as CrmAiAgent.active_for does). While the AI
+  # cannot answer (turned off, no budget, no provider), none: people must.
   def ai_inbox_ids
-    @ai_inbox_ids ||= begin
+    ai_blocked? ? [] : linked_ai_inbox_ids
+  end
+
+  private
+
+  def ai_blocked?
+    return @ai_blocked if defined?(@ai_blocked)
+
+    @ai_blocked = Crm::Ai::Client.new(account: @account, feature: 'agent').blocked_reason.present?
+  end
+
+  def linked_ai_inbox_ids
+    @linked_ai_inbox_ids ||= begin
       linked = CrmAiAgentInbox.joins(:crm_ai_agent).where(crm_ai_agents: { account_id: @account.id }).select(:inbox_id)
       @account.inboxes.where(id: linked).reject(&:external_bot_active?).map(&:id)
     end
   end
 
-  private
+  # CRM AI inboxes keep new conversations pending for the AI; while it is
+  # blocked those wait for a person.
+  def blocked_ai_inbox_ids
+    ai_blocked? ? linked_ai_inbox_ids : []
+  end
 
   def paused_ids
     CrmAiHandoff.paused.where(account_id: @account.id).select(:conversation_id)
@@ -52,10 +70,11 @@ class Crm::Attendance
 
   def automatic(unassigned)
     running = unassigned.where.not(id: paused_ids)
-    running.where(inbox_id: ai_inbox_ids).or(running.where(status: :pending))
+    running.where(inbox_id: ai_inbox_ids).or(running.where(status: :pending).where.not(inbox_id: blocked_ai_inbox_ids))
   end
 
   def queue(unassigned)
-    unassigned.where(id: paused_ids).or(unassigned.where(status: :open).where.not(inbox_id: ai_inbox_ids))
+    waiting = unassigned.where(status: :open).where.not(inbox_id: ai_inbox_ids)
+    unassigned.where(id: paused_ids).or(waiting).or(unassigned.where(inbox_id: blocked_ai_inbox_ids))
   end
 end
