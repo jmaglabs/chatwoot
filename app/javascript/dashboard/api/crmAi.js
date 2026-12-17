@@ -1,7 +1,8 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// CRM AI settings of the account (budget, provider, model) and usage history.
+// CRM AI settings of the account (provider, model; the budget is read-only, set
+// in Super Admin) and usage history.
 class CrmAiAPI extends ApiClient {
   constructor() {
     super('crm', { accountScoped: true });

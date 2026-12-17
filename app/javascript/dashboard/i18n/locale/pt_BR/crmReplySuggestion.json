@@ -5,7 +5,7 @@
     "INSERTED": "Rascunho colocado no editor. Revise antes de enviar.",
     "ERRORS": {
       "DISABLED": "A IA do CRM está desligada nesta conta.",
-      "NO_BUDGET": "Defina um orçamento mensal da IA do CRM para usar a sugestão de resposta.",
+      "NO_BUDGET": "A IA do CRM está sem orçamento mensal, então a sugestão de resposta não funciona. O limite é definido pelo administrador da plataforma.",
       "PROVIDER_MISSING": "Falta cadastrar a chave de IA no Super Admin.",
       "OVER_BUDGET": "O orçamento deste mês da IA do CRM acabou.",
       "EMPTY_CONVERSATION": "Ainda não há mensagens para basear uma resposta.",
