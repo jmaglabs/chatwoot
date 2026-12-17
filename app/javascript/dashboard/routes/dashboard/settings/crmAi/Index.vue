@@ -32,6 +32,7 @@ const FEATURE_LABELS = {
   reply_suggestion: () => t('CRM_AI.FEATURES.REPLY_SUGGESTION'),
   classify_reply: () => t('CRM_AI.FEATURES.CLASSIFY_REPLY'),
   self_learning: () => t('CRM_AI.FEATURES.SELF_LEARNING'),
+  instruction_coach: () => t('CRM_AI.FEATURES.INSTRUCTION_COACH'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),

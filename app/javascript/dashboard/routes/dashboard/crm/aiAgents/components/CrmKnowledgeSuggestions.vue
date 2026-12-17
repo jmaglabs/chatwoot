@@ -14,8 +14,10 @@ import { apiErrorMessage } from '../helpers';
 
 // Self-learning queue of the "Base de conhecimento" tab. Once a day the AI
 // reads resolved conversations and suggests articles and notes about the
-// contact; nothing reaches the knowledge base or the contact's memory before
-// an administrator approves it here.
+// contact, and reads the conversations an AI agent passed to a person to
+// suggest text for that agent's instructions; nothing reaches the knowledge
+// base, the contact's memory or the agent before an administrator approves it
+// here.
 const emit = defineEmits(['approved']);
 
 const { t, locale } = useI18n();
@@ -26,6 +28,7 @@ const DEFAULT_META = {
   max_title: 150,
   max_content: 4000,
   max_memory: 500,
+  max_instruction: 1000,
   ai_blocked: null,
 };
 
@@ -45,10 +48,55 @@ const enabled = computed(() => !!meta.value.self_learning_enabled);
 // On but the CRM AI is off, without budget or without a key: nothing runs.
 const blocked = computed(() => enabled.value && !!meta.value.ai_blocked);
 const isMemory = suggestion => suggestion.kind === 'contact_memory';
+const isInstruction = suggestion => suggestion.kind === 'instruction';
+const agentName = suggestion =>
+  suggestion.crm_ai_agent?.name || t('CRM_KNOWLEDGE_SUGGESTIONS.NO_AGENT');
 const editingMemory = computed(() => {
   const editing = suggestions.value.find(row => row.id === editingId.value);
   return !!editing && isMemory(editing);
 });
+const titleLabel = suggestion =>
+  isInstruction(suggestion)
+    ? t('CRM_KNOWLEDGE_SUGGESTIONS.REASON_LABEL')
+    : t('CRM_KNOWLEDGE.TITLE_LABEL');
+const contentLabel = suggestion => {
+  if (isMemory(suggestion)) return t('CRM_KNOWLEDGE_SUGGESTIONS.NOTE_LABEL');
+  if (isInstruction(suggestion)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_LABEL');
+  }
+  return t('CRM_KNOWLEDGE.CONTENT_LABEL');
+};
+const contentMax = suggestion => {
+  if (isMemory(suggestion)) return meta.value.max_memory;
+  if (isInstruction(suggestion)) return meta.value.max_instruction;
+  return meta.value.max_content;
+};
+const approvedMessage = suggestion => {
+  if (isMemory(suggestion)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_MEMORY');
+  }
+  if (isInstruction(suggestion)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_INSTRUCTION', {
+      name: agentName(suggestion),
+    });
+  }
+  return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED');
+};
+const historyTitle = item => {
+  if (isMemory(item)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.MEMORY_HISTORY', {
+      name: item.contact_name || t('CRM_KNOWLEDGE_SUGGESTIONS.NO_NAME'),
+      content: item.content,
+    });
+  }
+  if (isInstruction(item)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_HISTORY', {
+      name: agentName(item),
+      title: item.title,
+    });
+  }
+  return item.title;
+};
 const canApproveEdited = computed(
   () =>
     (editingMemory.value || !!form.title.trim()) &&
@@ -156,11 +204,7 @@ const review = async (suggestion, action) => {
       );
       moveToHistory(data.payload);
       if (data.knowledge_item) emit('approved', data.knowledge_item);
-      useAlert(
-        isMemory(suggestion)
-          ? t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_MEMORY')
-          : t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED')
-      );
+      useAlert(approvedMessage(suggestion));
     } else {
       const { data } = await CrmKnowledgeSuggestionsAPI.reject(suggestion.id);
       moveToHistory(data.payload);
@@ -275,23 +319,27 @@ onMounted(load);
             data-testid="suggestion-form"
             @submit.prevent="review(suggestion, 'approve')"
           >
+            <p
+              v-if="isInstruction(suggestion)"
+              class="mb-0 text-xs font-medium break-words text-n-slate-11"
+            >
+              {{
+                t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_FOR', {
+                  name: agentName(suggestion),
+                })
+              }}
+            </p>
             <Input
               v-if="!isMemory(suggestion)"
               v-model="form.title"
-              :label="t('CRM_KNOWLEDGE.TITLE_LABEL')"
+              :label="titleLabel(suggestion)"
               :maxlength="meta.max_title"
               data-testid="suggestion-title"
             />
             <TextArea
               v-model="form.content"
-              :label="
-                isMemory(suggestion)
-                  ? t('CRM_KNOWLEDGE_SUGGESTIONS.NOTE_LABEL')
-                  : t('CRM_KNOWLEDGE.CONTENT_LABEL')
-              "
-              :max-length="
-                isMemory(suggestion) ? meta.max_memory : meta.max_content
-              "
+              :label="contentLabel(suggestion)"
+              :max-length="contentMax(suggestion)"
               show-character-count
               auto-height
               min-height="6rem"
@@ -333,13 +381,31 @@ onMounted(load);
                 }}
               </span>
               <span
-                v-else
+                v-else-if="isInstruction(suggestion)"
+                class="self-start max-w-full px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
+                data-testid="suggestion-instruction-badge"
+              >
+                {{
+                  t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_FOR', {
+                    name: agentName(suggestion),
+                  })
+                }}
+              </span>
+              <span
+                v-if="!isMemory(suggestion)"
                 class="text-sm font-medium break-words text-n-slate-12"
               >
                 {{ suggestion.title }}
               </span>
               <span
+                v-if="isInstruction(suggestion)"
+                class="text-xs break-words text-n-slate-10"
+              >
+                {{ t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_ADDS') }}
+              </span>
+              <span
                 class="text-xs break-words whitespace-pre-line text-n-slate-11"
+                data-testid="suggestion-content-text"
               >
                 {{ suggestion.content }}
               </span>
@@ -427,18 +493,11 @@ onMounted(load);
             class="flex flex-col min-w-0 gap-0.5"
           >
             <span
-              class="text-xs font-medium break-words line-clamp-2 text-n-slate-12"
+              class="text-xs font-medium break-words text-n-slate-12"
+              :class="{ 'line-clamp-2': !isInstruction(item) }"
+              data-testid="suggestion-history-title"
             >
-              {{
-                isMemory(item)
-                  ? t('CRM_KNOWLEDGE_SUGGESTIONS.MEMORY_HISTORY', {
-                      name:
-                        item.contact_name ||
-                        t('CRM_KNOWLEDGE_SUGGESTIONS.NO_NAME'),
-                      content: item.content,
-                    })
-                  : item.title
-              }}
+              {{ historyTitle(item) }}
             </span>
             <span class="text-xs break-words text-n-slate-11">
               <span
