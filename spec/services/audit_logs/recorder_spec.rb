@@ -16,6 +16,16 @@ RSpec.describe AuditLogs::Recorder do
       expect(audits.pluck(:associated_id)).to contain_exactly(account.id, other_account.id)
       expect(audits.first).to have_attributes(user: user, remote_address: '203.0.113.9', audited_changes: {})
     end
+
+    it 'stores a super admin sign in as a User entry' do
+      super_admin = create(:super_admin)
+      create(:account_user, account: account, user: super_admin)
+
+      described_class.sign_in(super_admin, nil)
+
+      audit = Audited::Audit.find_by(auditable_id: super_admin.id, action: 'sign_in')
+      expect(audit).to have_attributes(auditable_type: 'User', associated_id: account.id)
+    end
   end
 
   describe '.with_actor' do

@@ -107,6 +107,7 @@
         "EXTERNAL_BOT_HELP": "A bot of yours answers through webhook, API or MCP (Claude, Codex and others).",
         "ACTIVE": "In use",
         "BOT_IN_USE": "This inbox uses the external bot \"{name}\". Disconnect the bot to use internal agents.",
+        "DIALOGFLOW_IN_USE": "This inbox uses Dialogflow. Turn it off for this inbox in Settings > Integrations > Dialogflow to use internal agents.",
         "AGENTS_IN_USE": "This inbox uses {count} internal AI agent(s). Remove them from this inbox to connect an external bot.",
         "UNLINK_AGENTS": "Remove internal agents from this inbox"
       }

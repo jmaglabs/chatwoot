@@ -107,6 +107,7 @@
         "EXTERNAL_BOT_HELP": "Um robô seu atende por webhook, API ou MCP (Claude, Codex e outros).",
         "ACTIVE": "Em uso",
         "BOT_IN_USE": "Esta caixa usa o robô externo \"{name}\". Desconecte o robô para usar os agentes internos.",
+        "DIALOGFLOW_IN_USE": "Esta caixa usa o Dialogflow. Desligue-o para esta caixa em Configurações > Integrações > Dialogflow para usar os agentes internos.",
         "AGENTS_IN_USE": "Esta caixa usa {count} agente(s) de IA interno(s). Remova-os desta caixa para conectar um robô externo.",
         "UNLINK_AGENTS": "Remover agentes internos desta caixa"
       }
