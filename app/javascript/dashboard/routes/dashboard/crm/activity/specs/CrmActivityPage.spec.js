@@ -210,4 +210,71 @@ describe('CrmActivityPage', () => {
 
     expect(CrmActivityAPI.list).toHaveBeenCalledTimes(2);
   });
+
+  it('shows "Falhou" also when a failed follow-up has no other detail', async () => {
+    CrmActivityAPI.list.mockResolvedValue(
+      answer([
+        event('followup_ended', 'followups', {
+          conversation_id: 1,
+          flow_name: 'X',
+          reason: null,
+          status: 'failed',
+        }),
+      ])
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const details = wrapper.find('[data-testid="crm-activity-details"]');
+    expect(details.text()).toBe('Falhou');
+    expect(details.find('.text-n-ruby-11').exists()).toBe(true);
+  });
+
+  it('names a deleted rule or lead source instead of an empty name', async () => {
+    CrmActivityAPI.list.mockResolvedValue(
+      answer([
+        event('lead_marked', 'leads', { contact_id: 1, origin: 'rule' }),
+        event('lead_marked', 'leads', { contact_id: 2, origin: 'lead_source' }),
+      ])
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const [rule, source] = rows(wrapper);
+    expect(rule.text()).toContain('Regra excluída');
+    expect(rule.text()).not.toContain('""');
+    expect(source.text()).toContain('Fonte de captação excluída');
+  });
+
+  it('ignores the answer of a tab that is no longer selected', async () => {
+    let answerOld;
+    CrmActivityAPI.list
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            answerOld = resolve;
+          })
+      )
+      .mockResolvedValueOnce(
+        answer([event('lead_marked', 'leads', { contact_id: 2 })])
+      );
+    const wrapper = mountPage();
+    await flushPromises();
+
+    await wrapper.find('[data-testid="tab-leads"]').trigger('click');
+    await flushPromises();
+    answerOld(
+      answer([
+        event('task_lost', 'tasks', { task_id: 1, task_title: 'Antigo' }),
+        event('task_lost', 'tasks', { task_id: 2, task_title: 'Antigo 2' }),
+      ])
+    );
+    await flushPromises();
+
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(wrapper.text()).not.toContain('Antigo');
+    expect(wrapper.find('[data-testid="crm-activity-row"]').exists()).toBe(
+      true
+    );
+  });
 });

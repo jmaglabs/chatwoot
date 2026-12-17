@@ -80,11 +80,18 @@ const title = event => {
   });
 };
 
+// A rule or lead source without a name was deleted after marking the lead.
 const leadOrigin = data => {
-  if (data.origin === 'rule')
-    return t('CRM_LEADS.ORIGIN.RULE', { name: data.origin_name });
-  if (data.origin === 'lead_source')
-    return t('CRM_LEADS.ORIGIN.LEAD_SOURCE', { name: data.origin_name });
+  if (data.origin === 'rule') {
+    return data.origin_name
+      ? t('CRM_LEADS.ORIGIN.RULE', { name: data.origin_name })
+      : t('CRM_LEADS.ORIGIN.RULE_DELETED');
+  }
+  if (data.origin === 'lead_source') {
+    return data.origin_name
+      ? t('CRM_LEADS.ORIGIN.LEAD_SOURCE', { name: data.origin_name })
+      : t('CRM_LEADS.ORIGIN.LEAD_SOURCE_DELETED');
+  }
   return t('CRM_LEADS.ORIGIN.MANUAL');
 };
 
@@ -286,13 +293,13 @@ watch(activeIndex, () => load(), { immediate: true });
               {{ title(event) }}
             </span>
             <span
-              v-if="detailLine(event)"
+              v-if="detailLine(event) || isFailure(event)"
               data-testid="crm-activity-details"
               class="text-xs break-words text-n-slate-11"
             >
               {{ detailLine(event) }}
               <template v-if="isFailure(event)">
-                {{ SEPARATOR }}
+                <template v-if="detailLine(event)">{{ SEPARATOR }}</template>
                 <span class="text-n-ruby-11">
                   {{ t('CRM_ACTIVITY.FOLLOWUP_FAILED') }}
                 </span>

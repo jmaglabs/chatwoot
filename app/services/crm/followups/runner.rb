@@ -42,8 +42,9 @@ class Crm::Followups::Runner
   # A customer message arrived in the run's conversation.
   # A step in mode "ai" reads the reply with AI before taking the row lock, so
   # the lock is never held during the provider call.
-  def handle_reply!(message, now: Time.current)
-    ai_reading = read_with_ai(message)
+  # use_ai: false on job retries, so one customer reply costs at most one AI call.
+  def handle_reply!(message, now: Time.current, use_ai: true)
+    ai_reading = use_ai ? read_with_ai(message) : { skipped: true }
     locked(now) do
       next unless reply_for_run?(message)
 
@@ -145,11 +146,17 @@ class Crm::Followups::Runner
     keywords = -> { Crm::Followups::KeywordClassifier.classify(message.content, step['categories']) }
     return [keywords.call, {}] unless step['mode'] == 'ai'
 
-    reading = ai_reading if ai_reading && ai_reading[:step_id] == step['id']
-    outcome = reading&.dig(:outcome) || Crm::Followups::AiClassifier::Outcome.new(status: 'error', reason: 'not_read')
+    outcome = ai_reading[:outcome] if ai_reading && ai_reading[:step_id] == step['id']
+    outcome ||= unread_outcome(ai_reading)
     return [outcome.category, { ai: 'ok' }] if outcome.ok?
 
     [keywords.call, { ai: outcome.status, ai_reason: outcome.reason, fallback: 'keywords' }]
+  end
+
+  def unread_outcome(ai_reading)
+    return Crm::Followups::AiClassifier::Outcome.new(status: 'skipped', reason: 'retry') if ai_reading&.dig(:skipped)
+
+    Crm::Followups::AiClassifier::Outcome.new(status: 'error', reason: 'not_read')
   end
 
   def read_with_ai(message)

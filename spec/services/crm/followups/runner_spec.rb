@@ -295,6 +295,33 @@ RSpec.describe Crm::Followups::Runner do
         expect(run.status).to eq('waiting')
       end
 
+      it 'ignores a reading made for another step and decides by the keywords' do
+        ai_answers(Crm::Ai::Result.success(content: '{"category":"no"}', usage: nil))
+        advance
+        message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming,
+                                   content: 'sim', created_at: start + 1.hour)
+        runner = described_class.new(run.reload)
+        stale = { step_id: 'outro', outcome: Crm::Followups::AiClassifier::Outcome.new(category: 'no', status: 'ok') }
+        allow(runner).to receive(:read_with_ai).and_return(stale)
+        runner.handle_reply!(message, now: start + 1.hour)
+
+        expect(run.reload.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['great'])
+        expect(run.events.find_by(kind: 'reply_classified').detail)
+          .to include('category' => 'yes', 'ai' => 'error', 'ai_reason' => 'not_read', 'fallback' => 'keywords')
+      end
+
+      it 'does not call the AI again when the job retries' do
+        ai_answers(Crm::Ai::Result.success(content: '{"category":"no"}', usage: nil))
+        advance
+        message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming,
+                                   content: 'sim', created_at: start + 1.hour)
+        described_class.new(run.reload).handle_reply!(message, now: start + 1.hour, use_ai: false)
+
+        expect(client).not_to have_received(:chat)
+        expect(run.reload.events.find_by(kind: 'reply_classified').detail)
+          .to include('category' => 'yes', 'ai' => 'skipped', 'ai_reason' => 'retry', 'fallback' => 'keywords')
+      end
+
       it 'goes through the real AI client checks: without a budget it reads by keywords' do
         allow(Crm::Ai::Client).to receive(:new).and_call_original
         advance
