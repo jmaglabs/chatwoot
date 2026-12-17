@@ -173,6 +173,17 @@ describe('InboxCard', () => {
       );
     });
 
+    it('names the unread dot in the time column', () => {
+      const unread = mountCard({ readAt: null });
+      const dot = unread.get('[data-card-column="time"] [role="img"]');
+      expect(dot.attributes('aria-label')).toBe('INBOX.CARD.UNREAD');
+
+      const read = mountCard({ readAt: 1700000100 });
+      expect(read.find('[data-card-column="time"] [role="img"]').exists()).toBe(
+        false
+      );
+    });
+
     it('says when nobody is assigned', () => {
       const wrapper = mountCard();
 
