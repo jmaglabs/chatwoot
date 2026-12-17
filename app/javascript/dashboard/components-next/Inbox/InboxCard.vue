@@ -340,7 +340,10 @@ onBeforeMount(contextMenuActions.close);
           v-if="conversationStatus"
           class="inline-flex items-center gap-1 text-xs text-n-slate-11"
         >
-          <Icon :icon="conversationStatus.icon" class="flex-shrink-0 size-3.5" />
+          <Icon
+            :icon="conversationStatus.icon"
+            class="flex-shrink-0 size-3.5"
+          />
           <span>{{ conversationStatus.text }}</span>
         </span>
         <CardPriorityIcon

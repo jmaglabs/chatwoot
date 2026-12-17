@@ -85,7 +85,9 @@ const selectInbox = id => {
         type="button"
         class="flex items-center gap-2 px-3 py-1.5 text-sm text-start hover:bg-n-alpha-2"
         :class="
-          inboxId === inbox.id ? 'text-n-slate-12 font-medium' : 'text-n-slate-11'
+          inboxId === inbox.id
+            ? 'text-n-slate-12 font-medium'
+            : 'text-n-slate-11'
         "
         :data-inbox="inbox.id"
         @click="selectInbox(inbox.id)"

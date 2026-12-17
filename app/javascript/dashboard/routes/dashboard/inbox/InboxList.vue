@@ -59,9 +59,7 @@ const currentConversationId = computed(() => Number(route.params.id));
 // The Menções tab is a reason itself: the other reasons stay saved for the
 // other tabs, but do not filter here (it would hide every mention).
 const showReasons = computed(() => tab.value !== 'mentions');
-const activeReasons = computed(() =>
-  showReasons.value ? reasons.value : []
-);
+const activeReasons = computed(() => (showReasons.value ? reasons.value : []));
 
 const view = computed(() => ({
   tab: tab.value,
