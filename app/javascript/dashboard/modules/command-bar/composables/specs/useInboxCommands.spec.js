@@ -21,6 +21,13 @@ describe('useInboxCommands', () => {
     expect(inboxCommands.value[0].id).toBe('snooze_notification');
   });
 
+  it('offers snooze on the Caixa de Entrada list itself', () => {
+    useRoute.mockReturnValue({ name: 'inbox_view' });
+    const { inboxCommands } = useInboxCommands();
+    expect(inboxCommands.value.length).toBeGreaterThan(0);
+    expect(isAInboxViewRoute).toHaveBeenCalledWith('inbox_view', true);
+  });
+
   it('should return an empty array when not on an inbox view route', () => {
     isAInboxViewRoute.mockReturnValue(false);
     const { inboxCommands } = useInboxCommands();
