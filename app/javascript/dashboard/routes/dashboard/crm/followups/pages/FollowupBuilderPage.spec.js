@@ -1,5 +1,6 @@
 import { defineComponent, h, reactive, ref } from 'vue';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import CrmAiAPI from 'dashboard/api/crmAi';
 import CrmFollowupsAPI from 'dashboard/api/crmFollowups';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmLeadSourcesAPI from 'dashboard/api/crmLeadSources';
@@ -16,6 +17,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock('dashboard/api/crmFollowups', () => ({
   default: { show: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
+vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('dashboard/api/crmFunnels', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmLeadSources', () => ({ default: { get: vi.fn() } }));
 
@@ -131,6 +133,7 @@ describe('FollowupBuilderPage', () => {
     route.params = { flowId: '7' };
     CrmFunnelsAPI.get.mockResolvedValue({ data: { payload: [] } });
     CrmLeadSourcesAPI.get.mockResolvedValue({ data: { payload: [] } });
+    CrmAiAPI.getSettings.mockResolvedValue({ data: { blocked_reason: null } });
   });
 
   afterEach(() => vi.clearAllMocks());
@@ -287,5 +290,57 @@ describe('FollowupBuilderPage', () => {
 
     expect(wrapper.text()).toContain('CRM_FOLLOWUPS.BUILDER.NOT_FOUND');
     expect(wrapper.find('[data-test="save-flow"]').exists()).toBe(false);
+  });
+
+  describe('reading replies with AI', () => {
+    const CLASSIFY = {
+      id: 'reply_1',
+      type: 'classify_reply',
+      mode: 'ai',
+      wait_up_to: { amount: 2, unit: 'days' },
+      categories: [{ key: 'yes', label: 'Quer', keywords: [] }],
+      branches: { yes: [], other: [], no_reply: [] },
+    };
+
+    const openClassifyStep = async () => {
+      CrmFollowupsAPI.show.mockResolvedValue({
+        data: buildFlow({ steps: [CLASSIFY] }),
+      });
+      const wrapper = mountPage();
+      await flushPromises();
+      await wrapper
+        .find('[data-step-id="reply_1"] [data-test="step-card"]')
+        .trigger('click');
+      await flushPromises();
+      return wrapper;
+    };
+
+    it('warns in amber that keywords decide while the account AI has no budget', async () => {
+      CrmAiAPI.getSettings.mockResolvedValue({
+        data: { blocked_reason: 'no_budget' },
+      });
+      const wrapper = await openClassifyStep();
+
+      const warning = wrapper.find('[data-test="ai-blocked"]');
+      expect(warning.text()).toBe('CRM_FOLLOWUPS.EDITOR.AI_BLOCKED.NO_BUDGET');
+      expect(warning.classes()).toContain('text-n-amber-11');
+      expect(wrapper.text()).toContain('CRM_FOLLOWUPS.EDITOR.MODE_AI_HINT');
+      expect(wrapper.text()).toContain('CRM_FOLLOWUPS.EDITOR.KEYWORDS_AI');
+    });
+
+    it('shows no warning when the account AI can run', async () => {
+      const wrapper = await openClassifyStep();
+
+      expect(wrapper.find('[data-test="side-panel"]').exists()).toBe(true);
+      expect(wrapper.find('[data-test="ai-blocked"]').exists()).toBe(false);
+    });
+
+    it('keeps the builder working when the AI settings cannot be read', async () => {
+      CrmAiAPI.getSettings.mockRejectedValue(new Error('forbidden'));
+      const wrapper = await openClassifyStep();
+
+      expect(wrapper.find('[data-test="side-panel"]').exists()).toBe(true);
+      expect(wrapper.find('[data-test="ai-blocked"]').exists()).toBe(false);
+    });
   });
 });

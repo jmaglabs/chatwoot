@@ -30,6 +30,7 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
     month_usages = CrmAiUsage.where(account_id: Current.account.id).created_between(@budget.month_range)
     @calls_by_feature = month_usages.group(:feature, :status).count
     @cost_by_feature = month_usages.group(:feature).sum(:cost_cents)
+    @blocked_reason = Crm::Ai::Client.new(account: Current.account, feature: 'agent').blocked_reason
   end
 
   def setting_params
