@@ -126,4 +126,28 @@ describe('WhatsappVoiceCallWidget', () => {
       'WHATSAPP_VOICE_CALL.CONNECTING'
     );
   });
+
+  it('shows "Chamando…" and Cancelar while an agent call is dialing', async () => {
+    mockState.active = {
+      call: { ...call, direction: 'outbound' },
+      phase: 'dialing',
+      outbound: true,
+      muted: false,
+    };
+    const wrapper = mountWidget();
+
+    expect(wrapper.text()).toContain('WHATSAPP_VOICE_CALL.OUTGOING');
+    expect(wrapper.find('[data-test-id="whatsapp-call-timer"]').text()).toBe(
+      'WHATSAPP_VOICE_CALL.DIALING'
+    );
+    const end = wrapper.find('[data-test-id="whatsapp-call-end"]');
+    // NextButton is stubbed globally (vitest.setup.js): the label stays an attribute.
+    expect(end.attributes('label')).toBe('WHATSAPP_VOICE_CALL.CANCEL');
+    expect(
+      wrapper.find('[data-test-id="whatsapp-call-mute"]').attributes('disabled')
+    ).toBeDefined();
+
+    await end.trigger('click');
+    expect(mockApi.hangUp).toHaveBeenCalled();
+  });
 });

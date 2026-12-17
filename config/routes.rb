@@ -292,7 +292,11 @@ Rails.application.routes.draw do
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
           resources :whatsapp_flows, only: [:index]
-          resources :whatsapp_voice_calls, only: [:index, :show] do
+          resources :whatsapp_voice_calls, only: [:index, :show, :create] do
+            collection do
+              get :outbound_status
+              post :request_permission
+            end
             member do
               post :pre_accept
               post :accept

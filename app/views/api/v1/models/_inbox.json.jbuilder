@@ -148,6 +148,8 @@ json.bot_name resource.channel.try(:bot_name) if resource.telegram?
 if resource.whatsapp?
   message_templates = resource.channel.try(:message_templates)
   json.message_templates message_templates.is_a?(Array) ? message_templates : []
+  # JMAG Labs fork: agents of this inbox may call customers (no secret, visible to agents).
+  json.whatsapp_outbound_calls resource.channel.try(:make_voice_calls?) == true
   if Current.account_user&.administrator?
     provider_config = resource.channel.try(:provider_config)
     # WAHA webhook token and HMAC key never leave the server.

@@ -7,6 +7,9 @@
     "ANSWER": "Answer",
     "REJECT": "Decline",
     "CONNECTING": "Connecting…",
+    "DIALING": "Calling…",
+    "OUTGOING": "WhatsApp call made by you",
+    "CANCEL": "Cancel",
     "MUTE": "Mute",
     "UNMUTE": "Unmute",
     "END": "End",
@@ -15,7 +18,17 @@
       "MIC_BLOCKED": "Allow microphone access in your browser to answer calls.",
       "MIC_MISSING": "No microphone found on this device.",
       "TAKEN": "Another agent already answered this call, or it has ended.",
-      "FAILED": "Could not connect the call. Please try again."
+      "FAILED": "Could not connect the call. Please try again.",
+      "NO_PERMISSION": "The customer has not allowed calls yet. Ask for permission in \"Call\".",
+      "LIMIT": "Meta call limit reached for this customer or number. Try again later.",
+      "BUSY": "There is already a call in progress with this customer.",
+      "NOT_ENABLED": "Calling is not enabled for this number at Meta.",
+      "UNREACHABLE": "This customer cannot receive WhatsApp calls.",
+      "PAUSED": "Sending is paused for this account (emergency pause). Calls are blocked too.",
+      "OUTSIDE_HOURS": "Outside the sending hours of this inbox. Call within the configured hours.",
+      "NOT_MEMBER": "Only agents of this inbox can call.",
+      "NO_ANSWER": "The customer did not answer.",
+      "DECLINED": "The customer declined the call."
     },
     "SETTINGS": {
       "TAB": "Calls",
@@ -48,6 +61,55 @@
           "TITLE": "Agents.",
           "BODY": "Only agents of this inbox whose status is Online get the ringer. Allow the microphone when the browser asks."
         }
+      },
+      "OUTBOUND": {
+        "TITLE": "Make calls",
+        "DESCRIPTION": "Shows the \"Call\" button in the conversations of this inbox. The agent asks the customer for permission and calls from the browser, with the microphone.",
+        "COST": "Cost: Meta bills business-initiated calls per minute (Brazil: BRL 0.0556/min up to 50,000 minutes a month, in 6-second pulses). The permission request is billed as a message. Received calls stay free.",
+        "LIMITS": "Meta limits: you can only call customers who allowed it (7 days or no expiry); up to 1 permission request per day and 2 per week per customer; up to 100 connected calls per customer every 24 hours; 4 unanswered calls in a row revoke the permission. The inbox sending brakes (hours) and the emergency pause also apply to calls.",
+        "NEEDS_RECEIVE": "Turn on \"Receive calls\" first.",
+        "ENABLED": "Calls made by agents turned on",
+        "DISABLED": "Calls made by agents turned off"
+      }
+    },
+    "OUTBOUND": {
+      "BUTTON": "Call",
+      "TITLE": "Call on WhatsApp",
+      "LOADING": "Checking the customer call permission at Meta…",
+      "LOAD_ERROR": "Could not check the call permission",
+      "CALL_NOW": "Call now",
+      "CALL_IN_PROGRESS": "There is already a call in progress with this customer.",
+      "CALL_LIMIT": "Meta does not allow another call to this customer right now (call limit). Try again later.",
+      "META_ERROR": "Meta returned an error: {message}",
+      "RULES": "Meta rules: permission lasts 7 days (or forever, if the customer chooses). At most 1 request per day and 2 per week; 4 unanswered calls in a row revoke the permission. Business-initiated calls are billed per minute (Brazil: BRL 0.0556/min).",
+      "PERMISSION": {
+        "NONE": "The customer has not allowed calls yet.",
+        "REQUESTED": "Permission requested on {date}. Waiting for the customer.",
+        "TEMPORARY": "The customer allowed calls until {date}.",
+        "PERMANENT": "The customer allowed calls with no expiry.",
+        "REJECTED": "The customer declined calls on {date}.",
+        "REQUEST_FAILED": "The last permission request was not delivered."
+      },
+      "REQUEST": {
+        "LABEL": "Permission request message",
+        "DEFAULT_TEXT": "Can we call you on WhatsApp? Tap the button to allow calls from us.",
+        "BUTTON": "Ask for permission",
+        "SENT": "Permission request sent",
+        "ERROR": "Could not send the permission request",
+        "WINDOW_CLOSED": "To ask for permission, the customer must have messaged you in the last 24 hours.",
+        "LIMIT_REACHED": "Meta request limit reached (1 per day, 2 per week). Try again later."
+      },
+      "BLOCKED": {
+        "not_whatsapp_cloud": "Calls only work in WhatsApp Cloud API inboxes.",
+        "disabled": "Calls made by agents are turned off in this inbox.",
+        "not_inbox_member": "Only agents of this inbox can call.",
+        "contact_blocked": "This contact is blocked.",
+        "no_identifier": "This conversation has no WhatsApp number for the customer.",
+        "account_paused": "Sending is paused for this account (emergency pause). Calls are blocked too.",
+        "outside_hours": "Outside the sending hours of this inbox. Call within the configured hours.",
+        "call_in_progress": "There is already a call in progress with this customer.",
+        "outside_messaging_window": "To ask for permission, the customer must have messaged you in the last 24 hours.",
+        "invalid_offer": "The browser could not prepare the call. Try again."
       }
     }
   }
