@@ -45,6 +45,10 @@
         "TITLE": "Reminders",
         "DESCRIPTION": "What you promised to do and when: your open follow-ups with customers."
       },
+      "ACTIVITY": {
+        "TITLE": "Activity",
+        "DESCRIPTION": "Who did what in the CRM: cards, leads, follow-ups and conversations passed on by the AI."
+      },
       "LEADS": {
         "TITLE": "Leads",
         "DESCRIPTION": "Who arrived and the source recorded for each contact."

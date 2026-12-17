@@ -44,6 +44,14 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_reminders',
   },
   {
+    // Administrators only (the route says so): who did what in the CRM.
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'ACTIVITY',
+    icon: 'i-lucide-activity',
+    route: 'crm_activity',
+  },
+  {
     hub: 'crm',
     section: 'SALES_DAY',
     key: 'LEADS',

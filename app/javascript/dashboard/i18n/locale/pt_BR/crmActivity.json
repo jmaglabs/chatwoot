@@ -1,0 +1,34 @@
+{
+  "CRM_ACTIVITY": {
+    "TITLE": "Atividades",
+    "DESCRIPTION": "O que aconteceu no CRM, do mais novo para o mais antigo. Só leitura.",
+    "TABS": {
+      "ALL": "Tudo",
+      "TASKS": "Cards",
+      "AI": "IA",
+      "LEADS": "Leads",
+      "FOLLOWUPS": "Follow-ups"
+    },
+    "EMPTY": "Nada aconteceu aqui ainda.",
+    "LOAD_ERROR": "Não foi possível carregar as atividades.",
+    "RETRY": "Tentar de novo",
+    "LOAD_MORE": "Carregar mais",
+    "END": "Aqui aparecem só as {count} atividades mais recentes.",
+    "BY": "por {name}",
+    "NO_NAME": "Sem nome",
+    "KINDS": {
+      "TASK_CREATED": "Card criado: {title}",
+      "TASK_MOVED": "Card movido: {title}",
+      "TASK_WON": "Card ganho: {title}",
+      "TASK_LOST": "Card perdido: {title}",
+      "AI_HANDOFF": "A IA passou a conversa #{id} para uma pessoa",
+      "AI_RELEASED": "A conversa #{id} voltou para a IA",
+      "LEAD_MARKED": "{name} virou lead",
+      "LEAD_UNMARKED": "{name} deixou de ser lead",
+      "FOLLOWUP_STARTED": "Follow-up \"{flow}\" começou na conversa #{id}",
+      "FOLLOWUP_ENDED": "Follow-up \"{flow}\" terminou na conversa #{id}"
+    },
+    "STAGE_MOVE": "{from} → {to}",
+    "FOLLOWUP_FAILED": "Falhou"
+  }
+}
