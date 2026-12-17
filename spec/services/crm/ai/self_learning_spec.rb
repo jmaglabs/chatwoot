@@ -144,14 +144,4 @@ RSpec.describe Crm::Ai::SelfLearning do
 
     expect(described_class.new(account, now: now).perform).to eq(0)
   end
-
-  it 'still reads a conversation that only gave an instruction suggestion and ignores their titles' do
-    conversation = resolved_conversation
-    create(:crm_knowledge_suggestion, :instruction, account: account, title: 'Trocas', source_conversation: conversation)
-    create(:crm_knowledge_suggestion, :contact_memory, account: account)
-    allow(client).to receive(:chat).and_return(answer({ title: 'Trocas', content: 'Até 30 dias com a nota fiscal.' }))
-
-    expect(described_class.new(account, now: now).perform).to eq(1)
-    expect(CrmKnowledgeSuggestion.knowledge.last).to have_attributes(title: 'Trocas', source_conversation: conversation)
-  end
 end

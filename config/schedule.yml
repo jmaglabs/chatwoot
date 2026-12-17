@@ -60,7 +60,7 @@ crm_outbound_cleanup_job:
   queue: purgable
 
 # executed daily at 0710 UTC (0410 in Sao Paulo)
-# CRM AI self-learning: suggests knowledge and agent instructions for an administrator to approve
+# CRM AI self-learning: suggests knowledge for an administrator to approve
 crm_ai_self_learning_job:
   cron: '10 7 * * *'
   class: 'Crm::Ai::SelfLearningJob'

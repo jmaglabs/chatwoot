@@ -42,8 +42,7 @@
       "ROUTER": "Roteador",
       "REPLY_SUGGESTION": "Sugestão de resposta",
       "CLASSIFY_REPLY": "Classificação de resposta",
-      "SELF_LEARNING": "Autoaprendizado",
-      "INSTRUCTION_COACH": "Sugestões de instruções"
+      "SELF_LEARNING": "Autoaprendizado"
     },
     "USAGE": {
       "TITLE": "Uso recente",

@@ -30,12 +30,5 @@ FactoryBot.define do
       contact { association :contact, account: account }
       content { 'Prefere falar depois das 18h.' }
     end
-
-    trait :instruction do
-      kind { 'instruction' }
-      title { 'Pedidos de troca' }
-      crm_ai_agent { association :crm_ai_agent, account: account }
-      content { 'Quando o cliente pedir troca, peça o número do pedido antes de passar para uma pessoa.' }
-    end
   end
 end

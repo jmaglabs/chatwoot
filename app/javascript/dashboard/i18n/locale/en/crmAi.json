@@ -42,8 +42,7 @@
       "ROUTER": "Router",
       "REPLY_SUGGESTION": "Reply suggestion",
       "CLASSIFY_REPLY": "Reply classification",
-      "SELF_LEARNING": "Self-learning",
-      "INSTRUCTION_COACH": "Instruction suggestions"
+      "SELF_LEARNING": "Self-learning"
     },
     "USAGE": {
       "TITLE": "Recent usage",

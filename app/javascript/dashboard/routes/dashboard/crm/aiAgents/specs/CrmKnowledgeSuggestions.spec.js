@@ -282,49 +282,4 @@ describe('CrmKnowledgeSuggestions', () => {
       'CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_MEMORY'
     );
   });
-
-  it('approves an edited instruction for the agent without touching the base', async () => {
-    CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
-      listResponse([
-        suggestion({
-          id: 9,
-          kind: 'instruction',
-          title: 'Pedidos de troca',
-          content: 'Peça o número do pedido.',
-          crm_ai_agent: { id: 4, name: 'Vendas' },
-        }),
-      ])
-    );
-    CrmKnowledgeSuggestionsAPI.approve.mockResolvedValue({
-      data: {
-        payload: reviewed({ id: 9, kind: 'instruction' }),
-        crm_ai_agent: { id: 4, name: 'Vendas' },
-      },
-    });
-    const wrapper = await mountQueue();
-
-    expect(
-      wrapper.find('[data-testid="suggestion-instruction-badge"]').text()
-    ).toBe('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_FOR');
-    expect(rows(wrapper)[0].text()).toContain('Pedidos de troca');
-    await wrapper.find('[data-testid="suggestion-edit"]').trigger('click');
-    expect(wrapper.find('input[data-testid="suggestion-title"]').exists()).toBe(
-      true
-    );
-    await wrapper
-      .find('textarea')
-      .setValue('  Peça o número do pedido antes.  ');
-    await wrapper.find('[data-testid="suggestion-form"]').trigger('submit');
-    await flushPromises();
-
-    expect(CrmKnowledgeSuggestionsAPI.approve).toHaveBeenCalledWith(9, {
-      title: 'Pedidos de troca',
-      content: 'Peça o número do pedido antes.',
-    });
-    expect(wrapper.emitted('approved')).toBeUndefined();
-    expect(mocks.alert).toHaveBeenCalledWith(
-      'CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_INSTRUCTION'
-    );
-    expect(rows(wrapper)).toHaveLength(0);
-  });
 });

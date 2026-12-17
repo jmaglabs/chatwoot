@@ -894,11 +894,6 @@ pt_BR:
       content_long: 'O conteúdo pode ter até 4.000 caracteres.'
       too_many: 'A base de conhecimento pode ter até %{max} artigos.'
       already_reviewed: 'Esta sugestão já foi revisada.'
-      instruction_title_blank: 'Informe um motivo curto para a mudança.'
-      instruction_content_blank: 'Escreva o texto a adicionar às instruções.'
-      instruction_content_long: 'O texto a adicionar pode ter até 1.000 caracteres.'
-      instructions_full: 'As instruções do agente passariam do limite de 8.000 caracteres. Encurte o texto ou as instruções do agente.'
-      agent_invalid: 'Escolha um agente de IA desta conta.'
   crm_contact_memories:
     errors:
       content_blank: 'Escreva a nota.'

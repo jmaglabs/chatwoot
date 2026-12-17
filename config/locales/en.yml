@@ -890,11 +890,6 @@ en:
       content_long: 'The content can have up to 4,000 characters.'
       too_many: 'The knowledge base can have up to %{max} articles.'
       already_reviewed: 'This suggestion was already reviewed.'
-      instruction_title_blank: 'Enter a short reason for the change.'
-      instruction_content_blank: 'Write the text to add to the instructions.'
-      instruction_content_long: 'The text to add can have up to 1,000 characters.'
-      instructions_full: "The agent's instructions would pass the limit of 8,000 characters. Shorten the text or the agent's instructions."
-      agent_invalid: 'Choose an AI agent of this account.'
   crm_contact_memories:
     errors:
       content_blank: 'Write the note.'

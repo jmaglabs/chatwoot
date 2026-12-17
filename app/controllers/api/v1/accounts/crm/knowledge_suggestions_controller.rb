@@ -1,8 +1,7 @@
 # Self-learning queue: knowledge and contact notes the daily run found in
-# conversations, and text to add to an AI agent's instructions, waiting for an
-# administrator. Approve (optionally with edited text) creates the knowledge
-# item or the contact memory, or appends the text to the agent's
-# instructions; reject keeps it in the history. Administrators only.
+# conversations, waiting for an administrator. Approve (optionally with edited
+# text) creates the knowledge item or the contact memory; reject keeps it in
+# the history. Administrators only.
 class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts::Crm::BaseController
   HISTORY_LIMIT = 30
 
@@ -12,14 +11,12 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
   def index
     authorize CrmKnowledgeSuggestion, :index?
     render json: {
-      payload: suggestion_scope.pending.recent_first.includes(:source_conversation, :contact, :crm_ai_agent)
-                               .map { |item| suggestion_json(item) },
+      payload: suggestion_scope.pending.recent_first.includes(:source_conversation, :contact).map { |item| suggestion_json(item) },
       history: suggestion_scope.reviewed.order(reviewed_at: :desc, id: :desc).limit(HISTORY_LIMIT)
-                               .includes(:source_conversation, :contact, :crm_ai_agent, :reviewed_by)
-                               .map { |item| suggestion_json(item) },
+                               .includes(:source_conversation, :contact, :reviewed_by).map { |item| suggestion_json(item) },
       meta: { self_learning_enabled: CrmAiSetting.for(Current.account).self_learning_enabled,
               max_title: CrmKnowledgeItem::MAX_TITLE, max_content: CrmKnowledgeItem::MAX_CONTENT,
-              max_memory: CrmContactMemory::MAX_CONTENT, max_instruction: CrmKnowledgeSuggestion::MAX_INSTRUCTION,
+              max_memory: CrmContactMemory::MAX_CONTENT,
               ai_blocked: Crm::Ai::Client.new(account: Current.account, feature: Crm::Ai::SelfLearning::FEATURE).blocked_reason }
     }
   end
@@ -52,17 +49,13 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
       created_at: item.created_at.to_i,
       reviewed_at: item.reviewed_at&.to_i,
       reviewed_by: item.reviewed_by&.available_name,
-      conversation_display_id: item.source_conversation&.display_id,
-      crm_ai_agent: item.crm_ai_agent&.slice(:id, :name)
+      conversation_display_id: item.source_conversation&.display_id
     )
   end
 
   def created_json(record)
-    case record
-    when CrmContactMemory
+    if record.is_a?(CrmContactMemory)
       { contact_memory: record.slice(:id, :contact_id, :content, :source) }
-    when CrmAiAgent
-      { crm_ai_agent: record.slice(:id, :name) }
     else
       { knowledge_item: record.slice(:id, :title, :content, :active, :source).merge(updated_at: record.updated_at.to_i) }
     end
