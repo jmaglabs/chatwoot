@@ -85,7 +85,7 @@ watch(
   >
     <div class="flex flex-col gap-2 p-2.5">
       <div
-        class="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase"
+        class="flex items-start gap-1.5 text-xs font-semibold leading-4 tracking-wide uppercase"
         :class="isInstagram ? 'text-n-ruby-11' : 'text-n-blue-11'"
         data-testid="whatsapp-referral-title"
       >
@@ -95,7 +95,7 @@ watch(
           "
           class="size-4 shrink-0"
         />
-        <span class="min-w-0 truncate">{{ title }}</span>
+        <span class="min-w-0 break-words">{{ title }}</span>
       </div>
       <div v-if="imageUrl" class="relative overflow-hidden rounded-md">
         <div
