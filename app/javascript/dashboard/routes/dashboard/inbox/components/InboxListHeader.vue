@@ -97,8 +97,11 @@ const onFilterChange = option => {
   <div
     class="flex flex-wrap items-center justify-between w-full gap-x-2 gap-y-1 min-h-[3.25rem] py-2 ltr:pl-4 rtl:pr-4 ltr:pr-3 rtl:pl-3"
   >
-    <div class="flex items-center flex-1 min-w-0 gap-2">
-      <h1 class="min-w-0 break-words text-heading-3 text-n-slate-12">
+    <!-- min-w keeps "Entrada" whole at 320 px: the actions wrap instead. -->
+    <div
+      class="flex flex-wrap items-center flex-1 min-w-[8rem] gap-x-2 gap-y-1"
+    >
+      <h1 class="min-w-0 text-heading-3 text-n-slate-12">
         {{ $t('INBOX.LIST.TITLE') }}
       </h1>
       <span
