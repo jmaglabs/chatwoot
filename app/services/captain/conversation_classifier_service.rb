@@ -15,6 +15,8 @@ class Captain::ConversationClassifierService
   }.freeze
 
   class Error < StandardError; end
+  # The account has no OpenRouter key: nothing is sent to AI.
+  class KeyMissing < Error; end
 
   pattr_initialize [:conversation!]
 
@@ -59,6 +61,8 @@ class Captain::ConversationClassifierService
     body = Captain::JevClient.request_body(model: MODEL, state: state, questions: questions)
     Captain::JevClient.new(account_id: conversation.account_id, conversation_id: conversation.display_id,
                            feature: 'captain_classifier').call(body: body)['answers']
+  rescue Captain::JevClient::KeyMissing => e
+    raise KeyMissing, e.message
   rescue Captain::JevClient::HTTPError => e
     raise Error, e.message
   end

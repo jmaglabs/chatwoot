@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
@@ -8,12 +8,13 @@ import Select from 'dashboard/components-next/select/Select.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { FLOW_CATEGORIES } from './helpers';
 
-// New Flow (own view): name, categories and, optionally, a Flow to copy. It is
-// created as a draft on Meta; nothing comes pre-selected.
+// New Flow (own view): number (Cloud inbox), name, categories and, optionally,
+// a Flow of the same number to copy. It is created as a draft on Meta; nothing
+// comes pre-selected.
 const props = defineProps({
-  inboxId: {
-    type: Number,
-    required: true,
+  inboxes: {
+    type: Array,
+    default: () => [],
   },
   flows: {
     type: Array,
@@ -24,6 +25,7 @@ const props = defineProps({
 const emit = defineEmits(['back', 'created']);
 
 const { t } = useI18n();
+const inboxId = ref('');
 const name = ref('');
 const categories = ref([]);
 const cloneFlowId = ref('');
@@ -37,15 +39,34 @@ const categoryOptions = computed(() =>
   }))
 );
 
+const inboxLabel = inbox =>
+  inbox.phone_number ? `${inbox.name} · ${inbox.phone_number}` : inbox.name;
+
+const inboxOptions = computed(() =>
+  props.inboxes.map(inbox => ({ value: inbox.id, label: inboxLabel(inbox) }))
+);
+
 const NO_CLONE = '__none__';
+
+// Meta copies a Flow only inside the same WhatsApp account (number).
+const inboxFlows = computed(() =>
+  props.flows.filter(flow => flow.inbox_id === inboxId.value)
+);
 
 const cloneOptions = computed(() => [
   { value: NO_CLONE, label: t('WHATSAPP_FLOWS.CREATE.CLONE_NONE') },
-  ...props.flows.map(flow => ({ value: flow.id, label: flow.name })),
+  ...inboxFlows.value.map(flow => ({ value: flow.id, label: flow.name })),
 ]);
 
+watch(inboxId, () => {
+  cloneFlowId.value = '';
+});
+
 const canSubmit = computed(
-  () => name.value.trim().length > 0 && categories.value.length > 0
+  () =>
+    inboxId.value !== '' &&
+    name.value.trim().length > 0 &&
+    categories.value.length > 0
 );
 
 const toggleCategory = (value, checked) => {
@@ -59,7 +80,7 @@ const submit = async () => {
   isSaving.value = true;
   errorMessage.value = '';
   try {
-    const { data } = await WhatsappFlowsAPI.create(props.inboxId, {
+    const { data } = await WhatsappFlowsAPI.create(inboxId.value, {
       name: name.value.trim(),
       categories: categories.value,
       cloneFlowId: cloneFlowId.value === NO_CLONE ? '' : cloneFlowId.value,
@@ -97,6 +118,20 @@ const submit = async () => {
       </p>
     </div>
 
+    <div class="flex flex-col gap-1">
+      <span class="text-sm font-medium text-n-slate-12">
+        {{ t('WHATSAPP_FLOWS.CREATE.INBOX') }}
+      </span>
+      <Select
+        v-model="inboxId"
+        :options="inboxOptions"
+        :placeholder="t('WHATSAPP_FLOWS.CREATE.INBOX_PLACEHOLDER')"
+        :aria-label="t('WHATSAPP_FLOWS.CREATE.INBOX')"
+        class="max-w-full [&>select]:max-w-full"
+        data-test-id="flow-create-inbox"
+      />
+    </div>
+
     <label class="flex flex-col gap-1">
       <span class="text-sm font-medium text-n-slate-12">
         {{ t('WHATSAPP_FLOWS.CREATE.NAME') }}
@@ -118,7 +153,7 @@ const submit = async () => {
       <p class="text-xs text-n-slate-11">
         {{ t('WHATSAPP_FLOWS.CREATE.CATEGORIES_HINT') }}
       </p>
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <label
           v-for="option in categoryOptions"
           :key="option.value"
@@ -136,7 +171,7 @@ const submit = async () => {
       </div>
     </fieldset>
 
-    <div v-if="flows.length" class="flex flex-col gap-1">
+    <div v-if="inboxFlows.length" class="flex flex-col gap-1">
       <span class="text-sm font-medium text-n-slate-12">
         {{ t('WHATSAPP_FLOWS.CREATE.CLONE') }}
       </span>
@@ -145,6 +180,8 @@ const submit = async () => {
         :options="cloneOptions"
         :placeholder="t('WHATSAPP_FLOWS.CREATE.CLONE_PLACEHOLDER')"
         :aria-label="t('WHATSAPP_FLOWS.CREATE.CLONE')"
+        class="max-w-full [&>select]:max-w-full"
+        data-test-id="flow-create-clone"
       />
     </div>
 

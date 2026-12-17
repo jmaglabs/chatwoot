@@ -122,8 +122,8 @@ RSpec.describe Crm::Ai::ReplySuggestion do
 
   it 'returns blocked and failed calls as they are' do
     add_message('Oi')
-    allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:no_budget, usage: nil))
-    expect(suggest.blocked_reason).to eq(:no_budget)
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:provider_missing, usage: nil))
+    expect(suggest.blocked_reason).to eq(:provider_missing)
 
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('timeout', usage: nil))
     expect(suggest.error_code).to eq('timeout')

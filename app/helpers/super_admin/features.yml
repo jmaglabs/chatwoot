@@ -6,12 +6,6 @@ help_center:
   description: 'Allow agents to create help center articles and publish them in a portal.'
   enabled: true
   icon: 'i-lucide-book-open'
-captain:
-  name: 'Captain'
-  description: 'Enable AI-powered conversations with your customers.'
-  enabled: true
-  icon: 'i-woot-captain text-n-violet-9'
-  config_key: 'captain'
 branding:
   name: 'Custom branding'
   description: 'Name, logos and links shown in the dashboard, widget, help center and emails.'

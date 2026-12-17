@@ -6,13 +6,8 @@
 #
 # Unknown model: priced as UNKNOWN_MODEL_PRICE, the most expensive common tier,
 # so an estimate errs on the side of spending less than the budget.
-#
-# Super Admin can override prices and the exchange rate with the JSON setting
-# CRM_AI_PRICING, e.g.
-#   { "usd_brl": 5.4, "models": { "my-model": { "input": 0.5, "output": 2 } } }
-# Invalid JSON or entries are ignored (the table below is used).
+# There is no instance-wide AI setting: prices come only from this table.
 module Crm::Ai::Pricing
-  CONFIG_KEY = 'CRM_AI_PRICING'.freeze
   MODELS = {
     'openai' => {
       'gpt-6-luna' => [0.10, 0.50], 'gpt-6.1-terra' => [1.00, 5.00], 'gpt-6-sol' => [2.00, 10.00],
@@ -48,17 +43,16 @@ module Crm::Ai::Pricing
     # [input, output] USD per 1M tokens.
     def price_for(model)
       name = model.to_s
-      override_models[name] || table_price(name) || UNKNOWN_MODEL_PRICE
+      table_price(name) || UNKNOWN_MODEL_PRICE
     end
 
     def known?(model)
       name = model.to_s
-      override_models.key?(name) || table_price(name).present?
+      table_price(name).present?
     end
 
     def usd_brl
-      rate = overrides['usd_brl']
-      rate.is_a?(Numeric) && rate.positive? ? rate.to_d : USD_BRL.to_d
+      USD_BRL.to_d
     end
 
     # Cost in account currency cents, 6 decimals.
@@ -76,29 +70,6 @@ module Crm::Ai::Pricing
 
       base = flat.keys.select { |key| name.start_with?("#{key}-") && name.delete_prefix("#{key}-").match?(/\A\d{6,8}\z/) }.max_by(&:length)
       flat[base] if base
-    end
-
-    def override_models
-      models = overrides['models']
-      return {} unless models.is_a?(Hash)
-
-      models.each_with_object({}) do |(name, price), result|
-        next unless price.is_a?(Hash)
-
-        input = price['input']
-        output = price['output']
-        next unless [input, output].all? { |value| value.is_a?(Numeric) && !value.negative? }
-
-        result[name.to_s] = [input, output]
-      end
-    end
-
-    def overrides
-      raw = InstallationConfig.find_by(name: CONFIG_KEY)&.value
-      parsed = raw.is_a?(String) ? JSON.parse(raw.presence || '{}') : raw
-      parsed.is_a?(Hash) ? parsed.stringify_keys : {}
-    rescue JSON::ParserError
-      {}
     end
   end
 end
