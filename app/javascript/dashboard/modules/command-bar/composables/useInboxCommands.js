@@ -28,7 +28,7 @@ export function useInboxCommands() {
   const route = useRoute();
 
   const inboxCommands = computed(() =>
-    isAInboxViewRoute(route.name)
+    isAInboxViewRoute(route.name, true)
       ? localizeActions(SNOOZE_NOTIFICATION_ACTIONS, t)
       : []
   );

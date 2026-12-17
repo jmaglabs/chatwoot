@@ -56,36 +56,73 @@ RSpec.describe 'CRM AI settings API', type: :request do
   end
 
   describe 'PATCH /crm/ai_settings' do
-    it 'creates and updates the settings of the account' do
+    it 'creates and updates the settings of the account, but not the budget' do
       create(:installation_config, name: 'CRM_TRIAGE_ANTHROPIC_API_KEY', value: 'fixture-provider-key')
 
-      patch path, params: { crm_ai_setting: { enabled: true, monthly_budget_cents: 15_000, alert_threshold_percent: 90,
-                                              provider: 'anthropic', model: 'claude-sonnet-5' } },
+      patch path, params: { crm_ai_setting: { enabled: true, provider: 'anthropic', model: 'claude-sonnet-5' } },
                   headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
       setting = CrmAiSetting.find_by!(account: account)
-      expect(setting).to have_attributes(enabled: true, monthly_budget_cents: 15_000, alert_threshold_percent: 90,
+      expect(setting).to have_attributes(enabled: true, monthly_budget_cents: nil, alert_threshold_percent: 80,
                                          provider: 'anthropic', model: 'claude-sonnet-5')
       expect(response.parsed_body['provider_status']).to include('configured' => true, 'effective_provider' => 'anthropic')
 
+      setting.update!(monthly_budget_cents: 15_000, alert_threshold_percent: 90)
       patch path, params: { crm_ai_setting: { enabled: false, provider: nil, model: '' } },
                   headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(setting.reload).to have_attributes(enabled: false, provider: nil, model: nil, monthly_budget_cents: 15_000)
+      expect(setting.reload).to have_attributes(enabled: false, provider: nil, model: nil, monthly_budget_cents: 15_000,
+                                                alert_threshold_percent: 90)
+      expect(response.parsed_body['settings']).to include('monthly_budget_cents' => 15_000, 'alert_threshold_percent' => 90)
       expect(CrmAiSetting.count).to eq(1)
     end
 
-    it 'rejects invalid values with a readable message' do
-      patch path, params: { crm_ai_setting: { monthly_budget_cents: -5 } }, headers: admin.create_new_auth_token, as: :json
+    it 'refuses to change the budget or the alert, which belong to Super Admin' do
+      setting = create(:crm_ai_setting, :active, account: account, monthly_budget_cents: 10_000)
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.budget_invalid'))
+      [{ monthly_budget_cents: 15_000 }, { monthly_budget_cents: nil }, { monthly_budget_cents: -5 },
+       { alert_threshold_percent: 90 }, { alert_threshold_percent: 90, provider: 'openai' }].each do |changes|
+        patch path, params: { crm_ai_setting: changes }, headers: admin.create_new_auth_token, as: :json
 
-      patch path, params: { crm_ai_setting: { provider: 'custom' } }, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.budget_locked'))
+      end
+      expect(setting.reload).to have_attributes(monthly_budget_cents: 10_000, alert_threshold_percent: 80, provider: nil)
+    end
+
+    it 'refuses a budget on an account without saved settings' do
+      patch path, params: { crm_ai_setting: { enabled: true, monthly_budget_cents: 100 } },
+                  headers: admin.create_new_auth_token, as: :json
+
       expect(response).to have_http_status(:unprocessable_content)
       expect(CrmAiSetting.count).to eq(0)
+    end
+
+    it 'accepts the saved budget values sent back unchanged' do
+      setting = create(:crm_ai_setting, :active, account: account, monthly_budget_cents: 10_000)
+
+      patch path, params: { crm_ai_setting: { monthly_budget_cents: '10000', alert_threshold_percent: 80, provider: 'openai' } },
+                  headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(setting.reload).to have_attributes(monthly_budget_cents: 10_000, provider: 'openai')
+    end
+
+    it 'rejects invalid values with a readable message' do
+      patch path, params: { crm_ai_setting: { provider: 'custom' } }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.provider_invalid'))
+      expect(CrmAiSetting.count).to eq(0)
+    end
+
+    it 'does not log the first save of the account side in the audit log' do
+      patch path, params: { crm_ai_setting: { self_learning_enabled: true } }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(Audited::Audit.where(auditable_type: 'CrmAiSetting')).to be_empty
     end
 
     it 'turns self-learning on, which starts off' do
@@ -112,7 +149,7 @@ RSpec.describe 'CRM AI settings API', type: :request do
       get path, headers: headers
       expect(response).to have_http_status(status)
 
-      patch path, params: { crm_ai_setting: { enabled: true, monthly_budget_cents: 100 } }, headers: headers, as: :json
+      patch path, params: { crm_ai_setting: { enabled: true } }, headers: headers, as: :json
       expect(response).to have_http_status(status)
     end
     expect(CrmAiSetting.count).to eq(0)

@@ -151,10 +151,6 @@ describe('AI agents list', () => {
   it.each([
     [{ settings: { enabled: false } }, 'CRM_AI_AGENTS.SETUP.DISABLED'],
     [
-      { settings: { enabled: true, monthly_budget_cents: null } },
-      'CRM_AI_AGENTS.SETUP.NO_BUDGET',
-    ],
-    [
       {
         settings: { enabled: true, monthly_budget_cents: 500 },
         provider_status: { configured: false },
@@ -176,6 +172,21 @@ describe('AI agents list', () => {
       });
     }
   );
+
+  it('says the platform administrator sets the budget, with no link to change it', async () => {
+    CrmAiAPI.getSettings.mockResolvedValue({
+      data: { settings: { enabled: true, monthly_budget_cents: null } },
+    });
+    const wrapper = await mountPage();
+    const warning = wrapper.get('[data-testid="ai-setup-warning"]');
+
+    expect(warning.text()).toContain('CRM_AI_AGENTS.SETUP.NO_BUDGET');
+    expect(warning.get('[data-testid="ai-setup-budget-hint"]').text()).toBe(
+      'CRM_AI_AGENTS.SETUP.NO_BUDGET_HINT'
+    );
+    expect(warning.text()).not.toContain('CRM_AI_AGENTS.SETUP.LINK');
+    expect(warning.findComponent(RouterLinkStub).exists()).toBe(false);
+  });
 
   it('deletes an agent only after confirmation', async () => {
     CrmAiAgentsAPI.delete.mockResolvedValue({});

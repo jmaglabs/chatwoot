@@ -91,6 +91,19 @@ export const mutations = {
     $state.records = {};
   },
 
+  [types.BULK_UPDATE_NOTIFICATIONS]: ($state, { ids, action }) => {
+    const readAt = action === 'read' ? new Date() : null;
+    ids.forEach(id => {
+      if (!$state.records[id]) return;
+      if (action === 'delete') {
+        delete $state.records[id];
+        $state.meta.count = Math.max((Number($state.meta.count) || 0) - 1, 0);
+        return;
+      }
+      $state.records[id].read_at = readAt;
+    });
+  },
+
   [types.SNOOZE_NOTIFICATION]: ($state, { id, snoozed_until }) => {
     $state.records[id].snoozed_until = snoozed_until;
   },

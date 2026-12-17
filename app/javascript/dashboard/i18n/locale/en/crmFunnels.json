@@ -52,7 +52,14 @@
       "EMPTY_ADMIN_DESCRIPTION": "Create a funnel to follow conversations and tasks stage by stage.",
       "CREATE": "Create funnel",
       "EMPTY_AGENT_TITLE": "You are not part of any funnel yet",
-      "EMPTY_AGENT_DESCRIPTION": "Ask an administrator to add you to a funnel."
+      "EMPTY_AGENT_DESCRIPTION": "Ask an administrator to add you to a funnel.",
+      "TITLE": "Funnels",
+      "DESCRIPTION": "Pick a funnel to open its board.",
+      "MANAGE": "Manage funnels",
+      "SETTINGS": "Funnel settings",
+      "STAGES_COUNT": "{count} stage | {count} stages",
+      "CARDS_COUNT": "{count} card | {count} cards",
+      "OPEN_CARDS_COUNT": "{count} open | {count} open"
     },
     "MANAGE": {
       "TITLE": "Manage funnels",
@@ -119,7 +126,8 @@
       "CONVERSION_TITLE": "Tasks that entered this stage in the period and moved further",
       "WON_BADGE": "Won",
       "LOST_BADGE": "Lost",
-      "MEANING_TITLE": "Meaning of this stage: {meaning}"
+      "MEANING_TITLE": "Meaning of this stage: {meaning}",
+      "FUNNEL_LIST": "All funnels"
     },
     "FILTERS": {
       "SEARCH_PLACEHOLDER": "Search title, contact name or email",

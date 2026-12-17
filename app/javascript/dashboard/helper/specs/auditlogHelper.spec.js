@@ -297,6 +297,42 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('AI budget changes', () => {
+    const budgetChange = (userId, action = 'update') => ({
+      auditable_type: 'CrmAiSetting',
+      auditable_id: 4,
+      action,
+      user_id: userId,
+      audited_changes: { monthly_budget_cents: [10000, 15000] },
+    });
+
+    it('names the platform administrator when the author is not an agent', () => {
+      expect(generateLogActionKey(budgetChange(999), agentList)).toBe(
+        'AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM'
+      );
+      expect(generateLogActionKey(budgetChange(999, 'create'), agentList)).toBe(
+        'AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM'
+      );
+    });
+
+    it('names the agent when the author is one of them', () => {
+      expect(generateLogActionKey(budgetChange(1), agentList)).toBe(
+        'AUDIT_LOGS.CRM_AI_SETTING.EDIT'
+      );
+      expect(generateTranslationPayload(budgetChange(1), agentList)).toEqual({
+        agentName: 'Agent 1',
+        id: 4,
+      });
+    });
+
+    it('lets the AI budget be picked as an event type', () => {
+      expect(auditLogFiltersFromQuery({ type: 'CrmAiSetting' })).toEqual({
+        page: 1,
+        types: ['CrmAiSetting'],
+      });
+    });
+  });
+
   describe('#auditLogFiltersFromQuery', () => {
     it('maps route query params to API filters', () => {
       expect(

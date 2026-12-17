@@ -1,6 +1,16 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
+// "Today" of the follow-ups and the hours of the charts follow the user's
+// clock, not the server's.
+const browserTimezone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 class NotificationsAPI extends ApiClient {
   constructor() {
     super('notifications', { accountScoped: true });
@@ -30,8 +40,16 @@ class NotificationsAPI extends ApiClient {
         page,
         sort_order: sortOrder,
         includes: includesFilter,
+        timezone: browserTimezone(),
         ...filters,
       },
+    });
+  }
+
+  // Numbers of the panel at the top of the Caixa de Entrada.
+  getSummary() {
+    return axios.get(`${this.url}/summary`, {
+      params: { timezone: browserTimezone() },
     });
   }
 
@@ -66,6 +84,11 @@ class NotificationsAPI extends ApiClient {
     return axios.post(`${this.url}/destroy_all`, {
       type,
     });
+  }
+
+  // action: 'read' | 'unread' | 'delete'; up to 100 ids per request.
+  bulkUpdate({ ids, action }) {
+    return axios.post(`${this.url}/bulk_update`, { ids, bulk_action: action });
   }
 
   snooze({ id, snoozedUntil = null }) {

@@ -28,6 +28,7 @@ json.data do
       json.user notification.user.push_event_data
       json.meta notification.meta
       json.ai_handoff notification.primary_actor_type == 'Conversation' && @ai_handoff_conversation_ids.include?(notification.primary_actor_id)
+      json.followup_today notification.primary_actor_type == 'Conversation' && @followup_today_conversation_ids.include?(notification.primary_actor_id)
       json.secondary_actor_type notification.secondary_actor_type
     end
   end

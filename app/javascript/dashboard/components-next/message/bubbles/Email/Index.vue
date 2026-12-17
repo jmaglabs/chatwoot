@@ -111,7 +111,8 @@ const handleSeeOriginal = () => {
       <div
         :class="{
           'max-h-[400px] overflow-hidden relative': !isExpanded && isExpandable,
-          'overflow-y-scroll relative': isExpanded,
+          // Wide newsletters scroll sideways inside the bubble, never cut.
+          'overflow-x-auto relative': isExpanded || !isExpandable,
         }"
       >
         <div
@@ -156,7 +157,7 @@ const handleSeeOriginal = () => {
       v-if="Array.isArray(attachments) && attachments.length"
       class="px-4 pb-4 space-y-2"
     >
-      <AttachmentChips :attachments="attachments" class="gap-1" />
+      <AttachmentChips :attachments="attachments" full-names class="gap-1" />
     </section>
   </BaseBubble>
 </template>

@@ -32,7 +32,8 @@
         "MACROS": "Macros",
         "CONVERSATION_DELETIONS": "Conversations (deletions and exports)",
         "MESSAGE_DELETIONS": "Message deletions",
-        "MCP_CALLS": "Bot MCP calls"
+        "MCP_CALLS": "Bot MCP calls",
+        "AI_BUDGET": "AI budget"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -116,6 +117,10 @@
       "MCP_CALL_FAILED": "Bot {botName} tried {tool} through MCP (refused)",
       "MCP_CALL_CONVERSATION": "Bot {botName} used {tool} through MCP in conversation #{conversationId}",
       "MCP_CALL_CONVERSATION_FAILED": "Bot {botName} tried {tool} through MCP in conversation #{conversationId} (refused)"
+    },
+    "CRM_AI_SETTING": {
+      "EDIT": "{agentName} changed the monthly AI budget or its spending alert",
+      "EDIT_BY_PLATFORM": "The platform administrator changed the monthly AI budget or its spending alert"
     }
   }
 }

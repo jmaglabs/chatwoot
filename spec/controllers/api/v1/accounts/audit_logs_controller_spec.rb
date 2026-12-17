@@ -72,6 +72,21 @@ RSpec.describe 'Audit Logs API', type: :request do
       end
     end
 
+    it 'lists the AI budget changes made in Super Admin under their own type' do
+      headers = administrator.create_new_auth_token
+      super_admin = create(:super_admin)
+      Audited.audit_class.as_user(super_admin) do
+        create(:crm_ai_setting, account: account, monthly_budget_cents: 15_000)
+      end
+      create(:team, account: account)
+
+      get path, headers: headers, params: { types: ['CrmAiSetting'] }
+
+      expect(logs.size).to eq(1)
+      expect(logs.first).to include('auditable_type' => 'CrmAiSetting', 'action' => 'create', 'user_id' => super_admin.id,
+                                    'audited_changes' => { 'monthly_budget_cents' => 15_000, 'alert_threshold_percent' => 80 })
+    end
+
     it 'shows the account user link so the panel can name the agent' do
       account_user = agent.account_users.first
       account_user.update!(role: :administrator)

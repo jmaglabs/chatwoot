@@ -97,6 +97,12 @@ const funnelItems = computed(() => [
     action: 'open',
     isSelected: item.id === funnelId.value,
   })),
+  {
+    label: t('CRM_FUNNELS.BOARD.FUNNEL_LIST'),
+    value: 'list',
+    action: 'list',
+    icon: 'i-lucide-list',
+  },
   ...(isAdmin.value
     ? [
         {
@@ -116,6 +122,8 @@ const switcherLabel = computed(
 const onFunnelSelect = item => {
   if (item.action === 'manage') {
     router.push(accountScopedRoute(ROUTES.MANAGE));
+  } else if (item.action === 'list') {
+    router.push(accountScopedRoute(ROUTES.INDEX));
   } else if (item.value !== funnelId.value) {
     router.push(accountScopedRoute(ROUTES.BOARD, { funnelId: item.value }));
   }

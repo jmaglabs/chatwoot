@@ -14,7 +14,8 @@
       "SNOOZED_UNTIL_NEXT_WEEK": "Snoozed until next week",
       "UNREAD_COUNT": "{count} unread",
       "MORE_ACTIONS": "More actions",
-      "KEYBOARD_HINT": "Notifications. Use the arrow keys or J and K to move, Enter to open, U to mark as read or unread and Delete to remove."
+      "KEYBOARD_HINT": "Notifications. Use the arrows or J and K to move, Enter to open, U to mark as read or unread, S to snooze, X to select, Esc to clear the selection and Delete to remove.",
+      "SELECT": "Select"
     },
     "ACTION_HEADER": {
       "SNOOZE": "Snooze notification",
@@ -79,7 +80,11 @@
       "DELETE": "Notification deleted",
       "MARK_ALL_READ": "All notifications marked as read",
       "DELETE_ALL": "All notifications deleted",
-      "DELETE_ALL_READ": "All read notifications deleted"
+      "DELETE_ALL_READ": "All read notifications deleted",
+      "BULK_READ": "{count} notifications marked as read",
+      "BULK_UNREAD": "{count} notifications marked as unread",
+      "BULK_DELETE": "{count} notifications deleted",
+      "BULK_ERROR": "Could not update the selected notifications. Try again."
     },
     "REAUTHORIZE": {
       "TITLE": "Reauthorization Required",
@@ -107,6 +112,36 @@
       "ASSIGNED": "Assigned to me",
       "UNREAD": "Unread"
     },
+    "SUMMARY": {
+      "TITLE": "Overview",
+      "SHOW": "Show overview",
+      "HIDE": "Hide overview",
+      "REFRESH": "Refresh overview",
+      "ERROR": "Could not load the overview.",
+      "RETRY": "Try again",
+      "OPEN": "{label}: {count}. Show in the list",
+      "TILES": {
+        "UNREAD": "Unread",
+        "CONVERSATIONS": "Conversations",
+        "EMAILS": "Emails",
+        "MENTIONS": "Mentions",
+        "WAITING": "Waiting for a reply",
+        "ASSIGNED": "Assigned to me",
+        "AI_ALERTS": "AI alerts",
+        "FOLLOWUPS": "Follow-ups today"
+      },
+      "HINTS": {
+        "UNREAD": "everything",
+        "CONVERSATIONS": "unread",
+        "EMAILS": "unread",
+        "MENTIONS": "unread",
+        "WAITING_OLDEST": "oldest: {time}",
+        "WAITING_NONE": "nobody waiting",
+        "ASSIGNED": "conversations",
+        "AI_ALERTS": "handed over by the AI",
+        "FOLLOWUPS": "due today"
+      }
+    },
     "FILTERS": {
       "TITLE": "Filters",
       "BUTTON": "Filters",
@@ -124,7 +159,9 @@
         "AI_HANDOFF": "Handed over by the AI",
         "NEW_CONVERSATION": "New conversation",
         "REMINDER": "Reminder",
-        "CALL": "Missed call"
+        "CALL": "Missed call",
+        "WAITING": "Waiting for a reply",
+        "FOLLOWUP_TODAY": "Follow-up today"
       }
     },
     "GROUPS": {
@@ -182,6 +219,28 @@
       "SLA": "SLA missed",
       "CALL": "Missed call",
       "REMINDER": "Reminder"
+    },
+    "BULK": {
+      "SELECTED": "{count} selected",
+      "SELECT_ALL": "Select all",
+      "READ": "Mark as read",
+      "UNREAD": "Mark as unread",
+      "DELETE": "Delete",
+      "CANCEL": "Cancel selection",
+      "LIMIT": "Up to 100 at a time",
+      "SELECT_ITEM": "Select {name}"
+    },
+    "SWIPE": {
+      "READ": "Read",
+      "UNREAD": "Unread",
+      "SNOOZE": "Snooze",
+      "DELETE": "Delete"
+    },
+    "WEBMAIL": {
+      "TITLE": "Webmail",
+      "DESCRIPTION": "Full email threads, folders and replies for each email account.",
+      "UNREAD": "Unread: {count}",
+      "OPEN": "Open Webmail"
     }
   }
 }

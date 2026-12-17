@@ -1,4 +1,4 @@
-import { defineComponent, ref } from 'vue';
+import { defineComponent, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import EmailBubble from '../Index.vue';
 import { provideMessageContext } from '../../../provider.js';
@@ -68,5 +68,32 @@ describe('Email bubble', () => {
     expect(letter.text()).toContain('Latest reply');
     expect(letter.text()).toContain('Older reply');
     expect(wrapper.text()).not.toContain('CHAT_LIST.SHOW_QUOTED_TEXT');
+  });
+
+  describe('long emails', () => {
+    let spy;
+    beforeEach(() => {
+      spy = vi
+        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+        .mockReturnValue(900);
+    });
+    afterEach(() => spy.mockRestore());
+
+    it('clamps a long email behind the expand button in the conversation', async () => {
+      const wrapper = mountBubble({});
+      await nextTick();
+
+      expect(wrapper.find('.max-h-\\[400px\\]').exists()).toBe(true);
+      expect(wrapper.text()).toContain('EMAIL_HEADER.EXPAND');
+    });
+
+    it('lets a wide email scroll sideways once expanded', async () => {
+      const wrapper = mountBubble({});
+      await nextTick();
+      await wrapper.find('button').trigger('click');
+
+      expect(wrapper.find('.max-h-\\[400px\\]').exists()).toBe(false);
+      expect(wrapper.find('.overflow-x-auto').exists()).toBe(true);
+    });
   });
 });

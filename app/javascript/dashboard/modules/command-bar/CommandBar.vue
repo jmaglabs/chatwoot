@@ -83,7 +83,7 @@ const scopes = computed(() => {
   if (isAConversationRoute(route.name) || isAInboxViewRoute(route.name)) {
     list.push('conversation');
   }
-  if (isAInboxViewRoute(route.name)) list.push('inbox_view');
+  if (isAInboxViewRoute(route.name, true)) list.push('inbox_view');
   if (isAConversationRoute(route.name, true)) list.push('list');
   if (
     selectedConversationIds.value.length &&
