@@ -87,7 +87,8 @@ RSpec.describe 'WhatsApp outbound calls API', type: :request do
     it 'forbids agents outside the inbox without creating a message' do
       create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, sender: contact)
       expect do
-        post "#{base_url}/request_permission", params: { conversation_id: conversation.display_id }, headers: outsider.create_new_auth_token, as: :json
+        post "#{base_url}/request_permission", params: { conversation_id: conversation.display_id },
+                                               headers: outsider.create_new_auth_token, as: :json
       end.not_to change(Message, :count)
       expect(response).to have_http_status(:forbidden)
       expect(response.parsed_body).to eq('error' => 'not_inbox_member')
