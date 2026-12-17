@@ -148,4 +148,16 @@ describe('WhatsappCallButton', () => {
       wrapper.find('[data-test-id="whatsapp-call-request"]').exists()
     ).toBe(false);
   });
+
+  it('explains a 403 for agents outside the inbox without an error toast', async () => {
+    WhatsappVoiceCallsAPI.outboundStatus.mockRejectedValue({
+      response: { status: 403, data: { error: 'not_inbox_member' } },
+    });
+    const wrapper = mountButton();
+    await openPanel(wrapper);
+
+    expect(wrapper.find('[data-test-id="whatsapp-call-blocked"]').text()).toBe(
+      'WHATSAPP_VOICE_CALL.OUTBOUND.BLOCKED.not_inbox_member'
+    );
+  });
 });

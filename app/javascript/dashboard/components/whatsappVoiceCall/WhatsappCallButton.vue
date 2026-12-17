@@ -130,9 +130,13 @@ const loadStatus = async () => {
       props.conversationId
     );
     status.value = data;
-  } catch {
-    status.value = null;
-    useAlert(t('WHATSAPP_VOICE_CALL.OUTBOUND.LOAD_ERROR'));
+  } catch (error) {
+    if (error?.response?.status === 403) {
+      status.value = { blocked_reason: 'not_inbox_member' };
+    } else {
+      status.value = null;
+      useAlert(t('WHATSAPP_VOICE_CALL.OUTBOUND.LOAD_ERROR'));
+    }
   } finally {
     loading.value = false;
   }

@@ -40,9 +40,32 @@ RSpec.describe 'WhatsApp outbound calls API', type: :request do
       expect(response.body).not_to include(channel.provider_config['api_key'])
     end
 
-    it 'tells agents outside the inbox they cannot call' do
+    it 'returns 403 without conversation data to agents outside the inbox' do
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                       content_attributes: { 'whatsapp_call_permission' => { 'type' => 'request', 'state' => 'pending' } })
+      WhatsappVoiceCall.create!(account: account, inbox: inbox, contact: contact, conversation: conversation, agent: agent,
+                                direction: 'outbound', status: 'dialing', provider_call_id: 'wacid.LIVE')
+
       get "#{base_url}/outbound_status", params: { conversation_id: conversation.display_id }, headers: outsider.create_new_auth_token
-      expect(response.parsed_body).to include('blocked_reason' => 'not_inbox_member', 'can_start_call' => false)
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body).to eq('error' => 'not_inbox_member')
+      expect(response.body).not_to include(contact.name)
+      expect(response.body).not_to include('wacid.LIVE')
+    end
+
+    it 'returns 403 to outsiders even when calls are disabled in the inbox' do
+      channel.update!(provider_config: channel.provider_config.merge('make_voice_calls' => false))
+      get "#{base_url}/outbound_status", params: { conversation_id: conversation.display_id }, headers: outsider.create_new_auth_token
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'lets account admins outside the inbox see the panel' do
+      admin = create(:user, account: account, role: :administrator)
+      stub_request(:get, /call_permissions/).to_return(status: 200, body: { permission: { status: 'no_permission' }, actions: [] }.to_json,
+                                                       headers: { 'Content-Type' => 'application/json' })
+      get "#{base_url}/outbound_status", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:ok)
     end
   end
 
@@ -59,6 +82,15 @@ RSpec.describe 'WhatsApp outbound calls API', type: :request do
       message = conversation.messages.find(response.parsed_body['message_id'])
       expect(message.content).to eq('Posso te ligar?')
       expect(response.parsed_body.dig('status', 'request', 'state')).to eq('pending')
+    end
+
+    it 'forbids agents outside the inbox without creating a message' do
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, sender: contact)
+      expect do
+        post "#{base_url}/request_permission", params: { conversation_id: conversation.display_id }, headers: outsider.create_new_auth_token, as: :json
+      end.not_to change(Message, :count)
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body).to eq('error' => 'not_inbox_member')
     end
 
     it 'refuses outside the 24h window' do
@@ -101,6 +133,8 @@ RSpec.describe 'WhatsApp outbound calls API', type: :request do
     it 'forbids agents outside the inbox' do
       post base_url, params: { conversation_id: conversation.display_id, sdp_offer: sdp_offer }, headers: outsider.create_new_auth_token, as: :json
       expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body).to eq('error' => 'not_inbox_member')
+      expect(WhatsappVoiceCall.count).to eq(0)
     end
   end
 

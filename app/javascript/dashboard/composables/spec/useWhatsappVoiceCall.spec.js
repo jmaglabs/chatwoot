@@ -312,6 +312,31 @@ describe('useWhatsappVoiceCall', () => {
       expect(state.active.startedAt).not.toBeNull();
     });
 
+    it('keeps the mic off when Meta answers before the customer picks up', async () => {
+      WhatsappVoiceCallsAPI.dial.mockResolvedValue({ data: outboundCall() });
+      let micBeforePickUp = null;
+      WhatsappVoiceCallsAPI.show
+        .mockResolvedValueOnce({
+          data: outboundCall({ status: 'dialing', sdp_answer: 'v=0 meta' }),
+        })
+        .mockImplementationOnce(() => {
+          micBeforePickUp = track.enabled;
+          return Promise.resolve({
+            data: outboundCall({
+              status: 'in_progress',
+              sdp_answer: 'v=0 meta',
+            }),
+          });
+        });
+
+      const { dial, state } = useWhatsappVoiceCall();
+      expect(await dial({ conversationId: 42 })).toBe(true);
+
+      expect(micBeforePickUp).toBe(false);
+      expect(track.enabled).toBe(true);
+      expect(state.active.phase).toBe('in_call');
+    });
+
     it('shows "Chamando…" until Meta answers and can be cancelled', async () => {
       let replyDial;
       WhatsappVoiceCallsAPI.dial.mockReturnValue(

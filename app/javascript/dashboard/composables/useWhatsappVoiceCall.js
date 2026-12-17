@@ -199,7 +199,7 @@ const buildAnswer = async sdpOffer => {
   return peer.localDescription.sdp;
 };
 
-// Outbound: the browser makes the offer. Mic goes live once Meta answers.
+// Outbound: the browser makes the offer. Mic goes live once the customer picks up.
 const buildOffer = async () => {
   localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   peer = new RTCPeerConnection({ iceServers: [] });
@@ -339,7 +339,11 @@ const setOutboundCall = call => {
     phase: pickedUp ? 'in_call' : current.phase,
     startedAt: pickedUp ? Date.now() : current.startedAt,
   };
-  if (pickedUp) startClock();
+  if (pickedUp) {
+    // The customer only hears the agent after picking up.
+    setMicrophone(!current.muted);
+    startClock();
+  }
 };
 
 // Ended before or during the call (customer hung up, did not answer, declined).
@@ -352,7 +356,8 @@ const endOutbound = call => {
 
 const applyAnswer = async sdpAnswer => {
   await peer.setRemoteDescription({ type: 'answer', sdp: sdpAnswer });
-  setMicrophone(!state.active?.muted);
+  // Meta may send the answer before the customer picks up: mic stays off until then.
+  setMicrophone(state.active?.phase === 'in_call' && !state.active?.muted);
   state.active = { ...state.active, answered: true };
 };
 

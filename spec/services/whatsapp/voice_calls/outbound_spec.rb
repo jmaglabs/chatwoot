@@ -61,6 +61,12 @@ describe Whatsapp::VoiceCalls::Outbound do
       expect(described_class.new(conversation: conversation, user: outsider).blocked_reason).to eq('not_inbox_member')
     end
 
+    it 'checks membership before the inbox switches' do
+      channel.update!(provider_config: channel.provider_config.merge('make_voice_calls' => false))
+      outsider = create(:user, account: account, role: :agent)
+      expect(described_class.new(conversation: conversation.reload, user: outsider).blocked_reason).to eq('not_inbox_member')
+    end
+
     it 'respects the emergency pause of the account' do
       CrmSendSetting.create!(account: account, paused: true, paused_at: Time.current)
       expect(outbound.blocked_reason).to eq('account_paused')

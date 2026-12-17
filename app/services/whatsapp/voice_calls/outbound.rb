@@ -66,13 +66,22 @@ class Whatsapp::VoiceCalls::Outbound
     start_call!(call, provider_call_id)
   end
 
+  # Same rule as User#assigned_inboxes, without depending on Current.account.
+  # Checked first: agents outside the inbox must not see anything about the conversation.
+  def inbox_member?
+    account_user = user.account_users.find_by(account_id: conversation.account_id)
+    return false if account_user.blank?
+
+    account_user.administrator? || inbox.inbox_members.exists?(user_id: user.id)
+  end
+
   private
 
   def channel_blocked_reason
+    return 'not_inbox_member' unless inbox_member?
     return 'not_whatsapp_cloud' unless channel.is_a?(Channel::Whatsapp) && channel.provider == 'whatsapp_cloud'
-    return 'disabled' unless channel.make_voice_calls?
 
-    'not_inbox_member' unless inbox_member?
+    'disabled' unless channel.make_voice_calls?
   end
 
   def contact_blocked_reason
@@ -99,14 +108,6 @@ class Whatsapp::VoiceCalls::Outbound
   # WhatsApp number (digits) or BSUID that answers this conversation, like outgoing messages use.
   def identifier
     @identifier ||= conversation.contact_inbox&.source_id.to_s.presence
-  end
-
-  # Same rule as User#assigned_inboxes, without depending on Current.account.
-  def inbox_member?
-    account_user = user.account_users.find_by(account_id: conversation.account_id)
-    return false if account_user.blank?
-
-    account_user.administrator? || inbox.inbox_members.exists?(user_id: user.id)
   end
 
   def api_client

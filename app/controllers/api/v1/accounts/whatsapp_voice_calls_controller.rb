@@ -14,6 +14,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   before_action :ensure_agent
   before_action :fetch_call, except: [:index, :create, :outbound_status, :request_permission]
   before_action :fetch_conversation, only: [:create, :outbound_status, :request_permission]
+  before_action :ensure_inbox_member, only: [:create, :outbound_status, :request_permission]
 
   # Calls still ringing in the inboxes the agent is a member of (restores the ringer after a reload).
   def index
@@ -109,6 +110,11 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
 
   def fetch_conversation
     @conversation = Current.account.conversations.find_by!(display_id: params.require(:conversation_id))
+  end
+
+  # Agents outside the conversation's inbox get a bare 403: no contact, request or call data.
+  def ensure_inbox_member
+    render json: { error: 'not_inbox_member' }, status: :forbidden unless outbound.inbox_member?
   end
 
   def outbound
