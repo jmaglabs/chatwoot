@@ -243,6 +243,29 @@ describe('CampaignDetailPage', () => {
     expect(wrapper.find('[data-test="cancel"]').exists()).toBe(true);
   });
 
+  it('sends a single start request on a double click', async () => {
+    CrmCampaignsAPI.show.mockResolvedValue({ data: buildCampaign() });
+    CrmCampaignsAPI.preview.mockResolvedValue({ data: PREVIEW });
+    let resolveStart;
+    CrmCampaignsAPI.start.mockReturnValue(
+      new Promise(resolve => {
+        resolveStart = resolve;
+      })
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+    await wrapper.find('[data-test="start"]').trigger('click');
+    await flushPromises();
+
+    const confirm = dialog(wrapper).find('[data-test="dialog-confirm"]');
+    await confirm.trigger('click');
+    await confirm.trigger('click');
+    resolveStart({ data: buildCampaign(RUNNING) });
+    await flushPromises();
+
+    expect(CrmCampaignsAPI.start).toHaveBeenCalledTimes(1);
+  });
+
   it('describes the follow-up start for a flow campaign', async () => {
     CrmCampaignsAPI.show.mockResolvedValue({
       data: buildCampaign({

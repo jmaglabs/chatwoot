@@ -75,11 +75,12 @@ class Crm::Outbound::Delivery
     followup_skip_reason(conversation) || campaign_skip_reason
   end
 
-  # What a cancelled funnel campaign left in the queue never goes out.
+  # What a cancelled (or deleted) funnel campaign left in the queue never goes out.
   def campaign_skip_reason
     return unless @outbound.source_type == CrmCampaign::OUTBOUND_SOURCE
 
-    'campaign_cancelled' if CrmCampaign.exists?(id: @outbound.source_id, account_id: @outbound.account_id, status: 'cancelled')
+    status = CrmCampaign.where(id: @outbound.source_id, account_id: @outbound.account_id).pick(:status)
+    'campaign_cancelled' if status.nil? || status == 'cancelled'
   end
 
   # An AI answer waits in the queue (debounce, window, interval): a person may

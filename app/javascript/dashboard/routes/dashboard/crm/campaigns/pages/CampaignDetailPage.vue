@@ -40,6 +40,7 @@ const deleteDialog = ref(null);
 const startPreview = ref(null);
 const isCounting = ref(false);
 let refreshTimer = null;
+let isUnmounted = false;
 
 const campaignId = computed(() => route.params.campaignId);
 
@@ -65,7 +66,7 @@ const load = async ({ quiet = false } = {}) => {
 
 const scheduleRefresh = () => {
   stopRefresh();
-  if (!campaign.value?.cancellable) return;
+  if (isUnmounted || !campaign.value?.cancellable) return;
   refreshTimer = setTimeout(async () => {
     await load({ quiet: true });
     scheduleRefresh();
@@ -175,6 +176,7 @@ const askStart = async () => {
 };
 
 const runAction = async (action, dialog, message) => {
+  if (isBusy.value) return;
   isBusy.value = true;
   try {
     const { data } = await action();
@@ -206,6 +208,7 @@ const confirmCancel = () =>
   );
 
 const confirmDelete = async () => {
+  if (isBusy.value) return;
   isBusy.value = true;
   try {
     await CrmCampaignsAPI.delete(campaign.value.id);
@@ -221,7 +224,10 @@ const confirmDelete = async () => {
 };
 
 onMounted(load);
-onBeforeUnmount(stopRefresh);
+onBeforeUnmount(() => {
+  isUnmounted = true;
+  stopRefresh();
+});
 </script>
 
 <template>

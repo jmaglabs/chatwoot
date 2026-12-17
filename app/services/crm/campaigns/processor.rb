@@ -12,8 +12,14 @@
 # Each recipient is claimed with a conditional update, so two jobs never handle
 # the same one, and nothing is done inside a long transaction (the jobs the
 # outbound queue and the starter schedule must see committed rows). If the
-# campaign was cancelled meanwhile, what was just queued or started is
-# cancelled right away (Crm::Campaigns::Canceller covers the rest).
+# campaign was cancelled (or deleted) meanwhile, what was just queued or started
+# is cancelled right away (Crm::Campaigns::Canceller covers the rest). A
+# campaign another job marked `finished` in the meantime is not a reason to
+# undo anything: that job only saw no pending recipient left.
+#
+# At most one delivery per recipient: a worker that dies between the claim and
+# the enqueue leaves that recipient `queued`/`enrolled` without a message, and
+# it is not retried.
 class Crm::Campaigns::Processor
   BATCH_SIZE = 50
   START_REASON = 'campaign'.freeze
@@ -38,7 +44,16 @@ class Crm::Campaigns::Processor
   private
 
   def still_running?
-    CrmCampaign.where(id: @campaign.id).pick(:status) == 'running'
+    campaign_status == 'running'
+  end
+
+  def withdrawn?
+    status = campaign_status
+    status.nil? || status == 'cancelled'
+  end
+
+  def campaign_status
+    CrmCampaign.where(id: @campaign.id).pick(:status)
   end
 
   def process(id)
@@ -50,7 +65,7 @@ class Crm::Campaigns::Processor
 
     @campaign.kind_message? ? send_message(recipient) : enroll(recipient)
   rescue StandardError => e
-    Rails.logger.warn("[Crm::Campaigns] campaign #{@campaign.id} recipient #{id} failed: #{e.class} #{e.message}")
+    Rails.logger.warn("[Crm::Campaigns] campaign #{@campaign.id} recipient #{id} failed: #{e.class}")
     mark(id, 'failed', 'error')
   end
 
@@ -65,7 +80,7 @@ class Crm::Campaigns::Processor
       mark(recipient.id, 'skipped', 'content_blank')
     elsif rows.all?(&:skipped?)
       mark(recipient.id, 'skipped', rows.first.error_code)
-    elsif !still_running?
+    elsif withdrawn?
       Crm::Outbound.cancel(source_type: CrmCampaign::OUTBOUND_SOURCE, source_id: @campaign.id, conversation: conversation)
     end
   end
@@ -80,7 +95,7 @@ class Crm::Campaigns::Processor
     return mark(recipient.id, 'skipped', flow.reload.active? ? 'already_running' : 'flow_inactive') if run.nil?
 
     recipient.update_columns(crm_followup_run_id: run.id, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
-    Crm::Followups::Runner.new(run).cancel!(CANCEL_REASON) unless still_running?
+    Crm::Followups::Runner.new(run).cancel!(CANCEL_REASON) if withdrawn?
   end
 
   def enroll_skip_reason(flow, conversation)

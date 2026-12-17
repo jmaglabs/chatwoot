@@ -127,6 +127,24 @@ RSpec.describe Crm::Campaigns::Processor do
 
       expect(CrmOutboundMessage.last).to be_cancelled
     end
+
+    it 'keeps what it just queued when another job finished the campaign meanwhile' do
+      card
+      campaign = message_campaign
+      allow(Crm::Outbound).to receive(:enqueue).and_wrap_original do |original, **args|
+        rows = original.call(**args)
+        CrmCampaign.where(id: campaign.id).update_all(status: 'finished', finished_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+        rows
+      end
+      allow(Crm::Outbound).to receive(:cancel).and_call_original
+
+      described_class.new(campaign).process_batch
+
+      expect(Crm::Outbound).not_to have_received(:cancel)
+      expect(CrmOutboundMessage.last).not_to be_cancelled
+      expect(campaign.recipients.first).to be_queued
+      expect(campaign.reload).to be_finished
+    end
   end
 
   describe 'flow campaigns' do
@@ -187,6 +205,21 @@ RSpec.describe Crm::Campaigns::Processor do
       described_class.new(campaign).process_batch
 
       expect(CrmFollowupRun.last.reload).to have_attributes(status: 'cancelled', end_reason: 'campaign_cancelled')
+    end
+
+    it 'keeps the run it just started when another job finished the campaign meanwhile' do
+      card
+      campaign = flow_campaign
+      allow(Crm::Followups::Starter).to receive(:start).and_wrap_original do |original, **args|
+        run = original.call(**args)
+        CrmCampaign.where(id: campaign.id).update_all(status: 'finished', finished_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+        run
+      end
+
+      described_class.new(campaign).process_batch
+
+      expect(CrmFollowupRun.last.reload.status).not_to eq('cancelled')
+      expect(campaign.recipients.first.reload).to have_attributes(status: 'enrolled', crm_followup_run_id: CrmFollowupRun.last.id)
     end
   end
 

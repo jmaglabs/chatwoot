@@ -65,4 +65,12 @@ RSpec.describe Crm::Campaigns::Canceller do
     expect { Crm::OutboundDeliveryJob.perform_now(row.id) }.not_to change(Message, :count)
     expect(row.reload).to have_attributes(status: 'skipped', error_code: 'campaign_cancelled')
   end
+
+  it 'keeps a bubble of a deleted campaign from going out' do
+    row = create(:crm_outbound_message, conversation: create(:conversation, account: account), source_type: 'campaign',
+                                        source_id: 0, scheduled_at: Time.current)
+
+    expect { Crm::OutboundDeliveryJob.perform_now(row.id) }.not_to change(Message, :count)
+    expect(row.reload).to have_attributes(status: 'skipped', error_code: 'campaign_cancelled')
+  end
 end
