@@ -886,6 +886,20 @@ pt_BR:
 
       Transcrição:
       %{format_messages}
+  crm_knowledge:
+    errors:
+      title_blank: 'Informe um título para o artigo.'
+      title_long: 'O título pode ter até 150 caracteres.'
+      content_blank: 'Escreva o conteúdo do artigo.'
+      content_long: 'O conteúdo pode ter até 4.000 caracteres.'
+      too_many: 'A base de conhecimento pode ter até %{max} artigos.'
+      already_reviewed: 'Esta sugestão já foi revisada.'
+  crm_contact_memories:
+    errors:
+      content_blank: 'Escreva a nota.'
+      content_long: 'A nota pode ter até 500 caracteres.'
+      contact_invalid: 'Escolha um contato desta conta.'
+      too_many: 'Um contato pode ter até %{max} notas.'
   crm_ai_agents:
     errors:
       name_blank: 'Informe um nome para o agente de IA.'

@@ -871,18 +871,21 @@ const sectionEntries = computed(() => ({
       activeOn: ['settings_integrations_webhook'],
     },
   ],
+  // Reports split by subject: the live overview, the service numbers in one
+  // dropdown, email on its own (it has its own metrics) and sales.
   analysis: [
     {
-      name: 'Reports',
-      label: t('NAV_HUB.SIDEBAR.REPORTS'),
+      name: 'Overview Reports',
+      label: t('NAV_HUB.ITEMS.PERFORMANCE.TITLE'),
       icon: 'i-lucide-chart-spline',
+      to: accountScopedRoute('account_overview_reports'),
+      activeOn: ['account_overview_reports'],
+    },
+    {
+      name: 'Service Reports',
+      label: t('NAV_HUB.SIDEBAR.SERVICE_REPORTS'),
+      icon: 'i-lucide-messages-square',
       children: [
-        {
-          name: 'Performance',
-          label: t('NAV_HUB.ITEMS.PERFORMANCE.TITLE'),
-          to: accountScopedRoute('account_overview_reports'),
-          activeOn: ['account_overview_reports'],
-        },
         {
           name: 'Conversation Reports',
           label: t('NAV_HUB.ITEMS.CONVERSATION_REPORTS.TITLE'),
@@ -913,14 +916,28 @@ const sectionEntries = computed(() => ({
           to: accountScopedRoute('label_reports_index'),
           activeOn: ['label_reports_index', 'label_reports_show'],
         },
+        {
+          name: 'Satisfaction',
+          label: t('NAV_HUB.ITEMS.CSAT.TITLE'),
+          to: accountScopedRoute('csat_reports'),
+          activeOn: ['csat_reports'],
+        },
       ],
     },
     {
-      name: 'Satisfaction',
-      label: t('NAV_HUB.ITEMS.CSAT.TITLE'),
-      icon: 'i-lucide-smile',
-      to: accountScopedRoute('csat_reports'),
-      activeOn: ['csat_reports'],
+      name: 'Email Reports',
+      label: t('NAV_HUB.ITEMS.EMAIL_REPORTS.TITLE'),
+      icon: 'i-lucide-mail',
+      to: accountScopedRoute('email_reports'),
+      activeOn: ['email_reports'],
+    },
+    {
+      // Funnels, leads and ads in numbers.
+      name: 'Sales Reports',
+      label: t('NAV_HUB.ITEMS.SALES_REPORTS.TITLE'),
+      icon: 'i-lucide-handshake',
+      to: accountScopedRoute('sales_reports'),
+      activeOn: ['sales_reports'],
     },
   ],
 }));

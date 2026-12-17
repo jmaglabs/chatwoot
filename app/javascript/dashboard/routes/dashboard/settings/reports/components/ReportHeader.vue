@@ -27,11 +27,14 @@ defineProps({
     <div v-if="hasBackButton">
       <BackButton compact />
     </div>
-    <div class="flex justify-between w-full gap-5">
-      <div class="flex flex-col gap-2">
+    <!-- Phones stack the title over the controls, so neither is squeezed. -->
+    <div
+      class="flex flex-col w-full gap-3 sm:flex-row sm:justify-between sm:gap-5"
+    >
+      <div class="flex flex-col min-w-0 gap-2">
         <div class="flex flex-col gap-3 items-start">
           <span
-            class="text-heading-1 text-n-slate-12 min-h-10 flex items-center gap-2"
+            class="text-heading-1 text-n-slate-12 min-h-10 flex items-center gap-2 break-words"
           >
             <slot name="icon" />
             {{ headerTitle }}
@@ -44,7 +47,9 @@ defineProps({
           </p>
         </div>
       </div>
-      <div class="flex flex-wrap items-center justify-end gap-3 flex-shrink-0">
+      <div
+        class="flex flex-wrap items-center min-w-0 gap-3 sm:justify-end sm:flex-shrink-0"
+      >
         <ReportChannelScopeSwitch v-if="showChannelScope" />
         <slot />
       </div>

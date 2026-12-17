@@ -24,6 +24,10 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
 import { downloadCsvFile } from 'dashboard/helper/downloadHelper';
 import { formatReportDate } from '../../helpers/reportDates';
+import {
+  inboxesForScope,
+  reportChannelScope,
+} from 'dashboard/helper/reportChannelScope';
 
 const props = defineProps({
   metric: {
@@ -86,6 +90,12 @@ const numberOfRows = computed(() => {
   return dateDifference + 1;
 });
 
+// The inbox filter offers only the inboxes the chosen scope counts
+// ("Canais" without email, "E-mail" only email, "Todos" every inbox).
+const scopedInboxes = computed(() =>
+  inboxesForScope(inboxes.value, reportChannelScope.value)
+);
+
 const inboxMenuItems = computed(() => {
   return [
     {
@@ -93,7 +103,7 @@ const inboxMenuItems = computed(() => {
       value: null,
       action: 'select_inbox',
     },
-    ...inboxes.value.map(inbox => ({
+    ...scopedInboxes.value.map(inbox => ({
       label: inbox.name,
       value: inbox.id,
       action: 'select_inbox',
@@ -299,7 +309,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-row flex-wrap max-w-full">
+  <div class="flex flex-row flex-wrap w-full max-w-full min-w-0">
     <MetricCard :header="title">
       <template #control>
         <HeatmapDateRangeSelector
@@ -318,7 +328,7 @@ onMounted(() => {
             slate
             faded
             :label="selectedInboxFilter.label"
-            class="rounded-md group-hover:bg-n-alpha-2 max-w-[200px]"
+            class="rounded-md group-hover:bg-n-alpha-2 max-w-[15rem]"
             @click="toggleInboxDropdown()"
           />
           <DropdownMenu
@@ -340,15 +350,19 @@ onMounted(() => {
           @click="downloadHeatmapData"
         />
       </template>
-      <BaseHeatmap
-        :heatmap-data="heatmapData"
-        :number-of-rows="numberOfRows"
-        :is-loading="isLoading && !report"
-        :color-scheme="colorScheme"
-        :aria-label="heatmapAriaLabel"
-        :format-value="formatHeatmapValue"
-        @cell-click="openDrilldown"
-      />
+      <!-- 24 hour columns never fit a phone: min-w-0 keeps the card at screen
+           width, so the chart scrolls inside it instead of pushing the page. -->
+      <div class="w-full min-w-0" data-testid="heatmap-scroll">
+        <BaseHeatmap
+          :heatmap-data="heatmapData"
+          :number-of-rows="numberOfRows"
+          :is-loading="isLoading && !report"
+          :color-scheme="colorScheme"
+          :aria-label="heatmapAriaLabel"
+          :format-value="formatHeatmapValue"
+          @cell-click="openDrilldown"
+        />
+      </div>
     </MetricCard>
     <ReportDrilldownDrawer
       :open="!!drilldown"

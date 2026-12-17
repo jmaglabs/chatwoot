@@ -97,6 +97,7 @@ Rails.application.routes.draw do
           namespace :crm do
             resource :ai_settings, only: [:show, :update]
             resources :ai_usages, only: [:index]
+            resource :ai_reply_suggestion, only: [:show, :create]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy]
             resources :ai_handoffs, only: [:index] do
               get :summary, on: :collection
@@ -106,6 +107,14 @@ Rails.application.routes.draw do
               end
             end
             resource :send_settings, only: [:show, :update]
+            resources :knowledge_items, only: [:index, :create, :update, :destroy]
+            resources :contact_memories, only: [:index, :create, :update, :destroy]
+            resources :knowledge_suggestions, only: [:index] do
+              member do
+                post :approve
+                post :reject
+              end
+            end
             resources :ads, only: [:index, :show]
             resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
               member do
@@ -609,6 +618,8 @@ Rails.application.routes.draw do
               get :grouped_conversation_metrics
             end
           end
+          resource :email_report, only: [:show]
+          resource :sales_report, only: [:show]
         end
       end
     end

@@ -1,0 +1,207 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
+import CrmKnowledgeBase from '../components/CrmKnowledgeBase.vue';
+
+const mocks = vi.hoisted(() => ({ alert: vi.fn() }));
+
+vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
+vi.mock('dashboard/api/crmKnowledgeItems', () => ({
+  default: {
+    get: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
+  default: {
+    name: 'CrmKnowledgeSuggestions',
+    emits: ['approved'],
+    template: '<div data-testid="suggestions-stub" />',
+  },
+}));
+
+const item = (overrides = {}) => ({
+  id: 1,
+  title: 'Entrega',
+  content: 'Até 5 dias úteis.',
+  active: true,
+  source: 'manual',
+  ...overrides,
+});
+
+const mountBase = async () => {
+  const wrapper = mount(CrmKnowledgeBase, {
+    global: { stubs: { Spinner: true } },
+  });
+  await flushPromises();
+  return wrapper;
+};
+
+const rows = wrapper => wrapper.findAll('[data-testid="knowledge-row"]');
+
+describe('CrmKnowledgeBase', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    CrmKnowledgeItemsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          item(),
+          item({ id: 2, title: 'Garantia', content: 'Um ano.', active: false }),
+        ],
+        meta: { max_title: 150, max_content: 4000, max_items: 300 },
+      },
+    });
+  });
+
+  it('lists the articles with the counter and the switch state', async () => {
+    const wrapper = await mountBase();
+
+    expect(rows(wrapper)).toHaveLength(2);
+    expect(rows(wrapper)[0].text()).toContain('Entrega');
+    expect(rows(wrapper)[1].text()).toContain('CRM_KNOWLEDGE.OFF');
+    const switches = wrapper.findAll('[data-testid="knowledge-active"]');
+    expect(switches.map(row => row.attributes('aria-checked'))).toEqual([
+      'true',
+      'false',
+    ]);
+    expect(wrapper.get('[data-testid="knowledge-count"]').text()).toBe(
+      'CRM_KNOWLEDGE.COUNT'
+    );
+  });
+
+  it('shows the empty state and a retry on load errors', async () => {
+    CrmKnowledgeItemsAPI.get.mockResolvedValueOnce({ data: { payload: [] } });
+    const empty = await mountBase();
+    expect(empty.find('[data-testid="knowledge-empty"]').exists()).toBe(true);
+
+    CrmKnowledgeItemsAPI.get.mockRejectedValueOnce(new Error('x'));
+    const broken = await mountBase();
+    expect(broken.get('[role="alert"]').text()).toBe(
+      'CRM_KNOWLEDGE.LOAD_ERROR'
+    );
+    await broken.get('button').trigger('click');
+    await flushPromises();
+    expect(rows(broken)).toHaveLength(2);
+  });
+
+  it('filters by title or content, ignoring accents', async () => {
+    const wrapper = await mountBase();
+
+    await wrapper
+      .get('input[data-testid="knowledge-search"]')
+      .setValue('uteis');
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(rows(wrapper)[0].text()).toContain('Entrega');
+
+    await wrapper.get('input[data-testid="knowledge-search"]').setValue('nada');
+    expect(wrapper.find('[data-testid="knowledge-no-results"]').exists()).toBe(
+      true
+    );
+  });
+
+  it('creates an article and puts it first', async () => {
+    CrmKnowledgeItemsAPI.create.mockResolvedValue({
+      data: { payload: item({ id: 9, title: 'Frete', content: 'Grátis.' }) },
+    });
+    const wrapper = await mountBase();
+
+    await wrapper.get('[data-testid="knowledge-new"]').trigger('click');
+    await wrapper
+      .get('input[data-testid="knowledge-title"]')
+      .setValue(' Frete ');
+    await wrapper
+      .get('[data-testid="knowledge-content"] textarea')
+      .setValue('Grátis.');
+    await wrapper.get('[data-testid="knowledge-form"]').trigger('submit');
+    await flushPromises();
+
+    expect(CrmKnowledgeItemsAPI.create).toHaveBeenCalledWith({
+      title: 'Frete',
+      content: 'Grátis.',
+    });
+    expect(rows(wrapper)[0].text()).toContain('Frete');
+    expect(wrapper.find('[data-testid="knowledge-form"]').exists()).toBe(false);
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_KNOWLEDGE.SAVED');
+  });
+
+  it('keeps the form and shows the server message when saving fails', async () => {
+    CrmKnowledgeItemsAPI.update.mockRejectedValue({
+      response: { data: { message: 'O título pode ter até 150 caracteres.' } },
+    });
+    const wrapper = await mountBase();
+
+    await rows(wrapper)[0]
+      .get('[data-testid="knowledge-edit"]')
+      .trigger('click');
+    expect(
+      wrapper.get('input[data-testid="knowledge-title"]').element.value
+    ).toBe('Entrega');
+    await wrapper.get('[data-testid="knowledge-form"]').trigger('submit');
+    await flushPromises();
+
+    expect(CrmKnowledgeItemsAPI.update).toHaveBeenCalledWith(1, {
+      title: 'Entrega',
+      content: 'Até 5 dias úteis.',
+    });
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'O título pode ter até 150 caracteres.'
+    );
+    expect(wrapper.find('[data-testid="knowledge-form"]').exists()).toBe(true);
+  });
+
+  it('turns an article off through the switch', async () => {
+    CrmKnowledgeItemsAPI.update.mockResolvedValue({
+      data: { payload: item({ active: false }) },
+    });
+    const wrapper = await mountBase();
+
+    await wrapper
+      .findAll('[data-testid="knowledge-active"]')[0]
+      .trigger('click');
+    await flushPromises();
+
+    expect(CrmKnowledgeItemsAPI.update).toHaveBeenCalledWith(1, {
+      active: false,
+    });
+    expect(
+      wrapper
+        .findAll('[data-testid="knowledge-active"]')[0]
+        .attributes('aria-checked')
+    ).toBe('false');
+  });
+
+  it('deletes only after confirmation', async () => {
+    CrmKnowledgeItemsAPI.delete.mockResolvedValue({});
+    const wrapper = await mountBase();
+
+    await rows(wrapper)[1]
+      .get('[data-testid="knowledge-delete"]')
+      .trigger('click');
+    expect(CrmKnowledgeItemsAPI.delete).not.toHaveBeenCalled();
+    await wrapper
+      .get('[data-testid="knowledge-confirm-delete"]')
+      .trigger('click');
+    await flushPromises();
+
+    expect(CrmKnowledgeItemsAPI.delete).toHaveBeenCalledWith(2);
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_KNOWLEDGE.DELETED');
+  });
+
+  it('puts an approved suggestion on top of the list', async () => {
+    const wrapper = await mountBase();
+
+    wrapper
+      .findComponent({ name: 'CrmKnowledgeSuggestions' })
+      .vm.$emit(
+        'approved',
+        item({ id: 9, title: 'Trocas', source: 'ai_suggestion' })
+      );
+    await flushPromises();
+
+    expect(rows(wrapper)).toHaveLength(3);
+    expect(rows(wrapper)[0].text()).toContain('Trocas');
+  });
+});

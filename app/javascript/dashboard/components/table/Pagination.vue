@@ -106,9 +106,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex items-center justify-between">
-    <div class="flex flex-1 items-center gap-2 justify-between">
-      <p class="text-sm truncate text-n-slate-11 mb-0">
+  <div class="flex items-center justify-between min-w-0">
+    <div
+      class="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1 justify-between min-w-0"
+    >
+      <p class="text-sm break-words min-w-0 text-n-slate-11 mb-0">
         {{ $t('REPORT.PAGINATION.RESULTS', { start, end, total }) }}
       </p>
       <div class="flex items-center gap-2">

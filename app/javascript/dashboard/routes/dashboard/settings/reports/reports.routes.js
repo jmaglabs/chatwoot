@@ -22,6 +22,8 @@ import TeamReports from './TeamReports.vue';
 import BotReports from './BotReports.vue';
 import CsatResponses from './CsatResponses.vue';
 import LiveReports from './LiveReports.vue';
+import EmailReports from './EmailReports.vue';
+import SalesReports from './SalesReports.vue';
 
 const meta = {
   featureFlag: FEATURE_FLAGS.REPORTS,
@@ -124,6 +126,18 @@ export default {
           name: 'account_overview_reports',
           meta,
           component: LiveReports,
+        },
+        {
+          path: 'email',
+          name: 'email_reports',
+          meta,
+          component: EmailReports,
+        },
+        {
+          path: 'sales',
+          name: 'sales_reports',
+          meta,
+          component: SalesReports,
         },
         {
           path: 'conversation',

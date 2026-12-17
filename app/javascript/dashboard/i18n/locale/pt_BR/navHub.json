@@ -130,8 +130,16 @@
         "DESCRIPTION": "Conversas que os robôs resolveram e as que passaram para uma pessoa."
       },
       "PERFORMANCE": {
-        "TITLE": "Desempenho",
-        "DESCRIPTION": "Visão geral ao vivo: conversas abertas, tempos de resposta e situação da equipe."
+        "TITLE": "Visão geral",
+        "DESCRIPTION": "Ao vivo: o que está aberto agora e o tráfego por hora, com canais e e-mail separados."
+      },
+      "EMAIL_REPORTS": {
+        "TITLE": "E-mail",
+        "DESCRIPTION": "E-mails recebidos e enviados, tempo de resposta, o que espera resposta e quem respondeu."
+      },
+      "SALES_REPORTS": {
+        "TITLE": "Vendas",
+        "DESCRIPTION": "Funis por etapa, cards ganhos e perdidos, de onde vêm os leads e o que os anúncios trouxeram."
       },
       "CONVERSATION_REPORTS": {
         "TITLE": "Conversas",
@@ -224,7 +232,8 @@
       "LEADS": "Leads",
       "ALL_LEADS": "Todos os leads",
       "CAMPAIGNS": "Campanhas",
-      "REPORTS": "Relatórios"
+      "REPORTS": "Relatórios",
+      "SERVICE_REPORTS": "Atendimento"
     }
   }
 }

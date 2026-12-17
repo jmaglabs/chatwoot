@@ -1,0 +1,146 @@
+{
+  "REPORT_SECTIONS": {
+    "DURATION": {
+      "EMPTY": "—",
+      "SECONDS": "{s} s",
+      "MINUTES": "{m} min",
+      "HOURS": "{h} h",
+      "HOURS_MINUTES": "{h} h {m} min",
+      "DAYS": "{d} d",
+      "DAYS_HOURS": "{d} d {h} h"
+    },
+    "PERIODS": {
+      "DAYS_7": "7 dias",
+      "DAYS_30": "30 dias",
+      "DAYS_90": "90 dias"
+    },
+    "ERROR": "Não foi possível carregar este relatório.",
+    "RETRY": "Tentar de novo",
+    "EMAIL": {
+      "TITLE": "E-mail",
+      "DESCRIPTION": "Quanto chegou e saiu das caixas de e-mail, em quanto tempo a equipe responde e o que ainda espera resposta. O histórico importado da caixa não entra.",
+      "INBOX_FILTER": "Caixa de e-mail",
+      "ALL_INBOXES": "Todas as caixas de e-mail",
+      "AWAITING": {
+        "TITLE": "Esperando resposta agora",
+        "COUNT": "nenhuma conversa | 1 conversa | {count} conversas",
+        "OLDEST": "A mais antiga espera há {time}.",
+        "EMPTY": "Nenhum e-mail esperando resposta.",
+        "OPEN_WEBMAIL": "Abrir Webmail"
+      },
+      "TOTALS": {
+        "RECEIVED": "Recebidos",
+        "SENT": "Enviados",
+        "THREADS": "Conversas novas",
+        "FAILED": "Falharam no envio",
+        "FIRST_RESPONSE": "Primeira resposta",
+        "RESOLUTION": "Resolução",
+        "AVERAGE_OF": "média de {count} conversas",
+        "NO_AVERAGE": "sem conversas no período"
+      },
+      "DAILY": {
+        "TITLE": "Por dia",
+        "RECEIVED": "Recebidos",
+        "SENT": "Enviados"
+      },
+      "BY_INBOX": {
+        "TITLE": "Por caixa de e-mail",
+        "RECEIVED": "Recebidos",
+        "SENT": "Enviados",
+        "AWAITING": "Esperando",
+        "FIRST_RESPONSE": "1ª resposta"
+      },
+      "BY_AGENT": {
+        "TITLE": "Por pessoa da equipe",
+        "REPLIES": "Respostas",
+        "THREADS": "Conversas",
+        "FIRST_RESPONSE": "1ª resposta",
+        "EMPTY": "Ninguém da equipe respondeu e-mails neste período.",
+        "NOTE": "Mostra até 20 pessoas, de quem mais respondeu para quem menos respondeu."
+      },
+      "NO_INBOXES": "Nenhuma caixa de e-mail ainda",
+      "NO_INBOXES_HINT": "Conecte uma caixa de e-mail em Conexões para ver este relatório."
+    },
+    "EMAIL_LIVE": {
+      "TITLE": "E-mail agora",
+      "LAST_24H": "Nas últimas 24 horas",
+      "AWAITING": "Esperando resposta",
+      "OLDEST": "A mais antiga espera há {time}",
+      "RECEIVED": "Recebidos",
+      "SENT": "Enviados",
+      "FAILED": "Falharam",
+      "BY_INBOX": "Esperando resposta por caixa",
+      "OPEN_REPORT": "Ver relatório de e-mail",
+      "HEATMAP": "Tráfego de e-mail"
+    },
+    "SALES": {
+      "TITLE": "Vendas",
+      "DESCRIPTION": "Os funis por etapa, os cards ganhos e perdidos, de onde vêm os leads e o que os anúncios trouxeram. Números do CRM desta conta.",
+      "TOTALS": {
+        "TITLE": "Cards dos funis",
+        "CREATED": "Cards novos",
+        "OPEN": "Em aberto agora",
+        "WON": "Ganhos",
+        "LOST": "Perdidos",
+        "WIN_RATE": "Taxa de ganho",
+        "WIN_RATE_HINT": "ganhos ÷ (ganhos + perdidos)",
+        "TIME_TO_WIN": "Tempo até ganhar",
+        "TIME_TO_WIN_HINT": "da criação do card até a etapa de ganho"
+      },
+      "DAILY": {
+        "TITLE": "Por dia",
+        "LEADS": "Leads",
+        "CREATED": "Cards novos",
+        "WON": "Ganhos"
+      },
+      "FUNNELS": {
+        "TITLE": "Funis por etapa",
+        "STAGES": "Cards em cada etapa agora",
+        "CREATED": "Novos",
+        "OPEN": "Abertos",
+        "WON": "Ganhos",
+        "LOST": "Perdidos",
+        "WIN_RATE": "Taxa de ganho",
+        "ADVANCE": "{rate} avançam",
+        "AVG_IN_STAGE": "{time} em média na etapa",
+        "BOTTLENECK": "Gargalo",
+        "NOTE": "Mostra os 10 primeiros funis em ordem alfabética.",
+        "OPEN_FUNNEL": "Abrir funil",
+        "EMPTY": "Nenhum funil ainda",
+        "EMPTY_HINT": "Crie um funil em CRM para ver cards, etapas e vendas aqui.",
+        "OPEN_FUNNELS": "Abrir Funis"
+      },
+      "LEADS": {
+        "TITLE": "Leads",
+        "TOTAL": "Leads novos",
+        "TOTAL_HINT": "contatos marcados como lead no período",
+        "WITH_DEAL": "Com card no funil",
+        "WON": "Com venda ganha",
+        "SHARE": "{rate} dos leads",
+        "ORIGIN_RULE": "De regras",
+        "ORIGIN_SOURCE": "De fontes de leads",
+        "ORIGIN_MANUAL": "Marcados à mão",
+        "BY_RULE": "Por regra",
+        "BY_SOURCE": "Por fonte de leads",
+        "COUNT": "Leads",
+        "REMOVED_RULE": "Regra removida",
+        "REMOVED_SOURCE": "Fonte removida",
+        "EMPTY_RULE": "Nenhum lead veio de regras neste período.",
+        "EMPTY_SOURCE": "Nenhum lead veio de fontes neste período.",
+        "OPEN_LEADS": "Abrir Leads"
+      },
+      "ADS": {
+        "TITLE": "Anúncios",
+        "ADS": "Anúncios com clique",
+        "CLICKS": "Conversas",
+        "CONTACTS": "Pessoas",
+        "LEADS": "Leads",
+        "DEALS": "No funil",
+        "WON": "Vendas",
+        "NOTE": "Sem gasto nem impressões: esses números ficam na Meta.",
+        "EMPTY": "Nenhum clique de anúncio ainda. A página Anúncios começa a encher sozinha quando alguém chega por um anúncio de clique para o WhatsApp.",
+        "OPEN_ADS": "Abrir Anúncios"
+      }
+    }
+  }
+}

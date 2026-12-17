@@ -31,3 +31,17 @@ export const setReportChannelScope = scope => {
     // Private mode or full storage: the choice lasts until the page reloads
   }
 };
+
+const EMAIL_CHANNEL = 'Channel::Email';
+
+// Inboxes a scope counts: "channels" leaves email out, "email" keeps only
+// email and "all" keeps every inbox. Used by the inbox filters of reports.
+export const inboxesForScope = (
+  inboxes = [],
+  scope = reportChannelScope.value
+) => {
+  const isEmail = inbox => inbox.channel_type === EMAIL_CHANNEL;
+  if (scope === 'email') return inboxes.filter(isEmail);
+  if (scope === 'channels') return inboxes.filter(inbox => !isEmail(inbox));
+  return inboxes;
+};

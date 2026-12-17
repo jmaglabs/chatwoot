@@ -25,7 +25,7 @@ const onChange = tab => setReportChannelScope(tab.key);
 
 <template>
   <div
-    class="flex items-center gap-2"
+    class="flex flex-wrap items-center min-w-0 gap-x-2 gap-y-1"
     role="group"
     :aria-label="t('REPORT_CHANNEL_SCOPE.LABEL')"
     data-testid="report-channel-scope"
