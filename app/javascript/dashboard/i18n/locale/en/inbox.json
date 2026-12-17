@@ -126,8 +126,8 @@
       "REFRESH": "Refresh overview",
       "ERROR": "Could not load the overview.",
       "RETRY": "Try again",
-      "OPEN": "{label}: {count}. Show in the list",
-      "OPEN_ACTIVE": "{label}: {count}. Filter in use, press again to show everything",
+      "OPEN": "{label}: {count}, {hint}. Show in the list",
+      "OPEN_ACTIVE": "{label}: {count}, {hint}. Filter in use, press again to show everything",
       "SHOWING_ALL": "Showing everything",
       "SHOW_ALL": "Show everything",
       "TILES": {

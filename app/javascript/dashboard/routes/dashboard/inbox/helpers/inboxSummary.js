@@ -8,9 +8,12 @@ import { DEFAULT_INBOX_TAB } from './inboxFilters';
 // The default view: every notification, no card marked.
 export const ALL_VIEW = Object.freeze({ tab: DEFAULT_INBOX_TAB, reasons: [] });
 
+// unreadOnly: the number counts only unread notifications (the click still
+// opens the whole list), so the card has to say "não lidas".
 export const SUMMARY_TILES = [
   {
     key: 'unread',
+    unreadOnly: true,
     icon: 'i-lucide-circle-dot',
     color: 'text-n-blue-11',
     view: { tab: 'unread', reasons: [] },
@@ -18,6 +21,7 @@ export const SUMMARY_TILES = [
   },
   {
     key: 'conversations',
+    unreadOnly: true,
     icon: 'i-lucide-messages-square',
     color: 'text-n-teal-11',
     view: { tab: 'conversations', reasons: [] },
@@ -25,6 +29,7 @@ export const SUMMARY_TILES = [
   },
   {
     key: 'emails',
+    unreadOnly: true,
     icon: 'i-lucide-mail',
     color: 'text-n-iris-11',
     view: { tab: 'emails', reasons: [] },
@@ -32,6 +37,7 @@ export const SUMMARY_TILES = [
   },
   {
     key: 'mentions',
+    unreadOnly: true,
     icon: 'i-lucide-at-sign',
     color: 'text-n-blue-11',
     view: { tab: 'mentions', reasons: [] },
@@ -86,3 +92,12 @@ export const activeTileOf = view =>
 // A click on the marked card takes it off and goes back to "Tudo".
 export const tileClickView = (tile, view) =>
   isTileActive(tile, view) ? { ...ALL_VIEW, reasons: [] } : tile.view;
+
+// The marked card is the filter row while the Resumo is open and the card is
+// on screen. Hidden Resumo, no marked card or a card scrolled out of the list:
+// the filter shows as chips (name + X), so it never disappears.
+export const shouldShowFilterChips = ({
+  collapsed = false,
+  activeTile = null,
+  activeTileVisible = true,
+} = {}) => collapsed || !activeTile || !activeTileVisible;

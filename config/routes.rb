@@ -325,6 +325,18 @@ Rails.application.routes.draw do
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
           resources :whatsapp_flows, only: [:index]
+          resources :twilio_voice_calls, only: [:index, :show, :create] do
+            collection do
+              get :origins
+              get :preflight
+              get :token
+            end
+            member do
+              post :accept
+              post :hangup
+              get :recording
+            end
+          end
           resources :whatsapp_voice_calls, only: [:index, :show, :create] do
             collection do
               get :outbound_status
@@ -765,6 +777,11 @@ Rails.application.routes.draw do
   namespace :twilio do
     resources :callback, only: [:create]
     resources :delivery_status, only: [:create]
+    # "Ligação (Twilio)" inboxes (JMAG Labs fork)
+    post 'voice/outbound', to: 'voice_calls#outbound', as: :voice_outbound
+    post 'voice/:webhook_token/incoming', to: 'voice_calls#incoming', as: :voice_incoming
+    post 'voice/:webhook_token/:event', to: 'voice_calls#event', as: :voice_event,
+                                        constraints: { event: /status|dial_complete|conference|recording/ }
   end
 
   get 'microsoft/callback', to: 'microsoft/callbacks#show'

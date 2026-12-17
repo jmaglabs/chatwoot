@@ -165,6 +165,9 @@ class Inbox < ApplicationRecord
     channel_type == 'Channel::TwitterProfile'
   end
 
+  # "Ligação (Twilio)" inbox (JMAG Labs fork).
+  def twilio_voice? = channel_type == 'Channel::TwilioVoice'
+
   def telegram?
     channel_type == 'Channel::Telegram'
   end
