@@ -151,7 +151,9 @@ onUnmounted(() => clearTimeout(refreshTimer));
         </button>
       </div>
       <template v-else>
-        <div class="grid grid-cols-2 gap-1.5 pt-1.5 sm:grid-cols-4">
+        <div
+          class="grid grid-cols-2 gap-1.5 pt-1.5 sm:grid-cols-4 2xl:grid-cols-8"
+        >
           <button
             v-for="tile in tiles"
             :key="tile.key"

@@ -15,7 +15,14 @@
       "UNREAD_COUNT": "{count} unread",
       "MORE_ACTIONS": "More actions",
       "KEYBOARD_HINT": "Notifications. Use the arrows or J and K to move, Enter to open, U to mark as read or unread, S to snooze, X to select, Esc to clear the selection and Delete to remove.",
-      "SELECT": "Select"
+      "SELECT": "Select",
+      "COLUMNS": {
+        "NOTIFICATION": "Notification",
+        "INBOX": "Inbox",
+        "ASSIGNEE": "Assignee",
+        "STATUS": "Status and labels",
+        "TIME": "When"
+      }
     },
     "ACTION_HEADER": {
       "SNOOZE": "Snooze notification",
@@ -226,10 +233,12 @@
       "UNREAD": "Unread",
       "MORE_LABELS": "+{count}",
       "STATUS": {
+        "OPEN": "Open",
         "RESOLVED": "Resolved",
         "PENDING": "Pending",
         "SNOOZED": "Snoozed"
-      }
+      },
+      "NO_ASSIGNEE": "Unassigned"
     },
     "REASON_BADGE": {
       "AI_HANDOFF": "Handed over by the AI",

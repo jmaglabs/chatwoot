@@ -15,7 +15,14 @@
       "UNREAD_COUNT": "{count} não lidas",
       "MORE_ACTIONS": "Mais ações",
       "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, S para adiar, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
-      "SELECT": "Selecionar"
+      "SELECT": "Selecionar",
+      "COLUMNS": {
+        "NOTIFICATION": "Aviso",
+        "INBOX": "Caixa",
+        "ASSIGNEE": "Responsável",
+        "STATUS": "Status e etiquetas",
+        "TIME": "Quando"
+      }
     },
     "ACTION_HEADER": {
       "SNOOZE": "Adiar notificação",
@@ -226,10 +233,12 @@
       "UNREAD": "Não lida",
       "MORE_LABELS": "+{count}",
       "STATUS": {
+        "OPEN": "Aberta",
         "RESOLVED": "Resolvida",
         "PENDING": "Pendente",
         "SNOOZED": "Adiada"
-      }
+      },
+      "NO_ASSIGNEE": "Sem responsável"
     },
     "REASON_BADGE": {
       "AI_HANDOFF": "Passada pela IA",
