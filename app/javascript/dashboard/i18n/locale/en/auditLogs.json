@@ -31,7 +31,8 @@
         "AUTOMATION_RULES": "Automation rules",
         "MACROS": "Macros",
         "CONVERSATION_DELETIONS": "Conversation deletions",
-        "MESSAGE_DELETIONS": "Message deletions"
+        "MESSAGE_DELETIONS": "Message deletions",
+        "MCP_CALLS": "Bot MCP calls"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -107,6 +108,12 @@
     },
     "MESSAGE": {
       "DELETE": "{agentName} deleted a message in conversation #{conversationId}"
+    },
+    "AGENT_BOT": {
+      "MCP_CALL": "Bot {botName} used {tool} through MCP",
+      "MCP_CALL_FAILED": "Bot {botName} tried {tool} through MCP (refused)",
+      "MCP_CALL_CONVERSATION": "Bot {botName} used {tool} through MCP in conversation #{conversationId}",
+      "MCP_CALL_CONVERSATION_FAILED": "Bot {botName} tried {tool} through MCP in conversation #{conversationId} (refused)"
     }
   }
 }

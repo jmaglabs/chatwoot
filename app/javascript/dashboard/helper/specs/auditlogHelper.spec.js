@@ -225,6 +225,44 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('MCP calls of a bot', () => {
+    const mcpCall = changes => ({
+      auditable_type: 'AgentBot',
+      auditable_id: 9,
+      action: 'mcp_call',
+      user_id: null,
+      audited_changes: changes,
+    });
+
+    it('names the bot, the tool and the conversation', () => {
+      const item = mcpCall({
+        bot_name: 'Claude',
+        tool: 'send_message',
+        ok: true,
+        conversation_id: 42,
+      });
+      expect(generateLogActionKey(item)).toBe(
+        'AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION'
+      );
+      expect(generateTranslationPayload(item, agentList)).toMatchObject({
+        botName: 'Claude',
+        tool: 'send_message',
+        conversationId: 42,
+      });
+    });
+
+    it('marks refused calls without a conversation', () => {
+      const item = mcpCall({
+        bot_name: 'Codex',
+        tool: 'list_inboxes',
+        ok: false,
+      });
+      expect(generateLogActionKey(item)).toBe(
+        'AUDIT_LOGS.AGENT_BOT.MCP_CALL_FAILED'
+      );
+    });
+  });
+
   describe('#auditLogFiltersFromQuery', () => {
     it('maps route query params to API filters', () => {
       expect(

@@ -38,6 +38,10 @@ const translationKeys = {
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
   'conversation:destroy': `AUDIT_LOGS.CONVERSATION.DELETE`,
   'message:destroy': `AUDIT_LOGS.MESSAGE.DELETE`,
+  'agentbot:mcp_call': `AUDIT_LOGS.AGENT_BOT.MCP_CALL`,
+  'agentbot:mcp_call:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_FAILED`,
+  'agentbot:mcp_call:conversation': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION`,
+  'agentbot:mcp_call:conversation:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION_FAILED`,
 };
 
 function extractAttrChange(attrChange) {
@@ -180,6 +184,15 @@ export function generateTranslationPayload(auditLogItem, agentList) {
       auditLogItem.audited_changes?.display_id;
   }
 
+  // Chamada do servidor MCP: o autor é o robô, não um agente.
+  if (auditableType === 'agentbot' && action === 'mcp_call') {
+    const changes = auditLogItem.audited_changes || {};
+    translationPayload.botName =
+      changes.bot_name || `#${auditLogItem.auditable_id}`;
+    translationPayload.tool = changes.tool;
+    translationPayload.conversationId = changes.conversation_id;
+  }
+
   if (auditableType === 'accountuser') {
     translationPayload = handleAccountUser(
       auditLogItem,
@@ -221,6 +234,12 @@ export const generateLogActionKey = auditLogItem => {
     logActionKey += getAccountUserUpdateSuffix(auditLogItem);
   }
 
+  if (auditableType === 'agentbot' && action === 'mcp_call') {
+    const changes = auditLogItem.audited_changes || {};
+    if (changes.conversation_id) logActionKey += ':conversation';
+    if (changes.ok === false) logActionKey += ':failed';
+  }
+
   return translationKeys[logActionKey] || '';
 };
 
@@ -243,6 +262,7 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'Webhook', key: 'WEBHOOKS' },
       { value: 'AutomationRule', key: 'AUTOMATION_RULES' },
       { value: 'Macro', key: 'MACROS' },
+      { value: 'AgentBot', key: 'MCP_CALLS' },
     ],
   },
   {

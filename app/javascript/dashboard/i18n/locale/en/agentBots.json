@@ -96,7 +96,8 @@
       "WEBHOOK_URL": {
         "LABEL": "Webhook URL",
         "PLACEHOLDER": "https://example.com/webhook",
-        "REQUIRED": "Webhook URL is required"
+        "REQUIRED": "Webhook URL is required",
+        "HELP": "Optional. Leave it blank for a bot that only uses the API or MCP."
       },
       "ERRORS": {
         "NAME": "Bot name is required",
@@ -112,6 +113,21 @@
     },
     "TYPES": {
       "WEBHOOK": "Webhook bot"
+    },
+    "MCP": {
+      "TITLE": "Connect by MCP (Claude, Codex and other AI clients)",
+      "DESCRIPTION": "Any MCP client can work as a bot of this account: it reads the conversations of the inboxes the bot is connected to, replies, writes private notes, changes labels, hands conversations to a person and reads or edits contacts.",
+      "STEP_CREATE": "Create a bot here. The webhook URL is optional: leave it blank for a bot that only works through the API or MCP.",
+      "STEP_TOKEN": "Open Edit on the bot and copy its access token.",
+      "STEP_INBOX": "Connect the bot to the inboxes it should answer (Inboxes > inbox > bots tab). Each inbox uses either an external bot or the internal AI agents, never both.",
+      "STEP_CLIENT": "Add the server to your client with the token, as in the examples below.",
+      "ENDPOINT": "Server address (Streamable HTTP)",
+      "CLAUDE": "Claude Code",
+      "CODEX": "Codex",
+      "COPY": "Copy",
+      "COPIED": "Copied to clipboard",
+      "TOOLS": "Tools: list_inboxes, list_conversations, get_conversation, send_message, add_private_note, update_labels, list_handoff_targets, handoff_to_human, get_contact and update_contact. Replies to the customer only while the conversation is pending (the bot is in charge); after a handoff only private notes are allowed.",
+      "SECURITY": "Treat the token like a password and never put it in Git. Generating a new token in Edit revokes the old one. Every tool call is recorded in Settings > Audit logs."
     }
   }
 }

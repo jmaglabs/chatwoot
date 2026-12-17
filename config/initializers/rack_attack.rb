@@ -165,6 +165,11 @@ class Rack::Attack
 
   throttle('req/ip', limit: ENV.fetch('RACK_ATTACK_LIMIT', '3000').to_i, period: 1.minute, &:remote_ip)
 
+  # Servidor MCP dos robôs: limite próprio por IP (clientes de IA repetem chamadas em laço).
+  throttle('mcp/ip', limit: ENV.fetch('MCP_RATE_LIMIT', '300').to_i, period: 1.minute) do |req|
+    req.remote_ip if req.path == '/mcp'
+  end
+
   ###-----------------------------------------------###
   ###-----Authentication Related Throttling---------###
   ###-----------------------------------------------###
