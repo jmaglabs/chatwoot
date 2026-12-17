@@ -123,22 +123,15 @@ class Whatsapp::HealthService
     %w[id name owner_business_info].join(',')
   end
 
+  # The error keeps the Meta codes for the recovery screen; its text is ours (the Meta text goes to the log only).
   def handle_response(response)
-    return response.parsed_response if response.success?
+    meta_error = Whatsapp::MetaError.track(@channel, response)
+    return response.parsed_response unless meta_error
 
-    parsed_response = response.parsed_response
-    error_data = parsed_response.is_a?(Hash) ? parsed_response['error'].to_h : {}
-    error = ApiError.new(
-      message: error_data['message'].presence || 'WhatsApp API request failed',
-      http_status: response.code,
-      code: error_data['code'],
-      subcode: error_data['error_subcode']
-    )
+    error = ApiError.new(message: meta_error.user_message(@channel), http_status: response.code,
+                         code: meta_error.code, subcode: meta_error.subcode)
 
-    Rails.logger.error(
-      "[WHATSAPP HEALTH] WhatsApp API request failed: http_status=#{error.http_status} " \
-      "code=#{error.code} subcode=#{error.subcode} message=#{error.message}"
-    )
+    Rails.logger.error("[WHATSAPP HEALTH] WhatsApp API request failed: http_status=#{error.http_status} #{meta_error.log_details}")
     raise error
   end
 

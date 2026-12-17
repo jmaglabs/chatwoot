@@ -1,12 +1,20 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import NotificationsAPI from 'dashboard/api/notifications';
+import MyPerformanceAPI from 'dashboard/api/myPerformance';
 import InboxSummaryPanel from '../InboxSummaryPanel.vue';
 
 withFullI18n('pt_BR');
 
 vi.mock('dashboard/api/notifications', () => ({
   default: { getSummary: vi.fn() },
+}));
+
+vi.mock('dashboard/api/myPerformance', () => ({
+  default: {
+    get: vi.fn().mockResolvedValue({ data: null }),
+    getRatings: vi.fn(),
+  },
 }));
 
 const SUMMARY = {
@@ -24,7 +32,7 @@ const SUMMARY = {
 const mountPanel = async (props = {}) => {
   const wrapper = mount(InboxSummaryPanel, {
     props,
-    global: { stubs: { Icon: true } },
+    global: { stubs: { Icon: true, Dialog: true } },
   });
   await flushPromises();
   return wrapper;
@@ -35,6 +43,7 @@ const tile = (wrapper, key) => wrapper.get(`[data-summary-tile="${key}"]`);
 describe('InboxSummaryPanel', () => {
   beforeEach(() => {
     NotificationsAPI.getSummary.mockReset();
+    MyPerformanceAPI.get.mockClear();
     NotificationsAPI.getSummary.mockResolvedValue({ data: SUMMARY });
   });
 
@@ -123,7 +132,9 @@ describe('InboxSummaryPanel', () => {
     const wrapper = await mountPanel({ collapsed: true });
 
     expect(NotificationsAPI.getSummary).not.toHaveBeenCalled();
+    expect(MyPerformanceAPI.get).not.toHaveBeenCalled();
     expect(wrapper.find('[data-summary-tile]').exists()).toBe(false);
+    expect(wrapper.find('[data-my-performance]').exists()).toBe(false);
     const toggle = wrapper.get('[data-summary-toggle]');
     expect(toggle.attributes('aria-expanded')).toBe('false');
     await toggle.trigger('click');
@@ -143,6 +154,17 @@ describe('InboxSummaryPanel', () => {
     await flushPromises();
     expect(wrapper.find('[data-summary-error]').exists()).toBe(false);
     expect(tile(wrapper, 'unread').text()).toContain('9');
+  });
+
+  it('shows "Meu desempenho" and reloads it with the refresh button only', async () => {
+    const wrapper = await mountPanel({ refreshKey: 1 });
+
+    expect(wrapper.find('[data-my-performance]').exists()).toBe(true);
+    expect(MyPerformanceAPI.get).toHaveBeenCalledTimes(1);
+    await wrapper.get('[data-summary-refresh]').trigger('click');
+    await flushPromises();
+    expect(MyPerformanceAPI.get).toHaveBeenCalledTimes(2);
+    expect(NotificationsAPI.getSummary).toHaveBeenCalledTimes(2);
   });
 
   it('reloads after new notifications, once', async () => {

@@ -1,7 +1,7 @@
 {
   "INBOX": {
     "LIST": {
-      "TITLE": "My Inbox",
+      "TITLE": "Overview",
       "DISPLAY_DROPDOWN": "Display",
       "LOADING": "Fetching notifications",
       "404": "There are no active notifications in this group.",
@@ -170,6 +170,36 @@
           "4H_24H": "4–24h",
           "OVER_24H": ">24h"
         }
+      },
+      "MINE": {
+        "TITLE": "My performance",
+        "NOTE": "Only your numbers",
+        "PERIOD": "Period",
+        "PERIODS": {
+          "24H": "24 h",
+          "7D": "7 days",
+          "30D": "30 days"
+        },
+        "CSAT": "CSAT",
+        "CSAT_AVERAGE": "Average rating {value} out of 5",
+        "OUT_OF": "/5",
+        "SATISFIED": "{percent}% satisfied",
+        "RATINGS_COUNT": "{count} rating | {count} ratings",
+        "RESOLVED": "Resolved",
+        "OPEN_NOW": "Open with me now",
+        "FIRST_RESPONSE": "First response (avg.)",
+        "RESOLUTION": "Resolution (avg.)",
+        "RATINGS_TITLE": "My ratings",
+        "SEE_ALL": "See all",
+        "EMPTY": "You have not received ratings in this period yet.",
+        "NO_COMMENT": "No comment",
+        "RATING": "Rating {rating} out of 5",
+        "OPEN_CONVERSATION": "Open conversation #{id}",
+        "ERROR": "Could not load your numbers.",
+        "RETRY": "Try again",
+        "ALL_TITLE": "My ratings · {period}",
+        "LOAD_MORE": "Load more",
+        "CLOSE": "Close"
       }
     },
     "FILTERS": {

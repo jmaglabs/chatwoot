@@ -8,6 +8,10 @@
     "NO_RESULTS": "Nenhuma caixa de entrada encontrada correspondente à sua busca",
     "RECONNECTION_REQUIRED": "Sua caixa de entrada está desconectada. Você não receberá novas mensagens até reautorizar.",
     "CLICK_TO_RECONNECT": "Clique aqui para reconectar.",
+    "WHATSAPP_TOKEN_REJECTED": {
+      "DESCRIPTION": "A conexão com a Meta expirou na caixa {inbox}. Cole um token permanente (Usuário do Sistema) no campo Chave API, na aba Configuração.",
+      "ACTION": "Abrir Configuração"
+    },
     "WHATSAPP_REGISTRATION_INCOMPLETE": "Seu registro no WhatsApp Business não foi concluído. Verifique o status do seu nome de exibição no Meta Business Manager antes de reconectar.",
     "COMPLETE_REGISTRATION": "Concluir registro",
     "LIST": {

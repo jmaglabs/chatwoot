@@ -7,9 +7,11 @@ import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import WhatsappFlowStatusBadge from './WhatsappFlowStatusBadge.vue';
 import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
 import { useFlowActions } from './useFlowActions';
+import { explainMetaError } from './builder/metaErrors';
 import {
   CUSTOM_ATTRIBUTE_PREFIX,
   DEPRECATABLE_STATUSES,
@@ -32,7 +34,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['back', 'saved', 'deleted']);
+const emit = defineEmits(['back', 'saved', 'deleted', 'edit']);
 
 const { t } = useI18n();
 const store = useStore();
@@ -59,6 +61,7 @@ const targetGroups = computed(() => {
         { value: DONT_COPY, label: t('WHATSAPP_FLOWS.DETAIL.DONT_COPY') },
         { value: 'name', label: t('WHATSAPP_FLOWS.DETAIL.TARGET_NAME') },
         { value: 'email', label: t('WHATSAPP_FLOWS.DETAIL.TARGET_EMAIL') },
+        { value: 'phone', label: t('WHATSAPP_FLOWS.DETAIL.TARGET_PHONE') },
       ],
     },
   ];
@@ -81,12 +84,56 @@ const fields = computed(() =>
   }))
 );
 
+// Where message templates (with a Flow button) are created.
+const TEMPLATES_URL =
+  'https://business.facebook.com/wa/manage/message-templates/';
+
+const sendWays = computed(() => [
+  {
+    id: 'conversation',
+    icon: 'i-lucide-message-circle',
+    title: t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.CONVERSATION_TITLE'),
+    body: t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.CONVERSATION_BODY'),
+  },
+  {
+    id: 'template',
+    icon: 'i-lucide-megaphone',
+    title: t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.TEMPLATE_TITLE'),
+    body: t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.TEMPLATE_BODY'),
+    link: TEMPLATES_URL,
+  },
+]);
+
 const screens = computed(() => props.flow.screens || []);
 const validationErrors = computed(() => props.flow.validation_errors || []);
 
 const isDraft = computed(() => props.flow.status === 'DRAFT');
 const canDeprecate = computed(() =>
   DEPRECATABLE_STATUSES.includes(props.flow.status)
+);
+
+// Plain-language version of each Meta error; the original stays as detail.
+const friendlyErrors = computed(() =>
+  validationErrors.value.map(error => {
+    const info = explainMetaError(error, screens.value);
+    const parts = [];
+    if (info.page) {
+      parts.push(
+        info.pageTitle
+          ? t('WHATSAPP_FLOWS.DETAIL.META.PAGE_TITLED', info)
+          : t('WHATSAPP_FLOWS.DETAIL.META.PAGE', info)
+      );
+    }
+    if (info.item) parts.push(t('WHATSAPP_FLOWS.DETAIL.META.ITEM', info));
+    if (info.property) {
+      parts.push(t(`WHATSAPP_FLOWS.DETAIL.META.PROPERTIES.${info.property}`));
+    }
+    return {
+      error,
+      where: parts.join(' · '),
+      message: t(`WHATSAPP_FLOWS.DETAIL.META.KINDS.${info.kind}`),
+    };
+  })
 );
 
 const locationText = error => {
@@ -201,6 +248,15 @@ onMounted(() => {
         <NextButton
           v-if="isDraft"
           sm
+          icon="i-lucide-pencil"
+          :label="t('WHATSAPP_FLOWS.BUILDER.EDIT')"
+          data-test-id="flow-edit"
+          @click="emit('edit')"
+        />
+        <NextButton
+          v-if="isDraft"
+          faded
+          sm
           icon="i-lucide-send"
           :label="t('WHATSAPP_FLOWS.ACTIONS.PUBLISH')"
           :disabled="validationErrors.length > 0"
@@ -252,34 +308,68 @@ onMounted(() => {
       <p class="text-sm font-medium text-n-amber-11">
         {{ t('WHATSAPP_FLOWS.DETAIL.VALIDATION_ERRORS') }}
       </p>
+      <p v-if="isDraft" class="text-sm text-n-amber-11">
+        {{ t('WHATSAPP_FLOWS.DETAIL.META.FIX_HINT') }}
+      </p>
       <div
-        v-for="(error, index) in validationErrors"
+        v-for="(item, index) in friendlyErrors"
         :key="index"
-        class="flex flex-col text-sm text-n-amber-11"
+        class="flex flex-col gap-0.5 text-sm text-n-amber-11"
         data-test-id="flow-validation-error"
       >
-        <span>
-          <strong v-if="locationText(error)" class="font-medium">
-            {{ locationText(error) }}:
+        <span class="break-words">
+          <strong v-if="item.where" class="font-medium">
+            {{ item.where }}:
           </strong>
-          {{ error.message || error.error }}
+          {{ item.message }}
         </span>
-        <code
-          v-for="path in errorPaths(error)"
-          :key="path"
-          class="text-xs text-n-amber-11"
-        >
-          {{ path }}
-        </code>
+        <details class="text-xs" data-test-id="flow-validation-error-detail">
+          <summary class="cursor-pointer">
+            {{ t('WHATSAPP_FLOWS.DETAIL.META.TECHNICAL') }}
+          </summary>
+          <span class="block break-words">
+            <template v-if="locationText(item.error)">
+              {{ locationText(item.error) }}:
+            </template>
+            {{ item.error.message || item.error.error }}
+          </span>
+          <code
+            v-for="path in errorPaths(item.error)"
+            :key="path"
+            class="block break-all"
+          >
+            {{ path }}
+          </code>
+        </details>
       </div>
     </div>
 
-    <WhatsappFlowJsonEditor
+    <details
       v-if="isDraft"
-      :inbox-id="flow.inbox_id"
-      :flow-id="flow.id"
-      @saved="onJsonSaved"
-    />
+      class="group rounded-xl border border-n-weak"
+      data-test-id="flow-advanced"
+    >
+      <summary
+        class="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-medium text-n-slate-12 [&::-webkit-details-marker]:hidden"
+      >
+        <span
+          class="i-lucide-chevron-right size-4 flex-shrink-0 text-n-slate-11 transition-transform group-open:rotate-90"
+        />
+        <span class="min-w-0 flex-1">
+          {{ t('WHATSAPP_FLOWS.BUILDER.ADVANCED') }}
+        </span>
+      </summary>
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <p class="text-sm text-n-slate-11">
+          {{ t('WHATSAPP_FLOWS.BUILDER.ADVANCED_HINT') }}
+        </p>
+        <WhatsappFlowJsonEditor
+          :inbox-id="flow.inbox_id"
+          :flow-id="flow.id"
+          @saved="onJsonSaved"
+        />
+      </div>
+    </details>
 
     <div class="flex flex-col gap-3 rounded-xl border border-n-weak p-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -367,14 +457,16 @@ onMounted(() => {
         {{ t('WHATSAPP_FLOWS.DETAIL.NO_FIELDS') }}
       </p>
       <template v-else>
-        <div class="grid grid-cols-2 gap-3 text-xs font-medium text-n-slate-11">
+        <div
+          class="hidden gap-3 text-xs font-medium text-n-slate-11 sm:grid sm:grid-cols-2"
+        >
           <span>{{ t('WHATSAPP_FLOWS.DETAIL.MAPPING_FIELD') }}</span>
           <span>{{ t('WHATSAPP_FLOWS.DETAIL.MAPPING_TARGET') }}</span>
         </div>
         <div
           v-for="field in fields"
           :key="field.key"
-          class="grid grid-cols-2 items-center gap-3"
+          class="grid grid-cols-1 items-center gap-1 sm:grid-cols-2 sm:gap-3"
           data-test-id="flow-mapping-row"
         >
           <div class="flex flex-col">
@@ -408,6 +500,50 @@ onMounted(() => {
     <p class="text-sm text-n-slate-11">
       {{ t('WHATSAPP_FLOWS.DETAIL.LEAD_HINT') }}
     </p>
+
+    <div
+      class="flex flex-col gap-3 rounded-xl border border-n-weak p-4"
+      data-test-id="flow-send-help"
+    >
+      <div class="flex flex-col gap-1">
+        <h4 class="text-sm font-medium text-n-slate-12">
+          {{ t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.TITLE') }}
+        </h4>
+        <p v-if="isDraft" class="text-sm text-n-amber-11">
+          {{ t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.PUBLISH_FIRST') }}
+        </p>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div
+          v-for="way in sendWays"
+          :key="way.id"
+          class="flex min-w-0 gap-3 rounded-lg bg-n-alpha-1 p-3"
+          :data-test-id="`flow-send-help-${way.id}`"
+        >
+          <Icon
+            :icon="way.icon"
+            class="mt-0.5 size-4 flex-shrink-0 text-n-slate-11"
+          />
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="text-sm font-medium text-n-slate-12 break-words">
+              {{ way.title }}
+            </span>
+            <span class="text-sm text-n-slate-11 break-words">
+              {{ way.body }}
+            </span>
+            <a
+              v-if="way.link"
+              :href="way.link"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm text-n-blue-11 hover:underline break-words"
+            >
+              {{ t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.TEMPLATE_LINK') }}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <Dialog
       ref="confirmDialog"

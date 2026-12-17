@@ -456,6 +456,15 @@ export default {
         this.inbox.reauthorization_required
       );
     },
+    // A manual WhatsApp Cloud inbox whose access token Meta refused (error 190):
+    // the fix is pasting a new token in Configuration, not an OAuth reconnect.
+    whatsappTokenRejected() {
+      return (
+        this.isAWhatsAppCloudChannel &&
+        !this.isEmbeddedSignupWhatsApp &&
+        this.inbox.meta_token_rejected
+      );
+    },
     whatsappRegistrationIncomplete() {
       if (
         !this.healthData ||
@@ -941,6 +950,19 @@ export default {
           :inbox="inbox"
           class="mb-4"
           :class="bannerMaxWidth"
+        />
+        <InboxReconnectionRequired
+          v-if="whatsappTokenRejected"
+          :description="
+            $t('INBOX_MGMT.WHATSAPP_TOKEN_REJECTED.DESCRIPTION', {
+              inbox: inbox.name,
+            })
+          "
+          :action-label="$t('INBOX_MGMT.WHATSAPP_TOKEN_REJECTED.ACTION')"
+          class="mx-6 mb-4 flex-wrap"
+          :class="bannerMaxWidth"
+          data-test-id="whatsapp-token-rejected"
+          @reauthorize="goToWhatsAppConfiguration"
         />
         <DuplicateInboxBanner
           v-if="hasDuplicateInstagramInbox"

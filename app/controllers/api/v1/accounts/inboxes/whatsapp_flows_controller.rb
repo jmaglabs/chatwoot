@@ -11,8 +11,10 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
   before_action :fetch_inbox
   before_action :fetch_flow, except: [:index, :sync, :create]
 
+  # Nothing changed here when Meta refused the action (the draft stays). The
+  # text is already in the user's language; a refused token links to the inbox.
   rescue_from Whatsapp::Flows::ApiClient::Error do |error|
-    render json: { error: error.message }, status: :unprocessable_entity
+    render json: { error: error.message, error_kind: error.kind, inbox_id: @inbox&.id }.compact, status: :unprocessable_entity
   end
 
   def index
