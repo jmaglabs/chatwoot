@@ -4,11 +4,11 @@ RSpec.describe 'Lead source public address', type: :request do
   let(:account) { create(:account) }
   let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
   let!(:source) { create(:crm_lead_source, :active, account: account) }
+  let(:path) { "/crm/leads/#{source.token}" }
 
   before do
     create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source, funnel: funnel, stage: funnel.stages.second)
   end
-  let(:path) { "/crm/leads/#{source.token}" }
 
   describe 'POST /crm/leads/:token' do
     it 'creates the lead from JSON and answers 201 { ok: true }' do

@@ -98,11 +98,21 @@ class CrmLeadRule < ApplicationRecord
   def normalize_attributes
     self.name = name.squish if name.present?
     self.keyword = keyword.squish.presence if keyword
+    normalize_condition
+    normalize_actions
+  end
+
+  def normalize_condition
     CONDITION_FIELDS.each { |type, field| self[field] = nil if type != condition_type }
     self.any_lead_source = false unless condition_type == 'lead_source'
     self.lead_source_id = nil if any_lead_source
-    self.stage_id = nil if funnel_id.blank?
-    self.assignee_id = nil if funnel_id.blank?
+  end
+
+  def normalize_actions
+    return if funnel_id.present?
+
+    self.stage_id = nil
+    self.assignee_id = nil
   end
 
   # A rule whose target was deleted can still be turned off or renamed.

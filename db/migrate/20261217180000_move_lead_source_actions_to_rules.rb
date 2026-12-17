@@ -4,6 +4,7 @@
 #
 # Each source that had a funnel gets an equivalent rule, turned on and named
 # after the source, so it keeps creating the same cards.
+# rubocop:disable Style/OneClassPerFile
 class MoveLeadSourceActionsToRules < ActiveRecord::Migration[8.0]
   # Plain models, so later changes to the app models cannot break this file.
   class LeadSource < ApplicationRecord
@@ -72,3 +73,4 @@ class MoveLeadSourceActionsToRules < ActiveRecord::Migration[8.0]
     LeadRule.where(account_id: account_id).exists?(['lower(name) = ?', name.first(RULE_NAME_LIMIT).downcase])
   end
 end
+# rubocop:enable Style/OneClassPerFile
