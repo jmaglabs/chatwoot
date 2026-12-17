@@ -24,6 +24,8 @@ import CsatResponses from './CsatResponses.vue';
 import LiveReports from './LiveReports.vue';
 import EmailReports from './EmailReports.vue';
 import SalesReports from './SalesReports.vue';
+import AiReports from './AiReports.vue';
+import CallReports from './CallReports.vue';
 
 const meta = {
   featureFlag: FEATURE_FLAGS.REPORTS,
@@ -138,6 +140,18 @@ export default {
           name: 'sales_reports',
           meta,
           component: SalesReports,
+        },
+        {
+          path: 'ai',
+          name: 'ai_reports',
+          meta,
+          component: AiReports,
+        },
+        {
+          path: 'calls',
+          name: 'call_reports',
+          meta,
+          component: CallReports,
         },
         {
           path: 'conversation',

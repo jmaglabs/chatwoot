@@ -1285,6 +1285,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_160000) do
     t.index ["account_id", "source_id"], name: "index_crm_ads_on_account_id_and_source_id", unique: true
   end
 
+  create_table "crm_ai_action_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id"
+    t.bigint "crm_ai_agent_id"
+    t.string "action", limit: 30, null: false
+    t.datetime "created_at", null: false
+    t.index ["account_id", "created_at"], name: "index_crm_ai_action_events_on_account_id_and_created_at"
+  end
+
   create_table "crm_ai_agent_inboxes", force: :cascade do |t|
     t.bigint "crm_ai_agent_id", null: false
     t.bigint "inbox_id", null: false
@@ -2637,6 +2646,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_160000) do
   add_foreign_key "crm_ad_clicks", "inboxes", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "messages", on_delete: :nullify
   add_foreign_key "crm_ads", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_action_events", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "inboxes", on_delete: :cascade
   add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", column: "target_agent_id", on_delete: :cascade

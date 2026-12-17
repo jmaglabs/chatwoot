@@ -230,6 +230,20 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'analysis',
     section: 'PERIOD_NUMBERS',
+    key: 'AI_REPORTS',
+    icon: 'i-lucide-bot',
+    route: 'ai_reports',
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
+    key: 'CALL_REPORTS',
+    icon: 'i-lucide-phone',
+    route: 'call_reports',
+  },
+  {
+    hub: 'analysis',
+    section: 'PERIOD_NUMBERS',
     key: 'CONVERSATION_REPORTS',
     icon: 'i-lucide-messages-square',
     route: 'conversation_reports',

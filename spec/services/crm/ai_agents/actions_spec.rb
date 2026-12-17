@@ -139,6 +139,32 @@ RSpec.describe Crm::AiAgents::Actions do
     end
   end
 
+  describe 'report events' do
+    let(:flow) { create(:crm_followup_flow, :active, account: account, name: 'Retomar') }
+
+    it 'records each action done, and nothing for refused ones' do
+      actions.apply([call('move_card', { 'stage_id' => stage('Em andamento').id }),
+                     call('open_case', { 'title' => 'Troca', 'details' => 'Tamanho errado.' }),
+                     call('start_followup', { 'flow_id' => flow.id })])
+      again = described_class.new(agent: agent, conversation: conversation)
+      again.apply([call('open_case', { 'title' => 'Outro', 'details' => 'Mais um' }),
+                   call('start_followup', { 'flow_id' => flow.id }),
+                   call('cancel_followup', { 'flow_id' => flow.id })])
+
+      events = CrmAiActionEvent.order(:id)
+      expect(events.pluck(:action)).to eq(%w[move_card open_case start_followup cancel_followup])
+      expect(events.pluck(:account_id, :conversation_id, :crm_ai_agent_id).uniq).to eq([[account.id, conversation.id, agent.id]])
+    end
+
+    it 'still applies the action when the event cannot be saved' do
+      allow(CrmAiActionEvent).to receive(:create!).and_raise(ActiveRecord::StatementInvalid)
+
+      actions.apply([call('open_case', { 'title' => 'Troca', 'details' => 'Tamanho errado.' })])
+
+      expect(SupportCase.where(conversation: conversation).count).to eq(1)
+    end
+  end
+
   it 'ignores tools of capabilities the agent does not have, repeated calls and calls over the limit' do
     agent.update!(capabilities: %w[handoff open_case])
     case_call = call('open_case', { 'title' => 'Quebrado', 'details' => 'Chegou quebrado' })

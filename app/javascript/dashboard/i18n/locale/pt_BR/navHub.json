@@ -141,6 +141,14 @@
         "TITLE": "Vendas",
         "DESCRIPTION": "Funis por etapa, cards ganhos e perdidos, de onde vêm os leads e o que os anúncios trouxeram."
       },
+      "AI_REPORTS": {
+        "TITLE": "IA",
+        "DESCRIPTION": "Conversas atendidas pela IA, resolvidas sem pessoa, transferências e ações."
+      },
+      "CALL_REPORTS": {
+        "TITLE": "Ligações",
+        "DESCRIPTION": "Ligações do WhatsApp: volume, sem resposta, duração e quem atendeu."
+      },
       "CONVERSATION_REPORTS": {
         "TITLE": "Conversas",
         "DESCRIPTION": "Volume, primeira resposta e tempo de resolução no período."
