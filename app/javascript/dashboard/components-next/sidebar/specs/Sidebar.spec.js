@@ -39,7 +39,6 @@ const ROUTES = {
   crm_attendance: EVERYONE,
   crm_ai_agents_index: ADMIN,
   crm_followups: ADMIN,
-  crm_cases: EVERYONE,
   settings_inbox_list: ADMIN,
   settings_templates: ADMIN,
   settings_whatsapp_flows: ADMIN,
@@ -201,7 +200,6 @@ describe('Sidebar sections', () => {
       'CRM Alerts',
       'CRM AI Agents',
       'CRM Followups',
-      'CRM Cases',
       'See all ai',
     ]);
     expect(itemsOf(wrapper, 'channels')).toEqual([
@@ -254,11 +252,7 @@ describe('Sidebar sections', () => {
   it('hides a section with no screen the user may open', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(sectionNames(wrapper)).toEqual(['service', 'crm', 'ai']);
-    expect(itemsOf(wrapper, 'ai')).toEqual([
-      'CRM Alerts',
-      'CRM Cases',
-      'See all ai',
-    ]);
+    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Alerts', 'See all ai']);
   });
 
   it('gives an agent the daily screens and the settings hub, nothing of admin', async () => {

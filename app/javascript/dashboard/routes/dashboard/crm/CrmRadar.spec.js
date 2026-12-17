@@ -58,13 +58,12 @@ describe('Response radar', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('Cliente teste');
+    // Cases are opened by the AI agent only: no "open a case" here.
     expect(
-      wrapper.findAllComponents(RouterLinkStub).map(link => link.props('to'))
-    ).toContainEqual({
-      name: 'crm_case_new',
-      params: {},
-      query: { conversation: 34 },
-    });
+      wrapper
+        .findAllComponents(RouterLinkStub)
+        .map(link => link.props('to').name)
+    ).not.toContain('crm_case_new');
 
     await wrapper
       .findAll('button')

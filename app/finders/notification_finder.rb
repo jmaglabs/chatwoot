@@ -145,11 +145,20 @@ class NotificationFinder
 
   def reason_conversation_ids(reason)
     case reason
-    when 'ai_handoff' then CrmAiHandoff.alerts.where(account_id: @current_account.id).select(:conversation_id)
+    when 'ai_handoff' then ai_alert_conversation_ids
     when 'waiting' then account_conversation_ids.open.where.not(waiting_since: nil).select(:id)
     when 'followup_today'
       CrmFollowupRun.active.where(account_id: @current_account.id, wake_at: today_range).select(:conversation_id)
     end
+  end
+
+  # "Alertas da IA": conversations the AI passed to people that nobody attended
+  # yet, and conversations with a case the AI opened that nobody took yet.
+  def ai_alert_conversation_ids
+    conversations = Conversation.where(account_id: @current_account.id)
+    conversations.where(id: CrmAiHandoff.alerts.where(account_id: @current_account.id).select(:conversation_id))
+                 .or(conversations.where(id: SupportCase.unacknowledged.select(:conversation_id)))
+                 .select(:id)
   end
 
   def today_range

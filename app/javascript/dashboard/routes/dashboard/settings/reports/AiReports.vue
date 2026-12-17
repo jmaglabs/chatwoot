@@ -244,9 +244,18 @@ watch([accountId, days], load, { immediate: true });
       </section>
 
       <section class="flex flex-col min-w-0 gap-3" data-testid="ai-handoffs">
-        <h2 class="mb-0 text-lg font-medium break-words text-n-slate-12">
-          {{ t('REPORT_SECTIONS.AI.HANDOFFS.TITLE') }}
-        </h2>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 class="mb-0 text-lg font-medium break-words text-n-slate-12">
+            {{ t('REPORT_SECTIONS.AI.HANDOFFS.TITLE') }}
+          </h2>
+          <RouterLink
+            data-testid="ai-open-alerts"
+            :to="accountScopedRoute('crm_alerts', {}, { type: 'handoff' })"
+            :class="linkClass"
+          >
+            {{ t('REPORT_SECTIONS.AI.OPEN_ALERTS') }}
+          </RouterLink>
+        </div>
         <ReportStatCards :cards="handoffCards" columns="lg:grid-cols-4" />
         <ReportBreakdownList
           :title="t('REPORT_SECTIONS.AI.HANDOFFS.BY_REASON')"
@@ -256,9 +265,18 @@ watch([accountId, days], load, { immediate: true });
       </section>
 
       <section class="flex flex-col min-w-0 gap-3" data-testid="ai-actions">
-        <h2 class="mb-0 text-lg font-medium break-words text-n-slate-12">
-          {{ t('REPORT_SECTIONS.AI.ACTIONS.TITLE') }}
-        </h2>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 class="mb-0 text-lg font-medium break-words text-n-slate-12">
+            {{ t('REPORT_SECTIONS.AI.ACTIONS.TITLE') }}
+          </h2>
+          <RouterLink
+            data-testid="ai-open-cases"
+            :to="accountScopedRoute('crm_alerts', {}, { type: 'case' })"
+            :class="linkClass"
+          >
+            {{ t('REPORT_SECTIONS.AI.OPEN_CASES') }}
+          </RouterLink>
+        </div>
         <ReportStatCards :cards="actionCards" columns="lg:grid-cols-4" />
         <p class="mb-0 text-xs break-words text-n-slate-11">
           {{ t('REPORT_SECTIONS.AI.ACTIONS.NOTE') }}

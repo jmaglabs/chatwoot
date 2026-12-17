@@ -141,6 +141,27 @@ describe('AI report', () => {
     expect(wrapper.text()).toContain('Assistente de vendas');
   });
 
+  it('sends handoffs and cases to the Central de alertas', async () => {
+    AiReportsAPI.get.mockResolvedValue({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const targets = wrapper
+      .findAllComponents(RouterLinkStub)
+      .map(item => item.props('to'));
+    expect(targets).toContainEqual({
+      name: 'crm_alerts',
+      params: {},
+      query: { type: 'handoff' },
+    });
+    expect(targets).toContainEqual({
+      name: 'crm_alerts',
+      params: {},
+      query: { type: 'case' },
+    });
+    expect(targets.map(to => to.name)).not.toContain('crm_cases');
+  });
+
   it('points to the AI agents when the account has none', async () => {
     AiReportsAPI.get.mockResolvedValue({
       data: report({ agents_count: 0, agents: [] }),

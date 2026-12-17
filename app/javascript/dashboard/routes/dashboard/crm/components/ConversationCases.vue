@@ -5,9 +5,12 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import { ALERTS_ROUTE } from '../alerts/alerts.routes';
+import { CASE_ROUTE } from '../supportCaseRoutes';
 
-// "Cases" block of the conversation sidebar: how many cases of this
-// conversation are open, the latest ones, and links to see or open more.
+// "Cases" block of the conversation sidebar: how many cases the AI opened in
+// this conversation are still open, the latest ones, and a link to them in the
+// Central de alertas. Only the AI agent opens cases, so there is no "new".
 const props = defineProps({
   // Display id of the conversation, as in the address of the page.
   conversationId: { type: [Number, String], required: true },
@@ -29,14 +32,14 @@ const countLabel = computed(() =>
   hasMore.value ? `${cases.value.length}+` : String(cases.value.length)
 );
 const listedCases = computed(() => cases.value.slice(0, MAX_LISTED));
-const query = computed(() => ({ conversation: props.conversationId }));
 const listRoute = computed(() =>
-  accountScopedRoute('crm_cases', {}, query.value)
+  accountScopedRoute(
+    ALERTS_ROUTE,
+    {},
+    { type: 'case', conversation: props.conversationId }
+  )
 );
-const newRoute = computed(() =>
-  accountScopedRoute('crm_case_new', {}, query.value)
-);
-const caseRoute = item => accountScopedRoute('crm_case', { caseId: item.id });
+const caseRoute = item => accountScopedRoute(CASE_ROUTE, { caseId: item.id });
 
 const load = async () => {
   loadCount += 1;
@@ -100,15 +103,6 @@ watch(
         {{ countLabel }}
       </span>
       <Spinner v-if="isLoading" :size="14" class="text-n-slate-10" />
-      <RouterLink
-        :to="newRoute"
-        class="flex items-center justify-center flex-shrink-0 rounded size-6 ms-auto text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
-        :aria-label="t('CRM_CASES.NEW')"
-        :title="t('CRM_CASES.NEW')"
-        data-test="new-case"
-      >
-        <Icon icon="i-lucide-plus" class="size-4" />
-      </RouterLink>
     </header>
 
     <p
@@ -133,7 +127,7 @@ watch(
         <li v-for="item in listedCases" :key="item.id" class="min-w-0">
           <RouterLink
             :to="caseRoute(item)"
-            class="block text-sm truncate text-n-slate-12 hover:underline"
+            class="block text-sm break-words text-n-slate-12 hover:underline"
             data-test="case-link"
           >
             {{ item.title }}

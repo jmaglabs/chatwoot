@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_19_110113) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_19_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2622,6 +2622,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_110113) do
     t.datetime "resolved_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "acknowledged_by_id"
+    t.datetime "acknowledged_at"
+    t.index ["acknowledged_by_id"], name: "index_support_cases_on_acknowledged_by_id"
     t.index ["conversation_id", "resolved_at", "created_at"], name: "idx_on_conversation_id_resolved_at_created_at_afef7e6004"
     t.index ["opened_by_id"], name: "index_support_cases_on_opened_by_id"
     t.index ["resolved_by_id"], name: "index_support_cases_on_resolved_by_id"
@@ -3034,6 +3037,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_110113) do
   add_foreign_key "shopify_custom_apps", "accounts"
   add_foreign_key "support_cases", "conversations", on_delete: :cascade
   add_foreign_key "support_cases", "messages", column: "source_message_id", on_delete: :nullify
+  add_foreign_key "support_cases", "users", column: "acknowledged_by_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "opened_by_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "resolved_by_id", on_delete: :nullify
   add_foreign_key "twilio_voice_calls", "accounts", on_delete: :cascade

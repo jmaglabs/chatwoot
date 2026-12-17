@@ -53,9 +53,22 @@ describe('ConversationCases', () => {
       'CRM_CASES.PANEL.EMPTY'
     );
     expect(wrapper.find('[data-test="cases-count"]').text()).toBe('0');
+  });
+
+  it('has no way to open a case by hand: only the AI opens one', async () => {
+    SupportCasesAPI.list.mockResolvedValue({
+      data: { payload: [buildCase(1)], next_page: null },
+    });
+    const wrapper = await mountSection();
+
+    expect(wrapper.find('[data-test="new-case"]').exists()).toBe(false);
+    expect(wrapper.findAll('[data-route="crm_case_new"]')).toHaveLength(0);
     expect(
-      wrapper.find('[data-test="new-case"]').attributes('data-route')
-    ).toBe('crm_case_new');
+      wrapper.find('[data-test="case-link"]').attributes('data-route')
+    ).toBe('crm_alert_case');
+    expect(
+      wrapper.find('[data-test="cases-title"]').attributes('data-route')
+    ).toBe('crm_alerts');
   });
 
   it('lists up to three open cases and links to the rest', async () => {

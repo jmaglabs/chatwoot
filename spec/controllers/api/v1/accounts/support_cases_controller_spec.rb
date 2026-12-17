@@ -7,29 +7,83 @@ RSpec.describe 'Support cases API', type: :request do
   let(:conversation) { create(:conversation, account: account) }
   let(:path) { "/api/v1/accounts/#{account.id}/support_cases" }
 
-  it 'opens a case on a conversation and records the staff response' do
+  def ai_case(title = 'Verify delivery', on: conversation)
+    SupportCase.create!(conversation: on, title: title, details: 'Confirm the handover')
+  end
+
+  describe 'opening a case' do
+    it 'refuses a person with 403: only the AI agent opens cases' do
+      [admin, agent].each do |user|
+        post path, params: { support_case: { conversation_id: conversation.display_id, title: 'By hand', details: 'Typed by a person' } },
+                   headers: user.create_new_auth_token, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+      expect(SupportCase.count).to eq(0)
+    end
+
+    it 'still lets the internal AI agent open one through its capability' do
+      ai_agent = create(:crm_ai_agent, account: account, capabilities: %w[handoff open_case])
+      actions = Crm::AiAgents::Actions.new(agent: ai_agent, conversation: conversation)
+
+      expect do
+        actions.apply([{ id: 'c-1', name: 'open_case', arguments: { 'title' => 'Check the invoice', 'details' => 'The customer asked for a copy' } }])
+      end.to change(SupportCase, :count).by(1)
+      expect(SupportCase.last).to have_attributes(opened_by: nil, status: 'open')
+    end
+  end
+
+  it 'takes a new case and moves it from Novos to Atendendo' do
+    item = ai_case
     headers = admin.create_new_auth_token
-    post path, params: { support_case: { conversation_id: conversation.display_id, title: 'Verify delivery', details: 'Confirm the handover' } },
-               headers: headers, as: :json
 
+    get path, params: { status: ['open'] }, headers: headers
+    expect(response.parsed_body.fetch('payload').pluck('id', 'status')).to eq([[item.id, 'open']])
+
+    post "#{path}/#{item.id}/acknowledge", headers: headers, as: :json
     expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to include('title' => 'Verify delivery', 'conversation_id' => conversation.display_id)
-    case_id = response.parsed_body.fetch('id')
+    expect(response.parsed_body).to include('status' => 'acknowledged', 'acknowledged_by_name' => admin.name)
 
-    post "#{path}/#{case_id}/resolve", params: { resolution: 'The parcel was delivered.' }, headers: headers, as: :json
+    get "#{path}/summary", headers: headers, as: :json
+    expect(response.parsed_body).to eq('open' => 0, 'acknowledged' => 1)
+  end
 
+  it 'resolves a taken case and moves it to Histórico' do
+    item = ai_case
+    item.acknowledge!(admin)
+    headers = admin.create_new_auth_token
+
+    post "#{path}/#{item.id}/resolve", params: { resolution: 'The parcel was delivered.' }, headers: headers, as: :json
     expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to include('resolution' => 'The parcel was delivered.')
-    expect(SupportCase.find(case_id).resolved_by).to eq(admin)
+    expect(response.parsed_body).to include('status' => 'resolved', 'resolution' => 'The parcel was delivered.')
+    expect(item.reload.resolved_by).to eq(admin)
     expect(conversation.reload).to be_open
 
-    get path, params: { status: 'resolved' }, headers: headers, as: :json
+    get path, params: { status: ['resolved'] }, headers: headers
+    expect(response.parsed_body.fetch('payload').pluck('id')).to eq([item.id])
+  end
 
-    expect(response.parsed_body.fetch('payload').pluck('id')).to eq([case_id])
+  it 'keeps the first person who took the case' do
+    item = ai_case
+    item.acknowledge!(agent)
+
+    post "#{path}/#{item.id}/acknowledge", headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(item.reload.acknowledged_by).to eq(agent)
+  end
+
+  it 'lists cases opened by hand before this change as new' do
+    old = ai_case('Old one')
+    old.update_columns(opened_by_id: admin.id, created_at: 2.days.ago) # rubocop:disable Rails/SkipsModelValidations
+
+    get path, params: { status: ['open'] }, headers: admin.create_new_auth_token
+
+    expect(response.parsed_body.fetch('payload').pluck('id')).to eq([old.id])
   end
 
   it 'does not allow a resolved case to overwrite the original response' do
-    item = SupportCase.create!(conversation: conversation, title: 'Verify delivery', details: 'Confirm the handover')
+    item = ai_case
     item.resolve!(resolution: 'Original', user: admin)
 
     post "#{path}/#{item.id}/resolve", params: { resolution: 'Replacement' }, headers: admin.create_new_auth_token, as: :json
@@ -38,24 +92,37 @@ RSpec.describe 'Support cases API', type: :request do
     expect(item.reload.resolution).to eq('Original')
   end
 
-  it 'lists cases only for inboxes the agent can access' do
+  it 'lists and counts cases only for inboxes the agent can access' do
     create(:inbox_member, inbox: conversation.inbox, user: agent)
-    visible = SupportCase.create!(conversation: conversation, title: 'Visible', details: 'Confirm delivery')
-    hidden = SupportCase.create!(conversation: create(:conversation, account: account), title: 'Hidden', details: 'Confirm location')
+    visible = ai_case('Visible')
+    hidden = ai_case('Hidden', on: create(:conversation, account: account))
     headers = agent.create_new_auth_token
 
     get path, headers: headers, as: :json
     expect(response.parsed_body.fetch('payload').pluck('id')).to eq([visible.id])
 
+    get "#{path}/summary", headers: headers, as: :json
+    expect(response.parsed_body).to eq('open' => 1, 'acknowledged' => 0)
+
     get "#{path}/#{hidden.id}", headers: headers, as: :json
     expect(response).to have_http_status(:not_found)
+
+    post "#{path}/#{hidden.id}/acknowledge", headers: headers, as: :json
+    expect(response).to have_http_status(:not_found)
+    expect(hidden.reload.acknowledged_at).to be_nil
   end
 
-  it 'does not expose a case from another account to this account administrator' do
-    item = SupportCase.create!(conversation: create(:conversation), title: 'Other account', details: 'Confirm delivery')
+  it 'keeps accounts apart' do
+    item = ai_case('Other account', on: create(:conversation))
+    headers = admin.create_new_auth_token
 
-    get "#{path}/#{item.id}", headers: admin.create_new_auth_token, as: :json
-
+    get "#{path}/#{item.id}", headers: headers, as: :json
     expect(response).to have_http_status(:not_found)
+
+    post "#{path}/#{item.id}/acknowledge", headers: headers, as: :json
+    expect(response).to have_http_status(:not_found)
+
+    get "#{path}/summary", headers: headers, as: :json
+    expect(response.parsed_body).to eq('open' => 0, 'acknowledged' => 0)
   end
 end
