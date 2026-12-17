@@ -185,8 +185,40 @@ describe('Email report', () => {
       'Não foi possível carregar este relatório.'
     );
     EmailReportsAPI.get.mockResolvedValue({ data: report() });
-    await wrapper.find('button').trigger('click');
+    await wrapper
+      .find('[data-testid="report-load-error"] button')
+      .trigger('click');
     await flushPromises();
+    expect(wrapper.find('[data-testid="report-load-error"]').exists()).toBe(
+      false
+    );
     expect(wrapper.find('[data-testid="email-awaiting"]').exists()).toBe(true);
+  });
+
+  it('hides the old numbers and warns under the tabs when a new period fails', async () => {
+    EmailReportsAPI.get.mockResolvedValueOnce({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="stat-received"]').exists()).toBe(true);
+
+    EmailReportsAPI.get.mockRejectedValueOnce(new Error('boom'));
+    const tab90 = wrapper
+      .findAll('button')
+      .find(button => button.text() === '90 dias');
+    await tab90.trigger('click');
+    await flushPromises();
+
+    expect(EmailReportsAPI.get).toHaveBeenLastCalledWith(
+      expect.objectContaining({ days: 90 }),
+      expect.anything()
+    );
+    expect(wrapper.find('[data-testid="stat-received"]').exists()).toBe(false);
+    const error = wrapper.find('[data-testid="report-load-error"]');
+    expect(error.exists()).toBe(true);
+    // The warning sits right under the filters, not at the end of the page.
+    const errorElement = error.element;
+    expect(errorElement.previousElementSibling.contains(tab90.element)).toBe(
+      true
+    );
   });
 });
