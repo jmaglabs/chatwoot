@@ -522,9 +522,7 @@ onUnmounted(() => {
 
 <template>
   <section class="flex w-full h-full min-w-0 bg-n-surface-1">
-    <div
-      class="flex flex-col w-full h-full max-w-3xl min-w-0 mx-auto lg:border-x border-n-weak"
-    >
+    <div class="flex flex-col w-full h-full min-w-0">
       <InboxListHeader
         :is-context-menu-open="isInboxContextMenuOpen"
         :unread-count="meta.unreadCount || 0"
@@ -610,7 +608,7 @@ onUnmounted(() => {
         ref="notificationList"
         tabindex="0"
         :aria-label="$t('INBOX.LIST.KEYBOARD_HINT')"
-        class="flex flex-col flex-1 w-full min-h-0 px-2 pb-4 overflow-x-hidden overflow-y-auto border-t outline-none border-n-weak"
+        class="flex flex-col flex-1 w-full min-h-0 px-2 pb-4 overflow-x-hidden overflow-y-auto border-t outline-none lg:px-4 border-n-weak"
         @keydown="onListKeydown"
       >
         <InboxSummaryPanel
@@ -620,6 +618,30 @@ onUnmounted(() => {
           @select="applySummaryView"
           @toggle="toggleSummary"
         />
+        <div
+          v-if="groups.length"
+          class="items-center hidden gap-3 px-3 pt-3 text-xs font-medium xl:flex text-n-slate-10"
+          data-list-columns
+        >
+          <span class="flex-shrink-0 size-8" />
+          <span class="flex-1 min-w-0">{{
+            $t('INBOX.LIST.COLUMNS.NOTIFICATION')
+          }}</span>
+          <span class="flex flex-shrink-0 gap-4">
+            <span class="w-40 2xl:w-48">{{
+              $t('INBOX.LIST.COLUMNS.INBOX')
+            }}</span>
+            <span class="w-36 2xl:w-44">{{
+              $t('INBOX.LIST.COLUMNS.ASSIGNEE')
+            }}</span>
+            <span class="w-48 2xl:w-56">{{
+              $t('INBOX.LIST.COLUMNS.STATUS')
+            }}</span>
+            <span class="w-16 text-end">{{
+              $t('INBOX.LIST.COLUMNS.TIME')
+            }}</span>
+          </span>
+        </div>
         <section
           v-for="group in groups"
           :key="group.key"
