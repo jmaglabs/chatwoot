@@ -63,6 +63,16 @@ class WhatsappVoiceCallsAPI extends ApiClient {
   updateSettings(inboxId, settings) {
     return axios.patch(this.settingsUrl(inboxId), settings);
   }
+
+  // Calling status of the number at Meta, read on the server with the inbox token.
+  getMetaStatus(inboxId) {
+    return axios.get(`${this.settingsUrl(inboxId)}/meta_status`);
+  }
+
+  // Turns Calling on or off for the number at Meta (administrators only).
+  setMetaCalling(inboxId, enabled) {
+    return axios.post(`${this.settingsUrl(inboxId)}/meta_calling`, { enabled });
+  }
 }
 
 export default new WhatsappVoiceCallsAPI();
