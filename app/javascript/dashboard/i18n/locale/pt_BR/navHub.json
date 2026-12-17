@@ -73,6 +73,10 @@
         "TITLE": "Campanhas de SMS",
         "DESCRIPTION": "SMS em massa para um público escolhido."
       },
+      "CRM_CAMPAIGNS": {
+        "TITLE": "Campanhas do funil",
+        "DESCRIPTION": "Uma mensagem ou um follow-up para os cards de um funil, com os freios de envio ligados."
+      },
       "FUNNELS_MANAGE": {
         "TITLE": "Gerenciar funis",
         "DESCRIPTION": "Crie funis, ajuste etapas e escolha quem trabalha em cada um."

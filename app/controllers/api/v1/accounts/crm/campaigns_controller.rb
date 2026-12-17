@@ -1,0 +1,106 @@
+# Funnel campaigns ("Campanhas do funil"), administrators only. A campaign is a
+# draft until the administrator starts it (POST start); only drafts change.
+# Campaigns of other accounts are a 404.
+class Api::V1::Accounts::Crm::CampaignsController < Api::V1::Accounts::Crm::BaseController
+  LIST_LIMIT = 100
+  RECIPIENTS_LIMIT = 50
+
+  rescue_from ActiveRecord::RecordInvalid, with: :render_campaign_invalid
+
+  before_action :fetch_campaign, only: [:show, :update, :destroy, :start, :cancel]
+
+  def index
+    authorize CrmCampaign
+    @campaigns = account_campaigns.includes(:followup_flow, :created_by, :started_by).recent_first.limit(LIST_LIMIT).to_a
+    @progress = Crm::Campaigns::Progress.new(@campaigns)
+    funnel_ids = @campaigns.filter_map { |campaign| campaign.audience['funnel_id'] }.uniq
+    @funnel_names = CrmFunnel.where(account_id: Current.account.id, id: funnel_ids).pluck(:id, :name).to_h
+  end
+
+  def show
+    authorize @campaign
+    render_details
+  end
+
+  def create
+    authorize CrmCampaign
+    @campaign = account_campaigns.new(campaign_params.merge(created_by: current_user))
+    @campaign.save!
+    render_details(status: :created)
+  end
+
+  def update
+    authorize @campaign
+    updated = @campaign.with_lock { @campaign.editable? && @campaign.update!(campaign_params) }
+    return render_campaign_error('not_editable') unless updated
+
+    render_details
+  end
+
+  def destroy
+    authorize @campaign
+    deleted = @campaign.with_lock { @campaign.deletable? && @campaign.destroy! }
+    return render_campaign_error('not_deletable') unless deleted
+
+    head :ok
+  end
+
+  # Who the audience reaches right now. Saves nothing.
+  def preview
+    authorize CrmCampaign
+    @audience = Crm::Campaigns::Audience.new(Current.account, params[:audience])
+    key = @audience.error
+    render_campaign_error(key) if key
+  end
+
+  def start
+    authorize @campaign
+    Crm::Campaigns::Launcher.new(@campaign, user: current_user).start!
+    render_details
+  rescue Crm::Campaigns::Launcher::Refused => e
+    render json: { message: e.message, code: e.key }, status: :unprocessable_entity
+  end
+
+  def cancel
+    authorize @campaign
+    return render_campaign_error('not_cancellable') unless Crm::Campaigns::Canceller.new(@campaign).cancel!
+
+    @campaign.reload
+    render_details
+  end
+
+  private
+
+  def account_campaigns
+    CrmCampaign.where(account_id: Current.account.id)
+  end
+
+  def fetch_campaign
+    @campaign = account_campaigns.find(params[:id])
+  end
+
+  def campaign_params
+    permitted = params.permit(:name, :kind, :content, :followup_flow_id).to_h
+    raw = params.to_unsafe_h
+    permitted[:audience] = raw[:audience].is_a?(Hash) ? raw[:audience] : {} if raw.key?(:audience)
+    permitted
+  end
+
+  def render_details(status: :ok)
+    @progress = Crm::Campaigns::Progress.new([@campaign])
+    @recipients = @campaign.recipients.includes(:crm_task, :followup_run, conversation: [:contact, :inbox])
+                           .order(updated_at: :desc, id: :desc).limit(RECIPIENTS_LIMIT)
+    render :show, status: status
+  end
+
+  # Plain sentences (no attribute prefix) plus the fields to highlight.
+  def render_campaign_invalid(exception)
+    errors = exception.record.errors
+    render json: { message: errors.map(&:message).uniq.join(' '), attributes: errors.attribute_names,
+                   field_errors: errors.to_hash.transform_values(&:uniq) }, status: :unprocessable_entity
+  end
+
+  def render_campaign_error(key)
+    render json: { message: I18n.t("crm_campaigns.errors.#{key}"), code: key }, status: :unprocessable_entity
+  end
+end

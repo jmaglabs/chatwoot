@@ -1081,6 +1081,28 @@ en:
       test_notes: 'This is a test lead sent from the lead source settings. You can delete it.'
   agent_capacity_policy:
     inbox_already_assigned: 'Inbox has already been assigned to this policy'
+  crm_campaigns:
+    errors:
+      name_blank: 'Give the campaign a name.'
+      name_too_long: 'The campaign name can have up to %{max} characters.'
+      name_taken: 'There is already a campaign with this name.'
+      kind_invalid: 'Choose what the campaign does: send a message or start a follow-up.'
+      content_blank: 'Write the message the campaign sends.'
+      content_too_long: 'The message can have up to %{max} characters.'
+      unknown_variable: 'The variable {{%{name}}} does not exist.'
+      flow_required: 'Choose the follow-up the campaign starts.'
+      funnel_required: 'Choose the funnel of the cards.'
+      stages_invalid: 'Choose stages of the chosen funnel.'
+      inboxes_invalid: 'Choose inboxes of this account.'
+      label_invalid: 'Choose a label that exists in this account.'
+      not_draft: 'Only a draft campaign can be started.'
+      not_editable: 'Only a draft campaign can be changed.'
+      not_deletable: 'This campaign can not be deleted while it is still sending. Cancel it first.'
+      not_cancellable: 'This campaign has nothing left to cancel.'
+      flow_inactive: 'The follow-up of this campaign is off or has no steps. Turn it on before starting.'
+      account_paused: 'Automated sends are paused in this account. Resume them before starting.'
+      audience_empty: 'No card matches this audience.'
+      audience_too_large: 'The audience has more than %{max} contacts. Narrow the filters.'
   crm_followups:
     copy_suffix: '(copy%{number})'
     case_details: 'Opened by the follow-up "%{flow}".'

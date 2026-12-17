@@ -1085,6 +1085,28 @@ pt_BR:
       test_notes: 'Este é um lead de teste enviado pela tela da fonte de captação. Pode excluir.'
   agent_capacity_policy:
     inbox_already_assigned: 'A caixa de entrada já foi atribuída a esta política'
+  crm_campaigns:
+    errors:
+      name_blank: 'Dê um nome à campanha.'
+      name_too_long: 'O nome da campanha pode ter até %{max} caracteres.'
+      name_taken: 'Já existe uma campanha com esse nome.'
+      kind_invalid: 'Escolha o que a campanha faz: enviar uma mensagem ou iniciar um follow-up.'
+      content_blank: 'Escreva a mensagem que a campanha envia.'
+      content_too_long: 'A mensagem pode ter até %{max} caracteres.'
+      unknown_variable: 'A variável {{%{name}}} não existe.'
+      flow_required: 'Escolha o follow-up que a campanha inicia.'
+      funnel_required: 'Escolha o funil dos cards.'
+      stages_invalid: 'Escolha etapas do funil escolhido.'
+      inboxes_invalid: 'Escolha caixas de entrada desta conta.'
+      label_invalid: 'Escolha uma etiqueta que exista nesta conta.'
+      not_draft: 'Só uma campanha em rascunho pode ser iniciada.'
+      not_editable: 'Só uma campanha em rascunho pode ser alterada.'
+      not_deletable: 'Esta campanha não pode ser excluída enquanto ainda envia. Cancele antes.'
+      not_cancellable: 'Esta campanha não tem mais nada a cancelar.'
+      flow_inactive: 'O follow-up desta campanha está desligado ou sem etapas. Ligue-o antes de iniciar.'
+      account_paused: 'Os envios automáticos estão pausados nesta conta. Retome-os antes de iniciar.'
+      audience_empty: 'Nenhum card corresponde a esse público.'
+      audience_too_large: 'O público tem mais de %{max} contatos. Restrinja os filtros.'
   crm_followups:
     copy_suffix: '(cópia%{number})'
     case_details: 'Aberto pelo follow-up "%{flow}".'
