@@ -1,0 +1,85 @@
+{
+  "MESSAGE_DETAILS": {
+    "MENU": "View message details",
+    "TITLE": "Message details",
+    "CLOSE": "Close",
+    "LOADING": "Loading details…",
+    "LOAD_ERROR": "Could not load the details of this message. Try again.",
+    "NOT_RECORDED": "Not recorded",
+    "COPY": "Copy",
+    "COPIED": "Copied to the clipboard",
+    "SECTIONS": {
+      "STATUS": "Current status",
+      "IDS": "Identification",
+      "ORIGIN": "Channel and author",
+      "TIMELINE": "Dates"
+    },
+    "STATUS": {
+      "SENDING": "Sending",
+      "SENT": "Sent",
+      "DELIVERED": "Delivered",
+      "READ": "Read by the customer",
+      "FAILED": "Failed",
+      "RECEIVED": "Received from the customer",
+      "NOTE": "Private note"
+    },
+    "FAILURE_REASON": "Reason given by the platform",
+    "FIELDS": {
+      "CHATWOOT_ID": "ID in Chatwoot",
+      "PLATFORM_ID": "ID on the sending platform",
+      "CHANNEL": "Channel",
+      "INBOX": "Inbox",
+      "AUTHOR": "Author",
+      "VIA": "Sent through"
+    },
+    "PLATFORM_ID_HINT": {
+      "WHATSAPP_CLOUD": "WhatsApp message id (wamid)",
+      "WAHA": "Message id in WAHA",
+      "EMAIL": "Message-ID header of the e-mail",
+      "DEFAULT": "Id returned by the platform"
+    },
+    "CHANNELS": {
+      "WHATSAPP_CLOUD": "WhatsApp (official API)",
+      "WAHA": "WhatsApp (WAHA)",
+      "WHATSAPP": "WhatsApp",
+      "EMAIL": "E-mail",
+      "WEB_WIDGET": "Website chat",
+      "API": "API",
+      "FACEBOOK": "Facebook Messenger",
+      "INSTAGRAM": "Instagram",
+      "TELEGRAM": "Telegram",
+      "LINE": "LINE",
+      "SMS": "SMS",
+      "TIKTOK": "TikTok",
+      "TWITTER": "X (Twitter)"
+    },
+    "AUTHORS": {
+      "AGENT": "Agent",
+      "CONTACT": "Contact",
+      "AI": "AI agent",
+      "BOT": "Bot",
+      "AUTOMATION": "Automation",
+      "CAMPAIGN": "Campaign",
+      "NATIVE_APP": "Sent from the phone or native app",
+      "SYSTEM": "System"
+    },
+    "VIA": {
+      "FOLLOWUP": "CRM follow-up",
+      "AI_AGENT": "AI agent",
+      "AI_HANDOFF": "AI handoff",
+      "CAMPAIGN": "Campaign",
+      "LEAD_SOURCE": "Lead source",
+      "TEST": "Test send"
+    },
+    "TIMELINE": {
+      "CREATED": "Created / queued",
+      "RECEIVED": "Received",
+      "SENT_TO_PLATFORM": "Sent to the platform",
+      "DELIVERED": "Delivered to the customer",
+      "READ": "Read by the customer",
+      "FAILED": "Failed",
+      "EDITED": "Edited",
+      "DELETED": "Deleted"
+    }
+  }
+}
