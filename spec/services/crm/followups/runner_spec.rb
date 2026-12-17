@@ -235,14 +235,73 @@ RSpec.describe Crm::Followups::Runner do
       expect(run).to have_attributes(status: 'cancelled', end_reason: 'customer_replied')
     end
 
-    context 'with the ai mode (not available yet)' do
-      let(:steps) { [classify('r1', mode: 'ai', branches: { 'other' => [say('human')] })] }
+    context 'with the ai mode' do
+      let(:steps) do
+        [classify('r1', mode: 'ai', branches: { 'yes' => [say('great')], 'no' => [say('ok_bye')], 'other' => [say('human')] })]
+      end
+      let(:client) { instance_double(Crm::Ai::Client) }
 
-      it 'sends the reply to "other"' do
+      before { allow(Crm::Ai::Client).to receive(:new).and_return(client) }
+
+      def ai_answers(result)
+        allow(client).to receive(:chat).and_return(result)
+      end
+
+      it 'follows the category read by the AI' do
+        ai_answers(Crm::Ai::Result.success(content: '{"category":"no"}', usage: nil))
+        advance
+        reply('acho que vou deixar pra depois', start + 1.hour)
+
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['ok_bye'])
+        expect(run.events.find_by(kind: 'reply_classified').detail)
+          .to include('category' => 'no', 'label' => 'Não quer', 'mode' => 'ai', 'ai' => 'ok')
+        expect(Crm::Ai::Client).to have_received(:new)
+          .with(account: account, feature: 'classify_reply', source: flow, conversation: conversation)
+      end
+
+      it 'takes "other" when the AI says none fits' do
+        ai_answers(Crm::Ai::Result.success(content: '{"category":"other"}', usage: nil))
+        advance
+        reply('sim, mas qual o horário?', start + 1.hour)
+
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['human'])
+      end
+
+      it 'falls back to the keywords when the AI is blocked' do
+        ai_answers(Crm::Ai::Result.blocked(:no_budget, usage: nil))
         advance
         reply('sim', start + 1.hour)
 
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['great'])
+        expect(run.events.find_by(kind: 'reply_classified').detail)
+          .to include('category' => 'yes', 'ai' => 'blocked', 'ai_reason' => 'no_budget', 'fallback' => 'keywords')
+      end
+
+      it 'falls back to "other" when the AI fails and no keyword matches' do
+        ai_answers(Crm::Ai::Result.failure('timeout', usage: nil))
+        advance
+        reply('talvez', start + 1.hour)
+
         expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['human'])
+        expect(run.events.find_by(kind: 'reply_classified').detail).to include('ai' => 'error', 'ai_reason' => 'timeout')
+      end
+
+      it 'does not call the AI for replies the step is not waiting for' do
+        ai_answers(Crm::Ai::Result.success(content: '{"category":"yes"}', usage: nil))
+        advance
+        reply('antigo', start - 1.hour)
+
+        expect(client).not_to have_received(:chat)
+        expect(run.status).to eq('waiting')
+      end
+
+      it 'goes through the real AI client checks: without a budget it reads by keywords' do
+        allow(Crm::Ai::Client).to receive(:new).and_call_original
+        advance
+        reply('não quero mais', start + 1.hour)
+
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['ok_bye'])
+        expect(run.events.find_by(kind: 'reply_classified').detail).to include('ai' => 'blocked', 'ai_reason' => 'no_budget')
       end
     end
   end

@@ -21,6 +21,7 @@ RSpec.describe 'CRM AI settings API', type: :request do
                                        'calls_total' => 0, 'features' => [], 'timezone' => 'America/Sao_Paulo')
       expect(body['provider_status']).to include('configured' => false, 'default_provider' => 'openai', 'effective_model' => nil)
       expect(body['provider_status']['providers'].pluck('id')).to eq(%w[openai anthropic gemini])
+      expect(body['blocked_reason']).to eq('no_budget')
       expect(CrmAiSetting.count).to eq(0)
     end
 
@@ -49,6 +50,7 @@ RSpec.describe 'CRM AI settings API', type: :request do
       expect(body['provider_status']).to include('configured' => true, 'effective_provider' => 'openai',
                                                  'effective_model' => 'gpt-6-luna')
       expect(body['provider_status']['providers'].first).to include('id' => 'openai', 'configured' => true)
+      expect(body['blocked_reason']).to be_nil
       expect(response.body).not_to include('fixture-provider-key')
     end
   end
