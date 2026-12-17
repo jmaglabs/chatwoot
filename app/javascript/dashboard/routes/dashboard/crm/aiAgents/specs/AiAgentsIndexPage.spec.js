@@ -26,8 +26,6 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
   default: {
     get: vi.fn(),
     delete: vi.fn(),
-    getHandoffs: vi.fn(),
-    resolveHandoff: vi.fn(),
   },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
@@ -51,17 +49,6 @@ const agent = (overrides = {}) => ({
   inboxes: [{ id: 7, name: 'Site', channel_type: 'Channel::WebWidget' }],
   ...overrides,
 });
-
-const handoff = {
-  id: 11,
-  reason: 'customer_asked',
-  status: 'open',
-  summary: 'Quer falar com vendas',
-  agent_name: 'Luna',
-  conversation_id: 42,
-  inbox_name: 'Site',
-  contact_name: 'Maria',
-};
 
 const readySettings = {
   settings: { enabled: true, monthly_budget_cents: 10000 },
@@ -96,9 +83,6 @@ describe('AI agents list', () => {
           }),
         ],
       },
-    });
-    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
-      data: { payload: [handoff] },
     });
     CrmAiAPI.getSettings.mockResolvedValue({ data: readySettings });
   });
@@ -210,28 +194,14 @@ describe('AI agents list', () => {
     });
   });
 
-  it('shows conversations with a person and gives one back to the AI', async () => {
-    CrmAiAgentsAPI.resolveHandoff.mockResolvedValue({});
-    const wrapper = await mountPage('handoffs');
+  it('sends old links of the handoffs tab to the alerts center', async () => {
+    await mountPage('handoffs');
 
-    expect(wrapper.get('[data-testid="ai-tab-handoffs"]').text()).toContain(
-      '(1)'
-    );
-    const row = wrapper.get('[data-testid="ai-handoff-row"]');
-
-    expect(row.text()).toContain('#42');
-    expect(row.text()).toContain('Maria');
-    expect(row.text()).toContain('CRM_AI_AGENTS.REASONS.CUSTOMER_ASKED');
-    expect(row.text()).toContain('Quer falar com vendas');
-
-    await wrapper.get('[data-testid="ai-handoff-give-back"]').trigger('click');
-    await flushPromises();
-
-    expect(CrmAiAgentsAPI.resolveHandoff).toHaveBeenCalledWith(11);
-    expect(wrapper.find('[data-testid="ai-handoff-row"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="ai-handoffs-empty"]').exists()).toBe(
-      true
-    );
+    expect(mocks.replace).toHaveBeenCalledWith({
+      name: 'crm_alerts',
+      params: undefined,
+      query: undefined,
+    });
   });
 
   it('shows a retry when loading fails', async () => {

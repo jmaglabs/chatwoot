@@ -899,6 +899,7 @@ en:
       routing_description_long: 'The "when to call this agent" text can have up to 500 characters.'
       triage_taken: 'This inbox already has a triage agent. Each inbox can have only one.'
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
+      handoff_released: 'This conversation was already given back to the AI.'
     handoff:
       note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
       summary: 'Summary'

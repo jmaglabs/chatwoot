@@ -99,7 +99,11 @@ Rails.application.routes.draw do
             resources :ai_usages, only: [:index]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy]
             resources :ai_handoffs, only: [:index] do
-              post :resolve, on: :member
+              get :summary, on: :collection
+              member do
+                post :acknowledge
+                post :resolve
+              end
             end
             resource :send_settings, only: [:show, :update]
             resources :ads, only: [:index, :show]
