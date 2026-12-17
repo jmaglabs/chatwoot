@@ -2,6 +2,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
+import { alertFlowError } from './helpers';
 
 // Publish, deprecate and delete of one Flow, each after a confirmation dialog
 // (publish and deprecate cannot be undone on Meta). Used by the list rows and
@@ -80,8 +81,11 @@ export function useFlowActions({ onSaved, onDeleted }) {
       if (action === 'delete') onDeleted?.(flow);
       else onSaved?.(data);
     } catch (error) {
-      useAlert(
-        error?.response?.data?.error || t('WHATSAPP_FLOWS.ACTIONS.ERROR')
+      // Nothing changed here (the draft stays); a refused token links to the inbox.
+      alertFlowError(
+        error,
+        t('WHATSAPP_FLOWS.ACTIONS.ERROR'),
+        t('WHATSAPP_FLOWS.META_TOKEN.ACTION')
       );
     } finally {
       isActing.value = false;

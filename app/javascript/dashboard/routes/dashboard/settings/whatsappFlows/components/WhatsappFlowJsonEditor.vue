@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import NextButton from 'dashboard/components-next/button/Button.vue';
-import { localJsonError } from './helpers';
+import { alertFlowError, localJsonError } from './helpers';
 
 // Flow JSON of a draft: paste it or read a .json file, check it in the browser
 // and send it to Meta, which answers with the validation errors.
@@ -92,6 +92,9 @@ const submit = async () => {
     ]
       .filter(Boolean)
       .join(' ');
+    if (body.error_kind === 'token') {
+      alertFlowError(error, '', t('WHATSAPP_FLOWS.META_TOKEN.ACTION'));
+    }
   } finally {
     isSaving.value = false;
   }

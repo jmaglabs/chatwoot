@@ -37,14 +37,14 @@
 #   screens         [{ "id" => "WELCOME", "title" => "Boas-vindas" }], from the Flow JSON
 #   field_labels    { "field_name" => "Label shown in the Flow" }, from the Flow JSON
 #   field_options   { "field_name" => { "option_id" => "Option title" } }, from the Flow JSON
-#   contact_mapping { "field_name" => "name" | "email" | "custom_attribute:<key>" }
+#   contact_mapping { "field_name" => "name" | "email" | "phone" | "custom_attribute:<key>" }
 class WhatsappFlow < ApplicationRecord
   STATUSES = %w[DRAFT PUBLISHED DEPRECATED BLOCKED THROTTLED].freeze
   SENDABLE_STATUSES = %w[PUBLISHED THROTTLED].freeze
   DEPRECATABLE_STATUSES = %w[PUBLISHED THROTTLED BLOCKED].freeze
   CATEGORIES = %w[SIGN_UP SIGN_IN APPOINTMENT_BOOKING LEAD_GENERATION CONTACT_US CUSTOMER_SUPPORT SURVEY OTHER].freeze
   MAX_NAME_LENGTH = 200
-  CONTACT_TARGETS = %w[name email].freeze
+  CONTACT_TARGETS = %w[name email phone].freeze
   CUSTOM_ATTRIBUTE_PREFIX = 'custom_attribute:'.freeze
   TOKEN_PREFIX = 'cwflow'.freeze
 

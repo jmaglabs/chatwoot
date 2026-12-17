@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onActivated, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { picoSearch } from '@chatwoot/pico-search';
 import { useI18n } from 'vue-i18n';
 import { vOnClickOutside } from '@vueuse/components';
@@ -8,6 +8,7 @@ import { vOnClickOutside } from '@vueuse/components';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
+import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
@@ -17,10 +18,13 @@ import SettingsLayout from '../SettingsLayout.vue';
 import FlowRow from './FlowRow.vue';
 import WhatsappFlowCreate from './components/WhatsappFlowCreate.vue';
 import WhatsappFlowDetail from './components/WhatsappFlowDetail.vue';
+import WhatsappFlowEdit from './components/WhatsappFlowEdit.vue';
 import { useFlowActions } from './components/useFlowActions';
 import {
   FLOW_CATEGORIES,
+  alertFlowError,
   flowBuilderUrl,
+  inboxConfigurationRoute,
   openFlowPreview,
 } from './components/helpers';
 
@@ -36,6 +40,7 @@ const FUZZY_SEARCH_KEYS = [
 ];
 
 const route = useRoute();
+const router = useRouter();
 const store = useStore();
 const { t, locale } = useI18n();
 
@@ -52,6 +57,7 @@ const selectedCategory = ref('all');
 const openFilterMenu = ref(null);
 const isCreating = ref(false);
 const selectedFlowId = ref(null);
+const editingFlowId = ref(null);
 
 const categoryLabel = category =>
   t(`WHATSAPP_FLOWS.CATEGORIES.${category}`, category.replace(/_/g, ' '));
@@ -230,6 +236,14 @@ const builderUrl = computed(() => {
   return flowBuilderUrl(accounts.length === 1 ? accounts[0] : '');
 });
 
+// Numbers whose access token Meta refused: nothing works on Meta for them
+// until a new token is pasted in the inbox Configuration.
+const tokenRejectedInboxes = computed(() =>
+  inboxes.value.filter(inbox => inbox.meta_token_rejected)
+);
+const openInboxConfiguration = inboxId =>
+  router.push(inboxConfigurationRoute(inboxId));
+
 const applyList = data => {
   flows.value = data.payload || [];
   inboxes.value = data.inboxes || [];
@@ -276,12 +290,11 @@ const sync = async () => {
       })
     );
   } else {
-    const reason = results.find(result => result.status === 'rejected')?.reason
-      ?.response?.data?.error;
-    useAlert(
-      targets.length === 1 && reason
-        ? reason
-        : t('WHATSAPP_FLOWS.PAGE.SYNC_ERROR')
+    const reason = results.find(result => result.status === 'rejected')?.reason;
+    alertFlowError(
+      targets.length === 1 ? reason : null,
+      t('WHATSAPP_FLOWS.PAGE.SYNC_ERROR'),
+      t('WHATSAPP_FLOWS.META_TOKEN.ACTION')
     );
   }
   isSyncing.value = false;
@@ -330,7 +343,19 @@ const onFlowDeleted = deleted => {
 const { confirmDialog, isActing, pendingTexts, askAction, runAction } =
   useFlowActions({ onSaved: onFlowSaved, onDeleted: onFlowDeleted });
 
-const isListView = computed(() => !isCreating.value && !selectedFlow.value);
+const editingFlow = computed(() =>
+  flows.value.find(flow => flow.id === editingFlowId.value)
+);
+
+const onFlowEdited = updated => {
+  onFlowSaved(updated);
+  editingFlowId.value = null;
+  selectedFlowId.value = updated.id;
+};
+
+const isListView = computed(
+  () => !isCreating.value && !selectedFlow.value && !editingFlow.value
+);
 
 onActivated(load);
 </script>
@@ -445,6 +470,20 @@ onActivated(load);
       </BaseSettingsHeader>
     </template>
 
+    <template v-if="tokenRejectedInboxes.length" #preBody>
+      <Banner
+        v-for="inbox in tokenRejectedInboxes"
+        :key="`token-${inbox.id}`"
+        color="ruby"
+        class="flex-wrap mb-4"
+        :action-label="t('WHATSAPP_FLOWS.META_TOKEN.ACTION')"
+        data-test-id="flows-token-banner"
+        @action="openInboxConfiguration(inbox.id)"
+      >
+        {{ t('WHATSAPP_FLOWS.META_TOKEN.BANNER', { inbox: inbox.name }) }}
+      </Banner>
+    </template>
+
     <template #body>
       <WhatsappFlowCreate
         v-if="isCreating"
@@ -453,6 +492,13 @@ onActivated(load);
         @back="isCreating = false"
         @created="onFlowCreated"
       />
+      <WhatsappFlowEdit
+        v-else-if="editingFlow"
+        :key="editingFlow.id"
+        :flow="editingFlow"
+        @back="editingFlowId = null"
+        @saved="onFlowEdited"
+      />
       <WhatsappFlowDetail
         v-else-if="selectedFlow"
         :key="selectedFlow.id"
@@ -460,6 +506,7 @@ onActivated(load);
         @back="selectedFlowId = null"
         @saved="onFlowSaved"
         @deleted="onFlowDeleted"
+        @edit="editingFlowId = selectedFlow.id"
       />
       <div
         v-else-if="!filteredFlows.length"
@@ -482,6 +529,7 @@ onActivated(load);
           :inbox="rowInbox(flow)"
           :is-preview-loading="previewLoadingId === flow.id"
           @open="selectedFlowId = flow.id"
+          @edit="editingFlowId = flow.id"
           @preview="preview(flow)"
           @action="action => askAction(action, flow)"
         />

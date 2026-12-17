@@ -1056,6 +1056,15 @@ pt_BR:
       target_inbox_not_supported: 'Esta caixa de entrada não abre conversa sem mensagem. Escolha uma caixa de API, site, e-mail, WhatsApp ou SMS.'
       assignee_not_allowed: 'Este agente não pode ser responsável por cards deste funil.'
       contact_not_in_account: 'O contato não é desta conta.'
+  whatsapp_meta_errors:
+    token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Configurações › Caixas › %{inbox} › Configuração.'
+    token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Configurações › Caixas › %{inbox}.'
+    permission: 'O token da caixa %{inbox} não tem permissão para isso na Meta. Use um token permanente com whatsapp_business_management e whatsapp_business_messaging.'
+    parameter: 'A Meta recusou algum dado deste pedido. Confira os campos e tente de novo.'
+    rate_limit: 'A Meta está limitando os pedidos desta conta agora. Espere alguns minutos e tente de novo.'
+    generic: 'A Meta não concluiu o pedido. Tente de novo em alguns minutos.'
+    generic_with_code: 'A Meta não concluiu o pedido (código %{code}). Tente de novo em alguns minutos.'
+    network: 'Não foi possível falar com a Meta agora. Tente de novo em alguns minutos.'
   whatsapp_flows:
     errors:
       not_cloud_inbox: 'WhatsApp Flows só funcionam em caixas de entrada da API oficial do WhatsApp (Cloud API).'

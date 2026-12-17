@@ -1,8 +1,11 @@
+import { useAlert } from 'dashboard/composables';
 import {
   DONT_COPY,
+  alertFlowError,
   errorLocation,
   errorPaths,
   flowBuilderUrl,
+  inboxConfigurationRoute,
   localJsonError,
   mappingFormFromFlow,
   mappingPayload,
@@ -84,5 +87,39 @@ describe('WhatsApp Flows settings helpers', () => {
     expect(safePreviewUrl('https://evil.example/facebook.com')).toBeNull();
     expect(safePreviewUrl('http://business.facebook.com/x')).toBeNull();
     expect(safePreviewUrl(undefined)).toBeNull();
+  });
+});
+
+describe('alertFlowError', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('links a refused token to the inbox Configuration', () => {
+    alertFlowError(
+      {
+        response: {
+          data: { error: 'Conexão expirou', error_kind: 'token', inbox_id: 6 },
+        },
+      },
+      'Falhou',
+      'Abrir Configuração da caixa'
+    );
+
+    expect(useAlert).toHaveBeenCalledWith('Conexão expirou', {
+      type: 'link',
+      to: inboxConfigurationRoute(6),
+      message: 'Abrir Configuração da caixa',
+      duration: 10000,
+    });
+    expect(inboxConfigurationRoute(6)).toEqual({
+      name: 'settings_inbox_show',
+      params: { inboxId: 6, tab: 'configuration' },
+    });
+  });
+
+  it('shows other errors, or the fallback, without a link', () => {
+    alertFlowError({ response: { data: { error: 'Limite' } } }, 'Falhou', 'x');
+    alertFlowError(null, 'Falhou', 'x');
+
+    expect(useAlert.mock.calls).toEqual([['Limite'], ['Falhou']]);
   });
 });

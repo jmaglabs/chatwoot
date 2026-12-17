@@ -27,7 +27,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['open', 'preview', 'action']);
+const emit = defineEmits(['open', 'edit', 'preview', 'action']);
 const { t } = useI18n();
 const isMenuOpen = ref(false);
 
@@ -49,16 +49,21 @@ const numberText = computed(() => {
 });
 
 const menuItems = computed(() => {
-  const items = [
-    {
-      label: isDraft.value
-        ? t('WHATSAPP_FLOWS.PAGE.ROW.EDIT_JSON')
-        : t('WHATSAPP_FLOWS.PAGE.ROW.CONFIGURE'),
-      icon: isDraft.value ? 'i-lucide-file-json' : 'i-lucide-settings-2',
-      action: 'open',
-      value: 'open',
-    },
-  ];
+  const items = [];
+  if (isDraft.value) {
+    items.push({
+      label: t('WHATSAPP_FLOWS.PAGE.ROW.EDIT'),
+      icon: 'i-lucide-pencil',
+      action: 'edit',
+      value: 'edit',
+    });
+  }
+  items.push({
+    label: t('WHATSAPP_FLOWS.PAGE.ROW.CONFIGURE'),
+    icon: 'i-lucide-settings-2',
+    action: 'open',
+    value: 'open',
+  });
   if (isDraft.value) {
     items.push({
       label: t('WHATSAPP_FLOWS.ACTIONS.PUBLISH'),
@@ -94,6 +99,7 @@ const closeMenu = () => {
 const onMenuAction = ({ action }) => {
   closeMenu();
   if (action === 'open') emit('open');
+  else if (action === 'edit') emit('edit');
   else emit('action', action);
 };
 </script>
