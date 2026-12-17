@@ -48,6 +48,7 @@ const ROUTES = {
   portals_settings_index: ADMIN,
   account_overview_reports: REPORTS,
   email_reports: REPORTS,
+  sales_reports: REPORTS,
   conversation_reports: REPORTS,
   agent_reports_index: REPORTS,
   team_reports_index: REPORTS,
@@ -208,6 +209,7 @@ describe('Sidebar sections', () => {
       'Overview Reports',
       'Service Reports',
       'Email Reports',
+      'Sales Reports',
       'See all analysis',
     ]);
   });
@@ -256,7 +258,7 @@ describe('Sidebar sections', () => {
     ['CRM AI Agents', 'CRM Followups', 'Connections', 'Webhooks', 'Portals']
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
       .concat(['Overview Reports', 'Service Reports', 'Email Reports'])
-      .concat(['See all analysis'])
+      .concat(['Sales Reports', 'See all analysis'])
       .forEach(name => expect(items).not.toContain(name));
     // The settings hub opens for agents (profile and the cards they may use).
     expect(groupNamed(wrapper, 'Settings')).toBeTruthy();
@@ -307,6 +309,9 @@ describe('Sidebar sections', () => {
     });
     expect(groupNamed(wrapper, 'Email Reports').props('to')).toMatchObject({
       name: 'email_reports',
+    });
+    expect(groupNamed(wrapper, 'Sales Reports').props('to')).toMatchObject({
+      name: 'sales_reports',
     });
     expect(groupNamed(wrapper, 'CRM Ads').props('activeOn')).toEqual([
       'crm_ads',

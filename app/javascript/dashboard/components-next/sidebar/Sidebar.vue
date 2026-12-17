@@ -872,7 +872,7 @@ const sectionEntries = computed(() => ({
     },
   ],
   // Reports split by subject: the live overview, the service numbers in one
-  // dropdown and email on its own (it has its own metrics).
+  // dropdown, email on its own (it has its own metrics) and sales.
   analysis: [
     {
       name: 'Overview Reports',
@@ -930,6 +930,14 @@ const sectionEntries = computed(() => ({
       icon: 'i-lucide-mail',
       to: accountScopedRoute('email_reports'),
       activeOn: ['email_reports'],
+    },
+    {
+      // Funnels, leads and ads in numbers.
+      name: 'Sales Reports',
+      label: t('NAV_HUB.ITEMS.SALES_REPORTS.TITLE'),
+      icon: 'i-lucide-handshake',
+      to: accountScopedRoute('sales_reports'),
+      activeOn: ['sales_reports'],
     },
   ],
 }));

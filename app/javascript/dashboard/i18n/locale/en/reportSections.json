@@ -72,6 +72,75 @@
       "BY_INBOX": "Waiting for an answer per inbox",
       "OPEN_REPORT": "See email report",
       "HEATMAP": "Email traffic"
+    },
+    "SALES": {
+      "TITLE": "Sales",
+      "DESCRIPTION": "Funnels by stage, won and lost cards, where the leads come from and what the ads brought. Numbers from the CRM of this account.",
+      "TOTALS": {
+        "TITLE": "Funnel cards",
+        "CREATED": "New cards",
+        "OPEN": "Open now",
+        "WON": "Won",
+        "LOST": "Lost",
+        "WIN_RATE": "Win rate",
+        "WIN_RATE_HINT": "won ÷ (won + lost)",
+        "TIME_TO_WIN": "Time to win",
+        "TIME_TO_WIN_HINT": "from card creation to the won stage"
+      },
+      "DAILY": {
+        "TITLE": "Per day",
+        "LEADS": "Leads",
+        "CREATED": "New cards",
+        "WON": "Won"
+      },
+      "FUNNELS": {
+        "TITLE": "Funnels by stage",
+        "STAGES": "Cards in each stage now",
+        "CREATED": "New",
+        "OPEN": "Open",
+        "WON": "Won",
+        "LOST": "Lost",
+        "WIN_RATE": "Win rate",
+        "ADVANCE": "{rate} move on",
+        "AVG_IN_STAGE": "{time} on average in the stage",
+        "BOTTLENECK": "Bottleneck",
+        "NOTE": "Shows the first 10 funnels in alphabetical order.",
+        "OPEN_FUNNEL": "Open funnel",
+        "EMPTY": "No funnels yet",
+        "EMPTY_HINT": "Create a funnel in CRM to see cards, stages and sales here.",
+        "OPEN_FUNNELS": "Open Funnels"
+      },
+      "LEADS": {
+        "TITLE": "Leads",
+        "TOTAL": "New leads",
+        "TOTAL_HINT": "contacts marked as lead in the period",
+        "WITH_DEAL": "With a funnel card",
+        "WON": "With a won sale",
+        "SHARE": "{rate} of the leads",
+        "ORIGIN_RULE": "From rules",
+        "ORIGIN_SOURCE": "From lead sources",
+        "ORIGIN_MANUAL": "Marked by hand",
+        "BY_RULE": "By rule",
+        "BY_SOURCE": "By lead source",
+        "COUNT": "Leads",
+        "REMOVED_RULE": "Removed rule",
+        "REMOVED_SOURCE": "Removed source",
+        "EMPTY_RULE": "No leads came from rules in this period.",
+        "EMPTY_SOURCE": "No leads came from sources in this period.",
+        "OPEN_LEADS": "Open Leads"
+      },
+      "ADS": {
+        "TITLE": "Ads",
+        "ADS": "Ads with clicks",
+        "CLICKS": "Conversations",
+        "CONTACTS": "People",
+        "LEADS": "Leads",
+        "DEALS": "In a funnel",
+        "WON": "Sales",
+        "NOTE": "No spend or impressions: those numbers stay in Meta.",
+        "EMPTY": "No ad clicks yet. The Ads page fills up by itself when someone arrives from a click-to-WhatsApp ad.",
+        "OPEN_ADS": "Open Ads"
+      }
     }
   }
 }

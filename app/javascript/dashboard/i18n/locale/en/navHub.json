@@ -137,6 +137,10 @@
         "TITLE": "Email",
         "DESCRIPTION": "Email received and sent, response time, what is waiting for an answer and who answered."
       },
+      "SALES_REPORTS": {
+        "TITLE": "Sales",
+        "DESCRIPTION": "Funnels by stage, won and lost cards, where the leads come from and what the ads brought."
+      },
       "CONVERSATION_REPORTS": {
         "TITLE": "Conversations",
         "DESCRIPTION": "Volume, first response and resolution time for the period."

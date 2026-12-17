@@ -137,6 +137,10 @@
         "TITLE": "E-mail",
         "DESCRIPTION": "E-mails recebidos e enviados, tempo de resposta, o que espera resposta e quem respondeu."
       },
+      "SALES_REPORTS": {
+        "TITLE": "Vendas",
+        "DESCRIPTION": "Funis por etapa, cards ganhos e perdidos, de onde vêm os leads e o que os anúncios trouxeram."
+      },
       "CONVERSATION_REPORTS": {
         "TITLE": "Conversas",
         "DESCRIPTION": "Volume, primeira resposta e tempo de resolução no período."
