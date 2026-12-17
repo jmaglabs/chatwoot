@@ -37,6 +37,7 @@ import TwilioHealth from './components/TwilioHealth.vue';
 import WhatsappManualMigrationDialog from './components/WhatsappManualMigrationDialog.vue';
 import WhatsappManualMigrationBanner from './components/WhatsappManualMigrationBanner.vue';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
+import { isAccountModuleOff } from 'dashboard/helper/accountModules';
 import SenderNameExamplePreview from './components/SenderNameExamplePreview.vue';
 import LockToSingleConversationPreview from './components/LockToSingleConversationPreview.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -151,6 +152,10 @@ export default {
     }),
     accountName() {
       return this.getAccount(this.accountId)?.name || '';
+    },
+    isModuleOn() {
+      const account = this.getAccount(this.accountId);
+      return flag => !isAccountModuleOff(account, flag);
     },
     senderNameHelpText() {
       return this.accountName
@@ -271,13 +276,18 @@ export default {
 
       // AI agents (and the optional webhook bot) of the inbox: every channel,
       // email included.
-      visibleToAllChannelTabs = [
-        ...visibleToAllChannelTabs,
-        {
-          key: 'bot-configuration',
-          name: this.$t('INBOX_MGMT.TABS.BOT_CONFIGURATION'),
-        },
-      ];
+      if (
+        this.isModuleOn(FEATURE_FLAGS.AI_AGENTS) ||
+        this.isModuleOn(FEATURE_FLAGS.AGENT_BOTS)
+      ) {
+        visibleToAllChannelTabs = [
+          ...visibleToAllChannelTabs,
+          {
+            key: 'bot-configuration',
+            name: this.$t('INBOX_MGMT.TABS.BOT_CONFIGURATION'),
+          },
+        ];
+      }
       if (this.shouldShowWhatsAppConfiguration) {
         visibleToAllChannelTabs = [
           ...visibleToAllChannelTabs,
@@ -299,13 +309,24 @@ export default {
       }
 
       // Received WhatsApp calls
-      if (this.isAWhatsAppCloudChannel) {
+      if (
+        this.isAWhatsAppCloudChannel &&
+        this.isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS)
+      ) {
         visibleToAllChannelTabs = [
           ...visibleToAllChannelTabs,
           {
             key: 'wa-voice-calls',
             name: this.$t('WHATSAPP_VOICE_CALL.SETTINGS.TAB'),
           },
+        ];
+      }
+      if (
+        this.isAWhatsAppCloudChannel &&
+        this.isModuleOn(FEATURE_FLAGS.WHATSAPP_FLOWS)
+      ) {
+        visibleToAllChannelTabs = [
+          ...visibleToAllChannelTabs,
           {
             key: 'wa-flows',
             name: this.$t('WHATSAPP_FLOWS.SETTINGS.TAB'),

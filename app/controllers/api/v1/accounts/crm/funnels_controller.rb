@@ -1,4 +1,5 @@
 class Api::V1::Accounts::Crm::FunnelsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :crm_funnels
   before_action :fetch_funnel, only: [:show, :update, :destroy]
 
   def index

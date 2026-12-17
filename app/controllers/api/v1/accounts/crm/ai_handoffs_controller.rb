@@ -5,6 +5,7 @@
 # AI: the handoff is released, the assignee removed and the conversation goes
 # back to pending.
 class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :ai_agents
   LIMIT = 100
 
   def index

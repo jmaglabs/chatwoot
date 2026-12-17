@@ -5,6 +5,8 @@ import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import EmailTranscriptModal from './EmailTranscriptModal.vue';
 import ExportConversationDialog from './ExportConversationDialog.vue';
 import ConversationExportsDialog from './ConversationExportsDialog.vue';
@@ -21,6 +23,7 @@ import {
 // No props needed as we're getting currentChat from the store directly
 const store = useStore();
 const { t } = useI18n();
+const { isModuleOn } = useAccountModules();
 
 const [showEmailActionsModal, toggleEmailModal] = useToggle(false);
 const [showActionsDropdown, toggleDropdown] = useToggle(false);
@@ -57,20 +60,22 @@ const actionMenuItems = computed(() => {
   });
 
   // PDF record of the conversation (legal audit) and the list of past exports.
-  items.push(
-    {
-      icon: 'i-lucide-file-down',
-      label: t('CONVERSATION_EXPORTS.MENU.EXPORT_PDF'),
-      action: 'export_pdf',
-      value: 'export_pdf',
-    },
-    {
-      icon: 'i-lucide-history',
-      label: t('CONVERSATION_EXPORTS.MENU.VIEW_EXPORTS'),
-      action: 'view_exports',
-      value: 'view_exports',
-    }
-  );
+  if (isModuleOn(FEATURE_FLAGS.CONVERSATION_PDF_EXPORT)) {
+    items.push(
+      {
+        icon: 'i-lucide-file-down',
+        label: t('CONVERSATION_EXPORTS.MENU.EXPORT_PDF'),
+        action: 'export_pdf',
+        value: 'export_pdf',
+      },
+      {
+        icon: 'i-lucide-history',
+        label: t('CONVERSATION_EXPORTS.MENU.VIEW_EXPORTS'),
+        action: 'view_exports',
+        value: 'view_exports',
+      }
+    );
+  }
 
   const { enabled, disabledInConversation, language } = autoTranslate.value;
   if (enabled) {

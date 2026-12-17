@@ -7,6 +7,7 @@ class ConversationExports::GenerateJob < ApplicationJob
   def perform(export_id)
     export = ConversationExport.find_by(id: export_id)
     return unless export&.pending?
+    return module_disabled!(export) unless AccountModules.enabled?(export.account, 'conversation_pdf_export')
 
     export.update!(status: :processing, started_at: Time.current)
     generate(export)
@@ -27,6 +28,12 @@ class ConversationExports::GenerateJob < ApplicationJob
     export.update!(status: :completed, completed_at: now, expires_at: now + ConversationExport::RETENTION, messages_count: content.total,
                    content_sha256: content.content_sha256, file_sha256: Digest::SHA256.hexdigest(pdf), file_size: pdf.bytesize,
                    error_message: nil)
+  end
+
+  # PDF export module turned off after the request: the export fails, nothing is generated.
+  def module_disabled!(export)
+    export.update!(status: :failed, error_message: AccountModules::DISABLED_CODE)
+    notify(export)
   end
 
   def fail_export(export, error)

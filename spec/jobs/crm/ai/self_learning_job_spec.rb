@@ -24,4 +24,16 @@ RSpec.describe Crm::Ai::SelfLearningJob do
     expect(learning).to have_received(:perform).once
     expect(coach).to have_received(:perform).once
   end
+
+  it 'skips the account when the AI agents module is off' do
+    account = create(:account)
+    account.disable_features!('ai_agents')
+    allow(Crm::Ai::SelfLearning).to receive(:new)
+    allow(Crm::Ai::InstructionCoach).to receive(:new)
+
+    Crm::Ai::SelfLearningAccountJob.perform_now(account.id)
+
+    expect(Crm::Ai::SelfLearning).not_to have_received(:new)
+    expect(Crm::Ai::InstructionCoach).not_to have_received(:new)
+  end
 end

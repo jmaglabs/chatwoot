@@ -2,6 +2,7 @@
 # (Crm::Ai::Context). Anyone of the account who can see the contact reads,
 # adds and removes them.
 class Api::V1::Accounts::Crm::ContactMemoriesController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :ai_agents
   rescue_from ActiveRecord::RecordInvalid, with: :render_memory_invalid
   before_action :fetch_contact
   before_action :fetch_memory, only: %i[update destroy]

@@ -10,6 +10,7 @@ class Crm::Followups::ReplyJob < ApplicationJob
   def perform(run_id, message_id)
     run = CrmFollowupRun.find_by(id: run_id)
     return if run.nil? || !run.active?
+    return unless AccountModules.enabled?(run.account, 'crm_followups')
 
     message = Message.find_by(id: message_id, conversation_id: run.conversation_id)
     return if message.nil?

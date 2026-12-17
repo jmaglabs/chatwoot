@@ -2,6 +2,7 @@
 # Key data never leaves Super Admin: only whether a provider is configured. The
 # monthly budget and the alert are set in Super Admin: shown here, never changed.
 class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :ai_agents
   before_action :authorize_ai_settings
   before_action :fetch_setting
 

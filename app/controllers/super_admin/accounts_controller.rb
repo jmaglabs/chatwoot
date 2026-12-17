@@ -77,6 +77,23 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
     redirect_ai_budget(error: setting.errors.map(&:message).uniq.to_sentence)
   end
 
+  # Liga ou desliga os módulos do fork nesta conta (AccountModules). Desligar
+  # não apaga dados; a troca fica na Auditoria da conta, com o super admin.
+  def modules
+    account = requested_resource
+    before = AccountModules.enabled_names(account)
+    wanted = requested_modules
+    return redirect_modules(notice: t('.unchanged')) if wanted.sort == before.sort
+
+    account.enable_features(*(wanted - before))
+    account.disable_features(*(before - wanted))
+    return redirect_modules(alert: account.errors.full_messages.to_sentence) unless account.save
+
+    AuditLogs::Recorder.account_modules(account, current_super_admin, request.remote_ip,
+                                        before: before, after: AccountModules.enabled_names(account))
+    redirect_modules(notice: t('.saved'))
+  end
+
   # See https://administrate-prototype.herokuapp.com/customizing_controller_actions
   # for more information
 
@@ -113,6 +130,15 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
 
   def ai_budget_params
     params.fetch(:ai_budget, {}).permit(:monthly_budget, :alert_threshold_percent)
+  end
+
+  # Checked boxes of the Modules card; names that are not modules are ignored.
+  def requested_modules
+    Array(params[:modules]).map(&:to_s) & AccountModules::NAMES
+  end
+
+  def redirect_modules(**flash_messages)
+    redirect_back(fallback_location: [namespace, requested_resource], **flash_messages)
   end
 
   def redirect_ai_budget(notice: nil, error: nil)

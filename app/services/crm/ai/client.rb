@@ -47,9 +47,9 @@ class Crm::Ai::Client
 
   # Why a call would be blocked right now (:disabled, :no_budget,
   # :provider_missing, :over_budget), or nil. Records nothing, so callers can
-  # check before building a prompt.
+  # check before building a prompt. The AI agents module off counts as :disabled.
   def blocked_reason(estimated_cents = 0)
-    return :disabled unless settings.enabled?
+    return :disabled unless settings.enabled? && AccountModules.enabled?(account, 'ai_agents')
     return :no_budget if settings.monthly_budget_cents.blank?
     return :provider_missing unless provider.configured?
     return :over_budget unless budget.allowed?(estimated_cents)

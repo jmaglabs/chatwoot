@@ -2,6 +2,7 @@
 # conversation, starting a flow by hand and cancelling a run. Any person who
 # can see the conversation can use it.
 class Api::V1::Accounts::Conversations::CrmFollowupRunsController < Api::V1::Accounts::Conversations::BaseController
+  requires_account_module :crm_followups
   include CrmFunnelAccess
 
   RUNS_LIMIT = 20

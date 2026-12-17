@@ -6,7 +6,9 @@ class Crm::Followups::TickJob < ApplicationJob
   BATCH_SIZE = 500
 
   def perform
-    CrmFollowupRun.due.order(:wake_at, :id).limit(BATCH_SIZE).pluck(:id).each do |run_id|
+    # Runs of accounts with the Follow-ups module off wait until it is back on.
+    runs = CrmFollowupRun.due.where(account_id: Account.feature_crm_followups.select(:id))
+    runs.order(:wake_at, :id).limit(BATCH_SIZE).pluck(:id).each do |run_id|
       Crm::Followups::AdvanceJob.perform_later(run_id)
     end
   end

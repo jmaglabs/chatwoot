@@ -152,4 +152,20 @@ RSpec.describe 'MCP server protocol', type: :request do
       expect(response).to have_http_status(:not_found)
     end
   end
+
+  describe 'with the Robots and MCP module off' do
+    before { account.disable_features!('agent_bots') }
+
+    it 'lists no tools and refuses to run one, without touching the conversations' do
+      rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, headers: auth.merge('MCP-Protocol-Version' => '2025-06-18'))
+      expect(response.parsed_body.dig('result', 'tools')).to eq([])
+
+      expect do
+        rpc({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_conversations', arguments: {} } })
+      end.not_to change(Audited::Audit.where(action: 'mcp_call'), :count)
+      result = response.parsed_body['result']
+      expect(result['isError']).to be(true)
+      expect(result.dig('content', 0, 'text')).to eq('The Robots and MCP module is not enabled for this account.')
+    end
+  end
 end

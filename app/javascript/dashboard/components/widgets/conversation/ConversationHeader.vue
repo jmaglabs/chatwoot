@@ -18,6 +18,8 @@ import { useSessionVerification } from 'dashboard/composables/useSessionVerifica
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 const props = defineProps({
   chat: {
@@ -36,6 +38,7 @@ const route = useRoute();
 const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader);
 const { isAnEmailChannel } = useInbox();
+const { isModuleOn } = useAccountModules();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const accountId = computed(() => store.getters.getCurrentAccountId);
@@ -178,6 +181,7 @@ const copyConversationId = async () => {
         class="hidden md:flex"
       />
       <WhatsappCallButton
+        v-if="isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS)"
         :conversation-id="currentChat.id"
         :inbox="inbox"
         :contact="currentContact"

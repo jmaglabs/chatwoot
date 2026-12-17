@@ -94,8 +94,18 @@ class Mcp::Server
     { supportedVersions: SUPPORTED_VERSIONS, capabilities: { tools: {} }, instructions: INSTRUCTIONS }.merge(cacheable)
   end
 
+  # While the account's agent_bots module is off, no tool is listed or run.
   def tools_list_result
-    { tools: Mcp::ToolDefinitions::TOOLS }.merge(modern? ? cacheable : {})
+    { tools: module_enabled? ? Mcp::ToolDefinitions::TOOLS : [] }.merge(modern? ? cacheable : {})
+  end
+
+  def module_enabled?
+    AccountModules.enabled?(@bot.account, 'agent_bots')
+  end
+
+  def module_disabled_result
+    message = I18n.t('errors.account_modules.disabled', module: AccountModules.label('agent_bots', locale: :en), locale: :en)
+    result(content: [{ type: 'text', text: message }], isError: true)
   end
 
   def cacheable
@@ -105,6 +115,7 @@ class Mcp::Server
   def call_tool
     name = @params['name'].to_s
     return error_response(@id, -32_602, "Unknown tool: #{name}", 200) unless Mcp::ToolDefinitions::NAMES.include?(name)
+    return module_disabled_result unless module_enabled?
 
     tools = Mcp::Tools.new(@bot)
     data = tools.call(name, @params['arguments'])

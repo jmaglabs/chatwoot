@@ -39,6 +39,9 @@ const translationKeys = {
   'teammember:create': `AUDIT_LOGS.TEAM_MEMBER.ADD`,
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
+  'account:update:modules:on': `AUDIT_LOGS.ACCOUNT.MODULES_ON`,
+  'account:update:modules:off': `AUDIT_LOGS.ACCOUNT.MODULES_OFF`,
+  'account:update:modules:both': `AUDIT_LOGS.ACCOUNT.MODULES_BOTH`,
   'conversation:destroy': `AUDIT_LOGS.CONVERSATION.DELETE`,
   'conversation:export_pdf': `AUDIT_LOGS.CONVERSATION.EXPORT_PDF`,
   'conversation:export_download': `AUDIT_LOGS.CONVERSATION.EXPORT_DOWNLOAD`,
@@ -175,7 +178,23 @@ function handleAccountUser(
   return translationPayload;
 }
 
-export function generateTranslationPayload(auditLogItem, agentList) {
+// Account modules switched in Super Admin (AuditLogs::Recorder.account_modules):
+// audited_changes { modules: [before, after], enabled, disabled, super_admin }.
+const isAccountModulesChange = (auditableType, action, changes) =>
+  auditableType === 'account' &&
+  action === 'update' &&
+  Array.isArray(changes?.modules);
+
+const modulesSuffix = ({ enabled = [], disabled = [] }) => {
+  if (enabled.length && disabled.length) return ':modules:both';
+  return disabled.length ? ':modules:off' : ':modules:on';
+};
+
+export function generateTranslationPayload(
+  auditLogItem,
+  agentList,
+  moduleName = name => name
+) {
   let translationPayload = {
     agentName: getAgentName(auditLogItem.user_id, agentList),
     id: auditLogItem.auditable_id,
@@ -211,6 +230,14 @@ export function generateTranslationPayload(auditLogItem, agentList) {
       changes.bot_name || `#${auditLogItem.auditable_id}`;
     translationPayload.tool = changes.tool;
     translationPayload.conversationId = changes.conversation_id;
+  }
+
+  const changes = auditLogItem.audited_changes;
+  if (isAccountModulesChange(auditableType, action, changes)) {
+    if (changes.super_admin) translationPayload.agentName = changes.super_admin;
+    const names = list => (list || []).map(moduleName).join(', ');
+    translationPayload.enabled = names(changes.enabled);
+    translationPayload.disabled = names(changes.disabled);
   }
 
   if (auditableType === 'accountuser') {
@@ -267,6 +294,12 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
 
   if (auditableType === 'accountuser' && action === 'update') {
     logActionKey += getAccountUserUpdateSuffix(auditLogItem);
+  }
+
+  if (
+    isAccountModulesChange(auditableType, action, auditLogItem.audited_changes)
+  ) {
+    logActionKey += modulesSuffix(auditLogItem.audited_changes);
   }
 
   if (auditableType === 'agentbot' && action === 'mcp_call') {

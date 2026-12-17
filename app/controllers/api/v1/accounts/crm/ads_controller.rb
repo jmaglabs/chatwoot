@@ -1,6 +1,7 @@
 # Ads ("Anúncios") of the account: one row per ad id that brought a
 # conversation, with what came out of it in the chosen period.
 class Api::V1::Accounts::Crm::AdsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :crm_ads
   PERIODS = [7, 30, 90].freeze
   SORTS = { 'recent' => { last_seen_at: :desc, id: :desc }, 'clicks' => { clicks_count: :desc, id: :desc } }.freeze
   PER_PAGE = 25
