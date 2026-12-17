@@ -2,6 +2,9 @@
 # inside a transaction: each identity is locked until the transaction ends, so
 # two posts for the same person never create two contacts (the phone has no
 # unique index).
+#
+# fields[:custom_attributes] holds the custom fields of the source form; like
+# the name, they only fill what the contact does not have yet.
 class Crm::LeadSources::ContactResolver
   def initialize(account, fields)
     @account = account
@@ -39,7 +42,8 @@ class Crm::LeadSources::ContactResolver
   def create_contact
     ActiveRecord::Base.transaction(requires_new: true) do
       Contact.create!(
-        account: @account, name: contact_name, email: @fields[:email], phone_number: @fields[:phone], contact_type: :lead
+        account: @account, name: contact_name, email: @fields[:email], phone_number: @fields[:phone], contact_type: :lead,
+        custom_attributes: @fields[:custom_attributes] || {}
       )
     end
   end
@@ -49,9 +53,16 @@ class Crm::LeadSources::ContactResolver
     contact.name = @fields[:name] if contact.name.blank? && @fields[:name].present?
     fill_identity(contact, :email, @fields[:email])
     fill_identity(contact, :phone_number, @fields[:phone])
+    fill_custom_attributes(contact)
     contact.contact_type = :lead if contact.visitor?
     contact.save! if contact.changed?
     contact
+  end
+
+  def fill_custom_attributes(contact)
+    current = contact.custom_attributes || {}
+    added = (@fields[:custom_attributes] || {}).select { |key, _| current[key].nil? || current[key] == '' }
+    contact.custom_attributes = current.merge(added) if added.any?
   end
 
   def fill_identity(contact, attribute, value)

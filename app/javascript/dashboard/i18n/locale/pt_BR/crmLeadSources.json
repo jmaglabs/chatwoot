@@ -43,13 +43,17 @@
       "NO_LABELS": "Nenhuma etiqueta na conta.",
       "LABELS_HINT": "Aplicadas ao contato e à conversa de cada lead.",
       "ACTIVE_LABEL": "Receber leads",
-      "ACTIVE_HINT": "Desligada, o endereço recusa novos leads.",
+      "ACTIVE_HINT_ON": "Ligada, o endereço aceita novos leads.",
+      "ACTIVE_HINT_OFF": "Desligada, o endereço recusa novos leads.",
       "SAVE": "Salvar",
       "CREATE": "Criar fonte",
-      "MAPPING": {
-        "TITLE": "Mapeamento de campos (avançado)",
-        "DESCRIPTION": "Só preencha se o seu formulário usa nomes diferentes. Use o nome do campo enviado ou um caminho com pontos, como contato.email. Em branco, os nomes mais comuns são reconhecidos.",
-        "FIELDS": {
+      "FIELDS": {
+        "TITLE": "Campos do formulário",
+        "DESCRIPTION": "Escolha os campos que esta fonte recebe, o nome de cada um no seu formulário e quais o lead precisa enviar.",
+        "MINIMUM": "Sempre obrigatórios: nome e, pelo menos, e-mail ou telefone. É com eles que o contato é identificado e não fica duplicado.",
+        "LEGACY": "Esta fonte foi criada antes dos campos obrigatórios e aceita lead só com nome, e-mail ou telefone.",
+        "LEGACY_SWITCH": "Exigir nome e, pelo menos, e-mail ou telefone (recomendado). Depois de salvo, não dá para voltar atrás.",
+        "NAMES": {
           "NAME": "Nome do contato",
           "EMAIL": "E-mail",
           "PHONE": "Telefone",
@@ -57,13 +61,42 @@
           "VALUE": "Valor",
           "NOTES": "Mensagem"
         },
-        "DEFAULTS": {
-          "NAME": "Automático: nome, name",
-          "EMAIL": "Automático: email, e-mail",
-          "PHONE": "Automático: telefone, phone, whatsapp",
-          "TITLE": "Automático: titulo, assunto",
-          "VALUE": "Automático: valor, value",
-          "NOTES": "Automático: mensagem, message"
+        "TYPES": {
+          "TEXT": "Texto",
+          "NUMBER": "Número",
+          "DATE": "Data",
+          "LIST": "Lista",
+          "CHECKBOX": "Sim/Não"
+        },
+        "FIXED": "Campo fixo",
+        "STANDARD": "Campo padrão",
+        "CUSTOM_KIND": "Personalizado · {type} · chave {key}",
+        "FORM_NAME": "Nome no formulário",
+        "USE": "Usar",
+        "ALWAYS_USED": "Sempre usado",
+        "REQUIRED": "Obrigatório",
+        "ALWAYS_REQUIRED": "Sempre obrigatório",
+        "REMOVE": "Remover o campo {name}",
+        "LABEL": "Nome do campo",
+        "LABEL_PLACEHOLDER": "Ex.: Empresa",
+        "KEY": "Chave",
+        "KEY_HINT": "Guarda a resposta no contato, em atributos personalizados. Não muda depois de criado.",
+        "TYPE": "Tipo",
+        "OPTIONS": "Opções",
+        "OPTIONS_HINT": "Uma opção por linha.",
+        "ADD": "Adicionar campo personalizado",
+        "ADD_TITLE": "Novo campo personalizado",
+        "ADD_CONFIRM": "Adicionar campo",
+        "LIMIT": "Limite de {max} campos personalizados.",
+        "OTHERS": "Campos enviados que não estão na lista, ou estão desligados, aparecem em \"Outros campos\" na descrição do card.",
+        "ERRORS": {
+          "LABEL_REQUIRED": "Dê um nome para o campo.",
+          "KEY_INVALID": "A chave deve começar com letra e ter só letras minúsculas sem acento, números e _.",
+          "KEY_TAKEN": "Essa chave já está em uso. Escolha outra.",
+          "OPTIONS_REQUIRED": "Informe ao menos uma opção.",
+          "FORM_NAME_INVALID": "Sem espaços e sem ponto no começo.",
+          "FORM_NAME_TAKEN": "Outro campo já usa esse nome.",
+          "CHECK": "Confira os campos do formulário."
         }
       }
     },
@@ -88,7 +121,7 @@
       "COPY_FAILED": "Não foi possível copiar. Selecione o texto e copie manualmente.",
       "HTML_TITLE": "Formulário HTML",
       "CURL_TITLE": "Exemplo com curl",
-      "FIELDS_HINT": "É preciso enviar ao menos nome, e-mail ou telefone. Outros campos aparecem na descrição do card.",
+      "FIELDS_HINT": "Obrigatórios: {fields}. Os outros campos são opcionais.",
       "SAMPLE_NAME": "Maria Souza",
       "SAMPLE_MESSAGE": "Quero um orçamento",
       "FORM_NAME": "Seu nome",
@@ -102,7 +135,14 @@
       "REGENERATE": "Gerar novo endereço",
       "REGENERATED": "Novo endereço gerado. Atualize o seu site.",
       "REGENERATE_TITLE": "Gerar um novo endereço?",
-      "REGENERATE_DESCRIPTION": "O endereço atual para de funcionar na hora. Formulários e sistemas que usam ele vão precisar do novo endereço."
+      "REGENERATE_DESCRIPTION": "O endereço atual para de funcionar na hora. Formulários e sistemas que usam ele vão precisar do novo endereço.",
+      "FIELDS_HINT_ANY": "É preciso enviar ao menos nome, e-mail ou telefone.",
+      "ERRORS_HINT": "Se faltar um campo obrigatório, o endereço responde com erro 422, uma mensagem e a lista dos campos.",
+      "OR": "ou",
+      "SAMPLE_TITLE": "Orçamento pelo site",
+      "SAMPLE_TEXT": "Exemplo",
+      "FORM_TITLE": "Assunto",
+      "FORM_VALUE": "Valor"
     },
     "EVENTS": {
       "TITLE": "Últimos recebimentos",
@@ -120,6 +160,8 @@
       },
       "ERRORS": {
         "MISSING_CONTACT_DATA": "Faltou nome, e-mail ou telefone.",
+        "MISSING_REQUIRED_FIELDS": "Faltaram campos obrigatórios: {fields}.",
+        "INVALID_FIELDS": "Valor inválido em: {fields}.",
         "INVALID_PAYLOAD": "Os dados enviados não puderam ser lidos.",
         "STAGE_MISSING": "O funil não tem uma etapa aberta para receber o lead.",
         "NO_RULE": "Nenhuma regra ligada para esta fonte: o contato virou lead, sem card.",

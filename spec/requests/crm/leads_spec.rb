@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe 'Lead source public address', type: :request do
   let(:account) { create(:account) }
   let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
-  let!(:source) { create(:crm_lead_source, :active, account: account) }
+  let!(:source) { create(:crm_lead_source, :active, :legacy, account: account) }
   let(:path) { "/crm/leads/#{source.token}" }
 
   before do
@@ -70,12 +70,47 @@ RSpec.describe 'Lead source public address', type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    it 'answers 422 { ok: false } without details when the lead has no name, e-mail or phone' do
+    it 'answers 422 with a message when the lead has no name, e-mail or phone' do
       post path, params: { mensagem: 'Oi' }
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.parsed_body).to eq('ok' => false)
+      expect(response.parsed_body).to eq('ok' => false, 'error' => 'missing_contact_data', 'fields' => [],
+                                         'message' => 'The lead needs a name, an email or a phone.')
       expect(CrmLeadSourceEvent.last).to have_attributes(status: 'rejected', error_code: 'missing_contact_data')
+    end
+
+    context 'with the form fields of a new source' do
+      let!(:strict) do
+        create(:crm_lead_source, :active, account: account,
+                                          form_fields: [{ key: 'empresa', kind: 'custom', label: 'Empresa', type: 'text',
+                                                          enabled: true, required: true }])
+      end
+
+      it 'names the missing required fields, in the account language' do
+        account.update!(locale: 'pt_BR')
+
+        post "/crm/leads/#{strict.token}", params: { email: 'ana@example.com' }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body).to eq('ok' => false, 'error' => 'missing_required_fields', 'fields' => %w[nome empresa],
+                                           'message' => 'Faltam campos obrigatórios: nome, empresa.')
+        expect(CrmLeadSourceEvent.last).to have_attributes(error_code: 'missing_required_fields', error_fields: %w[nome empresa])
+      end
+
+      it 'answers in English for other accounts' do
+        post "/crm/leads/#{strict.token}", params: { nome: 'Ana', empresa: 'Acme' }
+
+        expect(response.parsed_body).to include('fields' => ['email or telefone'],
+                                                'message' => 'Required fields are missing: email or telefone.')
+      end
+
+      it 'creates the lead when every required field is there' do
+        post "/crm/leads/#{strict.token}", params: { nome: 'Ana', telefone: '11987654321', empresa: 'Acme' }
+
+        expect(response).to have_http_status(:created)
+        expect(response.parsed_body).to eq('ok' => true)
+        expect(Contact.find_by(account_id: account.id, phone_number: '+5511987654321').custom_attributes).to eq('empresa' => 'Acme')
+      end
     end
 
     it 'answers 422 for JSON it cannot read' do

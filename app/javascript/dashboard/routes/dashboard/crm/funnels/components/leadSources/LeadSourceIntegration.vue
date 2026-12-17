@@ -7,10 +7,16 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { apiErrorMessage } from '../../composables/useFunnelBoard';
-import { curlExample, htmlFormExample } from '../../helpers/leadSources';
+import {
+  curlExample,
+  htmlFormExample,
+  leadSample,
+  requiredFormNames,
+  sourceFormFields,
+} from '../../helpers/leadSources';
 
 // Address of a source with ready-to-use examples, the test lead and the
-// "new address" action.
+// "new address" action. The examples follow the fields saved for the source.
 const props = defineProps({
   source: { type: Object, required: true },
 });
@@ -23,24 +29,51 @@ const regenerateDialog = ref(null);
 const isRegenerating = ref(false);
 const isTesting = ref(false);
 
+const fields = computed(() => sourceFormFields(props.source));
+const requireContact = computed(
+  () => props.source.require_contact_identity !== false
+);
+
 const curl = computed(() =>
-  curlExample(props.source.public_url, {
-    nome: t('CRM_LEAD_SOURCES.INTEGRATION.SAMPLE_NAME'),
-    email: 'maria@example.com',
-    telefone: '+55 11 98765-4321',
-    mensagem: t('CRM_LEAD_SOURCES.INTEGRATION.SAMPLE_MESSAGE'),
-  })
+  curlExample(
+    props.source.public_url,
+    leadSample(fields.value, {
+      name: t('CRM_LEAD_SOURCES.INTEGRATION.SAMPLE_NAME'),
+      title: t('CRM_LEAD_SOURCES.INTEGRATION.SAMPLE_TITLE'),
+      notes: t('CRM_LEAD_SOURCES.INTEGRATION.SAMPLE_MESSAGE'),
+      text: t('CRM_LEAD_SOURCES.INTEGRATION.SAMPLE_TEXT'),
+    })
+  )
 );
 
 const htmlForm = computed(() =>
-  htmlFormExample(props.source.public_url, {
-    name: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_NAME'),
-    email: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_EMAIL'),
-    phone: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_PHONE'),
-    notes: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_MESSAGE'),
-    submit: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_SUBMIT'),
-  })
+  htmlFormExample(
+    props.source.public_url,
+    fields.value,
+    {
+      name: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_NAME'),
+      email: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_EMAIL'),
+      phone: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_PHONE'),
+      title: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_TITLE'),
+      value: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_VALUE'),
+      notes: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_MESSAGE'),
+      submit: t('CRM_LEAD_SOURCES.INTEGRATION.FORM_SUBMIT'),
+    },
+    requireContact.value
+  )
 );
+
+const fieldsHint = computed(() => {
+  const names = requiredFormNames(
+    fields.value,
+    requireContact.value,
+    t('CRM_LEAD_SOURCES.INTEGRATION.OR')
+  );
+  if (!names.length) return t('CRM_LEAD_SOURCES.INTEGRATION.FIELDS_HINT_ANY');
+  return t('CRM_LEAD_SOURCES.INTEGRATION.FIELDS_HINT', {
+    fields: names.join(', '),
+  });
+});
 
 const copy = async text => {
   try {
@@ -178,7 +211,10 @@ const regenerate = async () => {
         class="p-3 m-0 overflow-x-auto text-xs rounded-lg bg-n-alpha-1 text-n-slate-12"
       ><code>{{ curl }}</code></pre>
       <p class="text-sm text-n-slate-11 mb-0">
-        {{ t('CRM_LEAD_SOURCES.INTEGRATION.FIELDS_HINT') }}
+        {{ fieldsHint }}
+      </p>
+      <p class="text-sm text-n-slate-11 mb-0">
+        {{ t('CRM_LEAD_SOURCES.INTEGRATION.ERRORS_HINT') }}
       </p>
     </div>
 
