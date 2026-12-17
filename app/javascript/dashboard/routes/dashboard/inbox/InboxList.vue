@@ -557,7 +557,7 @@ onUnmounted(() => {
           <span class="break-words">{{ chip.label }}</span>
           <button
             type="button"
-            class="flex items-center justify-center rounded size-4 text-n-slate-11 hover:text-n-slate-12"
+            class="flex items-center justify-center flex-shrink-0 p-0 rounded size-4 text-n-slate-11 hover:text-n-slate-12"
             :aria-label="$t('INBOX.FILTERS.REMOVE', { name: chip.label })"
             @click="removeFilterChip(chip.key)"
           >
