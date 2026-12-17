@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe MetaCapi::TestEvent do
+  include_context 'with the Meta CAPI module on'
+
   let(:dataset) { create(:crm_meta_dataset) }
   let(:connection) { create(:crm_meta_connection, :configured, account: dataset.account, test_event_code: 'TEST42') }
   let(:url) { 'https://graph.facebook.com/v27.0/111222333444/events' }

@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe MetaCapi::Sender do
+  include_context 'with the Meta CAPI module on'
+
   let(:dataset) { create(:crm_meta_dataset) }
   let(:account) { dataset.account }
   let!(:connection) { create(:crm_meta_connection, :configured, account: account, enabled: true) }
@@ -65,6 +67,14 @@ RSpec.describe MetaCapi::Sender do
 
       expect(perform.state).to eq(:skipped)
       expect(event.reload).to have_attributes(status: 'skipped', skip_reason: 'module_off')
+    end
+
+    it 'skips by default, even with a token and the terms accepted, and calls nobody' do
+      allow(MetaCapi::Gate).to receive(:module_on?).and_call_original
+
+      expect(perform.state).to eq(:skipped)
+      expect(event.reload).to have_attributes(status: 'skipped', skip_reason: 'module_off')
+      expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
     end
 
     it 'skips while the account sending is off' do

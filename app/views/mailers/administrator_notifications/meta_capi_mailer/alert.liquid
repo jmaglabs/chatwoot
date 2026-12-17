@@ -1,7 +1,7 @@
 <p>{{ meta['title'] }}</p>
 
 {% if meta['message'] != blank %}
-<p>{{ meta['message'] }}</p>
+<p>{{ meta['message'] | escape }}</p>
 {% endif %}
 
 <p>

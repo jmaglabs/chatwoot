@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe MetaCapi::RetryFailedJob do
+  include_context 'with the Meta CAPI module on'
+
   let(:account) { create(:account) }
 
   it 'expires events too old for Meta' do

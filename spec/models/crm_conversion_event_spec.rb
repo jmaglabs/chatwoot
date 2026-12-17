@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe CrmConversionEvent do
+  include_context 'with the Meta CAPI module on'
+
   let(:account) { create(:account) }
   let(:attributes) do
     { account_id: account.id, meta_event: 'LeadSubmitted', event_id: "cw-#{account.id}-clk-7-LeadSubmitted",

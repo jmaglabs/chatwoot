@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe MetaCapi::SilenceCheckJob do
+  include_context 'with the Meta CAPI module on'
+
   let(:connection) { create(:crm_meta_connection, :configured, enabled: true) }
 
   it 'alerts when the account had events and none reached Meta in 7 days' do

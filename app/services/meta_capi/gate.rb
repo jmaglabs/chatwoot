@@ -1,7 +1,8 @@
 # Per-account switch "CAPI da Meta" of the Super Admin (Super Admin > account >
-# Modules, AccountModules). While the module list does not have the meta_capi
-# entry yet, the CAPI counts as on: each account still has to turn sending on
-# in its own Meta page (CrmMetaConnection#enabled).
+# Modules, AccountModules). The CAPI stays off for every account until the
+# module list has the meta_capi entry and the Super Admin turns it on for the
+# account. Each account still has to turn sending on in its own Meta page
+# (CrmMetaConnection#enabled).
 module MetaCapi::Gate
   MODULE = 'meta_capi'.freeze
 
@@ -9,7 +10,7 @@ module MetaCapi::Gate
 
   def module_on?(account)
     return false if account.nil?
-    return true unless module_defined?
+    return false unless module_defined?
 
     AccountModules.enabled?(account, MODULE)
   end

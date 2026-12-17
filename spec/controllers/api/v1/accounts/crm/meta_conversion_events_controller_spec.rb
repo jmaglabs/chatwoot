@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe 'CRM Meta Conversions API send history', type: :request do
+  include_context 'with the Meta CAPI module on'
+
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent) { create(:user, account: account, role: :agent) }
