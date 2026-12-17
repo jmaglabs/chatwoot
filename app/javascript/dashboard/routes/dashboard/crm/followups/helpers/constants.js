@@ -38,7 +38,7 @@ export const LIMITS = {
   MAX_DEPTH: 5,
   WAIT_AMOUNT_MAX: 999,
   CONTENT_MAX: 4000,
-  CASE_TITLE_MAX: 160,
+  ALERT_TITLE_MAX: 160,
   REPEAT_MIN: 1,
   REPEAT_MAX: 10,
   MAX_CATEGORIES: 10,
@@ -84,8 +84,12 @@ export const ACTION_KINDS = [
   'add_label',
   'assign',
   'resolve',
-  'open_case',
+  'handoff_alert',
 ];
+
+// Kinds renamed since a flow was saved: cases are opened by the AI only, so
+// an old "open a case" step now raises a handoff alert.
+export const LEGACY_ACTION_KINDS = { open_case: 'handoff_alert' };
 
 export const CLASSIFY_MODES = ['keywords', 'ai'];
 

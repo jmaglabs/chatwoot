@@ -177,7 +177,8 @@
           "CUSTOMER_ASKED": "Customer asked for a person",
           "AI_UNAVAILABLE": "AI unavailable",
           "REPLY_LIMIT": "Reply limit reached",
-          "MANUAL": "A person took over"
+          "MANUAL": "A person took over",
+          "FOLLOWUP": "A follow-up asked for a person"
         }
       },
       "ACTIONS": {
@@ -199,7 +200,9 @@
       },
       "EMPTY": "No AI agent yet",
       "EMPTY_HINT": "Create an AI agent to answer customers and see here what it did.",
-      "OPEN_AGENTS": "Open AI agents"
+      "OPEN_AGENTS": "Open AI agents",
+      "OPEN_ALERTS": "Open the alerts center",
+      "OPEN_CASES": "See cases in the alerts center"
     },
     "CALLS": {
       "TITLE": "Calls",

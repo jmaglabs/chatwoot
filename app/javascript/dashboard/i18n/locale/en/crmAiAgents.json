@@ -30,7 +30,8 @@
       "CUSTOMER_ASKED": "Customer asked for a person",
       "AI_UNAVAILABLE": "AI unavailable",
       "REPLY_LIMIT": "Reply limit reached",
-      "MANUAL": "A person took over"
+      "MANUAL": "A person took over",
+      "FOLLOWUP": "A follow-up asked for a person"
     },
     "CAPABILITIES": {
       "HANDOFF": "Pass to a person",
@@ -117,16 +118,16 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alerts",
     "TITLE": "Alerts center",
-    "DESCRIPTION": "Conversations the AI agents passed to people. Take one over to answer it; the AI stays quiet there until someone gives it back.",
+    "DESCRIPTION": "Everything the AI handed to the team: conversations passed to a person and cases the AI opened. Take one to answer; in a passed conversation the AI stays quiet until someone gives it back.",
     "TABS": {
       "OPEN": "New",
       "ACKNOWLEDGED": "Being handled",
       "RELEASED": "History"
     },
     "EMPTY": {
-      "OPEN": "No conversation waiting for a person.",
-      "ACKNOWLEDGED": "Nobody is handling a conversation passed by the AI.",
-      "RELEASED": "No conversation was given back to the AI yet."
+      "OPEN": "No alert waiting for the team.",
+      "ACKNOWLEDGED": "Nobody is attending an alert right now.",
+      "RELEASED": "No alert closed yet."
     },
     "NO_CONTACT": "No name",
     "ATTEND": "Take over",
@@ -139,6 +140,25 @@
     "LOAD_ERROR": "Could not load the alerts.",
     "ERROR": "Could not update this alert. Try again.",
     "TOAST": "The AI passed the conversation with {name} to the team.",
-    "TOAST_ACTION": "See alerts"
+    "TOAST_ACTION": "See alerts",
+    "TYPES": {
+      "HANDOFF": "Passed to the team",
+      "CASE": "Case opened by the AI"
+    },
+    "FILTER": {
+      "LABEL": "Filter by type",
+      "ALL": "All",
+      "HANDOFF": "Passed to the team",
+      "CASE": "Case opened by the AI",
+      "CONVERSATION": "Conversation #{id}"
+    },
+    "CASE_NOT_TAKEN": "Case not taken yet",
+    "CASE_TAKEN_BY": "Case taken by {name} on {date}",
+    "CASE_RESOLVED": "Case resolved on {date}",
+    "CASE_TAKEN": "Case taken. Resolve it when the team is done.",
+    "CASE_DETAILS": "See details",
+    "CASE_RESOLVE": "Resolve",
+    "MORE_CASES": "Load more cases",
+    "TOAST_CASE": "The AI opened a case in conversation #{id}: {title}"
   }
 }

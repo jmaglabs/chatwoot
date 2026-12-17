@@ -139,12 +139,14 @@ class Notification < ApplicationRecord
 
   private
 
-  # The AI passed the conversation to a person and nobody attended it yet:
-  # realtime cards need it to keep the badge and the "Passada pela IA" filter.
+  # The AI passed the conversation to a person, or opened a case on it, and
+  # nobody attended it yet: realtime cards need it to keep the badge and the
+  # "Passada pela IA" filter (the same rule as NotificationFinder).
   def ai_handoff?
     return false unless primary_actor_type == 'Conversation'
 
-    CrmAiHandoff.alerts.exists?(account_id: account_id, conversation_id: primary_actor_id)
+    CrmAiHandoff.alerts.exists?(account_id: account_id, conversation_id: primary_actor_id) ||
+      SupportCase.unacknowledged.exists?(conversation_id: primary_actor_id)
   end
 
   def message_body(actor)

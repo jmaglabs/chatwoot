@@ -951,6 +951,7 @@ en:
         ai_unavailable: 'the AI is unavailable (off, no budget, no key or provider error)'
         reply_limit: 'reply limit reached'
         manual: 'a person took over'
+        followup: 'a follow-up asked for a person'
     transfer:
       note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'
     actions:
@@ -1155,9 +1156,12 @@ en:
       account_paused: 'Automated sends are paused in this account. Resume them before starting.'
       audience_empty: 'No card matches this audience.'
       audience_too_large: 'The audience has more than %{max} contacts. Narrow the filters.'
+  support_cases:
+    errors:
+      ai_only: 'Only the AI agent opens cases. To ask the team for help, use an alert.'
   crm_followups:
     copy_suffix: '(copy%{number})'
-    case_details: 'Opened by the follow-up "%{flow}".'
+    alert_summary: '%{title} (follow-up "%{flow}")'
     errors:
       name_blank: 'Enter a name for the follow-up.'
       name_too_long: 'The name can have up to %{max} characters.'
@@ -1208,7 +1212,7 @@ en:
         assign_target: 'Choose an agent or a team.'
         assign_user_invalid: 'The chosen agent is not part of this account.'
         assign_team_invalid: 'The chosen team is not part of this account.'
-        case_title: 'Enter the case title (up to %{max} characters).'
+        alert_title: 'Enter the alert text (up to %{max} characters).'
         repeat_target: 'Choose an earlier step of this path to go back to.'
         repeat_max: 'Repeat between %{min} and %{max} times.'
   portals:

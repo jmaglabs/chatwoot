@@ -505,15 +505,19 @@ const setWaitUpTo = changes =>
         <p v-if="step.kind === 'resolve'" class="mb-0 text-sm text-n-slate-11">
           {{ t('CRM_FOLLOWUPS.EDITOR.RESOLVE_HINT') }}
         </p>
-        <Input
-          v-if="step.kind === 'open_case'"
-          :model-value="step.title || ''"
-          :label="t('CRM_FOLLOWUPS.EDITOR.CASE_TITLE')"
-          :placeholder="t('CRM_FOLLOWUPS.EDITOR.CASE_TITLE_PLACEHOLDER')"
-          :maxlength="LIMITS.CASE_TITLE_MAX"
-          data-field="title"
-          @update:model-value="value => set({ title: value })"
-        />
+        <template v-if="step.kind === 'handoff_alert'">
+          <Input
+            :model-value="step.title || ''"
+            :label="t('CRM_FOLLOWUPS.EDITOR.ALERT_TITLE')"
+            :placeholder="t('CRM_FOLLOWUPS.EDITOR.ALERT_TITLE_PLACEHOLDER')"
+            :maxlength="LIMITS.ALERT_TITLE_MAX"
+            data-field="title"
+            @update:model-value="value => set({ title: value })"
+          />
+          <p class="mb-0 text-sm text-n-slate-11" data-test="alert-hint">
+            {{ t('CRM_FOLLOWUPS.EDITOR.ALERT_HINT') }}
+          </p>
+        </template>
       </template>
 
       <template v-else-if="step.type === 'repeat'">

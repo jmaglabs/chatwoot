@@ -178,6 +178,17 @@ RSpec.describe NotificationFinder do
       expect(ids_for(reasons: %w[ai_handoff mention])).to contain_exactly(email_notification.id, mention_notification.id)
     end
 
+    it 'counts a case the AI opened until someone takes it' do
+      item = SupportCase.create!(conversation: email_conversation, title: 'Check the order', details: 'The customer needs the invoice')
+      other_account_case = create(:conversation)
+      SupportCase.create!(conversation: other_account_case, title: 'Elsewhere', details: 'Another account')
+
+      expect(ids_for(reasons: ['ai_handoff'])).to contain_exactly(email_notification.id)
+
+      item.acknowledge!(user)
+      expect(ids_for(reasons: ['ai_handoff'])).to be_empty
+    end
+
     it 'finds open conversations waiting for a reply' do
       Conversation.where(account_id: account.id).update_all(waiting_since: nil) # rubocop:disable Rails/SkipsModelValidations
       chat_conversation.update_columns(waiting_since: 2.hours.ago) # rubocop:disable Rails/SkipsModelValidations

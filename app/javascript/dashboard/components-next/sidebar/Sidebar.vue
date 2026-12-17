@@ -50,6 +50,7 @@ import {
 import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
+import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
@@ -569,15 +570,6 @@ const sectionEntries = computed(() => ({
         count: 'webmail/getTotalUnread',
       },
     },
-    ...onlyIf(isAdminOrAgent.value, [
-      {
-        name: 'CRM Radar',
-        label: t('CRM_RADAR.TITLE'),
-        icon: 'i-lucide-radar',
-        to: accountScopedRoute('crm_radar'),
-        activeOn: ['crm_radar'],
-      },
-    ]),
     {
       name: 'Canned Responses',
       label: t('NAV_HUB.ITEMS.CANNED_RESPONSES.TITLE'),
@@ -803,15 +795,16 @@ const sectionEntries = computed(() => ({
     },
   ],
   ai: [
-    // Central de alertas: conversations the AI passed to people. The count
-    // shows the ones nobody attended yet.
+    // Central de alertas: conversations the AI passed to people and cases the
+    // AI opened (there is no separate Cases item). The count shows the ones
+    // nobody attended yet.
     ...onlyIf(isAdminOrAgent.value, [
       {
         name: 'CRM Alerts',
         label: t('CRM_ALERTS.SIDEBAR'),
         icon: 'i-lucide-bell-ring',
         to: accountScopedRoute(ALERTS_ROUTE),
-        activeOn: [ALERTS_ROUTE],
+        activeOn: [ALERTS_ROUTE, CASE_ROUTE],
         getterKeys: { count: 'crmAlerts/getOpenCount' },
       },
     ]),
@@ -830,15 +823,6 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-workflow',
         to: accountScopedRoute('crm_followups'),
         activeOn: FOLLOWUP_ROUTE_NAMES,
-      },
-    ]),
-    ...onlyIf(isAdminOrAgent.value, [
-      {
-        name: 'CRM Cases',
-        label: t('CRM_CASES.TITLE'),
-        icon: 'i-lucide-clipboard-list',
-        to: accountScopedRoute('crm_cases'),
-        activeOn: ['crm_cases', 'crm_case_new', 'crm_case'],
       },
     ]),
   ],

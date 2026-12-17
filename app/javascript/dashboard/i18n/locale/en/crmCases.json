@@ -3,31 +3,23 @@
     "PANEL": {
       "EMPTY": "No open cases",
       "LOAD_ERROR": "Could not load the cases.",
-      "SEE_ALL": "See all cases"
+      "SEE_ALL": "See cases in alerts"
     },
     "TITLE": "Cases",
-    "OPEN": "Open",
-    "RESOLVED": "Resolved",
-    "NEW": "Open a case",
-    "SUBJECT": "Subject",
     "DETAILS": "What does the team need to do?",
     "RESOLUTION": "Response from the team",
     "PILOT_RESPONSE": "Response for the test contact",
     "PILOT_RESOLVE": "Resolve and reply to the test contact",
-    "BACK": "Back to cases",
-    "SAVE": "Open case",
+    "BACK": "Back to alerts",
     "RESOLVE": "Resolve case",
     "CONVERSATION": "Conversation #{id}",
-    "ALL": "All conversations",
     "LOAD": "Could not load cases",
-    "SAVE_ERROR": "Could not open the case",
     "RESOLVE_ERROR": "Could not resolve the case",
-    "EMPTY": "No cases",
-    "MORE": "Load more",
     "RETRY": "Try again",
-    "DESCRIPTION": "Requests that need a follow-up from the team, opened from a conversation.",
-    "EMPTY_HINT": "Open a case from a conversation or from the response radar when the team needs to act.",
-    "CONVERSATION_HEADER": "Conversation",
-    "NEW_DESCRIPTION": "Describe what the team needs to do. The case stays linked to the conversation."
+    "MORE": "Load more",
+    "TAKEN_BY": "Taken by {name}",
+    "RESOLVED_BY": "Resolved by {name}",
+    "NOT_TAKEN": "Not taken yet",
+    "TAKE_ERROR": "Could not take the case"
   }
 }

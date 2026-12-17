@@ -1,19 +1,34 @@
+# Cases of the Central de alertas. Only the internal AI agent (and the support
+# triage pilot) opens a case, through Crm::AiAgents::Actions; people take it
+# ("Assumir"), resolve it and read it here. Creating one through the API is
+# refused with 403 for everyone.
 class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseController
   requires_account_module :support_cases
   before_action :require_staff!
-  before_action :find_support_case, only: [:show, :resolve]
+  before_action :find_support_case, only: [:show, :acknowledge, :resolve]
+
+  STATUS_SCOPES = { 'open' => :unacknowledged, 'acknowledged' => :acknowledged, 'resolved' => :resolved }.freeze
 
   def index
     @support_cases = filtered_cases
-                     .includes(:conversation)
+                     .includes(:acknowledged_by, :resolved_by, conversation: [:inbox, :contact])
                      .order(created_at: :desc, id: :desc).page(params[:page]).per(25)
+  end
+
+  # Counts for the sidebar badge and the tabs of the Central de alertas.
+  def summary
+    render json: { open: support_cases.unacknowledged.count, acknowledged: support_cases.acknowledged.count }
   end
 
   def show; end
 
   def create
-    conversation = permitted_conversations.find_by!(display_id: create_params[:conversation_id])
-    @support_case = SupportCase.create!(conversation: conversation, opened_by: current_user, **create_params.except(:conversation_id))
+    render json: { message: I18n.t('support_cases.errors.ai_only') }, status: :forbidden
+  end
+
+  def acknowledge
+    @support_case.acknowledge!(current_user)
+    render :show
   end
 
   def resolve
@@ -39,18 +54,23 @@ class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseControl
     SupportCase.where(conversation_id: permitted_conversations.select(:id))
   end
 
+  # status: open (new), acknowledged (taken), resolved; several may be sent.
+  # Without it, every case not resolved yet (the conversation panel).
   def filtered_cases
-    relation = params[:status] == 'resolved' ? support_cases.resolved : support_cases.open
+    relation = status_relation
     return relation if params[:conversation_id].blank?
 
     relation.where(conversation: permitted_conversations.find_by!(display_id: params[:conversation_id]))
   end
 
-  def find_support_case
-    @support_case = support_cases.includes(:conversation).find(params[:id])
+  def status_relation
+    scopes = Array(params[:status].presence).map(&:to_s).filter_map { |status| STATUS_SCOPES[status] }
+    return support_cases.open if scopes.empty?
+
+    scopes.map { |scope| support_cases.public_send(scope) }.reduce(:or)
   end
 
-  def create_params
-    params.require(:support_case).permit(:conversation_id, :title, :details)
+  def find_support_case
+    @support_case = support_cases.includes(:conversation).find(params[:id])
   end
 end

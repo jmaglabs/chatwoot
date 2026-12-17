@@ -1,33 +1,52 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
+import { useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
+import CrmRadarAPI from 'dashboard/api/crmRadar';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import CrmTransferDialog from './CrmTransferDialog.vue';
+import ReminderDialog from 'dashboard/components-next/ConversationReminders/ReminderDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 
 // Atendimento: "Fila" waits for a person (longest wait first), "Automático"
-// is being answered by an AI and "Minhas" is assigned to me. "Assumir" takes a
-// conversation; "Transferir" passes mine (any, for administrators) on.
-const TABS = ['queue', 'automatic', 'mine'];
+// is being answered by an AI, "Minhas" is assigned to me and "Atrasadas" (the
+// old Radar de respostas) lists customers waiting longer than 4, 24 or 48 h.
+// "Assumir" takes a conversation; "Transferir" passes mine (any, for
+// administrators) on; "Lembrar" schedules a reminder on a late one.
+const TABS = ['queue', 'automatic', 'mine', 'late'];
+const LATE_HOURS = [4, 24, 48];
 const REFRESH_MS = 30000;
 
 const { t, locale } = useI18n();
+const route = useRoute();
 const router = useRouter();
 const { isAdmin } = useAdmin();
 const { accountScopedRoute } = useAccount();
+const currentUserId = useMapGetter('getCurrentUserID');
 
-const activeIndex = ref(0);
+// /crm/radar redirects here with ?tab=late, so old links keep working.
+const activeIndex = ref(Math.max(TABS.indexOf(route?.query?.tab), 0));
+const lateHours = ref(24);
+const reminderDialog = ref(null);
+const reminderConversation = ref(null);
 const conversations = ref([]);
 const counts = ref({});
 const page = ref(1);
@@ -39,6 +58,7 @@ const busyId = ref(null);
 const transferDialog = ref(null);
 
 const activeTab = computed(() => TABS[activeIndex.value]);
+const isLate = computed(() => activeTab.value === 'late');
 
 const tabs = computed(() =>
   TABS.map(key => ({
@@ -52,6 +72,13 @@ const tabs = computed(() =>
 const emptyTitle = computed(() =>
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   t(`CRM_ATTENDANCE.EMPTY.${activeTab.value.toUpperCase()}`)
+);
+
+const lateOptions = computed(() =>
+  LATE_HOURS.map(hours => ({
+    hours,
+    label: t('CRM_RADAR.HOURS', { hours }),
+  }))
 );
 
 const dateFormat = computed(
@@ -74,13 +101,29 @@ const timeLine = item =>
         date: formatDate(item.last_activity_at),
       });
 
+// How long the customer of a late conversation has been waiting.
+const waitedFor = item => {
+  const hours = Math.max(
+    Math.floor((Date.now() - new Date(item.waiting_since).getTime()) / 3600000),
+    0
+  );
+  return hours >= 48
+    ? t('CRM_ATTENDANCE.LATE.DAYS', { days: Math.floor(hours / 24) })
+    : t('CRM_ATTENDANCE.LATE.HOURS', { hours });
+};
+
 const reasonLabel = item =>
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   t(`CRM_AI_AGENTS.REASONS.${item.ai_paused_reason.toUpperCase()}`);
 
 const canTake = item => activeTab.value !== 'mine' && item.assignee_id === null;
 
-const canTransfer = () => activeTab.value === 'mine' || isAdmin.value;
+const canTransfer = item =>
+  activeTab.value === 'mine' ||
+  isAdmin.value ||
+  (isLate.value &&
+    item.assignee_id !== null &&
+    item.assignee_id === currentUserId.value);
 
 const conversationRoute = item =>
   accountScopedRoute('inbox_conversation', { conversation_id: item.id });
@@ -97,6 +140,25 @@ const load = async ({ quiet = false, more = false } = {}) => {
   else if (!quiet) isLoading.value = true;
   if (!more) hasError.value = false;
   try {
+    if (isLate.value) {
+      // Same endpoint and permissions as the old Radar; the tab counts keep
+      // the last values of the other tabs, so no extra count query runs.
+      const { data } = await CrmRadarAPI.list({
+        hours: lateHours.value,
+        page: nextPage,
+      });
+      if (request !== lastRequest) return;
+      const payload = (data.payload || []).map(item => ({
+        ...item,
+        assignee_id: item.assignee_id ?? null,
+      }));
+      conversations.value = more
+        ? [...conversations.value, ...payload]
+        : payload;
+      page.value = nextPage;
+      hasMore.value = Boolean(data.next_page);
+      return;
+    }
     const { data } = await CrmAttendanceAPI.list({
       tab: activeTab.value,
       page: nextPage,
@@ -142,6 +204,15 @@ const take = async item => {
 
 const openTransfer = item => transferDialog.value?.open(item);
 
+const openReminder = item => {
+  reminderConversation.value = item;
+  nextTick(() => reminderDialog.value?.open());
+};
+
+const selectLateHours = hours => {
+  if (lateHours.value !== hours) lateHours.value = hours;
+};
+
 const selectTab = tab => {
   activeIndex.value = TABS.indexOf(tab.key);
 };
@@ -156,7 +227,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('focus', refresh);
 });
 
-watch(activeIndex, () => load(), { immediate: true });
+watch([activeIndex, lateHours], () => load(), { immediate: true });
 useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refresh);
 </script>
 
@@ -177,6 +248,25 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refresh);
       </div>
     </template>
 
+    <div
+      v-if="isLate"
+      data-testid="attendance-late-hours"
+      class="flex flex-wrap items-center gap-2"
+    >
+      <span class="text-sm text-n-slate-11">{{ t('CRM_RADAR.WAIT') }}</span>
+      <Button
+        v-for="option in lateOptions"
+        :key="option.hours"
+        :data-testid="`attendance-late-${option.hours}`"
+        :label="option.label"
+        :variant="lateHours === option.hours ? 'solid' : 'faded'"
+        :color="lateHours === option.hours ? 'blue' : 'slate'"
+        :aria-pressed="lateHours === option.hours"
+        size="sm"
+        type="button"
+        @click="selectLateHours(option.hours)"
+      />
+    </div>
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
     </div>
@@ -198,8 +288,9 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refresh);
     <CrmEmptyState
       v-else-if="!conversations.length"
       data-testid="attendance-empty"
-      icon="i-lucide-headset"
+      :icon="isLate ? 'i-lucide-radar' : 'i-lucide-headset'"
       :title="emptyTitle"
+      :hint="isLate ? t('CRM_RADAR.EMPTY_HINT') : ''"
     />
     <div v-else class="flex flex-col gap-3">
       <ul
@@ -220,7 +311,33 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refresh);
               #{{ item.id }} ·
               {{ item.contact_name || t('CRM_ATTENDANCE.NO_CONTACT') }}
             </router-link>
-            <span class="text-xs break-words text-n-slate-11">
+            <template v-if="isLate">
+              <span
+                data-testid="attendance-late-wait"
+                class="text-xs break-words text-n-amber-11"
+                :title="formatDate(item.waiting_since)"
+              >
+                {{ waitedFor(item) }} ·
+                {{
+                  t('CRM_ATTENDANCE.LATE.SINCE', {
+                    date: formatDate(item.waiting_since),
+                  })
+                }}
+              </span>
+              <span
+                data-testid="attendance-late-assignee"
+                class="text-xs break-words text-n-slate-11"
+              >
+                {{
+                  item.assignee_name
+                    ? t('CRM_ATTENDANCE.LATE.ASSIGNEE', {
+                        name: item.assignee_name,
+                      })
+                    : t('CRM_RADAR.UNASSIGNED')
+                }}
+              </span>
+            </template>
+            <span v-else class="text-xs break-words text-n-slate-11">
               {{ item.inbox_name }}
               <template v-if="item.team_name">
                 · {{ item.team_name }}
@@ -254,6 +371,18 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refresh);
             </span>
           </div>
           <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <Button
+              v-if="isLate"
+              data-testid="attendance-remind"
+              :label="t('CRM_REMINDERS.RADAR_ACTION')"
+              icon="i-lucide-alarm-clock"
+              variant="faded"
+              color="slate"
+              size="sm"
+              type="button"
+              :disabled="busyId !== null"
+              @click="openReminder(item)"
+            />
             <Button
               v-if="canTake(item)"
               data-testid="attendance-take"
@@ -295,6 +424,11 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refresh);
       ref="transferDialog"
       @transferred="load({ quiet: true })"
       @failed="load({ quiet: true })"
+    />
+    <ReminderDialog
+      ref="reminderDialog"
+      :conversation-id="reminderConversation?.id || ''"
+      :inbox-id="reminderConversation?.inbox_id"
     />
   </CrmPageLayout>
 </template>

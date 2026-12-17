@@ -81,8 +81,10 @@ describe('accountModules', () => {
     ['follow-ups', followupRoutes, FEATURE_FLAGS.CRM_FOLLOWUPS],
     ['cases', supportCaseRoutes, FEATURE_FLAGS.SUPPORT_CASES],
   ])('gates every %s route with its module', (_name, routes, flag) => {
-    expect(routes.length).toBeGreaterThan(0);
-    routes.forEach(route => expect(route.meta.featureFlag).toBe(flag));
+    // Old addresses kept as bare redirects have no meta of their own.
+    const pages = routes.filter(route => !route.redirect);
+    expect(pages.length).toBeGreaterThan(0);
+    pages.forEach(route => expect(route.meta.featureFlag).toBe(flag));
   });
 
   it('gates lead sources and rules with Leads and the rest of funnels with Funnels', () => {

@@ -30,7 +30,8 @@
       "CUSTOMER_ASKED": "Cliente pediu uma pessoa",
       "AI_UNAVAILABLE": "IA indisponível",
       "REPLY_LIMIT": "Limite de respostas atingido",
-      "MANUAL": "Uma pessoa assumiu"
+      "MANUAL": "Uma pessoa assumiu",
+      "FOLLOWUP": "Follow-up pediu uma pessoa"
     },
     "CAPABILITIES": {
       "HANDOFF": "Passar para uma pessoa",
@@ -117,16 +118,16 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alertas",
     "TITLE": "Central de alertas",
-    "DESCRIPTION": "Conversas que os agentes de IA passaram para a equipe. Assuma uma para responder; a IA fica em silêncio nela até alguém devolvê-la.",
+    "DESCRIPTION": "Tudo o que a IA passou para a equipe: conversas transferidas para uma pessoa e casos que a IA abriu. Assuma para responder; numa conversa transferida a IA fica em silêncio até alguém devolvê-la.",
     "TABS": {
       "OPEN": "Novos",
       "ACKNOWLEDGED": "Atendendo",
       "RELEASED": "Histórico"
     },
     "EMPTY": {
-      "OPEN": "Nenhuma conversa esperando uma pessoa.",
-      "ACKNOWLEDGED": "Ninguém está atendendo uma conversa passada pela IA.",
-      "RELEASED": "Nenhuma conversa foi devolvida à IA ainda."
+      "OPEN": "Nenhum alerta esperando a equipe.",
+      "ACKNOWLEDGED": "Ninguém está atendendo um alerta agora.",
+      "RELEASED": "Nenhum alerta encerrado ainda."
     },
     "NO_CONTACT": "Sem nome",
     "ATTEND": "Assumir",
@@ -139,6 +140,25 @@
     "LOAD_ERROR": "Não foi possível carregar os alertas.",
     "ERROR": "Não foi possível atualizar este alerta. Tente de novo.",
     "TOAST": "A IA passou a conversa com {name} para a equipe.",
-    "TOAST_ACTION": "Ver alertas"
+    "TOAST_ACTION": "Ver alertas",
+    "TYPES": {
+      "HANDOFF": "Passou para a equipe",
+      "CASE": "Caso aberto pela IA"
+    },
+    "FILTER": {
+      "LABEL": "Filtrar por tipo",
+      "ALL": "Todos",
+      "HANDOFF": "Passou para a equipe",
+      "CASE": "Caso aberto pela IA",
+      "CONVERSATION": "Conversa #{id}"
+    },
+    "CASE_NOT_TAKEN": "Caso ainda não assumido",
+    "CASE_TAKEN_BY": "Caso assumido por {name} em {date}",
+    "CASE_RESOLVED": "Caso resolvido em {date}",
+    "CASE_TAKEN": "Caso assumido. Resolva quando a equipe concluir.",
+    "CASE_DETAILS": "Ver detalhes",
+    "CASE_RESOLVE": "Resolver",
+    "MORE_CASES": "Carregar mais casos",
+    "TOAST_CASE": "A IA abriu um caso na conversa #{id}: {title}"
   }
 }

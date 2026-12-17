@@ -253,4 +253,31 @@ describe('FollowupsListPage', () => {
     expect(rows(wrapper)).toHaveLength(1);
     expect(useAlert).toHaveBeenCalledWith('CRM_FOLLOWUPS.DELETED');
   });
+
+  it('explains that the "open a case" step now creates an alert, listing those flows', async () => {
+    CrmFollowupsAPI.get.mockResolvedValue({
+      data: { payload: [FLOWS[0], { ...FLOWS[1], legacy_case_step: true }] },
+    });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const notice = wrapper.find('[data-test="legacy-case-notice"]');
+    expect(notice.text()).toContain('CRM_FOLLOWUPS.LIST.LEGACY_CASE.TITLE');
+    expect(notice.text()).toContain(
+      'CRM_FOLLOWUPS.LIST.LEGACY_CASE.DESCRIPTION'
+    );
+    const links = notice.findAll('[data-test="legacy-case-flow"]');
+    expect(links.map(link => link.text())).toEqual(['Boas-vindas']);
+    expect(rows(wrapper)).toHaveLength(2);
+  });
+
+  it('shows no notice when no flow has the old step', async () => {
+    CrmFollowupsAPI.get.mockResolvedValue({ data: { payload: FLOWS } });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(wrapper.find('[data-test="legacy-case-notice"]').exists()).toBe(
+      false
+    );
+  });
 });

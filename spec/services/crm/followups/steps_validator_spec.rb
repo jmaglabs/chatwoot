@@ -143,8 +143,16 @@ RSpec.describe Crm::Followups::StepsValidator do
     expect(error_keys_for([action.merge('kind' => 'assign')])).to eq([['a', message(:assign_target)]])
     expect(error_keys_for([action.merge('kind' => 'assign', 'user_id' => other_user.id)])).to eq([['a', message(:assign_user_invalid)]])
     expect(error_keys_for([action.merge('kind' => 'assign', 'team_id' => create(:team).id)])).to eq([['a', message(:assign_team_invalid)]])
-    expect(error_keys_for([action.merge('kind' => 'open_case', 'title' => '')])).to eq([['a', message(:case_title, max: 160)]])
+    expect(error_keys_for([action.merge('kind' => 'handoff_alert', 'title' => '')])).to eq([['a', message(:alert_title, max: 160)]])
     expect(errors_for([action.merge('kind' => 'assign', 'user_id' => agent.id)])).to eq([])
+  end
+
+  it 'accepts the alert step and the old "open a case" step, which runs as an alert' do
+    action = { 'id' => 'a', 'type' => 'action' }
+
+    expect(errors_for([action.merge('kind' => 'handoff_alert', 'title' => 'Ligar')])).to eq([])
+    expect(errors_for([action.merge('kind' => 'open_case', 'title' => 'Ligar')])).to eq([])
+    expect(error_keys_for([action.merge('kind' => 'open_case', 'title' => '')])).to eq([['a', message(:alert_title, max: 160)]])
   end
 
   it 'only lets repeat go back to an earlier step of its own path or of the paths above' do

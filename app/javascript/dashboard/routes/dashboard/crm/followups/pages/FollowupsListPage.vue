@@ -17,7 +17,8 @@ import { ROUTES, TRIGGER_ICONS } from '../helpers/constants';
 
 // List of the follow-ups of the account (administrators): trigger, on/off,
 // runs in progress and last change. Turning one on asks for confirmation
-// because it sends messages to customers.
+// because it sends messages to customers. A notice lists the flows whose
+// "open a case" step now creates an alert (cases are opened by the AI only).
 const { t, locale } = useI18n();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
@@ -131,6 +132,11 @@ const confirmDelete = async () => {
   }
 };
 
+// Flows that still have an "open a case" step: it now raises an alert.
+const legacyFlows = computed(() =>
+  flows.value.filter(flow => flow.legacy_case_step)
+);
+
 const runsText = flow =>
   t(
     'CRM_FOLLOWUPS.LIST.ACTIVE_RUNS',
@@ -157,6 +163,36 @@ onMounted(load);
       />
     </template>
 
+    <div
+      v-if="legacyFlows.length"
+      class="flex gap-3 p-4 mb-4 border rounded-xl border-n-amber-6 bg-n-amber-2"
+      role="status"
+      data-test="legacy-case-notice"
+    >
+      <Icon
+        icon="i-lucide-bell-ring"
+        class="flex-shrink-0 mt-0.5 size-4 text-n-amber-11"
+      />
+      <div class="flex flex-col min-w-0 gap-2">
+        <p class="mb-0 text-sm font-medium break-words text-n-slate-12">
+          {{ t('CRM_FOLLOWUPS.LIST.LEGACY_CASE.TITLE') }}
+        </p>
+        <p class="mb-0 text-sm break-words text-n-slate-11">
+          {{ t('CRM_FOLLOWUPS.LIST.LEGACY_CASE.DESCRIPTION') }}
+        </p>
+        <ul class="flex flex-col gap-1 m-0 list-none">
+          <li v-for="flow in legacyFlows" :key="flow.id" class="min-w-0">
+            <RouterLink
+              :to="accountScopedRoute(ROUTES.BUILDER, { flowId: flow.id })"
+              class="text-sm font-medium break-words text-n-blue-11 hover:underline"
+              data-test="legacy-case-flow"
+            >
+              {{ flow.name }}
+            </RouterLink>
+          </li>
+        </ul>
+      </div>
+    </div>
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
     </div>

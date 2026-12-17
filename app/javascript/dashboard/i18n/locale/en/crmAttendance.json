@@ -2,16 +2,18 @@
   "CRM_ATTENDANCE": {
     "SIDEBAR": "Attendance",
     "TITLE": "Attendance",
-    "DESCRIPTION": "Conversations waiting for a person, the ones an AI is answering and the ones assigned to you.",
+    "DESCRIPTION": "Conversations waiting for a person, the ones an AI is answering, the ones assigned to you and the ones waiting too long for a reply.",
     "TABS": {
       "QUEUE": "Queue",
       "AUTOMATIC": "Automatic",
-      "MINE": "Mine"
+      "MINE": "Mine",
+      "LATE": "Late"
     },
     "EMPTY": {
       "QUEUE": "Nobody is waiting for a person.",
       "AUTOMATIC": "No conversation is being answered by an AI right now.",
-      "MINE": "No open conversation is assigned to you."
+      "MINE": "No open conversation is assigned to you.",
+      "LATE": "No conversation is past the wait time."
     },
     "NO_CONTACT": "No name",
     "WAITING_SINCE": "Waiting since {date}",
@@ -39,7 +41,13 @@
       "DONE": "Conversation transferred."
     },
     "OWNER": "Seller: {name}",
-    "YOUR_CONTACT": "Your contact"
+    "YOUR_CONTACT": "Your contact",
+    "LATE": {
+      "HOURS": "Waiting for {hours} h",
+      "DAYS": "Waiting for {days} days",
+      "ASSIGNEE": "Assignee: {name}",
+      "SINCE": "since {date}"
+    }
   },
   "CRM_CONTACT_OWNER": {
     "TITLE": "Seller",

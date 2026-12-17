@@ -82,7 +82,11 @@ Rails.application.routes.draw do
             post :reset_secret, on: :member
           end
           resources :support_cases, only: [:index, :show, :create] do
-            post :resolve, on: :member
+            get :summary, on: :collection
+            member do
+              post :acknowledge
+              post :resolve
+            end
           end
           resources :conversation_reminders, only: [:index]
           resource :crm_radar, only: [:show], controller: 'crm_radar'

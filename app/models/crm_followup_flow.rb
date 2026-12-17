@@ -88,12 +88,39 @@ class CrmFollowupFlow < ApplicationRecord
     active_runs.find_each { |run| Crm::Followups::Runner.new(run).cancel!(reason) }
   end
 
+  # True while the flow still has an "open a case" step saved before cases
+  # became AI-only; it runs as a handoff alert and turns into one on save.
+  def legacy_case_step?
+    all_steps(steps).any? { |step| legacy_action?(step) }
+  end
+
   private
+
+  def all_steps(sequence)
+    return [] unless sequence.is_a?(Array)
+
+    sequence.grep(Hash).flat_map do |step|
+      [step, *Crm::Followups::StepTree.children(step).flat_map { |_key, child| all_steps(child) }]
+    end
+  end
+
+  def legacy_action?(step)
+    step['type'] == 'action' && Crm::Followups::StepsValidator::LEGACY_ACTION_KINDS.key?(step['kind'])
+  end
+
+  def upgrade_legacy_actions
+    return unless legacy_case_step?
+
+    copy = steps.deep_dup
+    all_steps(copy).each { |step| step['kind'] = Crm::Followups::StepsValidator::LEGACY_ACTION_KINDS[step['kind']] if legacy_action?(step) }
+    self.steps = copy
+  end
 
   def normalize
     self.name = name.squish if name.present?
     self.trigger_config = {} unless trigger_config.is_a?(Hash)
     self.steps = [] if steps.nil?
+    upgrade_legacy_actions
   end
 
   def track_activation

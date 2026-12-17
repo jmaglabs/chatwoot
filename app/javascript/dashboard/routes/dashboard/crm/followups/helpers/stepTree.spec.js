@@ -19,7 +19,9 @@ import {
   replaceStep,
   sequenceDepth,
   updateStep,
+  upgradeLegacySteps,
 } from './stepTree';
+import { LEGACY_ACTION_KINDS } from './constants';
 
 const tree = () => [
   { id: 'wait_1', type: 'wait', amount: 1, unit: 'days' },
@@ -259,5 +261,35 @@ describe('follow-up step tree helpers', () => {
       msg_1: ['Escreva a mensagem.', 'Variável desconhecida.'],
       flow: ['Muitas etapas.'],
     });
+  });
+
+  it('turns old "open a case" steps, also inside branches, into alerts without changing the input', () => {
+    const legacy = {
+      id: 'act_1',
+      type: 'action',
+      kind: 'open_case',
+      title: 'Ligar',
+    };
+    const steps = [
+      {
+        id: 'cond_1',
+        type: 'condition',
+        rule: 'replied',
+        yes: [],
+        no: [{ ...legacy, id: 'act_2' }],
+      },
+      legacy,
+      { id: 'act_3', type: 'action', kind: 'resolve' },
+    ];
+
+    const upgraded = upgradeLegacySteps(steps, LEGACY_ACTION_KINDS);
+
+    expect(findStep(upgraded, 'act_1')).toEqual({
+      ...legacy,
+      kind: 'handoff_alert',
+    });
+    expect(findStep(upgraded, 'act_2').kind).toBe('handoff_alert');
+    expect(findStep(upgraded, 'act_3').kind).toBe('resolve');
+    expect(legacy.kind).toBe('open_case');
   });
 });
