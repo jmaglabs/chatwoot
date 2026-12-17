@@ -314,6 +314,15 @@ en:
       invalid_credentials: 'This Google Cloud key is not working. Check the project ID and key file and try again.'
     leadsquared:
       invalid_endpoint_url: 'Endpoint URL must be a LeadSquared API URL.'
+    external_contact_lookup:
+      encryption_unavailable: 'This server has no encryption keys configured, so the access token cannot be stored safely. Ask the server administrator to set the ACTIVE_RECORD_ENCRYPTION keys.'
+      invalid_system_name: 'Enter the system name (up to 60 characters).'
+      endpoint:
+        invalid: 'Enter a valid endpoint URL, for example https://your-system.com/chatwoot/contact.'
+        https_required: 'The endpoint URL must start with https://.'
+        credentials_in_url: 'Do not put a user name or password in the URL. Chatwoot sends the access token in the Authorization header.'
+        internal_address: 'This address points to a local or internal network and is blocked for safety.'
+        port_not_allowed: 'Use the standard https port (443) or 8443.'
     openai:
       invalid_api_key: 'OpenAI API key is invalid or revoked. Please check your key in your OpenAI dashboard.'
     inboxes:
@@ -571,6 +580,10 @@ en:
     online:
       delete: '%{contact_name} is Online, please try again later'
   integration_apps:
+    external_contact_lookup:
+      name: 'External contact lookup'
+      short_description: 'Show who the contact is in your own system, next to the conversation.'
+      description: 'When a conversation opens, ask your own system (ERP, CRM, store) whether the contact exists there and show the answer to the agent. Read only: contacts are never changed.'
     stripe:
       name: 'Stripe'
       short_description: 'View customer billing details in conversations.'
