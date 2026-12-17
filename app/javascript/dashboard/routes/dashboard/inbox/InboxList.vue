@@ -20,6 +20,8 @@ import {
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
 import InboxBulkBar from './components/InboxBulkBar.vue';
+import InboxWebmailLink from './components/InboxWebmailLink.vue';
+import { WEBMAIL_ROUTES } from 'dashboard/routes/dashboard/webmail/helpers/folders';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
 import CmdBarConversationSnooze from 'dashboard/routes/dashboard/commands/CmdBarConversationSnooze.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -57,6 +59,25 @@ const inboxById = useMapGetter('inboxes/getInboxById');
 const allInboxes = useMapGetter('inboxes/getInboxes');
 const accountLabels = useMapGetter('labels/getLabels');
 const currentUserId = useMapGetter('getCurrentUserID');
+const webmailAccounts = useMapGetter('webmail/getAccounts');
+const webmailUnread = useMapGetter('webmail/getTotalUnread');
+
+// The "E-mails" tab points to the full mailbox (Webmail keeps its route); with
+// an email inbox filter, Webmail opens on that account.
+const showWebmailLink = computed(
+  () => tab.value === 'emails' && (webmailAccounts.value || []).length > 0
+);
+const webmailRoute = computed(() => {
+  const accountIds = (webmailAccounts.value || []).map(account => account.id);
+  const query = accountIds.includes(Number(inboxId.value))
+    ? { inbox_id: String(inboxId.value) }
+    : {};
+  return {
+    name: WEBMAIL_ROUTES.DASHBOARD,
+    params: { accountId: route.params.accountId },
+    query,
+  };
+});
 
 const currentConversationId = computed(() => Number(route.params.id));
 
@@ -528,6 +549,11 @@ onMounted(() => {
           {{ $t('INBOX.FILTERS.CLEAR') }}
         </button>
       </div>
+      <InboxWebmailLink
+        v-if="showWebmailLink"
+        :to="webmailRoute"
+        :unread-count="webmailUnread || 0"
+      />
       <InboxBulkBar
         v-if="isSelecting"
         :selected-count="selectedIds.length"

@@ -197,6 +197,17 @@
       "CANCEL": "Cancelar seleção",
       "LIMIT": "Até 100 por vez",
       "SELECT_ITEM": "Selecionar {name}"
+    },
+    "SWIPE": {
+      "READ": "Lida",
+      "UNREAD": "Não lida",
+      "DELETE": "Excluir"
+    },
+    "WEBMAIL": {
+      "TITLE": "Webmail",
+      "DESCRIPTION": "Conversas completas de e-mail, pastas e respostas de cada conta de e-mail.",
+      "UNREAD": "Não lidos: {count}",
+      "OPEN": "Abrir Webmail"
     }
   }
 }
