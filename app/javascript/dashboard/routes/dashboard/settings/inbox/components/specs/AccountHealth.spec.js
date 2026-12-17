@@ -122,4 +122,33 @@ describe('AccountHealth', () => {
     expect(wrapper.text()).toContain('The connection needs to be refreshed');
     expect(wrapper.text()).not.toContain('Stale Business Name');
   });
+  describe('webhook URL', () => {
+    const single = 'https://chat.example.test/webhooks/whatsapp';
+    const legacy = 'https://chat.example.test/webhooks/whatsapp/+5521000000001';
+    const health = configured => ({
+      webhook_configuration: { application: configured },
+      expected_webhook_url: single,
+      accepted_webhook_urls: [single, legacy],
+    });
+
+    it.each([single, legacy])('treats %s as configured', configured => {
+      const wrapper = mountComponent(health(configured));
+
+      expect(wrapper.text()).toContain(
+        'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.CONFIGURED_SUCCESS'
+      );
+      expect(wrapper.text()).not.toContain(
+        'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.URL_MISMATCH'
+      );
+    });
+
+    it('flags another URL and shows the single one as expected', () => {
+      const wrapper = mountComponent(health('https://other.example.test/hook'));
+
+      expect(wrapper.text()).toContain(
+        'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.URL_MISMATCH'
+      );
+      expect(wrapper.text()).toContain(single);
+    });
+  });
 });

@@ -17,11 +17,13 @@ import TextArea from 'next/textarea/TextArea.vue';
 import { sanitizeAllowedDomains } from 'dashboard/helper/URLHelper';
 import WhatsappBusinessManagementToken from './WhatsappBusinessManagementToken.vue';
 import HmacSecretKey from './components/HmacSecretKey.vue';
+import WebhookUrlField from '../components/WebhookUrlField.vue';
 import WahaConnection from '../channels/waha/WahaConnection.vue';
 
 export default {
   components: {
     SettingsFieldSection,
+    WebhookUrlField,
     SettingsToggleSection,
     SettingsAccordion,
     ImapSettings,
@@ -73,6 +75,10 @@ export default {
         this.inbox.provider === 'whatsapp_cloud' &&
         !this.isEmbeddedSignupWhatsApp
       );
+    },
+    maskedWhatsAppApiKey() {
+      const lastDigits = this.inbox.api_key_last_digits;
+      return lastDigits ? `••••••••${lastDigits}` : '••••••••';
     },
     isWhatsAppAppSecretMissing() {
       return !this.inbox.provider_config?.app_secret;
@@ -190,6 +196,7 @@ export default {
         };
 
         await this.$store.dispatch('inboxes/updateInbox', payload);
+        this.whatsAppInboxAPIKey = '';
         useAlert(this.$t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
       } catch (error) {
         useAlert(this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
@@ -411,16 +418,18 @@ export default {
   </div>
   <div v-else-if="isAWhatsAppChannel && !isATwilioChannel">
     <div v-if="inbox.provider_config">
+      <!-- One URL and one verify token for every number, set in Super Admin: no token per inbox here. -->
+      <SettingsFieldSection
+        v-if="isAWhatsAppCloudChannel && inbox.callback_webhook_url"
+        :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_URL_TITLE')"
+        :help-text="
+          $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_URL_SUBHEADER')
+        "
+      >
+        <WebhookUrlField :url="inbox.callback_webhook_url" />
+      </SettingsFieldSection>
       <!-- Embedded Signup Section -->
       <template v-if="isEmbeddedSignupWhatsApp">
-        <SettingsFieldSection
-          :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_TITLE')"
-          :help-text="
-            $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_SUBHEADER')
-          "
-        >
-          <woot-code :script="inbox.provider_config.webhook_verify_token" />
-        </SettingsFieldSection>
         <SettingsFieldSection
           v-if="showWhatsAppReconfigure"
           :label="
@@ -443,20 +452,18 @@ export default {
       <!-- Manual Setup Section -->
       <template v-else-if="!isEmbeddedSignupWhatsApp">
         <SettingsFieldSection
-          :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_TITLE')"
-          :help-text="
-            $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_SUBHEADER')
-          "
-        >
-          <woot-code :script="inbox.provider_config.webhook_verify_token" />
-        </SettingsFieldSection>
-        <SettingsFieldSection
           :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_SECTION_TITLE')"
           :help-text="
             $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_SECTION_SUBHEADER')
           "
         >
-          <woot-code :script="inbox.provider_config.api_key" />
+          <!-- Masked: the API sends only the last digits, never the full access token. -->
+          <code
+            data-test-id="whatsapp-api-key-masked"
+            class="block break-all rounded-lg bg-n-alpha-1 px-3 py-2 text-sm text-n-slate-12"
+          >
+            {{ maskedWhatsAppApiKey }}
+          </code>
         </SettingsFieldSection>
         <SettingsFieldSection
           :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_SECTION_UPDATE_TITLE')"
@@ -469,7 +476,9 @@ export default {
           >
             <woot-input
               v-model="whatsAppInboxAPIKey"
-              type="text"
+              type="password"
+              autocomplete="new-password"
+              data-test-id="whatsapp-api-key-input"
               class="flex-1 mr-2 [&>input]:!mb-0"
               :placeholder="
                 $t(
@@ -503,7 +512,8 @@ export default {
             <woot-input
               v-model="whatsAppAppSecret"
               type="password"
-              autocomplete="off"
+              autocomplete="new-password"
+              data-test-id="whatsapp-app-secret-input"
               class="flex-1 mr-2 [&>input]:!mb-0"
               :placeholder="
                 $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_APP_SECRET_PLACEHOLDER')

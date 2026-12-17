@@ -362,7 +362,10 @@
           "TITLE": "Callback URL",
           "SUBTITLE": "You have to configure the webhook URL and the verification token in the Facebook Developer portal with the values shown below.",
           "WEBHOOK_URL": "Webhook URL",
-          "WEBHOOK_VERIFICATION_TOKEN": "Webhook Verification Token"
+          "WEBHOOK_VERIFICATION_TOKEN": "Webhook Verification Token",
+          "LEGACY_URL_NOTE": "The old URL with the number keeps working.",
+          "SUPER_ADMIN_NOTE": "The webhook URL and token are the same for every number and are set in Super Admin.",
+          "URL_COPIED": "Webhook URL copied"
         },
         "MANUAL_SETUP": {
           "HEADER": {
@@ -1460,7 +1463,9 @@
         "LABEL": "Enable voice calling",
         "DESCRIPTION": "Allow agents to start and receive WhatsApp voice calls on this inbox. Available only on embedded-signup WhatsApp Cloud channels with calling permission granted by Meta."
       },
-      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Update Pre Chat Form Settings"
+      "UPDATE_PRE_CHAT_FORM_SETTINGS": "Update Pre Chat Form Settings",
+      "WHATSAPP_WEBHOOK_URL_TITLE": "Webhook callback URL",
+      "WHATSAPP_WEBHOOK_URL_SUBHEADER": "The webhook URL and token are the same for every number and are set in Super Admin. The old URL with the number keeps working."
     },
     "HELP_CENTER": {
       "LABEL": "Help Center",
