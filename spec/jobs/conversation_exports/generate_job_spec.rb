@@ -112,6 +112,24 @@ RSpec.describe ConversationExports::GenerateJob do
     expect(text).not_to include('preciso de ajuda')
   end
 
+  it 'hashes the header of an export with no messages' do
+    empty = create_export(include_private: false, since: '2026-12-17T00:00:00Z')
+    described_class.perform_now(empty.id)
+
+    empty.reload
+    expect(empty).to be_completed
+    expect(empty.messages_count).to eq(0)
+    expect(empty.content_sha256).to match(/\A\h{64}\z/)
+    text = pdf_text(empty)
+    expect(text).to include('Nenhuma mensagem', empty.content_sha256)
+  end
+
+  it 'does not print permanent storage links of the attachments' do
+    described_class.perform_now(export.id)
+
+    expect(pdf_text(export.reload)).not_to include('/rails/active_storage/')
+  end
+
   it 'gives the same content hash for the same data' do
     described_class.perform_now(export.id)
     first = export.reload.content_sha256

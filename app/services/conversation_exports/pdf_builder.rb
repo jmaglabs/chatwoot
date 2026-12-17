@@ -188,9 +188,10 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
 
   # --- Mensagens ---------------------------------------------------------
 
+  # each_entry também calcula o SHA-256 do conteúdo; com 0 mensagens ele cobre
+  # só o cabeçalho, então precisa rodar mesmo assim.
   def draw_messages
-    return @pdf.text(safe(t('header.no_messages')), color: MUTED) if @content.total.zero?
-
+    @pdf.text(safe(t('header.no_messages')), color: MUTED) if @content.total.zero?
     @content.each_entry { |entry| draw_entry(entry) }
   end
 
@@ -316,7 +317,7 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
     @pdf.text safe("SHA-256: #{info.sha256}"), size: 7.5, color: MUTED if info.sha256
     draw_thumbnail(info.thumbnail) if info.thumbnail
     @pdf.text safe(t('labels.image_unavailable')), size: 8, color: ALERT_COLOR if info.unavailable && info.file_type.to_s == 'image'
-    draw_link(info.url || info.external_url)
+    draw_link(info.external_url)
   end
 
   def attachment_kind(info)

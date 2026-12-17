@@ -19,7 +19,7 @@ class ConversationExports::Content # rubocop:disable Metrics/ClassLength
   RAW_IMAGE_TYPES = %w[image/png image/jpeg image/jpg].freeze
 
   Entry = Struct.new(:position, :message, :author_role, :author_name, :kind, :attachments, keyword_init: true)
-  AttachmentInfo = Struct.new(:id, :filename, :content_type, :byte_size, :sha256, :url, :external_url, :file_type, :thumbnail,
+  AttachmentInfo = Struct.new(:id, :filename, :content_type, :byte_size, :sha256, :external_url, :file_type, :thumbnail,
                               :unavailable, :fallback_title, :coordinates, keyword_init: true)
 
   attr_reader :export, :conversation, :total, :counts, :first_at, :last_at, :content_sha256
@@ -165,7 +165,6 @@ class ConversationExports::Content # rubocop:disable Metrics/ClassLength
     return info.tap { |i| i.filename = attachment.fallback_title } unless attachment.file.attached?
 
     blob = attachment.file.blob
-    info.url = attachment_url(attachment)
     fill_blob(info, blob)
     read_blob(blob, info, attachment.image?)
     info
@@ -181,12 +180,6 @@ class ConversationExports::Content # rubocop:disable Metrics/ClassLength
     return unless attachment.location?
 
     [attachment.coordinates_lat, attachment.coordinates_long]
-  end
-
-  def attachment_url(attachment)
-    attachment.file_url.presence
-  rescue StandardError
-    nil
   end
 
   def read_blob(blob, info, image)
