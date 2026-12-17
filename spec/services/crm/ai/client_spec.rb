@@ -77,7 +77,8 @@ RSpec.describe Crm::Ai::Client do
 
       before { register_provider_key }
 
-      it_behaves_like 'a blocked call', :disabled, 'blocked_disabled'
+      # AI is on by default; the monthly budget is still required.
+      it_behaves_like 'a blocked call', :no_budget, 'blocked_budget'
     end
 
     context 'when there is no budget' do

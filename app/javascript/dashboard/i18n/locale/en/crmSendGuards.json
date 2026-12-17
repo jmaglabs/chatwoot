@@ -86,6 +86,7 @@
       "SOURCE": {
         "FOLLOWUP": "Follow-up",
         "AI_AGENT": "AI agent",
+        "AI_HANDOFF": "AI handoff message",
         "CAMPAIGN": "Campaign",
         "LEAD_SOURCE": "Lead source",
         "TEST": "Test",
@@ -101,6 +102,8 @@
         "MESSAGE_INVALID": "The message could not be created.",
         "CONTACT_OPTED_OUT": "The customer asked not to get automated messages.",
         "ACCOUNT_PAUSED": "Automated sends of the account were paused.",
+        "HUMAN_TOOK_OVER": "A person took over the conversation before sending.",
+        "CONVERSATION_CLOSED": "The conversation was resolved or snoozed before sending.",
         "OTHER": "Reason: {code}"
       }
     }

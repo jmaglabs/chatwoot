@@ -914,12 +914,6 @@ const menuItems = computed(() => {
           to: accountScopedRoute('copilot_settings_index'),
         },
         {
-          name: 'Settings CRM AI',
-          label: t('SIDEBAR.CRM_AI'),
-          icon: 'i-lucide-sparkles',
-          to: accountScopedRoute('crm_ai_settings_index'),
-        },
-        {
           name: 'Settings Macros',
           label: t('SIDEBAR.MACROS'),
           icon: 'i-lucide-toy-brick',

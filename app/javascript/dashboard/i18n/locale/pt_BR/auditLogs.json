@@ -31,7 +31,8 @@
         "AUTOMATION_RULES": "Regras de automação",
         "MACROS": "Macros",
         "CONVERSATION_DELETIONS": "Exclusões de conversas",
-        "MESSAGE_DELETIONS": "Exclusões de mensagens"
+        "MESSAGE_DELETIONS": "Exclusões de mensagens",
+        "MCP_CALLS": "Chamadas MCP de robôs"
       },
       "SORT": {
         "NEWEST": "Mais recentes primeiro",
@@ -107,6 +108,12 @@
     },
     "MESSAGE": {
       "DELETE": "{agentName} excluiu uma mensagem na conversa #{conversationId}"
+    },
+    "AGENT_BOT": {
+      "MCP_CALL": "O robô {botName} usou {tool} pelo MCP",
+      "MCP_CALL_FAILED": "O robô {botName} tentou {tool} pelo MCP (recusado)",
+      "MCP_CALL_CONVERSATION": "O robô {botName} usou {tool} pelo MCP na conversa #{conversationId}",
+      "MCP_CALL_CONVERSATION_FAILED": "O robô {botName} tentou {tool} pelo MCP na conversa #{conversationId} (recusado)"
     }
   }
 }

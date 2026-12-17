@@ -96,7 +96,8 @@
       "WEBHOOK_URL": {
         "LABEL": "URL do Webhook",
         "PLACEHOLDER": "https://exemplo.com.br/webhook",
-        "REQUIRED": "URL Webhook é necessária"
+        "REQUIRED": "URL Webhook é necessária",
+        "HELP": "Opcional. Deixe em branco para um robô que só usa a API ou o MCP."
       },
       "ERRORS": {
         "NAME": "O nome do Robô é obrigatório",
@@ -112,6 +113,21 @@
     },
     "TYPES": {
       "WEBHOOK": "Webhook robô"
+    },
+    "MCP": {
+      "TITLE": "Conectar por MCP (Claude, Codex e outros clientes de IA)",
+      "DESCRIPTION": "Qualquer cliente MCP pode atuar como robô desta conta: lê as conversas das caixas em que o robô está conectado, responde, escreve notas privadas, muda etiquetas, passa a conversa para uma pessoa e lê ou edita contatos.",
+      "STEP_CREATE": "Crie um robô aqui. A URL do webhook é opcional: deixe em branco para um robô que só usa a API ou o MCP.",
+      "STEP_TOKEN": "Abra Editar no robô e copie o token de acesso.",
+      "STEP_INBOX": "Conecte o robô às caixas que ele deve atender (Caixas de entrada > caixa > aba de robôs). Cada caixa usa um robô externo ou os agentes de IA internos, nunca os dois.",
+      "STEP_CLIENT": "Adicione o servidor no seu cliente com o token, como nos exemplos abaixo.",
+      "ENDPOINT": "Endereço do servidor (Streamable HTTP)",
+      "CLAUDE": "Claude Code",
+      "CODEX": "Codex",
+      "COPY": "Copiar",
+      "COPIED": "Copiado para a área de transferência",
+      "TOOLS": "Ferramentas: list_inboxes, list_conversations, get_conversation, send_message, add_private_note, update_labels, list_handoff_targets, handoff_to_human, get_contact e update_contact. Responde ao cliente só com a conversa pendente (o robô no comando); depois da passagem para uma pessoa, só notas privadas.",
+      "SECURITY": "Trate o token como uma senha e nunca o coloque no Git. Gerar um token novo em Editar revoga o anterior. Cada chamada fica registrada em Configurações > Auditoria."
     }
   }
 }

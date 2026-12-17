@@ -36,7 +36,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 vi.mock('dashboard/api/crmAiAgents', () => ({
-  default: { show: vi.fn(), create: vi.fn(), update: vi.fn() },
+  default: { get: vi.fn(), show: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
@@ -60,6 +60,9 @@ const mountPage = async () => {
 const inboxCheckbox = (wrapper, index) =>
   wrapper.findAll('[data-testid="ai-agent-inbox"]')[index].get('input');
 
+const routeCheckbox = (wrapper, index) =>
+  wrapper.findAll('[data-testid="ai-agent-route"]')[index].get('input');
+
 describe('AI agent form', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -72,16 +75,33 @@ describe('AI agent form', () => {
     });
     CrmAiAgentsAPI.create.mockResolvedValue({ data: { payload: { id: 1 } } });
     CrmAiAgentsAPI.update.mockResolvedValue({ data: { payload: { id: 3 } } });
+    CrmAiAgentsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          { id: 3, name: 'Luna', routing_description: '' },
+          { id: 4, name: 'Financeiro', routing_description: 'Boletos' },
+        ],
+      },
+    });
   });
 
-  it('creates an agent with inboxes, handoff settings and only working capabilities', async () => {
+  it('creates a triage agent with inboxes, routes, handoff settings and only working capabilities', async () => {
     const wrapper = await mountPage();
 
     expect(mocks.dispatch).toHaveBeenCalledWith('teams/get');
     expect(mocks.dispatch).toHaveBeenCalledWith('agents/get');
     expect(wrapper.text()).toContain('WhatsApp');
     await wrapper.get('[data-testid="ai-agent-name"]').setValue('  Luna ');
-    await wrapper.get('[data-testid="ai-agent-enabled"]').trigger('click');
+    expect(wrapper.find('[data-testid="ai-agent-enabled"]').exists()).toBe(
+      false
+    );
+    await wrapper.get('[data-testid="ai-agent-role-triage"] input').setValue();
+    await wrapper
+      .get('[data-testid="ai-agent-routing-description"]')
+      .setValue(' Recepção ');
+    expect(wrapper.findAll('[data-testid="ai-agent-route"]')).toHaveLength(2);
+    expect(wrapper.text()).toContain('Boletos');
+    await routeCheckbox(wrapper, 1).setValue(true);
     await wrapper
       .get('[data-testid="ai-agent-instructions"]')
       .setValue('Seja breve.');
@@ -100,7 +120,9 @@ describe('AI agent form', () => {
 
     expect(CrmAiAgentsAPI.create).toHaveBeenCalledWith({
       name: 'Luna',
-      enabled: true,
+      role: 'triage',
+      routing_description: 'Recepção',
+      route_agent_ids: [4],
       instructions: 'Seja breve.',
       knowledge: 'Abrimos às 9h.',
       inbox_ids: [7],
@@ -161,7 +183,9 @@ describe('AI agent form', () => {
         payload: {
           id: 3,
           name: 'Luna',
-          enabled: true,
+          role: 'specialist',
+          routing_description: 'Vendas',
+          route_agent_ids: [4],
           instructions: 'Oi',
           knowledge: '',
           inbox_ids: [8],
@@ -186,6 +210,9 @@ describe('AI agent form', () => {
     expect(wrapper.get('[data-testid="ai-agent-name"]').element.value).toBe(
       'Luna'
     );
+    // The agent itself is not offered as a route target.
+    expect(wrapper.findAll('[data-testid="ai-agent-route"]')).toHaveLength(1);
+    expect(routeCheckbox(wrapper, 0).element.checked).toBe(true);
     // Sorted by name: Site (8) comes first.
     expect(inboxCheckbox(wrapper, 0).element.checked).toBe(true);
     expect(inboxCheckbox(wrapper, 1).element.checked).toBe(false);
@@ -202,6 +229,9 @@ describe('AI agent form', () => {
       '3',
       expect.objectContaining({
         name: 'Luna',
+        role: 'specialist',
+        routing_description: 'Vendas',
+        route_agent_ids: [4],
         inbox_ids: [8],
         handoff_message: '',
       })

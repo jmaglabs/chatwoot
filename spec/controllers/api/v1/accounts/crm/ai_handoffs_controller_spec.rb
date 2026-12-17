@@ -7,7 +7,7 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
   let(:outsider) { create(:user, account: account, role: :agent) }
   let(:inbox) { create(:inbox, account: account) }
   let!(:agent) do
-    create(:crm_ai_agent, :enabled, account: account).tap { |item| item.crm_ai_agent_inboxes.create!(inbox: inbox) }
+    create(:crm_ai_agent, account: account).tap { |item| item.crm_ai_agent_inboxes.create!(inbox: inbox) }
   end
   let(:conversation) { create(:conversation, account: account, inbox: inbox, assignee: member, status: :open) }
   let!(:handoff) do

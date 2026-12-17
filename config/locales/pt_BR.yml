@@ -322,6 +322,8 @@ pt_BR:
       invalid_api_key: 'A chave da API da OpenAI é inválida ou revogada. Por favor, verifique sua chave no seu painel da OpenAI.'
     inboxes:
       bot_provider_conflict: 'Desconecte %{current_provider} antes de conectar %{requested_provider}'
+      crm_ai_agents_provider: 'Agentes de IA internos'
+      internal_bot_not_allowed: 'O robô interno de um agente de IA não pode ser conectado como robô externo.'
       imap:
         socket_error: Por favor, verifique a conexão de rede, endereço IMAP e tente novamente.
         no_response_error: 'O servidor IMAP recusou o acesso. Confira o usuário (normalmente o e-mail completo) e a senha da caixa de e-mail.'
@@ -897,6 +899,10 @@ pt_BR:
       assignee_invalid: 'Escolha um agente desta conta.'
       invalid_inbox: 'Escolha caixas de entrada desta conta.'
       inbox_taken: 'Uma das caixas de entrada já tem outro agente de IA.'
+      role_invalid: 'Escolha o papel do agente: triagem ou especialista.'
+      routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
+      triage_taken: 'Esta caixa de entrada já tem um agente de triagem. Cada caixa pode ter só um.'
+      route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
     handoff:
       note: 'O agente de IA %{agent} passou esta conversa para uma pessoa. Motivo: %{reason}.'
       summary: 'Resumo'
@@ -906,6 +912,8 @@ pt_BR:
         ai_unavailable: 'a IA está indisponível (desligada, sem orçamento, sem chave ou erro do provedor)'
         reply_limit: 'limite de respostas atingido'
         manual: 'uma pessoa assumiu'
+    transfer:
+      note: 'O agente de IA %{from} passou esta conversa para o agente de IA %{to}. Resumo: %{summary}'
   crm_ai_settings:
     errors:
       budget_invalid: 'O orçamento mensal precisa ser maior que zero (até R$ 1.000.000) ou ficar vazio.'

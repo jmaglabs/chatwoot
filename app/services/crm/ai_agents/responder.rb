@@ -1,12 +1,20 @@
-# Answers the last customer message of a conversation with the inbox AI agent.
+# Answers the last customer message of a conversation with the AI agent in
+# charge of it (CrmAiAgent.for_conversation: the inbox triage agent, or the
+# agent the conversation was passed to).
 #
-# It answers only when the inbox has an enabled agent, no human is assigned,
+# It answers only when the inbox has a linked agent, no human is assigned,
 # no handoff pauses the conversation and the reply limit is not reached. A
 # newer customer message wins (debounce), and the reply is unique per
 # customer message (one Crm::Outbound source per customer message). Replies go
 # through Crm::Outbound, so the inbox CrmSendGuard applies. The provider call
 # runs outside the conversation lock; the answer re-checks everything inside it.
+#
+# An agent with routes may pass the conversation to one of its targets
+# (transfer_to_agent): the target then answers the same customer message, up to
+# MAX_TRANSFERS passes per message. The model text of a transfer never reaches
+# the customer.
 class Crm::AiAgents::Responder
+  MAX_TRANSFERS = 2
   HISTORY_LIMIT = 20
   MAX_TOKENS = 800
   TEMPERATURE = 0.3
@@ -22,23 +30,29 @@ class Crm::AiAgents::Responder
     return if agent.nil?
     return reply_limit_handoff(agent) if reply_limit_reached?(agent)
 
-    result = client(agent).chat(messages: history, system: system_prompt(agent), tools: tools(agent),
+    answer(agent, 0)
+  end
+
+  private
+
+  def answer(agent, transfers)
+    result = client(agent).chat(messages: history, system: system_prompt(agent, transfers), tools: tools(agent, transfers),
                                 temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
+    next_agent = nil
     @conversation.with_lock do
       @conversation.reload
       next unless answerable_agent&.id == agent.id
 
-      handle_result(agent, result)
+      next_agent = handle_result(agent, result, transfers)
     end
+    answer(next_agent, transfers + 1) if next_agent
   end
-
-  private
 
   def answerable_agent
     return unless customer_message?
     return if newer_customer_message? || already_answered? || with_people?
 
-    CrmAiAgent.active_for(@conversation.inbox)
+    CrmAiAgent.for_conversation(@conversation)
   end
 
   def with_people?
@@ -75,19 +89,68 @@ class Crm::AiAgents::Responder
     end
   end
 
-  def handle_result(agent, result)
-    return handoff(agent, 'ai_unavailable', unavailable_summary(result), nil) unless result.ok?
+  # Returns the agent that must answer next (after a transfer), else nil.
+  def handle_result(agent, result, transfers)
+    unless result.ok?
+      handoff(agent, 'ai_unavailable', unavailable_summary(result), nil)
+      return
+    end
 
-    call = result.tool_calls.find { |tool_call| tool_call[:name].to_s == Crm::AiAgents::HandoffTool.tool_name }
+    call = tool_call(result, Crm::AiAgents::HandoffTool.tool_name)
     if call
       arguments = call[:arguments].to_h.stringify_keys
       reason = Crm::AiAgents::HandoffTool.normalize_reason(arguments['reason'])
       # Only the configured handoff message reaches the customer, never the model text.
-      return handoff(agent, reason, arguments['summary'], agent.handoff_message)
+      handoff(agent, reason, arguments['summary'], agent.handoff_message)
+      return
     end
-    return handoff(agent, 'ai_unavailable', 'empty_reply', nil) if result.content.blank?
 
-    deliver(agent, result.content)
+    call = tool_call(result, Crm::AiAgents::TransferTool.tool_name) if transfer_allowed?(agent, transfers)
+    return transfer(agent, call[:arguments].to_h.stringify_keys) if call
+
+    reply(agent, result.content)
+  end
+
+  def reply(agent, content)
+    if content.blank?
+      handoff(agent, 'ai_unavailable', 'empty_reply', nil)
+    else
+      deliver(agent, content)
+    end
+    nil
+  end
+
+  def tool_call(result, name)
+    result.tool_calls.find { |call| call[:name].to_s == name }
+  end
+
+  # The target must be one of the agent routes; otherwise people take over.
+  def transfer(agent, arguments)
+    target = agent.route_targets.find_by(id: arguments['agent_id'].to_s.strip.to_i)
+    if target.nil?
+      handoff(agent, 'ai_unavailable', 'invalid_transfer', nil)
+      return
+    end
+
+    CrmAiConversationAgent.assign!(@conversation, target, from: agent)
+    add_transfer_note(agent, target, arguments['summary'])
+    target
+  end
+
+  def add_transfer_note(agent, target, summary)
+    Messages::MessageBuilder.new(agent.agent_bot, @conversation,
+                                 { content: transfer_note(agent, target, summary), private: true, message_type: :outgoing }).perform
+  end
+
+  def transfer_note(agent, target, summary)
+    locale = @conversation.account.locale.to_s
+    I18n.with_locale(I18n.locale_available?(locale) ? locale : I18n.default_locale) do
+      I18n.t('crm_ai_agents.transfer.note', from: agent.name, to: target.name, summary: summary.to_s.strip.presence || '-')
+    end
+  end
+
+  def transfer_allowed?(agent, transfers)
+    transfers < MAX_TRANSFERS && agent.route_targets.exists?
   end
 
   def unavailable_summary(result)
@@ -107,8 +170,10 @@ class Crm::AiAgents::Responder
     Crm::Ai::Client.new(account: @conversation.account, feature: 'agent', source: agent, conversation: @conversation)
   end
 
-  def tools(agent)
-    agent.capability?('handoff') ? [Crm::AiAgents::HandoffTool] : []
+  def tools(agent, transfers)
+    list = agent.capability?('handoff') ? [Crm::AiAgents::HandoffTool] : []
+    list << Crm::AiAgents::TransferTool if transfer_allowed?(agent, transfers)
+    list
   end
 
   def history
@@ -120,14 +185,25 @@ class Crm::AiAgents::Responder
     end
   end
 
-  def system_prompt(agent)
+  def system_prompt(agent, transfers)
     [
       "You are #{agent.name}, a customer service assistant. Answer in the customer's language, briefly and politely.",
       'Use only the instructions and knowledge below. Never invent prices, policies or facts.',
       'If you cannot help, or the customer asks for a person, call the handoff tool.',
+      routes_section(agent, transfers),
       section('Instructions', agent.instructions),
       section('Knowledge', agent.knowledge)
     ].compact.join("\n\n")
+  end
+
+  def routes_section(agent, transfers)
+    return unless transfer_allowed?(agent, transfers)
+
+    lines = agent.route_targets.order(:id).map do |target|
+      "- id #{target.id}: #{target.name}#{": #{target.routing_description}" if target.routing_description.present?}"
+    end
+    "## Agents you can pass to\nWhen the customer need matches one of these agents better than you, " \
+      "call transfer_to_agent with its id instead of answering.\n#{lines.join("\n")}"
   end
 
   def section(title, text)

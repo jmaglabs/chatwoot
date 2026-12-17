@@ -5,7 +5,7 @@ RSpec.describe CrmAiAgentListener do
   let(:inbox) { create(:inbox, account: account) }
   let(:human) { create(:user, account: account, role: :agent) }
   let!(:agent) do
-    create(:crm_ai_agent, :enabled, account: account).tap { |item| item.crm_ai_agent_inboxes.create!(inbox: inbox) }
+    create(:crm_ai_agent, account: account).tap { |item| item.crm_ai_agent_inboxes.create!(inbox: inbox) }
   end
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
 
@@ -20,9 +20,9 @@ RSpec.describe CrmAiAgentListener do
     end
   end
 
-  it 'ignores private notes, empty messages and inboxes without an enabled agent' do
+  it 'ignores private notes, empty messages and inboxes without an AI agent' do
     expect { message(message_type: :outgoing, sender: human, content: 'nota', private: true) }.not_to have_enqueued_job(Crm::AiAgents::MessageJob)
-    agent.update!(enabled: false)
+    agent.crm_ai_agent_inboxes.destroy_all
     expect { message(message_type: :incoming, sender: conversation.contact, content: 'Oi') }.not_to have_enqueued_job(Crm::AiAgents::MessageJob)
   end
 
@@ -37,6 +37,20 @@ RSpec.describe CrmAiAgentListener do
 
     conversation.resolved!
     expect(handoff.reload.status).to eq('released')
+  end
+
+  it 'pauses the agent the conversation was passed to and starts again with triage after resolving' do
+    finance = create(:crm_ai_agent, account: account)
+    agent.update!(role: 'triage')
+    agent.routes.create!(target_agent: finance)
+    CrmAiConversationAgent.assign!(conversation, finance, from: agent)
+
+    message(message_type: :outgoing, sender: human, content: 'Oi, sou a Ana')
+    expect(CrmAiHandoff.find_by!(conversation: conversation).crm_ai_agent).to eq(finance)
+
+    conversation.resolved!
+    expect(CrmAiConversationAgent.where(conversation: conversation)).to be_empty
+    expect(CrmAiAgent.for_conversation(conversation)).to eq(agent)
   end
 
   it 'does not treat AI agent bot messages as a takeover' do

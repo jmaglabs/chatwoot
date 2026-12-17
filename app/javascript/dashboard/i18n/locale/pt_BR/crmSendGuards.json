@@ -86,6 +86,7 @@
       "SOURCE": {
         "FOLLOWUP": "Follow-up",
         "AI_AGENT": "Agente de IA",
+        "AI_HANDOFF": "Mensagem de transferência da IA",
         "CAMPAIGN": "Campanha",
         "LEAD_SOURCE": "Fonte de leads",
         "TEST": "Teste",
@@ -101,6 +102,8 @@
         "MESSAGE_INVALID": "Não foi possível criar a mensagem.",
         "CONTACT_OPTED_OUT": "O cliente pediu para não receber mensagens automáticas.",
         "ACCOUNT_PAUSED": "Os envios automáticos da conta estavam pausados.",
+        "HUMAN_TOOK_OVER": "Uma pessoa assumiu a conversa antes do envio.",
+        "CONVERSATION_CLOSED": "A conversa foi resolvida ou adiada antes do envio.",
         "OTHER": "Motivo: {code}"
       }
     }

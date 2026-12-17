@@ -6,12 +6,24 @@ export const ROUTES = {
 
 export const ROUTE_NAMES = Object.values(ROUTES);
 
+// Tabs of the AI agents page (?tab=). Old Settings pages land here.
+export const TABS = {
+  AGENTS: 'agents',
+  HANDOFFS: 'handoffs',
+  COSTS: 'costs',
+};
+export const TAB_LIST = Object.values(TABS);
+
+// triage answers first in an inbox and passes the conversation on.
+export const ROLES = ['triage', 'specialist'];
+
 export const LIMITS = {
   NAME: 80,
   INSTRUCTIONS: 8000,
   KNOWLEDGE: 30000,
   HANDOFF_MESSAGE: 1000,
   MAX_REPLIES: 200,
+  ROUTING_DESCRIPTION: 500,
 };
 
 // Order shown in the form. Only handoff works today; the others are planned.
@@ -42,7 +54,9 @@ export const channelName = channelType =>
 
 export const emptyAgent = () => ({
   name: '',
-  enabled: false,
+  role: 'specialist',
+  routing_description: '',
+  route_agent_ids: [],
   instructions: '',
   knowledge: '',
   inbox_ids: [],
@@ -59,6 +73,7 @@ export const formFromAgent = agent => ({
     Object.keys(emptyAgent()).map(key => [key, agent[key] ?? emptyAgent()[key]])
   ),
   inbox_ids: [...(agent.inbox_ids || [])],
+  route_agent_ids: [...(agent.route_agent_ids || [])],
   capabilities: [...(agent.capabilities || ['handoff'])],
 });
 
@@ -67,10 +82,12 @@ const idOrNull = value =>
 
 export const buildPayload = form => ({
   name: form.name.trim(),
-  enabled: Boolean(form.enabled),
+  role: ROLES.includes(form.role) ? form.role : 'specialist',
+  routing_description: (form.routing_description || '').trim(),
   instructions: form.instructions,
   knowledge: form.knowledge,
   inbox_ids: [...form.inbox_ids],
+  route_agent_ids: [...form.route_agent_ids],
   capabilities: form.capabilities.filter(item =>
     ACTIVE_CAPABILITIES.includes(item)
   ),
@@ -88,6 +105,7 @@ export const validReplyLimit = value => {
 };
 
 // Why AI agents cannot answer yet, from the CRM AI settings endpoint, or null.
+// DISABLED only happens when support paused AI for the account (no UI switch).
 export const setupProblem = data => {
   if (!data) return null;
   if (!data.settings?.enabled) return 'DISABLED';
@@ -95,6 +113,12 @@ export const setupProblem = data => {
   if (!data.provider_status?.configured) return 'NO_KEY';
   return null;
 };
+
+// Inbox ids of an agent with `inboxId` added or removed.
+export const toggledIds = (ids, id, checked) =>
+  checked
+    ? [...new Set([...(ids || []), id])]
+    : (ids || []).filter(item => item !== id);
 
 export const apiErrorMessage = (error, fallback) =>
   error?.response?.data?.message || fallback;

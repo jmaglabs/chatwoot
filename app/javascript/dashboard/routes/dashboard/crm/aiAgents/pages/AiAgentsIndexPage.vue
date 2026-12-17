@@ -1,18 +1,28 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
+import CrmAiCosts from '../../../settings/crmAi/Index.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
-import { ROUTES, apiErrorMessage, channelName } from '../helpers';
+import {
+  ROUTES,
+  TABS,
+  TAB_LIST,
+  apiErrorMessage,
+  channelName,
+} from '../helpers';
 
-// AI agents of the account and the conversations they passed to people.
+// Internal AI agents (triage and specialists), the conversations they passed
+// to people, and the account AI costs and budget. External bots (webhook,
+// API or MCP) stay in Settings > Bots; each inbox uses one or the other.
 const { t } = useI18n();
+const route = useRoute();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 
@@ -22,6 +32,26 @@ const isLoading = ref(true);
 const hasError = ref(false);
 const confirmingId = ref(null);
 const busyId = ref(null);
+
+const TAB_LABELS = {
+  [TABS.AGENTS]: () => t('CRM_AI_AGENTS.TABS.AGENTS'),
+  [TABS.HANDOFFS]: () => t('CRM_AI_AGENTS.TABS.HANDOFFS'),
+  [TABS.COSTS]: () => t('CRM_AI_AGENTS.TABS.COSTS'),
+};
+
+const activeTab = computed(() =>
+  TAB_LIST.includes(route.query?.tab) ? route.query.tab : TABS.AGENTS
+);
+
+const selectTab = tab =>
+  router.replace({ ...route, query: { ...route.query, tab } });
+
+const tabLabel = tab => {
+  const label = TAB_LABELS[tab]();
+  return tab === TABS.HANDOFFS && handoffs.value.length
+    ? `${label} (${handoffs.value.length})`
+    : label;
+};
 
 const load = async () => {
   isLoading.value = true;
@@ -77,6 +107,18 @@ const inboxesText = agent =>
         .join(', ')
     : t('CRM_AI_AGENTS.LIST.NO_INBOXES');
 
+const routesText = agent =>
+  agent.routes?.length
+    ? t('CRM_AI_AGENTS.LIST.ROUTES', {
+        names: agent.routes.map(item => item.name).join(', '),
+      })
+    : '';
+
+const roleLabel = agent =>
+  agent.role === 'triage'
+    ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
+    : t('CRM_AI_AGENTS.ROLES.SPECIALIST');
+
 const conversationRoute = handoff =>
   accountScopedRoute('inbox_conversation', {
     conversation_id: handoff.conversation_id,
@@ -103,7 +145,30 @@ onMounted(load);
 
     <AiSetupWarning />
 
-    <div v-if="isLoading" class="flex justify-center py-10">
+    <nav
+      class="flex flex-wrap gap-1 border-b border-n-weak"
+      :aria-label="t('CRM_AI_AGENTS.TITLE')"
+    >
+      <button
+        v-for="tab in TAB_LIST"
+        :key="tab"
+        type="button"
+        :data-testid="`ai-tab-${tab}`"
+        :aria-current="activeTab === tab ? 'page' : undefined"
+        class="px-3 py-2 -mb-px text-sm border-b-2"
+        :class="
+          activeTab === tab
+            ? 'border-n-brand text-n-slate-12 font-medium'
+            : 'border-transparent text-n-slate-11 hover:text-n-slate-12'
+        "
+        @click="selectTab(tab)"
+      >
+        {{ tabLabel(tab) }}
+      </button>
+    </nav>
+
+    <CrmAiCosts v-if="activeTab === TABS.COSTS" />
+    <div v-else-if="isLoading" class="flex justify-center py-10">
       <Spinner />
     </div>
     <div
@@ -121,7 +186,7 @@ onMounted(load);
         @click="load"
       />
     </div>
-    <template v-else>
+    <template v-else-if="activeTab === TABS.AGENTS">
       <section class="flex flex-col gap-3">
         <p
           v-if="!agents.length"
@@ -150,22 +215,26 @@ onMounted(load);
                   {{ agent.name }}
                 </span>
                 <span
+                  data-testid="ai-agent-role"
                   class="px-2 py-0.5 text-xs rounded-full"
                   :class="
-                    agent.enabled
-                      ? 'bg-n-teal-3 text-n-teal-11'
-                      : 'bg-n-slate-3 text-n-slate-11'
+                    agent.role === 'triage'
+                      ? 'bg-n-violet-3 text-n-violet-11'
+                      : 'bg-n-teal-3 text-n-teal-11'
                   "
                 >
-                  {{
-                    agent.enabled
-                      ? t('CRM_AI_AGENTS.LIST.ON')
-                      : t('CRM_AI_AGENTS.LIST.OFF')
-                  }}
+                  {{ roleLabel(agent) }}
                 </span>
               </span>
               <span class="text-xs truncate text-n-slate-11">
                 {{ inboxesText(agent) }}
+              </span>
+              <span
+                v-if="routesText(agent)"
+                data-testid="ai-agent-routes"
+                class="text-xs truncate text-n-slate-11"
+              >
+                {{ routesText(agent) }}
               </span>
             </button>
             <template v-if="confirmingId === agent.id">
@@ -204,66 +273,61 @@ onMounted(load);
           </li>
         </ul>
       </section>
-
-      <section class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <h2 class="mb-0 text-base font-medium text-n-slate-12">
-            {{ t('CRM_AI_AGENTS.HANDOFFS.TITLE') }}
-          </h2>
-          <p class="mb-0 text-sm text-n-slate-11">
-            {{ t('CRM_AI_AGENTS.HANDOFFS.DESCRIPTION') }}
-          </p>
-        </div>
-        <p
-          v-if="!handoffs.length"
-          data-testid="ai-handoffs-empty"
-          class="mb-0 text-sm text-n-slate-11"
-        >
-          {{ t('CRM_AI_AGENTS.HANDOFFS.EMPTY') }}
-        </p>
-        <ul
-          v-else
-          class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
-        >
-          <li
-            v-for="handoff in handoffs"
-            :key="handoff.id"
-            data-testid="ai-handoff-row"
-            class="flex flex-wrap items-center gap-3 px-4 py-3"
-          >
-            <div class="flex flex-col flex-1 min-w-0 gap-1">
-              <router-link
-                :to="conversationRoute(handoff)"
-                class="text-sm font-medium truncate text-n-slate-12 hover:underline"
-              >
-                #{{ handoff.conversation_id }} ·
-                {{
-                  handoff.contact_name || t('CRM_AI_AGENTS.HANDOFFS.NO_CONTACT')
-                }}
-              </router-link>
-              <span class="text-xs text-n-slate-11">
-                {{ t(`CRM_AI_AGENTS.REASONS.${handoff.reason.toUpperCase()}`) }}
-                · {{ handoff.agent_name }} · {{ handoff.inbox_name }}
-              </span>
-              <span
-                v-if="handoff.summary"
-                class="text-xs text-n-slate-11 line-clamp-2"
-              >
-                {{ handoff.summary }}
-              </span>
-            </div>
-            <Button
-              data-testid="ai-handoff-give-back"
-              :label="t('CRM_AI_AGENTS.HANDOFFS.GIVE_BACK')"
-              variant="faded"
-              size="sm"
-              type="button"
-              :is-loading="busyId === `handoff-${handoff.id}`"
-              @click="giveBack(handoff)"
-            />
-          </li>
-        </ul>
-      </section>
     </template>
+
+    <section v-else class="flex flex-col gap-3">
+      <p class="mb-0 text-sm text-n-slate-11">
+        {{ t('CRM_AI_AGENTS.HANDOFFS.DESCRIPTION') }}
+      </p>
+      <p
+        v-if="!handoffs.length"
+        data-testid="ai-handoffs-empty"
+        class="mb-0 text-sm text-n-slate-11"
+      >
+        {{ t('CRM_AI_AGENTS.HANDOFFS.EMPTY') }}
+      </p>
+      <ul
+        v-else
+        class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+      >
+        <li
+          v-for="handoff in handoffs"
+          :key="handoff.id"
+          data-testid="ai-handoff-row"
+          class="flex flex-wrap items-center gap-3 px-4 py-3"
+        >
+          <div class="flex flex-col flex-1 min-w-0 gap-1">
+            <router-link
+              :to="conversationRoute(handoff)"
+              class="text-sm font-medium truncate text-n-slate-12 hover:underline"
+            >
+              #{{ handoff.conversation_id }} ·
+              {{
+                handoff.contact_name || t('CRM_AI_AGENTS.HANDOFFS.NO_CONTACT')
+              }}
+            </router-link>
+            <span class="text-xs text-n-slate-11">
+              {{ t(`CRM_AI_AGENTS.REASONS.${handoff.reason.toUpperCase()}`) }}
+              · {{ handoff.agent_name }} · {{ handoff.inbox_name }}
+            </span>
+            <span
+              v-if="handoff.summary"
+              class="text-xs text-n-slate-11 line-clamp-2"
+            >
+              {{ handoff.summary }}
+            </span>
+          </div>
+          <Button
+            data-testid="ai-handoff-give-back"
+            :label="t('CRM_AI_AGENTS.HANDOFFS.GIVE_BACK')"
+            variant="faded"
+            size="sm"
+            type="button"
+            :is-loading="busyId === `handoff-${handoff.id}`"
+            @click="giveBack(handoff)"
+          />
+        </li>
+      </ul>
+    </section>
   </CrmPageLayout>
 </template>

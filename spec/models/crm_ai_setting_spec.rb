@@ -3,11 +3,11 @@ require 'rails_helper'
 RSpec.describe CrmAiSetting do
   let(:account) { create(:account) }
 
-  it 'starts switched off with no budget and an 80% alert' do
+  it 'starts on (no switch in the UI), with no budget and an 80% alert' do
     setting = described_class.for(account)
 
     expect(setting).to be_new_record
-    expect(setting).to have_attributes(enabled: false, monthly_budget_cents: nil, alert_threshold_percent: 80,
+    expect(setting).to have_attributes(enabled: true, monthly_budget_cents: nil, alert_threshold_percent: 80,
                                        provider: nil, model: nil)
   end
 
