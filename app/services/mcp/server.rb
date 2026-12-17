@@ -119,8 +119,12 @@ class Mcp::Server
     result(content: [{ type: 'text', text: 'Internal error while running the tool' }], isError: true)
   end
 
+  # A failing audit write must not turn into an exception report: it would carry
+  # the request (message text, contact data) to the error tracker.
   def audit(name, tools, success:)
     AuditLogs::Recorder.mcp_call(@bot, tool: name, success: success, conversation_id: tools&.conversation_id, ip: @remote_ip)
+  rescue StandardError => e
+    Rails.logger.error("MCP audit for #{name} failed: #{e.class}")
   end
 
   def server_info

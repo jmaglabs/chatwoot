@@ -204,6 +204,31 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Cases', 'See all ai']);
   });
 
+  it('gives an agent the daily screens and the settings hub, nothing of admin', async () => {
+    const wrapper = await mountSidebar({ role: 'agent' });
+    expect(itemsOf(wrapper, 'service')).toEqual([
+      'Conversation',
+      'Inbox',
+      'Webmail',
+      'CRM Radar',
+      'Canned Responses',
+    ]);
+    expect(itemsOf(wrapper, 'crm')).toEqual([
+      'CRM Funnels',
+      'Contacts',
+      'CRM Reminders',
+      'See all crm',
+    ]);
+    const items = wrapper
+      .findAll('[data-section] [data-item]')
+      .map(i => i.attributes('data-item'));
+    ['CRM AI Agents', 'CRM Followups', 'Connections', 'Webhooks', 'Portals']
+      .concat(['Performance', 'Satisfaction', 'See all analysis'])
+      .forEach(name => expect(items).not.toContain(name));
+    // The settings hub opens for agents (profile and the cards they may use).
+    expect(groupNamed(wrapper, 'Settings')).toBeTruthy();
+  });
+
   it('lights "See all" only on screens without their own entry', async () => {
     const wrapper = await mountSidebar();
     const crm = groupNamed(wrapper, 'See all crm').props('activeOn');

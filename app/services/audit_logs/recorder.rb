@@ -39,9 +39,10 @@ class AuditLogs::Recorder
     private
 
     # details: audited_changes, remote_address e request_uuid
+    # polymorphic_name: a SuperAdmin (STI of User) is stored as User, like the audited gem does.
     def write(auditable, account_id:, user:, action:, **details)
       Audited::Audit.create!(
-        auditable_type: auditable.class.name, auditable_id: auditable.id,
+        auditable_type: auditable.class.polymorphic_name, auditable_id: auditable.id,
         associated_type: 'Account', associated_id: account_id,
         user: user.is_a?(User) ? user : nil, action: action, **details
       )
