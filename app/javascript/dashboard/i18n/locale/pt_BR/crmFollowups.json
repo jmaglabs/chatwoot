@@ -95,7 +95,7 @@
     },
     "CLASSIFY_MODES": {
       "keywords": "Palavras-chave",
-      "ai": "IA (ainda não disponível)"
+      "ai": "IA"
     },
     "VARIABLES": {
       "contact_name": "Nome do cliente",
@@ -139,14 +139,23 @@
       "STATUS": "Status",
       "CLASSIFY_HINT": "Espera a resposta do cliente e segue pelo caminho da categoria encontrada nela.",
       "MODE": "Como ler",
-      "MODE_AI_HINT": "A leitura por IA ainda não está disponível: toda resposta vai para \"Qualquer outra coisa\".",
+      "MODE_AI_HINT": "A IA lê a resposta e escolhe a categoria, usando o orçamento de IA da conta. Nada é enviado ao cliente por ela.",
+      "AI_BLOCKED": {
+        "DISABLED": "A IA da conta está desligada: enquanto isso, as respostas são lidas pelas palavras-chave.",
+        "NO_BUDGET": "A conta ainda não tem orçamento de IA: enquanto isso, as respostas são lidas pelas palavras-chave.",
+        "OVER_BUDGET": "O orçamento de IA do mês acabou: até renovar, as respostas são lidas pelas palavras-chave.",
+        "PROVIDER_MISSING": "Nenhum provedor de IA configurado: enquanto isso, as respostas são lidas pelas palavras-chave.",
+        "OTHER": "A IA da conta não está disponível agora: as respostas são lidas pelas palavras-chave."
+      },
       "WAIT_UP_TO": "Esperar a resposta por até",
       "CATEGORIES": "Categorias",
       "CATEGORIES_HINT": "Cada categoria ganha um caminho. Respostas sem nenhuma palavra-chave vão para \"Qualquer outra coisa\".",
+      "CATEGORIES_HINT_AI": "Cada categoria ganha um caminho. Dê nomes claros: a IA escolhe pelo nome. O que não se encaixa vai para \"Qualquer outra coisa\".",
       "CATEGORY_NAME": "Nome da categoria",
       "CATEGORY_PLACEHOLDER": "Exemplo: Interessado",
       "REMOVE_CATEGORY": "Remover categoria",
       "KEYWORDS": "Palavras-chave (separadas por vírgula)",
+      "KEYWORDS_AI": "Exemplos e palavras-chave (opcional, separados por vírgula)",
       "KEYWORDS_PLACEHOLDER": "sim, quero, vamos",
       "ADD_CATEGORY": "Adicionar categoria",
       "ACTION": "O que fazer",
@@ -294,6 +303,8 @@
       "condition_yes": "Condição conferida: sim",
       "condition_no": "Condição conferida: não",
       "reply_classified": "Resposta lida como: {category}",
+      "reply_classified_ai": "Resposta lida pela IA como: {category}",
+      "reply_classified_fallback": "Resposta lida como: {category} (IA indisponível, valeram as palavras-chave)",
       "action_done": "Feito: {action}",
       "action_failed": "Não foi possível: {action}",
       "repeat_jump": "Voltou (vez {count} de {max})",

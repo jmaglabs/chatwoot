@@ -95,7 +95,7 @@
     },
     "CLASSIFY_MODES": {
       "keywords": "Keywords",
-      "ai": "AI (not available yet)"
+      "ai": "AI"
     },
     "VARIABLES": {
       "contact_name": "Customer name",
@@ -139,14 +139,23 @@
       "STATUS": "Status",
       "CLASSIFY_HINT": "Waits for the customer's reply and follows the path of the first category found in it.",
       "MODE": "How to read",
-      "MODE_AI_HINT": "AI reading is not available yet: every reply goes to \"Anything else\".",
+      "MODE_AI_HINT": "AI reads the reply and picks the category, using the account AI budget. It never sends anything to the customer.",
+      "AI_BLOCKED": {
+        "DISABLED": "The account AI is off: meanwhile, replies are read by keywords.",
+        "NO_BUDGET": "The account has no AI budget yet: meanwhile, replies are read by keywords.",
+        "OVER_BUDGET": "This month's AI budget is used up: until it renews, replies are read by keywords.",
+        "PROVIDER_MISSING": "No AI provider is configured: meanwhile, replies are read by keywords.",
+        "OTHER": "The account AI is not available right now: replies are read by keywords."
+      },
       "WAIT_UP_TO": "Wait for the reply up to",
       "CATEGORIES": "Categories",
       "CATEGORIES_HINT": "Each category gets its own path. Replies without any keyword go to \"Anything else\".",
+      "CATEGORIES_HINT_AI": "Each category gets its own path. Use clear names: AI picks by name. Anything that does not fit goes to \"Anything else\".",
       "CATEGORY_NAME": "Category name",
       "CATEGORY_PLACEHOLDER": "Example: Interested",
       "REMOVE_CATEGORY": "Remove category",
       "KEYWORDS": "Keywords (separated by commas)",
+      "KEYWORDS_AI": "Examples and keywords (optional, separated by commas)",
       "KEYWORDS_PLACEHOLDER": "yes, I want, let's go",
       "ADD_CATEGORY": "Add category",
       "ACTION": "What to do",
@@ -294,6 +303,8 @@
       "condition_yes": "Condition checked: yes",
       "condition_no": "Condition checked: no",
       "reply_classified": "Reply read as: {category}",
+      "reply_classified_ai": "Reply read by AI as: {category}",
+      "reply_classified_fallback": "Reply read as: {category} (AI unavailable, keywords decided)",
       "action_done": "Done: {action}",
       "action_failed": "Could not do: {action}",
       "repeat_jump": "Went back (time {count} of {max})",

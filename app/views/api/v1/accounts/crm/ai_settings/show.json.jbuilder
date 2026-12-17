@@ -31,6 +31,10 @@ json.usage do
   end
 end
 
+# Why AI calls are blocked right now (disabled, no_budget, provider_missing,
+# over_budget) or null when they can run. Screens use it to warn before relying on AI.
+json.blocked_reason @blocked_reason&.to_s
+
 # Only booleans and model names: key data stays in Super Admin.
 json.provider_status do
   json.configured @provider.configured?

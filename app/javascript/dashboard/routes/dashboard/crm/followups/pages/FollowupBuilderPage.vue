@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
+import CrmAiAPI from 'dashboard/api/crmAi';
 import CrmFollowupsAPI from 'dashboard/api/crmFollowups';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmLeadSourcesAPI from 'dashboard/api/crmLeadSources';
@@ -93,15 +94,20 @@ const resetErrors = () => {
 };
 
 const loadLookups = async () => {
-  const [funnelsResult, sourcesResult] = await Promise.allSettled([
+  const [funnelsResult, sourcesResult, aiResult] = await Promise.allSettled([
     CrmFunnelsAPI.get(),
     CrmLeadSourcesAPI.get(),
+    CrmAiAPI.getSettings(),
   ]);
   if (funnelsResult.status === 'fulfilled') {
     funnels.value = funnelsResult.value.data.payload || [];
   }
   if (sourcesResult.status === 'fulfilled') {
     leadSources.value = sourcesResult.value.data.payload || [];
+  }
+  if (aiResult.status === 'fulfilled') {
+    builder.lookups.aiBlockedReason.value =
+      aiResult.value.data.blocked_reason || null;
   }
 };
 
