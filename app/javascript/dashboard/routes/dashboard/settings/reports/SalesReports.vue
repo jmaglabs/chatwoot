@@ -200,6 +200,8 @@ async function load() {
     );
     if (response) report.value = response.data;
   } catch {
+    // Old numbers under the new period tab would read as the new period.
+    report.value = null;
     loadError.value = true;
   }
 }
@@ -220,6 +222,17 @@ watch([accountId, days], load, { immediate: true });
       class="self-start"
       @tab-changed="days = $event.key"
     />
+
+    <div
+      v-if="loadError"
+      class="flex flex-col items-start gap-2"
+      data-testid="report-load-error"
+    >
+      <p role="alert" class="mb-0 text-sm break-words text-n-ruby-11">
+        {{ t('REPORT_SECTIONS.ERROR') }}
+      </p>
+      <Button :label="t('REPORT_SECTIONS.RETRY')" @click="load()" />
+    </div>
 
     <template v-if="report">
       <section class="flex flex-col min-w-0 gap-3" data-testid="sales-funnels">
@@ -345,15 +358,5 @@ watch([accountId, days], load, { immediate: true });
     </template>
 
     <Spinner v-if="isPending && !report" class="self-center" />
-    <template v-else-if="loadError">
-      <p role="alert" class="mb-0 text-sm text-n-ruby-11">
-        {{ t('REPORT_SECTIONS.ERROR') }}
-      </p>
-      <Button
-        :label="t('REPORT_SECTIONS.RETRY')"
-        class="self-start"
-        @click="load()"
-      />
-    </template>
   </div>
 </template>

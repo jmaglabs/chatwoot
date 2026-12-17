@@ -212,4 +212,38 @@ describe('Sales report', () => {
     );
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
+
+  it('hides the old numbers and warns under the tabs when a new period fails', async () => {
+    SalesReportsAPI.get.mockResolvedValueOnce({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="stat-created"]').exists()).toBe(true);
+
+    SalesReportsAPI.get.mockRejectedValueOnce(new Error('falhou'));
+    const tab90 = wrapper
+      .findAll('button')
+      .find(button => button.text() === '90 dias');
+    await tab90.trigger('click');
+    await flushPromises();
+
+    expect(SalesReportsAPI.get).toHaveBeenLastCalledWith(
+      expect.objectContaining({ days: 90 }),
+      expect.anything()
+    );
+    expect(wrapper.find('[data-testid="stat-created"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="sales-leads"]').exists()).toBe(false);
+    const error = wrapper.find('[data-testid="report-load-error"]');
+    // The warning sits right under the period tabs, not at the end of the page.
+    expect(error.element.previousElementSibling.contains(tab90.element)).toBe(
+      true
+    );
+
+    SalesReportsAPI.get.mockResolvedValueOnce({ data: report({ days: 90 }) });
+    await error.find('button').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="report-load-error"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="stat-created"]').exists()).toBe(true);
+  });
 });
