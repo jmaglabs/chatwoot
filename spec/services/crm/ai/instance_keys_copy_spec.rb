@@ -61,7 +61,7 @@ RSpec.describe Crm::Ai::InstanceKeysCopy do
   end
 
   it 'copies only to account 1 when the installation has other accounts' do
-    other = create(:account)
+    other = create(:account, id: described_class::TARGET_ACCOUNT_ID + 1000)
 
     expect(described_class.new.perform).to start_with("copied to account #{account.id}")
     expect(CrmAiSetting.where(account_id: other.id)).to be_empty
