@@ -73,6 +73,10 @@
         "TITLE": "SMS campaigns",
         "DESCRIPTION": "Bulk SMS to a chosen audience."
       },
+      "CRM_CAMPAIGNS": {
+        "TITLE": "Funnel campaigns",
+        "DESCRIPTION": "One message or a follow-up for the cards of a funnel, with the sending brakes on."
+      },
       "FUNNELS_MANAGE": {
         "TITLE": "Manage funnels",
         "DESCRIPTION": "Create funnels, rename stages and choose who works on each one."

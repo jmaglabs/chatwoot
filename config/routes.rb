@@ -173,6 +173,13 @@ Rails.application.routes.draw do
                 get :runs
               end
             end
+            resources :campaigns, only: [:index, :show, :create, :update, :destroy] do
+              post :preview, on: :collection
+              member do
+                post :start
+                post :cancel
+              end
+            end
           end
           resources :contact_inboxes, only: [] do
             collection do

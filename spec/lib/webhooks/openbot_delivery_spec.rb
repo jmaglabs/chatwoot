@@ -18,7 +18,7 @@ describe Webhooks::OpenbotDelivery do
   end
 
   describe '#perform' do
-    it 'posts the OpenBot envelope with a signature OpenBot can check' do
+    it 'keeps the OpenBot envelope of an old OpenBot webhook and adds the Chatwoot signature' do
       sent = {}
       allow(SafeFetch).to receive(:fetch) do |url, **options, &block|
         sent = options.merge(url: url)
@@ -38,7 +38,9 @@ describe Webhooks::OpenbotDelivery do
                                      'conversation' => { 'id' => 7, 'display_id' => 3 } })
       expect(headers).to include('Content-Type' => 'application/json', 'x-openbot-timestamp' => '1797388200',
                                  'x-openbot-delivery-id' => delivery_id, 'x-openbot-signature' => "sha256=#{expected_signature}")
-      expect(headers.keys.grep(/chatwoot/i)).to be_empty
+      expected_chatwoot_signature = OpenSSL::HMAC.hexdigest('SHA256', secret, "1797388200.#{sent[:body]}")
+      expect(headers).to include('X-Chatwoot-Delivery' => delivery_id, 'X-Chatwoot-Timestamp' => '1797388200',
+                                 'X-Chatwoot-Signature' => "sha256=#{expected_chatwoot_signature}")
     end
 
     it 'asks for a retry when OpenBot answers 503' do
@@ -119,6 +121,83 @@ describe Webhooks::OpenbotDelivery do
       expect(data).to include('event' => 'message_created', 'id' => 42, 'truncated' => true,
                               'conversation' => { 'id' => 7, 'display_id' => 3 })
       expect(data).not_to have_key('items')
+    end
+  end
+
+  context 'when any webhook has a pasted secret' do
+    let(:webhook) do
+      create(:webhook, account: account, url: 'https://receiver.example.com/hooks/chatwoot', signing_secret: secret)
+    end
+
+    it 'posts the usual Chatwoot body with the Chatwoot and the OpenBot signatures' do
+      sent = {}
+      allow(SafeFetch).to receive(:fetch) do |url, **options, &block|
+        sent = options.merge(url: url)
+        block.call(fetch_result)
+      end
+
+      travel_to(Time.zone.at(1_797_388_200)) { delivery.perform }
+
+      raw_body = sent[:body]
+      headers = sent[:headers]
+      expect(raw_body).to eq(payload.to_json)
+      expect(headers).to include(
+        'Content-Type' => 'application/json',
+        'X-Chatwoot-Delivery' => delivery_id,
+        'X-Chatwoot-Timestamp' => '1797388200',
+        'X-Chatwoot-Signature' => "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', secret, "1797388200.#{raw_body}")}",
+        'x-openbot-timestamp' => '1797388200',
+        'x-openbot-delivery-id' => delivery_id,
+        'x-openbot-signature' => "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', secret, "1797388200.#{delivery_id}.#{raw_body}")}"
+      )
+    end
+
+    it 'signs exactly like the default Chatwoot delivery' do
+      trigger_headers = Webhooks::Trigger.new(webhook.url, payload, :account_webhook, secret: secret, delivery_id: delivery_id)
+      body = payload.to_json
+
+      travel_to(Time.zone.at(1_797_388_200)) do
+        expect(delivery.request_headers(body)['X-Chatwoot-Signature'])
+          .to eq(trigger_headers.send(:request_headers, body)['X-Chatwoot-Signature'])
+      end
+    end
+
+    it 'does not cut a big Chatwoot body' do
+      big_payload = payload.merge(content: 'c' * 600_000)
+      body = described_class.new(webhook, big_payload, delivery_id: delivery_id, occurred_at: occurred_at).request_body
+
+      expect(body).to eq(big_payload.to_json)
+    end
+
+    it 'retries on 503 and on a timeout, like an OpenBot delivery' do
+      allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('503 Service Unavailable'))
+      expect { delivery.perform }.to raise_error(described_class::RetryableError)
+
+      allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::FetchError.new('execution expired'))
+      expect { delivery.perform }.to raise_error(described_class::RetryableError)
+    end
+
+    it 'audits it as an account webhook, without the secret or the signatures' do
+      allow(SafeFetch).to receive(:fetch)
+        .and_yield(SafeFetch::Result.new(tempfile: nil, filename: nil, content_type: nil, status: 200))
+
+      delivery.perform
+
+      audit = OutboundWebhookDelivery.sole
+      expect(audit).to have_attributes(kind: 'account_webhook', state: 'delivered', http_status: 200)
+      expect(audit.request_data['headers']).to include('X-Chatwoot-Signature' => '[FILTRADO]',
+                                                       'x-openbot-signature' => '[FILTRADO]')
+      expect(audit.attributes.to_s).not_to include(secret)
+    end
+
+    it 'logs a failure without the secret or the URL' do
+      allow(SafeFetch).to receive(:fetch).and_raise(SafeFetch::HttpError.new('401 Unauthorized'))
+      allow(Rails.logger).to receive(:warn)
+
+      delivery.perform
+
+      expect(Rails.logger).to have_received(:warn)
+        .with(a_string_including('401 Unauthorized').and(satisfy { |message| message.exclude?(secret) && message.exclude?(webhook.url) }))
     end
   end
 end

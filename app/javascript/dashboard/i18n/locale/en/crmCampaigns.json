@@ -1,0 +1,160 @@
+{
+  "CRM_CAMPAIGNS": {
+    "TITLE": "Funnel campaigns",
+    "DESCRIPTION": "Send one message or start a follow-up for the cards of a funnel. Nothing goes out until you press Start.",
+    "GENERIC_ERROR": "Something went wrong. Try again.",
+    "RETRY": "Try again",
+    "CANCEL": "Back",
+    "BACK": "Funnel campaigns",
+    "KINDS": {
+      "message": "Message",
+      "flow": "Follow-up"
+    },
+    "KIND_HINTS": {
+      "message": "Sends one text message to each contact, through the sending brakes of the inbox.",
+      "flow": "Starts a follow-up on each conversation. The follow-up must be on."
+    },
+    "STATUSES": {
+      "draft": "Draft",
+      "running": "Sending",
+      "finished": "Finished",
+      "cancelled": "Cancelled"
+    },
+    "RECIPIENT_STATUSES": {
+      "pending": "Waiting",
+      "queued": "In the queue",
+      "sent": "Sent",
+      "enrolled": "Follow-up started",
+      "skipped": "Skipped",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "ERROR_CODES": {
+      "contact_opted_out": "The contact asked not to get automated messages",
+      "account_paused": "Automated sends were paused",
+      "already_running": "This follow-up was already running in the conversation",
+      "flow_inactive": "The follow-up was off",
+      "content_blank": "The message came out empty",
+      "campaign_cancelled": "The campaign was cancelled",
+      "messaging_window_closed": "The messaging window of the channel was closed",
+      "contact_blocked": "The contact is blocked",
+      "inbox_missing": "The inbox no longer exists",
+      "inbox_disconnected": "The inbox is disconnected",
+      "inbox_changed": "The conversation moved to another inbox",
+      "conversation_missing": "The conversation no longer exists",
+      "message_invalid": "The channel refused the message",
+      "error": "Unexpected error",
+      "OTHER": "Reason: {code}"
+    },
+    "VARIABLES": {
+      "contact_name": "Customer name",
+      "contact_first_name": "Customer first name",
+      "agent_name": "Agent name",
+      "inbox_name": "Inbox name"
+    },
+    "LIST": {
+      "CREATE": "New campaign",
+      "EMPTY": "No campaign yet. Create one to reach the cards of a funnel.",
+      "LOAD_ERROR": "Could not load the campaigns.",
+      "FUNNEL": "Funnel: {name}",
+      "RECIPIENTS": "{count} contacts",
+      "DONE": "{count} done",
+      "WAITING": "{count} waiting",
+      "FAILED": "{count} failed",
+      "CREATED_AT": "Created {time}",
+      "DELETE": "Delete campaign"
+    },
+    "FORM": {
+      "NEW_TITLE": "New funnel campaign",
+      "EDIT_TITLE": "Edit campaign",
+      "DESCRIPTION": "Saving keeps the campaign as a draft. It only sends when you open it and press Start.",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "e.g. Win back lost deals",
+      "KIND": "What the campaign does",
+      "CHOOSE": "Choose",
+      "MESSAGE": "Message",
+      "MESSAGE_PLACEHOLDER": "Hi {'{{'}contact.first_name{'}}'}, ...",
+      "MESSAGE_HINT": "Long messages are split into bubbles. The inbox sending window and interval apply.",
+      "INSERT_VARIABLE": "Insert",
+      "FLOW": "Follow-up",
+      "FLOW_EMPTY": "No follow-up yet. Create one in Follow-ups first.",
+      "FLOW_OFF": "(off)",
+      "AUDIENCE": "Audience",
+      "AUDIENCE_HINT": "Each contact is reached once, through its most recently active conversation. Cards without a conversation are left out.",
+      "FUNNEL": "Funnel",
+      "STAGES": "Stages",
+      "STAGES_HINT": "None chosen: every open card of the funnel. Choose won or lost stages to reach closed cards.",
+      "INBOXES": "Inboxes",
+      "INBOXES_HINT": "None chosen: every inbox.",
+      "LABEL": "Conversation label",
+      "ANY_LABEL": "Any label",
+      "PREVIEW": "See audience",
+      "SAVE": "Save draft",
+      "SAVED": "Campaign saved as a draft.",
+      "LOAD_ERROR": "Could not load the campaign.",
+      "NOT_EDITABLE": "This campaign was already started and can no longer be changed.",
+      "OPEN_CAMPAIGN": "Open campaign"
+    },
+    "PREVIEW": {
+      "TITLE": "Who it reaches now",
+      "COUNT": "{count} contacts",
+      "OVER_LIMIT": "More than {max} contacts: narrow the filters before starting.",
+      "OPTED_OUT": "{count} of them asked not to get automated messages and will be skipped.",
+      "PAUSED": "Automated sends are paused in this account. The campaign can not start until they are resumed.",
+      "EMPTY": "No card matches these filters.",
+      "SAMPLE": "Some of the cards",
+      "NO_CONTACT": "No name"
+    },
+    "DETAIL": {
+      "LOAD_ERROR": "Could not load the campaign.",
+      "EDIT": "Edit",
+      "START": "Start",
+      "CANCEL_CAMPAIGN": "Cancel campaign",
+      "DELETE": "Delete",
+      "REFRESH": "Refresh",
+      "KIND": "Type",
+      "MESSAGE": "Message",
+      "FLOW": "Follow-up",
+      "AUDIENCE": "Audience",
+      "FUNNEL": "Funnel",
+      "STAGES": "Stages",
+      "OPEN_CARDS": "Open cards",
+      "INBOXES": "Inboxes",
+      "ALL_INBOXES": "All",
+      "LABEL": "Label",
+      "NO_LABEL": "Any",
+      "CREATED": "Created {time} by {name}",
+      "CREATED_NO_USER": "Created {time}",
+      "STARTED": "Started {time} by {name}",
+      "STARTED_NO_USER": "Started {time}",
+      "FINISHED": "Ended {time}",
+      "PROGRESS": "Progress",
+      "RECIPIENTS": "Latest contacts",
+      "RECIPIENTS_HINT": "The 50 most recently updated.",
+      "NO_RECIPIENTS": "Nobody yet. The contacts appear here after Start.",
+      "OPEN_CONVERSATION": "Open conversation #{id}",
+      "NO_CONTACT": "No name",
+      "STARTED_ALERT": "Campaign started.",
+      "CANCELLED_ALERT": "Campaign cancelled.",
+      "DELETED_ALERT": "Campaign deleted."
+    },
+    "START": {
+      "TITLE": "Start the campaign?",
+      "LOADING": "Counting the audience...",
+      "DESCRIPTION_MESSAGE": "The message will be queued for {count} contacts now. This can not be undone, only cancelled while it is still in the queue.",
+      "DESCRIPTION_FLOW": "The follow-up will start for {count} contacts now. Each one can still be cancelled later.",
+      "OPTED_OUT": "{count} contacts asked not to get automated messages and will be skipped.",
+      "CONFIRM": "Start now"
+    },
+    "CANCEL_DIALOG": {
+      "TITLE": "Cancel the campaign?",
+      "DESCRIPTION": "Messages still in the queue and follow-ups it started are stopped. What was already sent stays sent.",
+      "CONFIRM": "Cancel campaign"
+    },
+    "DELETE": {
+      "TITLE": "Delete the campaign?",
+      "DESCRIPTION": "The campaign \"{name}\" and its list of contacts will be deleted. Messages already sent stay in the conversations.",
+      "CONFIRM": "Delete"
+    }
+  }
+}

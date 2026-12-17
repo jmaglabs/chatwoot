@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
-require Rails.root.join('db/migrate/20261218210000_refresh_inbox_cache_keys')
+require Rails.root.join('db/migrate/20261219110113_refresh_inbox_cache_keys')
 
 RSpec.describe RefreshInboxCacheKeys do
   let!(:accounts) { create_list(:account, 2) }

@@ -52,6 +52,13 @@ crm_outbound_sweep_job:
   class: 'Crm::OutboundSweepJob'
   queue: scheduled_jobs
 
+# executed every 10 minutes
+# resumes running CRM funnel campaigns whose processing job was lost
+crm_campaigns_resume_job:
+  cron: '*/10 * * * *'
+  class: 'Crm::Campaigns::ResumeJob'
+  queue: scheduled_jobs
+
 # executed daily at 0345 UTC
 # removes finished automated CRM bubbles older than 30 days
 crm_outbound_cleanup_job:

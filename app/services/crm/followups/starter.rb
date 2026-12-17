@@ -4,7 +4,7 @@
 # already running on that conversation (one active run per flow and
 # conversation, enforced by a unique index).
 class Crm::Followups::Starter
-  REASONS = %w[manual silence stage_entered case_opened lead_received appointment_no_show ai_agent].freeze
+  REASONS = %w[manual silence stage_entered case_opened lead_received appointment_no_show ai_agent campaign].freeze
 
   def self.start(flow:, conversation:, reason:, started_by: nil)
     new(flow: flow, conversation: conversation, reason: reason, started_by: started_by).start

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_18_210000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_19_110113) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1451,6 +1451,45 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_210000) do
     t.index ["source_type", "source_id"], name: "index_crm_ai_usages_on_source_type_and_source_id"
   end
 
+  create_table "crm_campaign_recipients", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "campaign_id", null: false
+    t.bigint "crm_task_id"
+    t.bigint "conversation_id", null: false
+    t.bigint "contact_id"
+    t.string "status", limit: 20, default: "pending", null: false
+    t.string "error_code", limit: 60
+    t.bigint "crm_followup_run_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["campaign_id", "conversation_id"], name: "index_crm_campaign_recipients_on_campaign_and_conversation", unique: true
+    t.index ["campaign_id", "status"], name: "index_crm_campaign_recipients_on_campaign_and_status"
+    t.index ["contact_id"], name: "index_crm_campaign_recipients_on_contact_id"
+    t.index ["conversation_id"], name: "index_crm_campaign_recipients_on_conversation_id"
+    t.index ["crm_followup_run_id"], name: "index_crm_campaign_recipients_on_crm_followup_run_id"
+    t.index ["crm_task_id"], name: "index_crm_campaign_recipients_on_crm_task_id"
+  end
+
+  create_table "crm_campaigns", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 120, null: false
+    t.string "kind", limit: 20, null: false
+    t.text "content"
+    t.bigint "followup_flow_id"
+    t.jsonb "audience", default: {}, null: false
+    t.string "status", limit: 20, default: "draft", null: false
+    t.integer "recipients_count", default: 0, null: false
+    t.bigint "created_by_id"
+    t.bigint "started_by_id"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_campaigns_on_account_and_lower_name", unique: true
+    t.index ["account_id", "status", "created_at"], name: "index_crm_campaigns_on_account_status_created"
+    t.index ["followup_flow_id"], name: "index_crm_campaigns_on_followup_flow_id"
+  end
+
   create_table "crm_contact_memories", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "contact_id", null: false
@@ -2744,6 +2783,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_210000) do
     t.string "name"
     t.string "secret"
     t.integer "payload_format", default: 0, null: false
+    t.boolean "custom_secret", default: false, null: false
     t.index ["account_id", "url"], name: "index_webhooks_on_account_id_and_url", unique: true
   end
 
@@ -2865,6 +2905,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_210000) do
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "accounts", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "contacts", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "conversations", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "crm_campaigns", column: "campaign_id", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "crm_followup_runs", on_delete: :nullify
+  add_foreign_key "crm_campaign_recipients", "crm_tasks", on_delete: :nullify
+  add_foreign_key "crm_campaigns", "accounts", on_delete: :cascade
+  add_foreign_key "crm_campaigns", "crm_followup_flows", column: "followup_flow_id", on_delete: :nullify
+  add_foreign_key "crm_campaigns", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "crm_campaigns", "users", column: "started_by_id", on_delete: :nullify
   add_foreign_key "crm_contact_memories", "accounts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "conversations", column: "source_conversation_id", on_delete: :nullify

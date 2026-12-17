@@ -11,7 +11,8 @@
       "conversation_pdf_export": "Exportar conversa em PDF",
       "support_cases": "Casos",
       "crm_followups": "Follow-ups",
-      "new_reports": "Novos relatórios"
+      "new_reports": "Novos relatórios",
+      "meta_capi": "CAPI da Meta"
     },
     "UNAVAILABLE": {
       "TITLE": "Módulo indisponível",

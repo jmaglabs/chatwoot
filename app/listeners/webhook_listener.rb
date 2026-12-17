@@ -154,8 +154,8 @@ class WebhookListener < BaseListener
   end
 
   def enqueue_account_webhook(webhook, payload)
-    if webhook.format_openbot?
-      # Only the id goes to the queue: the job reads the secret when it sends.
+    if webhook.signed_by_user?
+      # Only the id goes to the queue: the job reads the pasted secret when it sends.
       Webhooks::OpenbotDeliveryJob.perform_later(webhook.id, payload, SecureRandom.uuid, Time.current.utc.iso8601(3))
     else
       WebhookJob.perform_later(webhook.url, payload, :account_webhook,

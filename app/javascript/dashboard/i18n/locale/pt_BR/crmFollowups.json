@@ -276,7 +276,8 @@
       "case_opened": "caso aberto",
       "lead_received": "lead recebido",
       "appointment_no_show": "falta no agendamento",
-      "ai_agent": "iniciado pela IA"
+      "ai_agent": "iniciado pela IA",
+      "campaign": "iniciado por uma campanha do funil"
     },
     "END_REASONS": {
       "customer_replied": "O cliente respondeu",
@@ -290,6 +291,7 @@
       "conversation_resolved": "A conversa foi resolvida",
       "cancelled_by_agent": "Cancelado por um atendente",
       "cancelled_by_ai": "Parado pela IA",
+      "campaign_cancelled": "A campanha do funil foi cancelada",
       "error": "Erro inesperado"
     },
     "EVENTS": {

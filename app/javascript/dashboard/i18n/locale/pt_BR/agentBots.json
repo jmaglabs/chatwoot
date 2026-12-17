@@ -128,6 +128,13 @@
       "COPIED": "Copiado para a área de transferência",
       "TOOLS": "Ferramentas: list_inboxes, list_conversations, get_conversation, send_message, add_private_note, update_labels, list_handoff_targets, handoff_to_human, get_contact e update_contact. Responde ao cliente só com a conversa pendente (o robô no comando); depois da passagem para uma pessoa, só notas privadas.",
       "SECURITY": "Trate o token como uma senha e nunca o coloque no Git. Gerar um token novo em Editar revoga o anterior. Cada chamada fica registrada em Configurações > Auditoria."
+    },
+    "PRIVATE_NOTES": {
+      "TITLE": "Robôs externos podem ler notas privadas",
+      "DESCRIPTION_ON": "Ligada: robôs conectados por MCP ou webhook também leem as notas privadas das conversas que eles veem.",
+      "DESCRIPTION_OFF": "Desligada: robôs conectados por MCP ou webhook não recebem notas privadas, nem em listas, buscas ou contagens. Eles ainda podem escrever notas.",
+      "SUCCESS": "Acesso dos robôs às notas privadas atualizado",
+      "ERROR": "Não foi possível atualizar o acesso dos robôs às notas privadas. Tente de novo."
     }
   }
 }

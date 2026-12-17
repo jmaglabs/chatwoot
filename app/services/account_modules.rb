@@ -5,6 +5,8 @@
 # off only hides and refuses it: no data is deleted.
 module AccountModules
   NAMES = Featurable::FEATURE_LIST.select { |feature| feature['module'] }.pluck('name').freeze
+  # Modules a new account starts with (`enabled: true`); meta_capi starts off.
+  DEFAULT_ON = Featurable::FEATURE_LIST.select { |feature| feature['module'] && feature['enabled'] }.pluck('name').freeze
 
   # error_code of Crm::Outbound messages skipped because their module is off.
   DISABLED_CODE = 'module_disabled'.freeze

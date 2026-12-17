@@ -30,6 +30,7 @@ describe('accountModules', () => {
       'support_cases',
       'crm_followups',
       'new_reports',
+      'meta_capi',
     ]);
     expect(isAccountModuleFlag(FEATURE_FLAGS.CRM_ADS)).toBe(true);
     expect(isAccountModuleFlag(FEATURE_FLAGS.HELP_CENTER)).toBe(false);

@@ -72,6 +72,7 @@ export const FEATURE_FLAGS = {
   SUPPORT_CASES: 'support_cases',
   CRM_FOLLOWUPS: 'crm_followups',
   NEW_REPORTS: 'new_reports',
+  META_CAPI: 'meta_capi',
 };
 
 // Fork modules a super admin turns on or off per account (config/features.yml
@@ -90,6 +91,7 @@ export const ACCOUNT_MODULE_FLAGS = [
   FEATURE_FLAGS.SUPPORT_CASES,
   FEATURE_FLAGS.CRM_FOLLOWUPS,
   FEATURE_FLAGS.NEW_REPORTS,
+  FEATURE_FLAGS.META_CAPI,
 ];
 
 export const PREMIUM_FEATURES = [
