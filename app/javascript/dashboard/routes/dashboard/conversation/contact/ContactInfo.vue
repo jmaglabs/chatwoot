@@ -19,8 +19,8 @@ import ComposeConversation from 'dashboard/components-next/NewConversation/Compo
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
-import ContactLeadToggle from './ContactLeadToggle.vue';
-import ContactOptOutToggle from './ContactOptOutToggle.vue';
+import InboxName from 'dashboard/components-next/Conversation/InboxName.vue';
+import ContactMarks from './ContactMarks.vue';
 
 export default {
   components: {
@@ -35,8 +35,8 @@ export default {
     ContactDeleteModal,
     InlineInput,
     Flag,
-    ContactLeadToggle,
-    ContactOptOutToggle,
+    InboxName,
+    ContactMarks,
   },
   props: {
     contact: {
@@ -46,6 +46,11 @@ export default {
     showAvatar: {
       type: Boolean,
       default: true,
+    },
+    // Inbox of the conversation, shown under the name as the channel.
+    inbox: {
+      type: Object,
+      default: () => ({}),
     },
   },
   emits: ['panelClose'],
@@ -61,6 +66,8 @@ export default {
       showEditModal: false,
       isEditingName: false,
       editName: '',
+      addingField: '',
+      showMoreActions: false,
     };
   },
   computed: {
@@ -81,6 +88,38 @@ export default {
       return this.hasCompaniesFeature && this.contact.company_id
         ? `/app/accounts/${this.$route.params.accountId}/companies/${this.contact.company_id}`
         : '';
+    },
+    // A name made only of digits and symbols (a phone number) makes a poor
+    // avatar: show the default figure instead of a "+".
+    avatarName() {
+      const name = this.contact.name || '';
+      return /\p{L}/u.test(name) ? name : '';
+    },
+    // Empty fields become small "Add …" links instead of "Not available" rows.
+    missingFields() {
+      const fields = [];
+      if (!this.contact.email) {
+        fields.push({
+          key: 'email',
+          label: this.$t('CONTACT_PANEL.ADD_EMAIL'),
+        });
+      }
+      if (!this.contact.phone_number) {
+        fields.push({
+          key: 'phone_number',
+          label: this.$t('CONTACT_PANEL.ADD_PHONE'),
+        });
+      }
+      if (
+        !this.additionalAttributes.company_name &&
+        !this.hasCompaniesFeature
+      ) {
+        fields.push({
+          key: 'company_name',
+          label: this.$t('CONTACT_PANEL.ADD_COMPANY'),
+        });
+      }
+      return fields;
     },
     additionalAttributes() {
       return this.contact.additional_attributes || {};
@@ -131,12 +170,26 @@ export default {
   watch: {
     'contact.id': {
       handler(id) {
+        this.addingField = '';
+        this.showMoreActions = false;
         this.$store.dispatch('contacts/fetchContactableInbox', id);
       },
       immediate: true,
     },
   },
   methods: {
+    isFieldShown(key, value) {
+      return !!value || this.addingField === key;
+    },
+    startAdding(key) {
+      this.addingField = key;
+      this.$nextTick(() => {
+        this.$refs[`row-${key}`]?.startEditing();
+      });
+    },
+    stopAdding() {
+      this.addingField = '';
+    },
     toggleEditModal() {
       this.showEditModal = !this.showEditModal;
     },
@@ -197,203 +250,251 @@ export default {
 </script>
 
 <template>
-  <div class="relative items-center w-full p-4">
-    <div class="flex flex-col w-full gap-2 text-left rtl:text-right">
-      <div class="flex flex-row justify-between">
+  <div class="relative items-center w-full px-4 pt-4 pb-3">
+    <div class="flex flex-col w-full gap-3 text-left rtl:text-right">
+      <div class="flex items-start w-full min-w-0 gap-3">
         <Avatar
           v-if="showAvatar"
           :src="contact.thumbnail"
-          :name="contact.name"
+          :name="avatarName"
           :status="contact.availability_status"
-          :size="48"
+          :size="40"
           hide-offline-status
+          class="flex-shrink-0"
         />
+        <div class="flex flex-col flex-1 min-w-0 gap-0.5">
+          <div
+            v-if="showAvatar"
+            class="group/name flex items-center w-full min-w-0 gap-2"
+          >
+            <InlineInput
+              v-if="isEditingName"
+              ref="nameInput"
+              v-model="editName"
+              custom-input-class="!text-base !font-medium !w-auto max-w-full [field-sizing:content]"
+              class="!w-fit min-w-0"
+              @enter-press="saveNameEdit"
+              @escape-press="cancelNameEdit"
+              @blur="saveNameEdit"
+            />
+            <h3
+              v-else
+              class="min-w-0 my-0 text-base font-medium capitalize truncate text-n-slate-12 cursor-pointer hover:text-n-slate-12/80"
+              :title="$t('CONTACT_PANEL.CLICK_TO_EDIT')"
+              @click="startEditingName"
+            >
+              {{ contact.name }}
+            </h3>
+            <slot name="verification" />
+            <span
+              v-if="contact.created_at"
+              v-tooltip.left="
+                `${$t('CONTACT_PANEL.CREATED_AT_LABEL')} ${exactTimestamp(
+                  contact.created_at
+                )}`
+              "
+              class="i-lucide-info size-3.5 flex-shrink-0 text-n-slate-10"
+            />
+            <a
+              :href="contactProfileLink"
+              target="_blank"
+              rel="noopener nofollow noreferrer"
+              class="flex flex-shrink-0"
+            >
+              <span class="i-lucide-external-link size-3.5 text-n-slate-10" />
+            </a>
+            <NextButton
+              ghost
+              xs
+              slate
+              icon="i-lucide-pencil"
+              :title="$t('CONTACT_PANEL.CLICK_TO_EDIT')"
+              class="flex-shrink-0 -ms-1 opacity-0 transition-opacity"
+              :class="
+                isEditingName
+                  ? 'invisible'
+                  : 'group-hover/name:opacity-100 focus-visible:opacity-100'
+              "
+              @click="startEditingName"
+            />
+          </div>
+          <InboxName
+            v-if="inbox && inbox.id"
+            :inbox="inbox"
+            class="[&_span]:text-xs"
+            data-testid="contact-channel"
+          />
+        </div>
       </div>
 
-      <div class="flex flex-col items-start gap-1.5 min-w-0 w-full">
+      <p v-if="additionalAttributes.description" class="break-words mb-0">
+        {{ additionalAttributes.description }}
+      </p>
+      <div class="flex flex-col items-start w-full gap-1">
+        <ContactInfoRow
+          v-if="isFieldShown('email', contact.email)"
+          ref="row-email"
+          :href="contact.email ? `mailto:${contact.email}` : ''"
+          :value="contact.email"
+          icon="i-lucide-mail"
+          :title="$t('CONTACT_PANEL.EMAIL_ADDRESS')"
+          show-copy
+          editable
+          data-testid="contact-row-email"
+          @update="value => onFieldUpdate('email', value)"
+          @close="stopAdding"
+        />
+        <ContactInfoRow
+          v-if="isFieldShown('phone_number', contact.phone_number)"
+          ref="row-phone_number"
+          :href="contact.phone_number ? `tel:${contact.phone_number}` : ''"
+          :value="contact.phone_number"
+          icon="i-lucide-phone"
+          :title="$t('CONTACT_PANEL.PHONE_NUMBER')"
+          show-copy
+          editable
+          data-testid="contact-row-phone"
+          @update="value => onFieldUpdate('phone_number', value)"
+          @close="stopAdding"
+        />
+        <ContactInfoRow
+          v-if="formattedWhatsappUsername"
+          :value="formattedWhatsappUsername"
+          icon="i-ri-whatsapp-line"
+          :title="$t('CONTACT_PANEL.WHATSAPP_USERNAME')"
+          show-copy
+        />
+        <ContactInfoRow
+          v-if="contact.identifier"
+          :value="contact.identifier"
+          icon="i-lucide-fingerprint"
+          :title="$t('CONTACT_PANEL.IDENTIFIER')"
+        />
+        <ContactInfoRow
+          v-if="isFieldShown('company_name', additionalAttributes.company_name)"
+          ref="row-company_name"
+          :href="companyLink"
+          :value="additionalAttributes.company_name"
+          icon="i-lucide-building-2"
+          :title="$t('CONTACT_PANEL.COMPANY')"
+          :editable="!hasCompaniesFeature"
+          data-testid="contact-row-company"
+          @update="
+            value =>
+              updateContactField({
+                additional_attributes: {
+                  ...additionalAttributes,
+                  company_name: value,
+                },
+              })
+          "
+          @close="stopAdding"
+        />
+        <ContactInfoRow
+          v-if="location || additionalAttributes.location"
+          :value="location || additionalAttributes.location"
+          icon="i-lucide-map-pin"
+          :title="$t('CONTACT_PANEL.LOCATION')"
+        >
+          <Flag
+            v-if="location && countryCode"
+            :country="countryCode"
+            class="size-3.5"
+          />
+        </ContactInfoRow>
+        <SocialProfileLinks :profiles="socialProfiles" class="my-1" />
         <div
-          v-if="showAvatar"
-          class="group/name flex items-center w-full min-w-0 gap-2"
+          v-if="missingFields.length"
+          class="flex flex-wrap items-center gap-x-3 gap-y-1"
+          data-testid="contact-missing-fields"
         >
-          <InlineInput
-            v-if="isEditingName"
-            ref="nameInput"
-            v-model="editName"
-            custom-input-class="!text-base !font-medium !w-auto max-w-full [field-sizing:content]"
-            class="!w-fit min-w-0"
-            @enter-press="saveNameEdit"
-            @escape-press="cancelNameEdit"
-            @blur="saveNameEdit"
-          />
-          <h3
-            v-else
-            class="min-w-0 my-0 text-base capitalize truncate text-n-slate-12 cursor-pointer hover:text-n-slate-12/80"
-            :title="$t('CONTACT_PANEL.CLICK_TO_EDIT')"
-            @click="startEditingName"
+          <button
+            v-for="field in missingFields"
+            v-show="addingField !== field.key"
+            :key="field.key"
+            type="button"
+            class="inline-flex items-center gap-1 p-0 text-xs text-n-slate-11 hover:text-n-slate-12"
+            :data-testid="`contact-add-${field.key}`"
+            @click="startAdding(field.key)"
           >
-            {{ contact.name }}
-          </h3>
-          <slot name="verification" />
-          <span
-            v-if="contact.created_at"
-            v-tooltip.left="
-              `${$t('CONTACT_PANEL.CREATED_AT_LABEL')} ${exactTimestamp(
-                contact.created_at
-              )}`
-            "
-            class="i-lucide-info size-3.5 flex-shrink-0 text-n-slate-10"
-          />
-          <a
-            :href="contactProfileLink"
-            target="_blank"
-            rel="noopener nofollow noreferrer"
-            class="flex flex-shrink-0"
-          >
-            <span class="i-lucide-external-link size-3.5 text-n-slate-10" />
-          </a>
+            <span class="i-lucide-plus size-3" />
+            {{ field.label }}
+          </button>
+        </div>
+      </div>
+      <div class="flex flex-col w-full gap-2">
+        <div class="flex items-center w-full gap-2">
+          <ComposeConversation :contact-id="String(contact.id)">
+            <template #trigger>
+              <NextButton
+                v-tooltip.top-end="$t('CONTACT_PANEL.NEW_MESSAGE')"
+                :aria-label="$t('CONTACT_PANEL.NEW_MESSAGE')"
+                icon="i-ph-chat-circle-dots"
+                slate
+                faded
+                sm
+              />
+            </template>
+          </ComposeConversation>
+          <ViewAllConversations />
           <NextButton
-            ghost
-            xs
+            v-tooltip.top-end="$t('EDIT_CONTACT.BUTTON_LABEL')"
+            :aria-label="$t('EDIT_CONTACT.BUTTON_LABEL')"
+            icon="i-ph-pencil-simple"
             slate
-            icon="i-lucide-pencil"
-            :title="$t('CONTACT_PANEL.CLICK_TO_EDIT')"
-            class="flex-shrink-0 -ms-1 opacity-0 transition-opacity"
-            :class="
-              isEditingName
-                ? 'invisible'
-                : 'group-hover/name:opacity-100 focus-visible:opacity-100'
-            "
-            @click="startEditingName"
+            faded
+            sm
+            @click="toggleEditModal"
+          />
+          <NextButton
+            v-tooltip.top-end="$t('CONTACT_PANEL.MORE_ACTIONS')"
+            :aria-label="$t('CONTACT_PANEL.MORE_ACTIONS')"
+            :aria-expanded="showMoreActions ? 'true' : 'false'"
+            icon="i-lucide-ellipsis"
+            color="slate"
+            :variant="showMoreActions ? 'solid' : 'faded'"
+            size="sm"
+            data-testid="contact-more-actions-toggle"
+            @click="showMoreActions = !showMoreActions"
           />
         </div>
-
-        <p v-if="additionalAttributes.description" class="break-words mb-0.5">
-          {{ additionalAttributes.description }}
-        </p>
-        <div class="flex flex-col items-start w-full gap-1">
-          <ContactInfoRow
-            :href="contact.email ? `mailto:${contact.email}` : ''"
-            :value="contact.email"
-            icon="i-lucide-mail"
-            :title="$t('CONTACT_PANEL.EMAIL_ADDRESS')"
-            show-copy
-            editable
-            @update="value => onFieldUpdate('email', value)"
-          />
-          <ContactInfoRow
-            :href="contact.phone_number ? `tel:${contact.phone_number}` : ''"
-            :value="contact.phone_number"
-            icon="i-lucide-phone"
-            :title="$t('CONTACT_PANEL.PHONE_NUMBER')"
-            show-copy
-            editable
-            @update="value => onFieldUpdate('phone_number', value)"
-          />
-          <ContactInfoRow
-            v-if="formattedWhatsappUsername"
-            :value="formattedWhatsappUsername"
-            icon="i-ri-whatsapp-line"
-            :title="$t('CONTACT_PANEL.WHATSAPP_USERNAME')"
-            show-copy
-          />
-          <ContactInfoRow
-            v-if="contact.identifier"
-            :value="contact.identifier"
-            icon="i-lucide-fingerprint"
-            :title="$t('CONTACT_PANEL.IDENTIFIER')"
-          />
-          <ContactInfoRow
-            :href="companyLink"
-            :value="additionalAttributes.company_name"
-            icon="i-lucide-building-2"
-            :title="$t('CONTACT_PANEL.COMPANY')"
-            :editable="!hasCompaniesFeature"
-            @update="
-              value =>
-                updateContactField({
-                  additional_attributes: {
-                    ...additionalAttributes,
-                    company_name: value,
-                  },
-                })
-            "
-          />
-          <ContactInfoRow
-            v-if="location || additionalAttributes.location"
-            :value="location || additionalAttributes.location"
-            icon="i-lucide-map-pin"
-            :title="$t('CONTACT_PANEL.LOCATION')"
-          >
-            <Flag
-              v-if="location && countryCode"
-              :country="countryCode"
-              class="size-3.5"
-            />
-          </ContactInfoRow>
-          <SocialProfileLinks :profiles="socialProfiles" class="my-2" />
-        </div>
-      </div>
-      <div class="flex items-center w-full mt-0.5 gap-2">
-        <ComposeConversation :contact-id="String(contact.id)">
-          <template #trigger>
-            <NextButton
-              v-tooltip.top-end="$t('CONTACT_PANEL.NEW_MESSAGE')"
-              icon="i-ph-chat-circle-dots"
-              slate
-              faded
-              sm
-            />
-          </template>
-        </ComposeConversation>
-        <ViewAllConversations />
-        <NextButton
-          v-tooltip.top-end="$t('EDIT_CONTACT.BUTTON_LABEL')"
-          icon="i-ph-pencil-simple"
-          slate
-          faded
-          sm
-          @click="toggleEditModal"
-        />
-        <ContactMergeModal :primary-contact="contact">
-          <template #trigger>
-            <NextButton
-              v-tooltip.top-end="$t('CONTACT_PANEL.MERGE_CONTACT')"
-              icon="i-ph-arrows-merge"
-              slate
-              faded
-              sm
-              :disabled="uiFlags.isMerging"
-            />
-          </template>
-        </ContactMergeModal>
-        <ContactDeleteModal
-          v-if="isAdmin"
-          :contact="contact"
-          @deleted="$emit('panelClose')"
+        <div
+          v-if="showMoreActions"
+          class="flex flex-wrap items-center gap-2"
+          data-testid="contact-more-actions"
         >
-          <template #trigger>
-            <NextButton
-              v-tooltip.top-end="$t('DELETE_CONTACT.BUTTON_LABEL')"
-              icon="i-ph-trash"
-              slate
-              faded
-              sm
-              ruby
-              :disabled="uiFlags.isDeleting"
-            />
-          </template>
-        </ContactDeleteModal>
+          <ContactMergeModal :primary-contact="contact">
+            <template #trigger>
+              <NextButton
+                icon="i-ph-arrows-merge"
+                :label="$t('CONTACT_PANEL.MERGE_CONTACT')"
+                slate
+                faded
+                xs
+                :disabled="uiFlags.isMerging"
+              />
+            </template>
+          </ContactMergeModal>
+          <ContactDeleteModal
+            v-if="isAdmin"
+            :contact="contact"
+            @deleted="$emit('panelClose')"
+          >
+            <template #trigger>
+              <NextButton
+                icon="i-ph-trash"
+                :label="$t('DELETE_CONTACT.BUTTON_LABEL')"
+                ruby
+                faded
+                xs
+                :disabled="uiFlags.isDeleting"
+                data-testid="contact-delete"
+              />
+            </template>
+          </ContactDeleteModal>
+        </div>
       </div>
-      <ContactLeadToggle
-        v-if="contact.id"
-        :contact-id="contact.id"
-        class="mt-1"
-      />
-      <ContactOptOutToggle
-        v-if="contact.id"
-        :contact-id="contact.id"
-        class="mt-1"
-      />
+      <ContactMarks v-if="contact.id" :contact-id="contact.id" />
       <EditContact
         :show="showEditModal"
         :contact="contact"

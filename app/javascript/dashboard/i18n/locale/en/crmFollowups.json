@@ -228,6 +228,7 @@
       "DELETE": "Delete"
     },
     "PANEL": {
+      "START_SHORT": "Start",
       "TITLE": "Follow-ups",
       "LOAD_ERROR": "Could not load the follow-ups.",
       "EMPTY": "No follow-up running in this conversation.",

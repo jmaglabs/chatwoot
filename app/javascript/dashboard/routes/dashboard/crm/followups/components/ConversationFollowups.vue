@@ -113,7 +113,7 @@ watch(
 
 <template>
   <section
-    class="flex flex-col gap-3 p-3 mx-3 mb-3 border rounded-lg border-n-weak"
+    class="flex flex-col gap-2"
     aria-labelledby="crm-conversation-followups-title"
     data-test="conversation-followups"
   >
@@ -125,6 +125,13 @@ watch(
       >
         {{ t('CRM_FOLLOWUPS.PANEL.TITLE') }}
       </h3>
+      <span
+        v-if="hasLoaded"
+        class="inline-flex items-center justify-center h-5 px-1.5 rounded-full min-w-5 bg-n-alpha-2 text-xs tabular-nums text-n-slate-11"
+        data-test="followups-count"
+      >
+        {{ activeRuns.length }}
+      </span>
       <Spinner
         v-if="isLoading && hasLoaded"
         :size="14"
@@ -152,8 +159,8 @@ watch(
     </div>
     <template v-else-if="hasLoaded">
       <p
-        v-if="!activeRuns.length"
-        class="mb-0 text-sm text-n-slate-11"
+        v-if="!activeRuns.length && flows.length"
+        class="mb-0 text-xs text-n-slate-11"
         data-test="no-runs"
       >
         {{ t('CRM_FOLLOWUPS.PANEL.EMPTY') }}
@@ -212,26 +219,27 @@ watch(
           <span class="text-xs font-medium text-n-slate-11">
             {{ t('CRM_FOLLOWUPS.PANEL.FLOW_LABEL') }}
           </span>
-          <Select
-            v-model="newFlowId"
-            class="!w-full [&>select]:w-full"
-            :options="flowOptions"
-            :placeholder="t('CRM_FOLLOWUPS.SELECT_PLACEHOLDER')"
-            :disabled="isStarting"
-            data-test="flow-select"
-          />
+          <span class="flex items-center gap-2">
+            <Select
+              v-model="newFlowId"
+              class="flex-1 min-w-0 [&>select]:w-full"
+              :options="flowOptions"
+              :placeholder="t('CRM_FOLLOWUPS.SELECT_PLACEHOLDER')"
+              :disabled="isStarting"
+              data-test="flow-select"
+            />
+            <Button
+              :label="t('CRM_FOLLOWUPS.PANEL.START_SHORT')"
+              icon="i-lucide-play"
+              size="xs"
+              type="submit"
+              class="flex-shrink-0"
+              :is-loading="isStarting"
+              :disabled="isStarting || !newFlowId"
+              data-test="start-run"
+            />
+          </span>
         </label>
-        <div>
-          <Button
-            :label="t('CRM_FOLLOWUPS.PANEL.START')"
-            icon="i-lucide-play"
-            size="xs"
-            type="submit"
-            :is-loading="isStarting"
-            :disabled="isStarting || !newFlowId"
-            data-test="start-run"
-          />
-        </div>
         <p class="mb-0 text-xs text-n-slate-11">
           {{ t('CRM_FOLLOWUPS.PANEL.START_HINT') }}
         </p>

@@ -1,5 +1,10 @@
 {
   "CRM_CASES": {
+    "PANEL": {
+      "EMPTY": "Nenhum caso aberto",
+      "LOAD_ERROR": "Não foi possível carregar os casos.",
+      "SEE_ALL": "Ver todos os casos"
+    },
     "TITLE": "Casos",
     "OPEN": "Abertos",
     "RESOLVED": "Resolvidos",

@@ -89,6 +89,7 @@ describe('ConversationFunnels', () => {
     await flushPromises();
 
     expect(CrmFunnelsAPI.getConversationTasks).toHaveBeenCalledWith(12);
+    expect(wrapper.find('[data-test="funnels-count"]').text()).toBe('1');
     const row = wrapper.find('[data-task-id="70"]');
     expect(row.text()).toContain('Vendas');
     expect(row.find('select').element.value).toBe('31');

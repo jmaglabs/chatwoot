@@ -11,7 +11,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ContactLabels from 'dashboard/components-next/Contacts/ContactLabels/ContactLabels.vue';
 import ContactsForm from 'dashboard/components-next/Contacts/ContactsForm/ContactsForm.vue';
 import ConfirmContactDeleteDialog from 'dashboard/components-next/Contacts/ContactsForm/ConfirmContactDeleteDialog.vue';
-import ContactLeadToggle from 'dashboard/routes/dashboard/conversation/contact/ContactLeadToggle.vue';
+import ContactMarks from 'dashboard/routes/dashboard/conversation/contact/ContactMarks.vue';
 import Policy from 'dashboard/components/policy.vue';
 
 const props = defineProps({
@@ -186,7 +186,7 @@ const handleAvatarDelete = async () => {
         </div>
       </div>
       <ContactLabels :contact-id="selectedContact?.id" />
-      <ContactLeadToggle
+      <ContactMarks
         v-if="selectedContact?.id"
         :contact-id="selectedContact.id"
         class="max-w-md"
