@@ -11,12 +11,7 @@ class Crm::Leads::RuleEngine
   def message_received(message)
     ad_headline = message.ad_referral&.dig('headline')
     apply_first(%w[whatsapp_ad inbox first_message whatsapp_flow], message.conversation, ad_headline: ad_headline) do |rule|
-      case rule.condition_type
-      when 'whatsapp_ad' then message.content_attributes[:referral].present?
-      when 'whatsapp_flow' then flow_answer?(rule, message)
-      when 'inbox' then rule.inbox_id == message.inbox_id && first_message?(message, inbox_id: message.inbox_id)
-      when 'first_message' then rule.keyword_in?(message.content) && first_message?(message)
-      end
+      message_matches?(rule, message)
     end
   end
 
@@ -38,6 +33,15 @@ class Crm::Leads::RuleEngine
     return if rule.nil? || CrmLeadMark.mark_by_rule!(@contact, rule, ad_headline: ad_headline).nil?
 
     Crm::Funnels::AutomationService.new.contact_marked_as_lead(rule, @contact, conversation)
+  end
+
+  def message_matches?(rule, message)
+    case rule.condition_type
+    when 'whatsapp_ad' then message.content_attributes[:referral].present?
+    when 'whatsapp_flow' then flow_answer?(rule, message)
+    when 'inbox' then rule.inbox_id == message.inbox_id && first_message?(message, inbox_id: message.inbox_id)
+    when 'first_message' then rule.keyword_in?(message.content) && first_message?(message)
+    end
   end
 
   def flow_answer?(rule, message)
