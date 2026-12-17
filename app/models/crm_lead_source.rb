@@ -71,9 +71,9 @@ class CrmLeadSource < ApplicationRecord
   validate :field_mapping_allowed, if: :will_save_change_to_field_mapping?
   validate :form_fields_allowed, if: :will_save_change_to_form_fields?
 
-  after_save :create_custom_attribute_definitions, if: :saved_change_to_form_fields?
-
   before_validation :normalize_attributes
+
+  after_save :create_custom_attribute_definitions, if: :saved_change_to_form_fields?
 
   scope :ordered, -> { order(Arel.sql('lower(name)'), :id) }
 
@@ -133,9 +133,9 @@ class CrmLeadSource < ApplicationRecord
   # An old API client may still send only field_mapping: its names go to the
   # standard fields. Otherwise field_mapping follows form_fields.
   def normalize_form_fields
-    mapping_only = will_save_change_to_field_mapping? && !will_save_change_to_form_fields? && field_mapping.is_a?(Hash)
     return unless form_fields.nil? || form_fields.is_a?(Array)
 
+    mapping_only = mapping_only_update?
     list = form_fields.presence || Crm::LeadSources::FieldConfig.defaults
     list = apply_mapping(list) if mapping_only
     return unless list.all? { |item| item.respond_to?(:to_h) }
@@ -144,10 +144,14 @@ class CrmLeadSource < ApplicationRecord
     self.field_mapping = mapping_from_fields unless mapping_only
   end
 
+  def mapping_only_update?
+    will_save_change_to_field_mapping? && !will_save_change_to_form_fields? && field_mapping.is_a?(Hash)
+  end
+
   def apply_mapping(list)
     list.map do |field|
       field = field.to_h.stringify_keys
-      next field if Crm::LeadSources::FieldConfig.custom?(field) || !MAPPING_FIELDS.include?(field['key'])
+      next field if Crm::LeadSources::FieldConfig.custom?(field) || MAPPING_FIELDS.exclude?(field['key'])
 
       field.merge('form_key' => field_mapping[field['key']].to_s)
     end

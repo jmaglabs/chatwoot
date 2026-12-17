@@ -12,20 +12,21 @@ module Crm::LeadSources::CustomValue
   BRAZILIAN_DATE = %r{\A(\d{1,2})/(\d{1,2})/(\d{4})\z}
   # "1.500" and "1.500.000": dots as thousand separators.
   THOUSANDS = /\A-?\d{1,3}(\.\d{3})+\z/
+  CASTS = { 'number' => :number, 'date' => :date, 'checkbox' => :checkbox }.freeze
 
   module_function
 
   def cast(field, raw)
-    raw = field['type'] == 'checkbox' ? Array.wrap(raw).last : Array.wrap(raw).first
+    raw = single_value(field, raw)
     return if raw.is_a?(Hash) || raw.is_a?(Array)
+    return option(field, raw) if field['type'] == 'list'
 
-    case field['type']
-    when 'number' then number(raw)
-    when 'date' then date(raw)
-    when 'list' then option(field, raw)
-    when 'checkbox' then checkbox(raw)
-    else text(raw)
-    end
+    public_send(CASTS.fetch(field['type'], :text), raw)
+  end
+
+  # A checkbox sent twice (hidden "false" + checked "true") keeps the last one.
+  def single_value(field, raw)
+    field['type'] == 'checkbox' ? Array.wrap(raw).last : Array.wrap(raw).first
   end
 
   def text(raw)
@@ -49,7 +50,7 @@ module Crm::LeadSources::CustomValue
     match = text.match(BRAZILIAN_DATE)
     parsed = match ? Date.new(match[3].to_i, match[2].to_i, match[1].to_i) : Date.iso8601(text.first(10))
     parsed.iso8601
-  rescue ArgumentError, TypeError, Date::Error
+  rescue ArgumentError, TypeError # Date::Error is an ArgumentError
     nil
   end
 

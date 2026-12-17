@@ -41,17 +41,23 @@ class Crm::LeadSources::FieldCheck
   private
 
   def missing_fields
-    missing = []
-    if @source.require_contact_identity
-      missing << form_name(@source.form_field('name')) if @fields[:name].blank?
-      missing << contact_names if @fields[:email].blank? && @fields[:phone].blank?
-    end
-    return missing if @test
+    return contact_missing if @test
 
-    @source.fields_list.each do |field|
-      missing << form_name(field) if field['enabled'] && field['required'] && field_missing?(field)
-    end
-    missing.uniq
+    (contact_missing + required_missing).uniq
+  end
+
+  def contact_missing
+    return [] unless @source.require_contact_identity
+
+    missing = []
+    missing << form_name(@source.form_field('name')) if @fields[:name].blank?
+    missing << contact_names if @fields[:email].blank? && @fields[:phone].blank?
+    missing
+  end
+
+  def required_missing
+    required = @source.fields_list.select { |field| field['enabled'] && field['required'] && field_missing?(field) }
+    required.map { |field| form_name(field) }
   end
 
   def field_missing?(field)

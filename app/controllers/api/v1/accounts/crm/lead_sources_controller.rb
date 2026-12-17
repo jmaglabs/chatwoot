@@ -63,8 +63,8 @@ class Api::V1::Accounts::Crm::LeadSourcesController < Api::V1::Accounts::Crm::Ba
   end
 
   def lead_source_params
-    permitted = params.permit(:name, :active, :require_contact_identity, labels: [], field_mapping: CrmLeadSource::MAPPING_FIELDS,
-                                                                       form_fields: FORM_FIELD_PARAMS)
+    permitted = params.permit(:name, :active, :require_contact_identity,
+                              labels: [], field_mapping: CrmLeadSource::MAPPING_FIELDS, form_fields: FORM_FIELD_PARAMS)
     permitted[:form_fields] = permitted[:form_fields].map(&:to_h) if permitted[:form_fields].is_a?(Array)
     permitted.to_h
   end

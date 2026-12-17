@@ -122,7 +122,8 @@ RSpec.describe CrmLeadSource do
         { key: 'cor', kind: 'custom', label: 'Cor', type: 'color' } => 'Choose the type of the field "Cor".',
         { key: 'plano', kind: 'custom', label: 'Plano', type: 'list', options: [] } => 'Enter the list options of the field "Plano".',
         { key: 'idade', kind: 'custom', label: 'Idade', type: 'text' } => 'of another type',
-        { key: 'fone2', kind: 'custom', label: 'Fone 2', type: 'text', enabled: true, form_key: 'telefone' } => 'Two fields use the form name "telefone"'
+        { key: 'fone2', kind: 'custom', label: 'Fone 2', type: 'text', enabled: true, form_key: 'telefone' } =>
+          'Two fields use the form name "telefone"'
       }
 
       cases.each do |field, message|

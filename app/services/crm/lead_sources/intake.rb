@@ -202,7 +202,6 @@ class Crm::LeadSources::Intake
                error_message: Crm::LeadSources::FieldCheck.message(@account, error_code, error_fields))
   end
 
-
   def dispatch_events(result)
     @source.reload
     Rails.configuration.dispatcher.dispatch(

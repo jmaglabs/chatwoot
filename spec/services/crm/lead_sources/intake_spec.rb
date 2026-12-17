@@ -345,7 +345,7 @@ RSpec.describe Crm::LeadSources::Intake do
         'empresa' => 'Acme', 'funcionarios' => 1500, 'data_evento' => '2026-12-31', 'plano' => 'Anual', 'aceite' => true
       )
       expect(result.task.description).to include('Empresa: Acme', 'Funcionários: 1500', 'Data do evento: 2026-12-31',
-                                                  'Plano: Anual', 'Aceite: Sim')
+                                                 'Plano: Anual', 'Aceite: Sim')
       expect(result.task.description).not_to include('Outros campos')
       expect(CustomAttributeDefinition.where(account_id: account.id, attribute_model: 'contact_attribute').pluck(:attribute_key))
         .to contain_exactly('empresa', 'funcionarios', 'data_evento', 'plano', 'aceite')
