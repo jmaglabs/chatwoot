@@ -258,7 +258,10 @@ defineExpose({
                   :aria-label="t('WHATSAPP_FLOWS.BUILDER.ACTIONS.DRAG')"
                   :title="t('WHATSAPP_FLOWS.BUILDER.ACTIONS.DRAG')"
                 >
-                  <Icon icon="i-lucide-grip-vertical" class="size-4 flex-shrink-0" />
+                  <Icon
+                    icon="i-lucide-grip-vertical"
+                    class="size-4 flex-shrink-0"
+                  />
                 </button>
                 <button
                   type="button"
@@ -328,7 +331,9 @@ defineExpose({
               data-test-id="flow-builder-page-title"
             />
             <span v-if="pageIssue('title')" class="text-xs text-n-ruby-11">
-              {{ t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('title').code}`) }}
+              {{
+                t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('title').code}`)
+              }}
             </span>
           </label>
 
@@ -369,7 +374,9 @@ defineExpose({
               {{ t('WHATSAPP_FLOWS.BUILDER.ADD_BLOCK') }}
             </span>
             <span v-if="pageIssue('blocks')" class="text-xs text-n-ruby-11">
-              {{ t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('blocks').code}`) }}
+              {{
+                t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('blocks').code}`)
+              }}
             </span>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <button
@@ -409,7 +416,9 @@ defineExpose({
               data-test-id="flow-builder-footer"
             />
             <span v-if="pageIssue('footer')" class="text-xs text-n-ruby-11">
-              {{ t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('footer').code}`) }}
+              {{
+                t(`WHATSAPP_FLOWS.BUILDER.ERRORS.${pageIssue('footer').code}`)
+              }}
             </span>
             <span
               class="text-xs text-n-slate-11"

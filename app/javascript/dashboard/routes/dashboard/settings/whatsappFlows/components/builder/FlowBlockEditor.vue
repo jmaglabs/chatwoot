@@ -220,7 +220,8 @@ const removeOption = key => {
         <input
           :value="block.altText"
           type="text"
-          :class="[inputClass, 'outline-n-weak']"
+          class="outline-n-weak"
+          :class="[inputClass]"
           @input="update({ altText: $event.target.value })"
         />
       </label>
@@ -261,7 +262,8 @@ const removeOption = key => {
           :value="block.helper"
           type="text"
           :placeholder="t('WHATSAPP_FLOWS.BUILDER.FIELDS.HELPER_PLACEHOLDER')"
-          :class="[inputClass, 'outline-n-weak']"
+          class="outline-n-weak"
+          :class="[inputClass]"
           @input="update({ helper: $event.target.value })"
         />
       </label>
@@ -286,7 +288,10 @@ const removeOption = key => {
                   class="option-handle flex size-7 flex-shrink-0 cursor-grab items-center justify-center rounded-md text-n-slate-10 hover:bg-n-alpha-2"
                   :aria-label="t('WHATSAPP_FLOWS.BUILDER.ACTIONS.DRAG')"
                 >
-                  <Icon icon="i-lucide-grip-vertical" class="size-4 flex-shrink-0" />
+                  <Icon
+                    icon="i-lucide-grip-vertical"
+                    class="size-4 flex-shrink-0"
+                  />
                 </button>
                 <input
                   :value="element.title"
@@ -297,11 +302,8 @@ const removeOption = key => {
                       number: optionIndex + 1,
                     })
                   "
-                  :class="[
-                    inputClass,
-                    'min-w-0 flex-1',
-                    invalidClass(`option-${element.key}`),
-                  ]"
+                  class="min-w-0 flex-1"
+                  :class="[inputClass, invalidClass(`option-${element.key}`)]"
                   data-test-id="flow-builder-option"
                   @input="setOptionTitle(element.key, $event.target.value)"
                 />

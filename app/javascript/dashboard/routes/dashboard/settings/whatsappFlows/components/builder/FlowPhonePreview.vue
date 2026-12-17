@@ -92,7 +92,11 @@ const inputIcon = {
       >
         <Icon icon="i-lucide-arrow-left" class="size-4 flex-shrink-0" />
       </button>
-      <Icon v-else icon="i-lucide-x" class="size-4 flex-shrink-0 text-n-slate-12" />
+      <Icon
+        v-else
+        icon="i-lucide-x"
+        class="size-4 flex-shrink-0 text-n-slate-12"
+      />
       <span
         class="min-w-0 flex-1 break-words text-sm font-semibold leading-tight text-n-slate-12"
         data-test-id="flow-phone-preview-title"
@@ -175,7 +179,10 @@ const inputIcon = {
               {{ block.helper }}
             </span>
           </div>
-          <div v-else-if="block.type === 'longText'" class="flex flex-col gap-1">
+          <div
+            v-else-if="block.type === 'longText'"
+            class="flex flex-col gap-1"
+          >
             <div class="h-20 rounded-lg border border-n-strong px-3 py-2.5">
               <span class="text-sm text-n-slate-10">
                 {{ labelText(block) }}
