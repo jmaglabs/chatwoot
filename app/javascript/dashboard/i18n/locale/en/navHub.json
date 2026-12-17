@@ -193,6 +193,10 @@
         "TITLE": "Account",
         "DESCRIPTION": "Company name, language and general rules of this account."
       },
+      "AI_SETTINGS": {
+        "TITLE": "Artificial intelligence",
+        "DESCRIPTION": "This account's AI provider, key and model."
+      },
       "AGENTS": {
         "TITLE": "Team members",
         "DESCRIPTION": "Who works here and with which role."

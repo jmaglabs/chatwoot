@@ -59,8 +59,10 @@ class Captain::AutomationConditionService
     condition['filter_operator'] == 'detects' ? detected : !detected
   end
 
+  # Without the account's OpenRouter key nothing is sent to AI: the conditions are unmet.
   def judgeable?
     return false unless conversation.account.feature_enabled?(FEATURE)
+    return false unless Captain::JevClient.configured?(conversation.account_id)
 
     message ? latest_message.present? : transcript.any?
   end

@@ -25,7 +25,7 @@ class CrmAiUsage < ApplicationRecord
   STATUSES = %w[pending ok error blocked_budget blocked_disabled blocked_provider].freeze
   BLOCKED_STATUSES = %w[blocked_budget blocked_disabled blocked_provider].freeze
   # Features known today; later PRs may add more (same format).
-  FEATURES = %w[agent router reply_suggestion classify_reply self_learning instruction_coach test].freeze
+  FEATURES = %w[agent router reply_suggestion classify_reply self_learning instruction_coach faq_answer test].freeze
   FEATURE_FORMAT = /\A[a-z][a-z0-9_]{0,39}\z/
 
   belongs_to :account

@@ -1,10 +1,6 @@
 require 'rails_helper'
 
 RSpec.describe Crm::Ai::Pricing do
-  def override(value)
-    create(:installation_config, name: described_class::CONFIG_KEY, value: value)
-  end
-
   it 'has prices for the three providers' do
     %w[openai anthropic gemini].each do |provider|
       expect(described_class.models_for(provider)).not_to be_empty
@@ -39,21 +35,9 @@ RSpec.describe Crm::Ai::Pricing do
     end
   end
 
-  it 'applies Super Admin overrides for models and exchange rate' do
-    override({ usd_brl: 5, models: { 'fixture-model' => { input: 1, output: 2 }, 'gpt-6-luna' => { input: 0, output: 0 } } }.to_json)
+  it 'ignores the old instance price setting: prices come only from the table' do
+    create(:installation_config, name: 'CRM_AI_PRICING', value: { usd_brl: 5, models: { 'gpt-6-luna' => { input: 0, output: 0 } } }.to_json)
 
-    expect(described_class.known?('fixture-model')).to be(true)
-    expect(described_class.usd_brl).to eq(5)
-    expect(described_class.cost_cents(model: 'fixture-model', input_tokens: 1_000_000, output_tokens: 1_000_000)).to eq(1_500)
-    expect(described_class.cost_cents(model: 'gpt-6-luna', input_tokens: 1_000, output_tokens: 1_000)).to eq(0)
-  end
-
-  it 'ignores invalid overrides' do
-    override('{not json')
-    expect(described_class.usd_brl).to eq(described_class::USD_BRL)
-
-    InstallationConfig.find_by!(name: described_class::CONFIG_KEY)
-                      .update!(value: { usd_brl: -1, models: { 'gpt-6-luna' => { input: 'free', output: -2 } } }.to_json)
     expect(described_class.usd_brl).to eq(described_class::USD_BRL)
     expect(described_class.price_for('gpt-6-luna')).to eq([0.10, 0.50])
   end

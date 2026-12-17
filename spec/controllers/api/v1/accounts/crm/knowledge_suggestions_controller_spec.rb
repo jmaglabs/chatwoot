@@ -15,7 +15,7 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
 
     expect(response.parsed_body['payload'].first).to include('id' => suggestion.id, 'title' => 'Trocas',
                                                              'conversation_display_id' => conversation.display_id)
-    expect(response.parsed_body['meta']).to include('self_learning_enabled' => false, 'ai_blocked' => 'no_budget')
+    expect(response.parsed_body['meta']).to include('self_learning_enabled' => false, 'ai_blocked' => 'provider_missing')
   end
 
   it 'approves with the edited text and moves it to the history' do

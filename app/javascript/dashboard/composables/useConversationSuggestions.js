@@ -67,10 +67,16 @@ export function useConversationSuggestions(type, conversation) {
         type
       );
       results.value[key] = data;
-    } catch {
+    } catch (error) {
       delete results.value[key];
       if (activeKey.value === key) dismiss();
-      useAlert(t('CONVERSATION.SUGGESTIONS.ERROR'));
+      // Without the account's OpenRouter key the server says where to set it.
+      const body = error?.response?.data;
+      useAlert(
+        body?.error_code === 'api_key_missing' && body.error
+          ? body.error
+          : t('CONVERSATION.SUGGESTIONS.ERROR')
+      );
     }
   };
 

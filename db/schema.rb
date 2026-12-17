@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1421,6 +1421,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.datetime "updated_at", null: false
     t.boolean "self_learning_enabled", default: false, null: false
     t.datetime "self_learning_checked_until"
+    t.text "api_key"
+    t.string "api_key_hint", limit: 8
+    t.datetime "api_key_updated_at"
+    t.string "api_base_url", limit: 2048
+    t.text "openrouter_api_key"
+    t.string "openrouter_api_key_hint", limit: 8
+    t.datetime "openrouter_api_key_updated_at"
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
