@@ -63,7 +63,8 @@ RSpec.describe AccountModules do
     describe 'Crm::Outbound delivery' do
       it 'skips a queued follow-up bubble with module_disabled and still sends a campaign one' do
         followup_row = create(:crm_outbound_message, conversation: conversation, source_type: 'followup')
-        campaign_row = create(:crm_outbound_message, conversation: conversation, source_type: 'campaign')
+        campaign = create(:crm_campaign, account: account, status: 'running')
+        campaign_row = create(:crm_outbound_message, conversation: conversation, source_type: 'campaign', source_id: campaign.id)
         turn_off('crm_followups')
 
         Crm::OutboundDeliveryJob.perform_now(followup_row.id)
