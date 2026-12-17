@@ -60,6 +60,10 @@ const received = {
   external_error: null,
   author: { kind: 'contact', name: 'Contato Teste', id: 9 },
   timeline: [{ key: 'received', at: 1767261600 }],
+  read_by: [
+    { id: 7, name: 'Agente Teste A', at: 1767261660 },
+    { id: 8, name: 'Agente Teste B', at: 1767261720 },
+  ],
 };
 
 const mounted = [];
@@ -133,6 +137,36 @@ describe('MessageDetailsDialog', () => {
     expect(byTestId(wrapper, 'message-details-source-id').exists()).toBe(false);
     expect(byTestId(wrapper, 'copy-source-id').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Sent through');
+  });
+
+  it('lists the teammates who read the message', async () => {
+    MessageDetailsAPI.get.mockResolvedValue({ data: received });
+    const wrapper = await renderDialog();
+    const section = byTestId(wrapper, 'message-details-read-by');
+    const readers = section.findAll('li');
+
+    expect(section.text()).toContain('Read by teammates');
+    expect(readers).toHaveLength(2);
+    expect(readers[0].text()).toContain('Agente Teste A');
+    expect(readers[1].text()).toContain('Agente Teste B');
+    expect(section.text()).not.toContain('Not recorded');
+  });
+
+  it('shows not recorded when no teammate read is saved', async () => {
+    MessageDetailsAPI.get.mockResolvedValue({
+      data: { ...received, read_by: [] },
+    });
+    const wrapper = await renderDialog();
+    const section = byTestId(wrapper, 'message-details-read-by');
+
+    expect(section.findAll('li')).toHaveLength(0);
+    expect(section.text()).toContain('Not recorded');
+  });
+
+  it('hides the read section when the server does not send it', async () => {
+    const wrapper = await renderDialog();
+
+    expect(byTestId(wrapper, 'message-details-read-by').exists()).toBe(false);
   });
 
   it('copies the ids', async () => {

@@ -156,4 +156,42 @@ RSpec.describe Messages::DetailsBuilder do
       expect(details(message)[:timeline].last).to eq(key: 'failed', at: (created_at + 3.minutes).to_i)
     end
   end
+
+  describe 'read by agents' do
+    let(:created_at) { Time.zone.parse('2026-12-17 10:00:00') }
+    let(:colleague) { create(:user, account: account, name: 'Agente Fictício B') }
+
+    def read(user, time)
+      ConversationRead.create!(account: account, conversation: conversation, user: user, read_at: time)
+    end
+
+    it 'lists the first read of each agent after the message, without its author' do
+      message = travel_to(created_at) { outgoing(source_id: 'wamid.LEITURA') }
+      read(colleague, created_at - 1.minute)
+      read(colleague, created_at + 10.minutes)
+      read(colleague, created_at + 20.minutes)
+      read(agent, created_at + 5.minutes)
+
+      expect(details(message)[:read_by]).to eq([{ id: colleague.id, name: colleague.available_name,
+                                                  at: (created_at + 10.minutes).to_i }])
+    end
+
+    it 'shows who read an incoming message, oldest first' do
+      message = travel_to(created_at) do
+        create(:message, account: account, inbox: whatsapp_inbox, conversation: conversation, message_type: :incoming)
+      end
+      read(colleague, created_at + 2.minutes)
+      read(agent, created_at + 1.minute)
+
+      expect(details(message)[:read_by].pluck(:id)).to eq([agent.id, colleague.id])
+    end
+
+    it 'leaves out users who are no longer in the account' do
+      message = travel_to(created_at) { outgoing(source_id: 'wamid.SAIU') }
+      read(colleague, created_at + 1.minute)
+      AccountUser.where(account: account, user: colleague).destroy_all
+
+      expect(details(message)[:read_by]).to eq([])
+    end
+  end
 end

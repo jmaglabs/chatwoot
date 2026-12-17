@@ -12,7 +12,8 @@
       "STATUS": "Situação atual",
       "IDS": "Identificação",
       "ORIGIN": "Canal e autor",
-      "TIMELINE": "Datas"
+      "TIMELINE": "Datas",
+      "READ_BY": "Lida por colaboradores"
     },
     "STATUS": {
       "SENDING": "Enviando",
@@ -80,6 +81,7 @@
       "FAILED": "Falhou",
       "EDITED": "Editada",
       "DELETED": "Apagada"
-    }
+    },
+    "READ_BY_HINT": "Primeira vez que cada colaborador abriu a conversa depois desta mensagem."
   }
 }

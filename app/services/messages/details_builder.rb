@@ -27,7 +27,8 @@ class Messages::DetailsBuilder
       author: author,
       timeline: timeline,
       edited: edited?,
-      deleted: deleted?
+      deleted: deleted?,
+      read_by: read_by
     }
   end
 
@@ -97,6 +98,20 @@ class Messages::DetailsBuilder
 
   def author
     base_author.merge(via: via)
+  end
+
+  # Agentes da conta que abriram a conversa depois que a mensagem chegou: a
+  # primeira vez de cada um. Quem escreveu a mensagem não entra.
+  def read_by
+    first_reads = ConversationRead.where(account_id: message.account_id, conversation_id: message.conversation_id)
+                                  .where(read_at: message.created_at..)
+                                  .where.not(user_id: message.sender_type == 'User' ? message.sender_id : nil)
+                                  .group(:user_id).minimum(:read_at)
+    return [] if first_reads.empty?
+
+    message.account.users.where(id: first_reads.keys).map do |user|
+      { id: user.id, name: user.available_name.presence || user.name, at: first_reads[user.id].to_i }
+    end.sort_by { |reader| [reader[:at], reader[:name].to_s] }
   end
 
   # Como a mensagem saiu quando não foi digitada na conversa: follow-up, campanha etc.

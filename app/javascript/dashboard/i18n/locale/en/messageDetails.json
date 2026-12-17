@@ -12,7 +12,8 @@
       "STATUS": "Current status",
       "IDS": "Identification",
       "ORIGIN": "Channel and author",
-      "TIMELINE": "Dates"
+      "TIMELINE": "Dates",
+      "READ_BY": "Read by teammates"
     },
     "STATUS": {
       "SENDING": "Sending",
@@ -80,6 +81,7 @@
       "FAILED": "Failed",
       "EDITED": "Edited",
       "DELETED": "Deleted"
-    }
+    },
+    "READ_BY_HINT": "First time each teammate opened the conversation after this message."
   }
 }
