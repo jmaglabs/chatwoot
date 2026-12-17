@@ -63,6 +63,19 @@ RSpec.describe Crm::AiAgents::Responder do
     expect(conversation.messages.where(sender: bot).last.send(:human_response?)).to be(false)
   end
 
+  it 'adds the account knowledge base and the contact notes to the prompt' do
+    create(:crm_knowledge_item, account: account, title: 'Frete', content: 'Frete grátis acima de R$ 200.')
+    create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Cliente VIP.')
+    message = customer_says('Quanto é o frete?')
+    allow(client).to receive(:chat).and_return(success('É grátis acima de R$ 200.'))
+
+    respond(message)
+
+    expect(client).to have_received(:chat).with(
+      hash_including(system: a_string_including("### Frete\nFrete grátis acima de R$ 200.", '- Cliente VIP.'))
+    )
+  end
+
   it 'only answers the newest customer message (debounce)' do
     first = customer_says('Oi')
     customer_says('Tudo bem?')

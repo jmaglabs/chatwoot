@@ -1,0 +1,43 @@
+{
+  "CRM_KNOWLEDGE": {
+    "INTRO": "Articles that every AI agent and \"Suggest reply\" use as facts: prices, delivery, policies, opening hours. When the base gets long, the AI picks the articles closest to what the customer asked.",
+    "COUNT": "{count} of {max} articles · {active} on",
+    "SEARCH": "Search articles",
+    "NEW": "New article",
+    "TITLE_LABEL": "Title",
+    "TITLE_PLACEHOLDER": "E.g. Delivery times",
+    "CONTENT_LABEL": "Content",
+    "CONTENT_PLACEHOLDER": "Write the facts the AI may tell customers.",
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "EDIT": "Edit",
+    "DELETE": "Delete",
+    "CONFIRM_DELETE": "Delete this article?",
+    "ACTIVE": "AI uses this article",
+    "OFF": "Off",
+    "SAVED": "Article saved.",
+    "DELETED": "Article deleted.",
+    "EMPTY": "No articles yet. Add what the AI needs to know about your company.",
+    "NO_RESULTS": "No article matches the search.",
+    "LOAD_ERROR": "Could not load the knowledge base.",
+    "RETRY": "Try again",
+    "GENERIC_ERROR": "Could not save. Try again."
+  },
+  "CRM_CONTACT_MEMORY": {
+    "TITLE": "AI memory",
+    "HINT": "Notes the CRM AI uses when it answers this contact. Do not write passwords or sensitive data.",
+    "ADD": "Add note",
+    "PLACEHOLDER": "E.g. Prefers to be contacted in the morning.",
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "DELETE": "Delete note",
+    "CONFIRM_DELETE": "Delete?",
+    "YES": "Delete",
+    "EMPTY": "No notes yet.",
+    "BY": "by {name}",
+    "LOAD_ERROR": "Could not load the notes.",
+    "RETRY": "Try again",
+    "GENERIC_ERROR": "Could not save the note.",
+    "CHARACTERS": "{count}/{max}"
+  }
+}

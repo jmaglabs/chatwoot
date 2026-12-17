@@ -1,0 +1,43 @@
+{
+  "CRM_KNOWLEDGE": {
+    "INTRO": "Artigos que todos os agentes de IA e o \"Sugerir resposta\" usam como fatos: preços, entrega, políticas, horários. Quando a base fica grande, a IA escolhe os artigos mais ligados ao que o cliente perguntou.",
+    "COUNT": "{count} de {max} artigos · {active} ligados",
+    "SEARCH": "Buscar artigos",
+    "NEW": "Novo artigo",
+    "TITLE_LABEL": "Título",
+    "TITLE_PLACEHOLDER": "Ex.: Prazos de entrega",
+    "CONTENT_LABEL": "Conteúdo",
+    "CONTENT_PLACEHOLDER": "Escreva os fatos que a IA pode contar aos clientes.",
+    "SAVE": "Salvar",
+    "CANCEL": "Cancelar",
+    "EDIT": "Editar",
+    "DELETE": "Excluir",
+    "CONFIRM_DELETE": "Excluir este artigo?",
+    "ACTIVE": "A IA usa este artigo",
+    "OFF": "Desligado",
+    "SAVED": "Artigo salvo.",
+    "DELETED": "Artigo excluído.",
+    "EMPTY": "Nenhum artigo ainda. Adicione o que a IA precisa saber sobre a sua empresa.",
+    "NO_RESULTS": "Nenhum artigo encontrado na busca.",
+    "LOAD_ERROR": "Não foi possível carregar a base de conhecimento.",
+    "RETRY": "Tentar de novo",
+    "GENERIC_ERROR": "Não foi possível salvar. Tente de novo."
+  },
+  "CRM_CONTACT_MEMORY": {
+    "TITLE": "Memória da IA",
+    "HINT": "Notas que a IA do CRM usa ao responder este contato. Não escreva senhas nem dados sensíveis.",
+    "ADD": "Adicionar nota",
+    "PLACEHOLDER": "Ex.: Prefere contato pela manhã.",
+    "SAVE": "Salvar",
+    "CANCEL": "Cancelar",
+    "DELETE": "Excluir nota",
+    "CONFIRM_DELETE": "Excluir?",
+    "YES": "Excluir",
+    "EMPTY": "Nenhuma nota ainda.",
+    "BY": "por {name}",
+    "LOAD_ERROR": "Não foi possível carregar as notas.",
+    "RETRY": "Tentar de novo",
+    "GENERIC_ERROR": "Não foi possível salvar a nota.",
+    "CHARACTERS": "{count}/{max}"
+  }
+}

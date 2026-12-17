@@ -16,6 +16,9 @@
 #
 # Agents with action capabilities may also move the card, open a case or start
 # and stop a follow-up in the same answer (Crm::AiAgents::Actions).
+#
+# Besides its own instructions and knowledge, every agent reads the account
+# knowledge base and the contact memory (Crm::Ai::Context).
 class Crm::AiAgents::Responder
   MAX_TRANSFERS = 2
   HISTORY_LIMIT = 20
@@ -185,6 +188,10 @@ class Crm::AiAgents::Responder
   end
 
   def history
+    @history ||= load_history
+  end
+
+  def load_history
     messages = @conversation.messages.where(private: false, message_type: %i[incoming outgoing])
                             .where.not(content: [nil, '']).where(id: ..@message.id)
                             .reorder(id: :desc).limit(HISTORY_LIMIT).to_a.reverse
@@ -201,8 +208,19 @@ class Crm::AiAgents::Responder
       routes_section(agent, transfers),
       actions(agent).prompt_section,
       section('Instructions', agent.instructions),
-      section('Knowledge', agent.knowledge)
+      section('Knowledge', agent.knowledge),
+      *ai_context.sections
     ].compact.join("\n\n")
+  end
+
+  # Account knowledge base and contact memory (Crm::Ai::Context), matched to
+  # the recent customer messages. The same for every agent of a transfer.
+  def ai_context
+    @ai_context ||= Crm::Ai::Context.new(conversation: @conversation, query: recent_customer_text)
+  end
+
+  def recent_customer_text
+    history.select { |item| item[:role] == 'user' }.last(5).pluck(:content).join("\n")
   end
 
   def actions(agent)

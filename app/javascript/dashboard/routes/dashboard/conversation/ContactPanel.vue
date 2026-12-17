@@ -31,6 +31,7 @@ import StripeCustomer from 'dashboard/components/widgets/conversation/StripeCust
 import ConversationFunnels from 'dashboard/routes/dashboard/crm/funnels/components/ConversationFunnels.vue';
 import ConversationFollowups from 'dashboard/routes/dashboard/crm/followups/components/ConversationFollowups.vue';
 import ConversationCases from 'dashboard/routes/dashboard/crm/components/ConversationCases.vue';
+import ContactAiMemory from 'dashboard/routes/dashboard/crm/components/ContactAiMemory.vue';
 
 const props = defineProps({
   conversationId: {
@@ -193,6 +194,11 @@ onMounted(() => {
           <ConversationCases :conversation-id="conversationId" class="p-3" />
           <ConversationFollowups
             :conversation-id="conversationId"
+            class="p-3"
+          />
+          <ContactAiMemory
+            v-if="contactId"
+            :contact-id="contactId"
             class="p-3"
           />
         </div>
