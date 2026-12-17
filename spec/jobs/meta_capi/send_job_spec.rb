@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe MetaCapi::SendJob do
+  include_context 'with the Meta CAPI module on'
+
   let(:dataset) { create(:crm_meta_dataset) }
   let(:event) { create(:crm_conversion_event, account: dataset.account, inbox: dataset.inbox) }
   let(:url) { 'https://graph.facebook.com/v27.0/111222333444/events' }

@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe CrmMetaConnection do
+  include_context 'with the Meta CAPI module on'
+
   let(:account) { create(:account) }
 
   describe '.for' do
