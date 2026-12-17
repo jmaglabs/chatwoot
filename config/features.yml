@@ -370,3 +370,10 @@
   enabled: true
   module: true
   column: feature_flags_ext_1
+# Off by default: every account starts without the Meta Conversions API until a
+# super admin turns it on (MetaCapi::Gate). Keep it last (bit order).
+- name: meta_capi
+  display_name: Meta Conversions API
+  enabled: false
+  module: true
+  column: feature_flags_ext_1

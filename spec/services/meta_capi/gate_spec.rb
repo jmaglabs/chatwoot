@@ -1,7 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe MetaCapi::Gate do
-  let(:account) { create(:account) }
+  # Created before the specs below hide or stub AccountModules (the account factory uses it).
+  let!(:account) { create(:account) }
   let(:modules) do
     Module.new do
       def self.enabled?(_account, _name)

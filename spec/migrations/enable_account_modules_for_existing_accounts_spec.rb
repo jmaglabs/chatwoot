@@ -11,8 +11,9 @@ RSpec.describe EnableAccountModulesForExistingAccounts do
     ActiveRecord::Migration.suppress_messages { described_class.migrate(direction) }
   end
 
-  it 'lists every module of the registry' do
-    expect(described_class::MODULES).to match_array(AccountModules::NAMES)
+  it 'lists every module that starts on (meta_capi stays off)' do
+    expect(described_class::MODULES).to match_array(AccountModules::DEFAULT_ON)
+    expect(described_class::MODULES).not_to include('meta_capi')
   end
 
   it 'turns every module on for existing accounts, keeps the other flags and can run again' do
@@ -23,8 +24,8 @@ RSpec.describe EnableAccountModulesForExistingAccounts do
 
     migrate(:up)
 
-    expect(AccountModules.enabled_names(account.reload)).to eq(AccountModules::NAMES)
-    expect(AccountModules.enabled_names(other_account.reload)).to eq(AccountModules::NAMES)
+    expect(AccountModules.enabled_names(account.reload)).to eq(AccountModules::DEFAULT_ON)
+    expect(AccountModules.enabled_names(other_account.reload)).to eq(AccountModules::DEFAULT_ON)
     expect(account.feature_enabled?('channel_email')).to be(true)
     expect(account.feature_enabled?('help_center')).to be(false)
 

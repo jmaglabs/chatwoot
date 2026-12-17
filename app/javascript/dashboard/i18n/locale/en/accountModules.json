@@ -11,7 +11,8 @@
       "conversation_pdf_export": "Conversation PDF export",
       "support_cases": "Cases",
       "crm_followups": "Follow-ups",
-      "new_reports": "New reports"
+      "new_reports": "New reports",
+      "meta_capi": "Meta CAPI"
     },
     "UNAVAILABLE": {
       "TITLE": "Module not available",
