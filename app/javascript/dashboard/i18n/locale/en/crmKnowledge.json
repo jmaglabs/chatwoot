@@ -42,7 +42,7 @@
   },
   "CRM_KNOWLEDGE_SUGGESTIONS": {
     "TITLE": "Learn from conversations",
-    "HINT": "Once a day the AI reads resolved conversations answered by your team and suggests articles. Nothing enters the knowledge base until an administrator approves it. Uses the account AI budget.",
+    "HINT": "Once a day the AI reads resolved conversations answered by your team and suggests articles and notes about the contact. Nothing enters the knowledge base or the contact's notes until an administrator approves it. Uses the account AI budget.",
     "ON": "Learning from conversations is on. Suggestions arrive once a day.",
     "OFF": "Learning from conversations is off.",
     "EMPTY_ON": "No suggestions waiting. New ones arrive once a day.",
@@ -61,6 +61,11 @@
     "BY": "by {name}",
     "LOAD_ERROR": "Could not load the suggestions.",
     "RETRY": "Try again",
-    "GENERIC_ERROR": "Could not save. Try again."
+    "GENERIC_ERROR": "Could not save. Try again.",
+    "APPROVED_MEMORY": "Note saved to the contact.",
+    "MEMORY_FOR": "Note about {name}",
+    "MEMORY_HISTORY": "Note about {name}: {content}",
+    "NO_NAME": "contact without a name",
+    "NOTE_LABEL": "Note"
   }
 }

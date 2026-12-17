@@ -6,8 +6,8 @@ RSpec.describe Crm::Ai::SelfLearning do
   let(:client) { instance_double(Crm::Ai::Client, blocked_reason: nil) }
   let!(:setting) { create(:crm_ai_setting, :active, account: account, self_learning_enabled: true) }
 
-  def answer(*items)
-    Crm::Ai::Result.success(content: { items: items }.to_json, usage: nil)
+  def answer(*items, memories: [])
+    Crm::Ai::Result.success(content: { items: items, memories: memories.map { |text| { content: text } } }.to_json, usage: nil)
   end
 
   def resolved_conversation(at: now - 2.hours, human_reply: true)
@@ -82,5 +82,28 @@ RSpec.describe Crm::Ai::SelfLearning do
 
     expect(described_class.new(account, now: now).perform).to eq(1)
     expect(setting.reload.self_learning_checked_until).to be < blocked_at
+  end
+
+  it 'suggests notes about the contact, never saved alone and never with contact data' do
+    conversation = resolved_conversation
+    create(:crm_contact_memory, account: account, contact: conversation.contact, content: 'Cliente desde 2022.')
+    allow(client).to receive(:chat).and_return(
+      answer(memories: ['Prefere falar depois das 18h.', 'cliente desde 2022.', 'Ligar no (11) 98765-4321.',
+                        'E-mail novo: ana@cliente.com'])
+    )
+
+    expect(described_class.new(account, now: now).perform).to eq(1)
+
+    expect(CrmKnowledgeSuggestion.last).to have_attributes(kind: 'contact_memory', contact: conversation.contact,
+                                                           content: 'Prefere falar depois das 18h.', status: 'pending')
+    expect(CrmContactMemory.count).to eq(1)
+  end
+
+  it 'skips notes when the contact has no room for more' do
+    conversation = resolved_conversation
+    create_list(:crm_contact_memory, CrmContactMemory::MAX_PER_CONTACT, account: account, contact: conversation.contact)
+    allow(client).to receive(:chat).and_return(answer(memories: ['Prefere falar depois das 18h.']))
+
+    expect(described_class.new(account, now: now).perform).to eq(0)
   end
 end

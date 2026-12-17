@@ -13,8 +13,9 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { apiErrorMessage } from '../helpers';
 
 // Self-learning queue of the "Base de conhecimento" tab. Once a day the AI
-// reads resolved conversations and suggests articles; nothing reaches the
-// knowledge base before an administrator approves it here.
+// reads resolved conversations and suggests articles and notes about the
+// contact; nothing reaches the knowledge base or the contact's memory before
+// an administrator approves it here.
 const emit = defineEmits(['approved']);
 
 const { t, locale } = useI18n();
@@ -24,6 +25,7 @@ const DEFAULT_META = {
   self_learning_enabled: false,
   max_title: 150,
   max_content: 4000,
+  max_memory: 500,
 };
 
 const suggestions = ref([]);
@@ -39,8 +41,16 @@ const form = reactive({ title: '', content: '' });
 const busy = ref(null);
 
 const enabled = computed(() => !!meta.value.self_learning_enabled);
+const isMemory = suggestion => suggestion.kind === 'contact_memory';
+const editingMemory = computed(() => {
+  const editing = suggestions.value.find(row => row.id === editingId.value);
+  return !!editing && isMemory(editing);
+});
 const canApproveEdited = computed(
-  () => !!form.title.trim() && !!form.content.trim() && !busy.value
+  () =>
+    (editingMemory.value || !!form.title.trim()) &&
+    !!form.content.trim() &&
+    !busy.value
 );
 
 const load = async () => {
@@ -97,7 +107,7 @@ const formatDate = timestamp =>
 
 const openEdit = suggestion => {
   editingId.value = suggestion.id;
-  form.title = suggestion.title;
+  form.title = suggestion.title || '';
   form.content = suggestion.content;
 };
 
@@ -119,16 +129,23 @@ const review = async (suggestion, action) => {
   busy.value = { id: suggestion.id, action };
   try {
     if (action === 'approve') {
-      const body = edited
-        ? { title: form.title.trim(), content: form.content.trim() }
-        : {};
+      let body = {};
+      if (edited) {
+        body = isMemory(suggestion)
+          ? { content: form.content.trim() }
+          : { title: form.title.trim(), content: form.content.trim() };
+      }
       const { data } = await CrmKnowledgeSuggestionsAPI.approve(
         suggestion.id,
         body
       );
       moveToHistory(data.payload);
       if (data.knowledge_item) emit('approved', data.knowledge_item);
-      useAlert(t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED'));
+      useAlert(
+        isMemory(suggestion)
+          ? t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_MEMORY')
+          : t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED')
+      );
     } else {
       const { data } = await CrmKnowledgeSuggestionsAPI.reject(suggestion.id);
       moveToHistory(data.payload);
@@ -229,6 +246,7 @@ onMounted(load);
             @submit.prevent="review(suggestion, 'approve')"
           >
             <Input
+              v-if="!isMemory(suggestion)"
               v-model="form.title"
               :label="t('CRM_KNOWLEDGE.TITLE_LABEL')"
               :maxlength="meta.max_title"
@@ -236,8 +254,14 @@ onMounted(load);
             />
             <TextArea
               v-model="form.content"
-              :label="t('CRM_KNOWLEDGE.CONTENT_LABEL')"
-              :max-length="meta.max_content"
+              :label="
+                isMemory(suggestion)
+                  ? t('CRM_KNOWLEDGE_SUGGESTIONS.NOTE_LABEL')
+                  : t('CRM_KNOWLEDGE.CONTENT_LABEL')
+              "
+              :max-length="
+                isMemory(suggestion) ? meta.max_memory : meta.max_content
+              "
               show-character-count
               auto-height
               min-height="6rem"
@@ -265,7 +289,23 @@ onMounted(load);
           </form>
           <template v-else>
             <div class="flex flex-col min-w-0 gap-1">
-              <span class="text-sm font-medium break-words text-n-slate-12">
+              <span
+                v-if="isMemory(suggestion)"
+                class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
+                data-testid="suggestion-memory-badge"
+              >
+                {{
+                  t('CRM_KNOWLEDGE_SUGGESTIONS.MEMORY_FOR', {
+                    name:
+                      suggestion.contact_name ||
+                      t('CRM_KNOWLEDGE_SUGGESTIONS.NO_NAME'),
+                  })
+                }}
+              </span>
+              <span
+                v-else
+                class="text-sm font-medium break-words text-n-slate-12"
+              >
                 {{ suggestion.title }}
               </span>
               <span
@@ -356,8 +396,19 @@ onMounted(load);
             data-testid="suggestion-history-row"
             class="flex flex-col min-w-0 gap-0.5"
           >
-            <span class="text-xs font-medium break-words text-n-slate-12">
-              {{ item.title }}
+            <span
+              class="text-xs font-medium break-words line-clamp-2 text-n-slate-12"
+            >
+              {{
+                isMemory(item)
+                  ? t('CRM_KNOWLEDGE_SUGGESTIONS.MEMORY_HISTORY', {
+                      name:
+                        item.contact_name ||
+                        t('CRM_KNOWLEDGE_SUGGESTIONS.NO_NAME'),
+                      content: item.content,
+                    })
+                  : item.title
+              }}
             </span>
             <span class="text-xs break-words text-n-slate-11">
               <span

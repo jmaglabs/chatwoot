@@ -17,5 +17,12 @@ FactoryBot.define do
     account
     sequence(:title) { |n| "Sugestão #{n}" }
     content { 'Trocas em até 30 dias com a nota fiscal.' }
+
+    trait :contact_memory do
+      kind { 'contact_memory' }
+      title { nil }
+      contact { association :contact, account: account }
+      content { 'Prefere falar depois das 18h.' }
+    end
   end
 end

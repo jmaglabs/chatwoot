@@ -7,15 +7,20 @@ class CreateCrmKnowledgeSuggestions < ActiveRecord::Migration[8.0]
       t.datetime :self_learning_checked_until
     end
 
-    # Knowledge the daily run found in conversations, waiting for an
-    # administrator: approved ones become knowledge items, nothing goes in alone.
+    # What the daily run found in conversations, waiting for an administrator:
+    # approved ones become knowledge items (kind 'knowledge') or notes of the
+    # contact (kind 'contact_memory'); nothing goes in alone. Contact
+    # suggestions are deleted with the contact.
     create_table :crm_knowledge_suggestions do |t|
       t.references :account, null: false, foreign_key: { on_delete: :cascade }, index: false
-      t.string :title, null: false, limit: 150
+      t.string :kind, null: false, default: 'knowledge', limit: 20
+      t.string :title, limit: 150
       t.text :content, null: false
       t.string :status, null: false, default: 'pending', limit: 20
+      t.references :contact, foreign_key: { on_delete: :cascade }
       t.references :source_conversation, foreign_key: { to_table: :conversations, on_delete: :nullify }, index: false
       t.references :knowledge_item, foreign_key: { to_table: :crm_knowledge_items, on_delete: :nullify }, index: false
+      t.references :contact_memory, foreign_key: { to_table: :crm_contact_memories, on_delete: :nullify }, index: false
       t.references :reviewed_by, foreign_key: { to_table: :users, on_delete: :nullify }, index: false
       t.datetime :reviewed_at
       t.timestamps

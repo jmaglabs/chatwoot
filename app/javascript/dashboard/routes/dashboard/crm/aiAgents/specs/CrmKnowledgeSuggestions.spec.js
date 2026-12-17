@@ -195,4 +195,44 @@ describe('CrmKnowledgeSuggestions', () => {
     await flushPromises();
     expect(rows(wrapper)).toHaveLength(2);
   });
+
+  it('approves an edited note about the contact without touching the base', async () => {
+    CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
+      listResponse([
+        suggestion({
+          id: 5,
+          kind: 'contact_memory',
+          title: null,
+          content: 'Prefere falar depois das 18h.',
+          contact_name: 'Bruna',
+        }),
+      ])
+    );
+    CrmKnowledgeSuggestionsAPI.approve.mockResolvedValue({
+      data: {
+        payload: reviewed({ id: 5, kind: 'contact_memory' }),
+        contact_memory: { id: 3, contact_id: 8 },
+      },
+    });
+    const wrapper = await mountQueue();
+
+    expect(wrapper.find('[data-testid="suggestion-memory-badge"]').text()).toBe(
+      'CRM_KNOWLEDGE_SUGGESTIONS.MEMORY_FOR'
+    );
+    await wrapper.find('[data-testid="suggestion-edit"]').trigger('click');
+    expect(wrapper.find('input[data-testid="suggestion-title"]').exists()).toBe(
+      false
+    );
+    await wrapper.find('textarea').setValue('Prefere ligação depois das 18h.');
+    await wrapper.find('[data-testid="suggestion-form"]').trigger('submit');
+    await flushPromises();
+
+    expect(CrmKnowledgeSuggestionsAPI.approve).toHaveBeenCalledWith(5, {
+      content: 'Prefere ligação depois das 18h.',
+    });
+    expect(wrapper.emitted('approved')).toBeUndefined();
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_MEMORY'
+    );
+  });
 });

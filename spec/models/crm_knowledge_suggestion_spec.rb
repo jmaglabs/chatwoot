@@ -31,4 +31,33 @@ RSpec.describe CrmKnowledgeSuggestion do
     expect { suggestion.approve!(user: admin, title: 'x' * 151) }.to raise_error(ActiveRecord::RecordInvalid)
     expect(suggestion.reload.status).to eq('pending')
   end
+
+  describe 'contact memory suggestions' do
+    let(:contact) { create(:contact, account: account) }
+    let(:memory_suggestion) { create(:crm_knowledge_suggestion, :contact_memory, account: account, contact: contact) }
+
+    it 'becomes a note of the contact, with the edited text, only when approved' do
+      memory = memory_suggestion.approve!(user: admin, content: 'Prefere ligação depois das 18h.')
+
+      expect(memory).to have_attributes(contact: contact, content: 'Prefere ligação depois das 18h.', source: 'ai_suggestion',
+                                        created_by: admin)
+      expect(memory_suggestion.reload).to have_attributes(status: 'approved', contact_memory: memory)
+      expect(CrmKnowledgeItem.count).to eq(0)
+    end
+
+    it 'needs a contact of the same account and the note size' do
+      foreign = build(:crm_knowledge_suggestion, :contact_memory, account: account, contact: create(:contact))
+      long = build(:crm_knowledge_suggestion, :contact_memory, account: account, contact: contact, content: 'x' * 501)
+
+      expect(foreign).not_to be_valid
+      expect(long).not_to be_valid
+    end
+
+    it 'is deleted with the contact' do
+      memory_suggestion
+      contact.destroy!
+
+      expect(described_class.count).to eq(0)
+    end
+  end
 end

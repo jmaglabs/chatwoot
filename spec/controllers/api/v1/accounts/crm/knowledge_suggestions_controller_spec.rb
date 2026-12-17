@@ -48,4 +48,17 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
     expect(response).to have_http_status(:not_found)
     expect(CrmKnowledgeItem.count).to eq(0)
   end
+
+  it 'approves a note about the contact' do
+    memory = create(:crm_knowledge_suggestion, :contact_memory, account: account, contact: conversation.contact,
+                                                                source_conversation: conversation)
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].first).to include('kind' => 'contact_memory', 'contact_name' => conversation.contact.name)
+
+    post "#{path}/#{memory.id}/approve", headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body['contact_memory']).to include('contact_id' => conversation.contact_id,
+                                                              'content' => 'Prefere falar depois das 18h.')
+    expect(CrmContactMemory.last).to have_attributes(source: 'ai_suggestion', source_conversation_id: conversation.id)
+  end
 end
