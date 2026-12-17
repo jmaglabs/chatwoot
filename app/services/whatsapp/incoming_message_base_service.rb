@@ -98,7 +98,14 @@ class Whatsapp::IncomingMessageBaseService
     create_message(message, source_id: message[:id])
     attach_files
     attach_location if message_type == 'location'
+    process_flow_response
     @message.save!
+  end
+
+  def process_flow_response
+    return if outgoing_echo || @message.content_attributes[:whatsapp_flow_response].blank?
+
+    Whatsapp::Flows::ResponseProcessor.new(inbox: @inbox, message: @message, contact: @contact).perform
   end
 
   def set_contact

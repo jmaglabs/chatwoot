@@ -9,9 +9,10 @@ class Crm::Leads::RuleEngine
   end
 
   def message_received(message)
-    apply_first(%w[whatsapp_ad inbox first_message], message.conversation) do |rule|
+    apply_first(%w[whatsapp_ad inbox first_message whatsapp_flow], message.conversation) do |rule|
       case rule.condition_type
       when 'whatsapp_ad' then message.content_attributes[:referral].present?
+      when 'whatsapp_flow' then flow_answer?(rule, message)
       when 'inbox' then rule.inbox_id == message.inbox_id && first_message?(message, inbox_id: message.inbox_id)
       when 'first_message' then rule.keyword_in?(message.content) && first_message?(message)
       end
@@ -36,6 +37,10 @@ class Crm::Leads::RuleEngine
     return if rule.nil? || CrmLeadMark.mark_by_rule!(@contact, rule).nil?
 
     Crm::Funnels::AutomationService.new.contact_marked_as_lead(rule, @contact, conversation)
+  end
+
+  def flow_answer?(rule, message)
+    rule.whatsapp_flow_id.present? && message.content_attributes.dig(:whatsapp_flow_response, :whatsapp_flow_id) == rule.whatsapp_flow_id
   end
 
   # No earlier message of the contact (in the inbox, when given).

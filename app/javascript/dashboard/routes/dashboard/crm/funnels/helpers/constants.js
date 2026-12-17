@@ -25,6 +25,7 @@ export const LEAD_CONDITIONS = [
   'label',
   'lead_source',
   'first_message',
+  'whatsapp_flow',
 ];
 
 export const PRIORITIES = ['low', 'medium', 'high', 'urgent'];

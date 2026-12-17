@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_031742) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1480,12 +1480,14 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
     t.bigint "stage_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "whatsapp_flow_id"
     t.index "account_id, lower((name)::text)", name: "index_crm_lead_rules_on_account_id_and_lower_name", unique: true
     t.index ["funnel_id"], name: "index_crm_lead_rules_on_funnel_id"
     t.index ["inbox_id"], name: "index_crm_lead_rules_on_inbox_id"
     t.index ["label_id"], name: "index_crm_lead_rules_on_label_id"
     t.index ["lead_source_id"], name: "index_crm_lead_rules_on_lead_source_id"
     t.index ["stage_id"], name: "index_crm_lead_rules_on_stage_id"
+    t.index ["whatsapp_flow_id"], name: "index_crm_lead_rules_on_whatsapp_flow_id"
   end
 
   create_table "crm_lead_source_events", force: :cascade do |t|
@@ -2433,6 +2435,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
     t.index ["account_id", "url"], name: "index_webhooks_on_account_id_and_url", unique: true
   end
 
+  create_table "whatsapp_flows", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "flow_id", null: false
+    t.string "name", null: false
+    t.string "status", default: "DRAFT", null: false
+    t.jsonb "categories", default: [], null: false
+    t.string "json_version"
+    t.jsonb "validation_errors", default: [], null: false
+    t.jsonb "screens", default: [], null: false
+    t.jsonb "field_labels", default: {}, null: false
+    t.jsonb "field_options", default: {}, null: false
+    t.jsonb "contact_mapping", default: {}, null: false
+    t.datetime "synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_whatsapp_flows_on_account_id"
+    t.index ["inbox_id", "flow_id"], name: "index_whatsapp_flows_on_inbox_id_and_flow_id", unique: true
+    t.index ["inbox_id"], name: "index_whatsapp_flows_on_inbox_id"
+  end
+
   create_table "whatsapp_voice_calls", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -2547,6 +2570,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
   add_foreign_key "crm_lead_rules", "crm_lead_sources", column: "lead_source_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "labels", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "whatsapp_flows", on_delete: :nullify
   add_foreign_key "crm_lead_source_events", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_source_events", "contacts", on_delete: :nullify
   add_foreign_key "crm_lead_source_events", "crm_lead_sources", column: "lead_source_id", on_delete: :cascade
@@ -2599,6 +2623,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
   add_foreign_key "support_cases", "users", column: "opened_by_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "resolved_by_id", on_delete: :nullify
   add_foreign_key "user_sessions", "users"
+  add_foreign_key "whatsapp_flows", "accounts", on_delete: :cascade
+  add_foreign_key "whatsapp_flows", "inboxes", on_delete: :cascade
   add_foreign_key "whatsapp_voice_calls", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_voice_calls", "contacts", on_delete: :nullify
   add_foreign_key "whatsapp_voice_calls", "conversations", on_delete: :nullify

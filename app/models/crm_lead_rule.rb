@@ -15,6 +15,7 @@
 #  label_id       :bigint
 #  lead_source_id :bigint
 #  stage_id       :bigint
+#  whatsapp_flow_id :bigint
 #
 # "Regra de lead": marks contacts as leads when its single condition happens.
 #
@@ -23,12 +24,14 @@
 #   label          the chosen label was added to the contact or conversation
 #   lead_source    the contact came from the chosen lead source
 #   first_message  the first message of the contact contains the text
+#   whatsapp_flow  the contact answered the chosen WhatsApp Flow
 #
 # With a funnel, the rule also creates a card for each contact it marks.
 class CrmLeadRule < ApplicationRecord
-  CONDITION_TYPES = %w[whatsapp_ad inbox label lead_source first_message].freeze
+  CONDITION_TYPES = %w[whatsapp_ad inbox label lead_source first_message whatsapp_flow].freeze
   # Field each condition needs; the others are cleared on save.
-  CONDITION_FIELDS = { 'inbox' => :inbox_id, 'label' => :label_id, 'lead_source' => :lead_source_id, 'first_message' => :keyword }.freeze
+  CONDITION_FIELDS = { 'inbox' => :inbox_id, 'label' => :label_id, 'lead_source' => :lead_source_id, 'first_message' => :keyword,
+                       'whatsapp_flow' => :whatsapp_flow_id }.freeze
 
   belongs_to :account
   belongs_to :inbox, optional: true
@@ -36,6 +39,7 @@ class CrmLeadRule < ApplicationRecord
   belongs_to :lead_source, class_name: 'CrmLeadSource', optional: true
   belongs_to :funnel, class_name: 'CrmFunnel', optional: true
   belongs_to :stage, class_name: 'CrmFunnelStage', optional: true
+  belongs_to :whatsapp_flow, optional: true
 
   before_validation :normalize_attributes
 
@@ -90,7 +94,7 @@ class CrmLeadRule < ApplicationRecord
   def condition_target_valid?
     return keyword.present? if condition_type == 'first_message'
 
-    target = { 'inbox' => inbox, 'label' => label, 'lead_source' => lead_source }[condition_type]
+    target = { 'inbox' => inbox, 'label' => label, 'lead_source' => lead_source, 'whatsapp_flow' => whatsapp_flow }[condition_type]
     target.present? && target.account_id == account_id
   end
 
