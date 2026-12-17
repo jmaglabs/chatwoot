@@ -1,0 +1,84 @@
+require 'rails_helper'
+
+RSpec.describe Reports::CallsOverview do
+  let(:account) { create(:account) }
+  let(:inbox) { create(:inbox, account: account) }
+  let(:ana) { create(:user, account: account, name: 'Ana', display_name: 'Ana') }
+  let(:bia) { create(:user, account: account, name: 'Bia', display_name: 'Bia') }
+
+  def overview(**)
+    described_class.new(account: account, time_zone: 'America/Sao_Paulo', **).perform
+  end
+
+  # A call of the account; `duration` makes it answered.
+  def call(status:, duration: nil, created_at: 1.day.ago, owner: account, **attributes)
+    WhatsappVoiceCall.create!(account: owner, inbox: owner == account ? inbox : create(:inbox, account: owner),
+                              provider_call_id: SecureRandom.uuid, status: status, created_at: created_at,
+                              answered_at: duration && (created_at + 10.seconds), duration_seconds: duration, **attributes)
+  end
+
+  it 'explains an account that never had a call' do
+    result = overview
+
+    expect(result[:ever]).to be(false)
+    expect(result[:totals]).to include(calls: 0, answer_rate: nil, avg_duration: nil, total_duration: 0)
+  end
+
+  it 'counts received and made calls, answered, missed, rejected and failed, and the talk time' do
+    call(status: 'completed', agent: ana, duration: 120)
+    call(status: 'completed', agent: ana, duration: 60)
+    call(status: 'missed')
+    call(status: 'rejected', agent: bia)
+    call(status: 'completed', direction: 'outbound', agent: bia, duration: 300)
+    call(status: 'missed', direction: 'outbound', agent: bia)
+    call(status: 'failed', direction: 'outbound', agent: bia)
+    call(status: 'ringing', created_at: 10.seconds.ago)
+    call(status: 'completed', duration: 999, created_at: 40.days.ago)
+    call(status: 'completed', duration: 999, owner: create(:account))
+
+    result = overview
+
+    expect(result[:ever]).to be(true)
+    expect(result[:totals]).to eq(calls: 8, inbound: 5, outbound: 3, answered: 3, missed: 2, rejected: 1, failed: 1,
+                                  answer_rate: 42.9, avg_duration: 160, total_duration: 480, live_now: 1)
+    expect(result[:inbound]).to eq(calls: 5, answered: 2, missed: 1, rejected: 1)
+    expect(result[:outbound]).to eq(calls: 3, answered: 1, missed: 1, rejected: 0)
+  end
+
+  it 'leaves a call in progress out of the answer rate, never above 100%' do
+    call(status: 'completed', duration: 60)
+    call(status: 'missed')
+    call(status: 'in_progress', created_at: 1.minute.ago, answered_at: 30.seconds.ago)
+    call(status: 'in_progress', created_at: 2.minutes.ago, answered_at: 1.minute.ago)
+
+    totals = overview[:totals]
+
+    expect(totals).to include(calls: 4, answered: 3, answer_rate: 50.0, live_now: 2)
+  end
+
+  it 'shows each agent who took or made calls' do
+    call(status: 'completed', agent: ana, duration: 120)
+    call(status: 'completed', agent: ana, duration: 60)
+    call(status: 'completed', direction: 'outbound', agent: bia, duration: 300)
+    call(status: 'missed', direction: 'outbound', agent: bia)
+    call(status: 'rejected', agent: bia)
+    call(status: 'missed')
+
+    expect(overview[:agents]).to eq([
+                                      { id: bia.id, name: 'Bia', calls: 3, answered: 1, outbound: 2, total_duration: 300, avg_duration: 300 },
+                                      { id: ana.id, name: 'Ana', calls: 2, answered: 2, outbound: 0, total_duration: 180, avg_duration: 90 }
+                                    ])
+  end
+
+  it 'fills every day of the period in the account time zone' do
+    call(status: 'missed', created_at: Time.zone.now.beginning_of_hour)
+    call(status: 'completed', direction: 'outbound', duration: 30, created_at: Time.zone.now.beginning_of_hour)
+
+    daily = overview(days: 7)[:daily]
+
+    expect(daily.size).to eq(7)
+    expect(daily.sum { |day| day[:inbound] }).to eq(1)
+    expect(daily.sum { |day| day[:outbound] }).to eq(1)
+    expect(daily.sum { |day| day[:missed] }).to eq(1)
+  end
+end

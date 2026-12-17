@@ -141,6 +141,112 @@
         "EMPTY": "No ad clicks yet. The Ads page fills up by itself when someone arrives from a click-to-WhatsApp ad.",
         "OPEN_ADS": "Open Ads"
       }
+    },
+    "AI": {
+      "TITLE": "AI",
+      "DESCRIPTION": "What the AI agents did with customers: conversations handled, how many they solved alone, when they passed to a person and the actions they took.",
+      "TOTALS": {
+        "TITLE": "AI service",
+        "CONVERSATIONS": "Conversations handled",
+        "CONVERSATIONS_HINT": "with at least one AI answer",
+        "REPLIES": "Messages answered",
+        "RESOLVED": "Resolved without a person",
+        "RESOLVED_HINT": "{rate} of the conversations handled",
+        "HANDOFF_RATE": "Passed to a person",
+        "HANDOFF_RATE_HINT": "of the conversations handled"
+      },
+      "DAILY": {
+        "TITLE": "Per day",
+        "CONVERSATIONS": "Conversations",
+        "REPLIES": "Answers",
+        "HANDOFFS": "Handoffs"
+      },
+      "HANDOFFS": {
+        "TITLE": "Handoffs to people",
+        "TOTAL": "Handoffs",
+        "ATTENDED": "Taken by someone",
+        "WAIT": "Time until taken",
+        "WAIT_HINT": "average of the taken ones",
+        "OPEN_NOW": "Waiting now",
+        "OPEN_NOW_HINT": "from any date",
+        "BY_REASON": "By reason",
+        "COUNT": "Handoffs",
+        "EMPTY": "No handoff in this period.",
+        "REASONS": {
+          "REQUESTED_BY_AI": "The AI could not help",
+          "CUSTOMER_ASKED": "Customer asked for a person",
+          "AI_UNAVAILABLE": "AI unavailable",
+          "REPLY_LIMIT": "Reply limit reached",
+          "MANUAL": "A person took over"
+        }
+      },
+      "ACTIONS": {
+        "TITLE": "AI actions",
+        "MOVE_CARD": "Cards moved",
+        "OPEN_CASE": "Cases opened",
+        "START_FOLLOWUP": "Follow-ups started",
+        "CANCEL_FOLLOWUP": "Follow-ups stopped",
+        "NOTE": "Counted since this report arrived; before that, actions were only in the conversation note."
+      },
+      "AGENTS": {
+        "TITLE": "By AI agent",
+        "CONVERSATIONS": "Conversations",
+        "REPLIES": "Answers",
+        "HANDOFFS": "Handoffs",
+        "ACTIONS": "Actions",
+        "EMPTY": "No AI agent handled conversations in this period.",
+        "NOTE": "Shows the 20 agents with the most conversations."
+      },
+      "EMPTY": "No AI agent yet",
+      "EMPTY_HINT": "Create an AI agent to answer customers and see here what it did.",
+      "OPEN_AGENTS": "Open AI agents"
+    },
+    "CALLS": {
+      "TITLE": "Calls",
+      "DESCRIPTION": "WhatsApp calls received and made by the team: how many were answered, how many went unanswered, how long they lasted and who answered.",
+      "TOTALS": {
+        "CALLS": "Calls",
+        "CALLS_HINT": "{inbound} received · {outbound} made",
+        "ANSWERED": "Answered",
+        "ANSWERED_HINT": "{rate} of the ended ones",
+        "MISSED": "Unanswered",
+        "MISSED_HINT": "nobody answered",
+        "REJECTED": "Declined",
+        "FAILED": "Failed",
+        "AVG_DURATION": "Average length",
+        "AVG_DURATION_HINT": "of the answered ones",
+        "TOTAL_DURATION": "Total time on calls",
+        "LIVE_NOW": "In progress now"
+      },
+      "DIRECTIONS": {
+        "TITLE": "Received and made",
+        "INBOUND": "Received",
+        "INBOUND_HINT": "the customer called",
+        "OUTBOUND": "Made",
+        "OUTBOUND_HINT": "the team called",
+        "CALLS": "Calls",
+        "ANSWERED": "Answered",
+        "MISSED": "Unanswered",
+        "REJECTED": "Declined"
+      },
+      "DAILY": {
+        "TITLE": "Per day",
+        "INBOUND": "Received",
+        "OUTBOUND": "Made",
+        "MISSED": "Unanswered"
+      },
+      "AGENTS": {
+        "TITLE": "By team member",
+        "CALLS": "Calls",
+        "ANSWERED": "Answered",
+        "OUTBOUND": "Made",
+        "AVG_DURATION": "Average length",
+        "EMPTY": "Nobody on the team answered or made calls in this period.",
+        "NOTE": "Shows the 20 people with the most calls."
+      },
+      "EMPTY": "No call yet",
+      "EMPTY_HINT": "Calls show up here once an official WhatsApp inbox (Meta API) has calling turned on.",
+      "OPEN_INBOXES": "Open Inboxes"
     }
   }
 }
