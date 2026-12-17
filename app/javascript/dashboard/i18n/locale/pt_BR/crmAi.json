@@ -1,38 +1,34 @@
 {
   "CRM_AI": {
     "TITLE": "IA do CRM",
-    "DESCRIPTION": "Acompanhe o gasto da IA usada pelos recursos do CRM e escolha o provedor e o modelo. O orçamento mensal é definido pelo administrador da plataforma. Nada é enviado ao cliente a partir daqui.",
+    "DESCRIPTION": "Acompanhe o gasto da IA usada pelos recursos do CRM e, se quiser, defina um limite mensal. O custo é cobrado na API key desta conta. Nada é enviado ao cliente a partir daqui.",
     "LOADING": "Carregando configurações...",
     "LOAD_ERROR": "Não foi possível carregar as configurações da IA do CRM.",
     "RETRY": "Tentar de novo",
-    "PROVIDER_MISSING": "Cadastre a chave de IA no Super Admin. Até lá nenhuma chamada de IA é feita.",
+    "PROVIDER_MISSING": "Configure a sua API key. Até lá nenhuma chamada de IA é feita.",
+    "PROVIDER_LINK": "Abrir Provedor",
     "SAVE": "Salvar",
     "SAVED": "Configurações da IA do CRM salvas.",
     "SAVE_ERROR": "Não foi possível salvar as configurações.",
-    "BUDGET_CARD": {
-      "TITLE": "Orçamento mensal",
-      "LIMIT": "Limite mensal",
-      "NO_LIMIT": "Sem orçamento: chamadas de IA bloqueadas",
-      "ALERT": "Alerta de gasto",
-      "ALERT_VALUE": "Em {percent}% do orçamento",
-      "MANAGED": "O limite e o alerta são definidos pelo administrador da plataforma. O gasto é estimado e recomeça a cada mês do calendário."
+    "VALIDATION": {
+      "BUDGET": "Informe um limite maior que zero, por exemplo 150,00, ou deixe vazio para não ter limite.",
+      "THRESHOLD": "O alerta deve ser um número inteiro entre 1 e 100."
     },
     "FORM": {
-      "ENABLED": "Usar IA no CRM",
-      "ENABLED_HELP": "Desligado por padrão. Desligado, ou sem orçamento, nenhuma chamada de IA é feita.",
-      "PROVIDER_TITLE": "Provedor e modelo",
-      "PROVIDER_HELP": "As chaves ficam no Super Admin. Deixe vazio para usar o padrão do Super Admin.",
-      "PROVIDER": "Provedor",
-      "MODEL": "Modelo",
-      "DEFAULT_OPTION": "Padrão do Super Admin"
+      "BUDGET_TITLE": "Limite mensal (opcional)",
+      "BUDGET": "Limite por mês (R$)",
+      "BUDGET_PLACEHOLDER": "Sem limite",
+      "BUDGET_HELP": "Vazio: a IA não tem limite de gasto. Com limite, a IA para quando o gasto estimado chega a ele e volta no mês seguinte.",
+      "THRESHOLD": "Alertar em (% do limite)",
+      "THRESHOLD_HELP": "Os administradores são avisados uma vez por mês quando o gasto chega a essa parte do limite."
     },
     "USAGE_CARD": {
       "TITLE": "Gasto neste mês",
       "PERCENT": "{percent}% usado",
       "SPENT_OF": "{spent} de {budget}",
       "SPENT_NO_BUDGET": "{spent} gastos",
-      "NO_BUDGET": "Sem orçamento definido: as chamadas de IA ficam bloqueadas. O limite é definido pelo administrador da plataforma.",
-      "OVER": "Orçamento esgotado: as chamadas de IA ficam bloqueadas até o próximo mês ou até o administrador da plataforma aumentar o limite.",
+      "NO_BUDGET": "Sem limite mensal: a IA não para por gasto. O custo é cobrado na API key desta conta.",
+      "OVER": "Limite mensal atingido: as chamadas de IA ficam paradas até o próximo mês ou até você aumentar o limite.",
       "FEATURE_LINE": "{calls} chamadas · {cost}"
     },
     "FEATURES": {
@@ -41,7 +37,8 @@
       "REPLY_SUGGESTION": "Sugestão de resposta",
       "CLASSIFY_REPLY": "Classificação de resposta",
       "SELF_LEARNING": "Autoaprendizado",
-      "INSTRUCTION_COACH": "Sugestões de instruções"
+      "INSTRUCTION_COACH": "Sugestões de instruções",
+      "FAQ_ANSWER": "Resposta de FAQ"
     },
     "USAGE": {
       "TITLE": "Uso recente",
@@ -80,10 +77,50 @@
         "CONFIGURATION": "Problema na configuração do provedor",
         "TIMEOUT": "O provedor demorou demais",
         "CONNECTION_FAILED": "Não foi possível falar com o provedor",
-        "NO_BUDGET": "Sem orçamento definido",
+        "NO_BUDGET": "Sem orçamento definido (regra antiga)",
         "OVER_BUDGET": "Orçamento esgotado",
+        "PROVIDER_MISSING": "Sem API key",
+        "DISABLED": "IA pausada",
+        "ENDPOINT_BLOCKED": "Endereço da API não permitido",
         "OTHER": "Erro: {code}"
       }
+    },
+    "PROVIDER": {
+      "TITLE": "Provedor de IA",
+      "DESCRIPTION": "A IA do CRM (agentes, base de conhecimento, sugestões, follow-ups e autoaprendizado) usa só a API key desta conta. O custo é cobrado direto na sua conta do provedor.",
+      "READY": "Pronto: a IA usa {provider} com o modelo {model}.",
+      "NOT_READY": "Configure a sua API key. Até lá nenhuma chamada de IA é feita.",
+      "ENCRYPTION_MISSING": "Este servidor ainda não consegue guardar API keys: falta configurar a criptografia (variáveis ACTIVE_RECORD_ENCRYPTION). Fale com quem cuida do servidor.",
+      "PROVIDER": "Provedor",
+      "PROVIDER_PLACEHOLDER": "Escolha o provedor",
+      "API_KEY": "API key",
+      "API_KEY_PLACEHOLDER": "Cole a API key do provedor",
+      "API_KEY_HELP": "Guardada criptografada. Depois de salva, só aparece o final.",
+      "API_KEY_NEW_PROVIDER": "Ao trocar de provedor, cole a key do novo provedor.",
+      "SAVED_KEY": "Key salva: ••••{hint}",
+      "SAVED_KEY_DATE": "Salva em {date}",
+      "REPLACE": "Trocar",
+      "CANCEL_REPLACE": "Manter a key salva",
+      "TEST": "Testar conexão",
+      "TEST_HELP": "O teste usa a key e o modelo salvos.",
+      "TEST_OK": "Conexão funcionando.",
+      "TEST_FAILED": "A conexão falhou: {reason}",
+      "TEST_ERROR": "Não foi possível testar agora.",
+      "REMOVE": "Remover",
+      "CONFIRM_REMOVE": "Remover a API key? A IA para até você cadastrar outra.",
+      "CONFIRM_REMOVE_YES": "Remover key",
+      "CANCEL": "Cancelar",
+      "REMOVED": "API key removida.",
+      "REMOVE_ERROR": "Não foi possível remover a API key.",
+      "MODEL": "Modelo",
+      "MODEL_DEFAULT": "Padrão ({model})",
+      "BASE_URL": "Endereço da API (opcional)",
+      "BASE_URL_PLACEHOLDER": "https://api.exemplo.com/v1",
+      "BASE_URL_HELP": "Só para proxy ou serviço compatível. Vazio usa o endereço oficial do provedor.",
+      "NEED_PROVIDER": "Escolha o provedor.",
+      "NEED_KEY": "Cole a API key.",
+      "SAVE": "Salvar provedor",
+      "SAVED": "Provedor de IA salvo."
     }
   }
 }

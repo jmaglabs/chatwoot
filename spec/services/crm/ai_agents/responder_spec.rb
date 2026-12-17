@@ -120,12 +120,12 @@ RSpec.describe Crm::AiAgents::Responder do
   end
 
   it 'records one ai_unavailable handoff and says nothing to the customer when the AI is blocked' do
-    allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:no_budget, usage: nil))
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:provider_missing, usage: nil))
 
     respond(customer_says('Oi'))
     respond(customer_says('Oi de novo'))
 
-    expect(CrmAiHandoff.where(conversation: conversation).pluck(:reason, :summary)).to eq([%w[ai_unavailable no_budget]])
+    expect(CrmAiHandoff.where(conversation: conversation).pluck(:reason, :summary)).to eq([%w[ai_unavailable provider_missing]])
     expect(bot_replies).to be_empty
     expect(client).to have_received(:chat).once
   end

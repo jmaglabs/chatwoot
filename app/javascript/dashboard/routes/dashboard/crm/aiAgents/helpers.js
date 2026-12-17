@@ -11,6 +11,7 @@ export const ROUTE_NAMES = Object.values(ROUTES);
 export const TABS = {
   AGENTS: 'agents',
   KNOWLEDGE: 'knowledge',
+  PROVIDER: 'provider',
   COSTS: 'costs',
 };
 export const OLD_HANDOFFS_TAB = 'handoffs';
@@ -110,10 +111,10 @@ export const validReplyLimit = value => {
 
 // Why AI agents cannot answer yet, from the CRM AI settings endpoint, or null.
 // DISABLED only happens when support paused AI for the account (no UI switch).
+// The monthly limit is optional, so no limit is not a problem.
 export const setupProblem = data => {
   if (!data) return null;
   if (!data.settings?.enabled) return 'DISABLED';
-  if (!data.settings?.monthly_budget_cents) return 'NO_BUDGET';
   if (!data.provider_status?.configured) return 'NO_KEY';
   return null;
 };

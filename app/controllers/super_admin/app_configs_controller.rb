@@ -36,7 +36,6 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
                                     .map { |name, serialized_value| [name, serialized_value['value']] }
                                     .to_h
     # rubocop:enable Style/HashTransformValues
-    prepare_captain_fields if @config == 'captain'
     mask_saved_api_keys if MASKED_KEY_CONFIGS.include?(@config)
     @app_config['INSTAGRAM_LOGIN_METHOD'] = Instagram::LoginConfiguration.login_method if @config == 'instagram'
     @installation_configs = ConfigLoader.new.general_configs.each_with_object({}) do |config_hash, result|
@@ -82,10 +81,6 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     head :unprocessable_content
   end
 
-  def prepare_captain_fields
-    @app_config[SupportTriage::Provider::SELECTOR] ||= 'openai'
-  end
-
   def mask_saved_api_keys
     @saved_secret_keys = @app_config.keys.select { |key| key.end_with?('_API_KEY') && @app_config[key].present? }
     @saved_secret_keys.each { |key| @app_config.delete(key) }
@@ -101,13 +96,8 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
   def triage_provider_config_errors
     return [] unless @config == 'captain'
 
-    values = params.fetch(:app_config, ActionController::Parameters.new).permit(*SupportTriage::Provider::SETTINGS)
-    provider = values[SupportTriage::Provider::SELECTOR]
-    return [t('super_admin.triage_provider.invalid_provider')] if provider && !SupportTriage::Provider::PROVIDERS.key?(provider)
-
-    invalid_model = SupportTriage::Provider::PROVIDERS.each_value.any? do |_key, name|
-      values[name].present? && !SupportTriage::Provider::MODEL_FORMAT.match?(values[name])
-    end
+    model = params.fetch(:app_config, ActionController::Parameters.new).permit('CAPTAIN_OPEN_AI_MODEL')['CAPTAIN_OPEN_AI_MODEL']
+    invalid_model = model.present? && !Crm::Ai::AccountProvider::MODEL_FORMAT.match?(model)
     errors = invalid_model ? [t('super_admin.triage_provider.invalid_model')] : []
     errors + crm_ai_pricing_errors
   end
@@ -180,10 +170,11 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     @allowed_configs = mapping.fetch(@config, general_configs)
   end
 
+  # Keys of the built-in Captain features only. CRM AI (agents, suggestions,
+  # triage) uses the key of each account, set in Agentes de IA > Provedor.
   def captain_configs
-    SupportTriage::Provider::SETTINGS +
-      %w[CAPTAIN_OPEN_AI_ENDPOINT CAPTAIN_OPENROUTER_API_KEY CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT] +
-      [Crm::Ai::Pricing::CONFIG_KEY]
+    %w[CAPTAIN_OPEN_AI_API_KEY CAPTAIN_OPEN_AI_MODEL CAPTAIN_OPEN_AI_ENDPOINT CAPTAIN_OPENROUTER_API_KEY
+       CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT] + [Crm::Ai::Pricing::CONFIG_KEY]
   end
 
   def shopify_partner_config_errors

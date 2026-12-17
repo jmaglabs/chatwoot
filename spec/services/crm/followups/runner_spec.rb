@@ -268,13 +268,13 @@ RSpec.describe Crm::Followups::Runner do
       end
 
       it 'falls back to the keywords when the AI is blocked' do
-        ai_answers(Crm::Ai::Result.blocked(:no_budget, usage: nil))
+        ai_answers(Crm::Ai::Result.blocked(:provider_missing, usage: nil))
         advance
         reply('sim', start + 1.hour)
 
         expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['great'])
         expect(run.events.find_by(kind: 'reply_classified').detail)
-          .to include('category' => 'yes', 'ai' => 'blocked', 'ai_reason' => 'no_budget', 'fallback' => 'keywords')
+          .to include('category' => 'yes', 'ai' => 'blocked', 'ai_reason' => 'provider_missing', 'fallback' => 'keywords')
       end
 
       it 'falls back to "other" when the AI fails and no keyword matches' do
@@ -328,7 +328,7 @@ RSpec.describe Crm::Followups::Runner do
         reply('não quero mais', start + 1.hour)
 
         expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['ok_bye'])
-        expect(run.events.find_by(kind: 'reply_classified').detail).to include('ai' => 'blocked', 'ai_reason' => 'no_budget')
+        expect(run.events.find_by(kind: 'reply_classified').detail).to include('ai' => 'blocked', 'ai_reason' => 'provider_missing')
       end
     end
   end

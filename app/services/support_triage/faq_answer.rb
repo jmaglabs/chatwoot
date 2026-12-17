@@ -30,12 +30,13 @@ class SupportTriage::FaqAnswer
             .where.not(description: [nil, '']).text_search(@message.content.truncate(1000)).limit(5).to_a
   end
 
+  # Goes through the CRM AI client: the account's own key, its budget and the usage log.
   def choose_article(candidates)
-    chat = SupportTriage::Provider.new(@message.account).chat
-    return unless chat
+    result = Crm::Ai::Client.new(account: @message.account, feature: 'faq_answer', conversation: @message.conversation)
+                            .chat(system: INSTRUCTIONS, prompt: request_payload(candidates), max_tokens: 20)
+    return unless result.ok?
 
-    chat.with_instructions(INSTRUCTIONS)
-    selected_id = Integer(chat.ask(request_payload(candidates)).content.to_s.strip, exception: false)
+    selected_id = Integer(result.content.to_s.strip, exception: false)
     candidates.find { |article| article.id == selected_id }
   end
 

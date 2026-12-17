@@ -6,9 +6,8 @@ import CrmAiAPI from 'dashboard/api/crmAi';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { ROUTES, TABS, setupProblem } from '../helpers';
 
-// Tells the admin why agents will not answer: no budget, no key or AI paused
-// for the account by support. The budget is set by the platform administrator
-// (Super Admin), so that warning has no link to change it.
+// Tells the admin why agents will not answer: no API key of the account (link
+// to the Provider tab) or AI paused for the account by support (no link).
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 
@@ -36,12 +35,10 @@ onMounted(async () => {
     <Icon icon="i-lucide-triangle-alert" class="flex-shrink-0 mt-0.5 size-4" />
     <p class="mb-0">
       {{ t(`CRM_AI_AGENTS.SETUP.${problem}`) }}
-      <span v-if="problem === 'NO_BUDGET'" data-testid="ai-setup-budget-hint">
-        {{ t('CRM_AI_AGENTS.SETUP.NO_BUDGET_HINT') }}
-      </span>
       <router-link
-        v-else
-        :to="accountScopedRoute(ROUTES.INDEX, {}, { tab: TABS.COSTS })"
+        v-if="problem === 'NO_KEY'"
+        data-testid="ai-setup-link"
+        :to="accountScopedRoute(ROUTES.INDEX, {}, { tab: TABS.PROVIDER })"
         class="font-medium underline"
       >
         {{ t('CRM_AI_AGENTS.SETUP.LINK') }}

@@ -1,7 +1,7 @@
 # Outcome of one Crm::Ai::Client call. Never raises; check ok?/blocked?.
 #   content        - reply text (nil unless ok)
 #   tool_calls     - [{ id:, name:, arguments: }] the model requested during the call
-#   blocked_reason - :disabled, :no_budget, :over_budget or :provider_missing
+#   blocked_reason - :disabled, :over_budget or :provider_missing
 #   error_code     - short provider error code (see Crm::Ai::Errors::CODES)
 #   usage          - the CrmAiUsage row recorded for the call
 class Crm::Ai::Result

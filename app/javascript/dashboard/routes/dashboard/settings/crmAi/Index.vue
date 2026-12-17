@@ -2,23 +2,28 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiAPI from 'dashboard/api/crmAi';
-import Select from 'dashboard/components-next/select/Select.vue';
+import Input from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import { formatCents, localeTag, usageLevel } from './helpers';
+import { ROUTES, TABS } from '../../crm/aiAgents/helpers';
+import {
+  aiErrorLabel,
+  centsToInput,
+  formatCents,
+  localeTag,
+  parseMoneyToCents,
+  usageLevel,
+} from './helpers';
 
 // Costs and usage of the account AI (tab of the AI agents page): spending, the
-// monthly budget and alert (read-only: set by the platform administrator in
-// Super Admin), provider and model, and recent calls. There is no on/off switch
-// here; agents act where they are linked.
+// optional monthly limit and alert (set by the account admin; the cost is on
+// the account's own API key, so no limit means no block), and recent calls.
+// The key itself is on the Provider tab.
+const emit = defineEmits(['saved']);
 const { t, locale } = useI18n();
-
-const PROVIDER_NAMES = {
-  openai: 'OpenAI',
-  anthropic: 'Anthropic',
-  gemini: 'Gemini',
-};
+const { accountScopedRoute } = useAccount();
 // Literal keys (no dynamic i18n keys); unknown codes show as they come.
 const FEATURE_LABELS = {
   agent: () => t('CRM_AI.FEATURES.AGENT'),
@@ -27,6 +32,7 @@ const FEATURE_LABELS = {
   classify_reply: () => t('CRM_AI.FEATURES.CLASSIFY_REPLY'),
   self_learning: () => t('CRM_AI.FEATURES.SELF_LEARNING'),
   instruction_coach: () => t('CRM_AI.FEATURES.INSTRUCTION_COACH'),
+  faq_answer: () => t('CRM_AI.FEATURES.FAQ_ANSWER'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),
@@ -35,21 +41,6 @@ const STATUS_LABELS = {
   blocked_budget: () => t('CRM_AI.USAGE.STATUS.BLOCKED_BUDGET'),
   blocked_disabled: () => t('CRM_AI.USAGE.STATUS.BLOCKED_DISABLED'),
   blocked_provider: () => t('CRM_AI.USAGE.STATUS.BLOCKED_PROVIDER'),
-};
-const ERROR_LABELS = {
-  rate_limited: () => t('CRM_AI.USAGE.ERROR_CODE.RATE_LIMITED'),
-  unauthorized: () => t('CRM_AI.USAGE.ERROR_CODE.UNAUTHORIZED'),
-  payment_required: () => t('CRM_AI.USAGE.ERROR_CODE.PAYMENT_REQUIRED'),
-  context_too_long: () => t('CRM_AI.USAGE.ERROR_CODE.CONTEXT_TOO_LONG'),
-  content_filtered: () => t('CRM_AI.USAGE.ERROR_CODE.CONTENT_FILTERED'),
-  provider_unavailable: () => t('CRM_AI.USAGE.ERROR_CODE.PROVIDER_UNAVAILABLE'),
-  bad_request: () => t('CRM_AI.USAGE.ERROR_CODE.BAD_REQUEST'),
-  model_not_found: () => t('CRM_AI.USAGE.ERROR_CODE.MODEL_NOT_FOUND'),
-  configuration: () => t('CRM_AI.USAGE.ERROR_CODE.CONFIGURATION'),
-  timeout: () => t('CRM_AI.USAGE.ERROR_CODE.TIMEOUT'),
-  connection_failed: () => t('CRM_AI.USAGE.ERROR_CODE.CONNECTION_FAILED'),
-  no_budget: () => t('CRM_AI.USAGE.ERROR_CODE.NO_BUDGET'),
-  over_budget: () => t('CRM_AI.USAGE.ERROR_CODE.OVER_BUDGET'),
 };
 // Red only for failures. Blocked calls are neutral: nothing went wrong.
 const STATUS_CLASSES = {
@@ -70,20 +61,18 @@ const isSaving = ref(false);
 const saveError = ref('');
 const usage = ref({});
 const savedThreshold = ref(80);
-const budgetLimitCents = ref(null);
 const providerStatus = ref({ configured: true, providers: [] });
 
 const form = reactive({
-  provider: '',
-  model: '',
+  budget: '',
+  threshold: '80',
 });
 
 const applySettings = data => {
   const settings = data?.settings || {};
   savedThreshold.value = Number(settings.alert_threshold_percent ?? 80);
-  budgetLimitCents.value = settings.monthly_budget_cents ?? null;
-  form.provider = settings.provider || '';
-  form.model = settings.model || '';
+  form.budget = centsToInput(settings.monthly_budget_cents, locale.value);
+  form.threshold = String(settings.alert_threshold_percent ?? 80);
   usage.value = data?.usage || {};
   providerStatus.value = data?.provider_status || {
     configured: false,
@@ -91,39 +80,27 @@ const applySettings = data => {
   };
 };
 
-const providerOptions = computed(() => [
-  { value: '', label: t('CRM_AI.FORM.DEFAULT_OPTION') },
-  ...(providerStatus.value.providers || []).map(provider => ({
-    value: provider.id,
-    label: PROVIDER_NAMES[provider.id] || provider.id,
-  })),
-]);
+// Empty limit = no limit (null). Zero or text that is not money is invalid.
+const budgetCents = computed(() => parseMoneyToCents(form.budget));
+const thresholdValue = computed(() => Number(form.threshold));
 
-// Models of the chosen provider, or of the Super Admin default when empty.
-const modelOptions = computed(() => {
-  const providerId = form.provider || providerStatus.value.default_provider;
-  const provider = (providerStatus.value.providers || []).find(
-    item => item.id === providerId
-  );
-  const models = [...(provider?.models || [])];
-  if (form.model && !models.includes(form.model)) models.unshift(form.model);
-  return [
-    { value: '', label: t('CRM_AI.FORM.DEFAULT_OPTION') },
-    ...models.map(model => ({ value: model, label: model })),
-  ];
+const validationError = computed(() => {
+  if (Number.isNaN(budgetCents.value) || budgetCents.value === 0) {
+    return t('CRM_AI.VALIDATION.BUDGET');
+  }
+  if (
+    !Number.isInteger(thresholdValue.value) ||
+    thresholdValue.value < 1 ||
+    thresholdValue.value > 100
+  ) {
+    return t('CRM_AI.VALIDATION.THRESHOLD');
+  }
+  return '';
 });
 
-// A model only makes sense for its provider: reset it when the provider changes.
-const setProvider = value => {
-  if (value === form.provider) return;
-  form.provider = value;
-  form.model = '';
-};
-
-// The budget and the alert are never sent: only Super Admin changes them.
 const payload = () => ({
-  provider: form.provider || null,
-  model: form.model || null,
+  monthly_budget_cents: budgetCents.value,
+  alert_threshold_percent: thresholdValue.value,
 });
 
 // Usage card
@@ -132,9 +109,6 @@ const level = computed(() => usageLevel(percent.value, savedThreshold.value));
 const barWidth = computed(() => `${Math.min(percent.value || 0, 100)}%`);
 const hasBudget = computed(
   () => usage.value.budget_cents !== null && usage.value.budget_cents > 0
-);
-const hasLimit = computed(
-  () => budgetLimitCents.value !== null && budgetLimitCents.value > 0
 );
 const money = (cents, options) => formatCents(cents, locale.value, options);
 const featureLabel = feature => FEATURE_LABELS[feature]?.() || feature;
@@ -154,12 +128,17 @@ const loadSettings = async () => {
 
 const save = async () => {
   if (isSaving.value) return;
-  isSaving.value = true;
   saveError.value = '';
+  if (validationError.value) {
+    saveError.value = validationError.value;
+    return;
+  }
+  isSaving.value = true;
   try {
     const { data } = await CrmAiAPI.updateSettings(payload());
     applySettings(data);
     useAlert(t('CRM_AI.SAVED'));
+    emit('saved');
   } catch (error) {
     saveError.value = error?.response?.data?.message || t('CRM_AI.SAVE_ERROR');
   } finally {
@@ -195,10 +174,7 @@ const statusKind = status => {
   return 'blocked';
 };
 const statusLabel = status => STATUS_LABELS[status]?.() || status;
-const errorLabel = code => {
-  if (!code) return '';
-  return ERROR_LABELS[code]?.() || t('CRM_AI.USAGE.ERROR_CODE.OTHER', { code });
-};
+const errorLabel = code => aiErrorLabel(t, code);
 const dateFormatter = computed(
   () =>
     new Intl.DateTimeFormat(localeTag(locale.value), {
@@ -253,6 +229,13 @@ onMounted(() => {
           data-testid="ai-provider-missing"
         >
           {{ t('CRM_AI.PROVIDER_MISSING') }}
+          <router-link
+            :to="accountScopedRoute(ROUTES.INDEX, {}, { tab: TABS.PROVIDER })"
+            class="font-medium underline"
+            data-testid="ai-provider-link"
+          >
+            {{ t('CRM_AI.PROVIDER_LINK') }}
+          </router-link>
         </p>
 
         <section
@@ -343,54 +326,6 @@ onMounted(() => {
           </ul>
         </section>
 
-        <section
-          class="flex flex-col gap-3 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
-          data-testid="ai-budget-card"
-        >
-          <h3 class="text-heading-3 text-n-slate-12 mb-0">
-            {{ t('CRM_AI.BUDGET_CARD.TITLE') }}
-          </h3>
-          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-0">
-            <div class="flex flex-col gap-0.5 min-w-0">
-              <dt class="text-label-small text-n-slate-11">
-                {{ t('CRM_AI.BUDGET_CARD.LIMIT') }}
-              </dt>
-              <dd
-                class="text-body-main mb-0"
-                :class="hasLimit ? 'text-n-slate-12' : 'text-n-amber-11'"
-                data-testid="ai-budget-limit"
-              >
-                {{
-                  hasLimit
-                    ? money(budgetLimitCents)
-                    : t('CRM_AI.BUDGET_CARD.NO_LIMIT')
-                }}
-              </dd>
-            </div>
-            <div class="flex flex-col gap-0.5 min-w-0">
-              <dt class="text-label-small text-n-slate-11">
-                {{ t('CRM_AI.BUDGET_CARD.ALERT') }}
-              </dt>
-              <dd
-                class="text-body-main text-n-slate-12 mb-0"
-                data-testid="ai-budget-alert"
-              >
-                {{
-                  t('CRM_AI.BUDGET_CARD.ALERT_VALUE', {
-                    percent: savedThreshold,
-                  })
-                }}
-              </dd>
-            </div>
-          </dl>
-          <p
-            class="text-label-small text-n-slate-11 mb-0"
-            data-testid="ai-budget-managed"
-          >
-            {{ t('CRM_AI.BUDGET_CARD.MANAGED') }}
-          </p>
-        </section>
-
         <form
           class="flex flex-col gap-4"
           data-testid="ai-form"
@@ -399,37 +334,34 @@ onMounted(() => {
           <section
             class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
           >
-            <div class="flex flex-col gap-1">
-              <h3 class="text-heading-3 text-n-slate-12 mb-0">
-                {{ t('CRM_AI.FORM.PROVIDER_TITLE') }}
-              </h3>
-              <p class="text-label-small text-n-slate-11 mb-0">
-                {{ t('CRM_AI.FORM.PROVIDER_HELP') }}
-              </p>
-            </div>
+            <h3 class="text-heading-3 text-n-slate-12 mb-0 break-words">
+              {{ t('CRM_AI.FORM.BUDGET_TITLE') }}
+            </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="flex flex-col gap-1">
-                <span class="text-heading-3 text-n-slate-12">
-                  {{ t('CRM_AI.FORM.PROVIDER') }}
-                </span>
-                <Select
-                  :model-value="form.provider"
-                  data-testid="ai-provider"
-                  :options="providerOptions"
-                  :aria-label="t('CRM_AI.FORM.PROVIDER')"
-                  @update:model-value="setProvider"
+              <div class="flex flex-col gap-1 min-w-0">
+                <Input
+                  v-model="form.budget"
+                  data-testid="ai-budget"
+                  inputmode="decimal"
+                  :label="t('CRM_AI.FORM.BUDGET')"
+                  :placeholder="t('CRM_AI.FORM.BUDGET_PLACEHOLDER')"
                 />
+                <p class="text-label-small text-n-slate-11 mb-0 break-words">
+                  {{ t('CRM_AI.FORM.BUDGET_HELP') }}
+                </p>
               </div>
-              <div class="flex flex-col gap-1">
-                <span class="text-heading-3 text-n-slate-12">
-                  {{ t('CRM_AI.FORM.MODEL') }}
-                </span>
-                <Select
-                  v-model="form.model"
-                  data-testid="ai-model"
-                  :options="modelOptions"
-                  :aria-label="t('CRM_AI.FORM.MODEL')"
+              <div class="flex flex-col gap-1 min-w-0">
+                <Input
+                  v-model="form.threshold"
+                  type="number"
+                  min="1"
+                  max="100"
+                  data-testid="ai-threshold"
+                  :label="t('CRM_AI.FORM.THRESHOLD')"
                 />
+                <p class="text-label-small text-n-slate-11 mb-0 break-words">
+                  {{ t('CRM_AI.FORM.THRESHOLD_HELP') }}
+                </p>
               </div>
             </div>
           </section>

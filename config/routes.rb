@@ -95,7 +95,10 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
-            resource :ai_settings, only: [:show, :update]
+            resource :ai_settings, only: [:show, :update] do
+              post :test_connection
+              delete :api_key, action: :remove_api_key
+            end
             resources :ai_usages, only: [:index]
             resource :ai_reply_suggestion, only: [:show, :create]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy]
@@ -793,7 +796,6 @@ Rails.application.routes.draw do
         post :seed, on: :member
         post :reset_cache, on: :member
         patch :branding, on: :member
-        patch :ai_budget, on: :member
       end
       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         delete :avatar, on: :member, action: :destroy_avatar
