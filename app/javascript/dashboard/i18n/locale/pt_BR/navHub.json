@@ -54,8 +54,16 @@
         "DESCRIPTION": "Cadastro B2B: as empresas em que seus contatos trabalham."
       },
       "CAMPAIGNS": {
-        "TITLE": "Campanhas",
-        "DESCRIPTION": "Mensagens em massa por WhatsApp, SMS e site para um público escolhido."
+        "TITLE": "Campanhas de WhatsApp",
+        "DESCRIPTION": "Mensagens em massa no WhatsApp para um público escolhido, com o resultado da entrega."
+      },
+      "CAMPAIGNS_LIVE_CHAT": {
+        "TITLE": "Campanhas no site",
+        "DESCRIPTION": "Mensagens que aparecem para quem visita o chat do seu site."
+      },
+      "CAMPAIGNS_SMS": {
+        "TITLE": "Campanhas de SMS",
+        "DESCRIPTION": "SMS em massa para um público escolhido."
       },
       "FUNNELS_MANAGE": {
         "TITLE": "Gerenciar funis",

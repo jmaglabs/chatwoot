@@ -54,8 +54,16 @@
         "DESCRIPTION": "B2B records: the companies your contacts work for."
       },
       "CAMPAIGNS": {
-        "TITLE": "Campaigns",
-        "DESCRIPTION": "Bulk WhatsApp, SMS and website messages to a chosen audience."
+        "TITLE": "WhatsApp campaigns",
+        "DESCRIPTION": "Bulk WhatsApp messages to a chosen audience, with delivery results."
+      },
+      "CAMPAIGNS_LIVE_CHAT": {
+        "TITLE": "Website campaigns",
+        "DESCRIPTION": "Messages that pop up for visitors of your website chat."
+      },
+      "CAMPAIGNS_SMS": {
+        "TITLE": "SMS campaigns",
+        "DESCRIPTION": "Bulk SMS to a chosen audience."
       },
       "FUNNELS_MANAGE": {
         "TITLE": "Manage funnels",

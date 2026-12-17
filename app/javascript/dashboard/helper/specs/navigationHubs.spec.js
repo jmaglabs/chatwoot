@@ -54,9 +54,20 @@ describe('navigationHubs', () => {
     });
   });
 
-  it('lists the routes of a hub for the active state of the sidebar', () => {
+  it('lists the routes of a hub, with their detail pages', () => {
     expect(hubRouteNames('ai')).toContain('crm_cases');
+    expect(hubRouteNames('ai')).toContain('crm_case');
     expect(hubRouteNames('ai')).not.toContain('crm_funnels');
+    expect(hubRouteNames('settings')).toContain('settings_teams_edit');
+  });
+
+  it('gives a screen listed in two hubs to the first hub only', () => {
+    expect(hubRouteNames('crm')).toContain('labels_list');
+    expect(hubRouteNames('settings')).not.toContain('labels_list');
+    expect(hubRouteNames('analysis')).toContain('auditlogs_list');
+    expect(hubRouteNames('settings')).not.toContain('auditlogs_list');
+    const all = NAV_HUBS.flatMap(hubRouteNames);
+    expect(new Set(all).size).toBe(all.length);
   });
 
   it.each([

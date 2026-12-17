@@ -58,6 +58,7 @@ export const NAV_HUB_ITEMS = [
     icon: 'i-lucide-building-2',
     route: 'companies_dashboard_index',
     query: { page: 1 },
+    activeOn: ['companies_dashboard_show'],
   },
   {
     hub: 'crm',
@@ -65,6 +66,25 @@ export const NAV_HUB_ITEMS = [
     key: 'CAMPAIGNS',
     icon: 'i-lucide-megaphone',
     route: 'campaigns_whatsapp_index',
+    activeOn: [
+      'campaigns_whatsapp_new',
+      'campaigns_whatsapp_edit',
+      'campaigns_whatsapp_analytics',
+    ],
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'CAMPAIGNS_LIVE_CHAT',
+    icon: 'i-lucide-message-square-dot',
+    route: 'campaigns_livechat_index',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'CAMPAIGNS_SMS',
+    icon: 'i-lucide-smartphone',
+    route: 'campaigns_sms_index',
   },
   {
     hub: 'crm',
@@ -93,6 +113,7 @@ export const NAV_HUB_ITEMS = [
     key: 'IMPORTS',
     icon: 'i-lucide-file-up',
     route: 'settings_data_imports',
+    activeOn: ['settings_data_import_show', 'settings_data_export_show'],
   },
   {
     hub: 'crm',
@@ -144,6 +165,7 @@ export const NAV_HUB_ITEMS = [
     key: 'CASES',
     icon: 'i-lucide-clipboard-list',
     route: 'crm_cases',
+    activeOn: ['crm_case_new', 'crm_case'],
   },
   {
     hub: 'ai',
@@ -189,6 +211,7 @@ export const NAV_HUB_ITEMS = [
     key: 'AGENT_REPORTS',
     icon: 'i-lucide-square-user',
     route: 'agent_reports_index',
+    activeOn: ['agent_reports_show'],
   },
   {
     hub: 'analysis',
@@ -196,6 +219,7 @@ export const NAV_HUB_ITEMS = [
     key: 'TEAM_REPORTS',
     icon: 'i-lucide-users',
     route: 'team_reports_index',
+    activeOn: ['team_reports_show'],
   },
   {
     hub: 'analysis',
@@ -203,6 +227,7 @@ export const NAV_HUB_ITEMS = [
     key: 'INBOX_REPORTS',
     icon: 'i-lucide-inbox',
     route: 'inbox_reports_index',
+    activeOn: ['inbox_reports_show'],
   },
   {
     hub: 'analysis',
@@ -210,6 +235,7 @@ export const NAV_HUB_ITEMS = [
     key: 'LABEL_REPORTS',
     icon: 'i-lucide-tag',
     route: 'label_reports_index',
+    activeOn: ['label_reports_show'],
   },
   {
     hub: 'analysis',
@@ -254,6 +280,15 @@ export const NAV_HUB_ITEMS = [
     key: 'TEAMS',
     icon: 'i-lucide-users',
     route: 'settings_teams_list',
+    activeOn: [
+      'settings_teams_new',
+      'settings_teams_finish',
+      'settings_teams_add_agents',
+      'settings_teams_show',
+      'settings_teams_edit',
+      'settings_teams_edit_members',
+      'settings_teams_edit_finish',
+    ],
   },
   {
     hub: 'settings',
@@ -261,6 +296,14 @@ export const NAV_HUB_ITEMS = [
     key: 'AGENT_ASSIGNMENT',
     icon: 'i-lucide-user-cog',
     route: 'assignment_policy_index',
+    activeOn: [
+      'agent_assignment_policy_index',
+      'agent_assignment_policy_create',
+      'agent_assignment_policy_edit',
+      'agent_capacity_policy_index',
+      'agent_capacity_policy_create',
+      'agent_capacity_policy_edit',
+    ],
   },
   {
     hub: 'settings',
@@ -289,6 +332,7 @@ export const NAV_HUB_ITEMS = [
     key: 'MACROS',
     icon: 'i-lucide-toy-brick',
     route: 'macros_wrapper',
+    activeOn: ['macros_new', 'macros_edit'],
   },
   {
     hub: 'settings',
@@ -303,6 +347,13 @@ export const NAV_HUB_ITEMS = [
     key: 'INBOXES',
     icon: 'i-lucide-plug',
     route: 'settings_inbox_list',
+    activeOn: [
+      'settings_inbox_new',
+      'settings_inbox_finish',
+      'settings_inbox_show',
+      'settings_inboxes_page_channel',
+      'settings_inboxes_add_agents',
+    ],
   },
   {
     hub: 'settings',
@@ -331,6 +382,16 @@ export const NAV_HUB_ITEMS = [
     key: 'INTEGRATIONS',
     icon: 'i-lucide-blocks',
     route: 'settings_applications',
+    activeOn: [
+      'settings_applications_integration',
+      'settings_integrations_dashboard_apps',
+      'settings_integrations_slack',
+      'settings_integrations_linear',
+      'settings_integrations_notion',
+      'settings_integrations_shopify',
+      'settings_integrations_stripe',
+      'settings_integrations_google_translate',
+    ],
   },
   {
     hub: 'settings',
@@ -345,6 +406,7 @@ export const NAV_HUB_ITEMS = [
     key: 'IMPORTS',
     icon: 'i-lucide-file-up',
     route: 'settings_data_imports',
+    activeOn: ['settings_data_import_show', 'settings_data_export_show'],
   },
   {
     hub: 'settings',
@@ -373,7 +435,20 @@ export const hubSections = (hub, canOpen = () => true) => {
   }));
 };
 
-// Route names that belong to a hub, so the sidebar can mark the right group
-// as active while one of its hub-only screens is open.
-export const hubRouteNames = hub =>
-  NAV_HUB_ITEMS.filter(item => item.hub === hub).map(item => item.route);
+// Route names a hub answers for in the sidebar: its cards' routes and their
+// detail pages. A screen listed in more than one hub belongs to the first
+// one in NAV_HUBS order (Labels: CRM, Audit log: Analysis), so only one
+// sidebar entry lights up.
+export const hubRouteNames = hub => {
+  const owner = new Map();
+  NAV_HUBS.forEach(name => {
+    NAV_HUB_ITEMS.filter(item => item.hub === name).forEach(item => {
+      [item.route, ...(item.activeOn || [])].forEach(route => {
+        if (!owner.has(route)) owner.set(route, name);
+      });
+    });
+  });
+  return [...owner.entries()]
+    .filter(([, name]) => name === hub)
+    .map(([route]) => route);
+};
