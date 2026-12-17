@@ -400,6 +400,55 @@ RSpec.describe 'Accounts API', type: :request do
       end
     end
 
+    context 'with the bots private notes setting' do
+      it 'is on by default' do
+        expect(account.bots_can_read_private_notes?).to be(true)
+      end
+
+      it 'turns it off and on, auditing each change with the admin' do
+        patch "/api/v1/accounts/#{account.id}",
+              params: { bots_read_private_notes: false },
+              headers: admin.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(account.reload.bots_can_read_private_notes?).to be(false)
+        audit = account.audits.where("audited_changes ? 'bots_read_private_notes'").last
+        expect(audit).to have_attributes(action: 'update', user: admin)
+        expect(audit.audited_changes['bots_read_private_notes']).to eq([true, false])
+
+        patch "/api/v1/accounts/#{account.id}",
+              params: { bots_read_private_notes: true },
+              headers: admin.create_new_auth_token,
+              as: :json
+
+        expect(account.reload.bots_can_read_private_notes?).to be(true)
+        changes = account.audits.where("audited_changes ? 'bots_read_private_notes'").order(:id)
+                         .map { |entry| entry.audited_changes['bots_read_private_notes'] }
+        expect(changes).to eq([[true, false], [false, true]])
+      end
+
+      it 'does not audit when the value does not change' do
+        patch "/api/v1/accounts/#{account.id}",
+              params: { bots_read_private_notes: true },
+              headers: admin.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(account.audits.where("audited_changes ? 'bots_read_private_notes'")).to be_empty
+      end
+
+      it 'is not changed by agents' do
+        patch "/api/v1/accounts/#{account.id}",
+              params: { bots_read_private_notes: false },
+              headers: agent.create_new_auth_token,
+              as: :json
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(account.reload.bots_can_read_private_notes?).to be(true)
+      end
+    end
+
     context 'when API and webhook access is disabled for the account' do
       it 'returns forbidden for API token authentication' do
         account_scope = double

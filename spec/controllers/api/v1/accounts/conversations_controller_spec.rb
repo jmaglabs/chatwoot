@@ -421,6 +421,33 @@ RSpec.describe 'Conversations API', type: :request do
         expect(response).to have_http_status(:success)
         expect(response.parsed_body.dig('meta', 'team', 'is_member')).to be(false)
       end
+
+      it 'leaves private notes out of the last messages when the account keeps them away from bots' do
+        create(:message, conversation: conversation, account: account, inbox: conversation.inbox, content: 'Pública',
+                         message_type: :outgoing)
+        create(:message, conversation: conversation, account: account, inbox: conversation.inbox, content: 'Nota interna',
+                         message_type: :outgoing, private: true)
+        account.update!(bots_read_private_notes: false)
+
+        get "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}",
+            headers: { api_access_token: agent_bot.access_token.token },
+            as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(response.parsed_body['messages'].pluck('content')).to eq(['Pública'])
+        expect(response.parsed_body.dig('last_non_activity_message', 'content')).to eq('Pública')
+      end
+
+      it 'keeps private notes in the last messages by default' do
+        create(:message, conversation: conversation, account: account, inbox: conversation.inbox, content: 'Nota interna',
+                         message_type: :outgoing, private: true)
+
+        get "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}",
+            headers: { api_access_token: agent_bot.access_token.token },
+            as: :json
+
+        expect(response.parsed_body['messages'].pluck('content')).to eq(['Nota interna'])
+      end
     end
   end
 

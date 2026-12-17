@@ -128,6 +128,13 @@
       "COPIED": "Copied to clipboard",
       "TOOLS": "Tools: list_inboxes, list_conversations, get_conversation, send_message, add_private_note, update_labels, list_handoff_targets, handoff_to_human, get_contact and update_contact. Replies to the customer only while the conversation is pending (the bot is in charge); after a handoff only private notes are allowed.",
       "SECURITY": "Treat the token like a password and never put it in Git. Generating a new token in Edit revokes the old one. Every tool call is recorded in Settings > Audit logs."
+    },
+    "PRIVATE_NOTES": {
+      "TITLE": "External bots can read private notes",
+      "DESCRIPTION_ON": "On: bots connected by MCP or webhook also read the private notes of the conversations they can see.",
+      "DESCRIPTION_OFF": "Off: bots connected by MCP or webhook do not receive private notes, not even in lists, searches or counts. They can still write notes.",
+      "SUCCESS": "Bot access to private notes updated",
+      "ERROR": "Could not update bot access to private notes. Try again."
     }
   }
 }

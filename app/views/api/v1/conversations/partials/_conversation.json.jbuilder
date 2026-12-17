@@ -32,7 +32,7 @@ json.meta do
 end
 
 json.id conversation.display_id
-message_summary = conversation.message_summary
+message_summary = Conversations::MessageSummary.for(conversation, Current.user)
 last_message = message_summary.last_message
 if last_message.blank?
   json.messages []

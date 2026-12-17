@@ -46,6 +46,37 @@ RSpec.describe 'MCP server tools', type: :request do
     expect(older['messages'].pluck('id')).to eq([first.id])
   end
 
+  context 'when the account keeps private notes away from bots' do
+    before do
+      create(:message, conversation: conversation, account: account, inbox: inbox, content: 'Oi', message_type: :incoming)
+      create(:message, conversation: conversation, account: account, inbox: inbox, content: 'Nota interna',
+                       message_type: :outgoing, private: true)
+      create(:message, conversation: conversation, account: account, inbox: inbox, content: 'Olá', message_type: :outgoing)
+    end
+
+    it 'shows private notes by default' do
+      payload = data(call_tool('get_conversation', conversation_id: conversation.display_id))
+      expect(payload['messages'].pluck('content')).to include('Nota interna')
+    end
+
+    it 'leaves private notes out of the messages and the paging' do
+      account.update!(bots_read_private_notes: false)
+
+      public_ids = conversation.messages.where(private: false).order(:id).pluck(:id)
+
+      payload = data(call_tool('get_conversation', conversation_id: conversation.display_id))
+      expect(payload['messages'].pluck('id')).to eq(public_ids)
+      expect(payload['messages'].pluck('content')).not_to include('Nota interna')
+      expect(payload['has_older']).to be(false)
+
+      # Paging only walks public messages: the oldest one has nothing older.
+      oldest = data(call_tool('get_conversation', conversation_id: conversation.display_id, limit: 1,
+                                                  before_message_id: public_ids.second))
+      expect(oldest['messages'].pluck('id')).to eq([public_ids.first])
+      expect(oldest['has_older']).to be(false)
+    end
+  end
+
   it 'replies as the bot only while the conversation is pending, and writes private notes anytime' do
     result = data(call_tool('send_message', conversation_id: conversation.display_id, content: 'Olá! Como posso ajudar?'))
     message = Message.find(result['message_id'])

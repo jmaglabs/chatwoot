@@ -39,6 +39,8 @@ const translationKeys = {
   'teammember:create': `AUDIT_LOGS.TEAM_MEMBER.ADD`,
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
+  'account:update:bots_private_notes:on': `AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_ON`,
+  'account:update:bots_private_notes:off': `AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_OFF`,
   'account:update:modules:on': `AUDIT_LOGS.ACCOUNT.MODULES_ON`,
   'account:update:modules:off': `AUDIT_LOGS.ACCOUNT.MODULES_OFF`,
   'account:update:modules:both': `AUDIT_LOGS.ACCOUNT.MODULES_BOTH`,
@@ -297,7 +299,13 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
     logActionKey += getAccountUserUpdateSuffix(auditLogItem);
   }
 
-  if (
+  // Option "External bots can read private notes" (Settings > Bots).
+  const botsPrivateNotes =
+    auditLogItem.audited_changes?.bots_read_private_notes;
+  if (auditableType === 'account' && action === 'update' && botsPrivateNotes) {
+    const enabled = extractAttrChange(botsPrivateNotes) !== false;
+    logActionKey += `:bots_private_notes:${enabled ? 'on' : 'off'}`;
+  } else if (
     isAccountModulesChange(auditableType, action, auditLogItem.audited_changes)
   ) {
     logActionKey += modulesSuffix(auditLogItem.audited_changes);
