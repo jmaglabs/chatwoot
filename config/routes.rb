@@ -97,6 +97,7 @@ Rails.application.routes.draw do
           namespace :crm do
             resource :ai_settings, only: [:show, :update]
             resources :ai_usages, only: [:index]
+            resource :ai_reply_suggestion, only: [:show, :create]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy]
             resources :ai_handoffs, only: [:index] do
               get :summary, on: :collection
