@@ -1,8 +1,8 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// Received WhatsApp Cloud API calls. The browser only sends its SDP answer;
-// Chatwoot talks to Meta with the inbox token, which never reaches the browser.
+// WhatsApp Cloud API calls (received and made by agents). The browser only sends
+// its SDP; Chatwoot talks to Meta with the inbox token, which never reaches the browser.
 class WhatsappVoiceCallsAPI extends ApiClient {
   constructor() {
     super('whatsapp_voice_calls', { accountScoped: true });
@@ -30,6 +30,27 @@ class WhatsappVoiceCallsAPI extends ApiClient {
     return axios.post(`${this.url}/${callId}/terminate`);
   }
 
+  // Calls made by the agent ("Ligar" in a conversation).
+  outboundStatus(conversationId) {
+    return axios.get(`${this.url}/outbound_status`, {
+      params: { conversation_id: conversationId },
+    });
+  }
+
+  requestPermission(conversationId, body) {
+    return axios.post(`${this.url}/request_permission`, {
+      conversation_id: conversationId,
+      body,
+    });
+  }
+
+  dial(conversationId, sdpOffer) {
+    return axios.post(this.url, {
+      conversation_id: conversationId,
+      sdp_offer: sdpOffer,
+    });
+  }
+
   settingsUrl(inboxId) {
     return `${this.baseUrl()}/inboxes/${inboxId}/whatsapp_voice_call_settings`;
   }
@@ -38,8 +59,9 @@ class WhatsappVoiceCallsAPI extends ApiClient {
     return axios.get(this.settingsUrl(inboxId));
   }
 
-  updateSettings(inboxId, enabled) {
-    return axios.patch(this.settingsUrl(inboxId), { enabled });
+  // `settings` is { enabled } and/or { outbound_enabled }.
+  updateSettings(inboxId, settings) {
+    return axios.patch(this.settingsUrl(inboxId), settings);
   }
 }
 

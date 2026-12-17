@@ -78,8 +78,17 @@ class Whatsapp::IncomingMessageBaseService
     log_error(message) && return if error_webhook_event?(message)
 
     process_in_reply_to(message)
+    return create_call_permission_reply(message) if Whatsapp::VoiceCalls::PermissionReply.reply?(message)
 
     message_type == 'contacts' ? create_contact_messages(message) : create_regular_message(message)
+  end
+
+  # Customer answered "Podemos ligar?" (JMAG Labs fork): readable text + request marked accepted/rejected.
+  def create_call_permission_reply(message)
+    create_message(message, source_id: message[:id])
+    @message.content = Whatsapp::VoiceCalls::PermissionReply.text(@inbox.account, message)
+    @message.save!
+    Whatsapp::VoiceCalls::PermissionReply.new(conversation: @conversation, message_payload: message).perform
   end
 
   # WhatsApp delivers messages it cannot render (e.g. coexistence companion-device syncs that
