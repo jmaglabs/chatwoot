@@ -99,6 +99,17 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
       expect(handoff.reload.acknowledged_by).to eq(admin)
     end
 
+    it 'does not take a conversation already given back to the AI' do
+      alert.update!(status: 'released', released_at: Time.current)
+
+      post "#{path}/#{alert.id}/acknowledge", headers: member.create_new_auth_token
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.handoff_released'))
+      expect(alert.reload).to have_attributes(status: 'released', acknowledged_by: nil)
+      expect(unassigned.reload.assignee).to be_nil
+    end
+
     it 'does not let people outside the inbox attend it' do
       post "#{path}/#{alert.id}/acknowledge", headers: outsider.create_new_auth_token
 

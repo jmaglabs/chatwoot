@@ -24,7 +24,8 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   def acknowledge
     @handoff = visible_handoffs.find(params[:id])
     authorize @handoff, :acknowledge?
-    take_conversation
+    return render_already_released unless take_conversation
+
     render :show
   end
 
@@ -49,12 +50,21 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     requested & CrmAiHandoff::STATUSES
   end
 
+  # A handoff given back to the AI meanwhile is not taken: assigning the
+  # conversation then would leave the AI silent with no open alert.
   def take_conversation
     conversation = @handoff.conversation
     conversation.with_lock do
-      @handoff.reload.acknowledge!(current_user)
+      next false if @handoff.reload.status == 'released'
+
+      @handoff.acknowledge!(current_user)
       conversation.update!(assignee: current_user) if conversation.assignee_id.blank? && conversation.inbox.assignable_agents.include?(current_user)
+      true
     end
+  end
+
+  def render_already_released
+    render json: { message: I18n.t('crm_ai_agents.errors.handoff_released') }, status: :unprocessable_content
   end
 
   def give_back_to_ai

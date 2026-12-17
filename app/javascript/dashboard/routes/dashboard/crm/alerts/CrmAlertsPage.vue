@@ -63,18 +63,25 @@ const emptyTitle = computed(() =>
 const formatDate = value =>
   value ? dateFormat.value.format(new Date(value)) : '';
 
+// Only the latest request may change the list: an older answer (another tab,
+// or a refresh overtaken by a newer one) is dropped.
+let lastRequest = 0;
+
 const load = async ({ quiet = false } = {}) => {
+  lastRequest += 1;
+  const request = lastRequest;
   if (!quiet) isLoading.value = true;
   hasError.value = false;
   try {
     const { data } = await CrmAiAgentsAPI.getHandoffs({
       status: activeTab.value.statuses,
     });
+    if (request !== lastRequest) return;
     alerts.value = data.payload || [];
   } catch (error) {
-    hasError.value = true;
+    if (request === lastRequest) hasError.value = true;
   } finally {
-    isLoading.value = false;
+    if (request === lastRequest) isLoading.value = false;
   }
 };
 
@@ -124,6 +131,8 @@ const runAction = async (alert, request, message) => {
     return true;
   } catch (error) {
     useAlert(apiErrorMessage(error, t('CRM_ALERTS.ERROR')));
+    // The alert may have changed meanwhile (given back, taken by someone).
+    refreshAll();
     return false;
   } finally {
     busyId.value = null;

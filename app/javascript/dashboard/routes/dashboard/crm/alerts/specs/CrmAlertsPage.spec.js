@@ -163,6 +163,85 @@ describe('Central de alertas', () => {
     expect(wrapper.findAll('[data-testid="crm-alert-row"]')).toHaveLength(1);
   });
 
+  it('refreshes the list when the alert was given back meanwhile', async () => {
+    CrmAiAgentsAPI.acknowledgeHandoff.mockRejectedValue({
+      response: { data: { message: 'Esta conversa já foi devolvida à IA.' } },
+    });
+    const wrapper = await mountPage();
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+
+    await wrapper.get('[data-testid="crm-alert-attend"]').trigger('click');
+    await flushPromises();
+
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'Esta conversa já foi devolvida à IA.'
+    );
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(wrapper.find('[data-testid="crm-alert-row"]').exists()).toBe(false);
+  });
+
+  it('ignores a late answer of the tab left behind', async () => {
+    const wrapper = await mountPage();
+    let answerAcknowledged;
+    CrmAiAgentsAPI.getHandoffs
+      .mockReturnValueOnce(
+        new Promise(resolve => {
+          answerAcknowledged = resolve;
+        })
+      )
+      .mockResolvedValueOnce({
+        data: {
+          payload: [
+            alertRow({ id: 31, conversation_id: 77, status: 'released' }),
+          ],
+        },
+      });
+
+    await wrapper.get('[data-testid="tab-acknowledged"]').trigger('click');
+    await wrapper.get('[data-testid="tab-released"]').trigger('click');
+    await flushPromises();
+    answerAcknowledged({
+      data: {
+        payload: [
+          alertRow({ id: 21, conversation_id: 55, status: 'acknowledged' }),
+        ],
+      },
+    });
+    await flushPromises();
+
+    const rows = wrapper.findAll('[data-testid="crm-alert-row"]');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].text()).toContain('#77');
+    expect(wrapper.find('[data-testid="crm-alert-give-back"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('ignores a late failure of the tab left behind', async () => {
+    const wrapper = await mountPage();
+    let failAcknowledged;
+    CrmAiAgentsAPI.getHandoffs
+      .mockReturnValueOnce(
+        new Promise((_, reject) => {
+          failAcknowledged = reject;
+        })
+      )
+      .mockResolvedValueOnce({ data: { payload: [] } });
+
+    await wrapper.get('[data-testid="tab-acknowledged"]').trigger('click');
+    await wrapper.get('[data-testid="tab-released"]').trigger('click');
+    await flushPromises();
+    failAcknowledged(new Error('offline'));
+    await flushPromises();
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="crm-alerts-empty"]').text()).toContain(
+      'CRM_ALERTS.EMPTY.RELEASED'
+    );
+  });
+
   it('shows who attended and the history without actions', async () => {
     const wrapper = await mountPage();
 
