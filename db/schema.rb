@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_170000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_190000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1477,6 +1477,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_170000) do
     t.datetime "ended_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["account_id", "ended_at"], name: "index_crm_followup_runs_on_account_id_and_ended_at"
     t.index ["account_id", "status"], name: "index_crm_followup_runs_on_account_id_and_status"
     t.index ["conversation_id", "status"], name: "index_crm_followup_runs_on_conversation_id_and_status"
     t.index ["flow_id", "conversation_id"], name: "index_crm_followup_runs_one_active_per_flow_and_conversation", unique: true, where: "(status = ANY (ARRAY[0, 1]))"
@@ -1586,6 +1587,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_170000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id", "active", "marked_at"], name: "index_crm_lead_marks_on_account_id_and_active_and_marked_at"
+    t.index ["account_id", "unmarked_at"], name: "index_crm_lead_marks_on_account_id_and_unmarked_at"
     t.index ["contact_id"], name: "index_crm_lead_marks_on_contact_id", unique: true
     t.index ["lead_source_id"], name: "index_crm_lead_marks_on_lead_source_id"
     t.index ["rule_id"], name: "index_crm_lead_marks_on_rule_id"
@@ -1717,6 +1719,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_170000) do
     t.bigint "to_stage_id", null: false
     t.bigint "user_id"
     t.datetime "changed_at", null: false
+    t.index ["account_id", "changed_at"], name: "index_crm_task_stage_changes_on_account_id_and_changed_at"
     t.index ["account_id"], name: "index_crm_task_stage_changes_on_account_id"
     t.index ["funnel_id", "changed_at"], name: "index_crm_task_stage_changes_on_funnel_id_and_changed_at"
     t.index ["task_id", "changed_at"], name: "index_crm_task_stage_changes_on_task_id_and_changed_at"
