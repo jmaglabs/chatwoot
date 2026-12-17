@@ -2,7 +2,19 @@ import types from '../../mutation-types';
 import NotificationsAPI from '../../../api/notifications';
 
 export const actions = {
-  index: async ({ commit }, { page = 1, status, type, sortOrder } = {}) => {
+  index: async (
+    { commit },
+    {
+      page = 1,
+      status,
+      type,
+      sortOrder,
+      channel,
+      inboxId,
+      reasons,
+      assignedToMe,
+    } = {}
+  ) => {
     commit(types.SET_NOTIFICATIONS_UI_FLAG, { isFetching: true });
     try {
       const {
@@ -14,6 +26,10 @@ export const actions = {
         status,
         type,
         sortOrder,
+        channel,
+        inboxId,
+        reasons,
+        assignedToMe,
       });
       commit(types.SET_NOTIFICATIONS, payload);
       commit(types.SET_NOTIFICATIONS_META, meta);

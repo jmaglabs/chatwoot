@@ -178,7 +178,6 @@ describe('Sidebar sections', () => {
     ]);
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
-      'Inbox',
       'Webmail',
       'CRM Radar',
       'Canned Responses',
@@ -218,6 +217,24 @@ describe('Sidebar sections', () => {
     ]);
   });
 
+  it('puts the Caixa de Entrada first, above every section', async () => {
+    const wrapper = await mountSidebar({ role: 'agent' });
+    const first = wrapper.get('nav ul').element.firstElementChild;
+    expect(first.getAttribute('data-item')).toBe('Inbox');
+    expect(wrapper.find('[data-section] [data-item="Inbox"]').exists()).toBe(
+      false
+    );
+    const inbox = groupNamed(wrapper, 'Inbox');
+    expect(inbox.props('to')).toMatchObject({ name: 'inbox_view' });
+    expect(inbox.props('getterKeys')).toEqual({
+      count: 'notifications/getUnreadCount',
+    });
+    expect(inbox.props('activeOn')).toEqual([
+      'inbox_view',
+      'inbox_view_conversation',
+    ]);
+  });
+
   it('keeps settings out of the sections, in the footer', async () => {
     const wrapper = await mountSidebar();
     const settings = groupNamed(wrapper, 'Settings');
@@ -244,7 +261,6 @@ describe('Sidebar sections', () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
-      'Inbox',
       'Webmail',
       'CRM Radar',
       'Canned Responses',

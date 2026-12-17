@@ -66,6 +66,7 @@ class Notification < ApplicationRecord
       primary_actor_id: primary_actor_id,
       read_at: read_at,
       secondary_actor: secondary_actor&.push_event_data,
+      secondary_actor_type: secondary_actor_type,
       user: user&.push_event_data,
       created_at: created_at.to_i,
       last_activity_at: last_activity_at.to_i,

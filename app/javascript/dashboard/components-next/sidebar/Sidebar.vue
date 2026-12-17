@@ -548,16 +548,6 @@ const sectionEntries = computed(() => ({
       ],
     },
     {
-      name: 'Inbox',
-      label: t('SIDEBAR.INBOX'),
-      icon: 'i-lucide-inbox',
-      to: accountScopedRoute('inbox_view'),
-      activeOn: ['inbox_view', 'inbox_view_conversation'],
-      getterKeys: {
-        count: 'notifications/getUnreadCount',
-      },
-    },
-    {
       // One entry: the mailbox switches between email accounts itself.
       name: 'Webmail',
       label: t('SIDEBAR.WEBMAIL'),
@@ -968,8 +958,27 @@ const SECTION_ORDER = [
   'analysis',
 ];
 
+// The Caixa de Entrada sits above every section: it gathers what needs the
+// agent now (conversations and emails) with its unread count.
+const inboxEntry = computed(() => ({
+  name: 'Inbox',
+  label: t('SIDEBAR.INBOX'),
+  icon: 'i-lucide-inbox',
+  to: accountScopedRoute('inbox_view'),
+  activeOn: ['inbox_view', 'inbox_view_conversation'],
+  getterKeys: {
+    count: 'notifications/getUnreadCount',
+  },
+}));
+
 const claimedRouteNames = computed(
-  () => new Set(routeNamesOf(Object.values(sectionEntries.value).flat()))
+  () =>
+    new Set(
+      routeNamesOf([
+        inboxEntry.value,
+        ...Object.values(sectionEntries.value).flat(),
+      ])
+    )
 );
 
 const isEntryVisible = entry => {
@@ -1135,6 +1144,7 @@ const toggleSection = name => {
       :class="isEffectivelyCollapsed ? 'px-1' : 'px-2'"
     >
       <ul class="flex flex-col gap-2 m-0 list-none min-w-0">
+        <SidebarGroup v-bind="inboxEntry" />
         <SidebarSection
           v-for="section in menuSections"
           :key="section.name"

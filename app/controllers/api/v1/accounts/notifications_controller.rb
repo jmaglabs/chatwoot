@@ -10,6 +10,7 @@ class Api::V1::Accounts::NotificationsController < Api::V1::Accounts::BaseContro
   def index
     @notifications = notification_finder.notifications
     @accessible_conversation_ids = accessible_conversation_ids(@notifications)
+    @ai_handoff_conversation_ids = ai_handoff_conversation_ids(@notifications)
     @unread_count = notification_finder.unread_count
     @count = notification_finder.count
   end
@@ -86,6 +87,15 @@ class Api::V1::Accounts::NotificationsController < Api::V1::Accounts::BaseContro
   def accessible_conversation_ids(notifications)
     conversation_ids = notifications.filter_map { |notification| notification.primary_actor_id if notification.primary_actor_type == 'Conversation' }
     notification_finder.accessible_conversation_ids(conversation_ids.uniq).to_set
+  end
+
+  # Conversations of this page that the AI passed to a person and nobody
+  # attended yet: the card of the Caixa de Entrada shows a badge for them.
+  def ai_handoff_conversation_ids(notifications)
+    conversation_ids = notifications.filter_map { |notification| notification.primary_actor_id if notification.primary_actor_type == 'Conversation' }
+    return Set.new if conversation_ids.empty?
+
+    CrmAiHandoff.alerts.where(account_id: Current.account.id, conversation_id: conversation_ids.uniq).pluck(:conversation_id).to_set
   end
 
   def set_current_page

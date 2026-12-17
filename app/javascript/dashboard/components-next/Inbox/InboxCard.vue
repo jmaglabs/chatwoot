@@ -1,14 +1,16 @@
 <script setup>
 import { computed, ref, onBeforeMount } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getInboxIconByType } from 'dashboard/helper/inbox';
 import { dynamicTime, shortTimestamp } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import {
   snoozedReopenTimeToTimestamp,
   shortenSnoozeTime,
 } from 'dashboard/helper/snoozeHelpers';
-import { NOTIFICATION_TYPES_MAPPING } from 'dashboard/routes/dashboard/inbox/helpers/InboxViewHelpers';
+import {
+  isEmailNotification,
+  reasonBadgeOf,
+} from 'dashboard/routes/dashboard/inbox/helpers/inboxFilters';
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
@@ -19,6 +21,8 @@ import InboxContextMenu from 'dashboard/routes/dashboard/inbox/components/InboxC
 const props = defineProps({
   inboxItem: { type: Object, default: () => ({}) },
   stateInbox: { type: Object, default: () => ({}) },
+  accountLabels: { type: Array, default: () => [] },
+  isFocused: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -30,33 +34,94 @@ const emit = defineEmits([
   'deleteNotification',
 ]);
 
-const exactTimestamp = useExactTimestamp();
+const MAX_LABELS = 2;
+const STATUS_ICONS = {
+  resolved: 'i-lucide-circle-check',
+  pending: 'i-lucide-circle-dashed',
+  snoozed: 'i-lucide-alarm-clock',
+};
 
+const exactTimestamp = useExactTimestamp();
 const { t } = useI18n();
 
 const isContextMenuOpen = ref(false);
 const contextMenuPosition = ref({ x: null, y: null });
 const slaCardLabel = ref(null);
 
-const getMessageClasses = {
-  emphasis: 'text-sm font-medium text-n-slate-11',
-  emphasisUnread: 'text-sm font-medium text-n-slate-12',
-  normal: 'text-sm font-normal text-n-slate-11',
-  normalUnread: 'text-sm text-n-slate-12',
-};
-
 const primaryActor = computed(() => props.inboxItem?.primaryActor);
 const isAvailable = computed(
   () => props.inboxItem?.available !== false && !!primaryActor.value
 );
-const meta = computed(() => primaryActor.value?.meta);
-const assigneeMeta = computed(() => meta.value?.sender);
+const contact = computed(() => primaryActor.value?.meta?.sender || {});
 const isUnread = computed(() => !props.inboxItem?.readAt);
-const inbox = computed(() => props.stateInbox);
+const isEmail = computed(() => isEmailNotification(props.inboxItem));
 
-const inboxIcon = computed(() => {
-  const { channelType, medium } = inbox.value;
-  return getInboxIconByType(channelType, medium, 'fill');
+const title = computed(() => {
+  if (!isAvailable.value) return t('INBOX.LIST.CONVERSATION_UNAVAILABLE');
+  return contact.value.name || t('INBOX.CARD.NO_NAME');
+});
+
+const emailSubject = computed(() => {
+  if (!isAvailable.value || !isEmail.value) return '';
+  return (
+    primaryActor.value?.additionalAttributes?.mailSubject ||
+    t('INBOX.CARD.NO_SUBJECT')
+  );
+});
+
+// "Sender: message" from the notification; the sender gets emphasis.
+const messageParts = computed(() => {
+  if (!isAvailable.value) return { senderLabel: '', message: '' };
+
+  const body = props.inboxItem?.pushMessageBody || '';
+  if (body.startsWith(': ')) return { senderLabel: '', message: body.slice(2) };
+
+  const match = body.match(/^[^:]+:/);
+  const senderLabel = match ? match[0] : '';
+  const message = body.slice(senderLabel.length);
+  // The contact is already the card title: no need to repeat the name.
+  if (senderLabel.slice(0, -1).trim() === contact.value.name) {
+    return { senderLabel: '', message: message.trim() };
+  }
+  return { senderLabel, message };
+});
+
+const hasPreview = computed(
+  () => !!(messageParts.value.senderLabel || messageParts.value.message.trim())
+);
+
+const reasonBadge = computed(() => {
+  if (!isAvailable.value) return null;
+  const badge = reasonBadgeOf(props.inboxItem);
+  if (!badge) return null;
+  return {
+    ...badge,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    text: t(`INBOX.REASON_BADGE.${badge.key.toUpperCase()}`, {
+      name: badge.name,
+    }),
+  };
+});
+
+const conversationLabels = computed(() => {
+  const titles = new Set(primaryActor.value?.labels || []);
+  return props.accountLabels.filter(label => titles.has(label.title));
+});
+const visibleLabels = computed(() =>
+  conversationLabels.value.slice(0, MAX_LABELS)
+);
+const hiddenLabelCount = computed(
+  () => conversationLabels.value.length - visibleLabels.value.length
+);
+
+const conversationStatus = computed(() => {
+  const status = primaryActor.value?.status;
+  if (!STATUS_ICONS[status]) return null;
+  return {
+    icon: STATUS_ICONS[status],
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    text: t(`INBOX.CARD.STATUS.${status.toUpperCase()}`),
+  };
 });
 
 const hasSlaThreshold = computed(() => {
@@ -66,58 +131,6 @@ const hasSlaThreshold = computed(() => {
 const lastActivityAt = computed(() => {
   const timestamp = props.inboxItem?.lastActivityAt;
   return timestamp ? shortTimestamp(dynamicTime(timestamp)) : '';
-});
-
-const menuItems = computed(() => {
-  const deleteItem = {
-    key: 'delete',
-    icon: 'delete',
-    label: t('INBOX.MENU_ITEM.DELETE'),
-  };
-  if (!isAvailable.value) return [deleteItem];
-
-  return [
-    {
-      key: isUnread.value ? 'mark_as_read' : 'mark_as_unread',
-      icon: isUnread.value ? 'mail' : 'mail-unread',
-      label: t(`INBOX.MENU_ITEM.MARK_AS_${isUnread.value ? 'READ' : 'UNREAD'}`),
-    },
-    deleteItem,
-  ];
-});
-
-const messageClasses = computed(() => ({
-  emphasis: isUnread.value
-    ? getMessageClasses.emphasisUnread
-    : getMessageClasses.emphasis,
-  normal: isUnread.value
-    ? getMessageClasses.normalUnread
-    : getMessageClasses.normal,
-}));
-
-const messageParts = computed(() => {
-  if (!isAvailable.value) {
-    return {
-      senderLabel: '',
-      message: t('INBOX.LIST.CONVERSATION_UNAVAILABLE'),
-    };
-  }
-
-  const body = props.inboxItem?.pushMessageBody || '';
-  if (body.startsWith(': ')) {
-    return { senderLabel: '', message: body.slice(2) };
-  }
-
-  const match = body.match(/^[^:]+:/);
-  const senderLabel = match ? match[0] : '';
-  return { senderLabel, message: body.slice(senderLabel.length) };
-});
-
-const notificationDetails = computed(() => {
-  const type = props.inboxItem?.notificationType?.toUpperCase() || '';
-  const [icon = '', color = 'text-n-blue-11'] =
-    NOTIFICATION_TYPES_MAPPING[type] || [];
-  return { text: type ? t(`INBOX.TYPES_NEXT.${type}`) : '', icon, color };
 });
 
 const snoozedUntilTime = computed(() => {
@@ -131,12 +144,67 @@ const snoozedUntilTime = computed(() => {
 const hasLastSnoozed = computed(() => props.inboxItem?.meta?.lastSnoozedAt);
 
 const snoozedText = computed(() => {
+  if (!snoozedUntilTime.value && !hasLastSnoozed.value) return '';
   return !hasLastSnoozed.value
     ? t('INBOX.TYPES_NEXT.SNOOZED_UNTIL', {
         time: shortTimestamp(snoozedUntilTime.value),
       })
     : t('INBOX.TYPES_NEXT.SNOOZED_ENDS');
 });
+
+const hasFooter = computed(
+  () =>
+    isAvailable.value &&
+    !!(
+      snoozedText.value ||
+      reasonBadge.value ||
+      conversationLabels.value.length ||
+      conversationStatus.value ||
+      primaryActor.value?.priority ||
+      primaryActor.value?.slaPolicyId
+    )
+);
+
+const readToggle = computed(() =>
+  isUnread.value
+    ? {
+        key: 'mark_as_read',
+        icon: 'i-lucide-mail-open',
+        label: t('INBOX.MENU_ITEM.MARK_AS_READ'),
+      }
+    : {
+        key: 'mark_as_unread',
+        icon: 'i-lucide-mail',
+        label: t('INBOX.MENU_ITEM.MARK_AS_UNREAD'),
+      }
+);
+
+const menuItems = computed(() => {
+  const deleteItem = {
+    key: 'delete',
+    icon: 'delete',
+    label: t('INBOX.MENU_ITEM.DELETE'),
+  };
+  if (!isAvailable.value) return [deleteItem];
+
+  return [
+    {
+      key: readToggle.value.key,
+      icon: isUnread.value ? 'mail' : 'mail-unread',
+      label: readToggle.value.label,
+    },
+    deleteItem,
+  ];
+});
+
+const handleAction = key => {
+  const actions = {
+    mark_as_read: () => emit('markNotificationAsRead', props.inboxItem),
+    mark_as_unread: () => emit('markNotificationAsUnRead', props.inboxItem),
+    delete: () => emit('deleteNotification', props.inboxItem),
+  };
+  actions[key]?.();
+};
 
 const contextMenuActions = {
   close: () => {
@@ -153,14 +221,6 @@ const contextMenuActions = {
     isContextMenuOpen.value = true;
     emit('contextMenuOpen');
   },
-  handle: key => {
-    const actions = {
-      mark_as_read: () => emit('markNotificationAsRead', props.inboxItem),
-      mark_as_unread: () => emit('markNotificationAsUnRead', props.inboxItem),
-      delete: () => emit('deleteNotification', props.inboxItem),
-    };
-    actions[key]?.();
-  },
 };
 
 onBeforeMount(contextMenuActions.close);
@@ -169,119 +229,165 @@ onBeforeMount(contextMenuActions.close);
 <template>
   <div
     role="button"
-    class="flex flex-col w-full gap-1 p-3 transition-all duration-300 ease-in-out"
-    :class="{ 'cursor-pointer': isAvailable }"
+    class="relative flex w-full min-w-0 gap-3 p-3 transition-colors duration-150 group"
+    :class="{
+      'cursor-pointer': isAvailable,
+      'ring-1 ring-inset ring-n-brand rounded-lg': isFocused,
+    }"
+    :data-unread="isUnread"
     @contextmenu="contextMenuActions.open($event)"
     @click="isAvailable && emit('click')"
   >
-    <div class="flex items-start gap-2">
-      <Avatar
-        :name="assigneeMeta?.name || ''"
-        :src="assigneeMeta?.thumbnail"
-        :size="20"
-        rounded-full
-        class="mt-1"
-      />
-      <p class="mb-0 line-clamp-2">
-        <template v-if="isUnread">
-          <span
-            class="inline-flex flex-shrink-0 w-2 h-2 mb-px rounded-full bg-n-iris-10 ltr:mr-1 rtl:ml-1"
-          />{{ ' ' }}
-        </template>
-        <span :class="messageClasses.normal">
-          <span
-            v-if="messageParts.senderLabel"
-            :class="messageClasses.emphasis"
-          >
-            {{ messageParts.senderLabel }}
-          </span>
-          <span>{{ messageParts.message }}</span>
+    <Avatar
+      :name="contact.name || ''"
+      :src="contact.thumbnail"
+      :size="32"
+      :inbox="isAvailable ? stateInbox : null"
+      rounded-full
+      hide-offline-status
+      class="flex-shrink-0"
+    />
+    <div class="flex flex-col flex-1 min-w-0 gap-0.5">
+      <div class="flex items-start gap-2">
+        <span
+          class="flex-1 min-w-0 text-sm break-words inbox-card-title"
+          :class="
+            isUnread
+              ? 'font-semibold text-n-slate-12'
+              : 'font-medium text-n-slate-11'
+          "
+        >
+          {{ title }}
         </span>
+        <span
+          v-if="lastActivityAt"
+          v-tooltip.top="{
+            content: exactTimestamp(inboxItem?.lastActivityAt),
+            delay: { show: 500, hide: 0 },
+          }"
+          class="flex-shrink-0 text-xs leading-5"
+          :class="isUnread ? 'text-n-slate-12' : 'text-n-slate-10'"
+        >
+          {{ lastActivityAt }}
+        </span>
+        <span
+          v-if="isUnread"
+          class="flex-shrink-0 mt-1.5 rounded-full size-2 bg-n-brand unread-dot"
+          :aria-label="$t('INBOX.CARD.UNREAD')"
+        />
+      </div>
+      <p
+        v-if="emailSubject"
+        class="mb-0 text-sm break-words line-clamp-2 inbox-card-subject"
+        :class="isUnread ? 'text-n-slate-12' : 'text-n-slate-11'"
+      >
+        {{ emailSubject }}
       </p>
-    </div>
-    <div class="flex items-center justify-between h-6 gap-2">
-      <div class="flex items-center flex-1 min-w-0 gap-1">
-        <div
-          v-if="snoozedUntilTime || hasLastSnoozed"
-          class="flex items-center w-full min-w-0 gap-2 ltr:pl-1 rtl:pr-1"
+      <p
+        v-if="hasPreview"
+        class="mb-0 text-sm break-words line-clamp-2 text-n-slate-11 inbox-card-preview"
+      >
+        <span
+          v-if="messageParts.senderLabel"
+          class="font-medium"
+          :class="isUnread ? 'text-n-slate-12' : 'text-n-slate-11'"
+        >
+          {{ messageParts.senderLabel }}
+        </span>
+        <span>{{ messageParts.message }}</span>
+      </p>
+      <div
+        v-if="hasFooter"
+        class="flex flex-wrap items-center min-w-0 mt-1 gap-x-2 gap-y-1"
+      >
+        <span
+          v-if="snoozedText"
+          class="inline-flex items-center min-w-0 gap-1 text-xs font-medium text-n-slate-11"
         >
           <Icon
             :icon="
-              !hasLastSnoozed
-                ? 'i-lucide-alarm-clock-plus'
-                : 'i-lucide-alarm-clock-off'
+              hasLastSnoozed
+                ? 'i-lucide-alarm-clock-off'
+                : 'i-lucide-alarm-clock-plus'
             "
-            class="flex-shrink-0 size-4"
-            :class="!isUnread ? 'text-n-slate-11' : 'text-n-blue-11'"
+            class="flex-shrink-0 size-3.5"
           />
-          <span
-            class="text-xs font-medium truncate"
-            :class="!isUnread ? 'text-n-slate-11' : 'text-n-blue-11'"
-          >
-            {{ snoozedText }}
-          </span>
-        </div>
-        <div
-          v-else-if="notificationDetails.text"
-          class="flex items-center w-full min-w-0 gap-2 ltr:pl-1 rtl:pr-1"
+          <span class="break-words">{{ snoozedText }}</span>
+        </span>
+        <span
+          v-if="reasonBadge"
+          class="inline-flex items-center min-w-0 gap-1 px-1.5 py-0.5 text-xs font-medium rounded-md bg-n-alpha-2 reason-badge"
+          :class="reasonBadge.color"
         >
-          <Icon
-            :icon="notificationDetails.icon"
-            :class="isUnread ? notificationDetails.color : 'text-n-slate-11'"
-            class="flex-shrink-0 size-4"
-          />
+          <Icon :icon="reasonBadge.icon" class="flex-shrink-0 size-3.5" />
+          <span class="break-words">{{ reasonBadge.text }}</span>
+        </span>
+        <span
+          v-for="label in visibleLabels"
+          :key="label.id"
+          class="inline-flex items-center min-w-0 gap-1 text-xs text-n-slate-11"
+        >
           <span
-            class="text-xs font-medium truncate"
-            :class="isUnread ? notificationDetails.color : 'text-n-slate-11'"
-          >
-            {{ notificationDetails.text }}
-          </span>
-        </div>
-      </div>
-      <div class="flex items-center flex-shrink-0 gap-2">
-        <SLACardLabel
-          v-if="isAvailable"
-          v-show="hasSlaThreshold"
-          ref="slaCardLabel"
-          :conversation="primaryActor"
-          class="[&>span]:text-xs"
-          :class="
-            !isUnread && '[&>span]:text-n-slate-11 [&>div>svg]:fill-n-slate-11'
-          "
-        />
-        <div v-if="hasSlaThreshold" class="w-px h-3 rounded-sm bg-n-slate-4" />
+            class="flex-shrink-0 rounded-sm size-2"
+            :style="{ backgroundColor: label.color }"
+          />
+          <span class="break-words">{{ label.title }}</span>
+        </span>
+        <span v-if="hiddenLabelCount" class="text-xs text-n-slate-10">
+          {{ $t('INBOX.CARD.MORE_LABELS', { count: hiddenLabelCount }) }}
+        </span>
+        <span
+          v-if="conversationStatus"
+          class="inline-flex items-center gap-1 text-xs text-n-slate-11"
+        >
+          <Icon :icon="conversationStatus.icon" class="flex-shrink-0 size-3.5" />
+          <span>{{ conversationStatus.text }}</span>
+        </span>
         <CardPriorityIcon
           v-if="primaryActor?.priority"
           :priority="primaryActor?.priority"
           class="[&>svg]:size-4"
         />
-        <div
-          v-if="isAvailable && inboxIcon"
-          v-tooltip.left="inbox?.name"
-          class="flex items-center justify-center flex-shrink-0 rounded-full bg-n-alpha-2 size-4"
-        >
-          <Icon
-            :icon="inboxIcon"
-            class="flex-shrink-0 text-n-slate-11 size-2.5"
-          />
-        </div>
-        <span
-          v-tooltip.top="{
-            content: exactTimestamp(inboxItem?.lastActivityAt),
-            delay: { show: 500, hide: 0 },
-          }"
-          class="text-xs text-n-slate-10"
-        >
-          {{ lastActivityAt }}
-        </span>
+        <SLACardLabel
+          v-show="hasSlaThreshold"
+          ref="slaCardLabel"
+          :conversation="primaryActor"
+          class="[&>span]:text-xs"
+        />
       </div>
+    </div>
+    <div
+      class="absolute items-center hidden gap-0.5 p-0.5 rounded-lg shadow-sm top-2 ltr:right-2 rtl:left-2 bg-n-solid-2 outline outline-1 outline-n-container lg:group-hover:flex lg:group-focus-within:flex inbox-card-actions"
+      @click.stop
+    >
+      <button
+        v-if="isAvailable"
+        v-tooltip.top="readToggle.label"
+        type="button"
+        class="flex items-center justify-center rounded-md size-7 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
+        :aria-label="readToggle.label"
+        :data-action="readToggle.key"
+        @click="handleAction(readToggle.key)"
+      >
+        <Icon :icon="readToggle.icon" class="size-4" />
+      </button>
+      <button
+        v-tooltip.top="$t('INBOX.MENU_ITEM.DELETE')"
+        type="button"
+        class="flex items-center justify-center rounded-md size-7 text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-ruby-11"
+        :aria-label="$t('INBOX.MENU_ITEM.DELETE')"
+        data-action="delete"
+        @click="handleAction('delete')"
+      >
+        <Icon icon="i-lucide-trash-2" class="size-4" />
+      </button>
     </div>
     <InboxContextMenu
       v-if="isContextMenuOpen"
       :context-menu-position="contextMenuPosition"
       :menu-items="menuItems"
       @close="contextMenuActions.close"
-      @select-action="contextMenuActions.handle"
+      @select-action="handleAction"
     />
   </div>
 </template>
