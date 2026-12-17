@@ -33,6 +33,9 @@ class MoveLeadSourceActionsToRules < ActiveRecord::Migration[8.0]
     convert_sources
   end
 
+  # The rules created by `up` stay after a rollback (they may have been edited
+  # since). Turn them off by hand before rolling back, or a source that still has
+  # its old funnel and its converted rule can create two cards for one lead.
   def down
     remove_foreign_key :crm_lead_sources, :crm_funnels, column: :funnel_id
     add_foreign_key :crm_lead_sources, :crm_funnels, column: :funnel_id, on_delete: :cascade
