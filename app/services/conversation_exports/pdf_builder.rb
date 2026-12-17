@@ -385,7 +385,7 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
 
     previous = [frag("#{t('labels.previous_content')}: ", size: 8, bold: true, color: palette(:warn)),
                 frag(attrs['previous_content'].presence || '—', size: 8, italic: true, color: palette(:body))]
-    [space(5), text_block(previous)]
+    [space(5), text_block(previous, split: true)]
   end
 
   def deleted?(message)
@@ -443,7 +443,8 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
   def draw_activity(entry)
     message = entry.message
     text = safe(message.content.presence || placeholder(message) || '—')
-    meta = "##{entry.position} · #{time_label(message.created_at)} · #{t("roles.#{entry.author_role}")} · ID #{message.id}"
+    meta = ["##{entry.position}", time_label(message.created_at), t("roles.#{entry.author_role}"), direction_label(message),
+            kind_label(entry.kind), "ID #{message.id}"].join(' · ')
     natural = [@pdf.width_of(text.lines.max_by(&:size).to_s, size: 8.5), @pdf.width_of(safe(meta), size: 7)].max
     width = [natural + (PAD_X * 2) + 8, @pdf.bounds.width * BUBBLE_RATIO].min
     blocks = [text_block([frag(text, size: 8.5, color: palette(:body))], align: :center, split: true), space(2),
@@ -481,11 +482,22 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
     return [] unless referral.is_a?(Hash) && referral.present?
 
     lines = [text_block([frag(t('labels.ad_card'), size: 7.5, bold: true, color: palette(:brand))])]
-    lines.push(space(3), text_block([frag(referral['headline'], size: 9, bold: true)])) if referral['headline'].present?
-    lines.push(space(2), text_block([frag(referral['body'], size: 8.5, color: palette(:body))])) if referral['body'].present?
+    lines.push(space(3), labeled_block('ad_headline', referral['headline'], size: 9, bold: true)) if referral['headline'].present?
+    lines.push(space(2), labeled_block('ad_body', referral['body'], size: 8.5, color: palette(:body))) if referral['body'].present?
     details = referral_details(referral)
-    lines.push(space(3), text_block([frag(details, size: 7.5, color: palette(:muted))])) if details.present?
-    [space(6), card_block(lines, bar: palette(:brand))]
+    lines.push(space(3), text_block([frag(details, size: 7.5, color: palette(:muted))], split: true)) if details.present?
+    card = card_block(lines, bar: palette(:brand))
+    # Cartão não se divide entre páginas: se o anúncio for muito grande, sai sem cartão para não cortar texto.
+    measure(card, bubble_inner_width) > @pdf.bounds.height / 2 ? [space(6), *lines] : [space(6), card]
+  end
+
+  def labeled_block(label_key, value, style)
+    text_block([frag("#{t("labels.#{label_key}")}: ", size: style[:size], bold: true, color: palette(:muted)), frag(value, style)],
+               split: true)
+  end
+
+  def bubble_inner_width
+    (@pdf.bounds.width * BUBBLE_RATIO) - (PAD_X * 2)
   end
 
   def referral_details(referral)
@@ -583,7 +595,7 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
     @pdf.move_down 6
     stamp = t('integrity.stamp', time: time_label(generated_at), export: @export.id, conversation: @conversation.display_id,
                                  total: @content.total)
-    @pdf.formatted_text [frag(t('integrity.end'), size: 8, bold: true, color: palette(:ink), spacing: 0.8)], align: :center
+    @pdf.formatted_text [frag(t('integrity.end'), size: 9, bold: true, color: palette(:ink))], align: :center
     @pdf.move_down 2
     @pdf.formatted_text [frag(stamp, size: 7.5, color: palette(:muted))], align: :center
   end
