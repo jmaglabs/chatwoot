@@ -11,6 +11,8 @@ const props = defineProps({
   inboxes: { type: Array, default: () => [] },
   inboxId: { type: Number, default: null },
   reasons: { type: Array, default: () => [] },
+  // The Menções tab already means one reason: no other reason applies there.
+  showReasons: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['update:inboxId', 'update:reasons', 'clear']);
@@ -97,7 +99,7 @@ const selectInbox = id => {
         />
       </button>
     </section>
-    <section class="flex flex-col py-1.5">
+    <section v-if="showReasons" class="flex flex-col py-1.5">
       <span class="px-3 py-1 text-xs font-medium text-n-slate-11">
         {{ $t('INBOX.FILTERS.REASON') }}
       </span>

@@ -14,6 +14,7 @@ import {
   buildInboxQuery,
   matchesInboxView,
   groupByDay,
+  listKeyAction,
 } from './helpers/inboxFilters';
 
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
@@ -55,10 +56,17 @@ const currentUserId = useMapGetter('getCurrentUserID');
 
 const currentConversationId = computed(() => Number(route.params.id));
 
+// The Menções tab is a reason itself: the other reasons stay saved for the
+// other tabs, but do not filter here (it would hide every mention).
+const showReasons = computed(() => tab.value !== 'mentions');
+const activeReasons = computed(() =>
+  showReasons.value ? reasons.value : []
+);
+
 const view = computed(() => ({
   tab: tab.value,
   inboxId: inboxId.value,
-  reasons: reasons.value,
+  reasons: activeReasons.value,
 }));
 
 const inboxFilters = computed(() => ({
@@ -101,7 +109,9 @@ const orderedNotifications = computed(() =>
   groups.value.flatMap(group => group.items)
 );
 
-const hasFilters = computed(() => !!inboxId.value || reasons.value.length > 0);
+const hasFilters = computed(
+  () => !!inboxId.value || activeReasons.value.length > 0
+);
 
 const activeFilterChips = computed(() => {
   const chips = [];
@@ -111,7 +121,7 @@ const activeFilterChips = computed(() => {
       label: inboxById.value(inboxId.value)?.name || '',
     });
   }
-  reasons.value.forEach(reason => {
+  activeReasons.value.forEach(reason => {
     chips.push({
       key: reason,
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -340,26 +350,23 @@ const moveFocus = step => {
 };
 
 const onListKeydown = event => {
-  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const action = listKeyAction(event);
+  if (!action) return;
   const focused = orderedNotifications.value[focusedIndex.value];
   const actions = {
-    ArrowDown: () => moveFocus(1),
-    j: () => moveFocus(1),
-    ArrowUp: () => moveFocus(-1),
-    k: () => moveFocus(-1),
-    Enter: () =>
+    next: () => moveFocus(1),
+    previous: () => moveFocus(-1),
+    open: () =>
       focused && focused.available !== false && openConversation(focused),
-    u: () =>
+    toggle_read: () =>
       focused &&
       (focused.readAt
         ? markNotificationAsUnRead(focused)
         : markNotificationAsRead(focused)),
-    Delete: () => focused && deleteNotification(focused),
+    delete: () => focused && deleteNotification(focused),
   };
-  const action = actions[event.key];
-  if (!action) return;
   event.preventDefault();
-  action();
+  actions[action]();
 };
 
 watch(
@@ -394,7 +401,8 @@ onMounted(() => {
         :unread-count="meta.unreadCount || 0"
         :inboxes="inboxes"
         :inbox-id="inboxId"
-        :reasons="reasons"
+        :reasons="activeReasons"
+        :show-reasons="showReasons"
         @filter="onFilterChange"
         @redirect="redirectToInbox"
         @update:inbox-id="setInboxFilter"

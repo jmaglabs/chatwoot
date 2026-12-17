@@ -105,6 +105,8 @@ export const matchesInboxView = (
   if (!matchesTab(notification, tab, currentUserId)) return false;
   const actor = notification.primaryActor;
   if (inboxId && actor && actor.inboxId !== inboxId) return false;
+  // The server lists only mentions on this tab, whatever reasons are saved.
+  if (tab === 'mentions') return true;
   return matchesReasons(notification, reasons);
 };
 
@@ -181,4 +183,23 @@ export const groupByDay = (notifications, now = new Date()) => {
     groups.get(key).items.push(notification);
   });
   return [...groups.values()];
+};
+
+// Keyboard shortcuts of the list. Only keys pressed on the list itself
+// count: Enter, Delete or a letter typed on a button or menu inside a card
+// belongs to that control.
+const LIST_KEYS = {
+  ArrowDown: 'next',
+  j: 'next',
+  ArrowUp: 'previous',
+  k: 'previous',
+  Enter: 'open',
+  u: 'toggle_read',
+  Delete: 'delete',
+};
+
+export const listKeyAction = event => {
+  if (!event || event.target !== event.currentTarget) return null;
+  if (event.metaKey || event.ctrlKey || event.altKey) return null;
+  return LIST_KEYS[event.key] || null;
 };

@@ -16,6 +16,7 @@ const props = defineProps({
   inboxes: { type: Array, default: () => [] },
   inboxId: { type: Number, default: null },
   reasons: { type: Array, default: () => [] },
+  showReasons: { type: Boolean, default: true },
 });
 
 const emit = defineEmits([
@@ -123,6 +124,7 @@ const onFilterChange = option => {
           :inboxes="inboxes"
           :inbox-id="inboxId"
           :reasons="reasons"
+          :show-reasons="showReasons"
           @update:inbox-id="emit('update:inboxId', $event)"
           @update:reasons="emit('update:reasons', $event)"
           @clear="emit('clearFilters')"

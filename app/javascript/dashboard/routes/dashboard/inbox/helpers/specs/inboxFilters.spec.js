@@ -5,6 +5,7 @@ import {
   dayGroupOf,
   groupByDay,
   isInboxTab,
+  listKeyAction,
 } from '../inboxFilters';
 
 // Fictional data only.
@@ -87,6 +88,13 @@ describe('matchesInboxView', () => {
     expect(matchesInboxView(notification(), { tab: 'mentions' })).toBe(false);
     expect(matchesInboxView(notification(), { tab: 'assigned' }, 7)).toBe(true);
     expect(matchesInboxView(email(), { tab: 'assigned' }, 7)).toBe(false);
+  });
+
+  it('keeps every mention on the Menções tab, even with reasons saved', () => {
+    const mention = notification({ notificationType: 'conversation_mention' });
+    expect(
+      matchesInboxView(mention, { tab: 'mentions', reasons: ['sla'] })
+    ).toBe(true);
   });
 
   it('filters by inbox and by reasons', () => {
@@ -183,5 +191,39 @@ describe('isInboxTab', () => {
   it('accepts only known tabs', () => {
     expect(isInboxTab('emails')).toBe(true);
     expect(isInboxTab('read')).toBe(false);
+  });
+
+  describe('listKeyAction', () => {
+    const list = { nodeName: 'DIV' };
+    const keyOn = (key, target = list, extra = {}) => ({
+      key,
+      target,
+      currentTarget: list,
+      ...extra,
+    });
+
+    it('maps the list shortcuts', () => {
+      expect(listKeyAction(keyOn('ArrowDown'))).toBe('next');
+      expect(listKeyAction(keyOn('j'))).toBe('next');
+      expect(listKeyAction(keyOn('ArrowUp'))).toBe('previous');
+      expect(listKeyAction(keyOn('k'))).toBe('previous');
+      expect(listKeyAction(keyOn('Enter'))).toBe('open');
+      expect(listKeyAction(keyOn('u'))).toBe('toggle_read');
+      expect(listKeyAction(keyOn('Delete'))).toBe('delete');
+      expect(listKeyAction(keyOn('x'))).toBeNull();
+    });
+
+    it('leaves keys on a button or menu inside a card to that control', () => {
+      const button = { nodeName: 'BUTTON' };
+      ['Enter', 'Delete', 'j', 'k', 'u', 'ArrowDown'].forEach(key => {
+        expect(listKeyAction(keyOn(key, button))).toBeNull();
+      });
+    });
+
+    it('ignores shortcuts with modifier keys', () => {
+      expect(listKeyAction(keyOn('j', list, { ctrlKey: true }))).toBeNull();
+      expect(listKeyAction(keyOn('u', list, { metaKey: true }))).toBeNull();
+      expect(listKeyAction(keyOn('k', list, { altKey: true }))).toBeNull();
+    });
   });
 });
