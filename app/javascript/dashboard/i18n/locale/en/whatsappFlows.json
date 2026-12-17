@@ -79,7 +79,7 @@
         "FIX_HINT": "Click \"Edit flow\", fix the point shown and save again.",
         "TECHNICAL": "Technical detail",
         "PROPERTIES": {
-          "LABEL": "question",
+          "LABEL": "label (question or button)",
           "TEXT": "text",
           "TITLE": "title",
           "HELPER": "help text",
@@ -97,6 +97,16 @@
           "INVALID": "Meta did not accept what is here. Review this point.",
           "GENERIC": "Meta pointed out a problem here."
         }
+      },
+      "TARGET_PHONE": "Contact phone (only when empty)",
+      "HOW_TO_SEND": {
+        "TITLE": "How to send this Flow",
+        "PUBLISH_FIRST": "Publish the Flow first: only published Flows can be sent.",
+        "CONVERSATION_TITLE": "In the conversation (customer wrote in the last 24 h)",
+        "CONVERSATION_BODY": "Open the conversation, click \"Send Flow\" and pick this Flow. No approval needed.",
+        "TEMPLATE_TITLE": "As a template button (first contact or after 24 h)",
+        "TEMPLATE_BODY": "In WhatsApp Manager, create a message template with a Flow button and pick this Flow. Once Meta approves it, send the template from the conversation or in campaigns.",
+        "TEMPLATE_LINK": "Open templates in WhatsApp Manager"
       }
     },
     "SEND": {
@@ -304,7 +314,15 @@
         "IMAGE_ALT": "Image description (optional)",
         "IMAGE_TYPE": "Use a JPG or PNG image.",
         "IMAGE_TOO_LARGE": "The image is over 300 KB. Choose a smaller one.",
-        "LABEL_TIP": "Keep the question short and explain the rest in the help text."
+        "LABEL_TIP": "Keep the question short and explain the rest in the help text.",
+        "SAVE_TO": "Save the answer to the contact",
+        "SAVE_TO_NONE": "Do not save",
+        "SAVE_TO_CONTACT": "Contact details",
+        "SAVE_TO_ATTRIBUTES": "Contact attributes",
+        "SAVE_TO_NAME": "Name",
+        "SAVE_TO_EMAIL": "Email",
+        "SAVE_TO_PHONE": "Phone",
+        "SAVE_TO_PHONE_HINT": "Only saved when the contact has no phone yet. On WhatsApp it already comes with the number of who answered."
       },
       "ACTIONS": {
         "MOVE_UP": "Move up",
@@ -337,7 +355,8 @@
         "OPTIONS_TOO_MANY": "Use at most {max} options (it has {count}).",
         "TOO_MANY_BLOCKS": "Each page takes up to {max} blocks (this one has {count}). Split it into more pages.",
         "TOO_MANY_IMAGES": "Each page takes up to {max} images (this one has {count}).",
-        "TOO_MANY_OPTINS": "Each page takes up to {max} consent boxes (this one has {count})."
+        "TOO_MANY_OPTINS": "Each page takes up to {max} consent boxes (this one has {count}).",
+        "SAVE_TO_TWICE": "The field \"{field}\" already saves here. Pick another one or \"Do not save\"."
       },
       "UNSUPPORTED": {
         "TITLE": "This flow does not open in the visual editor",
@@ -441,7 +460,8 @@
           "WHEN_3": "Just researching",
           "OPT_IN": "I agree to be contacted by the team."
         }
-      }
+      },
+      "MAPPING_SAVE_ERROR": "Flow saved, but where the answers go on the contact was not saved. Try saving again."
     }
   }
 }

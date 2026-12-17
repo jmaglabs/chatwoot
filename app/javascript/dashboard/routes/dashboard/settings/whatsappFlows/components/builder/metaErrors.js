@@ -19,12 +19,17 @@ const KNOWN_PROPERTIES = {
   id: 'ID',
 };
 
+// Order matters: "exceeds the maximum number of components" is TOO_MANY,
+// "exceeds the maximum length" is TOO_LONG.
 const KINDS = [
+  [
+    'TOO_MANY',
+    /too many|max(imum)? (number|count)|number of .* exceed|more than \d+ (item|component|option|screen|image)/i,
+  ],
   [
     'TOO_LONG',
     /too long|exceed|max(imum)?\b.*\b(char|length|size)|characters/i,
   ],
-  ['TOO_MANY', /too many|max(imum)? (number|count)|more than \d+/i],
   ['REQUIRED', /required|missing|must (have|contain|include)|empty/i],
   ['DUPLICATE', /duplicat|unique|already (used|exists)/i],
   ['INVALID', /invalid|not (a )?valid|unexpected|not allowed|not supported/i],

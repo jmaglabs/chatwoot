@@ -5,6 +5,7 @@ import {
   isFieldBlock,
   maxLength,
 } from './blocks';
+import { UNIQUE_TARGETS } from './mapping';
 
 // Checks the editor model before it is saved, with Meta's limits, so Meta has
 // nothing left to refuse. Each problem points to the page (screenKey), the
@@ -102,12 +103,29 @@ export const validateFlowModel = model => {
   const screens = model?.screens || [];
   if (!screens.length) issues.push({ code: 'NO_PAGES', params: {} });
 
+  // Name, e-mail and phone hold one answer each: a second field saved there
+  // would overwrite the first.
+  const savedTo = {};
   screens.forEach(screen => {
     issues.push(...pageIssues(screen));
     (screen.blocks || []).forEach(block => {
       blockIssues(block).forEach(issue =>
         issues.push({ ...issue, screenKey: screen.key })
       );
+      if (!isFieldBlock(block) || !UNIQUE_TARGETS.includes(block.saveTo)) {
+        return;
+      }
+      if (savedTo[block.saveTo]) {
+        issues.push({
+          code: 'SAVE_TO_TWICE',
+          screenKey: screen.key,
+          blockKey: block.key,
+          target: 'saveTo',
+          params: { field: savedTo[block.saveTo] },
+        });
+      } else {
+        savedTo[block.saveTo] = block.label || '?';
+      }
     });
   });
   return issues;

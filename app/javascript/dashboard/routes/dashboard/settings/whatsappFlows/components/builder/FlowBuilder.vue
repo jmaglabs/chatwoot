@@ -23,6 +23,8 @@ import { validateFlowModel } from './validator';
 const props = defineProps({
   initialModel: { type: Object, required: true },
   showErrors: { type: Boolean, default: false },
+  // Custom attributes of contacts, offered as "save the answer to".
+  contactAttributes: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['change']);
@@ -398,6 +400,7 @@ defineExpose({
                   :index="index"
                   :total="selected.blocks.length"
                   :issues="blockIssues(element.key)"
+                  :contact-attributes="contactAttributes"
                   @update="patch => updateBlock(element, patch)"
                   @move="delta => move(selected.blocks, index, index + delta)"
                   @remove="removeBlock(index)"

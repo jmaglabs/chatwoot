@@ -4,11 +4,19 @@ import { newBlock, newScreen } from './blocks';
 // (WHATSAPP_FLOWS.BUILDER.TEMPLATES.<ID>) and respect Meta's limits; each one
 // suggests the Meta category of the Flow.
 
-const field = (type, label, extra = {}) => ({
-  ...newBlock(type, { label, options: extra.options }),
-  ...(extra.required === false ? { required: false } : {}),
-  ...(extra.helper ? { helper: extra.helper } : {}),
-});
+const SAVE_TO = { email: 'email', phone: 'phone' };
+
+const field = (type, label, extra = {}) => {
+  const saveTo = extra.saveTo || SAVE_TO[type];
+  return {
+    ...newBlock(type, { label, options: extra.options }),
+    ...(extra.required === false ? { required: false } : {}),
+    ...(extra.helper ? { helper: extra.helper } : {}),
+    ...(saveTo ? { saveTo } : {}),
+  };
+};
+// The person's own data goes to the contact right away.
+const name = label => field('shortText', label, { saveTo: 'name' });
 const heading = text => newBlock('heading', { text });
 const body = text => newBlock('text', { text });
 
@@ -19,7 +27,7 @@ const BUILDERS = {
       footerLabel: next,
       blocks: [
         heading(tt('HEADING')),
-        field('shortText', tt('NAME_FIELD')),
+        name(tt('NAME_FIELD')),
         field('email', tt('EMAIL')),
         field('phone', tt('PHONE')),
       ],
@@ -52,7 +60,7 @@ const BUILDERS = {
       title: tt('P2_TITLE'),
       footerLabel: tt('SUBMIT'),
       blocks: [
-        field('shortText', tt('NAME_FIELD')),
+        name(tt('NAME_FIELD')),
         field('phone', tt('PHONE')),
         field('longText', tt('NOTES'), { required: false }),
       ],
@@ -84,7 +92,7 @@ const BUILDERS = {
       title: tt('P1_TITLE'),
       footerLabel: submit,
       blocks: [
-        field('shortText', tt('NAME_FIELD')),
+        name(tt('NAME_FIELD')),
         field('email', tt('EMAIL')),
         field('singleChoice', tt('SUBJECT'), {
           options: [
@@ -104,7 +112,7 @@ const BUILDERS = {
       footerLabel: next,
       blocks: [
         heading(tt('HEADING')),
-        field('shortText', tt('NAME_FIELD')),
+        name(tt('NAME_FIELD')),
         field('phone', tt('PHONE')),
         field('email', tt('EMAIL'), { required: false }),
         field('shortText', tt('COMPANY'), { required: false }),

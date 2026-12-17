@@ -297,4 +297,43 @@ describe('FlowBuilder', () => {
     ).toBe('Day');
     wrapper.unmount();
   });
+  it('saves an answer on the contact and points out a repeated destination', async () => {
+    const wrapper = mountBuilder({
+      showErrors: true,
+      contactAttributes: [
+        { attribute_key: 'cidade', attribute_display_name: 'Cidade' },
+      ],
+    });
+    const selects = () =>
+      wrapper.findAll('[data-test-id="flow-builder-save-to"]');
+    expect(
+      selects()[0]
+        .findAll('option')
+        .map(option => option.text())
+    ).toEqual(['Do not save', 'Name', 'Email', 'Phone', 'Cidade']);
+    await selects()[0].setValue('name');
+    expect(lastModel(wrapper).screens[0].blocks[0].saveTo).toBe('name');
+
+    await wrapper
+      .find('[data-test-id="flow-builder-add-shortText"]')
+      .trigger('click');
+    await wrapper
+      .findAll('[data-test-id="flow-builder-label"]')[1]
+      .setValue('Apelido');
+    await selects()[1].setValue('name');
+    expect(
+      wrapper.find('[data-test-id="flow-builder-save-to-error"]').text()
+    ).toBe(
+      'The field "Nome" already saves here. Pick another one or "Do not save".'
+    );
+
+    await selects()[1].setValue('phone');
+    expect(
+      wrapper.find('[data-test-id="flow-builder-save-to-error"]').exists()
+    ).toBe(false);
+    expect(wrapper.text()).toContain(
+      'Only saved when the contact has no phone yet.'
+    );
+    wrapper.unmount();
+  });
 });

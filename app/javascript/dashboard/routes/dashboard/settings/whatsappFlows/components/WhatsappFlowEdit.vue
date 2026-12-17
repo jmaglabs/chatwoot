@@ -10,6 +10,8 @@ import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
 import { importFlowJson } from './builder/importer';
 import { newFlowModel } from './builder/blocks';
 import { saveFlowModel } from './builder/save';
+import { applyMapping } from './builder/mapping';
+import { useContactAttributes } from './useContactAttributes';
 
 // Visual editing of a draft: reads the current Flow JSON from Meta and opens
 // it in the editor. A Flow the editor cannot represent (endpoint, dynamic
@@ -21,6 +23,7 @@ const props = defineProps({
 const emit = defineEmits(['back', 'saved']);
 
 const { t } = useI18n();
+const contactAttributes = useContactAttributes();
 const isLoading = ref(true);
 const loadError = ref('');
 const unsupported = ref('');
@@ -50,8 +53,11 @@ const load = async () => {
       return;
     }
     const { model, reason } = importFlowJson(data.flow_json);
-    if (model) initialModel.value = model;
-    else unsupported.value = reason;
+    if (model) {
+      initialModel.value = applyMapping(model, props.flow.contact_mapping);
+    } else {
+      unsupported.value = reason;
+    }
   } catch (error) {
     loadError.value =
       error?.response?.data?.error || t('WHATSAPP_FLOWS.JSON.LOAD_ERROR');
@@ -69,17 +75,19 @@ const save = async () => {
   }
   isSaving.value = true;
   try {
-    const data = await saveFlowModel(
+    const { mappingSaved, ...data } = await saveFlowModel(
       props.flow.inbox_id,
       props.flow.id,
       currentModel.value
     );
     const count = (data.validation_errors || []).length;
-    useAlert(
-      count
-        ? t('WHATSAPP_FLOWS.BUILDER.SAVE_WITH_ERRORS', { count }, count)
-        : t('WHATSAPP_FLOWS.BUILDER.SAVE_SUCCESS')
-    );
+    if (count) {
+      useAlert(t('WHATSAPP_FLOWS.BUILDER.SAVE_WITH_ERRORS', { count }, count));
+    } else if (!mappingSaved) {
+      useAlert(t('WHATSAPP_FLOWS.BUILDER.MAPPING_SAVE_ERROR'));
+    } else {
+      useAlert(t('WHATSAPP_FLOWS.BUILDER.SAVE_SUCCESS'));
+    }
     emit('saved', data);
   } catch (error) {
     saveError.value =
@@ -147,6 +155,7 @@ onMounted(load);
         ref="builder"
         :initial-model="initialModel"
         :show-errors="showErrors"
+        :contact-attributes="contactAttributes"
         @change="value => (currentModel = value)"
       />
       <p
