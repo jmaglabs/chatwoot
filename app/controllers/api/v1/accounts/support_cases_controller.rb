@@ -23,7 +23,7 @@ class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseControl
   def show; end
 
   def create
-    render json: { message: 'Cases are opened by the AI agent only' }, status: :forbidden
+    render json: { message: I18n.t('support_cases.errors.ai_only') }, status: :forbidden
   end
 
   def acknowledge

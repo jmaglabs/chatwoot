@@ -12,7 +12,9 @@ import {
   removeStep,
   replaceStep,
   updateStep,
+  upgradeLegacySteps,
 } from '../helpers/stepTree';
+import { LEGACY_ACTION_KINDS } from '../helpers/constants';
 
 const SUMMARY = 'CRM_FOLLOWUPS.SUMMARY';
 const MESSAGE_PREVIEW = 80;
@@ -51,7 +53,7 @@ export function useFollowupBuilder() {
   };
 
   const load = (initialSteps = []) => {
-    steps.value = JSON.parse(JSON.stringify(initialSteps || []));
+    steps.value = upgradeLegacySteps(initialSteps, LEGACY_ACTION_KINDS);
     selectedId.value = null;
     stepErrors.value = [];
     isDirty.value = false;
@@ -163,9 +165,9 @@ export function useFollowupBuilder() {
       }
       case 'resolve':
         return t(`${SUMMARY}.ACTION_RESOLVE`);
-      case 'open_case':
+      case 'handoff_alert':
         return step.title?.trim()
-          ? t(`${SUMMARY}.ACTION_CASE`, { title: step.title.trim() })
+          ? t(`${SUMMARY}.ACTION_ALERT`, { title: step.title.trim() })
           : '';
       default:
         return '';

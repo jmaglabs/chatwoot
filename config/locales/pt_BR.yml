@@ -955,6 +955,7 @@ pt_BR:
         ai_unavailable: 'a IA está indisponível (desligada, sem orçamento, sem chave ou erro do provedor)'
         reply_limit: 'limite de respostas atingido'
         manual: 'uma pessoa assumiu'
+        followup: 'um follow-up pediu uma pessoa'
     transfer:
       note: 'O agente de IA %{from} passou esta conversa para o agente de IA %{to}. Resumo: %{summary}'
     actions:
@@ -1150,9 +1151,12 @@ pt_BR:
       account_paused: 'Os envios automáticos estão pausados nesta conta. Retome-os antes de iniciar.'
       audience_empty: 'Nenhum card corresponde a esse público.'
       audience_too_large: 'O público tem mais de %{max} contatos. Restrinja os filtros.'
+  support_cases:
+    errors:
+      ai_only: 'Só o agente de IA abre casos. Para pedir ajuda da equipe, use um alerta.'
   crm_followups:
     copy_suffix: '(cópia%{number})'
-    case_details: 'Aberto pelo follow-up "%{flow}".'
+    alert_summary: '%{title} (follow-up "%{flow}")'
     errors:
       name_blank: 'Informe um nome para o follow-up.'
       name_too_long: 'O nome pode ter até %{max} caracteres.'
@@ -1203,7 +1207,7 @@ pt_BR:
         assign_target: 'Escolha um agente ou um time.'
         assign_user_invalid: 'O agente escolhido não faz parte desta conta.'
         assign_team_invalid: 'O time escolhido não faz parte desta conta.'
-        case_title: 'Informe o título do caso (até %{max} caracteres).'
+        alert_title: 'Informe o texto do alerta (até %{max} caracteres).'
         repeat_target: 'Escolha um passo anterior deste caminho para voltar.'
         repeat_max: 'Repita de %{min} a %{max} vezes.'
   portals:

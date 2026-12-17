@@ -91,7 +91,8 @@
       "add_label": "Adicionar etiqueta",
       "assign": "Atribuir",
       "resolve": "Resolver a conversa",
-      "open_case": "Abrir um caso"
+      "open_case": "Abrir um caso",
+      "handoff_alert": "Criar um alerta para a equipe"
     },
     "CLASSIFY_MODES": {
       "keywords": "Palavras-chave",
@@ -121,7 +122,7 @@
       "ACTION_LABEL": "Adiciona a etiqueta {label}",
       "ACTION_ASSIGN": "Atribui para {name}",
       "ACTION_RESOLVE": "Resolve a conversa",
-      "ACTION_CASE": "Abre o caso \"{title}\"",
+      "ACTION_ALERT": "Cria o alerta \"{title}\"",
       "REPEAT": "Volta para {step} (1 vez) | Volta para {step} (até {count} vezes)",
       "END": "O fluxo termina aqui"
     },
@@ -163,8 +164,9 @@
       "ASSIGN_USER": "Atendente",
       "ASSIGN_TEAM": "Time",
       "RESOLVE_HINT": "A conversa é marcada como resolvida. Outros follow-ups desta conversa param.",
-      "CASE_TITLE": "Título do caso",
-      "CASE_TITLE_PLACEHOLDER": "Exemplo: Cliente não respondeu",
+      "ALERT_TITLE": "Texto do alerta",
+      "ALERT_TITLE_PLACEHOLDER": "Exemplo: Cliente não respondeu",
+      "ALERT_HINT": "Aparece em Alertas para alguém da equipe assumir a conversa. Enquanto o alerta estiver aberto, a IA não responde nesta conversa.",
       "REPEAT_HINT": "Volta para um passo anterior deste caminho e roda de novo.",
       "REPEAT_TARGET": "Voltar para",
       "REPEAT_NO_TARGETS": "Adicione um passo antes deste para poder voltar até ele.",
@@ -234,7 +236,11 @@
       "UPDATED_AT": "Alterado em {time}",
       "TOGGLE": "Ligar ou desligar {name}",
       "DUPLICATE": "Duplicar",
-      "DELETE": "Apagar"
+      "DELETE": "Apagar",
+      "LEGACY_CASE": {
+        "TITLE": "\"Abrir um caso\" agora cria um alerta",
+        "DESCRIPTION": "Casos agora só o agente de IA abre. Nestes follow-ups, o passo \"Abrir um caso\" passou a criar um alerta em Alertas para alguém da equipe assumir a conversa, e a IA fica quieta nela até o alerta ser resolvido. A regra continua funcionando; ao abrir e salvar o follow-up, o passo aparece como \"Criar um alerta para a equipe\"."
+      }
     },
     "PANEL": {
       "START_SHORT": "Iniciar",

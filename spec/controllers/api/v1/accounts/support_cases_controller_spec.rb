@@ -22,6 +22,15 @@ RSpec.describe 'Support cases API', type: :request do
       expect(SupportCase.count).to eq(0)
     end
 
+    it 'explains the refusal in the language of the account' do
+      account.update!(locale: 'pt_BR')
+      post path, params: { support_case: { conversation_id: conversation.display_id, title: 'À mão' } },
+                 headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.parsed_body['message']).to eq('Só o agente de IA abre casos. Para pedir ajuda da equipe, use um alerta.')
+    end
+
     it 'still lets the internal AI agent open one through its capability' do
       ai_agent = create(:crm_ai_agent, account: account, capabilities: %w[handoff open_case])
       actions = Crm::AiAgents::Actions.new(agent: ai_agent, conversation: conversation)

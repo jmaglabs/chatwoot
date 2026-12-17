@@ -81,6 +81,20 @@ RSpec.describe CrmFollowupFlow do
     expect(Crm::Outbound).to have_received(:cancel).with(source_type: 'followup', source_id: run.id)
   end
 
+  it 'saves an old "open a case" step, also inside branches, as a handoff alert' do
+    legacy = { 'id' => 'a1', 'type' => 'action', 'kind' => 'open_case', 'title' => 'Ligar' }
+    steps = [{ 'id' => 'c1', 'type' => 'condition', 'rule' => 'replied', 'yes' => [], 'no' => [legacy.merge('id' => 'a2')] }, legacy]
+    flow = create(:crm_followup_flow, account: account)
+    flow.update_columns(steps: steps) # rubocop:disable Rails/SkipsModelValidations
+
+    expect(flow.reload.legacy_case_step?).to be(true)
+    flow.update!(name: 'Renomeado')
+
+    expect(flow.reload.legacy_case_step?).to be(false)
+    expect(flow.steps.last).to include('kind' => 'handoff_alert', 'title' => 'Ligar')
+    expect(flow.steps.first['no'].first).to include('kind' => 'handoff_alert')
+  end
+
   describe 'activation time' do
     let(:flow) { create(:crm_followup_flow) }
 

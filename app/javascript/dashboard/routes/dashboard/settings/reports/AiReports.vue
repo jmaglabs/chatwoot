@@ -26,6 +26,7 @@ const REASONS = [
   'ai_unavailable',
   'reply_limit',
   'manual',
+  'followup',
 ];
 const ACTIONS = ['move_card', 'open_case', 'start_followup', 'cancel_followup'];
 

@@ -35,9 +35,19 @@ RSpec.describe 'CRM follow-up flows API', type: :request do
         payload = response.parsed_body['payload']
         expect(payload.size).to eq(1)
         expect(payload.first).to include('id' => flow.id, 'name' => 'Retomar contato', 'trigger_type' => 'manual', 'active' => true,
-                                         'active_runs_count' => 1, 'runs_count' => 2, 'steps_count' => 2)
+                                         'active_runs_count' => 1, 'runs_count' => 2, 'steps_count' => 2,
+                                         'legacy_case_step' => false)
         expect(payload.first).not_to have_key('steps')
       end
+    end
+
+    it 'flags the flows whose "open a case" step now raises an alert' do
+      legacy = [{ 'id' => 'a1', 'type' => 'action', 'kind' => 'open_case', 'title' => 'Ligar' }]
+      flow.update_columns(steps: legacy) # rubocop:disable Rails/SkipsModelValidations
+
+      get flows_path, headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['payload'].first).to include('id' => flow.id, 'legacy_case_step' => true)
     end
 
     it 'refuses users of another account' do
