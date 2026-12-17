@@ -27,7 +27,7 @@ module SuperAdmin::NavigationHelper
     'super_admin.navigation.settings_groups.product' => %w[branding captain],
     'super_admin.navigation.settings_groups.channels' => %w[email messenger instagram tiktok waha],
     'super_admin.navigation.settings_groups.authentication' => %w[google microsoft],
-    'super_admin.navigation.settings_groups.integrations' => %w[stripe linear notion slack whatsapp_embedded shopify]
+    'super_admin.navigation.settings_groups.integrations' => %w[stripe linear notion slack shopify]
   }.freeze
 
   def settings_open?
@@ -71,7 +71,7 @@ module SuperAdmin::NavigationHelper
     overview = { label: t('super_admin.navigation.overview'), url: super_admin_settings_path, icon: 'i-lucide-layout-grid',
                  active: controller_name == 'settings' }
 
-    [overview] + settings_pages.map do |feature_key, attrs|
+    [overview] + menu_settings_pages.map do |feature_key, attrs|
       group_key = SETTINGS_GROUPS.keys.find { |key| SETTINGS_GROUPS[key].include?(feature_key) }
       next whatsapp_nav_item(current_config, group_key) if feature_key == 'waha'
 

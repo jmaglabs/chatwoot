@@ -100,6 +100,40 @@ RSpec.describe 'Super Admin WhatsApp providers page', type: :request do
       expect(response.body).not_to include(super_admin_app_config_path(config: 'whatsapp_embedded'))
     end
 
+    it 'lists WhatsApp Embedded only inside WhatsApp, not again under Integrations in the sidebar' do
+      get super_admin_app_config_path(config: 'email')
+
+      labels = page.css('a').map { |link| link.text.strip }
+      expect(labels).to include(I18n.t('super_admin.whatsapp_providers.title'))
+      expect(labels).not_to include('WhatsApp Embedded')
+      expect(labels).to include('Slack')
+    end
+
+    it 'shows a single WhatsApp card in the overview, without WAHA or WhatsApp Embedded cards' do
+      get super_admin_settings_path
+
+      # Only the cards that open a settings page; "Included" also lists the WhatsApp channel itself, without a link.
+      cards = page.css('a[data-filter-item]').map { |card| card.at_css('.text-heading-3')&.text&.strip }
+      expect(cards.count(I18n.t('super_admin.whatsapp_providers.title'))).to eq(1)
+      expect(cards).not_to include('WAHA', 'WhatsApp Embedded')
+      expect(page.css("a[href='#{hub_path}'][data-filter-item]").size).to eq(1)
+    end
+
+    it 'keeps the old WhatsApp Embedded page working, with its fields, and WhatsApp active in the sidebar' do
+      create(:installation_config, name: 'WHATSAPP_APP_ID', value: 'fake-app-id-123')
+
+      get super_admin_app_config_path(config: 'whatsapp_embedded')
+
+      expect(response).to have_http_status(:success)
+      %w[WHATSAPP_APP_ID WHATSAPP_APP_SECRET WHATSAPP_CONFIGURATION_ID WHATSAPP_API_VERSION].each do |key|
+        expect(response.body).to include("app_config[#{key}]")
+      end
+      expect(response.body).to include('fake-app-id-123')
+      active = page.css('a[aria-current="page"]').map { |link| link.text.strip }
+      expect(active).to include(I18n.t('super_admin.whatsapp_providers.title'))
+      expect(page.css('a').map { |link| link.text.strip }).not_to include('WhatsApp Embedded')
+    end
+
     it 'keeps the other settings pages linked directly' do
       get super_admin_settings_path
 
