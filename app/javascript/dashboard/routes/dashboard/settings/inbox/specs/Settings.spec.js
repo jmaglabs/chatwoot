@@ -40,12 +40,31 @@ describe('Inbox Settings', () => {
       accountId: 1,
       inbox: {},
       isFeatureEnabledonAccount: () => false,
+      isModuleOn: () => true,
     });
 
     expect(tabs.at(-1)).toEqual({
       key: 'crm-send-guards',
       name: 'CRM_SEND_GUARDS.TAB',
     });
+  });
+
+  it('hides the bot tab only when both bot modules are off', () => {
+    const keysWith = isModuleOn =>
+      Settings.computed.tabs
+        .call({
+          $t: key => key,
+          accountId: 1,
+          inbox: {},
+          isFeatureEnabledonAccount: () => false,
+          isModuleOn,
+        })
+        .map(tab => tab.key);
+
+    expect(keysWith(() => false)).not.toContain('bot-configuration');
+    expect(keysWith(flag => flag === 'agent_bots')).toContain(
+      'bot-configuration'
+    );
   });
 
   describe('tab opened from the URL', () => {

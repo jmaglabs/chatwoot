@@ -76,7 +76,7 @@ const isShopifyFeatureEnabled = computed(
   () => shopifyIntegration.value.enabled
 );
 
-const { isCloudFeatureEnabled } = useAccount();
+const { isCloudFeatureEnabled, isModuleOn } = useAccount();
 
 const isLinearFeatureEnabled = computed(() =>
   isCloudFeatureEnabled(FEATURE_FLAGS.LINEAR)
@@ -272,15 +272,24 @@ onMounted(() => {
         @toggle="toggleCrmSection"
       >
         <div class="flex flex-col divide-y divide-n-weak">
-          <ConversationFunnels :conversation-id="conversationId" class="p-3" />
-          <ConversationCases :conversation-id="conversationId" class="p-3" />
+          <ConversationFunnels
+            v-if="isModuleOn(FEATURE_FLAGS.CRM_FUNNELS)"
+            :conversation-id="conversationId"
+            class="p-3"
+          />
+          <ConversationCases
+            v-if="isModuleOn(FEATURE_FLAGS.SUPPORT_CASES)"
+            :conversation-id="conversationId"
+            class="p-3"
+          />
           <ConversationFollowups
+            v-if="isModuleOn(FEATURE_FLAGS.CRM_FOLLOWUPS)"
             :conversation-id="conversationId"
             class="p-3"
           />
           <ContactOwner v-if="contactId" :contact-id="contactId" class="p-3" />
           <ContactAiMemory
-            v-if="contactId"
+            v-if="contactId && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
             :contact-id="contactId"
             class="p-3"
           />

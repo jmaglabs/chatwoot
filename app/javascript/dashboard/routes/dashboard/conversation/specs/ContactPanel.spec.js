@@ -46,7 +46,10 @@ vi.mock('dashboard/composables/useExternalContactLookup', async () => {
   };
 });
 vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({ isCloudFeatureEnabled: () => false }),
+  useAccount: () => ({
+    isCloudFeatureEnabled: () => false,
+    isModuleOn: () => true,
+  }),
 }));
 vi.mock('dashboard/composables/useSessionVerification', () => ({
   useSessionVerification: () => ({ isUnverifiedSession: ref(false) }),

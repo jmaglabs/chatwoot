@@ -20,6 +20,8 @@ class Crm::Leads::ExistingContacts
   delegate :count, to: :contacts
 
   def mark_all
+    return unless AccountModules.enabled?(@account, 'crm_leads')
+
     attributes = CrmLeadMark.rule_attributes(@rule).merge(account_id: @account.id)
     contacts.in_batches(of: BATCH_SIZE) do |batch|
       now = Time.current

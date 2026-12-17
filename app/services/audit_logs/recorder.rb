@@ -32,6 +32,14 @@ class AuditLogs::Recorder
       write(bot, account_id: bot.account_id, user: nil, action: 'mcp_call', audited_changes: changes, remote_address: ip)
     end
 
+    # Módulos da conta ligados ou desligados pelo super admin (Super Admin > conta > Módulos).
+    # O nome do super admin vai junto porque ele não está na lista de agentes da conta.
+    def account_modules(account, super_admin, ip, before:, after:)
+      changes = { 'modules' => [before, after], 'enabled' => after - before, 'disabled' => before - after,
+                  'super_admin' => super_admin&.name }.compact
+      write(account, account_id: account.id, user: super_admin, action: 'update', audited_changes: changes, remote_address: ip)
+    end
+
     # Alterações feitas dentro de um job ficam com o autor e o IP da requisição original.
     def with_actor(user, ip)
       store = Audited.store

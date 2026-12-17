@@ -47,12 +47,20 @@ module SuperAdmin::AccountFeaturesHelper
     account_features.select { |feature| feature['hidden'] }.pluck('name')
   end
 
+  # Account modules have their own audited section (Super Admin > account > Modules),
+  # so the features form neither lists nor changes them, like hidden features.
+  def self.form_managed_elsewhere
+    hidden_features + AccountModules::NAMES
+  end
+
   def self.with_hidden_features(flags, account)
-    flags + hidden_features.select { |feature| account&.feature_enabled?(feature) }.map { |feature| :"feature_#{feature}" }
+    kept = form_managed_elsewhere
+    flags.reject { |flag| kept.include?(flag.to_s.delete_prefix('feature_')) } +
+      kept.select { |feature| account&.feature_enabled?(feature) }.map { |feature| :"feature_#{feature}" }
   end
 
   def self.partition_features(features)
-    filtered = features.except(*hidden_features)
+    filtered = features.except(*form_managed_elsewhere)
     filtered = filter_internal_features(filtered)
     filtered = filter_deprecated_features(filtered)
     display_names = feature_display_names

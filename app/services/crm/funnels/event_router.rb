@@ -49,6 +49,7 @@ class Crm::Funnels::EventRouter
     return [] if scope.nil?
 
     scope = scope.joins(:funnel)
+                 .where(account_id: Account.feature_crm_funnels.select(:id)) # Funnels module off: nothing moves
                  .where('crm_funnels.account_id = crm_tasks.account_id')
                  .where('(crm_funnels.event_routes ->> :event) IS NOT NULL', event: @event)
     scope = scope.where('(crm_funnels.event_routes ->> :other) IS NULL', other: @unless_routed) if @unless_routed

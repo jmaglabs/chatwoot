@@ -102,7 +102,10 @@
       "REMOVE": "{agentName} removed {user} from the team(#{team_id})"
     },
     "ACCOUNT": {
-      "EDIT": "{agentName} updated the account configuration (#{id})"
+      "EDIT": "{agentName} updated the account configuration (#{id})",
+      "MODULES_ON": "{agentName} (super admin) turned on account modules: {enabled}",
+      "MODULES_OFF": "{agentName} (super admin) turned off account modules: {disabled}",
+      "MODULES_BOTH": "{agentName} (super admin) changed account modules. On: {enabled}. Off: {disabled}"
     },
     "CONVERSATION": {
       "DELETE": "{agentName} deleted conversation #{id}",

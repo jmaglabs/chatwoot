@@ -1,5 +1,7 @@
 # Lead sources ("Fontes de captação") of the account: administrators only.
 class Api::V1::Accounts::Crm::LeadSourcesController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :crm_leads
+
   FORM_FIELD_PARAMS = [:key, :kind, :label, :type, :enabled, :required, :form_key, { options: [] }].freeze
 
   before_action :authorize_lead_sources

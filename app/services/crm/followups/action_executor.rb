@@ -12,7 +12,11 @@ class Crm::Followups::ActionExecutor
     @account_id = run.account_id
   end
 
+  # Actions of a module that is off for the account (funnels, cases).
+  MODULE_ACTIONS = { 'move_stage' => 'crm_funnels', 'open_case' => 'support_cases' }.freeze
+
   def call
+    ensure_module_on!
     as_flow do
       case @step['kind']
       when 'move_stage' then move_stage
@@ -28,6 +32,11 @@ class Crm::Followups::ActionExecutor
   end
 
   private
+
+  def ensure_module_on!
+    module_name = MODULE_ACTIONS[@step['kind']]
+    raise ActionError, AccountModules::DISABLED_CODE if module_name && !AccountModules.enabled?(@run.account, module_name)
+  end
 
   def move_stage
     funnel = CrmFunnel.find_by(id: integer('funnel_id'), account_id: @account_id)

@@ -4,6 +4,8 @@ import { useElementSize } from '@vueuse/core';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useCaptain } from 'dashboard/composables/useCaptain';
 import { useTrack } from 'dashboard/composables';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { vOnClickOutside } from '@vueuse/components';
 import { REPLY_EDITOR_MODES, CHAR_LENGTH_WARNING } from './constants';
 import { CAPTAIN_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
@@ -82,6 +84,7 @@ export default {
     };
 
     const { captainTasksEnabled } = useCaptain();
+    const { isModuleOn } = useAccountModules();
 
     // "Suggest reply" shows its label only when the panel has room for it,
     // and steps aside when even its icon would push "Mensagem Privada" to a
@@ -137,6 +140,7 @@ export default {
       handleNoteClick,
       REPLY_EDITOR_MODES,
       captainTasksEnabled,
+      isModuleOn,
       panelRef,
       crmSuggestionFits,
       crmSuggestionCompact,
@@ -157,7 +161,8 @@ export default {
       return (
         this.mode === REPLY_EDITOR_MODES.REPLY &&
         !this.isReplyRestricted &&
-        this.crmSuggestionFits
+        this.crmSuggestionFits &&
+        this.isModuleOn(FEATURE_FLAGS.AI_AGENTS)
       );
     },
     noteButtonClass() {

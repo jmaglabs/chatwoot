@@ -2,8 +2,10 @@
 #
 # Under the inbox guard lock and the row lock it:
 # - ignores rows that are no longer queued or that were moved to later;
-# - skips (status skipped + error_code) when the account is paused, the
-#   contact opted out, the conversation is gone, the inbox cannot send to it
+# - skips (status skipped + error_code) when the account is paused, the module
+#   that queued it is off for the account (error_code `module_disabled`: see
+#   AccountModules::OUTBOUND_SOURCES; turning the module back on does not resend
+#   it), the contact opted out, the conversation is gone, the inbox cannot send to it
 #   any more or (AI answers) a person took the conversation (a skipped bubble
 #   is never sent later);
 # - waits for older queued bubbles of the same conversation, so they keep order;
@@ -61,14 +63,27 @@ class Crm::Outbound::Delivery
   # The account pause and the contact opt-out (Crm::SendStop) are checked
   # again here: they may have been turned on after the bubble was queued.
   def skip_reason
+    account_skip_reason || conversation_skip_reason
+  end
+
+  def account_skip_reason
     return Crm::SendStop::ACCOUNT_PAUSED if CrmSendSetting.paused?(@outbound.account_id)
 
+    AccountModules::DISABLED_CODE if module_disabled?
+  end
+
+  def conversation_skip_reason
     conversation = @outbound.conversation
     return 'conversation_missing' if conversation.nil?
     return 'inbox_changed' if conversation.inbox_id != @outbound.inbox_id
     return Crm::SendStop::CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
 
     inbox_skip_reason(conversation) || followup_skip_reason(conversation) || ai_skip_reason(conversation)
+  end
+
+  def module_disabled?
+    name = AccountModules.outbound_module(@outbound.source_type)
+    name.present? && !AccountModules.enabled?(@outbound.account, name)
   end
 
   # An AI answer waits in the queue (debounce, window, interval): a person may

@@ -1,5 +1,6 @@
 # "Receber ligações" and "Fazer ligações" switches of a WhatsApp Cloud API inbox. Administrators only.
 class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1::Accounts::BaseController
+  requires_account_module :whatsapp_calls
   before_action :fetch_inbox
 
   def show

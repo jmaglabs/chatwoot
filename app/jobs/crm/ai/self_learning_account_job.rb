@@ -6,7 +6,7 @@ class Crm::Ai::SelfLearningAccountJob < ApplicationJob
 
   def perform(account_id)
     account = Account.find_by(id: account_id)
-    return unless account
+    return unless account && AccountModules.enabled?(account, 'ai_agents')
 
     Crm::Ai::SelfLearning.new(account).perform
     Crm::Ai::InstructionCoach.new(account).perform

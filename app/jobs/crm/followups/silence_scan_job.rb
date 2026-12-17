@@ -10,7 +10,8 @@ class Crm::Followups::SilenceScanJob < ApplicationJob
 
   def perform
     remaining = MAX_STARTS
-    CrmFollowupFlow.active.triggered_by('silence').find_each do |flow|
+    flows = CrmFollowupFlow.active.triggered_by('silence').where(account_id: Account.feature_crm_followups.select(:id))
+    flows.find_each do |flow|
       break if remaining <= 0
 
       ids = Crm::Followups::SilenceFinder.new(flow).conversation_ids(limit: [remaining, PER_FLOW_MAX].min)

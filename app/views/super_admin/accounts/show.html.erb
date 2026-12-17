@@ -10,6 +10,7 @@
     { key: "overview", label: t("super_admin.record.overview"), icon: "i-lucide-layout-list" },
     { key: "users", label: t("super_admin.accounts.users"), icon: "i-lucide-users", count: users_count },
     ({ key: "features", label: t("super_admin.features.title"), icon: "i-lucide-toggle-right" } if fields["all_features"]),
+    { key: "modules", label: t("super_admin.accounts.modules.title"), icon: "i-lucide-blocks" },
     ({ key: "captain", label: t("super_admin.accounts.captain_models"), icon: "i-lucide-sparkles" } if fields["captain_models"]),
     { key: "maintenance", label: t("super_admin.accounts.maintenance"), icon: "i-lucide-wrench" }
   ].compact
@@ -89,6 +90,10 @@
     </div>
   </div>
 <% end %>
+
+<div role="tabpanel" id="panel-modules" aria-labelledby="tab-modules" data-tab-panel="modules" <%= "hidden" unless active == "modules" %>>
+  <%= render "modules", page: page %>
+</div>
 
 <% if fields["captain_models"] %>
   <div role="tabpanel" id="panel-captain" aria-labelledby="tab-captain" data-tab-panel="captain" <%= "hidden" unless active == "captain" %>>

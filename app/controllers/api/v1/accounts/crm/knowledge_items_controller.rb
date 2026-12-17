@@ -1,6 +1,7 @@
 # Knowledge base of the account, read by every CRM AI agent and by "Sugerir
 # resposta" (Crm::Ai::Context). Administrators only.
 class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :ai_agents
   rescue_from ActiveRecord::RecordInvalid, with: :render_item_invalid
   before_action :fetch_item, only: %i[update destroy]
 
