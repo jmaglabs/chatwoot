@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_150000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_160000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1372,6 +1372,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_150000) do
     t.datetime "threshold_alerted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "self_learning_enabled", default: false, null: false
+    t.datetime "self_learning_checked_until"
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
@@ -1538,6 +1540,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_150000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id", "active", "updated_at"], name: "index_crm_knowledge_items_on_account_active_updated"
+  end
+
+  create_table "crm_knowledge_suggestions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "kind", limit: 20, default: "knowledge", null: false
+    t.string "title", limit: 150
+    t.text "content", null: false
+    t.string "status", limit: 20, default: "pending", null: false
+    t.bigint "contact_id"
+    t.bigint "source_conversation_id"
+    t.bigint "knowledge_item_id"
+    t.bigint "contact_memory_id"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status", "created_at"], name: "index_crm_knowledge_suggestions_on_account_status_created"
+    t.index ["contact_id"], name: "index_crm_knowledge_suggestions_on_contact_id"
   end
 
   create_table "crm_lead_marks", force: :cascade do |t|
@@ -2669,6 +2689,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_150000) do
   add_foreign_key "crm_knowledge_items", "accounts", on_delete: :cascade
   add_foreign_key "crm_knowledge_items", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "updated_by_id", on_delete: :nullify
+  add_foreign_key "crm_knowledge_suggestions", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_suggestions", "contacts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_suggestions", "conversations", column: "source_conversation_id", on_delete: :nullify
+  add_foreign_key "crm_knowledge_suggestions", "crm_contact_memories", column: "contact_memory_id", on_delete: :nullify
+  add_foreign_key "crm_knowledge_suggestions", "crm_knowledge_items", column: "knowledge_item_id", on_delete: :nullify
+  add_foreign_key "crm_knowledge_suggestions", "users", column: "reviewed_by_id", on_delete: :nullify
   add_foreign_key "crm_lead_marks", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_marks", "contacts", on_delete: :cascade
   add_foreign_key "crm_lead_marks", "crm_lead_rules", column: "rule_id", on_delete: :nullify

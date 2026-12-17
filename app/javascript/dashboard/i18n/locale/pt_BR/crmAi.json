@@ -41,7 +41,8 @@
       "AGENT": "Agente de IA",
       "ROUTER": "Roteador",
       "REPLY_SUGGESTION": "Sugestão de resposta",
-      "CLASSIFY_REPLY": "Classificação de resposta"
+      "CLASSIFY_REPLY": "Classificação de resposta",
+      "SELF_LEARNING": "Autoaprendizado"
     },
     "USAGE": {
       "TITLE": "Uso recente",

@@ -893,6 +893,7 @@ pt_BR:
       content_blank: 'Escreva o conteúdo do artigo.'
       content_long: 'O conteúdo pode ter até 4.000 caracteres.'
       too_many: 'A base de conhecimento pode ter até %{max} artigos.'
+      already_reviewed: 'Esta sugestão já foi revisada.'
   crm_contact_memories:
     errors:
       content_blank: 'Escreva a nota.'

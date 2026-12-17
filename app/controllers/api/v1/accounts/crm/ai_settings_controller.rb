@@ -33,6 +33,7 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
   end
 
   def setting_params
-    params.require(:crm_ai_setting).permit(:enabled, :monthly_budget_cents, :provider, :model, :alert_threshold_percent)
+    params.require(:crm_ai_setting).permit(:enabled, :monthly_budget_cents, :provider, :model, :alert_threshold_percent,
+                                           :self_learning_enabled)
   end
 end

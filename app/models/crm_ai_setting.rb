@@ -8,6 +8,8 @@
 #  model                   :string(120)
 #  monthly_budget_cents    :integer
 #  provider                :string(20)
+#  self_learning_checked_until :datetime
+#  self_learning_enabled   :boolean          default(FALSE), not null
 #  threshold_alerted_at    :datetime
 #  created_at              :datetime         not null
 #  updated_at              :datetime         not null

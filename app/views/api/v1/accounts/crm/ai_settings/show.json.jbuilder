@@ -5,6 +5,7 @@ json.settings do
   json.provider @setting.provider
   json.model @setting.model
   json.alert_threshold_percent @setting.alert_threshold_percent
+  json.self_learning_enabled @setting.self_learning_enabled
   json.updated_at @setting.updated_at&.iso8601
 end
 
