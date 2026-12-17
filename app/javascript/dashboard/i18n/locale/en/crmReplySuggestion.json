@@ -1,0 +1,15 @@
+{
+  "CRM_REPLY_SUGGESTION": {
+    "BUTTON": "Suggest reply",
+    "HINT": "The CRM AI writes a draft in the editor. Nothing is sent: review it and send it yourself.",
+    "INSERTED": "Draft added to the editor. Review it before sending.",
+    "ERRORS": {
+      "DISABLED": "The CRM AI is turned off in this account.",
+      "NO_BUDGET": "Set a monthly CRM AI budget to use reply suggestions.",
+      "PROVIDER_MISSING": "The AI key is missing in Super Admin.",
+      "OVER_BUDGET": "This month's CRM AI budget is used up.",
+      "EMPTY_CONVERSATION": "There are no messages yet to base a reply on.",
+      "FAILED": "Could not suggest a reply now. Try again."
+    }
+  }
+}
