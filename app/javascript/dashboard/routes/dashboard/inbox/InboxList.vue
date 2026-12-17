@@ -27,6 +27,7 @@ import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
 import InboxBulkBar from './components/InboxBulkBar.vue';
 import InboxWebmailLink from './components/InboxWebmailLink.vue';
+import InboxSummaryPanel from './components/InboxSummaryPanel.vue';
 import { WEBMAIL_ROUTES } from 'dashboard/routes/dashboard/webmail/helpers/folders';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
 import CmdBarConversationSnooze from 'dashboard/routes/dashboard/commands/CmdBarConversationSnooze.vue';
@@ -330,6 +331,24 @@ const setReasonsFilter = list => {
   fetchNotifications();
 };
 
+// A card of the panel opens the list with the filter it counted.
+const applySummaryView = summaryView => {
+  tab.value = summaryView.tab;
+  reasons.value = [...summaryView.reasons];
+  inboxId.value = null;
+  saveView();
+  fetchNotifications();
+  notificationList.value?.scrollTo?.({ top: 0 });
+};
+
+const isSummaryCollapsed = computed(
+  () => uiSettings.value.inbox_summary_collapsed === true
+);
+
+const toggleSummary = () => {
+  updateUISettings({ inbox_summary_collapsed: !isSummaryCollapsed.value });
+};
+
 const clearFilters = () => {
   inboxId.value = null;
   reasons.value = [];
@@ -594,6 +613,13 @@ onUnmounted(() => {
         class="flex flex-col flex-1 w-full min-h-0 px-2 pb-4 overflow-x-hidden overflow-y-auto border-t outline-none border-n-weak"
         @keydown="onListKeydown"
       >
+        <InboxSummaryPanel
+          :collapsed="isSummaryCollapsed"
+          :view="view"
+          :refresh-key="meta.unreadCount || 0"
+          @select="applySummaryView"
+          @toggle="toggleSummary"
+        />
         <section
           v-for="group in groups"
           :key="group.key"

@@ -112,6 +112,36 @@
       "ASSIGNED": "Assigned to me",
       "UNREAD": "Unread"
     },
+    "SUMMARY": {
+      "TITLE": "Overview",
+      "SHOW": "Show overview",
+      "HIDE": "Hide overview",
+      "REFRESH": "Refresh overview",
+      "ERROR": "Could not load the overview.",
+      "RETRY": "Try again",
+      "OPEN": "{label}: {count}. Show in the list",
+      "TILES": {
+        "UNREAD": "Unread",
+        "CONVERSATIONS": "Conversations",
+        "EMAILS": "Emails",
+        "MENTIONS": "Mentions",
+        "WAITING": "Waiting for a reply",
+        "ASSIGNED": "Assigned to me",
+        "AI_ALERTS": "AI alerts",
+        "FOLLOWUPS": "Follow-ups today"
+      },
+      "HINTS": {
+        "UNREAD": "everything",
+        "CONVERSATIONS": "unread",
+        "EMAILS": "unread",
+        "MENTIONS": "unread",
+        "WAITING_OLDEST": "oldest: {time}",
+        "WAITING_NONE": "nobody waiting",
+        "ASSIGNED": "conversations",
+        "AI_ALERTS": "handed over by the AI",
+        "FOLLOWUPS": "due today"
+      }
+    },
     "FILTERS": {
       "TITLE": "Filters",
       "BUTTON": "Filters",
@@ -129,7 +159,9 @@
         "AI_HANDOFF": "Handed over by the AI",
         "NEW_CONVERSATION": "New conversation",
         "REMINDER": "Reminder",
-        "CALL": "Missed call"
+        "CALL": "Missed call",
+        "WAITING": "Waiting for a reply",
+        "FOLLOWUP_TODAY": "Follow-up today"
       }
     },
     "GROUPS": {

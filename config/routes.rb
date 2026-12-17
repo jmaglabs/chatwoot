@@ -374,6 +374,7 @@ Rails.application.routes.draw do
             collection do
               post :read_all
               get :unread_count
+              get :summary
               post :destroy_all
               post :bulk_update
             end
