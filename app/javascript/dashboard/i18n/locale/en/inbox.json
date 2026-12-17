@@ -140,6 +140,26 @@
         "ASSIGNED": "conversations",
         "AI_ALERTS": "handed over by the AI",
         "FOLLOWUPS": "due today"
+      },
+      "CHARTS": {
+        "VOLUME_TITLE": "Notifications received",
+        "VOLUME_SERIES": "Notifications",
+        "VOLUME_EMPTY": "No notifications in this period.",
+        "PERIOD": "Period",
+        "PERIODS": {
+          "LAST_24H": "24 h",
+          "LAST_7D": "7 days"
+        },
+        "WAITING_TITLE": "Waiting time for a reply",
+        "WAITING_SERIES": "Conversations",
+        "WAITING_EMPTY": "No conversation is waiting for a reply.",
+        "SEE_LIST": "See list",
+        "BUCKETS": {
+          "UNDER_1H": "<1h",
+          "1H_4H": "1–4h",
+          "4H_24H": "4–24h",
+          "OVER_24H": ">24h"
+        }
       }
     },
     "FILTERS": {
