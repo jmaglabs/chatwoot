@@ -1,0 +1,9 @@
+en:
+  conversation_video_calls:
+    link_message: "Shall we talk by video? Just tap the link below, there is nothing to install:\n%{link}\n\nThe link is valid for %{minutes} minutes."
+    activity:
+      started: 'Video call started by %{agent}'
+      ended: 'Video call ended by %{agent} · %{detail}'
+      expired: 'Video call closed automatically · %{detail}'
+      duration: 'duration %{duration}'
+      guest_never_joined: 'the contact did not join'
