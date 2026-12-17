@@ -33,6 +33,9 @@ en:
     new_reports:
       name: 'New reports'
       description: 'Sales, AI, calls and email reports.'
+    meta_capi:
+      name: 'Meta CAPI'
+      description: 'Sends conversion events to the Meta Conversions API. Each account still turns sending on in its own Meta page.'
   errors:
     account_modules:
       disabled: 'The %{module} module is not enabled for this account.'

@@ -200,7 +200,8 @@ RSpec.describe Account do
         feature_conversation_pdf_export: 1 << 25,
         feature_support_cases: 1 << 26,
         feature_crm_followups: 1 << 27,
-        feature_new_reports: 1 << 28
+        feature_new_reports: 1 << 28,
+        feature_meta_capi: 1 << 29
       )
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_whatsapp_manual_transfer]).to eq(1)
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_data_import]).to eq(2)

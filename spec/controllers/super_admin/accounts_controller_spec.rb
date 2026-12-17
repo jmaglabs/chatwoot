@@ -129,7 +129,7 @@ RSpec.describe 'Super Admin accounts API', type: :request do
         page = Nokogiri::HTML(response.body)
         boxes = page.css('[data-account-modules] input[type=checkbox][name="modules[]"]')
         expect(boxes.map { |box| box['value'] }).to eq(AccountModules::NAMES)
-        expect(boxes.reject { |box| box['checked'] }.map { |box| box['value'] }).to eq(['crm_ads'])
+        expect(boxes.reject { |box| box['checked'] }.map { |box| box['value'] }).to eq(%w[crm_ads meta_capi])
         expect(page.at_css('[data-account-module="support_cases"]').text).to include('Cases')
 
         patch "/super_admin/accounts/#{account.id}",
@@ -141,7 +141,7 @@ RSpec.describe 'Super Admin accounts API', type: :request do
 
       it 'turns modules off without touching other flags and records who did it' do
         account.enable_features!('channel_email')
-        kept = AccountModules::NAMES - %w[ai_agents crm_followups]
+        kept = AccountModules::DEFAULT_ON - %w[ai_agents crm_followups]
 
         expect do
           patch modules_path, params: { modules: ['', *kept] }
@@ -155,7 +155,7 @@ RSpec.describe 'Super Admin accounts API', type: :request do
         expect(audit.user).to eq(super_admin)
         expect(audit.associated_id).to eq(account.id)
         expect(audit.audited_changes).to eq(
-          'modules' => [AccountModules::NAMES, kept],
+          'modules' => [AccountModules::DEFAULT_ON, kept],
           'enabled' => [], 'disabled' => %w[ai_agents crm_followups],
           'super_admin' => super_admin.name
         )
@@ -167,12 +167,12 @@ RSpec.describe 'Super Admin accounts API', type: :request do
         patch modules_path, params: { modules: ['', *AccountModules::NAMES] }
 
         expect(AccountModules.enabled_names(account.reload)).to eq(AccountModules::NAMES)
-        expect(Audited::Audit.where(auditable: account).last.audited_changes['enabled']).to eq(%w[ai_agents crm_followups])
+        expect(Audited::Audit.where(auditable: account).last.audited_changes['enabled']).to eq(%w[ai_agents crm_followups meta_capi])
       end
 
       it 'records nothing when no module changed and ignores unknown names' do
         expect do
-          patch modules_path, params: { modules: ['', *AccountModules::NAMES, 'channel_email'] }
+          patch modules_path, params: { modules: ['', *AccountModules::DEFAULT_ON, 'channel_email'] }
         end.not_to change(Audited::Audit, :count)
 
         expect(account.reload.feature_enabled?('channel_email')).to be(false)

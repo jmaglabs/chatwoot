@@ -33,6 +33,9 @@ pt_BR:
     new_reports:
       name: 'Novos relatórios'
       description: 'Relatórios de vendas, IA, chamadas e e-mail.'
+    meta_capi:
+      name: 'CAPI da Meta'
+      description: 'Envia eventos de conversão à API de Conversões da Meta. Cada conta ainda liga o envio na própria página da Meta.'
   errors:
     account_modules:
       disabled: 'O módulo %{module} não está ativo nesta conta.'
