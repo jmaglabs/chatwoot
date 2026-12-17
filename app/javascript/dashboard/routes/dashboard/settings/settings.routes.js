@@ -27,6 +27,7 @@ import copilot from './copilot/copilot.routes';
 import crmAi from './crmAi/crmAi.routes';
 import data from './data/data.routes';
 import crmSendStop from './crmSendStop/crmSendStop.routes';
+import metaCapi from './metaCapi/metaCapi.routes';
 
 export default {
   routes: [
@@ -69,5 +70,6 @@ export default {
     ...copilot.routes,
     ...crmAi.routes,
     ...crmSendStop.routes,
+    ...metaCapi.routes,
   ],
 };
