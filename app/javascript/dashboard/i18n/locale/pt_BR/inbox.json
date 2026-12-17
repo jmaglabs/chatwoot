@@ -155,10 +155,10 @@
         "WAITING_EMPTY": "Nenhuma conversa esperando resposta.",
         "SEE_LIST": "Ver lista",
         "BUCKETS": {
-          "UNDER_1H": "< 1 h",
-          "1H_4H": "1–4 h",
-          "4H_24H": "4–24 h",
-          "OVER_24H": "> 24 h"
+          "UNDER_1H": "<1h",
+          "1H_4H": "1–4h",
+          "4H_24H": "4–24h",
+          "OVER_24H": ">24h"
         }
       }
     },

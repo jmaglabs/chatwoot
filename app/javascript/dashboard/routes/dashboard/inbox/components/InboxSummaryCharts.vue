@@ -96,20 +96,21 @@ const openWaiting = () => emit('select', WAITING_VIEW);
           </button>
         </div>
       </div>
-      <div v-if="volumeChart" class="h-32 min-w-0">
+      <div v-if="volumeChart" class="h-36 min-w-0">
         <BarChart
           :data="volumeChart"
           :aria-label="$t('INBOX.SUMMARY.CHARTS.VOLUME_TITLE')"
-          :height="128"
+          :height="144"
           :max-bar-width="20"
           :bar-gap="2"
-          :y-tick-count="3"
+          :y-tick-count="2"
           timeseries
+          class="[--cw-viz-bar-axis-font-size:11px]"
         />
       </div>
       <p
         v-else
-        class="flex items-center h-32 m-0 text-xs break-words text-n-slate-10"
+        class="flex items-center h-36 m-0 text-xs break-words text-n-slate-10"
         data-summary-chart-empty
       >
         {{ $t('INBOX.SUMMARY.CHARTS.VOLUME_EMPTY') }}
@@ -133,20 +134,21 @@ const openWaiting = () => emit('select', WAITING_VIEW);
           {{ $t('INBOX.SUMMARY.CHARTS.SEE_LIST') }}
         </button>
       </div>
-      <div v-if="waitingChart" class="h-32 min-w-0">
+      <div v-if="waitingChart" class="h-36 min-w-0">
         <BarChart
           :data="waitingChart"
           :aria-label="$t('INBOX.SUMMARY.CHARTS.WAITING_TITLE')"
-          :height="128"
+          :height="144"
           :max-bar-width="40"
-          :y-tick-count="3"
+          :y-tick-count="2"
           clickable
+          class="[--cw-viz-bar-axis-font-size:11px]"
           @item-click="openWaiting"
         />
       </div>
       <p
         v-else
-        class="flex items-center h-32 m-0 text-xs break-words text-n-slate-10"
+        class="flex items-center h-36 m-0 text-xs break-words text-n-slate-10"
         data-summary-chart-empty
       >
         {{ $t('INBOX.SUMMARY.CHARTS.WAITING_EMPTY') }}
