@@ -59,6 +59,7 @@ describe('navigationHubs', () => {
     expect(hubRouteNames('ai')).toContain('crm_case');
     expect(hubRouteNames('ai')).not.toContain('crm_funnels');
     expect(hubRouteNames('settings')).toContain('settings_teams_edit');
+    expect(hubRouteNames('settings')).toContain('meta_capi_settings');
   });
 
   it('gives a screen listed in two hubs to the first hub only', () => {
