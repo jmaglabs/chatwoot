@@ -50,15 +50,26 @@ class Crm::AiAgents::Actions
 
   # Applies the action calls of a model result. Returns the note lines.
   def apply(tool_calls)
-    calls = Array(tool_calls).select { |call| tool_names.include?(call[:name].to_s) }
-                             .uniq { |call| [call[:name].to_s, call[:arguments].to_h.stringify_keys] }
-                             .first(MAX_CALLS)
-    lines = as_agent { calls.filter_map { |call| run(call[:name].to_s, call[:arguments].to_h.stringify_keys) } }
-    add_note(lines) if lines.any?
+    lines = []
+    as_agent do
+      requested(tool_calls).each do |call|
+        result = run(call[:name].to_s, call[:arguments].to_h.stringify_keys)
+        lines << result if result
+      end
+    end
     lines
+  ensure
+    # Also on an unexpected error: what was already done stays on record.
+    add_note(lines) if lines.present?
   end
 
   private
+
+  def requested(tool_calls)
+    Array(tool_calls).select { |call| tool_names.include?(call[:name].to_s) }
+                     .uniq { |call| [call[:name].to_s, call[:arguments].to_h.stringify_keys] }
+                     .first(MAX_CALLS)
+  end
 
   def run(name, arguments)
     case name
@@ -92,12 +103,15 @@ class Crm::AiAgents::Actions
     line(:card_moved, stage: stage_label(stage))
   end
 
+  # Funnels where the conversation already has a card come first, so the
+  # limit never hides them; then the funnels linked to the inbox.
   def movable_funnels
     @movable_funnels ||= begin
-      linked = CrmFunnelInbox.where(inbox_id: @conversation.inbox_id).select(:funnel_id)
-      with_card = CrmTask.where(conversation_id: @conversation.id).select(:funnel_id)
-      CrmFunnel.where(account_id: @conversation.account_id).where('id IN (?) OR id IN (?)', linked, with_card)
-               .order(:id).limit(MAX_FUNNELS).includes(:stages).to_a
+      scope = CrmFunnel.where(account_id: @conversation.account_id).includes(:stages).order(:id)
+      with_card = scope.where(id: CrmTask.where(conversation_id: @conversation.id).select(:funnel_id)).limit(MAX_FUNNELS).to_a
+      linked = scope.where(id: CrmFunnelInbox.where(inbox_id: @conversation.inbox_id).select(:funnel_id))
+                    .where.not(id: with_card.map(&:id)).limit(MAX_FUNNELS).to_a
+      (with_card + linked).first(MAX_FUNNELS)
     end
   end
 

@@ -53,6 +53,14 @@ RSpec.describe Crm::AiAgents::Actions do
 
       expect(actions.prompt_section).to include('Outro > Novo', 'Current cards: Outro > Novo')
     end
+
+    it 'keeps the funnel of the current card even when the inbox has more funnels than the limit' do
+      stub_const("#{described_class}::MAX_FUNNELS", 1)
+      create(:crm_task, funnel: other_funnel, stage: stage('Novo', other_funnel), conversation: conversation, title: 'Card')
+
+      expect(actions.prompt_section).to include('Outro > Novo')
+      expect(actions.prompt_section).not_to include('Vendas > Novo')
+    end
   end
 
   describe 'move_card' do
@@ -149,5 +157,13 @@ RSpec.describe Crm::AiAgents::Actions do
     actions.apply([call('move_card', { 'stage_id' => stage('Novo').id })])
 
     expect(notes.last.content).to eq("O agente de IA Luna agiu nesta conversa:\n- Moveu o card para Vendas > Novo.")
+  end
+
+  it 'still writes the note of the actions already done when a later one fails unexpectedly' do
+    allow(SupportCase).to receive(:create!).and_raise(ActiveRecord::ConnectionTimeoutError)
+    calls = [call('move_card', { 'stage_id' => stage('Novo').id }), call('open_case', { 'title' => 'X', 'details' => 'Y' })]
+
+    expect { actions.apply(calls) }.to raise_error(ActiveRecord::ConnectionTimeoutError)
+    expect(notes.last.content).to include('Vendas > Novo')
   end
 end

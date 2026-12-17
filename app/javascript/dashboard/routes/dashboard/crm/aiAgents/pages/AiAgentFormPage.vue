@@ -364,7 +364,7 @@ onMounted(() => {
               :class="isFixedCapability(item) ? '' : 'cursor-pointer'"
             >
               <Checkbox
-                class="mt-0.5"
+                class="mt-0.5 shrink-0"
                 :model-value="isCapabilityChecked(item)"
                 :disabled="isFixedCapability(item)"
                 @update:model-value="checked => toggleCapability(item, checked)"

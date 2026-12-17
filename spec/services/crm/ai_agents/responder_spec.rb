@@ -363,5 +363,56 @@ RSpec.describe Crm::AiAgents::Responder do
       expect(CrmTask.where(conversation: conversation)).to be_empty
       expect(bot_replies).to be_empty
     end
+
+    context 'when the funnel resolves the conversation of won or lost cards' do
+      let(:won) { funnel.won_stage }
+
+      before { funnel.update!(resolve_conversation_on_task_done: true) }
+
+      # Funnel events first, deliveries after: the order that hurts in production.
+      def respond_with_funnel_events(message)
+        perform_enqueued_jobs(only: EventDispatcherJob) { described_class.new(message).perform }
+        perform_enqueued_jobs(only: Crm::OutboundDeliveryJob)
+      end
+
+      def win_call
+        { id: 'w1', name: 'move_card', arguments: { 'stage_id' => won.id } }
+      end
+
+      it 'keeps the conversation open and still delivers the reply' do
+        allow(client).to receive(:chat).and_return(success('Fechado, obrigado!', tool_calls: [win_call]))
+
+        respond_with_funnel_events(customer_says('Pode fechar o anual'))
+
+        expect(funnel.tasks.find_by!(conversation: conversation).stage_id).to eq(won.id)
+        expect(conversation.reload).not_to be_resolved
+        expect(bot_replies.pluck(:content)).to eq(['Fechado, obrigado!'])
+      end
+
+      it 'keeps the handoff the agent just made' do
+        calls = [win_call, { id: 'h1', name: 'handoff', arguments: { 'reason' => 'customer_asked', 'summary' => 'Contrato' } }]
+        allow(client).to receive(:chat).and_return(success('Chamando.', tool_calls: calls))
+
+        respond_with_funnel_events(customer_says('Quero assinar, falo com quem?'))
+
+        expect(conversation.reload).not_to be_resolved
+        expect(CrmAiHandoff.where(conversation: conversation).count).to eq(1)
+      end
+
+      it 'lets the agent that received a transfer answer' do
+        finance = create(:crm_ai_agent, account: account, name: 'Financeiro', routing_description: 'Boletos')
+        agent.update!(role: 'triage')
+        agent.routes.create!(target_agent: finance)
+        transfer = { id: 't1', name: 'transfer_to_agent', arguments: { 'agent_id' => finance.id.to_s, 'summary' => 'Boleto' } }
+        allow(client).to receive(:chat).and_return(success('Roteador.', tool_calls: [win_call, transfer]),
+                                                   success('Seu boleto vence dia 10.'))
+
+        respond_with_funnel_events(customer_says('Fechei, cadê o boleto?'))
+
+        expect(conversation.reload).not_to be_resolved
+        expect(conversation.messages.outgoing.where(private: false, sender: finance.agent_bot).pluck(:content))
+          .to eq(['Seu boleto vence dia 10.'])
+      end
+    end
   end
 end

@@ -45,7 +45,7 @@
     },
     "CAPABILITY_HELP": {
       "HANDOFF": "Always on: when it cannot help, the agent calls a person.",
-      "MOVE_CARD": "Moves the conversation card to the right stage of the funnels of its inboxes. Uses the meaning and the \"Description for the AI\" of each stage.",
+      "MOVE_CARD": "Moves the conversation card to the right stage of the funnels of its inboxes. Uses the meaning and the \"Description for the AI\" of each stage. Closing a card as won or lost never resolves the conversation.",
       "OPEN_CASE": "Opens a support case for the team when the customer reports a problem. At most one open case per conversation.",
       "SCHEDULE_FOLLOWUP": "Starts or stops one of the follow-ups that are on. A follow-up that is off is never started."
     },

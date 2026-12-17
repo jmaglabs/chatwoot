@@ -45,7 +45,7 @@
     },
     "CAPABILITY_HELP": {
       "HANDOFF": "Sempre ligado: quando não consegue ajudar, o agente chama uma pessoa.",
-      "MOVE_CARD": "Move o card da conversa para a etapa certa dos funis das caixas de entrada dele. Usa o significado e a \"Descrição para a IA\" de cada etapa.",
+      "MOVE_CARD": "Move o card da conversa para a etapa certa dos funis das caixas de entrada dele. Usa o significado e a \"Descrição para a IA\" de cada etapa. Fechar o card como ganho ou perdido nunca resolve a conversa.",
       "OPEN_CASE": "Abre um caso de suporte para a equipe quando o cliente relata um problema. No máximo um caso aberto por conversa.",
       "SCHEDULE_FOLLOWUP": "Inicia ou para um dos follow-ups ligados. Follow-up desligado nunca é iniciado."
     },
