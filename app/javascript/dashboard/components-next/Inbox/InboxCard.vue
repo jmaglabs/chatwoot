@@ -14,6 +14,7 @@ import {
 
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import CardPriorityIcon from 'dashboard/components-next/Conversation/ConversationCard/CardPriorityIcon.vue';
 import SLACardLabel from 'dashboard/components-next/Conversation/ConversationCard/SLACardLabel.vue';
 import InboxContextMenu from 'dashboard/routes/dashboard/inbox/components/InboxContextMenu.vue';
@@ -23,6 +24,10 @@ const props = defineProps({
   stateInbox: { type: Object, default: () => ({}) },
   accountLabels: { type: Array, default: () => [] },
   isFocused: { type: Boolean, default: false },
+  // Selection for bulk actions: the checkbox takes the avatar place while
+  // something is selected, and on hover with a mouse.
+  selectionMode: { type: Boolean, default: false },
+  isSelected: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -32,6 +37,7 @@ const emit = defineEmits([
   'markNotificationAsRead',
   'markNotificationAsUnRead',
   'deleteNotification',
+  'toggleSelect',
 ]);
 
 const MAX_LABELS = 2;
@@ -223,6 +229,12 @@ const contextMenuActions = {
   },
 };
 
+// While selecting, a tap on the card selects it instead of opening it.
+const onCardClick = () => {
+  if (props.selectionMode) emit('toggleSelect', props.inboxItem);
+  else if (isAvailable.value) emit('click');
+};
+
 onBeforeMount(contextMenuActions.close);
 </script>
 
@@ -231,22 +243,38 @@ onBeforeMount(contextMenuActions.close);
     role="button"
     class="relative flex w-full min-w-0 gap-3 p-3 transition-colors duration-150 group"
     :class="{
-      'cursor-pointer': isAvailable,
+      'cursor-pointer': isAvailable || selectionMode,
       'ring-1 ring-inset ring-n-brand rounded-lg': isFocused,
+      'bg-n-brand/5': isSelected,
     }"
     :data-unread="isUnread"
     @contextmenu="contextMenuActions.open($event)"
-    @click="isAvailable && emit('click')"
+    @click="onCardClick"
   >
-    <Avatar
-      :name="contact.name || ''"
-      :src="contact.thumbnail"
-      :size="32"
-      :inbox="isAvailable ? stateInbox : null"
-      rounded-full
-      hide-offline-status
-      class="flex-shrink-0"
-    />
+    <div class="relative flex-shrink-0 size-8">
+      <Avatar
+        :name="contact.name || ''"
+        :src="contact.thumbnail"
+        :size="32"
+        :inbox="isAvailable ? stateInbox : null"
+        rounded-full
+        hide-offline-status
+        :class="selectionMode ? 'invisible' : 'lg:group-hover:invisible'"
+      />
+      <label
+        class="absolute inset-0 items-center justify-center cursor-pointer inbox-card-select"
+        :class="selectionMode ? 'flex' : 'hidden lg:group-hover:flex'"
+        @click.stop
+      >
+        <Checkbox
+          :model-value="isSelected"
+          @change="emit('toggleSelect', inboxItem)"
+        />
+        <span class="sr-only">
+          {{ $t('INBOX.BULK.SELECT_ITEM', { name: title }) }}
+        </span>
+      </label>
+    </div>
     <div class="flex flex-col flex-1 min-w-0 gap-0.5">
       <div class="flex items-start gap-2">
         <span

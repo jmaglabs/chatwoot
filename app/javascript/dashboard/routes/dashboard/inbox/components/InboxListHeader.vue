@@ -17,6 +17,7 @@ const props = defineProps({
   inboxId: { type: Number, default: null },
   reasons: { type: Array, default: () => [] },
   showReasons: { type: Boolean, default: true },
+  isSelecting: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -25,6 +26,7 @@ const emit = defineEmits([
   'update:inboxId',
   'update:reasons',
   'clearFilters',
+  'toggleSelection',
 ]);
 
 const { t } = useI18n();
@@ -107,6 +109,17 @@ const onFilterChange = option => {
       </span>
     </div>
     <div class="relative flex items-center flex-shrink-0 gap-1">
+      <NextButton
+        v-tooltip.top="$t('INBOX.LIST.SELECT')"
+        icon="i-lucide-list-checks"
+        slate
+        xs
+        :variant="isSelecting ? 'faded' : 'ghost'"
+        :aria-label="$t('INBOX.LIST.SELECT')"
+        :aria-pressed="isSelecting"
+        data-test="inbox-select-button"
+        @click="emit('toggleSelection')"
+      />
       <div class="relative">
         <NextButton
           :label="filterLabel"
