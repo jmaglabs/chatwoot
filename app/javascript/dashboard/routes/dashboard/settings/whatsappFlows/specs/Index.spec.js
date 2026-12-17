@@ -238,6 +238,10 @@ describe('WhatsApp Flows screen', () => {
     WhatsappFlowsAPI.preview.mockResolvedValue({
       data: { preview_url: PREVIEW_URL },
     });
+    WhatsappFlowsAPI.updateContactMapping.mockImplementation(
+      (inboxId, flowId, mapping) =>
+        Promise.resolve({ data: { contact_mapping: mapping } })
+    );
   });
 
   it('lists the Flows of every number with status, categories and number', async () => {
@@ -579,6 +583,22 @@ describe('WhatsApp Flows screen', () => {
 
     const select = detail.find('[data-test-id="flow-mapping-row"] select');
     expect(select.element.value).toBe('');
+    expect(select.findAll('option').map(option => option.text())).toContain(
+      'Contact phone (only when empty)'
+    );
+    // When to send in the conversation and when as a template button.
+    const help = detail.find('[data-test-id="flow-send-help"]');
+    expect(
+      help.find('[data-test-id="flow-send-help-conversation"]').text()
+    ).toContain('In the conversation (customer wrote in the last 24 h)');
+    expect(
+      help.find('[data-test-id="flow-send-help-template"]').text()
+    ).toContain('As a template button (first contact or after 24 h)');
+    expect(help.find('a').attributes()).toMatchObject({
+      href: 'https://business.facebook.com/wa/manage/message-templates/',
+      target: '_blank',
+    });
+    expect(help.text()).not.toContain('Publish the Flow first');
     await select.setValue('name');
     await detail.find('[data-test-id="flow-save"]').trigger('click');
     await flushPromises();
@@ -654,6 +674,15 @@ describe('WhatsApp Flows screen', () => {
       .find('[data-test-id="flow-builder-add-shortText"]')
       .trigger('click');
     await wrapper.find('[data-test-id="flow-builder-label"]').setValue('Nome');
+    const saveTo = wrapper.find('[data-test-id="flow-builder-save-to"]');
+    expect(saveTo.findAll('option').map(option => option.text())).toEqual([
+      'Do not save',
+      'Name',
+      'Email',
+      'Phone',
+      'Cidade',
+    ]);
+    await saveTo.setValue('name');
     WhatsappFlowsAPI.uploadJson.mockResolvedValue({ data: created });
     await submit.trigger('click');
     await flushPromises();
@@ -682,11 +711,17 @@ describe('WhatsApp Flows screen', () => {
         },
       },
     ]);
+    // Where the answer goes on the contact is saved with the new field name.
+    expect(WhatsappFlowsAPI.updateContactMapping).toHaveBeenCalledWith(3, 10, {
+      nome: 'name',
+    });
     const detail = wrapper.findComponent(WhatsappFlowDetail);
     expect(detail.props('flow')).toMatchObject({
       id: 10,
       inbox_name: 'Vendas',
+      contact_mapping: { nome: 'name' },
     });
+    expect(detail.props('flow')).not.toHaveProperty('mappingSaved');
   });
 
   it('only publishes a draft without errors from its view', async () => {
@@ -748,7 +783,7 @@ describe('WhatsApp Flows screen', () => {
     // Plain language first; Meta's own text only as a technical detail.
     const shown = wrapper.find('[data-test-id="flow-validation-error"]');
     expect(shown.text().replace(/\s+/g, ' ')).toContain(
-      'Page 1 (Boas-vindas) · item 2 · question: Meta did not accept what is here. Review this point.'
+      'Page 1 (Boas-vindas) · item 2 · label (question or button): Meta did not accept what is here. Review this point.'
     );
     const technical = shown.find(
       '[data-test-id="flow-validation-error-detail"]'
@@ -793,6 +828,13 @@ describe('WhatsApp Flows screen', () => {
     expect(checkedCategories()).toEqual(['Appointment booking']);
     expect(pageNames()).toHaveLength(2);
 
+    // "Blank" drops the name and category that only came from the template.
+    await pick('BLANK');
+    expect(name()).toBe('');
+    expect(checkedCategories()).toEqual([]);
+    await pick('APPOINTMENT_BOOKING');
+    expect(name()).toBe('Appointment');
+
     // After an edit, it asks first and keeps a name the person typed.
     await wrapper
       .find('[data-test-id="flow-builder-page-title"]')
@@ -814,6 +856,12 @@ describe('WhatsApp Flows screen', () => {
   });
 
   it('edits a draft in the visual editor and saves the generated JSON', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: {
+        payload: [FLOW, { ...DRAFT, contact_mapping: { full_name: 'name' } }],
+        inboxes: [SALES, SUPPORT],
+      },
+    });
     WhatsappFlowsAPI.flowJson.mockResolvedValue({
       data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON) },
     });
@@ -847,8 +895,16 @@ describe('WhatsApp Flows screen', () => {
     );
 
     await label.setValue('Nome completo');
+    // The saved contact mapping comes back on the field.
+    const saveTo = wrapper.find('[data-test-id="flow-builder-save-to"]');
+    expect(saveTo.element.value).toBe('name');
+    await saveTo.setValue('custom_attribute:cidade');
     await wrapper.find('[data-test-id="flow-edit-save"]').trigger('click');
     await flushPromises();
+
+    expect(WhatsappFlowsAPI.updateContactMapping).toHaveBeenCalledWith(8, 5, {
+      full_name: 'custom_attribute:cidade',
+    });
 
     const [, , text] = WhatsappFlowsAPI.uploadJson.mock.calls[0];
     const input = JSON.parse(text).screens[0].layout.children[0];

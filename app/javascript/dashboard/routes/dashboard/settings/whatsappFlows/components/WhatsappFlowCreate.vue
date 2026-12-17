@@ -11,6 +11,7 @@ import FlowBuilder from './builder/FlowBuilder.vue';
 import { newFlowModel } from './builder/blocks';
 import { TEMPLATES, templateModel } from './builder/templates';
 import { saveFlowModel } from './builder/save';
+import { useContactAttributes } from './useContactAttributes';
 import { FLOW_CATEGORIES } from './helpers';
 
 // New Flow (own view): number (Cloud inbox), name, categories and, optionally,
@@ -31,6 +32,7 @@ const props = defineProps({
 const emit = defineEmits(['back', 'created']);
 
 const { t } = useI18n();
+const contactAttributes = useContactAttributes();
 const inboxId = ref('');
 const name = ref('');
 const categories = ref([]);
@@ -76,19 +78,22 @@ const applyTemplate = id => {
   pendingTemplateId.value = null;
   templateId.value = id;
   initialModel.value = id ? templateModel(id, t) : blankModel();
-  if (!template) return;
-  const ownName =
-    name.value.trim() &&
-    !(previous && name.value === templateLabel(previous.id));
-  if (!ownName) name.value = templateLabel(id);
-  const ownCategories =
-    categories.value.length &&
-    !(
+  // Name and category that only came from the previous template follow the
+  // new choice; what the person typed stays.
+  const nameFromPrevious =
+    !name.value.trim() ||
+    Boolean(previous && name.value === templateLabel(previous.id));
+  const categoriesFromPrevious =
+    !categories.value.length ||
+    Boolean(
       previous &&
-      categories.value.length === 1 &&
-      categories.value[0] === previous.category
+        categories.value.length === 1 &&
+        categories.value[0] === previous.category
     );
-  if (!ownCategories) categories.value = [template.category];
+  if (nameFromPrevious) name.value = template ? templateLabel(id) : '';
+  if (categoriesFromPrevious) {
+    categories.value = template ? [template.category] : [];
+  }
 };
 
 const pickTemplate = id => {
@@ -172,8 +177,17 @@ const submit = async () => {
     // The draft exists now; a failure here keeps it, without pages.
     let flow = data;
     try {
-      flow = await saveFlowModel(inboxId.value, data.id, currentModel.value);
-      useAlert(t('WHATSAPP_FLOWS.CREATE.SUCCESS'));
+      const { mappingSaved, ...saved } = await saveFlowModel(
+        inboxId.value,
+        data.id,
+        currentModel.value
+      );
+      flow = saved;
+      useAlert(
+        mappingSaved
+          ? t('WHATSAPP_FLOWS.CREATE.SUCCESS')
+          : t('WHATSAPP_FLOWS.BUILDER.MAPPING_SAVE_ERROR')
+      );
     } catch (error) {
       useAlert(t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_ERROR'));
     }
@@ -361,6 +375,7 @@ const submit = async () => {
         ref="builder"
         :initial-model="initialModel"
         :show-errors="showErrors"
+        :contact-attributes="contactAttributes"
         @change="value => (currentModel = value)"
       />
     </div>

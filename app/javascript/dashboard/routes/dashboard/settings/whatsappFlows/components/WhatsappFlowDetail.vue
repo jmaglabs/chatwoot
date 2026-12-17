@@ -7,6 +7,7 @@ import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import WhatsappFlowStatusBadge from './WhatsappFlowStatusBadge.vue';
 import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
 import { useFlowActions } from './useFlowActions';
@@ -60,6 +61,7 @@ const targetGroups = computed(() => {
         { value: DONT_COPY, label: t('WHATSAPP_FLOWS.DETAIL.DONT_COPY') },
         { value: 'name', label: t('WHATSAPP_FLOWS.DETAIL.TARGET_NAME') },
         { value: 'email', label: t('WHATSAPP_FLOWS.DETAIL.TARGET_EMAIL') },
+        { value: 'phone', label: t('WHATSAPP_FLOWS.DETAIL.TARGET_PHONE') },
       ],
     },
   ];
@@ -81,6 +83,26 @@ const fields = computed(() =>
     label: props.flow.field_labels?.[field] || field,
   }))
 );
+
+// Where message templates (with a Flow button) are created.
+const TEMPLATES_URL =
+  'https://business.facebook.com/wa/manage/message-templates/';
+
+const sendWays = computed(() => [
+  {
+    id: 'conversation',
+    icon: 'i-lucide-message-circle',
+    title: t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.CONVERSATION_TITLE'),
+    body: t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.CONVERSATION_BODY'),
+  },
+  {
+    id: 'template',
+    icon: 'i-lucide-megaphone',
+    title: t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.TEMPLATE_TITLE'),
+    body: t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.TEMPLATE_BODY'),
+    link: TEMPLATES_URL,
+  },
+]);
 
 const screens = computed(() => props.flow.screens || []);
 const validationErrors = computed(() => props.flow.validation_errors || []);
@@ -435,14 +457,16 @@ onMounted(() => {
         {{ t('WHATSAPP_FLOWS.DETAIL.NO_FIELDS') }}
       </p>
       <template v-else>
-        <div class="grid grid-cols-2 gap-3 text-xs font-medium text-n-slate-11">
+        <div
+          class="hidden gap-3 text-xs font-medium text-n-slate-11 sm:grid sm:grid-cols-2"
+        >
           <span>{{ t('WHATSAPP_FLOWS.DETAIL.MAPPING_FIELD') }}</span>
           <span>{{ t('WHATSAPP_FLOWS.DETAIL.MAPPING_TARGET') }}</span>
         </div>
         <div
           v-for="field in fields"
           :key="field.key"
-          class="grid grid-cols-2 items-center gap-3"
+          class="grid grid-cols-1 items-center gap-1 sm:grid-cols-2 sm:gap-3"
           data-test-id="flow-mapping-row"
         >
           <div class="flex flex-col">
@@ -476,6 +500,50 @@ onMounted(() => {
     <p class="text-sm text-n-slate-11">
       {{ t('WHATSAPP_FLOWS.DETAIL.LEAD_HINT') }}
     </p>
+
+    <div
+      class="flex flex-col gap-3 rounded-xl border border-n-weak p-4"
+      data-test-id="flow-send-help"
+    >
+      <div class="flex flex-col gap-1">
+        <h4 class="text-sm font-medium text-n-slate-12">
+          {{ t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.TITLE') }}
+        </h4>
+        <p v-if="isDraft" class="text-sm text-n-amber-11">
+          {{ t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.PUBLISH_FIRST') }}
+        </p>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div
+          v-for="way in sendWays"
+          :key="way.id"
+          class="flex min-w-0 gap-3 rounded-lg bg-n-alpha-1 p-3"
+          :data-test-id="`flow-send-help-${way.id}`"
+        >
+          <Icon
+            :icon="way.icon"
+            class="mt-0.5 size-4 flex-shrink-0 text-n-slate-11"
+          />
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="text-sm font-medium text-n-slate-12 break-words">
+              {{ way.title }}
+            </span>
+            <span class="text-sm text-n-slate-11 break-words">
+              {{ way.body }}
+            </span>
+            <a
+              v-if="way.link"
+              :href="way.link"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm text-n-blue-11 hover:underline break-words"
+            >
+              {{ t('WHATSAPP_FLOWS.DETAIL.HOW_TO_SEND.TEMPLATE_LINK') }}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <Dialog
       ref="confirmDialog"

@@ -41,6 +41,26 @@ describe('ready templates', () => {
     });
   });
 
+  it('saves the name, e-mail and phone answers on the contact', () => {
+    const t = translator(en);
+    const saved = id =>
+      templateModel(id, t)
+        .screens.flatMap(screen => screen.blocks)
+        .filter(block => block.saveTo)
+        .map(block => [block.type, block.saveTo]);
+    expect(saved('SIGN_UP')).toEqual([
+      ['shortText', 'name'],
+      ['email', 'email'],
+      ['phone', 'phone'],
+    ]);
+    expect(saved('LEAD_GENERATION')).toEqual([
+      ['shortText', 'name'],
+      ['phone', 'phone'],
+      ['email', 'email'],
+    ]);
+    expect(saved('SURVEY')).toEqual([]);
+  });
+
   it('becomes a static Flow that ends on the last page with every answer', () => {
     const t = translator(ptBR);
     const json = generateFlowJson(templateModel('LEAD_GENERATION', t));

@@ -32,6 +32,11 @@ describe('Meta validation errors in plain language', () => {
       'TOO_MANY'
     );
     expect(
+      metaErrorKind({
+        message: 'The screen exceeds the maximum number of components (50).',
+      })
+    ).toBe('TOO_MANY');
+    expect(
       metaErrorKind({ error: 'MISSING_REQUIRED_PROPERTY', message: 'x' })
     ).toBe('REQUIRED');
     expect(metaErrorKind({ message: 'Duplicate id "a" found.' })).toBe(

@@ -14,6 +14,11 @@ import {
   maxLength,
   newOption,
 } from './blocks';
+import {
+  CUSTOM_ATTRIBUTE_PREFIX,
+  UNIQUE_TARGETS,
+  contactFieldsFor,
+} from './mapping';
 
 // One block of a page. It never changes the block itself: every edit goes up
 // as a patch (`update`), applied by the editor that owns the model.
@@ -22,6 +27,7 @@ const props = defineProps({
   index: { type: Number, required: true },
   total: { type: Number, required: true },
   issues: { type: Array, default: () => [] },
+  contactAttributes: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['update', 'move', 'remove']);
@@ -66,6 +72,34 @@ const invalidClass = (target, value, limitTarget = target) =>
     : 'outline-n-weak';
 
 const update = patch => emit('update', patch);
+
+// Where the answer is saved on the contact. A saved choice the list no longer
+// has (e.g. a removed attribute) stays visible so it is not lost silently.
+const contactFields = computed(() => {
+  const fields = contactFieldsFor(props.block.type);
+  const current = props.block.saveTo;
+  if (UNIQUE_TARGETS.includes(current)) {
+    if (!fields.includes(current)) fields.push(current);
+  }
+  return fields;
+});
+const attributeTargets = computed(() => {
+  const targets = props.contactAttributes.map(attribute => ({
+    value: `${CUSTOM_ATTRIBUTE_PREFIX}${attribute.attribute_key}`,
+    label: attribute.attribute_display_name || attribute.attribute_key,
+  }));
+  const current = props.block.saveTo || '';
+  if (
+    current.startsWith(CUSTOM_ATTRIBUTE_PREFIX) &&
+    !targets.some(target => target.value === current)
+  ) {
+    targets.push({
+      value: current,
+      label: current.slice(CUSTOM_ATTRIBUTE_PREFIX.length),
+    });
+  }
+  return targets;
+});
 
 const imageSrc = computed(() => {
   if (!props.block.src) return '';
@@ -425,6 +459,64 @@ const removeOption = key => {
           @update:model-value="value => update({ required: value })"
         />
         {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.REQUIRED') }}
+      </label>
+
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-n-slate-11">
+          {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.SAVE_TO') }}
+        </span>
+        <select
+          :value="block.saveTo || ''"
+          data-target="saveTo"
+          data-test-id="flow-builder-save-to"
+          :class="[inputClass, invalidClass('saveTo', '')]"
+          @change="update({ saveTo: $event.target.value })"
+        >
+          <option value="">
+            {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.SAVE_TO_NONE') }}
+          </option>
+          <optgroup
+            v-if="contactFields.length"
+            :label="t('WHATSAPP_FLOWS.BUILDER.FIELDS.SAVE_TO_CONTACT')"
+          >
+            <option
+              v-for="target in contactFields"
+              :key="target"
+              :value="target"
+            >
+              {{
+                t(
+                  `WHATSAPP_FLOWS.BUILDER.FIELDS.SAVE_TO_${target.toUpperCase()}`
+                )
+              }}
+            </option>
+          </optgroup>
+          <optgroup
+            v-if="attributeTargets.length"
+            :label="t('WHATSAPP_FLOWS.BUILDER.FIELDS.SAVE_TO_ATTRIBUTES')"
+          >
+            <option
+              v-for="target in attributeTargets"
+              :key="target.value"
+              :value="target.value"
+            >
+              {{ target.label }}
+            </option>
+          </optgroup>
+        </select>
+        <span
+          v-if="issueFor('saveTo')"
+          class="text-xs text-n-ruby-11"
+          data-test-id="flow-builder-save-to-error"
+        >
+          {{ issueText(issueFor('saveTo')) }}
+        </span>
+        <span
+          v-else-if="block.saveTo === 'phone'"
+          class="text-xs text-n-slate-11"
+        >
+          {{ t('WHATSAPP_FLOWS.BUILDER.FIELDS.SAVE_TO_PHONE_HINT') }}
+        </span>
       </label>
     </template>
   </div>

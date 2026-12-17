@@ -108,6 +108,30 @@ describe('validateFlowModel', () => {
     ]);
   });
 
+  it('does not let two fields fill the same contact name, e-mail or phone', () => {
+    const first = { ...field('shortText', 'Nome'), saveTo: 'name' };
+    const second = { ...field('shortText', 'Apelido'), saveTo: 'name' };
+    const city = {
+      ...field('shortText', 'Cidade'),
+      saveTo: 'custom_attribute:c',
+    };
+    const other = {
+      ...field('shortText', 'Bairro'),
+      saveTo: 'custom_attribute:c',
+    };
+    const issues = validateFlowModel({
+      screens: [page([first, city]), page([second, other])],
+    });
+    expect(issues).toEqual([
+      expect.objectContaining({
+        code: 'SAVE_TO_TWICE',
+        blockKey: second.key,
+        target: 'saveTo',
+        params: { field: 'Nome' },
+      }),
+    ]);
+  });
+
   it('still reports empty texts before their length', () => {
     const model = newFlowModel({ title: ' ', footerLabel: '' });
     model.screens[0].blocks = [field('shortText', '')];

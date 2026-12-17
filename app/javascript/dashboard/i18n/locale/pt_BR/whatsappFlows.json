@@ -79,7 +79,7 @@
         "FIX_HINT": "Clique em \"Editar flow\", corrija o ponto indicado e salve de novo.",
         "TECHNICAL": "Detalhe técnico",
         "PROPERTIES": {
-          "LABEL": "pergunta",
+          "LABEL": "nome que aparece (pergunta ou botão)",
           "TEXT": "texto",
           "TITLE": "título",
           "HELPER": "texto de ajuda",
@@ -97,6 +97,16 @@
           "INVALID": "A Meta não aceitou o que está aqui. Revise este ponto.",
           "GENERIC": "A Meta apontou um problema neste ponto."
         }
+      },
+      "TARGET_PHONE": "Telefone do contato (só se estiver vazio)",
+      "HOW_TO_SEND": {
+        "TITLE": "Como enviar este Flow",
+        "PUBLISH_FIRST": "Publique o Flow antes: só Flows publicados podem ser enviados.",
+        "CONVERSATION_TITLE": "Na conversa (cliente falou nas últimas 24 h)",
+        "CONVERSATION_BODY": "Abra a conversa, clique em \"Enviar Flow\" e escolha este Flow. Não precisa de aprovação.",
+        "TEMPLATE_TITLE": "Por template com botão (primeiro contato ou depois de 24 h)",
+        "TEMPLATE_BODY": "Crie no WhatsApp Manager um template de mensagem com botão de Flow e escolha este Flow. Depois que a Meta aprovar, envie o template pela conversa ou em campanhas.",
+        "TEMPLATE_LINK": "Abrir templates no WhatsApp Manager"
       }
     },
     "SEND": {
@@ -308,7 +318,15 @@
         "IMAGE_ALT": "Descrição da imagem (opcional)",
         "IMAGE_TYPE": "Use uma imagem JPG ou PNG.",
         "IMAGE_TOO_LARGE": "A imagem passa de 300 KB. Escolha uma menor.",
-        "LABEL_TIP": "Deixe a pergunta curta e explique o resto na ajuda."
+        "LABEL_TIP": "Deixe a pergunta curta e explique o resto na ajuda.",
+        "SAVE_TO": "Salvar a resposta no contato",
+        "SAVE_TO_NONE": "Não salvar",
+        "SAVE_TO_CONTACT": "Dados do contato",
+        "SAVE_TO_ATTRIBUTES": "Atributos do contato",
+        "SAVE_TO_NAME": "Nome",
+        "SAVE_TO_EMAIL": "E-mail",
+        "SAVE_TO_PHONE": "Telefone",
+        "SAVE_TO_PHONE_HINT": "Só é salvo se o contato ainda não tiver telefone. No WhatsApp ele já vem com o número de quem respondeu."
       },
       "ACTIONS": {
         "MOVE_UP": "Subir",
@@ -341,7 +359,8 @@
         "OPTIONS_TOO_MANY": "Use no máximo {max} opções (agora tem {count}).",
         "TOO_MANY_BLOCKS": "Cada página aceita até {max} blocos (esta tem {count}). Divida em mais páginas.",
         "TOO_MANY_IMAGES": "Cada página aceita até {max} imagens (esta tem {count}).",
-        "TOO_MANY_OPTINS": "Cada página aceita até {max} caixas de aceite (esta tem {count})."
+        "TOO_MANY_OPTINS": "Cada página aceita até {max} caixas de aceite (esta tem {count}).",
+        "SAVE_TO_TWICE": "O campo \"{field}\" já salva neste lugar. Escolha outro ou \"Não salvar\"."
       },
       "UNSUPPORTED": {
         "TITLE": "Este flow não abre no editor visual",
@@ -445,7 +464,8 @@
           "WHEN_3": "Só pesquisando",
           "OPT_IN": "Aceito ser contatado pela equipe."
         }
-      }
+      },
+      "MAPPING_SAVE_ERROR": "Flow salvo, mas não deu para salvar onde as respostas vão no contato. Tente salvar de novo."
     }
   }
 }
