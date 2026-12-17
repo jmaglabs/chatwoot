@@ -149,9 +149,11 @@
       "DEPRECATE_SUCCESS": "Flow deprecated",
       "DELETE": "Delete draft",
       "DELETE_TITLE": "Delete this draft?",
-      "DELETE_BODY": "The draft is deleted on Meta and here. Lead rules that use this Flow are left without a Flow.",
+      "DELETE_BODY": "The draft is deleted on Meta and here.",
+      "DELETE_RULES": "These lead rules use this Flow and will be turned off: {names}.",
       "DELETE_CONFIRM": "Delete draft",
       "DELETE_SUCCESS": "Draft deleted",
+      "DELETE_SUCCESS_RULES": "Draft deleted. Lead rules turned off: {names}",
       "ERROR": "Meta refused the action",
       "PUBLISHED_HINT": "Published Flows no longer change. To change it, create a new Flow copying this one."
     },

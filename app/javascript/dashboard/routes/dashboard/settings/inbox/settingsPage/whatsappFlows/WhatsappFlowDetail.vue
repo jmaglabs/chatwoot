@@ -149,15 +149,38 @@ const confirmDialog = ref(null);
 const pendingAction = ref(null);
 const isActing = ref(false);
 
+// Lead rules turned on that use this Flow: deleting the draft turns them off.
+const activeLeadRuleNames = computed(() =>
+  (props.flow.lead_rules || [])
+    .filter(rule => rule.active)
+    .map(rule => rule.name)
+);
+
 const pendingTexts = computed(() => {
   const prefix = ACTIONS[pendingAction.value]?.prefix;
   if (!prefix) return { title: '', body: '', confirm: '' };
+  let body = t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_BODY`);
+  if (prefix === 'DELETE' && activeLeadRuleNames.value.length) {
+    body = `${body} ${t('WHATSAPP_FLOWS.ACTIONS.DELETE_RULES', {
+      names: activeLeadRuleNames.value.join(', '),
+    })}`;
+  }
   return {
     title: t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_TITLE`),
-    body: t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_BODY`),
+    body,
     confirm: t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_CONFIRM`),
   };
 });
+
+const successText = (action, data) => {
+  const turnedOff = action === 'delete' ? data?.deactivated_lead_rules : [];
+  if (turnedOff?.length) {
+    return t('WHATSAPP_FLOWS.ACTIONS.DELETE_SUCCESS_RULES', {
+      names: turnedOff.join(', '),
+    });
+  }
+  return t(`WHATSAPP_FLOWS.ACTIONS.${ACTIONS[action].prefix}_SUCCESS`);
+};
 
 const askAction = action => {
   pendingAction.value = action;
@@ -170,7 +193,7 @@ const runAction = async () => {
   isActing.value = true;
   try {
     const { data } = await ACTIONS[action].call(props.inboxId, props.flow.id);
-    useAlert(t(`WHATSAPP_FLOWS.ACTIONS.${ACTIONS[action].prefix}_SUCCESS`));
+    useAlert(successText(action, data));
     confirmDialog.value?.close();
     if (action === 'delete') emit('deleted', props.flow);
     else emit('saved', data);
