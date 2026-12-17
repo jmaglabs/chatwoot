@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_233000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1074,6 +1074,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_233000) do
     t.index ["conversation_id"], name: "index_conversation_participants_on_conversation_id"
     t.index ["user_id", "conversation_id"], name: "index_conversation_participants_on_user_id_and_conversation_id", unique: true
     t.index ["user_id"], name: "index_conversation_participants_on_user_id"
+  end
+
+  create_table "conversation_reads", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "read_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["account_id", "read_at"], name: "index_conversation_reads_on_account_id_and_read_at"
+    t.index ["conversation_id", "user_id", "read_at"], name: "index_conversation_reads_on_conversation_user_read"
   end
 
   create_table "conversation_reminders", force: :cascade do |t|
@@ -2672,6 +2682,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_233000) do
   add_foreign_key "conversation_monitor_work_items", "conversations", on_delete: :cascade
   add_foreign_key "conversation_monitors", "accounts", on_delete: :cascade
   add_foreign_key "conversation_monitors", "users", on_delete: :nullify
+  add_foreign_key "conversation_reads", "accounts", on_delete: :cascade
+  add_foreign_key "conversation_reads", "conversations", on_delete: :cascade
+  add_foreign_key "conversation_reads", "users", on_delete: :cascade
   add_foreign_key "conversation_reminders", "accounts", on_delete: :cascade
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify

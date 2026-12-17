@@ -11,7 +11,8 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 // "Ver detalhes da mensagem": current status (with the platform's error when
 // it failed), ids, channel, author and the dates the server knows. A step the
 // message went through without a saved time shows "Not recorded"; steps that
-// did not happen are not listed.
+// did not happen are not listed. "Read by teammates" lists the first time each
+// agent of the account opened the conversation after the message.
 const props = defineProps({
   conversationId: {
     type: [String, Number],
@@ -143,6 +144,13 @@ const timeline = computed(() =>
     value: step.at
       ? formatDateTime(step.at)
       : t('MESSAGE_DETAILS.NOT_RECORDED'),
+  }))
+);
+
+const readBy = computed(() =>
+  (details.value?.read_by || []).map(reader => ({
+    ...reader,
+    value: formatDateTime(reader.at),
   }))
 );
 
@@ -358,6 +366,47 @@ defineExpose({ open });
             </div>
           </li>
         </ol>
+      </section>
+
+      <section
+        v-if="Array.isArray(details.read_by)"
+        class="flex flex-col gap-2"
+        data-test-id="message-details-read-by"
+      >
+        <h4 class="m-0 text-xs font-medium uppercase text-n-slate-11">
+          {{ t('MESSAGE_DETAILS.SECTIONS.READ_BY') }}
+        </h4>
+        <p class="m-0 text-xs text-n-slate-10">
+          {{ t('MESSAGE_DETAILS.READ_BY_HINT') }}
+        </p>
+        <ul
+          v-if="readBy.length"
+          class="flex flex-col gap-0 p-0 m-0 list-none border rounded-lg border-n-weak"
+        >
+          <li
+            v-for="reader in readBy"
+            :key="reader.id"
+            class="flex items-center gap-3 px-3 py-2 border-b border-n-weak last:border-b-0"
+          >
+            <Icon
+              icon="i-lucide-user-check"
+              class="flex-shrink-0 size-4 text-n-slate-11"
+            />
+            <div
+              class="flex flex-wrap items-baseline justify-between flex-1 min-w-0 gap-x-3"
+            >
+              <span class="min-w-0 text-sm break-words text-n-slate-12">
+                {{ reader.name }}
+              </span>
+              <span class="text-sm tabular-nums text-n-slate-12">
+                {{ reader.value }}
+              </span>
+            </div>
+          </li>
+        </ul>
+        <p v-else class="m-0 text-sm italic text-n-slate-10">
+          {{ t('MESSAGE_DETAILS.NOT_RECORDED') }}
+        </p>
       </section>
     </div>
   </Dialog>
