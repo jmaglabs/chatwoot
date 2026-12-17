@@ -39,8 +39,11 @@ class Crm::Funnels::AutomationService
   end
 
   # 4: card entered a won/lost stage -> resolve the conversation.
+  # Cards closed by an AI agent leave the conversation open: resolving it here
+  # would drop the AI reply still in the queue, release a handoff the agent just
+  # made or silence the agent that just received a transfer. A person resolves it.
   def task_closed(task, performed_by: nil)
-    return if performed_by.is_a?(CrmFunnel)
+    return if performed_by.is_a?(CrmFunnel) || ai_agent?(performed_by)
 
     funnel = task.funnel
     conversation = task.conversation
@@ -61,6 +64,10 @@ class Crm::Funnels::AutomationService
   end
 
   private
+
+  def ai_agent?(performer)
+    performer.is_a?(AgentBot) && CrmAiAgent.exists?(agent_bot_id: performer.id)
+  end
 
   def create_task(funnel, conversation, stage: funnel.first_open_stage, contact: nil)
     return if stage.blank? || (conversation && funnel.tasks.exists?(conversation_id: conversation.id))

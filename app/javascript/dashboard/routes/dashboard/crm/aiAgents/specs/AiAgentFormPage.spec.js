@@ -85,7 +85,7 @@ describe('AI agent form', () => {
     });
   });
 
-  it('creates a triage agent with inboxes, routes, handoff settings and only working capabilities', async () => {
+  it('creates a triage agent with inboxes, routes, handoff settings and the chosen actions', async () => {
     const wrapper = await mountPage();
 
     expect(mocks.dispatch).toHaveBeenCalledWith('teams/get');
@@ -115,6 +115,10 @@ describe('AI agent form', () => {
       .get('[data-testid="ai-agent-handoff-message"]')
       .setValue('Um momento.');
     await wrapper.get('[data-testid="ai-agent-reply-limit"]').setValue('15');
+    await wrapper
+      .findAll('[data-testid="ai-agent-capability"]')[2]
+      .get('input')
+      .setValue(true);
     await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
     await flushPromises();
 
@@ -126,7 +130,7 @@ describe('AI agent form', () => {
       instructions: 'Seja breve.',
       knowledge: 'Abrimos às 9h.',
       inbox_ids: [7],
-      capabilities: ['handoff'],
+      capabilities: ['handoff', 'open_case'],
       handoff_team_id: 5,
       handoff_assignee_id: 9,
       handoff_message: 'Um momento.',
@@ -140,7 +144,7 @@ describe('AI agent form', () => {
     });
   });
 
-  it('counts knowledge characters and marks planned capabilities as coming soon', async () => {
+  it('counts knowledge characters and starts every action off except handoff', async () => {
     const wrapper = await mountPage();
 
     await wrapper.get('[data-testid="ai-agent-knowledge"]').setValue('12345');
@@ -153,10 +157,15 @@ describe('AI agent form', () => {
 
     const capabilities = wrapper.findAll('[data-testid="ai-agent-capability"]');
     expect(capabilities).toHaveLength(4);
-    expect(capabilities[0].text()).not.toContain('CRM_AI_AGENTS.FORM.SOON');
     expect(capabilities[0].get('input').element.checked).toBe(true);
-    expect(capabilities[1].text()).toContain('CRM_AI_AGENTS.FORM.SOON');
-    expect(capabilities[1].get('input').element.disabled).toBe(true);
+    expect(capabilities[0].get('input').element.disabled).toBe(true);
+    capabilities.slice(1).forEach(item => {
+      expect(item.get('input').element.checked).toBe(false);
+      expect(item.get('input').element.disabled).toBe(false);
+    });
+    expect(capabilities[1].text()).toContain(
+      'CRM_AI_AGENTS.CAPABILITY_HELP.MOVE_CARD'
+    );
   });
 
   it('checks the name and reply limit before saving', async () => {

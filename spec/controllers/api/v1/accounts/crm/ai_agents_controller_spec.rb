@@ -28,7 +28,9 @@ RSpec.describe 'CRM AI agents API', type: :request do
 
     get path, headers: admin.create_new_auth_token
     expect(response.parsed_body['payload'].pluck('id')).to eq([id])
-    expect(response.parsed_body['meta']).to include('max_knowledge' => 30_000, 'active_capabilities' => ['handoff'])
+    expect(response.parsed_body['meta']).to include('max_knowledge' => 30_000,
+                                                    'active_capabilities' => %w[handoff move_card
+                                                                                open_case schedule_followup])
   end
 
   it 'updates the inboxes and deletes the agent' do

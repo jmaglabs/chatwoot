@@ -47,6 +47,29 @@ describe('ContactOptOutToggle', () => {
     vi.clearAllMocks();
   });
 
+  it('shows the explanation on tap and hides it for another contact', async () => {
+    CrmSendStopAPI.getContactOptOut.mockResolvedValue({ data: notOptedOut() });
+    const wrapper = await mountToggle();
+    const help = '[data-testid="contact-opt-out-help"]';
+    await wrapper
+      .get('[data-testid="contact-opt-out-help-toggle"]')
+      .trigger('click');
+    expect(wrapper.get(help).text()).toBe('CRM_SEND_STOP.CONTACT.OFF_HELP');
+
+    await wrapper.setProps({ contactId: 6 });
+    await flushPromises();
+
+    expect(wrapper.find(help).exists()).toBe(false);
+  });
+
+  it('has no explanation button while the contact is opted out', async () => {
+    CrmSendStopAPI.getContactOptOut.mockResolvedValue({ data: optedOut() });
+    const wrapper = await mountToggle();
+    expect(
+      wrapper.find('[data-testid="contact-opt-out-help-toggle"]').exists()
+    ).toBe(false);
+  });
+
   it('lets an agent mark the contact', async () => {
     CrmSendStopAPI.getContactOptOut.mockResolvedValue({ data: notOptedOut() });
     CrmSendStopAPI.markContactOptOut.mockResolvedValue({

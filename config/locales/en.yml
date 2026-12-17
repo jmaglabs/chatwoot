@@ -910,6 +910,20 @@ en:
         manual: 'a person took over'
     transfer:
       note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'
+    actions:
+      note: 'The AI agent %{agent} acted on this conversation:'
+      card_moved: 'Moved the card to %{stage}.'
+      card_closed: 'Did not move the card to %{stage}: the card is already closed.'
+      stage_unavailable: 'Did not move the card: the stage is not in a funnel of this inbox.'
+      case_opened: 'Opened the case "%{title}".'
+      case_already_open: 'Did not open a case: this conversation already has an open case.'
+      case_blank: 'Did not open a case: title or details missing.'
+      followup_started: 'Started the follow-up "%{flow}".'
+      followup_already_running: 'Did not start the follow-up "%{flow}": it is already running here.'
+      followup_unavailable: 'Did not start a follow-up: it is off or does not exist.'
+      followup_cancelled: 'Stopped the follow-up "%{flow}".'
+      followup_not_running: 'Did not stop a follow-up: none of that kind is running here.'
+      failed: 'Could not do the action %{action}.'
   crm_ai_settings:
     errors:
       budget_invalid: 'The monthly budget must be greater than zero (up to R$ 1,000,000), or left empty.'
@@ -1005,6 +1019,7 @@ en:
       categories_invalid: 'Choose at least one category from the list.'
       create_failed: 'Meta did not return the new Flow. Sync and try again.'
       flow_not_draft: 'This only works with a draft Flow. Published Flows cannot change on Meta.'
+      flow_has_errors: 'Fix the %{count} validation error(s) before publishing.'
       flow_not_deprecatable: 'Only a published Flow can be deprecated.'
       flow_json_required: 'Paste or upload the Flow JSON.'
       flow_json_too_large: 'The Flow JSON can have up to 1 MB.'

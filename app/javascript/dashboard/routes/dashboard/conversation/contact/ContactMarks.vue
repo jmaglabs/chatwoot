@@ -1,4 +1,5 @@
 <script setup>
+import { useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ContactLeadToggle from './ContactLeadToggle.vue';
 import ContactOptOutToggle from './ContactOptOutToggle.vue';
@@ -12,16 +13,17 @@ defineProps({
 });
 
 const { t } = useI18n();
+const titleId = `contact-marks-title-${useId()}`;
 </script>
 
 <template>
   <section
     class="flex flex-col w-full overflow-hidden border rounded-lg border-n-weak"
-    aria-labelledby="contact-marks-title"
+    :aria-labelledby="titleId"
     data-testid="contact-marks"
   >
     <h4
-      id="contact-marks-title"
+      :id="titleId"
       class="px-3 pt-2 mb-0 text-xs font-medium text-n-slate-11"
     >
       {{ t('CONTACT_PANEL.MARKS') }}

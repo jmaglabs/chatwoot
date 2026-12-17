@@ -332,6 +332,39 @@ describe('WhatsappFlowsPage', () => {
     expect(rows[0].text()).toContain('Cadastro');
   });
 
+  it('warns about the lead rules a deleted draft turns off', async () => {
+    WhatsappFlowsAPI.getForInbox.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            ...DRAFT,
+            lead_rules: [
+              { id: 1, name: 'Leads do Flow', active: true },
+              { id: 2, name: 'Regra antiga', active: false },
+            ],
+          },
+        ],
+      },
+    });
+    WhatsappFlowsAPI.deleteDraft.mockResolvedValue({
+      data: { deactivated_lead_rules: ['Leads do Flow'] },
+    });
+    const wrapper = await mountPage();
+    const detail = await openFlow(wrapper, 0);
+
+    await detail.find('[data-test-id="flow-delete"]').trigger('click');
+    const dialog = wrapper.find('[data-test-id="confirm-dialog"]');
+    expect(dialog.text()).toContain('will be turned off: Leads do Flow.');
+    expect(dialog.text()).not.toContain('Regra antiga');
+
+    await dialog.find('[data-test-id="confirm-ok"]').trigger('click');
+    await flushPromises();
+
+    expect(alert).toHaveBeenCalledWith(
+      'Draft deleted. Lead rules turned off: Leads do Flow'
+    );
+  });
+
   it('checks the Flow JSON before sending and shows Meta errors by line', async () => {
     const metaError = {
       error: 'INVALID_PROPERTY_VALUE',

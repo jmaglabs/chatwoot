@@ -266,7 +266,8 @@
       "stage_entered": "card entrou na etapa",
       "case_opened": "caso aberto",
       "lead_received": "lead recebido",
-      "appointment_no_show": "falta no agendamento"
+      "appointment_no_show": "falta no agendamento",
+      "ai_agent": "iniciado pela IA"
     },
     "END_REASONS": {
       "customer_replied": "O cliente respondeu",
@@ -279,6 +280,7 @@
       "end_step": "Chegou em um passo Encerrar",
       "conversation_resolved": "A conversa foi resolvida",
       "cancelled_by_agent": "Cancelado por um atendente",
+      "cancelled_by_ai": "Parado pela IA",
       "error": "Erro inesperado"
     },
     "EVENTS": {

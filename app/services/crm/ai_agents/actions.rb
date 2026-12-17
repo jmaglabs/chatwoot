@@ -1,0 +1,245 @@
+# What an AI agent may do in its conversation besides answering, each behind a
+# capability chosen per agent (all off by default, only handoff is fixed):
+# - move_card: move the conversation card to a stage of a funnel linked to the
+#   inbox (or of a funnel where the conversation already has a card), creating
+#   the card when the conversation has none in that funnel;
+# - open_case: open a support case, at most one open case per conversation;
+# - schedule_followup: start an active follow-up or stop a running one.
+#
+# The tools only acknowledge during the model call. This class lists the
+# choices in the prompt, then re-checks every call and applies it after the
+# answer was accounted and outside the conversation lock, as the agent bot
+# (Current.executed_by). Every call, done or refused, becomes one line of a
+# single private note, so the team sees what the AI did.
+class Crm::AiAgents::Actions
+  MAX_CALLS = 5
+  MAX_FUNNELS = 10
+  MAX_STAGES_PER_FUNNEL = 15
+  MAX_FLOWS = 20
+  TOOLS = {
+    'move_card' => Crm::AiAgents::MoveCardTool,
+    'open_case' => Crm::AiAgents::OpenCaseTool,
+    'schedule_followup' => [Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool]
+  }.freeze
+  CASE_TITLE_MAX = 160
+  CASE_DETAILS_MAX = 4_000
+  FOLLOWUP_START_REASON = 'ai_agent'.freeze
+  FOLLOWUP_CANCEL_REASON = 'cancelled_by_ai'.freeze
+
+  def initialize(agent:, conversation:)
+    @agent = agent
+    @conversation = conversation
+  end
+
+  def tools
+    TOOLS.flat_map { |capability, tools| @agent.capability?(capability) ? Array(tools) : [] }
+  end
+
+  def tool_names
+    tools.map(&:tool_name)
+  end
+
+  # Prompt text with the ids the model may use, or nil without action tools.
+  def prompt_section
+    parts = [move_card_section, open_case_section, followups_section].compact
+    return if parts.empty?
+
+    "## Actions you can take\nUse these tools only when the conversation clearly calls for it, and still answer " \
+      "the customer normally. Do not mention internal cards, cases or follow-ups to the customer.\n\n#{parts.join("\n\n")}"
+  end
+
+  # Applies the action calls of a model result. Returns the note lines.
+  def apply(tool_calls)
+    lines = []
+    as_agent do
+      requested(tool_calls).each do |call|
+        result = run(call[:name].to_s, call[:arguments].to_h.stringify_keys)
+        lines << result if result
+      end
+    end
+    lines
+  ensure
+    # Also on an unexpected error: what was already done stays on record.
+    add_note(lines) if lines.present?
+  end
+
+  private
+
+  def requested(tool_calls)
+    Array(tool_calls).select { |call| tool_names.include?(call[:name].to_s) }
+                     .uniq { |call| [call[:name].to_s, call[:arguments].to_h.stringify_keys] }
+                     .first(MAX_CALLS)
+  end
+
+  def run(name, arguments)
+    case name
+    when 'move_card' then move_card(arguments)
+    when 'open_case' then open_case(arguments)
+    when 'start_followup' then start_followup(arguments)
+    when 'cancel_followup' then cancel_followup(arguments)
+    end
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
+    Rails.logger.warn("[CRM AI agents] #{name} refused for conversation #{@conversation.id}: #{e.class}")
+    line(:failed, action: name)
+  end
+
+  # --- move_card ---
+
+  def move_card(arguments)
+    stage = movable_stages.find { |item| item.id == integer(arguments['stage_id']) }
+    return line(:stage_unavailable) if stage.nil?
+
+    task = stage.funnel.tasks.find_by(conversation_id: @conversation.id)
+    return line(:card_closed, stage: stage_label(stage)) if task && !task.open?
+    return if task&.stage_id == stage.id
+
+    place_card(task, stage)
+  end
+
+  def place_card(task, stage)
+    task ||= stage.funnel.tasks.new(account_id: @conversation.account_id, conversation: @conversation,
+                                    title: Crm::Funnels::TaskTitle.for(@conversation))
+    task.place!(stage, 0)
+    line(:card_moved, stage: stage_label(stage))
+  end
+
+  # Funnels where the conversation already has a card come first, so the
+  # limit never hides them; then the funnels linked to the inbox.
+  def movable_funnels
+    @movable_funnels ||= begin
+      scope = CrmFunnel.where(account_id: @conversation.account_id).includes(:stages).order(:id)
+      with_card = scope.where(id: CrmTask.where(conversation_id: @conversation.id).select(:funnel_id)).limit(MAX_FUNNELS).to_a
+      linked = scope.where(id: CrmFunnelInbox.where(inbox_id: @conversation.inbox_id).select(:funnel_id))
+                    .where.not(id: with_card.map(&:id)).limit(MAX_FUNNELS).to_a
+      (with_card + linked).first(MAX_FUNNELS)
+    end
+  end
+
+  def movable_stages
+    movable_funnels.flat_map { |funnel| funnel.stages.first(MAX_STAGES_PER_FUNNEL) }
+  end
+
+  def move_card_section
+    return unless @agent.capability?('move_card')
+
+    stages = movable_stages
+    return "### Funnel stages (move_card)\nNo funnel is linked to this inbox: do not call move_card." if stages.empty?
+
+    "### Funnel stages (move_card)\n#{current_cards_line}\n#{stages.map { |stage| stage_line(stage) }.join("\n")}"
+  end
+
+  def current_cards_line
+    cards = CrmTask.where(conversation_id: @conversation.id, funnel_id: movable_funnels.map(&:id)).includes(:funnel, :stage)
+    return 'This conversation has no card yet; move_card creates it.' if cards.empty?
+
+    "Current cards: #{cards.map { |card| "#{stage_label(card.stage)}#{' (closed)' unless card.open?}" }.join('; ')}."
+  end
+
+  def stage_line(stage)
+    details = [stage.meaning && "meaning: #{stage.meaning}", stage.closing? && "closes the card as #{stage.kind}",
+               stage.ai_description.presence].select(&:present?)
+    "- stage id #{stage.id}: #{stage_label(stage)}#{" (#{details.join('; ')})" if details.any?}"
+  end
+
+  def stage_label(stage)
+    "#{stage.funnel.name} > #{stage.name}"
+  end
+
+  # --- open_case ---
+
+  def open_case(arguments)
+    title = arguments['title'].to_s.squish.truncate(CASE_TITLE_MAX)
+    details = arguments['details'].to_s.strip.truncate(CASE_DETAILS_MAX)
+    return line(:case_blank) if title.blank? || details.blank?
+    return line(:case_already_open) if open_case_record
+
+    SupportCase.create!(conversation: @conversation, title: title, details: details)
+    line(:case_opened, title: title)
+  end
+
+  def open_case_record
+    SupportCase.open.where(conversation_id: @conversation.id).order(:id).first
+  end
+
+  def open_case_section
+    return unless @agent.capability?('open_case')
+
+    existing = open_case_record
+    return "### Support case (open_case)\nNo case is open for this conversation." if existing.nil?
+
+    "### Support case (open_case)\nA case is already open (\"#{existing.title}\"): do not call open_case."
+  end
+
+  # --- schedule_followup ---
+
+  def start_followup(arguments)
+    flow = active_flows.find { |item| item.id == integer(arguments['flow_id']) }
+    return line(:followup_unavailable) if flow.nil?
+
+    run = Crm::Followups::Starter.start(flow: flow, conversation: @conversation, reason: FOLLOWUP_START_REASON)
+    run ? line(:followup_started, flow: flow.name) : line(:followup_already_running, flow: flow.name)
+  end
+
+  def cancel_followup(arguments)
+    runs = running_runs.where(flow_id: integer(arguments['flow_id'])).includes(:flow).to_a
+    return line(:followup_not_running) if runs.empty?
+
+    runs.each { |run| Crm::Followups::Runner.new(run).cancel!(FOLLOWUP_CANCEL_REASON) }
+    line(:followup_cancelled, flow: runs.first.flow.name)
+  end
+
+  def active_flows
+    @active_flows ||= CrmFollowupFlow.where(account_id: @conversation.account_id).active.order(:name, :id).limit(MAX_FLOWS).to_a
+  end
+
+  def running_runs
+    CrmFollowupRun.active.where(account_id: @conversation.account_id, conversation_id: @conversation.id)
+  end
+
+  def followups_section
+    return unless @agent.capability?('schedule_followup')
+
+    flows = active_flows
+    return "### Follow-ups (start_followup, cancel_followup)\nNo follow-up is on: do not call these tools." if flows.empty?
+
+    running = running_runs.distinct.pluck(:flow_id)
+    lines = flows.map do |flow|
+      "- follow-up id #{flow.id}: #{flow.name}#{" (#{flow.description.squish.truncate(200)})" if flow.description.present?}" \
+        "#{' [running in this conversation]' if running.include?(flow.id)}"
+    end
+    "### Follow-ups (start_followup, cancel_followup)\n#{lines.join("\n")}"
+  end
+
+  # --- note ---
+
+  def line(key, **values)
+    with_account_locale { I18n.t("crm_ai_agents.actions.#{key}", **values) }
+  end
+
+  def add_note(lines)
+    content = with_account_locale { I18n.t('crm_ai_agents.actions.note', agent: @agent.name) }
+    Messages::MessageBuilder.new(@agent.agent_bot, @conversation,
+                                 { content: "#{content}\n#{lines.map { |item| "- #{item}" }.join("\n")}",
+                                   private: true, message_type: :outgoing }).perform
+  end
+
+  def with_account_locale(&)
+    locale = @conversation.account.locale.to_s
+    I18n.with_locale(I18n.locale_available?(locale) ? locale : I18n.default_locale, &)
+  end
+
+  def integer(value)
+    value.to_s.strip.match?(/\A\d+\z/) ? value.to_s.strip.to_i : nil
+  end
+
+  def as_agent
+    previous_executor = Current.executed_by
+    previous_user = Current.user
+    Current.executed_by = @agent.agent_bot
+    Current.user = nil
+    yield
+  ensure
+    Current.executed_by = previous_executor
+    Current.user = previous_user
+  end
+end

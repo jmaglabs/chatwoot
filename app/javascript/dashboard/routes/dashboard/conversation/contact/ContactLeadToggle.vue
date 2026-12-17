@@ -26,7 +26,9 @@ const isSaving = ref(false);
 const isLead = computed(() => !!mark.value?.lead);
 const isLocked = computed(() => isSaving.value || !mark.value);
 
-// Shown on hover only, so the panel stays short while the mark is off.
+// Hidden behind an info button (tap or hover), so the panel stays short.
+const showHelp = ref(false);
+
 const helpText = computed(() =>
   mark.value && !mark.value.lead && !mark.value.unmarked_at
     ? t('CRM_LEADS.CONTACT.OFF_HELP')
@@ -50,6 +52,7 @@ const details = computed(() => {
 });
 
 const load = async () => {
+  showHelp.value = false;
   mark.value = null;
   loadFailed.value = false;
   if (!props.contactId) return;
@@ -96,6 +99,17 @@ watch(() => props.contactId, load, { immediate: true });
       >
         <span class="i-lucide-user-star size-4 flex-shrink-0" />
         {{ t('CRM_LEADS.CONTACT.LABEL') }}
+        <button
+          v-if="helpText"
+          type="button"
+          class="flex items-center justify-center flex-shrink-0 p-0 rounded-full size-5 text-n-slate-10 hover:text-n-slate-12"
+          :aria-label="t('CONTACT_PANEL.MARK_HELP')"
+          :aria-expanded="showHelp"
+          data-testid="contact-lead-help-toggle"
+          @click="showHelp = !showHelp"
+        >
+          <span class="i-lucide-info size-3.5 flex-shrink-0" />
+        </button>
       </span>
       <Switch
         :model-value="isLead"
@@ -105,6 +119,13 @@ watch(() => props.contactId, load, { immediate: true });
         @update:model-value="toggle"
       />
     </div>
+    <p
+      v-if="showHelp && helpText"
+      class="text-xs text-n-slate-11 mb-0"
+      data-testid="contact-lead-help"
+    >
+      {{ helpText }}
+    </p>
     <p
       v-if="loadFailed"
       class="text-xs text-n-ruby-11 mb-0"

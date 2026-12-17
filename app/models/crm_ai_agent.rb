@@ -12,9 +12,10 @@
 class CrmAiAgent < ApplicationRecord
   ROLES = %w[triage specialist].freeze
   MAX_ROUTING_DESCRIPTION = 500
+  # handoff is always on; the others are chosen per agent and start off
+  # (see Crm::AiAgents::Actions).
   CAPABILITIES = %w[handoff move_card open_case schedule_followup].freeze
-  # Capabilities that work today; the others are planned and ignored.
-  ACTIVE_CAPABILITIES = %w[handoff].freeze
+  ACTIVE_CAPABILITIES = CAPABILITIES
   MAX_INSTRUCTIONS = 8_000
   MAX_KNOWLEDGE = 30_000
   MAX_HANDOFF_MESSAGE = 1_000

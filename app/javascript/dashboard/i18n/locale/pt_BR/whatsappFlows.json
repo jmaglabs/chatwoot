@@ -30,7 +30,7 @@
     "STATUS": {
       "DRAFT": "Rascunho",
       "PUBLISHED": "Publicado",
-      "DEPRECATED": "Obsoleto",
+      "DEPRECATED": "Descontinuado",
       "BLOCKED": "Bloqueado",
       "THROTTLED": "Limitado"
     },
@@ -149,9 +149,11 @@
       "DEPRECATE_SUCCESS": "Flow descontinuado",
       "DELETE": "Apagar rascunho",
       "DELETE_TITLE": "Apagar este rascunho?",
-      "DELETE_BODY": "O rascunho é apagado na Meta e aqui. Regras de Lead que usam este Flow ficam sem Flow.",
+      "DELETE_BODY": "O rascunho é apagado na Meta e aqui.",
+      "DELETE_RULES": "Estas regras de Lead usam este Flow e serão desativadas: {names}.",
       "DELETE_CONFIRM": "Apagar rascunho",
       "DELETE_SUCCESS": "Rascunho apagado",
+      "DELETE_SUCCESS_RULES": "Rascunho apagado. Regras de Lead desativadas: {names}",
       "ERROR": "A Meta recusou a ação",
       "PUBLISHED_HINT": "Flows publicados não mudam mais. Para alterar, crie um novo Flow copiando este."
     },
