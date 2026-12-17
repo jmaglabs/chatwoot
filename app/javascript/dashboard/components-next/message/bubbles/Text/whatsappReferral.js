@@ -1,8 +1,8 @@
 // Helpers for the Click to WhatsApp ad card (WhatsappReferral.vue).
 
 const PLATFORM_HOSTS = {
-  INSTAGRAM: ['instagram.com', 'instagr.am'],
-  FACEBOOK: ['facebook.com', 'fb.com', 'fb.me', 'fb.watch'],
+  INSTAGRAM: ['instagram.com', 'instagr.am', 'ig.me'],
+  FACEBOOK: ['facebook.com', 'fb.com', 'fb.me', 'fb.watch', 'm.me'],
 };
 
 // Only web links: anything else (javascript:, data:...) is dropped.
@@ -31,4 +31,12 @@ export const adPlatform = value => {
       PLATFORM_HOSTS[platform].some(matches)
     ) || null
   );
+};
+
+// 'AD' or 'POST'. Without a source type, only ads carry a click id (ctwa_clid).
+export const referralKind = referral => {
+  const sourceType = String(referral?.sourceType || '').toLowerCase();
+  if (sourceType === 'ad') return 'AD';
+  if (sourceType === 'post') return 'POST';
+  return referral?.ctwaClid ? 'AD' : 'POST';
 };

@@ -2,11 +2,15 @@
 # that Meta sends in the referral stop working after some time, so the picture
 # is downloaded once (Messages::AdThumbnailJob) and its address is kept in the
 # referral as `stored_thumbnail_url`, which the conversation shows first.
+# The card belongs to the message of the click: a later message that repeats
+# the same click (ctwa_clid) or, without it, the same ad (source_id) in the
+# conversation does not keep the referral. A new click shows the card again.
 module MessageAdThumbnail
   extend ActiveSupport::Concern
 
   included do
     has_one_attached :ad_thumbnail
+    before_create :drop_repeated_ad_referral
     after_create_commit :enqueue_ad_thumbnail_download
   end
 
@@ -16,12 +20,12 @@ module MessageAdThumbnail
     referral.is_a?(Hash) && referral.present? ? referral : nil
   end
 
-  # Picture to copy: the thumbnail (videos only have this one) or the image.
+  # Picture to copy: the image or, for videos, the thumbnail.
   def ad_thumbnail_source_url
     referral = ad_referral
     return if referral.nil? || referral['stored_thumbnail_url'].present?
 
-    referral.values_at('thumbnail_url', 'image_url').find { |url| url.is_a?(String) && url.match?(%r{\Ahttps://}i) }
+    referral.values_at('image_url', 'thumbnail_url').find { |url| url.is_a?(String) && url.match?(%r{\Ahttps://}i) }
   end
 
   def store_ad_thumbnail_url!
@@ -30,6 +34,24 @@ module MessageAdThumbnail
   end
 
   private
+
+  def drop_repeated_ad_referral
+    key, value = ad_referral_identity
+    return if value.nil? || conversation_id.nil?
+
+    repeated = Message.where(conversation_id: conversation_id)
+                      .where("(messages.content_attributes #>> '{}')::jsonb -> 'referral' ->> ? = ?", key, value)
+                      .exists?
+    self.content_attributes = content_attributes.except('referral') if repeated
+  end
+
+  def ad_referral_identity
+    referral = ad_referral
+    return if referral.nil?
+
+    clid = referral['ctwa_clid'].presence
+    clid ? ['ctwa_clid', clid.to_s] : ['source_id', referral['source_id'].presence&.to_s]
+  end
 
   def enqueue_ad_thumbnail_download
     return unless incoming? && ad_thumbnail_source_url

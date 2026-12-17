@@ -1,7 +1,11 @@
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import WhatsappReferral from '../Text/WhatsappReferral.vue';
-import { adPlatform, safeAdUrl } from '../Text/whatsappReferral.js';
+import {
+  adPlatform,
+  referralKind,
+  safeAdUrl,
+} from '../Text/whatsappReferral.js';
 
 const i18n = createI18n({
   legacy: false,
@@ -43,8 +47,17 @@ describe('whatsappReferral helpers', () => {
     expect(adPlatform('https://www.instagram.com/p/abc')).toBe('INSTAGRAM');
     expect(adPlatform('https://fb.me/abc')).toBe('FACEBOOK');
     expect(adPlatform('https://m.facebook.com/ads/1')).toBe('FACEBOOK');
+    expect(adPlatform('https://ig.me/abc')).toBe('INSTAGRAM');
+    expect(adPlatform('https://m.me/abc')).toBe('FACEBOOK');
     expect(adPlatform('https://notfacebook.com/x')).toBeNull();
     expect(adPlatform('')).toBeNull();
+  });
+
+  it('tells ads from posts', () => {
+    expect(referralKind({ sourceType: 'post', ctwaClid: 'x' })).toBe('POST');
+    expect(referralKind({ sourceType: 'AD' })).toBe('AD');
+    expect(referralKind({ ctwaClid: 'clique-1' })).toBe('AD');
+    expect(referralKind({})).toBe('POST');
   });
 });
 
@@ -75,6 +88,7 @@ describe('WhatsappReferral', () => {
 
   it('prefers the copy saved by Chatwoot and marks videos', () => {
     const wrapper = mountCard({
+      sourceType: 'ad',
       sourceUrl: 'https://www.instagram.com/p/teste',
       mediaType: 'video',
       thumbnailUrl: 'https://cdn.example.com/thumb.jpg',
@@ -94,6 +108,7 @@ describe('WhatsappReferral', () => {
 
   it('shows the empty state when the picture is broken', async () => {
     const wrapper = mountCard({
+      ctwaClid: 'clique-teste',
       headline: 'Promoção de teste',
       imageUrl: 'https://cdn.example.com/expirado.jpg',
     });
@@ -110,12 +125,18 @@ describe('WhatsappReferral', () => {
   });
 
   it('names posts and leaves out the media box without media', () => {
-    const wrapper = mountCard({ sourceType: 'post', body: 'Post fictício' });
+    const wrapper = mountCard({
+      sourceType: 'post',
+      body: 'Post fictício',
+      mediaType: 'video',
+      videoUrl: 'https://www.facebook.com/reel/teste',
+    });
 
     expect(find(wrapper, 'whatsapp-referral-title').text()).toBe(
       'Replied to a post'
     );
     expect(wrapper.find('img').exists()).toBe(false);
     expect(find(wrapper, 'whatsapp-referral-media-empty').exists()).toBe(false);
+    expect(wrapper.find('video').exists()).toBe(false);
   });
 });
