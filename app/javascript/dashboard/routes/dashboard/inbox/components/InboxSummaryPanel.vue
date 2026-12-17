@@ -16,6 +16,7 @@ import {
   tileClickView,
 } from '../helpers/inboxSummary';
 import InboxSummaryCharts from './InboxSummaryCharts.vue';
+import InboxMyPerformance from './InboxMyPerformance.vue';
 
 // Panel at the top of the Caixa de Entrada: numbers of what needs attention.
 // A card only opens the list with its filter; nothing is answered here.
@@ -35,6 +36,9 @@ const { t } = useI18n();
 const summary = ref(null);
 const isLoading = ref(false);
 const hasError = ref(false);
+// Bumped by the refresh button only: "Meu desempenho" reloads with it, not
+// with every notification.
+const reloadKey = ref(0);
 let refreshTimer = null;
 const REFRESH_DELAY = 1500;
 
@@ -49,6 +53,11 @@ const fetchSummary = async () => {
   } finally {
     isLoading.value = false;
   }
+};
+
+const refreshAll = () => {
+  reloadKey.value += 1;
+  fetchSummary();
 };
 
 const scheduleRefresh = () => {
@@ -152,7 +161,7 @@ onUnmounted(() => clearTimeout(refreshTimer));
           :is-loading="isLoading"
           :aria-label="$t('INBOX.SUMMARY.REFRESH')"
           :title="$t('INBOX.SUMMARY.REFRESH')"
-          @click="fetchSummary"
+          @click="refreshAll"
         />
         <NextButton
           :icon="collapsed ? 'i-lucide-chevron-down' : 'i-lucide-chevron-up'"
@@ -234,6 +243,7 @@ onUnmounted(() => clearTimeout(refreshTimer));
         :summary="summary"
         @select="view => emit('select', view)"
       />
+      <InboxMyPerformance :reload-key="reloadKey" />
     </template>
   </section>
 </template>

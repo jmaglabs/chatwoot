@@ -234,7 +234,7 @@
       "LIST": "Conversation list"
     },
     "COMMANDS": {
-      "GO_TO_MY_INBOX": "Go to My Inbox",
+      "GO_TO_MY_INBOX": "Go to Overview",
       "GO_TO_CONVERSATION_DASHBOARD": "Go to Conversation Dashboard",
       "GO_TO_MENTIONS": "Go to Mentions",
       "GO_TO_PARTICIPATING": "Go to Participating Conversations",
