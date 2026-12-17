@@ -9,6 +9,7 @@ import Select from 'dashboard/components-next/select/Select.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import WhatsappFlowStatusBadge from './WhatsappFlowStatusBadge.vue';
 import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
+import { useFlowActions } from './useFlowActions';
 import {
   CUSTOM_ATTRIBUTE_PREFIX,
   DEPRECATABLE_STATUSES,
@@ -20,15 +21,11 @@ import {
   safePreviewUrl,
 } from './helpers';
 
-// One Flow of the inbox: preview, status, screens, Meta validation errors,
+// One Flow (of any Cloud inbox of the account): preview, status, screens, Meta validation errors,
 // Flow JSON of drafts, publish / deprecate / delete (each confirmed first,
 // publish and deprecate cannot be undone on Meta) and which answers are
 // copied to the contact.
 const props = defineProps({
-  inboxId: {
-    type: Number,
-    required: true,
-  },
   flow: {
     type: Object,
     required: true,
@@ -111,7 +108,7 @@ const loadPreview = async () => {
   previewMessage.value = '';
   try {
     const { data } = await WhatsappFlowsAPI.preview(
-      props.inboxId,
+      props.flow.inbox_id,
       props.flow.id
     );
     previewUrl.value = safePreviewUrl(data?.preview_url);
@@ -129,80 +126,11 @@ const loadPreview = async () => {
   }
 };
 
-// Publish, deprecate and delete wait for the confirmation dialog.
-const ACTIONS = {
-  publish: {
-    prefix: 'PUBLISH',
-    call: (inboxId, flowId) => WhatsappFlowsAPI.publish(inboxId, flowId),
-  },
-  deprecate: {
-    prefix: 'DEPRECATE',
-    call: (inboxId, flowId) => WhatsappFlowsAPI.deprecate(inboxId, flowId),
-  },
-  delete: {
-    prefix: 'DELETE',
-    call: (inboxId, flowId) => WhatsappFlowsAPI.deleteDraft(inboxId, flowId),
-  },
-};
-
-const confirmDialog = ref(null);
-const pendingAction = ref(null);
-const isActing = ref(false);
-
-// Lead rules turned on that use this Flow: deleting the draft turns them off.
-const activeLeadRuleNames = computed(() =>
-  (props.flow.lead_rules || [])
-    .filter(rule => rule.active)
-    .map(rule => rule.name)
-);
-
-const pendingTexts = computed(() => {
-  const prefix = ACTIONS[pendingAction.value]?.prefix;
-  if (!prefix) return { title: '', body: '', confirm: '' };
-  let body = t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_BODY`);
-  if (prefix === 'DELETE' && activeLeadRuleNames.value.length) {
-    body = `${body} ${t('WHATSAPP_FLOWS.ACTIONS.DELETE_RULES', {
-      names: activeLeadRuleNames.value.join(', '),
-    })}`;
-  }
-  return {
-    title: t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_TITLE`),
-    body,
-    confirm: t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_CONFIRM`),
-  };
-});
-
-const successText = (action, data) => {
-  const turnedOff = action === 'delete' ? data?.deactivated_lead_rules : [];
-  if (turnedOff?.length) {
-    return t('WHATSAPP_FLOWS.ACTIONS.DELETE_SUCCESS_RULES', {
-      names: turnedOff.join(', '),
-    });
-  }
-  return t(`WHATSAPP_FLOWS.ACTIONS.${ACTIONS[action].prefix}_SUCCESS`);
-};
-
-const askAction = action => {
-  pendingAction.value = action;
-  confirmDialog.value?.open();
-};
-
-const runAction = async () => {
-  const action = pendingAction.value;
-  if (!ACTIONS[action]) return;
-  isActing.value = true;
-  try {
-    const { data } = await ACTIONS[action].call(props.inboxId, props.flow.id);
-    useAlert(successText(action, data));
-    confirmDialog.value?.close();
-    if (action === 'delete') emit('deleted', props.flow);
-    else emit('saved', data);
-  } catch (error) {
-    useAlert(error?.response?.data?.error || t('WHATSAPP_FLOWS.ACTIONS.ERROR'));
-  } finally {
-    isActing.value = false;
-  }
-};
+const { confirmDialog, isActing, pendingTexts, askAction, runAction } =
+  useFlowActions({
+    onSaved: data => emit('saved', data),
+    onDeleted: flow => emit('deleted', flow),
+  });
 
 const onJsonSaved = data => {
   emit('saved', data);
@@ -213,7 +141,7 @@ const save = async () => {
   isSaving.value = true;
   try {
     const { data } = await WhatsappFlowsAPI.updateContactMapping(
-      props.inboxId,
+      props.flow.inbox_id,
       props.flow.id,
       mappingPayload(form.value)
     );
@@ -261,6 +189,13 @@ onMounted(() => {
         <p class="text-xs text-n-slate-11">
           {{ t('WHATSAPP_FLOWS.DETAIL.FLOW_ID', { id: flow.flow_id }) }}
         </p>
+        <p
+          v-if="flow.inbox_name"
+          class="break-words text-xs text-n-slate-11"
+          data-test-id="flow-detail-inbox"
+        >
+          {{ t('WHATSAPP_FLOWS.DETAIL.INBOX', { name: flow.inbox_name }) }}
+        </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <NextButton
@@ -275,7 +210,7 @@ onMounted(() => {
               : undefined
           "
           data-test-id="flow-publish"
-          @click="askAction('publish')"
+          @click="askAction('publish', flow)"
         />
         <NextButton
           v-if="isDraft"
@@ -285,7 +220,7 @@ onMounted(() => {
           icon="i-lucide-trash-2"
           :label="t('WHATSAPP_FLOWS.ACTIONS.DELETE')"
           data-test-id="flow-delete"
-          @click="askAction('delete')"
+          @click="askAction('delete', flow)"
         />
         <NextButton
           v-if="canDeprecate"
@@ -295,7 +230,7 @@ onMounted(() => {
           icon="i-lucide-archive"
           :label="t('WHATSAPP_FLOWS.ACTIONS.DEPRECATE')"
           data-test-id="flow-deprecate"
-          @click="askAction('deprecate')"
+          @click="askAction('deprecate', flow)"
         />
       </div>
     </div>
@@ -341,7 +276,7 @@ onMounted(() => {
 
     <WhatsappFlowJsonEditor
       v-if="isDraft"
-      :inbox-id="inboxId"
+      :inbox-id="flow.inbox_id"
       :flow-id="flow.id"
       @saved="onJsonSaved"
     />
