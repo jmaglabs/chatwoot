@@ -112,8 +112,8 @@ class CrmMetaConnection < ApplicationRecord
     update!(token_status: status, token_error: error.to_s.truncate(255).presence, token_checked_at: Time.current)
   end
 
-  def record_test(ok:, message:)
-    update!(last_test_at: Time.current, last_test_status: ok ? 'ok' : 'failed', last_test_message: message.to_s.truncate(255))
+  def record_test(passed:, message:)
+    update!(last_test_at: Time.current, last_test_status: passed ? 'ok' : 'failed', last_test_message: message.to_s.truncate(255))
   end
 
   def serializable_hash(options = nil)

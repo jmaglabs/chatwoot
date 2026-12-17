@@ -53,7 +53,7 @@ class MetaCapi::TestEvent
   end
 
   def finish(outcome)
-    @connection.record_test(ok: outcome.ok, message: outcome.message) if @connection.persisted?
+    @connection.record_test(passed: outcome.ok, message: outcome.message) if @connection.persisted?
     outcome
   end
 end

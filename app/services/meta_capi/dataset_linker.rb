@@ -16,23 +16,22 @@ class MetaCapi::DatasetLinker
     reason = @dataset.unsupported_reason
     return failure(CrmMetaConnection.error_text("inbox_#{reason}")) if reason
 
-    found = client.get("/#{@dataset.waba_id}/dataset")
-    return failure(message_for(found)) unless found.ok
+    link_dataset
+  end
 
-    dataset_id = id_from(found.body)
-    unless dataset_id
-      created = client.post("/#{@dataset.waba_id}/dataset")
-      return failure(message_for(created)) unless created.ok
+  private
 
-      dataset_id = id_from(created.body)
-    end
+  def link_dataset
+    result = client.get("/#{@dataset.waba_id}/dataset")
+    result = client.post("/#{@dataset.waba_id}/dataset") if result.ok && id_from(result.body).nil?
+    return failure(message_for(result)) unless result.ok
+
+    dataset_id = id_from(result.body)
     return failure(CrmMetaConnection.error_text(:dataset_not_returned)) if dataset_id.blank?
 
     @dataset.update!(dataset_id: dataset_id, linked_at: Time.current)
     Outcome.new(ok: true, dataset_id: dataset_id, message: nil)
   end
-
-  private
 
   def client
     @client ||= MetaCapi::Client.new(@connection.access_token)

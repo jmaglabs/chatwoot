@@ -2,17 +2,16 @@ require 'rails_helper'
 
 RSpec.describe MetaCapi::Gate do
   let(:account) { create(:account) }
-
-  it 'is off without an account' do
-    expect(described_class.module_on?(nil)).to be(false)
-  end
-
   let(:modules) do
     Module.new do
       def self.enabled?(_account, _name)
         true
       end
     end
+  end
+
+  it 'is off without an account' do
+    expect(described_class.module_on?(nil)).to be(false)
   end
 
   it 'follows the Super Admin module when the module list has it' do

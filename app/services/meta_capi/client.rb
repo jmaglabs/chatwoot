@@ -51,9 +51,8 @@ class MetaCapi::Client
 
   private
 
-  def request(method, path, **options)
-    response = HTTParty.public_send(method, "#{BASE_URL}#{path}", headers: headers, open_timeout: OPEN_TIMEOUT,
-                                                                   read_timeout: READ_TIMEOUT, **options)
+  def request(method, path, **)
+    response = HTTParty.public_send(method, "#{BASE_URL}#{path}", headers: headers, open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT, **)
     result_from(response)
   rescue *NETWORK_ERRORS => e
     Result.new(ok: false, status: nil, body: {}, error_message: e.class.name)
