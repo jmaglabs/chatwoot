@@ -1587,8 +1587,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_220000) do
     t.datetime "reviewed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "crm_ai_agent_id"
     t.index ["account_id", "status", "created_at"], name: "index_crm_knowledge_suggestions_on_account_status_created"
     t.index ["contact_id"], name: "index_crm_knowledge_suggestions_on_contact_id"
+    t.index ["crm_ai_agent_id"], name: "index_crm_knowledge_suggestions_on_crm_ai_agent_id"
   end
 
   create_table "crm_lead_marks", force: :cascade do |t|
@@ -2740,6 +2742,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_220000) do
   add_foreign_key "crm_knowledge_suggestions", "accounts", on_delete: :cascade
   add_foreign_key "crm_knowledge_suggestions", "contacts", on_delete: :cascade
   add_foreign_key "crm_knowledge_suggestions", "conversations", column: "source_conversation_id", on_delete: :nullify
+  add_foreign_key "crm_knowledge_suggestions", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_knowledge_suggestions", "crm_contact_memories", column: "contact_memory_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "crm_knowledge_items", column: "knowledge_item_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "users", column: "reviewed_by_id", on_delete: :nullify

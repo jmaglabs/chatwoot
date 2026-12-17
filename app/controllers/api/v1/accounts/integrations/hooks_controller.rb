@@ -37,9 +37,10 @@ class Api::V1::Accounts::Integrations::HooksController < Api::V1::Accounts::Inte
 
   def reject_stripe_hook
     app_id = action_name == 'create' ? permitted_params[:app_id] : @hook.app_id
-    return unless app_id == 'stripe'
+    return unless %w[stripe external_contact_lookup].include?(app_id)
 
     # Stripe credentials and connection changes are managed by its OAuth and disconnect endpoints.
+    # The external contact lookup has its own admin endpoints (token and URL checks).
     head :not_found
   end
 
