@@ -106,6 +106,35 @@ describe('CrmReplySuggestionButton', () => {
     expect(mocks.alert).not.toHaveBeenCalled();
   });
 
+  it('drops a late draft or error after the button leaves the screen', async () => {
+    let resolve;
+    let reject;
+    mocks.suggest
+      .mockReturnValueOnce(
+        new Promise(done => {
+          resolve = done;
+        })
+      )
+      .mockReturnValueOnce(
+        new Promise((_, fail) => {
+          reject = fail;
+        })
+      );
+    const first = await mountButton();
+    const second = await mountButton();
+
+    await button(first).trigger('click');
+    await button(second).trigger('click');
+    first.unmount();
+    second.unmount();
+    resolve({ data: { content: 'Rascunho de outra tela' } });
+    reject({ response: { data: { error: 'failed', reason: 'timeout' } } });
+    await flushPromises();
+
+    expect(mocks.emit).not.toHaveBeenCalled();
+    expect(mocks.alert).not.toHaveBeenCalled();
+  });
+
   it('ignores clicks while a suggestion is loading', async () => {
     mocks.suggest.mockReturnValue(new Promise(() => {}));
     const wrapper = await mountButton();

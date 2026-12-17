@@ -84,11 +84,12 @@ export default {
     const { captainTasksEnabled } = useCaptain();
 
     // "Suggest reply" shows its label only when the panel has room for it,
-    // and steps aside on very narrow panels that already show Captain.
+    // and steps aside when even its icon would push "Mensagem Privada" to a
+    // second line (pt-BR needs 239 px for the mode toggle).
     const panelRef = ref(null);
     const { width: panelWidth } = useElementSize(panelRef);
     const crmSuggestionFits = computed(
-      () => !captainTasksEnabled.value || panelWidth.value >= 400
+      () => panelWidth.value >= (captainTasksEnabled.value ? 400 : 300)
     );
     const crmSuggestionCompact = computed(
       () =>
@@ -187,14 +188,22 @@ export default {
       :is-reply-restricted="isReplyRestricted"
       @toggle-mode="handleModeToggle"
     />
-    <div class="flex items-center mx-4 my-0">
+    <!-- Margins only with the warning: an empty spacer must not take the
+    room "Mensagem Privada" needs on 320 px screens. -->
+    <div
+      class="flex items-center my-0"
+      :class="{ 'mx-4': isMessageLengthReachingThreshold }"
+    >
       <div v-if="isMessageLengthReachingThreshold" class="text-xs">
         <span :class="charLengthClass">
           {{ characterLengthWarning }}
         </span>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div
+      v-if="showCrmReplySuggestion || captainTasksEnabled"
+      class="flex items-center gap-2"
+    >
       <CrmReplySuggestionButton
         v-if="showCrmReplySuggestion"
         :conversation-id="conversationId"

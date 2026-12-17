@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -26,6 +26,10 @@ const { accountId } = useAccount();
 const { isAvailable, loadAvailability, suggest } =
   useCrmReplySuggestion(accountId);
 const isLoading = ref(false);
+// Set when the button leaves the screen (other conversation, private note,
+// narrow panel). A late draft then goes nowhere: another editor may be
+// listening for the insert event by now.
+let isUnmounted = false;
 
 const errorMessage = reason => {
   const messages = {
@@ -48,7 +52,7 @@ const onClick = async () => {
     const content = await suggest(conversationId);
     // The agent may have opened another conversation meanwhile: the draft
     // belongs to the one it was asked for, so it is dropped.
-    if (props.conversationId !== conversationId) return;
+    if (isUnmounted || props.conversationId !== conversationId) return;
     if (!content.trim()) {
       useAlert(t('CRM_REPLY_SUGGESTION.ERRORS.FAILED'));
       return;
@@ -56,14 +60,17 @@ const onClick = async () => {
     emitter.emit(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content);
     useAlert(t('CRM_REPLY_SUGGESTION.INSERTED'));
   } catch (error) {
-    if (props.conversationId !== conversationId) return;
+    if (isUnmounted || props.conversationId !== conversationId) return;
     useAlert(errorMessage(suggestionErrorReason(error)));
   } finally {
-    isLoading.value = false;
+    if (!isUnmounted) isLoading.value = false;
   }
 };
 
 onMounted(loadAvailability);
+onBeforeUnmount(() => {
+  isUnmounted = true;
+});
 watch(accountId, loadAvailability);
 </script>
 
