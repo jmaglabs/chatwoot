@@ -3,7 +3,7 @@
     "SETTINGS": {
       "TAB": "WhatsApp Flows",
       "TITLE": "WhatsApp Flows",
-      "DESCRIPTION": "Forms that open inside WhatsApp. Create and publish them in the Meta Flow Builder, then sync here to send them from conversations.",
+      "DESCRIPTION": "Forms that open inside WhatsApp. Create them here or in the Meta Flow Builder, publish and send them from conversations.",
       "SYNC": "Sync",
       "SYNC_SUCCESS": "Flows synced with Meta",
       "SYNC_ERROR": "Could not sync the Flows",
@@ -11,9 +11,9 @@
       "LAST_SYNC": "Last sync: {time}",
       "NEVER_SYNCED": "Not synced yet",
       "EMPTY_TITLE": "No Flows yet",
-      "EMPTY_BODY": "Create a Flow in the Meta Flow Builder and click Sync.",
+      "EMPTY_BODY": "Click New Flow, or create one in the Meta Flow Builder and click Sync.",
       "BUILDER_LINK": "Open the Meta Flow Builder",
-      "BUILDER_HINT": "In WhatsApp Manager: Account tools › Flows. After you publish a Flow there, click Sync.",
+      "BUILDER_HINT": "The visual editor is in WhatsApp Manager (Account tools › Flows). Flows created there show up here after Sync.",
       "PREVIEW": "Preview",
       "PREVIEW_ERROR": "Could not open the preview",
       "PREVIEW_UNAVAILABLE": "Meta did not return a preview for this Flow",
@@ -24,7 +24,8 @@
         "STATUS": "Status",
         "CATEGORIES": "Categories",
         "ACTIONS": "Actions"
-      }
+      },
+      "NEW_FLOW": "New Flow"
     },
     "STATUS": {
       "DRAFT": "Draft",
@@ -63,7 +64,14 @@
       "SAVE": "Save",
       "SAVE_SUCCESS": "Settings saved",
       "SAVE_ERROR": "Could not save the settings",
-      "LEAD_HINT": "To mark the contact as a Lead or create a funnel card when someone answers, create a Lead rule with the condition \"Answered a WhatsApp Flow\"."
+      "LEAD_HINT": "To mark the contact as a Lead or create a funnel card when someone answers, create a Lead rule with the condition \"Answered a WhatsApp Flow\".",
+      "LOCATION": "Line {line}, column {column}",
+      "LOCATION_LINE": "Line {line}",
+      "PREVIEW_TITLE": "Preview",
+      "PREVIEW_HINT": "Preview made by Meta. On a phone it may look slightly different.",
+      "PREVIEW_OPEN": "Open in a new tab",
+      "PREVIEW_LOADING": "Loading the preview…",
+      "PREVIEW_RELOAD": "Reload"
     },
     "SEND": {
       "BUTTON": "Send Flow",
@@ -111,6 +119,57 @@
       "FLOW": "WhatsApp Flow",
       "DETAILS": "Flow: {name}",
       "SCREEN": "screen {screen}"
+    },
+    "CREATE": {
+      "TITLE": "New Flow",
+      "DESCRIPTION": "The Flow starts as a draft on Meta. Then upload the Flow JSON, check the preview and publish.",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "E.g. Customer sign-up",
+      "CATEGORIES": "Categories",
+      "CATEGORIES_HINT": "Choose at least one.",
+      "CLONE": "Copy from an existing Flow (optional)",
+      "CLONE_PLACEHOLDER": "Choose a Flow to copy",
+      "SUBMIT": "Create Flow",
+      "CANCEL": "Cancel",
+      "SUCCESS": "Flow created as a draft",
+      "ERROR": "Could not create the Flow",
+      "CLONE_NONE": "Do not copy, start from scratch"
+    },
+    "ACTIONS": {
+      "PUBLISH": "Publish",
+      "PUBLISH_TITLE": "Publish this Flow?",
+      "PUBLISH_BODY": "Publishing cannot be undone: after it, the Flow can no longer be changed or deleted on Meta. To change it, you will need to create a new Flow copying this one.",
+      "PUBLISH_CONFIRM": "Publish for good",
+      "PUBLISH_SUCCESS": "Flow published",
+      "PUBLISH_BLOCKED": "Fix the validation errors before publishing.",
+      "DEPRECATE": "Deprecate",
+      "DEPRECATE_TITLE": "Deprecate this Flow?",
+      "DEPRECATE_BODY": "Deprecating cannot be undone: the Flow can no longer be sent and cannot be reactivated on Meta.",
+      "DEPRECATE_CONFIRM": "Deprecate for good",
+      "DEPRECATE_SUCCESS": "Flow deprecated",
+      "DELETE": "Delete draft",
+      "DELETE_TITLE": "Delete this draft?",
+      "DELETE_BODY": "The draft is deleted on Meta and here. Lead rules that use this Flow are left without a Flow.",
+      "DELETE_CONFIRM": "Delete draft",
+      "DELETE_SUCCESS": "Draft deleted",
+      "ERROR": "Meta refused the action",
+      "PUBLISHED_HINT": "Published Flows no longer change. To change it, create a new Flow copying this one."
+    },
+    "JSON": {
+      "TITLE": "Flow JSON",
+      "DESCRIPTION": "Paste the JSON or choose a .json file. Meta validates it and returns the errors with line and column.",
+      "LOAD_CURRENT": "Load the current JSON",
+      "LOAD_ERROR": "Could not read the current JSON",
+      "EMPTY_CURRENT": "This Flow has no JSON on Meta yet",
+      "FILE": "Choose a .json file",
+      "FILE_TOO_LARGE": "The file can have up to 1 MB",
+      "PLACEHOLDER": "Paste the Flow JSON here",
+      "SUBMIT": "Validate and send to Meta",
+      "SUCCESS": "Flow JSON saved on Meta, no errors",
+      "SUCCESS_WITH_ERRORS": "Flow JSON saved on Meta with {count} error. Fix it before publishing. | Flow JSON saved on Meta with {count} errors. Fix them before publishing.",
+      "INVALID_LOCAL": "Invalid JSON at line {line}, column {column}. Nothing was sent.",
+      "INVALID_LOCAL_NO_POSITION": "Invalid JSON. Nothing was sent.",
+      "ERROR": "Could not send the Flow JSON"
     }
   }
 }

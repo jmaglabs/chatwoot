@@ -1000,6 +1000,15 @@ en:
       screen_invalid: 'Choose one of the screens of this Flow.'
       data_invalid: 'The initial data must be up to 50 fields and 10 KB.'
       mapping_invalid: 'Choose where to copy the field: name, email or a contact attribute (%{target} is not valid).'
+      name_required: 'Enter the Flow name.'
+      name_too_long: 'The Flow name can have up to %{max} characters.'
+      categories_invalid: 'Choose at least one category from the list.'
+      create_failed: 'Meta did not return the new Flow. Sync and try again.'
+      flow_not_draft: 'This only works with a draft Flow. Published Flows cannot change on Meta.'
+      flow_not_deprecatable: 'Only a published Flow can be deprecated.'
+      flow_json_required: 'Paste or upload the Flow JSON.'
+      flow_json_too_large: 'The Flow JSON can have up to 1 MB.'
+      flow_json_invalid: 'The text is not valid JSON.'
   crm_lead_sources:
     errors:
       name_blank: 'Enter a name for the lead source.'

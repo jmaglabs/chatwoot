@@ -6,16 +6,24 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import WhatsappFlowStatusBadge from './WhatsappFlowStatusBadge.vue';
+import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
 import {
   CUSTOM_ATTRIBUTE_PREFIX,
+  DEPRECATABLE_STATUSES,
   DONT_COPY,
+  errorLocation,
+  errorPaths,
   mappingFormFromFlow,
   mappingPayload,
+  safePreviewUrl,
 } from './helpers';
 
-// One Flow of the inbox: status, screens, Meta validation errors and which
-// answers are copied to the contact.
+// One Flow of the inbox: preview, status, screens, Meta validation errors,
+// Flow JSON of drafts, publish / deprecate / delete (each confirmed first,
+// publish and deprecate cannot be undone on Meta) and which answers are
+// copied to the contact.
 const props = defineProps({
   inboxId: {
     type: Number,
@@ -27,7 +35,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['back', 'saved', 'preview']);
+const emit = defineEmits(['back', 'saved', 'deleted']);
 
 const { t } = useI18n();
 const store = useStore();
@@ -79,6 +87,105 @@ const fields = computed(() =>
 const screens = computed(() => props.flow.screens || []);
 const validationErrors = computed(() => props.flow.validation_errors || []);
 
+const isDraft = computed(() => props.flow.status === 'DRAFT');
+const canDeprecate = computed(() =>
+  DEPRECATABLE_STATUSES.includes(props.flow.status)
+);
+
+const locationText = error => {
+  const location = errorLocation(error);
+  if (!location) return '';
+  return location.column != null
+    ? t('WHATSAPP_FLOWS.DETAIL.LOCATION', location)
+    : t('WHATSAPP_FLOWS.DETAIL.LOCATION_LINE', location);
+};
+
+// Preview inside the page (430 x 800, as Meta suggests).
+const previewUrl = ref(null);
+const previewKey = ref(0);
+const isPreviewLoading = ref(false);
+const previewMessage = ref('');
+
+const loadPreview = async () => {
+  isPreviewLoading.value = true;
+  previewMessage.value = '';
+  try {
+    const { data } = await WhatsappFlowsAPI.preview(
+      props.inboxId,
+      props.flow.id
+    );
+    previewUrl.value = safePreviewUrl(data?.preview_url);
+    previewKey.value += 1;
+    if (!previewUrl.value) {
+      previewMessage.value = t('WHATSAPP_FLOWS.SETTINGS.PREVIEW_UNAVAILABLE');
+    }
+  } catch (error) {
+    previewUrl.value = null;
+    previewMessage.value =
+      error?.response?.data?.error ||
+      t('WHATSAPP_FLOWS.SETTINGS.PREVIEW_ERROR');
+  } finally {
+    isPreviewLoading.value = false;
+  }
+};
+
+// Publish, deprecate and delete wait for the confirmation dialog.
+const ACTIONS = {
+  publish: {
+    prefix: 'PUBLISH',
+    call: (inboxId, flowId) => WhatsappFlowsAPI.publish(inboxId, flowId),
+  },
+  deprecate: {
+    prefix: 'DEPRECATE',
+    call: (inboxId, flowId) => WhatsappFlowsAPI.deprecate(inboxId, flowId),
+  },
+  delete: {
+    prefix: 'DELETE',
+    call: (inboxId, flowId) => WhatsappFlowsAPI.deleteDraft(inboxId, flowId),
+  },
+};
+
+const confirmDialog = ref(null);
+const pendingAction = ref(null);
+const isActing = ref(false);
+
+const pendingTexts = computed(() => {
+  const prefix = ACTIONS[pendingAction.value]?.prefix;
+  if (!prefix) return { title: '', body: '', confirm: '' };
+  return {
+    title: t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_TITLE`),
+    body: t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_BODY`),
+    confirm: t(`WHATSAPP_FLOWS.ACTIONS.${prefix}_CONFIRM`),
+  };
+});
+
+const askAction = action => {
+  pendingAction.value = action;
+  confirmDialog.value?.open();
+};
+
+const runAction = async () => {
+  const action = pendingAction.value;
+  if (!ACTIONS[action]) return;
+  isActing.value = true;
+  try {
+    const { data } = await ACTIONS[action].call(props.inboxId, props.flow.id);
+    useAlert(t(`WHATSAPP_FLOWS.ACTIONS.${ACTIONS[action].prefix}_SUCCESS`));
+    confirmDialog.value?.close();
+    if (action === 'delete') emit('deleted', props.flow);
+    else emit('saved', data);
+  } catch (error) {
+    useAlert(error?.response?.data?.error || t('WHATSAPP_FLOWS.ACTIONS.ERROR'));
+  } finally {
+    isActing.value = false;
+  }
+};
+
+const onJsonSaved = data => {
+  emit('saved', data);
+  loadPreview();
+};
+
 const save = async () => {
   isSaving.value = true;
   try {
@@ -102,6 +209,7 @@ const save = async () => {
 
 onMounted(() => {
   if (!contactAttributes.value.length) store.dispatch('attributes/get');
+  loadPreview();
 });
 </script>
 
@@ -131,15 +239,52 @@ onMounted(() => {
           {{ t('WHATSAPP_FLOWS.DETAIL.FLOW_ID', { id: flow.flow_id }) }}
         </p>
       </div>
-      <NextButton
-        faded
-        slate
-        sm
-        icon="i-lucide-eye"
-        :label="t('WHATSAPP_FLOWS.SETTINGS.PREVIEW')"
-        @click="emit('preview', flow)"
-      />
+      <div class="flex flex-wrap gap-2">
+        <NextButton
+          v-if="isDraft"
+          sm
+          icon="i-lucide-send"
+          :label="t('WHATSAPP_FLOWS.ACTIONS.PUBLISH')"
+          :disabled="validationErrors.length > 0"
+          :title="
+            validationErrors.length
+              ? t('WHATSAPP_FLOWS.ACTIONS.PUBLISH_BLOCKED')
+              : undefined
+          "
+          data-test-id="flow-publish"
+          @click="askAction('publish')"
+        />
+        <NextButton
+          v-if="isDraft"
+          faded
+          ruby
+          sm
+          icon="i-lucide-trash-2"
+          :label="t('WHATSAPP_FLOWS.ACTIONS.DELETE')"
+          data-test-id="flow-delete"
+          @click="askAction('delete')"
+        />
+        <NextButton
+          v-if="canDeprecate"
+          faded
+          ruby
+          sm
+          icon="i-lucide-archive"
+          :label="t('WHATSAPP_FLOWS.ACTIONS.DEPRECATE')"
+          data-test-id="flow-deprecate"
+          @click="askAction('deprecate')"
+        />
+      </div>
     </div>
+    <p v-if="!isDraft" class="-mt-4 text-sm text-n-slate-11">
+      {{ t('WHATSAPP_FLOWS.ACTIONS.PUBLISHED_HINT') }}
+    </p>
+    <p
+      v-if="isDraft && validationErrors.length"
+      class="-mt-4 text-sm text-n-amber-11"
+    >
+      {{ t('WHATSAPP_FLOWS.ACTIONS.PUBLISH_BLOCKED') }}
+    </p>
 
     <div
       v-if="validationErrors.length"
@@ -149,13 +294,85 @@ onMounted(() => {
       <p class="text-sm font-medium text-n-amber-11">
         {{ t('WHATSAPP_FLOWS.DETAIL.VALIDATION_ERRORS') }}
       </p>
-      <p
+      <div
         v-for="(error, index) in validationErrors"
         :key="index"
-        class="text-sm text-n-amber-11"
+        class="flex flex-col text-sm text-n-amber-11"
+        data-test-id="flow-validation-error"
       >
-        {{ error.message || error.error }}
+        <span>
+          <strong v-if="locationText(error)" class="font-medium">
+            {{ locationText(error) }}:
+          </strong>
+          {{ error.message || error.error }}
+        </span>
+        <code
+          v-for="path in errorPaths(error)"
+          :key="path"
+          class="text-xs text-n-amber-11"
+        >
+          {{ path }}
+        </code>
+      </div>
+    </div>
+
+    <WhatsappFlowJsonEditor
+      v-if="isDraft"
+      :inbox-id="inboxId"
+      :flow-id="flow.id"
+      @saved="onJsonSaved"
+    />
+
+    <div class="flex flex-col gap-3 rounded-xl border border-n-weak p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-col gap-1">
+          <h4 class="text-sm font-medium text-n-slate-12">
+            {{ t('WHATSAPP_FLOWS.DETAIL.PREVIEW_TITLE') }}
+          </h4>
+          <p class="text-xs text-n-slate-11">
+            {{ t('WHATSAPP_FLOWS.DETAIL.PREVIEW_HINT') }}
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <a
+            v-if="previewUrl"
+            :href="previewUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-sm font-medium text-n-blue-11 hover:underline"
+          >
+            {{ t('WHATSAPP_FLOWS.DETAIL.PREVIEW_OPEN') }}
+          </a>
+          <NextButton
+            faded
+            slate
+            sm
+            icon="i-lucide-refresh-ccw"
+            :label="t('WHATSAPP_FLOWS.DETAIL.PREVIEW_RELOAD')"
+            :is-loading="isPreviewLoading"
+            data-test-id="flow-preview-reload"
+            @click="loadPreview"
+          />
+        </div>
+      </div>
+      <p v-if="isPreviewLoading && !previewUrl" class="text-sm text-n-slate-11">
+        {{ t('WHATSAPP_FLOWS.DETAIL.PREVIEW_LOADING') }}
       </p>
+      <p v-else-if="previewMessage" class="text-sm text-n-slate-11">
+        {{ previewMessage }}
+      </p>
+      <iframe
+        v-if="previewUrl"
+        :key="previewKey"
+        :src="previewUrl"
+        :title="t('WHATSAPP_FLOWS.DETAIL.PREVIEW_TITLE')"
+        width="430"
+        height="800"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        referrerpolicy="no-referrer"
+        class="max-w-full rounded-xl border border-n-weak"
+        data-test-id="flow-preview-frame"
+      />
     </div>
 
     <div class="flex flex-col gap-2 rounded-xl border border-n-weak p-4">
@@ -233,5 +450,15 @@ onMounted(() => {
     <p class="text-sm text-n-slate-11">
       {{ t('WHATSAPP_FLOWS.DETAIL.LEAD_HINT') }}
     </p>
+
+    <Dialog
+      ref="confirmDialog"
+      type="alert"
+      :title="pendingTexts.title"
+      :description="pendingTexts.body"
+      :confirm-button-label="pendingTexts.confirm"
+      :is-loading="isActing"
+      @confirm="runAction"
+    />
   </div>
 </template>

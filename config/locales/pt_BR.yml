@@ -1004,6 +1004,15 @@ pt_BR:
       screen_invalid: 'Escolha uma das telas deste Flow.'
       data_invalid: 'Os dados iniciais podem ter até 50 campos e 10 KB.'
       mapping_invalid: 'Escolha para onde copiar o campo: nome, e-mail ou um atributo do contato (%{target} não é válido).'
+      name_required: 'Informe o nome do Flow.'
+      name_too_long: 'O nome do Flow pode ter até %{max} caracteres.'
+      categories_invalid: 'Escolha ao menos uma categoria da lista.'
+      create_failed: 'A Meta não devolveu o novo Flow. Sincronize e tente de novo.'
+      flow_not_draft: 'Só dá para fazer isso com um Flow em rascunho. Flows publicados não mudam mais na Meta.'
+      flow_not_deprecatable: 'Só dá para descontinuar um Flow publicado.'
+      flow_json_required: 'Cole ou envie o Flow JSON.'
+      flow_json_too_large: 'O Flow JSON pode ter até 1 MB.'
+      flow_json_invalid: 'O texto não é um JSON válido.'
   crm_lead_sources:
     errors:
       name_blank: 'Informe um nome para a fonte de captação.'

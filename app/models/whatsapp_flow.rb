@@ -41,6 +41,9 @@
 class WhatsappFlow < ApplicationRecord
   STATUSES = %w[DRAFT PUBLISHED DEPRECATED BLOCKED THROTTLED].freeze
   SENDABLE_STATUSES = %w[PUBLISHED THROTTLED].freeze
+  DEPRECATABLE_STATUSES = %w[PUBLISHED THROTTLED BLOCKED].freeze
+  CATEGORIES = %w[SIGN_UP SIGN_IN APPOINTMENT_BOOKING LEAD_GENERATION CONTACT_US CUSTOMER_SUPPORT SURVEY OTHER].freeze
+  MAX_NAME_LENGTH = 200
   CONTACT_TARGETS = %w[name email].freeze
   CUSTOM_ATTRIBUTE_PREFIX = 'custom_attribute:'.freeze
   TOKEN_PREFIX = 'cwflow'.freeze
@@ -70,6 +73,19 @@ class WhatsappFlow < ApplicationRecord
 
   def sendable?
     SENDABLE_STATUSES.include?(status)
+  end
+
+  def draft?
+    status == 'DRAFT'
+  end
+
+  def deprecatable?
+    DEPRECATABLE_STATUSES.include?(status)
+  end
+
+  # Fields read from the Flow JSON, the only ones the contact mapping can use.
+  def field_keys
+    ((field_labels.is_a?(Hash) ? field_labels.keys : []) + (field_options.is_a?(Hash) ? field_options.keys : [])).uniq
   end
 
   def screen_ids

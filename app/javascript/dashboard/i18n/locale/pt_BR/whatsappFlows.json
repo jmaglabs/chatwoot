@@ -3,7 +3,7 @@
     "SETTINGS": {
       "TAB": "WhatsApp Flows",
       "TITLE": "WhatsApp Flows",
-      "DESCRIPTION": "Formulários que abrem dentro do WhatsApp. Crie e publique no Flow Builder da Meta e sincronize aqui para enviar pelas conversas.",
+      "DESCRIPTION": "Formulários que abrem dentro do WhatsApp. Crie aqui ou no Flow Builder da Meta, publique e envie pelas conversas.",
       "SYNC": "Sincronizar",
       "SYNC_SUCCESS": "Flows sincronizados com a Meta",
       "SYNC_ERROR": "Não foi possível sincronizar os Flows",
@@ -11,9 +11,9 @@
       "LAST_SYNC": "Última sincronização: {time}",
       "NEVER_SYNCED": "Ainda não sincronizado",
       "EMPTY_TITLE": "Nenhum Flow ainda",
-      "EMPTY_BODY": "Crie um Flow no Flow Builder da Meta e clique em Sincronizar.",
+      "EMPTY_BODY": "Clique em Novo Flow, ou crie no Flow Builder da Meta e clique em Sincronizar.",
       "BUILDER_LINK": "Abrir o Flow Builder da Meta",
-      "BUILDER_HINT": "No Gerenciador do WhatsApp: Ferramentas da conta › Flows. Depois de publicar o Flow lá, clique em Sincronizar.",
+      "BUILDER_HINT": "O editor visual fica no Gerenciador do WhatsApp (Ferramentas da conta › Flows). Flows criados lá aparecem aqui depois de Sincronizar.",
       "PREVIEW": "Prévia",
       "PREVIEW_ERROR": "Não foi possível abrir a prévia",
       "PREVIEW_UNAVAILABLE": "A Meta não devolveu prévia para este Flow",
@@ -24,7 +24,8 @@
         "STATUS": "Status",
         "CATEGORIES": "Categorias",
         "ACTIONS": "Ações"
-      }
+      },
+      "NEW_FLOW": "Novo Flow"
     },
     "STATUS": {
       "DRAFT": "Rascunho",
@@ -63,7 +64,14 @@
       "SAVE": "Salvar",
       "SAVE_SUCCESS": "Configuração salva",
       "SAVE_ERROR": "Não foi possível salvar a configuração",
-      "LEAD_HINT": "Para marcar o contato como Lead ou criar um card no funil quando alguém responder, crie uma regra de Lead com a condição \"Respondeu um WhatsApp Flow\"."
+      "LEAD_HINT": "Para marcar o contato como Lead ou criar um card no funil quando alguém responder, crie uma regra de Lead com a condição \"Respondeu um WhatsApp Flow\".",
+      "LOCATION": "Linha {line}, coluna {column}",
+      "LOCATION_LINE": "Linha {line}",
+      "PREVIEW_TITLE": "Prévia",
+      "PREVIEW_HINT": "Prévia gerada pela Meta. No celular a aparência pode mudar um pouco.",
+      "PREVIEW_OPEN": "Abrir em nova aba",
+      "PREVIEW_LOADING": "Carregando a prévia…",
+      "PREVIEW_RELOAD": "Recarregar"
     },
     "SEND": {
       "BUTTON": "Enviar Flow",
@@ -111,6 +119,57 @@
       "FLOW": "WhatsApp Flow",
       "DETAILS": "Flow: {name}",
       "SCREEN": "tela {screen}"
+    },
+    "CREATE": {
+      "TITLE": "Novo Flow",
+      "DESCRIPTION": "O Flow nasce como rascunho na Meta. Depois envie o Flow JSON, confira a prévia e publique.",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "Ex.: Cadastro de clientes",
+      "CATEGORIES": "Categorias",
+      "CATEGORIES_HINT": "Escolha ao menos uma.",
+      "CLONE": "Copiar de um Flow existente (opcional)",
+      "CLONE_PLACEHOLDER": "Escolha um Flow para copiar",
+      "SUBMIT": "Criar Flow",
+      "CANCEL": "Cancelar",
+      "SUCCESS": "Flow criado como rascunho",
+      "ERROR": "Não foi possível criar o Flow",
+      "CLONE_NONE": "Não copiar, começar do zero"
+    },
+    "ACTIONS": {
+      "PUBLISH": "Publicar",
+      "PUBLISH_TITLE": "Publicar este Flow?",
+      "PUBLISH_BODY": "Publicar não tem volta: depois disso o Flow não pode mais ser alterado nem apagado na Meta. Para mudar algo, será preciso criar um novo Flow copiando este.",
+      "PUBLISH_CONFIRM": "Publicar definitivamente",
+      "PUBLISH_SUCCESS": "Flow publicado",
+      "PUBLISH_BLOCKED": "Corrija os erros de validação antes de publicar.",
+      "DEPRECATE": "Descontinuar",
+      "DEPRECATE_TITLE": "Descontinuar este Flow?",
+      "DEPRECATE_BODY": "Descontinuar não tem volta: o Flow deixa de poder ser enviado e não pode ser reativado na Meta.",
+      "DEPRECATE_CONFIRM": "Descontinuar definitivamente",
+      "DEPRECATE_SUCCESS": "Flow descontinuado",
+      "DELETE": "Apagar rascunho",
+      "DELETE_TITLE": "Apagar este rascunho?",
+      "DELETE_BODY": "O rascunho é apagado na Meta e aqui. Regras de Lead que usam este Flow ficam sem Flow.",
+      "DELETE_CONFIRM": "Apagar rascunho",
+      "DELETE_SUCCESS": "Rascunho apagado",
+      "ERROR": "A Meta recusou a ação",
+      "PUBLISHED_HINT": "Flows publicados não mudam mais. Para alterar, crie um novo Flow copiando este."
+    },
+    "JSON": {
+      "TITLE": "Flow JSON",
+      "DESCRIPTION": "Cole o JSON ou escolha um arquivo .json. A Meta valida e devolve os erros com a linha e a coluna.",
+      "LOAD_CURRENT": "Carregar o JSON atual",
+      "LOAD_ERROR": "Não foi possível ler o JSON atual",
+      "EMPTY_CURRENT": "Este Flow ainda não tem JSON na Meta",
+      "FILE": "Escolher arquivo .json",
+      "FILE_TOO_LARGE": "O arquivo pode ter até 1 MB",
+      "PLACEHOLDER": "Cole aqui o Flow JSON",
+      "SUBMIT": "Validar e enviar para a Meta",
+      "SUCCESS": "Flow JSON salvo na Meta, sem erros",
+      "SUCCESS_WITH_ERRORS": "Flow JSON salvo na Meta com {count} erro. Corrija antes de publicar. | Flow JSON salvo na Meta com {count} erros. Corrija antes de publicar.",
+      "INVALID_LOCAL": "JSON inválido na linha {line}, coluna {column}. Nada foi enviado.",
+      "INVALID_LOCAL_NO_POSITION": "JSON inválido. Nada foi enviado.",
+      "ERROR": "Não foi possível enviar o Flow JSON"
     }
   }
 }

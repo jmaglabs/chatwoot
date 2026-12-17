@@ -3,6 +3,9 @@
 # the answers. Flows Meta no longer lists are removed; the administrator
 # settings (contact_mapping) of the others are kept.
 class Whatsapp::Flows::SyncService
+  ERROR_KEYS = %w[error error_type message line_start line_end column_start column_end].freeze
+  POINTER_KEYS = %w[line_start line_end column_start column_end path].freeze
+
   def initialize(inbox)
     @inbox = inbox
     @channel = inbox.channel
@@ -17,6 +20,23 @@ class Whatsapp::Flows::SyncService
     WhatsappFlow.where(inbox_id: @inbox.id).ordered
   end
 
+  # Copies one Flow again, after an action done from Chatwoot (create,
+  # upload, publish, deprecate).
+  def refresh(meta_flow_id)
+    save_flow(@client.flow(meta_flow_id), Time.current)
+  end
+
+  # Meta validation error with the place in the Flow JSON (lines and columns
+  # start at 1) and the path of each pointer.
+  def self.validation_errors(errors)
+    Array(errors).first(100).filter_map do |error|
+      next unless error.is_a?(Hash)
+
+      pointers = Array(error['pointers']).first(20).filter_map { |pointer| pointer.slice(*POINTER_KEYS) if pointer.is_a?(Hash) }
+      pointers.any? ? error.slice(*ERROR_KEYS).merge('pointers' => pointers) : error.slice(*ERROR_KEYS)
+    end
+  end
+
   private
 
   def save_flow(data, now)
@@ -29,7 +49,7 @@ class Whatsapp::Flows::SyncService
       status: WhatsappFlow::STATUSES.include?(data['status']) ? data['status'] : 'DRAFT',
       categories: Array(data['categories']),
       json_version: data['json_version'],
-      validation_errors: Array(data['validation_errors']).map { |error| error.slice('error', 'error_type', 'message') },
+      validation_errors: self.class.validation_errors(data['validation_errors']),
       synced_at: now
     )
     assign_flow_json(flow)
