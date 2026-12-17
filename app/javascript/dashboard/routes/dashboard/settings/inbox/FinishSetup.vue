@@ -217,9 +217,6 @@ watch(
             {{ $t('INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.WEBHOOK_URL') }}
           </p>
           <WebhookUrlField :url="currentInbox.callback_webhook_url" />
-          <p class="mt-2 text-sm text-n-slate-10">
-            {{ $t('INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.LEGACY_URL_NOTE') }}
-          </p>
           <p
             class="mt-2 text-sm text-n-slate-10"
             data-test-id="webhook-super-admin-note"

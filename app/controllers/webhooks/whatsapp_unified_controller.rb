@@ -1,6 +1,6 @@
 # Single callback URL for every WhatsApp Cloud API number: /webhooks/whatsapp (JMAG Labs fork).
 # The inbox, and so the account, comes from each change's value.metadata.phone_number_id.
-# The per-number URL (/webhooks/whatsapp/:phone_number) keeps working in Webhooks::WhatsappController.
+# The per-number URL (/webhooks/whatsapp/:phone_number) now answers 410 Gone for WhatsApp Cloud numbers.
 #
 # - GET: Meta's verification. Accepts only the verify token set in Super Admin (WHATSAPP_WEBHOOK_VERIFY_TOKEN),
 #   the same for every number; without it the check fails with 403.

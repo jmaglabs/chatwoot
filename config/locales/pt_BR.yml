@@ -288,6 +288,7 @@ pt_BR:
       message_outside_messaging_window: 'A mensagem não foi enviada porque a janela de atendimento de 24 horas do WhatsApp foi encerrada e nenhum parâmetro de modelo foi fornecido. Envie uma mensagem de modelo aprovada.'
       authentication_template_requires_phone: 'Os modelos de autenticação exigem um número de telefone do WhatsApp e não podem ser enviados a um contato que tenha apenas BSUID.'
       template_category_required_for_bsuid: 'Não foi possível verificar a categoria do modelo para este contato que tem apenas BSUID.'
+      webhook_verify_token_missing: 'Defina o token de verificação do webhook no Super Admin (WhatsApp › Oficial) antes de registrar o webhook na Meta.'
       waha:
         not_configured: 'O WAHA não está configurado. Peça ao Super Admin para configurá-lo em Configurações > WhatsApp > WAHA.'
         templates_unsupported: 'Caixas de entrada WAHA não usam modelos do WhatsApp. Envie uma mensagem comum.'
@@ -1328,7 +1329,6 @@ pt_BR:
       copied: 'Copiado'
       generate: 'Gerar novo'
       generated: 'Novo token gerado. Salve as alterações para usá-lo.'
-      legacy_note: 'A URL antiga com o número continua funcionando.'
       not_configured: 'Ainda não há token de verificação: a Meta não consegue verificar a URL única até você gerar um e salvar.'
       steps_title: 'Como configurar na Meta'
       steps:

@@ -23,8 +23,8 @@ RSpec.describe Whatsapp::ManualWebhookStatusService do
       .to include(callback_url: 'https://chat.example.test/webhooks/whatsapp', callback_configured: true)
   end
 
-  it 'still counts the per-number URL as configured' do
-    expect(status_with('https://chat.example.test/webhooks/whatsapp/+5521000000001')).to include(callback_configured: true)
+  it 'flags the old per-number URL, which now answers 410' do
+    expect(status_with('https://chat.example.test/webhooks/whatsapp/+5521000000001')).to include(callback_configured: false)
   end
 
   it 'flags another URL' do

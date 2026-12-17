@@ -269,14 +269,13 @@ RSpec.describe Channel::Whatsapp do
   describe '#webhook_url' do
     around { |example| with_modified_env(FRONTEND_URL: 'https://chat.example.test') { example.run } }
 
-    it 'gives WhatsApp Cloud inboxes the single callback URL and keeps the per-number one accepted' do
+    it 'gives WhatsApp Cloud inboxes only the single callback URL' do
       channel = create(:channel_whatsapp, provider: 'whatsapp_cloud', phone_number: '+5521000000001',
                                           sync_templates: false, validate_provider_config: false)
 
       expect(channel.webhook_url).to eq('https://chat.example.test/webhooks/whatsapp')
       expect(channel.inbox.callback_webhook_url).to eq('https://chat.example.test/webhooks/whatsapp')
-      expect(channel.accepted_webhook_urls).to eq(%w[https://chat.example.test/webhooks/whatsapp
-                                                     https://chat.example.test/webhooks/whatsapp/+5521000000001])
+      expect(channel.accepted_webhook_urls).to eq(['https://chat.example.test/webhooks/whatsapp'])
     end
 
     it 'keeps the per-number URL for 360dialog inboxes' do
@@ -308,9 +307,18 @@ RSpec.describe Channel::Whatsapp do
       expect(channel.webhook_registration).to eq(['https://chat.example.test/webhooks/whatsapp', 'fake-global-verify-token-0001'])
     end
 
-    it 'keeps the per-number URL and the inbox token while no global token is set' do
-      expect(channel.webhook_registration).to eq(['https://chat.example.test/webhooks/whatsapp/+5521000000003',
-                                                  channel.provider_config['webhook_verify_token']])
+    it 'refuses to register while no global token is set, without falling back to the per-number URL' do
+      expect { channel.webhook_registration }.to raise_error(Channel::Whatsapp::WebhookVerifyTokenMissing, /Super Admin/)
+    end
+
+    it 'does not prompt reauthorization when the auto setup stops for the missing token' do
+      config = channel.provider_config.merge('business_account_id' => 'fake-waba', 'api_key' => 'fake-key', 'phone_number_id' => 'fake-phone-id')
+      channel.update_column(:provider_config, config) # rubocop:disable Rails/SkipsModelValidations
+      allow(channel).to receive(:prompt_reauthorization!)
+
+      channel.setup_webhooks
+
+      expect(channel).not_to have_received(:prompt_reauthorization!)
     end
   end
 
@@ -343,40 +351,17 @@ RSpec.describe Channel::Whatsapp do
 
   describe 'webhook_verify_token' do
     before do
-      # Stub webhook setup to prevent HTTP calls during channel creation
       setup_service = instance_double(Whatsapp::WebhookSetupService)
       allow(Whatsapp::WebhookSetupService).to receive(:new).and_return(setup_service)
       allow(setup_service).to receive(:perform)
     end
 
-    it 'generates webhook_verify_token if not present' do
-      channel = create(:channel_whatsapp,
-                       provider_config: {
-                         'webhook_verify_token' => nil,
-                         'api_key' => 'test_key',
-                         'business_account_id' => '123456789'
-                       },
-                       provider: 'whatsapp_cloud',
-                       account: create(:account),
-                       validate_provider_config: false,
-                       sync_templates: false)
+    it 'no longer creates a verify token per inbox: only the Super Admin one is used' do
+      config = { 'api_key' => 'fake-key', 'business_account_id' => '123456789' }
+      channel = create(:channel_whatsapp, provider: 'whatsapp_cloud', provider_config: config,
+                                          account: create(:account), validate_provider_config: false, sync_templates: false)
 
-      expect(channel.provider_config['webhook_verify_token']).not_to be_nil
-    end
-
-    it 'does not generate webhook_verify_token if present' do
-      channel = create(:channel_whatsapp,
-                       provider: 'whatsapp_cloud',
-                       provider_config: {
-                         'webhook_verify_token' => '123',
-                         'api_key' => 'test_key',
-                         'business_account_id' => '123456789'
-                       },
-                       account: create(:account),
-                       validate_provider_config: false,
-                       sync_templates: false)
-
-      expect(channel.provider_config['webhook_verify_token']).to eq '123'
+      expect(channel.provider_config).not_to have_key('webhook_verify_token')
     end
   end
 

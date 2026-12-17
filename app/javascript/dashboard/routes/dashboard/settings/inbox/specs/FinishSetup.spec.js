@@ -143,7 +143,7 @@ describe('FinishSetup', () => {
     expect(wrapper.find('[data-test-id="webhook-url"]').text()).toBe(
       'https://example.com/whatsapp/callback'
     );
-    expect(wrapper.text()).toContain(
+    expect(wrapper.text()).not.toContain(
       'INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.LEGACY_URL_NOTE'
     );
     // The verify token is the Super Admin one: the inbox token is not shown.
