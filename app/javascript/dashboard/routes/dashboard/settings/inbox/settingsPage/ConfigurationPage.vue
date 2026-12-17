@@ -103,6 +103,14 @@ export default {
     this.setDefaults();
   },
   methods: {
+    // Flows of every number are in "Flows do WhatsApp"; this opens it filtered.
+    openFlows() {
+      this.$router.push({
+        name: 'settings_whatsapp_flows',
+        params: { accountId: this.$route.params.accountId },
+        query: { inbox_id: this.inbox.id },
+      });
+    },
     setDefaults() {
       this.isSettingDefaults = true;
       this.hmacMandatory = this.inbox.hmac_mandatory || false;
@@ -538,6 +546,20 @@ export default {
       >
         <NextButton :disabled="isSyncingTemplates" @click="syncTemplates">
           {{ $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_TEMPLATES_SYNC_BUTTON') }}
+        </NextButton>
+      </SettingsFieldSection>
+      <SettingsFieldSection
+        v-if="inbox.provider === 'whatsapp_cloud'"
+        :label="$t('WHATSAPP_FLOWS.PAGE.TITLE')"
+        :help-text="$t('WHATSAPP_FLOWS.PAGE.INBOX_LINK_HINT')"
+      >
+        <NextButton
+          faded
+          icon="i-lucide-workflow"
+          data-test-id="inbox-flows-link"
+          @click="openFlows"
+        >
+          {{ $t('WHATSAPP_FLOWS.PAGE.INBOX_LINK') }}
         </NextButton>
       </SettingsFieldSection>
     </div>

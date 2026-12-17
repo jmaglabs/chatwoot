@@ -9,6 +9,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import DuplicateInboxBanner from './channels/instagram/DuplicateInboxBanner.vue';
 import EmailInboxFinish from './channels/emailChannels/EmailInboxFinish.vue';
 import WebhookUrlField from './components/WebhookUrlField.vue';
+import TwilioVoiceWebhookUrls from 'dashboard/components/twilioVoiceCall/TwilioVoiceWebhookUrls.vue';
 import WhatsappChannelAPI from 'dashboard/api/channel/whatsappChannel';
 import { useAlert } from 'dashboard/composables';
 import { useInbox } from 'dashboard/composables/useInbox';
@@ -81,6 +82,10 @@ const shouldShowTwilioCallbackFallback = computed(() => {
   return isATwilioChannel.value;
 });
 
+const isATwilioVoiceInbox = computed(
+  () => currentInbox.value?.channel_type === INBOX_TYPES.TWILIO_VOICE
+);
+
 const shouldShowBandwidthCallback = computed(() => {
   return isASmsInbox.value && !isATwilioChannel.value;
 });
@@ -95,6 +100,12 @@ const message = computed(() => {
   if (isALineChannel.value) {
     return `${t('INBOX_MGMT.FINISH.MESSAGE')}. ${t(
       'INBOX_MGMT.ADD.LINE_CHANNEL.API_CALLBACK.SUBTITLE'
+    )}`;
+  }
+
+  if (isATwilioVoiceInbox.value) {
+    return `${t('INBOX_MGMT.FINISH.MESSAGE')}. ${t(
+      'TWILIO_VOICE_CALL.CHANNEL.WEBHOOKS.FINISH'
     )}`;
   }
 
@@ -226,6 +237,15 @@ watch(
               $t('INBOX_MGMT.ADD.WHATSAPP.MANUAL_SETUP.ACTIONS.RETRY_WEBHOOK')
             "
             @click="retryWhatsAppWebhookSetup"
+          />
+        </div>
+        <div
+          v-if="isATwilioVoiceInbox"
+          class="w-full max-w-xl mx-auto mt-6"
+          data-test-id="twilio-voice-finish-urls"
+        >
+          <TwilioVoiceWebhookUrls
+            :urls="currentInbox.twilio_voice_webhook_urls"
           />
         </div>
         <div class="w-[50%] max-w-[50%] ml-[25%]">

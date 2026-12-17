@@ -14,6 +14,8 @@ vi.mock('dashboard/composables/useWhatsappEmbeddedSignup', () => ({
   }),
 }));
 
+const routerPush = vi.fn();
+
 const mountComponent = inbox =>
   shallowMount(ConfigurationPage, {
     props: { inbox },
@@ -27,6 +29,8 @@ const mountComponent = inbox =>
       ],
       mocks: {
         $t: key => key,
+        $route: { params: { accountId: '1' } },
+        $router: { push: routerPush },
       },
       stubs: {
         SettingsFieldSection: {
@@ -173,5 +177,38 @@ describe('ConfigurationPage', () => {
       expect(input.attributes('autocomplete')).toBe('new-password');
       expect(input.attributes('modelvalue')).toBe('');
     });
+  });
+
+  it('links a WhatsApp Cloud inbox to its Flows on the account screen', async () => {
+    routerPush.mockClear();
+    const wrapper = mountComponent({
+      id: 6,
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      provider_config: { source: 'manual_setup_v2' },
+    });
+
+    const link = wrapper.find('[data-test-id="inbox-flows-link"]');
+    expect(link.text()).toBe('WHATSAPP_FLOWS.PAGE.INBOX_LINK');
+    await link.trigger('click');
+
+    expect(routerPush).toHaveBeenCalledWith({
+      name: 'settings_whatsapp_flows',
+      params: { accountId: '1' },
+      query: { inbox_id: 6 },
+    });
+  });
+
+  it('has no Flows link for WhatsApp inboxes outside the Cloud API', () => {
+    const wrapper = mountComponent({
+      id: 7,
+      channel_type: 'Channel::Whatsapp',
+      provider: 'default',
+      provider_config: { api_key: 'x' },
+    });
+
+    expect(wrapper.find('[data-test-id="inbox-flows-link"]').exists()).toBe(
+      false
+    );
   });
 });

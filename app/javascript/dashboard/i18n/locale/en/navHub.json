@@ -229,6 +229,10 @@
         "TITLE": "WhatsApp templates",
         "DESCRIPTION": "Approved templates to start conversations on the official WhatsApp API."
       },
+      "WHATSAPP_FLOWS": {
+        "TITLE": "WhatsApp Flows",
+        "DESCRIPTION": "Forms that open inside WhatsApp, from every official API number."
+      },
       "WEBHOOKS": {
         "TITLE": "Webhooks",
         "DESCRIPTION": "Tell other systems when something happens here."
