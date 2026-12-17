@@ -41,6 +41,9 @@ Rails.application.routes.draw do
   get '/health', to: 'health#show'
   get '/robots.txt', to: 'robots#show', format: false
   get '/api', to: 'api#index'
+  # Servidor MCP dos robôs (Claude, Codex etc.), com o token de acesso do robô
+  post '/mcp', to: 'mcp#create', format: false
+  match '/mcp', to: 'mcp#method_not_allowed', via: [:get, :delete], format: false
   namespace :api, defaults: { format: 'json' } do
     namespace :v1 do
       # ----------------------------------

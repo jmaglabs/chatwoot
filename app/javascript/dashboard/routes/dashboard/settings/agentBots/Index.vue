@@ -10,6 +10,7 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import AgentBotModal from './components/AgentBotModal.vue';
+import McpConnectGuide from './components/McpConnectGuide.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import {
   BaseTable,
@@ -193,6 +194,8 @@ onMounted(() => {
         </template>
       </BaseTable>
     </template>
+
+    <McpConnectGuide v-if="!uiFlags.isFetching" />
 
     <AgentBotModal
       ref="agentBotModalRef"

@@ -16,6 +16,13 @@ class AuditLogs::Recorder
                           remote_address: ip)
     end
 
+    # Chamada de ferramenta pelo servidor MCP: quem (robô), o quê e em qual
+    # conversa. Nunca guarda o conteúdo das mensagens nem os argumentos.
+    def mcp_call(bot, tool:, success:, conversation_id: nil, ip: nil)
+      changes = { 'bot_name' => bot.name, 'tool' => tool, 'ok' => success, 'conversation_id' => conversation_id }.compact
+      write(bot, account_id: bot.account_id, user: nil, action: 'mcp_call', audited_changes: changes, remote_address: ip)
+    end
+
     # Alterações feitas dentro de um job ficam com o autor e o IP da requisição original.
     def with_actor(user, ip)
       store = Audited.store
