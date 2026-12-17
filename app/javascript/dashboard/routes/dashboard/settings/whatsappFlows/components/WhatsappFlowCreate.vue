@@ -6,8 +6,10 @@ import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import FlowBuilder from './builder/FlowBuilder.vue';
 import { newFlowModel } from './builder/blocks';
+import { TEMPLATES, templateModel } from './builder/templates';
 import { saveFlowModel } from './builder/save';
 import { FLOW_CATEGORIES } from './helpers';
 
@@ -38,10 +40,65 @@ const errorMessage = ref('');
 const builder = ref(null);
 const showErrors = ref(false);
 const currentModel = ref(null);
-const initialModel = newFlowModel({
-  title: t('WHATSAPP_FLOWS.BUILDER.DEFAULTS.PAGE_TITLE', { number: 1 }),
-  footerLabel: t('WHATSAPP_FLOWS.BUILDER.DEFAULTS.FOOTER_SUBMIT'),
-});
+const blankModel = () =>
+  newFlowModel({
+    title: t('WHATSAPP_FLOWS.BUILDER.DEFAULTS.PAGE_TITLE', { number: 1 }),
+    footerLabel: t('WHATSAPP_FLOWS.BUILDER.DEFAULTS.FOOTER_SUBMIT'),
+  });
+const initialModel = ref(blankModel());
+
+// Ready templates ("" = blank). Picking one replaces the pages; when the pages
+// were already changed, it asks first.
+const templateId = ref('');
+const pendingTemplateId = ref(null);
+const templateOptions = computed(() => [
+  { id: '', icon: 'i-lucide-file-plus' },
+  ...TEMPLATES,
+]);
+const templateLabel = id =>
+  id
+    ? t(`WHATSAPP_FLOWS.BUILDER.TEMPLATES.${id}.NAME`)
+    : t('WHATSAPP_FLOWS.BUILDER.TEMPLATES.BLANK');
+const templateHint = id =>
+  id
+    ? t(`WHATSAPP_FLOWS.BUILDER.TEMPLATES.${id}.HINT`)
+    : t('WHATSAPP_FLOWS.BUILDER.TEMPLATES.BLANK_HINT');
+const isModelChanged = computed(
+  () =>
+    Boolean(currentModel.value) &&
+    JSON.stringify(currentModel.value) !== JSON.stringify(initialModel.value)
+);
+
+// Name and category follow the template, unless the person typed their own.
+const applyTemplate = id => {
+  const previous = TEMPLATES.find(item => item.id === templateId.value);
+  const template = TEMPLATES.find(item => item.id === id);
+  pendingTemplateId.value = null;
+  templateId.value = id;
+  initialModel.value = id ? templateModel(id, t) : blankModel();
+  if (!template) return;
+  const ownName =
+    name.value.trim() &&
+    !(previous && name.value === templateLabel(previous.id));
+  if (!ownName) name.value = templateLabel(id);
+  const ownCategories =
+    categories.value.length &&
+    !(
+      previous &&
+      categories.value.length === 1 &&
+      categories.value[0] === previous.category
+    );
+  if (!ownCategories) categories.value = [template.category];
+};
+
+const pickTemplate = id => {
+  if (id === templateId.value && !isModelChanged.value) return;
+  if (isModelChanged.value) {
+    pendingTemplateId.value = id;
+    return;
+  }
+  applyTemplate(id);
+};
 
 const categoryOptions = computed(() =>
   FLOW_CATEGORIES.map(value => ({
@@ -218,6 +275,78 @@ const submit = async () => {
         data-test-id="flow-create-clone"
       />
     </div>
+
+    <section
+      v-if="!isCloning"
+      class="flex flex-col gap-2"
+      data-test-id="flow-templates"
+    >
+      <div class="flex flex-col gap-1">
+        <h4 class="text-sm font-medium text-n-slate-12">
+          {{ t('WHATSAPP_FLOWS.BUILDER.TEMPLATES.TITLE') }}
+        </h4>
+        <p class="text-sm text-n-slate-11">
+          {{ t('WHATSAPP_FLOWS.BUILDER.TEMPLATES.DESCRIPTION') }}
+        </p>
+      </div>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <button
+          v-for="item in templateOptions"
+          :key="item.id || 'blank'"
+          type="button"
+          class="flex min-w-0 items-start gap-3 rounded-xl border p-3 text-start hover:bg-n-alpha-2"
+          :class="
+            templateId === item.id
+              ? 'border-n-blue-8 bg-n-blue-2'
+              : 'border-n-weak'
+          "
+          :aria-pressed="templateId === item.id"
+          :data-test-id="`flow-template-${item.id || 'BLANK'}`"
+          @click="pickTemplate(item.id)"
+        >
+          <Icon
+            :icon="item.icon"
+            class="mt-0.5 size-5 flex-shrink-0 text-n-slate-11"
+          />
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <span class="break-words text-sm font-medium text-n-slate-12">
+              {{ templateLabel(item.id) }}
+            </span>
+            <span class="break-words text-xs text-n-slate-11">
+              {{ templateHint(item.id) }}
+            </span>
+          </span>
+        </button>
+      </div>
+      <div
+        v-if="pendingTemplateId !== null"
+        class="flex flex-col gap-2 rounded-xl bg-n-amber-3 p-3 sm:flex-row sm:items-center"
+        data-test-id="flow-template-confirm"
+      >
+        <p class="min-w-0 flex-1 text-sm text-n-amber-11">
+          {{
+            t('WHATSAPP_FLOWS.BUILDER.TEMPLATES.REPLACE', {
+              name: templateLabel(pendingTemplateId),
+            })
+          }}
+        </p>
+        <div class="flex gap-2">
+          <NextButton
+            sm
+            :label="t('WHATSAPP_FLOWS.BUILDER.TEMPLATES.REPLACE_CONFIRM')"
+            data-test-id="flow-template-replace"
+            @click="applyTemplate(pendingTemplateId)"
+          />
+          <NextButton
+            sm
+            faded
+            slate
+            :label="t('WHATSAPP_FLOWS.CREATE.CANCEL')"
+            @click="pendingTemplateId = null"
+          />
+        </div>
+      </div>
+    </section>
 
     <div v-if="!isCloning" class="flex flex-col gap-3">
       <div class="flex flex-col gap-1">

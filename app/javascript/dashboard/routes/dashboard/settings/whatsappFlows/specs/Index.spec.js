@@ -625,7 +625,13 @@ describe('WhatsApp Flows screen', () => {
       line_end: 5,
       column_start: 9,
       column_end: 20,
-      pointers: [{ line_start: 5, column_start: 9, path: 'screens[0].layout' }],
+      pointers: [
+        {
+          line_start: 5,
+          column_start: 9,
+          path: 'screens[0].layout.children[1].label',
+        },
+      ],
     };
     WhatsappFlowsAPI.uploadJson.mockResolvedValue({
       data: { ...DRAFT, validation_errors: [metaError] },
@@ -654,10 +660,72 @@ describe('WhatsApp Flows screen', () => {
       5,
       '{"version": "7.3", "screens": []}'
     );
+    // Plain language first; Meta's own text only as a technical detail.
     const shown = wrapper.find('[data-test-id="flow-validation-error"]');
-    expect(shown.text()).toContain('Line 5, column 9');
-    expect(shown.text()).toContain('Valor inválido');
-    expect(shown.text()).toContain('screens[0].layout');
+    expect(shown.text().replace(/\s+/g, ' ')).toContain(
+      'Page 1 (Boas-vindas) · item 2 · question: Meta did not accept what is here. Review this point.'
+    );
+    const technical = shown.find(
+      '[data-test-id="flow-validation-error-detail"]'
+    );
+    expect(technical.text()).toContain('Line 5, column 9');
+    expect(technical.text()).toContain('Valor inválido');
+    expect(technical.text()).toContain('screens[0].layout.children[1].label');
+  });
+
+  it('starts a new Flow from a ready template and asks before replacing edits', async () => {
+    const wrapper = await mountPage();
+    await wrapper.find('[data-test-id="flows-new"]').trigger('click');
+    const pick = id =>
+      wrapper.find(`[data-test-id="flow-template-${id}"]`).trigger('click');
+    const name = () =>
+      wrapper.find('[data-test-id="flow-create-name"]').element.value;
+    const checkedCategories = () =>
+      wrapper
+        .findAll('[data-test-id="flow-create-category"]')
+        .filter(label => label.find('input').element.checked)
+        .map(label => label.text());
+    const pageNames = () =>
+      wrapper
+        .findAll('[data-test-id="flow-builder-page-select"]')
+        .map(node => node.text());
+
+    expect(
+      wrapper.find('[data-test-id="flow-template-BLANK"]').attributes()
+    ).toHaveProperty('aria-pressed', 'true');
+    await pick('SURVEY');
+    expect(name()).toBe('Satisfaction survey');
+    expect(checkedCategories()).toEqual(['Survey']);
+    expect(pageNames()).toEqual(['1. Your opinion']);
+    expect(wrapper.text()).toContain('How was our service?');
+
+    // Untouched pages switch at once; name and category follow the template.
+    await pick('APPOINTMENT_BOOKING');
+    expect(
+      wrapper.find('[data-test-id="flow-template-confirm"]').exists()
+    ).toBe(false);
+    expect(name()).toBe('Appointment');
+    expect(checkedCategories()).toEqual(['Appointment booking']);
+    expect(pageNames()).toHaveLength(2);
+
+    // After an edit, it asks first and keeps a name the person typed.
+    await wrapper
+      .find('[data-test-id="flow-builder-page-title"]')
+      .setValue('Horários');
+    await wrapper.find('[data-test-id="flow-create-name"]').setValue('Agenda');
+    await pick('CONTACT_US');
+    const confirm = wrapper.find('[data-test-id="flow-template-confirm"]');
+    expect(confirm.text()).toContain('Switch to the "Contact us" template?');
+    expect(pageNames()[0]).toBe('1. Horários');
+    await confirm
+      .find('[data-test-id="flow-template-replace"]')
+      .trigger('click');
+    expect(name()).toBe('Agenda');
+    expect(checkedCategories()).toEqual(['Contact us']);
+    expect(pageNames()).toHaveLength(1);
+    expect(
+      wrapper.find('[data-test-id="flow-template-confirm"]').exists()
+    ).toBe(false);
   });
 
   it('edits a draft in the visual editor and saves the generated JSON', async () => {

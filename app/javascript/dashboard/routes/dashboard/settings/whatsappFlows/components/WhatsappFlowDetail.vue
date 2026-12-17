@@ -10,6 +10,7 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import WhatsappFlowStatusBadge from './WhatsappFlowStatusBadge.vue';
 import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
 import { useFlowActions } from './useFlowActions';
+import { explainMetaError } from './builder/metaErrors';
 import {
   CUSTOM_ATTRIBUTE_PREFIX,
   DEPRECATABLE_STATUSES,
@@ -87,6 +88,30 @@ const validationErrors = computed(() => props.flow.validation_errors || []);
 const isDraft = computed(() => props.flow.status === 'DRAFT');
 const canDeprecate = computed(() =>
   DEPRECATABLE_STATUSES.includes(props.flow.status)
+);
+
+// Plain-language version of each Meta error; the original stays as detail.
+const friendlyErrors = computed(() =>
+  validationErrors.value.map(error => {
+    const info = explainMetaError(error, screens.value);
+    const parts = [];
+    if (info.page) {
+      parts.push(
+        info.pageTitle
+          ? t('WHATSAPP_FLOWS.DETAIL.META.PAGE_TITLED', info)
+          : t('WHATSAPP_FLOWS.DETAIL.META.PAGE', info)
+      );
+    }
+    if (info.item) parts.push(t('WHATSAPP_FLOWS.DETAIL.META.ITEM', info));
+    if (info.property) {
+      parts.push(t(`WHATSAPP_FLOWS.DETAIL.META.PROPERTIES.${info.property}`));
+    }
+    return {
+      error,
+      where: parts.join(' · '),
+      message: t(`WHATSAPP_FLOWS.DETAIL.META.KINDS.${info.kind}`),
+    };
+  })
 );
 
 const locationText = error => {
@@ -261,25 +286,39 @@ onMounted(() => {
       <p class="text-sm font-medium text-n-amber-11">
         {{ t('WHATSAPP_FLOWS.DETAIL.VALIDATION_ERRORS') }}
       </p>
+      <p v-if="isDraft" class="text-sm text-n-amber-11">
+        {{ t('WHATSAPP_FLOWS.DETAIL.META.FIX_HINT') }}
+      </p>
       <div
-        v-for="(error, index) in validationErrors"
+        v-for="(item, index) in friendlyErrors"
         :key="index"
-        class="flex flex-col text-sm text-n-amber-11"
+        class="flex flex-col gap-0.5 text-sm text-n-amber-11"
         data-test-id="flow-validation-error"
       >
-        <span>
-          <strong v-if="locationText(error)" class="font-medium">
-            {{ locationText(error) }}:
+        <span class="break-words">
+          <strong v-if="item.where" class="font-medium">
+            {{ item.where }}:
           </strong>
-          {{ error.message || error.error }}
+          {{ item.message }}
         </span>
-        <code
-          v-for="path in errorPaths(error)"
-          :key="path"
-          class="text-xs text-n-amber-11"
-        >
-          {{ path }}
-        </code>
+        <details class="text-xs" data-test-id="flow-validation-error-detail">
+          <summary class="cursor-pointer">
+            {{ t('WHATSAPP_FLOWS.DETAIL.META.TECHNICAL') }}
+          </summary>
+          <span class="block break-words">
+            <template v-if="locationText(item.error)">
+              {{ locationText(item.error) }}:
+            </template>
+            {{ item.error.message || item.error.error }}
+          </span>
+          <code
+            v-for="path in errorPaths(item.error)"
+            :key="path"
+            class="block break-all"
+          >
+            {{ path }}
+          </code>
+        </details>
       </div>
     </div>
 
