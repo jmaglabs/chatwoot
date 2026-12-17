@@ -81,4 +81,23 @@ RSpec.describe Reports::CallsOverview do
     expect(daily.sum { |day| day[:outbound] }).to eq(1)
     expect(daily.sum { |day| day[:missed] }).to eq(1)
   end
+
+  context 'with "Ligação (Twilio)" inboxes' do
+    include_context 'with Twilio voice encryption'
+
+    it 'counts Twilio calls together with WhatsApp calls' do
+      voice_inbox = create(:channel_twilio_voice, account: account).inbox
+      call(status: 'completed', agent: ana, duration: 60)
+      create(:twilio_voice_call, inbox: voice_inbox, status: 'completed', agent: ana, answered_at: 1.day.ago,
+                                 duration_seconds: 120, created_at: 1.day.ago)
+      create(:twilio_voice_call, inbox: voice_inbox, direction: 'outbound', status: 'missed', agent: bia, created_at: 1.day.ago)
+      create(:twilio_voice_call, status: 'completed', answered_at: 1.day.ago, duration_seconds: 999)
+
+      result = overview
+
+      expect(result[:ever]).to be(true)
+      expect(result[:totals]).to include(calls: 3, inbound: 2, outbound: 1, answered: 2, missed: 1, total_duration: 180)
+      expect(result[:agents].find { |row| row[:name] == 'Ana' }).to include(calls: 2, answered: 2)
+    end
+  end
 end

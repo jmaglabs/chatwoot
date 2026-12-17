@@ -1,5 +1,7 @@
 class CrmFunnelListener < BaseListener
   def conversation_created(event)
+    return unless funnels_on?(event.data[:conversation])
+
     automation.conversation_created(event.data[:conversation])
   end
 
@@ -7,6 +9,8 @@ class CrmFunnelListener < BaseListener
   # already closed.
   def conversation_resolved(event)
     conversation = event.data[:conversation]
+    return unless funnels_on?(conversation)
+
     automation.conversation_resolved(conversation, performed_by: event.data[:performed_by])
     route_event(:conversation_resolved, conversation)
   end
@@ -38,6 +42,8 @@ class CrmFunnelListener < BaseListener
 
   def crm_task_created(event)
     task = event.data[:task]
+    return unless funnels_on?(task)
+
     automation.task_assigned(task) if task.assignee_id.present?
     automation.task_closed(task, performed_by: event.data[:performed_by]) if task.closed_at.present?
   end
@@ -45,20 +51,28 @@ class CrmFunnelListener < BaseListener
   def crm_task_updated(event)
     task = event.data[:task]
     return unless Array(event.data[:changed_attributes]).include?('assignee_id') && task.assignee_id.present?
+    return unless funnels_on?(task)
 
     automation.task_assigned(task)
   end
 
   def crm_task_stage_changed(event)
+    return unless funnels_on?(event.data[:task])
+
     automation.task_closed(event.data[:task], performed_by: event.data[:performed_by])
   end
 
   private
 
   def route_event(name, conversation, unless_routed: nil)
-    return if conversation.blank?
+    return if conversation.blank? || !funnels_on?(conversation)
 
     Crm::Funnels::EventRouter.call(event: name, conversation: conversation, unless_routed: unless_routed)
+  end
+
+  # Funnels module off for the account: no card is created, moved or closed.
+  def funnels_on?(record)
+    record.present? && AccountModules.enabled?(record.account, 'crm_funnels')
   end
 
   def status_change(changed_attributes)

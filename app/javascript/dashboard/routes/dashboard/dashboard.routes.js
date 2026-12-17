@@ -6,6 +6,7 @@ import { routes as companyRoutes } from './companies/routes';
 import { routes as inboxRoutes } from './inbox/routes';
 import { routes as webmailRoutes } from './webmail/webmail.routes';
 import { frontendURL } from '../../helper/URLHelper';
+import { FEATURE_FLAGS } from '../../featureFlags';
 import helpcenterRoutes from './helpcenter/helpcenter.routes';
 import campaignsRoutes from './campaigns/campaigns.routes';
 import { routes as copilotRoutes } from './copilot/routes';
@@ -23,6 +24,7 @@ import { routes as crmAttendanceRoutes } from './crm/attendance/attendance.route
 import { routes as crmActivityRoutes } from './crm/activity/activity.routes';
 import { routes as crmAiEvolutionRoutes } from './crm/aiEvolution/aiEvolution.routes';
 import { routes as followupRoutes } from './crm/followups/followup.routes';
+import { routes as crmCampaignRoutes } from './crm/campaigns/campaigns.routes';
 
 export default {
   routes: [
@@ -53,6 +55,7 @@ export default {
         ...crmActivityRoutes,
         ...crmAiEvolutionRoutes,
         ...followupRoutes,
+        ...crmCampaignRoutes,
         {
           path: 'crm/radar',
           name: 'crm_radar',
@@ -62,13 +65,19 @@ export default {
         {
           path: 'crm/ads',
           name: 'crm_ads',
-          meta: { permissions: ['administrator'] },
+          meta: {
+            permissions: ['administrator'],
+            featureFlag: FEATURE_FLAGS.CRM_ADS,
+          },
           component: () => import('./crm/ads/CrmAds.vue'),
         },
         {
           path: 'crm/ads/:adId(\\d+)',
           name: 'crm_ad',
-          meta: { permissions: ['administrator'] },
+          meta: {
+            permissions: ['administrator'],
+            featureFlag: FEATURE_FLAGS.CRM_ADS,
+          },
           component: () => import('./crm/ads/CrmAdDetail.vue'),
         },
         {

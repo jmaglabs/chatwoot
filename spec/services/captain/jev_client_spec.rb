@@ -5,10 +5,40 @@ RSpec.describe Captain::JevClient do
   let(:account) { create(:account) }
   let(:client) { described_class.new(account_id: account.id, feature: 'captain_classifier') }
 
+  include_context 'with CRM AI account key encryption'
+
   before do
     allow(ChatwootApp).to receive(:otel_enabled?).and_return(false)
-    allow(GlobalConfigService).to receive(:load).with('CAPTAIN_OPENROUTER_API_KEY', nil).and_return('test-key')
-    allow(GlobalConfigService).to receive(:load).with('CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT', nil).and_return(nil)
+    create(:crm_ai_setting, :with_openrouter_key, account: account)
+  end
+
+  it "sends nothing without the account's OpenRouter key, even with an old instance key" do
+    other_client = described_class.new(account_id: create(:account).id, feature: 'captain_classifier')
+    create(:installation_config, name: 'CAPTAIN_OPENROUTER_API_KEY', value: 'fixture-instance-key')
+
+    expect { other_client.call(body: body) }.to raise_error(described_class::KeyMissing)
+    expect(a_request(:post, 'https://openrouter.ai/api/v1/systemone')).not_to have_been_made
+  end
+
+  describe '.test_key' do
+    let(:key_url) { 'https://openrouter.ai/api/v1/key' }
+
+    it 'returns nil when OpenRouter accepts the key' do
+      stub_request(:get, key_url).with(headers: { 'Authorization' => 'Bearer fixture-openrouter-key' }).to_return(status: 200, body: '{}')
+
+      expect(described_class.test_key('fixture-openrouter-key')).to be_nil
+    end
+
+    it 'reports a rejected key' do
+      stub_request(:get, key_url).to_return(status: 401, body: '{}')
+
+      expect(described_class.test_key('fixture-openrouter-key')).to eq('unauthorized')
+    end
+
+    it 'reports a missing key without calling OpenRouter' do
+      expect(described_class.test_key(nil)).to eq('provider_missing')
+      expect(a_request(:get, key_url)).not_to have_been_made
+    end
   end
 
   it 'uses the shared default endpoint and returns parsed System One data' do
@@ -17,7 +47,7 @@ RSpec.describe Captain::JevClient do
 
     expect(client.call(body: body)).to eq(response.deep_stringify_keys)
     expect(WebMock).to have_requested(:post, 'https://openrouter.ai/api/v1/systemone').with { |request|
-      request.headers['Authorization'] == 'Bearer test-key' && JSON.parse(request.body)['model'] == 'typesafe/jev-1.14'
+      request.headers['Authorization'] == 'Bearer fixture-openrouter-key' && JSON.parse(request.body)['model'] == 'typesafe/jev-1.14'
     }.once
   end
 

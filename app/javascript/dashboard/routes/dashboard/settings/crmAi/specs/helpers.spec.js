@@ -1,4 +1,5 @@
 import {
+  aiErrorLabel,
   centsToInput,
   formatCents,
   parseMoneyToCents,
@@ -40,5 +41,25 @@ describe('CRM AI money helpers', () => {
     expect(usageLevel(80, 80)).toBe('alert');
     expect(usageLevel(100, 80)).toBe('over');
     expect(usageLevel(130, 80)).toBe('over');
+  });
+});
+
+describe('aiErrorLabel', () => {
+  const t = key => key;
+
+  it.each([
+    ['unauthorized', 'CRM_AI.USAGE.ERROR_CODE.UNAUTHORIZED'],
+    ['provider_missing', 'CRM_AI.USAGE.ERROR_CODE.PROVIDER_MISSING'],
+    ['endpoint_blocked', 'CRM_AI.USAGE.ERROR_CODE.ENDPOINT_BLOCKED'],
+    ['no_budget', 'CRM_AI.USAGE.ERROR_CODE.NO_BUDGET'],
+  ])('labels %s', (code, label) => {
+    expect(aiErrorLabel(t, code)).toBe(label);
+  });
+
+  it('falls back to a generic label for unknown codes', () => {
+    expect(aiErrorLabel(t, 'something_new')).toBe(
+      'CRM_AI.USAGE.ERROR_CODE.OTHER'
+    );
+    expect(aiErrorLabel(t, undefined)).toBe('');
   });
 });

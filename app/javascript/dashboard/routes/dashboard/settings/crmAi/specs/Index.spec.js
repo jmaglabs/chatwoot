@@ -1,10 +1,15 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import Index from '../Index.vue';
 import CrmAiAPI from 'dashboard/api/crmAi';
 
 const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    accountScopedRoute: (name, params, query) => ({ name, params, query }),
+  }),
+}));
 vi.mock('dashboard/api/crmAi', () => ({
   default: {
     getSettings: vi.fn(),
@@ -14,9 +19,11 @@ vi.mock('dashboard/api/crmAi', () => ({
 }));
 
 const providers = [
-  { id: 'openai', configured: true, models: ['gpt-6-luna', 'gpt-6-sol'] },
-  { id: 'anthropic', configured: false, models: ['claude-sonnet-5'] },
-  { id: 'gemini', configured: false, models: ['gemini-3.5-flash'] },
+  {
+    id: 'openai',
+    default_model: 'gpt-6-luna',
+    models: ['gpt-6-luna', 'gpt-6-sol'],
+  },
 ];
 
 const settingsResponse = ({
@@ -84,7 +91,7 @@ const mountPage = async () => {
       stubs: {
         Icon: true,
         Spinner: true,
-        'woot-loading-state': true,
+        RouterLink: RouterLinkStub,
       },
     },
   });
@@ -92,14 +99,16 @@ const mountPage = async () => {
   return wrapper;
 };
 
-const select = (wrapper, testId) =>
-  wrapper.get(`[data-testid="${testId}"] select`);
+const field = (wrapper, testId) => wrapper.get(`[data-testid="${testId}"]`);
+// Input repeats its data-testid on the wrapper and on the native field.
+const input = (wrapper, testId) =>
+  wrapper.get(`input[data-testid="${testId}"]`);
 const submit = async wrapper => {
   await wrapper.get('[data-testid="ai-form"]').trigger('submit');
   await flushPromises();
 };
 
-describe('CRM AI settings page', () => {
+describe('CRM AI costs and usage tab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     CrmAiAPI.getSettings.mockResolvedValue(settingsResponse());
@@ -109,134 +118,115 @@ describe('CRM AI settings page', () => {
     CrmAiAPI.getUsages.mockResolvedValue(usagesResponse([]));
   });
 
-  it('starts with nothing preselected and no on/off switch', async () => {
+  it('starts with an empty limit, meaning no limit, and no provider fields', async () => {
     const wrapper = await mountPage();
 
-    expect(wrapper.find('[data-testid="ai-enabled"]').exists()).toBe(false);
-    expect(select(wrapper, 'ai-provider').element.value).toBe('');
-    expect(select(wrapper, 'ai-model').element.value).toBe('');
-    expect(select(wrapper, 'ai-provider').findAll('option')[0].text()).toBe(
-      'CRM_AI.FORM.DEFAULT_OPTION'
+    expect(input(wrapper, 'ai-budget').element.value).toBe('');
+    expect(input(wrapper, 'ai-threshold').element.value).toBe('80');
+    expect(wrapper.find('[data-testid="ai-provider"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="ai-model"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="ai-provider-key"]').exists()).toBe(
+      false
     );
     expect(wrapper.find('[data-testid="ai-provider-missing"]').exists()).toBe(
       false
     );
     expect(wrapper.find('[data-testid="ai-usage-bar"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('CRM_AI.USAGE_CARD.NO_BUDGET');
     expect(wrapper.find('[data-testid="ai-usages-empty"]').exists()).toBe(true);
   });
 
-  it('shows the budget and the alert read-only, set by the platform administrator', async () => {
-    CrmAiAPI.getSettings.mockResolvedValue(
-      settingsResponse({
-        settings: {
-          monthly_budget_cents: 15050,
-          provider: 'openai',
-          model: 'gpt-6-sol',
-          alert_threshold_percent: 70,
-        },
-        usage: { budget_cents: 15050, spent_cents: 2500, percent_used: 16.6 },
-      })
-    );
+  it('saves no limit as null, so the AI is not blocked', async () => {
     const wrapper = await mountPage();
-    const card = wrapper.get('[data-testid="ai-budget-card"]');
 
-    expect(card.findAll('input')).toHaveLength(0);
-    expect(wrapper.find('[data-testid="ai-budget"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="ai-threshold"]').exists()).toBe(false);
-    expect(wrapper.get('[data-testid="ai-budget-limit"]').text()).toMatch(
-      /R\$\s?150\.50/
-    );
-    expect(wrapper.get('[data-testid="ai-budget-alert"]').text()).toBe(
-      'CRM_AI.BUDGET_CARD.ALERT_VALUE'
-    );
-    expect(wrapper.get('[data-testid="ai-budget-managed"]').text()).toBe(
-      'CRM_AI.BUDGET_CARD.MANAGED'
-    );
-    expect(wrapper.get('[data-testid="ai-usage-spent"]').text()).toBe(
-      'CRM_AI.USAGE_CARD.SPENT_OF'
-    );
-    expect(select(wrapper, 'ai-provider').element.value).toBe('openai');
-    expect(select(wrapper, 'ai-model').element.value).toBe('gpt-6-sol');
+    await submit(wrapper);
+
+    expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
+      monthly_budget_cents: null,
+      alert_threshold_percent: 80,
+    });
+    expect(alert).toHaveBeenCalledWith('CRM_AI.SAVED');
+    expect(wrapper.emitted('saved')).toHaveLength(1);
   });
 
-  it('shows the missing budget in amber, without asking the admin to set it', async () => {
-    const wrapper = await mountPage();
-    const limit = wrapper.get('[data-testid="ai-budget-limit"]');
-
-    expect(limit.text()).toBe('CRM_AI.BUDGET_CARD.NO_LIMIT');
-    expect(limit.classes()).toContain('text-n-amber-11');
-    expect(limit.classes()).not.toContain('text-n-ruby-11');
-  });
-
-  it('saves only the provider and model, never the budget', async () => {
+  it('lets the account admin edit the limit and the alert', async () => {
     CrmAiAPI.getSettings.mockResolvedValue(
       settingsResponse({
         settings: { monthly_budget_cents: 10000, alert_threshold_percent: 90 },
       })
     );
     const wrapper = await mountPage();
+    expect(input(wrapper, 'ai-budget').element.value).toBe('100.00');
+    expect(input(wrapper, 'ai-threshold').element.value).toBe('90');
 
+    await input(wrapper, 'ai-budget').setValue('150,50');
+    await input(wrapper, 'ai-threshold').setValue('70');
     await submit(wrapper);
 
     expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
-      provider: null,
-      model: null,
+      monthly_budget_cents: 15050,
+      alert_threshold_percent: 70,
     });
-    expect(alert).toHaveBeenCalledWith('CRM_AI.SAVED');
   });
 
-  it('resets the model when the provider changes', async () => {
+  it('clears the limit when the field is emptied', async () => {
     CrmAiAPI.getSettings.mockResolvedValue(
-      settingsResponse({
-        settings: {
-          monthly_budget_cents: 10000,
-          provider: 'openai',
-          model: 'gpt-6-sol',
-        },
-      })
+      settingsResponse({ settings: { monthly_budget_cents: 10000 } })
     );
     const wrapper = await mountPage();
 
-    await select(wrapper, 'ai-provider').setValue('anthropic');
-    expect(select(wrapper, 'ai-model').element.value).toBe('');
-    const models = select(wrapper, 'ai-model')
-      .findAll('option')
-      .map(option => option.element.value);
-    expect(models).toEqual(['', 'claude-sonnet-5']);
-
-    await select(wrapper, 'ai-model').setValue('claude-sonnet-5');
+    await input(wrapper, 'ai-budget').setValue('');
     await submit(wrapper);
+
     expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
-      provider: 'anthropic',
-      model: 'claude-sonnet-5',
+      monthly_budget_cents: null,
+      alert_threshold_percent: 80,
     });
+  });
+
+  it.each([
+    ['ai-budget', '0', 'CRM_AI.VALIDATION.BUDGET'],
+    ['ai-budget', 'cem reais', 'CRM_AI.VALIDATION.BUDGET'],
+    ['ai-threshold', '101', 'CRM_AI.VALIDATION.THRESHOLD'],
+    ['ai-threshold', '0', 'CRM_AI.VALIDATION.THRESHOLD'],
+  ])('rejects %s = %s without calling the server', async (id, value, text) => {
+    const wrapper = await mountPage();
+
+    await input(wrapper, id).setValue(value);
+    await submit(wrapper);
+
+    expect(CrmAiAPI.updateSettings).not.toHaveBeenCalled();
+    expect(field(wrapper, 'ai-save-error').text()).toBe(text);
+    expect(wrapper.emitted('saved')).toBeUndefined();
   });
 
   it('shows the server message when saving fails', async () => {
     CrmAiAPI.updateSettings.mockRejectedValue({
-      response: { data: { message: 'Provedor inválido' } },
+      response: { data: { message: 'Limite inválido' } },
     });
     const wrapper = await mountPage();
 
     await submit(wrapper);
 
-    expect(wrapper.get('[data-testid="ai-save-error"]').text()).toBe(
-      'Provedor inválido'
-    );
+    expect(field(wrapper, 'ai-save-error').text()).toBe('Limite inválido');
     expect(alert).not.toHaveBeenCalled();
+    expect(wrapper.emitted('saved')).toBeUndefined();
   });
 
-  it('asks for the key in Super Admin when no provider is configured', async () => {
+  it('asks for the account API key and links to Settings > Inteligência artificial', async () => {
     CrmAiAPI.getSettings.mockResolvedValue(
       settingsResponse({
         providerStatus: { configured: false, effective_model: null },
       })
     );
     const wrapper = await mountPage();
+    const notice = field(wrapper, 'ai-provider-missing');
 
-    expect(wrapper.get('[data-testid="ai-provider-missing"]').text()).toBe(
-      'CRM_AI.PROVIDER_MISSING'
-    );
+    expect(notice.text()).toContain('CRM_AI.PROVIDER_MISSING');
+    expect(notice.classes()).toContain('bg-n-amber-3');
+    expect(notice.findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'settings_ai',
+    });
   });
 
   it.each([

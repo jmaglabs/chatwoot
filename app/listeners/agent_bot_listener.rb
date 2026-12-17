@@ -64,7 +64,10 @@ class AgentBotListener < BaseListener
 
   private
 
+  # Robots module off for the account: no bot receives events.
   def agent_bots_for(inbox, conversation = nil)
+    return [] unless AccountModules.enabled?(inbox.account, 'agent_bots')
+
     bots = [active_inbox_agent_bot(inbox)]
     bots << conversation.ai_assignee if conversation&.assignee_type == 'AgentBot'
 

@@ -1,4 +1,9 @@
-const meta = { permissions: ['administrator', 'agent'] };
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+
+const meta = {
+  permissions: ['administrator', 'agent'],
+  featureFlag: FEATURE_FLAGS.SUPPORT_CASES,
+};
 
 export const routes = [
   {

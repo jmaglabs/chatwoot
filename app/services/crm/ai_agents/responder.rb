@@ -32,6 +32,8 @@ class Crm::AiAgents::Responder
   end
 
   def perform
+    return unless AccountModules.enabled?(@conversation.account, 'ai_agents')
+
     agent = answerable_agent
     return if agent.nil?
     return reply_limit_handoff(agent) if reply_limit_reached?(agent)

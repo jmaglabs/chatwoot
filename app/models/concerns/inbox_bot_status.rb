@@ -1,8 +1,11 @@
 module InboxBotStatus
   extend ActiveSupport::Concern
 
+  # A bot whose account module is off (agent_bots, ai_agents) does not answer,
+  # so new conversations start open for the team.
   def active_bot?
-    external_bot_active? || crm_ai_agent_active?
+    (agent_bot_active? && AccountModules.enabled?(account, 'agent_bots')) || dialogflow_active? ||
+      (crm_ai_agent_active? && AccountModules.enabled?(account, 'ai_agents'))
   end
 
   # An internal AI agent answers here, so new conversations start pending.

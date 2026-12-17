@@ -52,6 +52,7 @@ const ERROR_CODES = [
   'account_paused',
   'human_took_over',
   'conversation_closed',
+  'module_disabled',
 ];
 // Red only for failures, amber only for what is still waiting.
 const STATUS_CLASSES = {

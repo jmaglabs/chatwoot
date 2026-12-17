@@ -10,7 +10,7 @@ RSpec.describe Crm::Followups::ReplyJob do
   it 'lets the AI read the reply on the first attempt' do
     described_class.perform_now(run.id, message.id)
 
-    expect(runner).to have_received(:handle_reply!).with(message, use_ai: true)
+    expect(runner).to have_received(:handle_reply!).with(message, use_ai: true, paused: false)
   end
 
   it 'does not call the AI again on a retry' do
@@ -18,6 +18,14 @@ RSpec.describe Crm::Followups::ReplyJob do
     job.executions = 1
     job.perform_now
 
-    expect(runner).to have_received(:handle_reply!).with(message, use_ai: false)
+    expect(runner).to have_received(:handle_reply!).with(message, use_ai: false, paused: false)
+  end
+
+  it 'still hands the reply to the run, paused, when the Follow-ups module is off' do
+    run.account.disable_features!('crm_followups')
+
+    described_class.perform_now(run.id, message.id)
+
+    expect(runner).to have_received(:handle_reply!).with(message, use_ai: true, paused: true)
   end
 end

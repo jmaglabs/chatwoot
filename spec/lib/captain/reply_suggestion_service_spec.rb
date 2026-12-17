@@ -10,7 +10,9 @@ RSpec.describe Captain::ReplySuggestionService do
   let(:captured_messages) { [] }
 
   before do
-    InstallationConfig.find_or_initialize_by(name: 'CAPTAIN_OPEN_AI_API_KEY').update!(value: 'test-key')
+    # The account's OpenAI integration key (there is no instance-wide key).
+    allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
+    create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'fixture-hook-key' })
     create(:message, conversation: conversation, message_type: :incoming, content: 'I need help')
     allow(account).to receive(:feature_enabled?).and_call_original
     allow(account).to receive(:feature_enabled?).with('captain_tasks').and_return(true)

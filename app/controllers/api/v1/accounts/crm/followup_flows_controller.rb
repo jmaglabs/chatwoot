@@ -1,6 +1,7 @@
 # Follow-up flows of the account. Everybody of the account reads them; only
 # administrators write. Flows of other accounts are a 404.
 class Api::V1::Accounts::Crm::FollowupFlowsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :crm_followups
   RUNS_LIMIT = 50
 
   rescue_from ActiveRecord::RecordInvalid, with: :render_flow_invalid

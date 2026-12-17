@@ -1,0 +1,47 @@
+en:
+  account_modules:
+    agent_bots:
+      name: 'Robots and MCP'
+      description: 'Agent bots, their API calls and the MCP server.'
+    ai_agents:
+      name: 'AI agents'
+      description: 'CRM AI agents, AI settings and usage, reply suggestions, knowledge base, alerts and AI evolution.'
+    crm_funnels:
+      name: 'Funnels'
+      description: 'Sales funnels, stages, tasks, activities and funnel automations.'
+    crm_leads:
+      name: 'Leads'
+      description: 'Leads, lead sources (forms and webhooks) and lead rules.'
+    crm_ads:
+      name: 'Ads'
+      description: 'Ad tracking of conversations started from ads.'
+    whatsapp_calls:
+      name: 'WhatsApp calls'
+      description: 'WhatsApp voice calls and their inbox settings.'
+    whatsapp_flows:
+      name: 'WhatsApp Flows'
+      description: 'WhatsApp Flows forms: building, sending and inbox settings.'
+    conversation_pdf_export:
+      name: 'Conversation PDF export'
+      description: 'Export a conversation as an audit PDF.'
+    support_cases:
+      name: 'Cases'
+      description: 'Support cases linked to contacts and conversations.'
+    crm_followups:
+      name: 'Follow-ups'
+      description: 'Automatic follow-up flows. Runs pause while off and resume when it is turned back on.'
+    new_reports:
+      name: 'New reports'
+      description: 'Sales, AI, calls and email reports.'
+  errors:
+    account_modules:
+      disabled: 'The %{module} module is not enabled for this account.'
+  super_admin:
+    accounts:
+      modules:
+        title: 'Modules'
+        count: '%{on} of %{total} on'
+        description: 'Checked modules are on for this account. Turning a module off hides it and stops its automations; no data is deleted, and turning it back on restores everything.'
+        save: 'Save modules'
+        saved: 'Account modules updated.'
+        unchanged: 'No module changed.'

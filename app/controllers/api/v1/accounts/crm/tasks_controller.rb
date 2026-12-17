@@ -1,4 +1,5 @@
 class Api::V1::Accounts::Crm::TasksController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :crm_funnels
   include CrmTaskParams
 
   before_action :funnel

@@ -1,4 +1,5 @@
 class Api::V1::Accounts::Crm::InboxesController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :crm_funnels
   before_action :authorize_funnel_management
 
   def show

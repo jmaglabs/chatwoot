@@ -78,7 +78,7 @@ const LEAD_ROUTE_NAMES = [
   FUNNEL_ROUTES.LEAD_RULE,
 ];
 
-const { accountScopedRoute, isOnChatwootCloud } = useAccount();
+const { accountScopedRoute, isOnChatwootCloud, isModuleOn } = useAccount();
 const store = useStore();
 
 const searchShortcut = useKbd([`$mod`, 'k']);
@@ -865,6 +865,13 @@ const sectionEntries = computed(() => ({
       activeOn: ['settings_templates'],
     },
     {
+      name: 'WhatsApp Flows',
+      label: t('NAV_HUB.ITEMS.WHATSAPP_FLOWS.TITLE'),
+      icon: 'i-lucide-workflow',
+      to: accountScopedRoute('settings_whatsapp_flows'),
+      activeOn: ['settings_whatsapp_flows'],
+    },
+    {
       name: 'Webhooks',
       label: t('NAV_HUB.ITEMS.WEBHOOKS.TITLE'),
       icon: 'i-lucide-webhook',
@@ -1220,6 +1227,8 @@ const toggleSection = name => {
         :class="{ 'bg-n-brand': isResizing }"
       />
     </div>
-    <CrmAlertsWatcher v-if="isAdminOrAgent" />
+    <CrmAlertsWatcher
+      v-if="isAdminOrAgent && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
+    />
   </aside>
 </template>

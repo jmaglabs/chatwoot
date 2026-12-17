@@ -1,0 +1,596 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { KeepAlive, defineComponent, h, ref } from 'vue';
+import { withFullI18n } from 'test-i18n';
+import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
+import FlowsIndex from '../Index.vue';
+import WhatsappFlowDetail from '../components/WhatsappFlowDetail.vue';
+
+const { alert, dispatch, route } = vi.hoisted(() => ({
+  alert: vi.fn(),
+  dispatch: vi.fn(),
+  route: { query: {} },
+}));
+
+vi.mock('dashboard/composables', () => ({ useAlert: alert }));
+vi.mock('dashboard/composables/store', async () => {
+  const { ref: vueRef } = await import('vue');
+  return {
+    useStore: () => ({ dispatch }),
+    useMapGetter: key =>
+      key === 'inboxes/getInboxes'
+        ? vueRef([])
+        : vueRef(() => [
+            { attribute_key: 'cidade', attribute_display_name: 'Cidade' },
+          ]),
+  };
+});
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
+  useRoute: () => route,
+}));
+vi.mock('dashboard/api/whatsappFlows', () => ({
+  default: {
+    getAll: vi.fn(),
+    sync: vi.fn(),
+    preview: vi.fn(),
+    updateContactMapping: vi.fn(),
+    create: vi.fn(),
+    flowJson: vi.fn(),
+    uploadJson: vi.fn(),
+    publish: vi.fn(),
+    deprecate: vi.fn(),
+    deleteDraft: vi.fn(),
+  },
+}));
+
+withFullI18n();
+
+const SALES = {
+  id: 3,
+  name: 'Vendas',
+  phone_number: '+5511999990001',
+  business_account_id: '555',
+  synced_at: 1700000000,
+};
+const SUPPORT = {
+  id: 8,
+  name: 'Suporte',
+  phone_number: '+5511999990002',
+  business_account_id: '777',
+  synced_at: null,
+};
+
+const FLOW = {
+  id: 4,
+  inbox_id: 3,
+  inbox_name: 'Vendas',
+  flow_id: '998877',
+  name: 'Cadastro',
+  status: 'PUBLISHED',
+  categories: ['SIGN_UP', 'LEAD_GENERATION'],
+  validation_errors: [],
+  screens: [{ id: 'WELCOME', title: 'Boas-vindas' }],
+  field_labels: { full_name: 'Nome completo' },
+  field_options: {},
+  contact_mapping: {},
+  lead_rules: [],
+};
+
+const DRAFT = {
+  ...FLOW,
+  id: 5,
+  inbox_id: 8,
+  inbox_name: 'Suporte',
+  name: 'Pesquisa',
+  status: 'DRAFT',
+  categories: ['SURVEY'],
+  validation_errors: [{ error: 'INVALID', message: 'Tela sem rodapé' }],
+};
+
+const OLD = {
+  ...FLOW,
+  id: 6,
+  name: 'Antigo',
+  status: 'DEPRECATED',
+  categories: ['OTHER'],
+};
+
+const PREVIEW_URL =
+  'https://business.facebook.com/wa/manage/flows/998877/preview/?token=abc';
+
+// Native <dialog> is not in jsdom; this stand-in keeps open/close and confirm.
+const DialogStub = defineComponent({
+  props: {
+    title: { type: String, default: '' },
+    description: { type: String, default: '' },
+    confirmButtonLabel: { type: String, default: '' },
+  },
+  emits: ['confirm'],
+  setup(props, { emit, expose }) {
+    const isOpen = ref(false);
+    expose({
+      open: () => {
+        isOpen.value = true;
+      },
+      close: () => {
+        isOpen.value = false;
+      },
+    });
+    return () =>
+      isOpen.value
+        ? h('div', { 'data-test-id': 'confirm-dialog' }, [
+            h('p', props.title),
+            h('p', props.description),
+            h(
+              'button',
+              { 'data-test-id': 'confirm-ok', onClick: () => emit('confirm') },
+              props.confirmButtonLabel
+            ),
+          ])
+        : null;
+  },
+});
+
+// Keeps the slots of the real header and its search box.
+const HeaderStub = defineComponent({
+  props: {
+    title: { type: String, default: '' },
+    searchQuery: { type: String, default: '' },
+  },
+  emits: ['update:searchQuery'],
+  setup(props, { emit, slots }) {
+    return () =>
+      h('div', [
+        h('h1', props.title),
+        slots.meta?.(),
+        h('input', {
+          'data-test-id': 'flows-search',
+          value: props.searchQuery,
+          onInput: event => emit('update:searchQuery', event.target.value),
+        }),
+        slots.tabs?.(),
+        slots.count?.(),
+        slots.actions?.(),
+      ]);
+  },
+});
+
+const mountPage = async () => {
+  const Host = defineComponent({
+    render: () => h(KeepAlive, null, [h(FlowsIndex)]),
+  });
+  const wrapper = mount(Host, {
+    global: {
+      stubs: {
+        Dialog: DialogStub,
+        BaseSettingsHeader: HeaderStub,
+        'woot-loading-state': true,
+      },
+    },
+  });
+  await flushPromises();
+  return wrapper;
+};
+
+const rows = wrapper => wrapper.findAll('[data-test-id="flows-row"]');
+const rowNamed = (wrapper, name) =>
+  rows(wrapper).find(row => row.text().includes(name));
+
+const openMenu = async (wrapper, name) => {
+  const row = rowNamed(wrapper, name);
+  await row.find('[data-test-id="flows-row-more"]').trigger('click');
+  return row.find('[data-test-id="flows-row-menu"]');
+};
+
+const menuButton = (menu, label) =>
+  menu.findAll('button').find(button => button.text() === label);
+
+const chooseFilter = async (wrapper, key, label) => {
+  await wrapper.find(`[data-test-id="flows-filter-${key}"]`).trigger('click');
+  await wrapper
+    .findAll('button')
+    .find(button => button.text() === label)
+    .trigger('click');
+};
+
+describe('WhatsApp Flows screen', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    route.query = {};
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: { payload: [FLOW, DRAFT, OLD], inboxes: [SALES, SUPPORT] },
+    });
+    WhatsappFlowsAPI.preview.mockResolvedValue({
+      data: { preview_url: PREVIEW_URL },
+    });
+  });
+
+  it('lists the Flows of every number with status, categories and number', async () => {
+    const wrapper = await mountPage();
+
+    expect(WhatsappFlowsAPI.getAll).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith('inboxes/get');
+    expect(wrapper.find('h1').text()).toBe('WhatsApp Flows');
+    expect(rows(wrapper)).toHaveLength(3);
+    expect(wrapper.find('[data-test-id="flows-count"]').text()).toBe('3 flows');
+
+    const published = rowNamed(wrapper, 'Cadastro');
+    expect(published.text()).toContain('Published');
+    expect(published.text()).toContain('Sign up, Lead generation');
+    expect(published.find('[data-test-id="flows-row-number"]').text()).toBe(
+      'Vendas · +5511999990001'
+    );
+    const draft = rowNamed(wrapper, 'Pesquisa');
+    expect(draft.text()).toContain('Draft');
+    expect(draft.text()).toContain('1 validation error at Meta');
+    expect(draft.find('[data-test-id="flows-row-number"]').text()).toBe(
+      'Suporte · +5511999990002'
+    );
+    expect(rowNamed(wrapper, 'Antigo').text()).toContain('Deprecated');
+  });
+
+  it('filters by number, status, category and search', async () => {
+    const wrapper = await mountPage();
+
+    await chooseFilter(wrapper, 'inbox', 'Suporte');
+    expect(rows(wrapper).map(row => row.text())).toEqual([
+      expect.stringContaining('Pesquisa'),
+    ]);
+    expect(wrapper.find('[data-test-id="flows-count"]').text()).toBe('1 flow');
+    expect(
+      wrapper.find('[data-test-id="flows-builder-link"]').attributes('href')
+    ).toBe('https://business.facebook.com/wa/manage/flows/?waba_id=777');
+
+    await chooseFilter(wrapper, 'inbox', 'All inboxes');
+    await chooseFilter(wrapper, 'status', 'Deprecated');
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(rows(wrapper)[0].text()).toContain('Antigo');
+
+    await chooseFilter(wrapper, 'status', 'All statuses');
+    await chooseFilter(wrapper, 'category', 'Lead generation');
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(rows(wrapper)[0].text()).toContain('Cadastro');
+
+    await chooseFilter(wrapper, 'category', 'All categories');
+    await wrapper.find('[data-test-id="flows-search"]').setValue('pesq');
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(rows(wrapper)[0].text()).toContain('Pesquisa');
+
+    await wrapper.find('[data-test-id="flows-search"]').setValue('zzzz');
+    expect(wrapper.find('[data-test-id="flows-no-results"]').exists()).toBe(
+      true
+    );
+  });
+
+  it('opens already filtered by the number of the inbox link', async () => {
+    route.query = { inbox_id: '3' };
+    const wrapper = await mountPage();
+
+    expect(rows(wrapper)).toHaveLength(2);
+    expect(rows(wrapper).every(row => row.text().includes('Vendas'))).toBe(
+      true
+    );
+    expect(
+      wrapper.find('[data-test-id="flows-filter-inbox"]').text()
+    ).toContain('Vendas');
+  });
+
+  it('syncs every number and names the ones that failed', async () => {
+    WhatsappFlowsAPI.sync.mockImplementation(inboxId =>
+      inboxId === 8
+        ? Promise.reject(new Error('Token'))
+        : Promise.resolve({ data: {} })
+    );
+    const wrapper = await mountPage();
+
+    await wrapper.find('[data-test-id="flows-sync"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.sync.mock.calls).toEqual([[3], [8]]);
+    expect(WhatsappFlowsAPI.getAll).toHaveBeenCalledTimes(2);
+    expect(alert).toHaveBeenCalledWith(
+      'Some numbers could not be synced with Meta: Suporte'
+    );
+  });
+
+  it('shows the error Meta returned when the only number fails to sync', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: { payload: [FLOW], inboxes: [SALES] },
+    });
+    WhatsappFlowsAPI.sync.mockRejectedValue({
+      response: { data: { error: 'Token sem permissão' } },
+    });
+    const wrapper = await mountPage();
+
+    await wrapper.find('[data-test-id="flows-sync"]').trigger('click');
+    await flushPromises();
+
+    expect(alert).toHaveBeenCalledWith('Token sem permissão');
+  });
+
+  it('says when the account has no Cloud API number', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: { payload: [], inboxes: [] },
+    });
+    const wrapper = await mountPage();
+
+    expect(wrapper.text()).toContain(
+      'This account has no official WhatsApp API (Cloud) number'
+    );
+    expect(
+      wrapper.find('[data-test-id="flows-new"]').attributes('disabled')
+    ).toBeDefined();
+  });
+
+  it('has the actions of each status in the row menu', async () => {
+    const wrapper = await mountPage();
+
+    const draftMenu = await openMenu(wrapper, 'Pesquisa');
+    expect(draftMenu.findAll('button').map(button => button.text())).toEqual([
+      'Edit JSON',
+      'Publish',
+      'Delete draft',
+    ]);
+    expect(
+      menuButton(draftMenu, 'Publish').attributes('disabled')
+    ).toBeDefined();
+
+    const publishedMenu = await openMenu(wrapper, 'Cadastro');
+    expect(
+      publishedMenu.findAll('button').map(button => button.text())
+    ).toEqual(['Configure', 'Deprecate']);
+
+    const oldMenu = await openMenu(wrapper, 'Antigo');
+    expect(oldMenu.findAll('button').map(button => button.text())).toEqual([
+      'Configure',
+    ]);
+  });
+
+  it('publishes from the list only after the confirmation, on the right number', async () => {
+    const ready = { ...DRAFT, id: 9, name: 'Pronto', validation_errors: [] };
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: { payload: [ready], inboxes: [SALES, SUPPORT] },
+    });
+    WhatsappFlowsAPI.publish.mockResolvedValue({
+      data: { ...ready, inbox_name: undefined, status: 'PUBLISHED' },
+    });
+    const wrapper = await mountPage();
+
+    const menu = await openMenu(wrapper, 'Pronto');
+    await menuButton(menu, 'Publish').trigger('click');
+    const dialog = wrapper.find('[data-test-id="confirm-dialog"]');
+    expect(dialog.text()).toContain('cannot be undone');
+    expect(WhatsappFlowsAPI.publish).not.toHaveBeenCalled();
+
+    await dialog.find('[data-test-id="confirm-ok"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.publish).toHaveBeenCalledWith(8, 9);
+    expect(alert).toHaveBeenCalledWith('Flow published');
+    const row = rowNamed(wrapper, 'Pronto');
+    expect(row.text()).toContain('Published');
+    expect(row.text()).toContain('Suporte');
+  });
+
+  it('deprecates from the list after the confirmation', async () => {
+    WhatsappFlowsAPI.deprecate.mockResolvedValue({
+      data: { ...FLOW, status: 'DEPRECATED' },
+    });
+    const wrapper = await mountPage();
+
+    const menu = await openMenu(wrapper, 'Cadastro');
+    await menuButton(menu, 'Deprecate').trigger('click');
+    await wrapper.find('[data-test-id="confirm-ok"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.deprecate).toHaveBeenCalledWith(3, 4);
+    expect(rowNamed(wrapper, 'Cadastro').text()).toContain('Deprecated');
+  });
+
+  it('deletes a draft from the list and warns about its lead rules', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: {
+        payload: [
+          FLOW,
+          {
+            ...DRAFT,
+            lead_rules: [
+              { id: 1, name: 'Leads do Flow', active: true },
+              { id: 2, name: 'Regra antiga', active: false },
+            ],
+          },
+        ],
+        inboxes: [SALES, SUPPORT],
+      },
+    });
+    WhatsappFlowsAPI.deleteDraft.mockResolvedValue({
+      data: { deactivated_lead_rules: ['Leads do Flow'] },
+    });
+    const wrapper = await mountPage();
+
+    const menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Delete draft').trigger('click');
+    const dialog = wrapper.find('[data-test-id="confirm-dialog"]');
+    expect(dialog.text()).toContain('will be turned off: Leads do Flow.');
+    expect(dialog.text()).not.toContain('Regra antiga');
+
+    await dialog.find('[data-test-id="confirm-ok"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.deleteDraft).toHaveBeenCalledWith(8, 5);
+    expect(alert).toHaveBeenCalledWith(
+      'Draft deleted. Lead rules turned off: Leads do Flow'
+    );
+    expect(rows(wrapper)).toHaveLength(1);
+  });
+
+  it('opens the Meta preview of a row in a new tab', async () => {
+    const tab = { close: vi.fn(), location: {} };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab);
+    const wrapper = await mountPage();
+
+    await rowNamed(wrapper, 'Pesquisa')
+      .find('[data-test-id="flows-row-preview"]')
+      .trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.preview).toHaveBeenCalledWith(8, 5);
+    expect(tab.location.href).toBe(PREVIEW_URL);
+    expect(wrapper.findComponent(WhatsappFlowDetail).exists()).toBe(false);
+    open.mockRestore();
+  });
+
+  it('opens a Flow in its own view and saves the contact mapping', async () => {
+    WhatsappFlowsAPI.updateContactMapping.mockResolvedValue({
+      data: { ...FLOW, contact_mapping: { full_name: 'name' } },
+    });
+    const wrapper = await mountPage();
+
+    await rowNamed(wrapper, 'Cadastro').trigger('click');
+    expect(wrapper.find('[data-test-id="flows-list"]').exists()).toBe(false);
+    const detail = wrapper.findComponent(WhatsappFlowDetail);
+    expect(detail.find('[data-test-id="flow-detail-inbox"]').text()).toBe(
+      'Number: Vendas'
+    );
+    expect(WhatsappFlowsAPI.preview).toHaveBeenCalledWith(3, 4);
+    await flushPromises();
+    expect(
+      detail.find('[data-test-id="flow-preview-frame"]').attributes()
+    ).toMatchObject({ src: PREVIEW_URL, width: '430', height: '800' });
+
+    const select = detail.find('[data-test-id="flow-mapping-row"] select');
+    expect(select.element.value).toBe('');
+    await select.setValue('name');
+    await detail.find('[data-test-id="flow-save"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.updateContactMapping).toHaveBeenCalledWith(3, 4, {
+      full_name: 'name',
+    });
+    expect(alert).toHaveBeenCalledWith('Settings saved');
+
+    await detail.find('[data-test-id="flow-back"]').trigger('click');
+    expect(rowNamed(wrapper, 'Cadastro').text()).toContain('Vendas');
+  });
+
+  it('creates a Flow on the chosen number with nothing pre-selected', async () => {
+    const created = {
+      ...DRAFT,
+      id: 10,
+      inbox_id: 3,
+      inbox_name: undefined,
+      name: 'Pesquisa NPS',
+      validation_errors: [],
+    };
+    WhatsappFlowsAPI.create.mockResolvedValue({ data: created });
+    const wrapper = await mountPage();
+
+    await wrapper.find('[data-test-id="flows-new"]').trigger('click');
+    expect(wrapper.find('[data-test-id="flows-list"]').exists()).toBe(false);
+    const inboxSelect = wrapper.find(
+      '[data-test-id="flow-create-inbox"] select'
+    );
+    expect(inboxSelect.element.value).toBe('');
+    expect(
+      inboxSelect.findAll('option:not([disabled])').map(option => option.text())
+    ).toEqual(['Vendas · +5511999990001', 'Suporte · +5511999990002']);
+    expect(
+      wrapper
+        .findAll('[data-test-id="flow-create-category"] input')
+        .every(input => !input.element.checked)
+    ).toBe(true);
+    expect(wrapper.find('[data-test-id="flow-create-clone"]').exists()).toBe(
+      false
+    );
+
+    await wrapper
+      .find('[data-test-id="flow-create-name"]')
+      .setValue('Pesquisa NPS');
+    const survey = wrapper
+      .findAll('[data-test-id="flow-create-category"]')
+      .find(label => label.text() === 'Survey');
+    await survey.find('input').setValue(true);
+    expect(
+      wrapper.find('[data-test-id="flow-create-submit"]').attributes('disabled')
+    ).toBeDefined();
+
+    await inboxSelect.setValue(3);
+    const clone = wrapper.find('[data-test-id="flow-create-clone"] select');
+    expect(clone.element.value).toBe('');
+    expect(
+      clone.findAll('option:not([disabled])').map(option => option.text())
+    ).toEqual(['Do not copy, start from scratch', 'Cadastro', 'Antigo']);
+    const submit = wrapper.find('[data-test-id="flow-create-submit"]');
+    expect(submit.attributes('disabled')).toBeUndefined();
+
+    await submit.trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.create).toHaveBeenCalledWith(3, {
+      name: 'Pesquisa NPS',
+      categories: ['SURVEY'],
+      cloneFlowId: '',
+    });
+    const detail = wrapper.findComponent(WhatsappFlowDetail);
+    expect(detail.props('flow')).toMatchObject({
+      id: 10,
+      inbox_name: 'Vendas',
+    });
+  });
+
+  it('only publishes a draft without errors from its view', async () => {
+    const wrapper = await mountPage();
+
+    await rowNamed(wrapper, 'Pesquisa').trigger('click');
+    const detail = wrapper.findComponent(WhatsappFlowDetail);
+
+    expect(
+      detail.find('[data-test-id="flow-publish"]').attributes('disabled')
+    ).toBeDefined();
+    expect(detail.find('[data-test-id="flow-delete"]').exists()).toBe(true);
+    expect(detail.find('[data-test-id="flow-deprecate"]').exists()).toBe(false);
+  });
+
+  it('checks the Flow JSON before sending and shows Meta errors by line', async () => {
+    const metaError = {
+      error: 'INVALID_PROPERTY_VALUE',
+      message: 'Valor inválido',
+      line_start: 5,
+      line_end: 5,
+      column_start: 9,
+      column_end: 20,
+      pointers: [{ line_start: 5, column_start: 9, path: 'screens[0].layout' }],
+    };
+    WhatsappFlowsAPI.uploadJson.mockResolvedValue({
+      data: { ...DRAFT, validation_errors: [metaError] },
+    });
+    const wrapper = await mountPage();
+    const menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Edit JSON').trigger('click');
+    await flushPromises();
+    const detail = wrapper.findComponent(WhatsappFlowDetail);
+    const textarea = detail.find('[data-test-id="flow-json-text"]');
+
+    await textarea.setValue('{\n  "version": "7.3",\n  screens\n}');
+    await detail.find('[data-test-id="flow-json-submit"]').trigger('click');
+    await flushPromises();
+    expect(detail.find('[data-test-id="flow-json-error"]').text()).toContain(
+      'Invalid JSON at line 3'
+    );
+    expect(WhatsappFlowsAPI.uploadJson).not.toHaveBeenCalled();
+
+    await textarea.setValue('{"version": "7.3", "screens": []}');
+    await detail.find('[data-test-id="flow-json-submit"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.uploadJson).toHaveBeenCalledWith(
+      8,
+      5,
+      '{"version": "7.3", "screens": []}'
+    );
+    const shown = wrapper.find('[data-test-id="flow-validation-error"]');
+    expect(shown.text()).toContain('Line 5, column 9');
+    expect(shown.text()).toContain('Valor inválido');
+    expect(shown.text()).toContain('screens[0].layout');
+  });
+});

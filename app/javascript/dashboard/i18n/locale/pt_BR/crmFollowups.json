@@ -142,9 +142,9 @@
       "MODE_AI_HINT": "A IA lê a resposta e escolhe a categoria, usando o orçamento de IA da conta. Nada é enviado ao cliente por ela.",
       "AI_BLOCKED": {
         "DISABLED": "A IA da conta está desligada: enquanto isso, as respostas são lidas pelas palavras-chave.",
-        "NO_BUDGET": "A conta ainda não tem orçamento de IA, que é definido pelo administrador da plataforma: enquanto isso, as respostas são lidas pelas palavras-chave.",
+        "NO_BUDGET": "A IA estava sem orçamento: enquanto isso, as respostas foram lidas pelas palavras-chave.",
         "OVER_BUDGET": "O orçamento de IA do mês acabou: até renovar, as respostas são lidas pelas palavras-chave.",
-        "PROVIDER_MISSING": "Nenhum provedor de IA configurado: enquanto isso, as respostas são lidas pelas palavras-chave.",
+        "PROVIDER_MISSING": "A conta ainda não tem API key de IA: enquanto isso, as respostas são lidas pelas palavras-chave.",
         "OTHER": "A IA da conta não está disponível agora: as respostas são lidas pelas palavras-chave."
       },
       "WAIT_UP_TO": "Esperar a resposta por até",
@@ -276,7 +276,8 @@
       "case_opened": "caso aberto",
       "lead_received": "lead recebido",
       "appointment_no_show": "falta no agendamento",
-      "ai_agent": "iniciado pela IA"
+      "ai_agent": "iniciado pela IA",
+      "campaign": "iniciado por uma campanha do funil"
     },
     "END_REASONS": {
       "customer_replied": "O cliente respondeu",
@@ -290,6 +291,7 @@
       "conversation_resolved": "A conversa foi resolvida",
       "cancelled_by_agent": "Cancelado por um atendente",
       "cancelled_by_ai": "Parado pela IA",
+      "campaign_cancelled": "A campanha do funil foi cancelada",
       "error": "Erro inesperado"
     },
     "EVENTS": {

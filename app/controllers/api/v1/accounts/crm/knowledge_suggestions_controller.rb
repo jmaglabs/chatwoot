@@ -4,6 +4,7 @@
 # item or the contact memory, or appends the text to the agent's
 # instructions; reject keeps it in the history. Administrators only.
 class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts::Crm::BaseController
+  requires_account_module :ai_agents
   HISTORY_LIMIT = 30
 
   rescue_from ActiveRecord::RecordInvalid, with: :render_invalid

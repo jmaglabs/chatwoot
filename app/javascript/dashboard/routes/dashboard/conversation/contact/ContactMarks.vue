@@ -1,6 +1,8 @@
 <script setup>
 import { useId } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import ContactLeadToggle from './ContactLeadToggle.vue';
 import ContactOptOutToggle from './ContactOptOutToggle.vue';
 
@@ -13,6 +15,7 @@ defineProps({
 });
 
 const { t } = useI18n();
+const { isModuleOn } = useAccount();
 const titleId = `contact-marks-title-${useId()}`;
 </script>
 
@@ -28,10 +31,11 @@ const titleId = `contact-marks-title-${useId()}`;
     >
       {{ t('CONTACT_PANEL.MARKS') }}
     </h4>
-    <ContactLeadToggle :contact-id="contactId" />
-    <ContactOptOutToggle
+    <ContactLeadToggle
+      v-if="isModuleOn(FEATURE_FLAGS.CRM_LEADS)"
       :contact-id="contactId"
-      class="border-t border-n-weak"
+      class="border-b border-n-weak"
     />
+    <ContactOptOutToggle :contact-id="contactId" />
   </section>
 </template>

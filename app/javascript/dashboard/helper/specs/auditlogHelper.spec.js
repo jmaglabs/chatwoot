@@ -351,6 +351,71 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('account modules switched in Super Admin', () => {
+    const modulesChange = (before, after, enabled, disabled) => ({
+      auditable_type: 'Account',
+      auditable_id: 4,
+      action: 'update',
+      user_id: 99,
+      audited_changes: {
+        modules: [before, after],
+        enabled,
+        disabled,
+        super_admin: 'Admin Teste',
+      },
+    });
+    const names = { ai_agents: 'Agentes de IA', crm_ads: 'Anúncios' };
+    const translate = name => names[name] || name;
+
+    it('names the super admin and the modules turned off', () => {
+      const item = modulesChange(
+        ['ai_agents', 'crm_ads'],
+        ['crm_ads'],
+        [],
+        ['ai_agents']
+      );
+      expect(generateLogActionKey(item)).toBe('AUDIT_LOGS.ACCOUNT.MODULES_OFF');
+      expect(
+        generateTranslationPayload(item, agentList, translate)
+      ).toMatchObject({
+        agentName: 'Admin Teste',
+        enabled: '',
+        disabled: 'Agentes de IA',
+      });
+    });
+
+    it('tells apart modules turned on, and both at once', () => {
+      const on = modulesChange([], ['crm_ads'], ['crm_ads'], []);
+      const both = modulesChange(
+        ['ai_agents'],
+        ['crm_ads'],
+        ['crm_ads'],
+        ['ai_agents']
+      );
+      expect(generateLogActionKey(on)).toBe('AUDIT_LOGS.ACCOUNT.MODULES_ON');
+      expect(generateLogActionKey(both)).toBe(
+        'AUDIT_LOGS.ACCOUNT.MODULES_BOTH'
+      );
+      expect(
+        generateTranslationPayload(both, agentList, translate)
+      ).toMatchObject({ enabled: 'Anúncios', disabled: 'Agentes de IA' });
+    });
+
+    it('keeps the plain account update for other account changes', () => {
+      const item = {
+        auditable_type: 'Account',
+        auditable_id: 4,
+        action: 'update',
+        user_id: 1,
+        audited_changes: { name: ['Old', 'New'] },
+      };
+      expect(generateLogActionKey(item)).toBe('AUDIT_LOGS.ACCOUNT.EDIT');
+      expect(generateTranslationPayload(item, agentList).agentName).toBe(
+        'Agent 1'
+      );
+    });
+  });
+
   describe('#auditLogFiltersFromQuery', () => {
     it('maps route query params to API filters', () => {
       expect(

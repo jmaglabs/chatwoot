@@ -34,6 +34,7 @@ class CrmAiAgentListener < BaseListener
 
   def schedule_answer(message)
     return if message.content.blank?
+    return unless AccountModules.enabled?(message.account, 'ai_agents')
     return unless Crm::AiAgents.active_for_inbox?(message.inbox)
 
     Crm::AiAgents::MessageJob.set(wait: Crm::AiAgents::MessageJob::DEBOUNCE).perform_later(message.id)

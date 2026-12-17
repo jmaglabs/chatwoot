@@ -103,6 +103,16 @@ export const NAV_HUB_ITEMS = [
     route: 'campaigns_sms_index',
   },
   {
+    // Administrators only (the route says so): one message or a follow-up
+    // for the cards of a funnel, started by hand.
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'CRM_CAMPAIGNS',
+    icon: 'i-lucide-send',
+    route: 'crm_campaigns',
+    activeOn: ['crm_campaign_new', 'crm_campaign', 'crm_campaign_edit'],
+  },
+  {
     hub: 'crm',
     section: 'SALES_PREP',
     key: 'FUNNELS_MANAGE',
@@ -329,6 +339,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'settings',
     section: 'YOUR_COMPANY',
+    key: 'AI_SETTINGS',
+    icon: 'i-lucide-sparkles',
+    route: 'settings_ai',
+  },
+  {
+    hub: 'settings',
+    section: 'YOUR_COMPANY',
     key: 'AGENTS',
     icon: 'i-lucide-square-user',
     route: 'agent_list',
@@ -431,6 +448,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'settings',
     section: 'CHANNELS',
+    key: 'WHATSAPP_FLOWS',
+    icon: 'i-lucide-workflow',
+    route: 'settings_whatsapp_flows',
+  },
+  {
+    hub: 'settings',
+    section: 'CHANNELS',
     key: 'WEBHOOKS',
     icon: 'i-lucide-webhook',
     route: 'settings_integrations_webhook',
@@ -451,6 +475,13 @@ export const NAV_HUB_ITEMS = [
       'settings_integrations_stripe',
       'settings_integrations_google_translate',
     ],
+  },
+  {
+    hub: 'settings',
+    section: 'DATA_ACCESS',
+    key: 'META_CAPI',
+    icon: 'i-lucide-target',
+    route: 'meta_capi_settings',
   },
   {
     hub: 'settings',

@@ -12,10 +12,12 @@ import {
 } from 'dashboard/featureFlags';
 
 import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
+import { isAccountModuleOff } from 'dashboard/helper/accountModules';
 
 export function usePolicy() {
   const user = useMapGetter('getCurrentUser');
   const isFeatureEnabled = useMapGetter('accounts/isFeatureEnabledonAccount');
+  const getAccount = useMapGetter('accounts/getAccount');
   const isOnChatwootCloud = useMapGetter('globalConfig/isOnChatwootCloud');
   const isACustomBrandedInstance = useMapGetter(
     'globalConfig/isACustomBrandedInstance'
@@ -77,6 +79,9 @@ export function usePolicy() {
     // This supersedes everything
     if (!checkPermissions(perms)) return false;
     if (!checkInstallationType(installation)) return false;
+    // An account module turned off in Super Admin is hidden on every installation.
+    if (isAccountModuleOff(getAccount.value(accountId.value), flag))
+      return false;
 
     if (isACustomBrandedInstance.value) {
       // if this is a custom branded instance, we just use the feature flag as a reference

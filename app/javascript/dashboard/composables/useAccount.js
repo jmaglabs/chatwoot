@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMapGetter, useStore } from './store';
+import { isAccountModuleOff } from 'dashboard/helper/accountModules';
 
 /**
  * Composable for account-related operations.
@@ -43,6 +44,14 @@ export function useAccount() {
     return isFeatureEnabledonAccount.value(currentAccount.value.id, feature);
   };
 
+  // False only when the account module (Super Admin > account > Modules) is off.
+  // Without an accounts store (isolated widgets) the module counts as on.
+  const isModuleOn = flag => {
+    const getAccount = getAccountFn.value;
+    if (typeof getAccount !== 'function') return true;
+    return !isAccountModuleOff(getAccount(accountId.value), flag);
+  };
+
   const accountScopedRoute = (name, params, query) => {
     return {
       name,
@@ -69,6 +78,7 @@ export function useAccount() {
     accountScopedUrl,
     accountScopedRoute,
     isCloudFeatureEnabled,
+    isModuleOn,
     isOnChatwootCloud,
     isMetaInboxCreationDisabled,
     isMetaMessageSendingDisabled,

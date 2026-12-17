@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_18_110000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -775,6 +775,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.index ["phone_number"], name: "index_channel_twilio_sms_on_phone_number", unique: true
   end
 
+  create_table "channel_twilio_voice", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.string "phone_number", null: false
+    t.string "account_sid", null: false
+    t.text "auth_token", null: false
+    t.string "api_key_sid", null: false
+    t.text "api_key_secret", null: false
+    t.string "twiml_app_sid", null: false
+    t.string "webhook_token", null: false
+    t.boolean "recording_enabled", default: false, null: false
+    t.integer "ring_seconds", default: 25, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_channel_twilio_voice_on_account_id"
+    t.index ["phone_number"], name: "index_channel_twilio_voice_on_phone_number", unique: true
+    t.index ["webhook_token"], name: "index_channel_twilio_voice_on_webhook_token", unique: true
+  end
+
   create_table "channel_twitter_profiles", force: :cascade do |t|
     t.string "profile_id", null: false
     t.string "twitter_access_token", null: false
@@ -1107,6 +1125,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.index ["status", "remind_at"], name: "index_conversation_reminders_on_status_and_remind_at"
   end
 
+  create_table "conversation_video_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "created_by_id"
+    t.bigint "ended_by_id"
+    t.string "token", limit: 64, null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "guest_joined_at"
+    t.datetime "ended_at"
+    t.string "end_reason", limit: 20
+    t.boolean "link_sent", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_conversation_video_calls_on_account_id_and_created_at"
+    t.index ["conversation_id", "status"], name: "index_conversation_video_calls_on_conversation_id_and_status"
+    t.index ["token"], name: "index_conversation_video_calls_on_token", unique: true
+  end
+
   create_table "conversations", id: :serial, force: :cascade do |t|
     t.integer "account_id", null: false
     t.integer "inbox_id", null: false
@@ -1384,6 +1421,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.datetime "updated_at", null: false
     t.boolean "self_learning_enabled", default: false, null: false
     t.datetime "self_learning_checked_until"
+    t.text "api_key"
+    t.string "api_key_hint", limit: 8
+    t.datetime "api_key_updated_at"
+    t.string "api_base_url", limit: 2048
+    t.text "openrouter_api_key"
+    t.string "openrouter_api_key_hint", limit: 8
+    t.datetime "openrouter_api_key_updated_at"
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
@@ -1405,6 +1449,45 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.index ["account_id", "created_at"], name: "index_crm_ai_usages_on_account_id_and_created_at"
     t.index ["account_id", "feature", "created_at"], name: "index_crm_ai_usages_on_account_id_and_feature_and_created_at"
     t.index ["source_type", "source_id"], name: "index_crm_ai_usages_on_source_type_and_source_id"
+  end
+
+  create_table "crm_campaign_recipients", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "campaign_id", null: false
+    t.bigint "crm_task_id"
+    t.bigint "conversation_id", null: false
+    t.bigint "contact_id"
+    t.string "status", limit: 20, default: "pending", null: false
+    t.string "error_code", limit: 60
+    t.bigint "crm_followup_run_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["campaign_id", "conversation_id"], name: "index_crm_campaign_recipients_on_campaign_and_conversation", unique: true
+    t.index ["campaign_id", "status"], name: "index_crm_campaign_recipients_on_campaign_and_status"
+    t.index ["contact_id"], name: "index_crm_campaign_recipients_on_contact_id"
+    t.index ["conversation_id"], name: "index_crm_campaign_recipients_on_conversation_id"
+    t.index ["crm_followup_run_id"], name: "index_crm_campaign_recipients_on_crm_followup_run_id"
+    t.index ["crm_task_id"], name: "index_crm_campaign_recipients_on_crm_task_id"
+  end
+
+  create_table "crm_campaigns", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 120, null: false
+    t.string "kind", limit: 20, null: false
+    t.text "content"
+    t.bigint "followup_flow_id"
+    t.jsonb "audience", default: {}, null: false
+    t.string "status", limit: 20, default: "draft", null: false
+    t.integer "recipients_count", default: 0, null: false
+    t.bigint "created_by_id"
+    t.bigint "started_by_id"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_campaigns_on_account_and_lower_name", unique: true
+    t.index ["account_id", "status", "created_at"], name: "index_crm_campaigns_on_account_status_created"
+    t.index ["followup_flow_id"], name: "index_crm_campaigns_on_followup_flow_id"
   end
 
   create_table "crm_contact_memories", force: :cascade do |t|
@@ -1441,6 +1524,42 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.datetime "updated_at", null: false
     t.index ["account_id", "user_id"], name: "index_crm_contact_owners_on_account_and_user"
     t.index ["contact_id"], name: "index_crm_contact_owners_on_contact_id", unique: true
+  end
+
+  create_table "crm_conversion_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id"
+    t.bigint "contact_id"
+    t.bigint "conversation_id"
+    t.bigint "task_id"
+    t.bigint "rule_id"
+    t.bigint "ad_click_id"
+    t.bigint "ad_id"
+    t.string "meta_event", limit: 40, null: false
+    t.string "event_id", limit: 120, null: false
+    t.datetime "event_time", null: false
+    t.string "ctwa_clid", limit: 255
+    t.decimal "value", precision: 12, scale: 2
+    t.string "currency", limit: 3
+    t.string "match_type", limit: 20, default: "ctwa_clid", null: false
+    t.boolean "test", default: false, null: false
+    t.string "status", limit: 20, default: "pending", null: false
+    t.string "skip_reason", limit: 40
+    t.boolean "retryable", default: false, null: false
+    t.integer "attempts", default: 0, null: false
+    t.integer "http_status"
+    t.integer "error_code"
+    t.integer "error_subcode"
+    t.string "error_message", limit: 255
+    t.string "fbtrace_id", limit: 64
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_crm_conversion_events_on_account_id_and_created_at"
+    t.index ["account_id", "event_id"], name: "index_crm_conversion_events_on_account_id_and_event_id", unique: true
+    t.index ["contact_id"], name: "index_crm_conversion_events_on_contact_id"
+    t.index ["status", "updated_at"], name: "index_crm_conversion_events_on_status_and_updated_at"
+    t.index ["task_id"], name: "index_crm_conversion_events_on_task_id"
   end
 
   create_table "crm_followup_flows", force: :cascade do |t|
@@ -1673,6 +1792,44 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.index ["inbox_id"], name: "index_crm_lead_sources_on_inbox_id"
     t.index ["stage_id"], name: "index_crm_lead_sources_on_stage_id"
     t.index ["token"], name: "index_crm_lead_sources_on_token", unique: true
+  end
+
+  create_table "crm_meta_connections", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.text "access_token"
+    t.string "token_status", limit: 30, default: "missing", null: false
+    t.string "token_error", limit: 255
+    t.datetime "token_checked_at"
+    t.string "test_event_code", limit: 64
+    t.boolean "test_mode", default: false, null: false
+    t.boolean "ldu_enabled", default: false, null: false
+    t.string "currency", limit: 3, default: "BRL", null: false
+    t.string "terms_version", limit: 20
+    t.datetime "terms_accepted_at"
+    t.bigint "terms_accepted_by_id"
+    t.datetime "last_test_at"
+    t.string "last_test_status", limit: 20
+    t.string "last_test_message", limit: 255
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "alert_kind", limit: 30
+    t.string "alert_message", limit: 255
+    t.datetime "alerted_at"
+    t.index ["account_id"], name: "index_crm_meta_connections_on_account_id", unique: true
+  end
+
+  create_table "crm_meta_datasets", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "dataset_id", limit: 32
+    t.string "page_id", limit: 32
+    t.boolean "enabled", default: true, null: false
+    t.datetime "linked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_meta_datasets_on_account_id"
+    t.index ["inbox_id"], name: "index_crm_meta_datasets_on_inbox_id", unique: true
   end
 
   create_table "crm_outbound_messages", force: :cascade do |t|
@@ -2520,6 +2677,40 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.index ["name", "account_id"], name: "index_teams_on_name_and_account_id", unique: true
   end
 
+  create_table "twilio_voice_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "contact_id"
+    t.bigint "conversation_id"
+    t.bigint "message_id"
+    t.bigint "agent_id"
+    t.string "provider_call_id", null: false
+    t.string "customer_call_sid"
+    t.string "direction", default: "inbound", null: false
+    t.string "status", default: "ringing", null: false
+    t.string "from_number"
+    t.string "to_number"
+    t.string "conference_name"
+    t.datetime "answered_at"
+    t.datetime "ended_at"
+    t.integer "duration_seconds"
+    t.string "recording_sid"
+    t.integer "recording_duration"
+    t.string "twilio_status"
+    t.integer "error_code"
+    t.string "error_message"
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_twilio_voice_calls_on_account_id_and_created_at"
+    t.index ["agent_id"], name: "index_twilio_voice_calls_on_agent_id"
+    t.index ["contact_id"], name: "index_twilio_voice_calls_on_contact_id"
+    t.index ["conversation_id"], name: "index_twilio_voice_calls_on_conversation_id"
+    t.index ["customer_call_sid"], name: "index_twilio_voice_calls_on_customer_call_sid"
+    t.index ["inbox_id", "status"], name: "index_twilio_voice_calls_on_inbox_id_and_status"
+    t.index ["provider_call_id"], name: "index_twilio_voice_calls_on_provider_call_id", unique: true
+  end
+
   create_table "user_sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "client_id", null: false
@@ -2689,6 +2880,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "accounts", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "conversations", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "conversation_video_calls", "users", column: "ended_by_id", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "accounts", on_delete: :cascade
   add_foreign_key "crm_ad_clicks", "contacts", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "conversations", on_delete: :nullify
@@ -2709,6 +2904,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "accounts", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "contacts", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "conversations", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "crm_campaigns", column: "campaign_id", on_delete: :cascade
+  add_foreign_key "crm_campaign_recipients", "crm_followup_runs", on_delete: :nullify
+  add_foreign_key "crm_campaign_recipients", "crm_tasks", on_delete: :nullify
+  add_foreign_key "crm_campaigns", "accounts", on_delete: :cascade
+  add_foreign_key "crm_campaigns", "crm_followup_flows", column: "followup_flow_id", on_delete: :nullify
+  add_foreign_key "crm_campaigns", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "crm_campaigns", "users", column: "started_by_id", on_delete: :nullify
   add_foreign_key "crm_contact_memories", "accounts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "conversations", column: "source_conversation_id", on_delete: :nullify
@@ -2721,6 +2926,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   add_foreign_key "crm_contact_owners", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_owners", "users", column: "assigned_by_id", on_delete: :nullify
   add_foreign_key "crm_contact_owners", "users", on_delete: :cascade
+  add_foreign_key "crm_conversion_events", "accounts", on_delete: :cascade
+  add_foreign_key "crm_conversion_events", "contacts", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "conversations", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "crm_ad_clicks", column: "ad_click_id", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "crm_ads", column: "ad_id", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "crm_tasks", column: "task_id", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "inboxes", on_delete: :nullify
   add_foreign_key "crm_followup_flows", "accounts", on_delete: :cascade
   add_foreign_key "crm_followup_flows", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_followup_run_events", "accounts", on_delete: :cascade
@@ -2775,6 +2987,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   add_foreign_key "crm_lead_sources", "crm_lead_rules", column: "converted_rule_id", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "users", column: "default_assignee_id", on_delete: :nullify
+  add_foreign_key "crm_meta_connections", "accounts", on_delete: :cascade
+  add_foreign_key "crm_meta_connections", "users", column: "terms_accepted_by_id", on_delete: :nullify
+  add_foreign_key "crm_meta_datasets", "accounts", on_delete: :cascade
+  add_foreign_key "crm_meta_datasets", "inboxes", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "accounts", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "conversations", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "inboxes", on_delete: :cascade
@@ -2819,6 +3035,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   add_foreign_key "support_cases", "messages", column: "source_message_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "opened_by_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "resolved_by_id", on_delete: :nullify
+  add_foreign_key "twilio_voice_calls", "accounts", on_delete: :cascade
+  add_foreign_key "twilio_voice_calls", "contacts", on_delete: :nullify
+  add_foreign_key "twilio_voice_calls", "conversations", on_delete: :nullify
+  add_foreign_key "twilio_voice_calls", "inboxes", on_delete: :cascade
+  add_foreign_key "twilio_voice_calls", "messages", on_delete: :nullify
+  add_foreign_key "twilio_voice_calls", "users", column: "agent_id", on_delete: :nullify
   add_foreign_key "user_sessions", "users"
   add_foreign_key "whatsapp_flows", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_flows", "inboxes", on_delete: :cascade

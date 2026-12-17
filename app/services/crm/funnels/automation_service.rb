@@ -60,7 +60,7 @@ class Crm::Funnels::AutomationService
   def contact_marked_as_lead(rule, contact, conversation)
     conversation = rule_conversation(rule, contact, conversation)
     funnel = rule.funnel
-    return if funnel.blank?
+    return if funnel.blank? || !AccountModules.enabled?(contact.account, 'crm_funnels')
     return if conversation.nil? && funnel.tasks.open_tasks.exists?(contact_id: contact.id)
 
     safely(funnel) do

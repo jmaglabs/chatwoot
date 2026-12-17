@@ -83,7 +83,11 @@ const clearFilters = () => {
 };
 
 const generateLogText = auditLogItem => {
-  const payload = generateTranslationPayload(auditLogItem, agentList.value);
+  const payload = generateTranslationPayload(
+    auditLogItem,
+    agentList.value,
+    name => t(`ACCOUNT_MODULES.NAMES.${name}`)
+  );
   const translationKey = generateLogActionKey(auditLogItem, agentList.value);
 
   const joinIfArray = value => {

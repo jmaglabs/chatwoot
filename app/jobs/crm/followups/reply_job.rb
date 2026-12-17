@@ -14,6 +14,9 @@ class Crm::Followups::ReplyJob < ApplicationJob
     message = Message.find_by(id: message_id, conversation_id: run.conversation_id)
     return if message.nil?
 
-    Crm::Followups::Runner.new(run).handle_reply!(message, use_ai: executions == 1)
+    # Module off: the reply still stops or answers the run, but nothing is sent
+    # and no AI is called until the module is back on.
+    paused = !AccountModules.enabled?(run.account, 'crm_followups')
+    Crm::Followups::Runner.new(run).handle_reply!(message, use_ai: executions == 1, paused: paused)
   end
 end

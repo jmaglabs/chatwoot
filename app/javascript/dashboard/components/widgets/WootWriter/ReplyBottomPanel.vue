@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import FileUpload from 'vue-upload-component';
 import * as ActiveStorage from 'activestorage';
 import inboxMixin from 'shared/mixins/inboxMixin';
@@ -134,6 +135,7 @@ export default {
   setup(props) {
     const { setSignatureFlagForInbox, fetchSignatureFlagFromUISettings } =
       useUISettings();
+    const { isModuleOn } = useAccountModules();
 
     const uploadRef = ref(false);
 
@@ -162,6 +164,8 @@ export default {
       setSignatureFlagForInbox,
       fetchSignatureFlagFromUISettings,
       uploadRef,
+      isModuleOn,
+      FEATURE_FLAGS,
     };
   },
   computed: {
@@ -347,7 +351,11 @@ export default {
         @request-template="$emit('requestContactInfoTemplate')"
       />
       <NextButton
-        v-if="isAWhatsAppCloudChannel && !isOnPrivateNote"
+        v-if="
+          isAWhatsAppCloudChannel &&
+          !isOnPrivateNote &&
+          isModuleOn(FEATURE_FLAGS.WHATSAPP_FLOWS)
+        "
         v-tooltip.top-end="$t('WHATSAPP_FLOWS.SEND.BUTTON')"
         icon="i-lucide-clipboard-list"
         slate

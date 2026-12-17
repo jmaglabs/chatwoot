@@ -315,14 +315,16 @@ describe('FollowupBuilderPage', () => {
       return wrapper;
     };
 
-    it('warns in amber that keywords decide while the account AI has no budget', async () => {
+    it('warns in amber that keywords decide while the account has no AI key', async () => {
       CrmAiAPI.getSettings.mockResolvedValue({
-        data: { blocked_reason: 'no_budget' },
+        data: { blocked_reason: 'provider_missing' },
       });
       const wrapper = await openClassifyStep();
 
       const warning = wrapper.find('[data-test="ai-blocked"]');
-      expect(warning.text()).toBe('CRM_FOLLOWUPS.EDITOR.AI_BLOCKED.NO_BUDGET');
+      expect(warning.text()).toBe(
+        'CRM_FOLLOWUPS.EDITOR.AI_BLOCKED.PROVIDER_MISSING'
+      );
       expect(warning.classes()).toContain('text-n-amber-11');
       expect(wrapper.text()).toContain('CRM_FOLLOWUPS.EDITOR.MODE_AI_HINT');
       expect(wrapper.text()).toContain('CRM_FOLLOWUPS.EDITOR.KEYWORDS_AI');
