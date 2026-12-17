@@ -174,6 +174,7 @@ Rails.application.routes.draw do
                 end
               end
               resource :contact_info_request, only: [:show, :create]
+              resources :whatsapp_flows, only: [:index, :create]
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]
@@ -290,7 +291,12 @@ Rails.application.routes.draw do
 
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
-          resources :whatsapp_voice_calls, only: [:index, :show] do
+          resources :whatsapp_flows, only: [:index]
+          resources :whatsapp_voice_calls, only: [:index, :show, :create] do
+            collection do
+              get :outbound_status
+              post :request_permission
+            end
             member do
               post :pre_accept
               post :accept
@@ -313,6 +319,10 @@ Rails.application.routes.draw do
             post :reset_secret, on: :member
             post :rotate_hmac_token, on: :member
             resource :whatsapp_voice_call_settings, only: [:show, :update], controller: 'inboxes/whatsapp_voice_call_settings'
+            resources :whatsapp_flows, only: [:index, :update], controller: 'inboxes/whatsapp_flows' do
+              post :sync, on: :collection
+              get :preview, on: :member
+            end
             resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
             resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
 

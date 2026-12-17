@@ -45,6 +45,7 @@ class Whatsapp::TemplateProcessorService
     components.concat(process_body_components(processed_params, template))
     components.concat(process_footer_components(processed_params))
     components.concat(process_button_components(processed_params))
+    components.concat(Whatsapp::Flows::TemplateButton.new(channel: channel, template: template, message: message).components)
 
     @template_params = components
   end

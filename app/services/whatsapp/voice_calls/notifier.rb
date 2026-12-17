@@ -19,7 +19,8 @@ class Whatsapp::VoiceCalls::Notifier
   end
 
   def log_text
-    I18n.with_locale(locale) { I18n.t("whatsapp_voice_calls.log.#{@call.status}", **log_params) }
+    scope = @call.outbound? ? 'log_outbound' : 'log'
+    I18n.with_locale(locale) { I18n.t("whatsapp_voice_calls.#{scope}.#{@call.status}", **log_params) }
   end
 
   private
@@ -31,7 +32,7 @@ class Whatsapp::VoiceCalls::Notifier
     ActionCableBroadcastJob.perform_later(tokens, event, @call.push_payload)
   end
 
-  # Only the agents of the inbox ring; the call log line reaches everyone else through the conversation.
+  # Only the agents of the inbox get call events; the call log line reaches everyone else through the conversation.
   def recipient_tokens
     User.where(id: @call.inbox.inbox_members.select(:user_id)).pluck(:pubsub_token).compact
   end

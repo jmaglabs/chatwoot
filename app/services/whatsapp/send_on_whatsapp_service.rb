@@ -11,6 +11,7 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
       return send_template_message
     end
     return send_contact_info_request if contact_info_request?
+    return send_call_permission_request if call_permission_request? && message.conversation.can_reply?
 
     return send_session_message if message.conversation.can_reply?
 
@@ -25,6 +26,18 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
     ).ensure_available!
     message_id = channel.send_contact_info_request(message.conversation.contact_inbox.source_id, message)
     message.update!(source_id: message_id) if message_id.present?
+  end
+
+  # "Podemos ligar?" button message (JMAG Labs fork, business-initiated WhatsApp calls).
+  def send_call_permission_request
+    message_id = Whatsapp::Providers::WhatsappCloudCallPermissionRequestService.perform(
+      channel, message.conversation.contact_inbox.source_id, message
+    )
+    message.update!(source_id: message_id) if message_id.present?
+  end
+
+  def call_permission_request?
+    message.content_attributes.dig('whatsapp_call_permission', 'type') == 'request'
   end
 
   def send_template_message

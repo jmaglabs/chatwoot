@@ -23,6 +23,10 @@ export default {
       type: Boolean,
       default: false,
     },
+    flowOnly: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['onSend', 'cancel', 'update:show'],
   data() {
@@ -54,6 +58,9 @@ export default {
     requestContactInfoOnly() {
       this.selectedWaTemplate = null;
     },
+    flowOnly() {
+      this.selectedWaTemplate = null;
+    },
   },
   methods: {
     pickTemplate(template) {
@@ -83,6 +90,7 @@ export default {
         v-if="!selectedWaTemplate"
         :inbox-id="inboxId"
         :request-contact-info-only="requestContactInfoOnly"
+        :flow-only="flowOnly"
         @on-select="pickTemplate"
       />
       <WhatsAppTemplateReply

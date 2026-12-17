@@ -13,7 +13,8 @@ import {
   WHATSAPP_VOICE_CALL_EVENTS,
 } from 'dashboard/composables/useWhatsappVoiceCall';
 
-// Incoming WhatsApp call popup (Atender / Recusar) and the in-call bar (tempo, mudo, encerrar).
+// Incoming WhatsApp call popup (Atender / Recusar) and the call bar (tempo, mudo, encerrar),
+// also used for calls the agent makes ("Chamando…" until the customer picks up).
 const { t } = useI18n();
 const availability = useMapGetter('getCurrentUserAvailability');
 const accountId = useMapGetter('getCurrentAccountId');
@@ -41,6 +42,13 @@ const incomingCall = computed(() =>
 const queuedCount = computed(() => Math.max(0, ringingCalls.value.length - 1));
 const activeCall = computed(() => state.active?.call);
 const isConnecting = computed(() => state.active?.phase === 'connecting');
+const isDialing = computed(() => state.active?.phase === 'dialing');
+const inCall = computed(() => state.active?.phase === 'in_call');
+const timerLabel = computed(() => {
+  if (isDialing.value) return t('WHATSAPP_VOICE_CALL.DIALING');
+  if (isConnecting.value) return t('WHATSAPP_VOICE_CALL.CONNECTING');
+  return formatCallDuration(elapsedSeconds.value);
+});
 
 const callerName = call =>
   call?.contact?.name ||
@@ -85,6 +93,13 @@ watch(
     :aria-label="t('WHATSAPP_VOICE_CALL.TITLE')"
   >
     <template v-if="activeCall">
+      <p
+        v-if="state.active.outbound"
+        class="text-xs font-medium text-n-blue-11 flex items-center gap-1"
+      >
+        <span class="i-ph-phone-outgoing size-4" />
+        {{ t('WHATSAPP_VOICE_CALL.OUTGOING') }}
+      </p>
       <div class="flex items-center gap-3">
         <Avatar
           :name="callerName(activeCall)"
@@ -104,11 +119,7 @@ watch(
           class="text-sm tabular-nums text-n-slate-12"
           data-test-id="whatsapp-call-timer"
         >
-          {{
-            isConnecting
-              ? t('WHATSAPP_VOICE_CALL.CONNECTING')
-              : formatCallDuration(elapsedSeconds)
-          }}
+          {{ timerLabel }}
         </span>
       </div>
       <div class="flex items-center gap-2">
@@ -121,7 +132,7 @@ watch(
               ? t('WHATSAPP_VOICE_CALL.UNMUTE')
               : t('WHATSAPP_VOICE_CALL.MUTE')
           "
-          :disabled="isConnecting"
+          :disabled="!inCall"
           color="slate"
           size="sm"
           variant="faded"
@@ -138,7 +149,11 @@ watch(
         <NextButton
           class="ltr:ml-auto rtl:mr-auto"
           icon="i-ph-phone-x"
-          :label="t('WHATSAPP_VOICE_CALL.END')"
+          :label="
+            isDialing
+              ? t('WHATSAPP_VOICE_CALL.CANCEL')
+              : t('WHATSAPP_VOICE_CALL.END')
+          "
           color="ruby"
           size="sm"
           data-test-id="whatsapp-call-end"

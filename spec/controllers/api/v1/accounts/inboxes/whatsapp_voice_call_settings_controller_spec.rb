@@ -30,6 +30,17 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
     expect(channel.reload.receive_voice_calls?).to be(false)
   end
 
+  it 'turns "Fazer ligações" on and off without touching "Receber ligações"' do
+    patch url, params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
+    patch url, params: { outbound_enabled: true }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body).to include('enabled' => true, 'outbound_enabled' => true)
+    expect(channel.reload.make_voice_calls?).to be(true)
+
+    patch url, params: { outbound_enabled: false }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body).to include('enabled' => true, 'outbound_enabled' => false)
+  end
+
   it 're-subscribes the webhook of embedded-signup inboxes' do
     channel.update!(provider_config: channel.provider_config.merge('source' => 'embedded_signup', 'business_account_id' => 'WABA'))
 

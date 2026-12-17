@@ -64,6 +64,9 @@ const contactInfoRequestState = computed(() => {
   return contentAttributes.value?.whatsappContactInfo?.state;
 });
 
+// A WhatsApp Flow sent from Chatwoot (interactive message or template button).
+const whatsappFlow = computed(() => contentAttributes.value?.whatsappFlow);
+
 const isEmpty = computed(() => {
   return !content.value && !attachments.value?.length;
 });
@@ -139,6 +142,31 @@ const morphHeight = () => {
       >
         {{ $t('CONVERSATION.REQUEST_CONTACT_INFO.STATES.IDENTITY_CONFLICT') }}
       </span>
+      <div
+        v-if="whatsappFlow"
+        class="flex flex-col gap-0.5 px-3 py-2 rounded-lg bg-n-alpha-2 text-xs"
+        data-whatsapp-flow
+      >
+        <span class="flex items-center gap-1.5 font-medium text-n-slate-12">
+          <span class="i-lucide-clipboard-list size-3.5 shrink-0" />
+          {{ whatsappFlow.cta || $t('WHATSAPP_FLOWS.MESSAGE.FLOW') }}
+        </span>
+        <span class="text-n-slate-11">
+          {{
+            $t('WHATSAPP_FLOWS.MESSAGE.DETAILS', {
+              name: whatsappFlow.name || whatsappFlow.flowId,
+            })
+          }}
+          <template v-if="whatsappFlow.screen">
+            ·
+            {{
+              $t('WHATSAPP_FLOWS.MESSAGE.SCREEN', {
+                screen: whatsappFlow.screen,
+              })
+            }}
+          </template>
+        </span>
+      </div>
       <AttachmentChips :attachments="attachments" class="gap-2" />
       <template v-if="isTemplate">
         <div

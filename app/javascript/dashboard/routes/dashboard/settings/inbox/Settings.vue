@@ -28,6 +28,7 @@ import BandwidthConfiguration from './settingsPage/BandwidthConfiguration.vue';
 import InboxReconnectionRequired from './components/InboxReconnectionRequired.vue';
 import CrmSendGuardsPage from './settingsPage/CrmSendGuardsPage.vue';
 import WhatsappVoiceCallsPage from './settingsPage/WhatsappVoiceCallsPage.vue';
+import WhatsappFlowsPage from './settingsPage/WhatsappFlowsPage.vue';
 import CustomerSatisfactionPage from './settingsPage/CustomerSatisfactionPage.vue';
 import CollaboratorsPage from './settingsPage/CollaboratorsPage.vue';
 import BotConfiguration from './components/BotConfiguration.vue';
@@ -68,6 +69,7 @@ export default {
     InboxReconnectionRequired,
     CrmSendGuardsPage,
     WhatsappVoiceCallsPage,
+    WhatsappFlowsPage,
     CustomerSatisfactionPage,
     FacebookReauthorize,
     GreetingsEditor,
@@ -304,6 +306,10 @@ export default {
             key: 'wa-voice-calls',
             name: this.$t('WHATSAPP_VOICE_CALL.SETTINGS.TAB'),
           },
+          {
+            key: 'wa-flows',
+            name: this.$t('WHATSAPP_FLOWS.SETTINGS.TAB'),
+          },
         ];
       }
 
@@ -334,6 +340,7 @@ export default {
         'bot-configuration',
         'crm-send-guards',
         'wa-voice-calls',
+        'wa-flows',
       ];
       const wideIfWebWidget = ['configuration', 'inbox-settings'];
       if (narrowTabs.includes(this.selectedTabKey)) return 'max-w-4xl';
@@ -1506,6 +1513,9 @@ export default {
         </div>
         <div v-if="selectedTabKey === 'wa-voice-calls'" class="mx-6 max-w-4xl">
           <WhatsappVoiceCallsPage :key="inbox.id" :inbox="inbox" />
+        </div>
+        <div v-if="selectedTabKey === 'wa-flows'" class="mx-6 max-w-4xl">
+          <WhatsappFlowsPage :key="inbox.id" :inbox="inbox" />
         </div>
         <div v-if="selectedTabKey === 'crm-send-guards'" class="mx-6 max-w-4xl">
           <CrmSendGuardsPage :key="inbox.id" :inbox="inbox" />

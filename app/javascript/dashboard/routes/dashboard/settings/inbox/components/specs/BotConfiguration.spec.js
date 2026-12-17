@@ -23,7 +23,11 @@ vi.mock(
   }
 );
 
-const buildStore = ({ activeBot = {}, flag = true } = {}) => {
+const buildStore = ({
+  activeBot = {},
+  flag = true,
+  dialogflowHooks = [],
+} = {}) => {
   const actions = {
     get: vi.fn(),
     fetchAgentBotInbox: vi.fn(),
@@ -36,6 +40,14 @@ const buildStore = ({ activeBot = {}, flag = true } = {}) => {
       accounts: {
         namespaced: true,
         getters: { isFeatureEnabledonAccount: () => () => flag },
+      },
+      integrations: {
+        namespaced: true,
+        getters: {
+          getIntegration: () => id =>
+            id === 'dialogflow' ? { id, hooks: dialogflowHooks } : {},
+        },
+        actions: { get: vi.fn() },
       },
       agentBots: {
         namespaced: true,
@@ -147,6 +159,42 @@ describe('Inbox automation mode (internal agents or external bot)', () => {
     expect(wrapper.find('[data-testid="inbox-external-bot"]').exists()).toBe(
       true
     );
+  });
+
+  it('treats Dialogflow on this inbox as the external mode and locks the internal agents', async () => {
+    const { wrapper } = await mountTab({
+      dialogflowHooks: [
+        { status: true, inbox: { id: 3 } },
+        { status: true, inbox: { id: 7 } },
+      ],
+    });
+
+    expect(
+      wrapper.get('[data-testid="inbox-mode-external_bot"] input').element
+        .checked
+    ).toBe(true);
+    expect(agentsStub(wrapper).props('locked')).toBe(true);
+
+    await wrapper
+      .get('[data-testid="inbox-mode-crm_ai_agents"] input')
+      .trigger('change');
+    expect(
+      wrapper.find('[data-testid="inbox-mode-conflict-dialogflow"]').exists()
+    ).toBe(true);
+  });
+
+  it('ignores Dialogflow hooks of other inboxes or turned off', async () => {
+    const { wrapper } = await mountTab({
+      dialogflowHooks: [
+        { status: true, inbox: { id: 3 } },
+        { status: false, inbox: { id: 7 } },
+      ],
+    });
+
+    expect(agentsStub(wrapper).props('locked')).toBe(false);
+    expect(
+      wrapper.find('[data-testid="inbox-mode-conflict-dialogflow"]').exists()
+    ).toBe(false);
   });
 
   it('shows only the internal agents when external bots are off for the account', async () => {

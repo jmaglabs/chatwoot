@@ -64,8 +64,21 @@ export default {
     botConnected() {
       return Boolean(this.activeAgentBot?.id);
     },
+    // Dialogflow (Settings > Integrations) also answers on its own; the
+    // backend counts it as an external bot, so the tab does too.
+    dialogflowActive() {
+      const getIntegration = this.$store.getters['integrations/getIntegration'];
+      const hooks = getIntegration?.('dialogflow')?.hooks || [];
+      return hooks.some(
+        hook =>
+          hook.status && String(hook.inbox?.id) === String(this.currentInboxId)
+      );
+    },
+    externalInUse() {
+      return this.botConnected || this.dialogflowActive;
+    },
     currentMode() {
-      if (this.botConnected) return MODES.EXTERNAL;
+      if (this.externalInUse) return MODES.EXTERNAL;
       if (this.linkedCount > 0) return MODES.INTERNAL;
       return null;
     },
@@ -80,6 +93,7 @@ export default {
     },
   },
   mounted() {
+    this.$store.dispatch('integrations/get');
     if (this.externalBotsEnabled) this.fetchBotData();
   },
 
@@ -206,10 +220,17 @@ export default {
           @click="disconnectBot"
         />
       </div>
+      <div
+        v-else-if="dialogflowActive"
+        data-testid="inbox-mode-conflict-dialogflow"
+        class="p-3 text-sm rounded-xl bg-n-amber-3 text-n-amber-12"
+      >
+        {{ $t('CRM_AI_AGENTS.INBOX.MODE.DIALOGFLOW_IN_USE') }}
+      </div>
       <InboxAiAgents
         ref="internalAgents"
         :inbox-id="currentInboxId"
-        :locked="botConnected"
+        :locked="externalInUse"
         @linked-count="count => (linkedCount = count)"
       />
     </div>

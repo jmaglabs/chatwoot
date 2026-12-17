@@ -40,8 +40,9 @@ module Mcp::ToolDefinitions
     tool('list_handoff_targets', 'Lists the teams and agents that can receive a conversation of an inbox.',
          schema({ inbox_id: { type: 'integer' } }, %w[inbox_id]), read_only: true),
     tool('handoff_to_human',
-         'Hands the conversation to a human: it becomes open and the bot stops replying. ' \
-         'Optionally picks a team and/or agent (see list_handoff_targets) and leaves a private note.',
+         'Hands a pending conversation to a human: it becomes open and the bot stops replying. ' \
+         'Optionally picks a team and/or agent (see list_handoff_targets) and leaves a private note. ' \
+         'Refused when the conversation is already with a human.',
          schema({ conversation_id: CONVERSATION_ID, team_id: { type: 'integer' }, assignee_id: { type: 'integer' },
                   note: CONTENT }, %w[conversation_id])),
     tool('get_contact', 'Reads a contact that has a conversation in one of the connected inboxes.',
