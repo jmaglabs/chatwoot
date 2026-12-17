@@ -1377,6 +1377,7 @@ en:
           automation_webhook: 'Automation'
           macro_webhook: 'Macro'
           installation_webhook: 'Installation (account created)'
+          meta_capi: 'Meta Conversions API'
         states:
           delivered: 'Delivered'
           retrying: 'Waiting for a retry'

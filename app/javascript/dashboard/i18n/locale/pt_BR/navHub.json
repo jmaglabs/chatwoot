@@ -244,6 +244,10 @@
       "INTEGRATIONS": {
         "TITLE": "Integrações",
         "DESCRIPTION": "Aplicativos conectados a esta conta."
+      },
+      "META_CAPI": {
+        "TITLE": "Meta (API de Conversões)",
+        "DESCRIPTION": "Conte à Meta quais conversas de anúncio viraram lead ou venda."
       }
     },
     "SIDEBAR": {

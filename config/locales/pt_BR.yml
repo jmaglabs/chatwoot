@@ -1380,6 +1380,7 @@ pt_BR:
           automation_webhook: 'Automação'
           macro_webhook: 'Macro'
           installation_webhook: 'Instalação (conta criada)'
+          meta_capi: 'API de Conversões da Meta'
         states:
           delivered: 'Entregue'
           retrying: 'Aguardando nova tentativa'

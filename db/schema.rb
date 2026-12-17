@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_18_110000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1487,6 +1487,42 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
     t.index ["contact_id"], name: "index_crm_contact_owners_on_contact_id", unique: true
   end
 
+  create_table "crm_conversion_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id"
+    t.bigint "contact_id"
+    t.bigint "conversation_id"
+    t.bigint "task_id"
+    t.bigint "rule_id"
+    t.bigint "ad_click_id"
+    t.bigint "ad_id"
+    t.string "meta_event", limit: 40, null: false
+    t.string "event_id", limit: 120, null: false
+    t.datetime "event_time", null: false
+    t.string "ctwa_clid", limit: 255
+    t.decimal "value", precision: 12, scale: 2
+    t.string "currency", limit: 3
+    t.string "match_type", limit: 20, default: "ctwa_clid", null: false
+    t.boolean "test", default: false, null: false
+    t.string "status", limit: 20, default: "pending", null: false
+    t.string "skip_reason", limit: 40
+    t.boolean "retryable", default: false, null: false
+    t.integer "attempts", default: 0, null: false
+    t.integer "http_status"
+    t.integer "error_code"
+    t.integer "error_subcode"
+    t.string "error_message", limit: 255
+    t.string "fbtrace_id", limit: 64
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_crm_conversion_events_on_account_id_and_created_at"
+    t.index ["account_id", "event_id"], name: "index_crm_conversion_events_on_account_id_and_event_id", unique: true
+    t.index ["contact_id"], name: "index_crm_conversion_events_on_contact_id"
+    t.index ["status", "updated_at"], name: "index_crm_conversion_events_on_status_and_updated_at"
+    t.index ["task_id"], name: "index_crm_conversion_events_on_task_id"
+  end
+
   create_table "crm_followup_flows", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", limit: 120, null: false
@@ -1717,6 +1753,44 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
     t.index ["inbox_id"], name: "index_crm_lead_sources_on_inbox_id"
     t.index ["stage_id"], name: "index_crm_lead_sources_on_stage_id"
     t.index ["token"], name: "index_crm_lead_sources_on_token", unique: true
+  end
+
+  create_table "crm_meta_connections", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.text "access_token"
+    t.string "token_status", limit: 30, default: "missing", null: false
+    t.string "token_error", limit: 255
+    t.datetime "token_checked_at"
+    t.string "test_event_code", limit: 64
+    t.boolean "test_mode", default: false, null: false
+    t.boolean "ldu_enabled", default: false, null: false
+    t.string "currency", limit: 3, default: "BRL", null: false
+    t.string "terms_version", limit: 20
+    t.datetime "terms_accepted_at"
+    t.bigint "terms_accepted_by_id"
+    t.datetime "last_test_at"
+    t.string "last_test_status", limit: 20
+    t.string "last_test_message", limit: 255
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "alert_kind", limit: 30
+    t.string "alert_message", limit: 255
+    t.datetime "alerted_at"
+    t.index ["account_id"], name: "index_crm_meta_connections_on_account_id", unique: true
+  end
+
+  create_table "crm_meta_datasets", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "dataset_id", limit: 32
+    t.string "page_id", limit: 32
+    t.boolean "enabled", default: true, null: false
+    t.datetime "linked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_meta_datasets_on_account_id"
+    t.index ["inbox_id"], name: "index_crm_meta_datasets_on_inbox_id", unique: true
   end
 
   create_table "crm_outbound_messages", force: :cascade do |t|
@@ -2803,6 +2877,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
   add_foreign_key "crm_contact_owners", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_owners", "users", column: "assigned_by_id", on_delete: :nullify
   add_foreign_key "crm_contact_owners", "users", on_delete: :cascade
+  add_foreign_key "crm_conversion_events", "accounts", on_delete: :cascade
+  add_foreign_key "crm_conversion_events", "contacts", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "conversations", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "crm_ad_clicks", column: "ad_click_id", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "crm_ads", column: "ad_id", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "crm_tasks", column: "task_id", on_delete: :nullify
+  add_foreign_key "crm_conversion_events", "inboxes", on_delete: :nullify
   add_foreign_key "crm_followup_flows", "accounts", on_delete: :cascade
   add_foreign_key "crm_followup_flows", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_followup_run_events", "accounts", on_delete: :cascade
@@ -2857,6 +2938,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_18_000100) do
   add_foreign_key "crm_lead_sources", "crm_lead_rules", column: "converted_rule_id", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "users", column: "default_assignee_id", on_delete: :nullify
+  add_foreign_key "crm_meta_connections", "accounts", on_delete: :cascade
+  add_foreign_key "crm_meta_connections", "users", column: "terms_accepted_by_id", on_delete: :nullify
+  add_foreign_key "crm_meta_datasets", "accounts", on_delete: :cascade
+  add_foreign_key "crm_meta_datasets", "inboxes", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "accounts", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "conversations", on_delete: :cascade
   add_foreign_key "crm_outbound_messages", "inboxes", on_delete: :cascade
