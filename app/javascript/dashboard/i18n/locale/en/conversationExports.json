@@ -1,0 +1,65 @@
+{
+  "CONVERSATION_EXPORTS": {
+    "MENU": {
+      "EXPORT_PDF": "Export conversation (PDF)",
+      "VIEW_EXPORTS": "View exports"
+    },
+    "EXPORT": {
+      "TITLE": "Export conversation (PDF)",
+      "DESCRIPTION": "Creates a PDF record of this conversation with every message, date and time, author, delivery status, attachments with their SHA-256 and an integrity code on every page.",
+      "WHAT": "What goes into the PDF",
+      "WHOLE_CONVERSATION": "The whole conversation",
+      "PERIOD": "Only a period",
+      "SINCE": "From",
+      "UNTIL": "Until",
+      "INCLUDE_PRIVATE": "Include private notes",
+      "INCLUDE_PRIVATE_HINT": "Private notes are internal to the team. Include them only when the record is for internal use.",
+      "AUDIT_NOTICE": "The export is saved in the history and in the audit logs with your name.",
+      "CONFIRM": "Generate PDF",
+      "CANCEL": "Cancel",
+      "PERIOD_REQUIRED": "Fill in at least one date of the period.",
+      "PERIOD_INVALID": "The start date must be before the end date.",
+      "QUEUED": "Generating the PDF. We will let you know when it is ready in \"View exports\".",
+      "ERROR": "Could not request the export. Please try again."
+    },
+    "HISTORY": {
+      "TITLE": "Conversation exports",
+      "DESCRIPTION": "PDFs generated from this conversation. Each PDF is available for 30 days; after that the file is deleted and only the record stays. Administrators see every export; agents only their own.",
+      "CLOSE": "Close",
+      "NEW_EXPORT": "New export",
+      "LOADING": "Loading exports…",
+      "LOAD_ERROR": "Could not load the exports. Please try again.",
+      "EMPTY": "No exports yet.",
+      "ITEM_TITLE": "Export #{id} · {date}",
+      "REQUESTED_BY": "Requested by {name}",
+      "UNKNOWN_USER": "removed user",
+      "WHOLE_CONVERSATION": "Whole conversation",
+      "PERIOD": "Period: {since} to {until}",
+      "WITH_PRIVATE": "With private notes",
+      "WITHOUT_PRIVATE": "Without private notes",
+      "SUMMARY": "{count} messages · {size}",
+      "FILE_HASH": "PDF SHA-256:",
+      "COPY_HASH": "Copy SHA-256",
+      "HASH_COPIED": "SHA-256 copied",
+      "DOWNLOAD": "Open PDF",
+      "DOWNLOAD_ERROR": "Could not download the PDF. Please try again.",
+      "EXPIRED": "This PDF has expired and was deleted. Create a new export if you need it.",
+      "AVAILABLE_UNTIL": "Available until {date}",
+      "STATUS": {
+        "PENDING": "Waiting",
+        "PROCESSING": "Generating",
+        "COMPLETED": "Ready",
+        "FAILED": "Failed",
+        "EXPIRED": "Expired"
+      },
+      "ERRORS": {
+        "TOO_MANY_MESSAGES": "The conversation is too long for one PDF. Export it by period.",
+        "GENERATION_FAILED": "Could not generate the PDF. Try again."
+      }
+    },
+    "TOAST": {
+      "READY": "The conversation PDF is ready. Open ⋮ › View exports to open it.",
+      "FAILED": "Could not generate the conversation PDF. Open ⋮ › View exports for details."
+    }
+  }
+}

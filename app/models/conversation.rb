@@ -143,6 +143,7 @@ class Conversation < ApplicationRecord
   has_many :reporting_events, dependent: :destroy_async
   has_many :automation_rule_pending_executions, dependent: :delete_all
   has_many :reminders, class_name: 'ConversationReminder', dependent: :delete_all
+  has_many :exports, class_name: 'ConversationExport', dependent: :destroy
   has_many :crm_outbound_messages, dependent: :delete_all
 
   before_save :ensure_snooze_until_reset

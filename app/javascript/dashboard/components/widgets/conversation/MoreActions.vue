@@ -1,11 +1,13 @@
 <script setup>
-import { computed, onUnmounted } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
 import EmailTranscriptModal from './EmailTranscriptModal.vue';
+import ExportConversationDialog from './ExportConversationDialog.vue';
+import ConversationExportsDialog from './ConversationExportsDialog.vue';
 import ResolveAction from '../../buttons/ResolveAction.vue';
 import ButtonV4 from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
@@ -22,6 +24,8 @@ const { t } = useI18n();
 
 const [showEmailActionsModal, toggleEmailModal] = useToggle(false);
 const [showActionsDropdown, toggleDropdown] = useToggle(false);
+const exportDialogRef = ref(null);
+const exportsHistoryRef = ref(null);
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const autoTranslate = computed(() => store.getters.getAutoTranslate);
@@ -51,6 +55,22 @@ const actionMenuItems = computed(() => {
     action: 'send_transcript',
     value: 'send_transcript',
   });
+
+  // PDF record of the conversation (legal audit) and the list of past exports.
+  items.push(
+    {
+      icon: 'i-lucide-file-down',
+      label: t('CONVERSATION_EXPORTS.MENU.EXPORT_PDF'),
+      action: 'export_pdf',
+      value: 'export_pdf',
+    },
+    {
+      icon: 'i-lucide-history',
+      label: t('CONVERSATION_EXPORTS.MENU.VIEW_EXPORTS'),
+      action: 'view_exports',
+      value: 'view_exports',
+    }
+  );
 
   const { enabled, disabledInConversation, language } = autoTranslate.value;
   if (enabled) {
@@ -98,6 +118,10 @@ const handleActionClick = ({ action }) => {
     toggleEmailModal();
   } else if (action === 'auto_translate') {
     toggleAutoTranslate();
+  } else if (action === 'export_pdf') {
+    exportDialogRef.value?.open();
+  } else if (action === 'view_exports') {
+    exportsHistoryRef.value?.open();
   }
 };
 
@@ -165,6 +189,15 @@ onUnmounted(() => {
       :show="showEmailActionsModal"
       :current-chat="currentChat"
       @cancel="toggleEmailModal"
+    />
+    <ExportConversationDialog
+      ref="exportDialogRef"
+      :conversation-id="currentChat.id"
+    />
+    <ConversationExportsDialog
+      ref="exportsHistoryRef"
+      :conversation-id="currentChat.id"
+      @export="exportDialogRef?.open()"
     />
   </div>
 </template>

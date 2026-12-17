@@ -16,6 +16,15 @@ class AuditLogs::Recorder
                           remote_address: ip)
     end
 
+    # Exportar conversa (PDF): pedido (export_pdf) e download (export_download).
+    def conversation_export(export, user, ip, action:)
+      changes = { 'display_id' => export.conversation.display_id, 'export_id' => export.id,
+                  'include_private' => export.include_private?, 'since' => export.options['since'],
+                  'until' => export.options['until'], 'file_sha256' => export.file_sha256 }.compact
+      write(export.conversation, account_id: export.account_id, user: user, action: action, audited_changes: changes,
+                                 remote_address: ip)
+    end
+
     # Chamada de ferramenta pelo servidor MCP: quem (robô), o quê e em qual
     # conversa. Nunca guarda o conteúdo das mensagens nem os argumentos.
     def mcp_call(bot, tool:, success:, conversation_id: nil, ip: nil)

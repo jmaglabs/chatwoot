@@ -186,6 +186,9 @@ Rails.application.routes.draw do
               resources :reminders, only: [:index, :create, :update, :destroy] do
                 post :complete, on: :member
               end
+              resources :exports, only: [:index, :show, :create] do
+                get :download, on: :member
+              end
               resource :direct_uploads, only: [:create]
               resource :draft_messages, only: [:show, :update, :destroy]
               resource :suggestions, only: [] do

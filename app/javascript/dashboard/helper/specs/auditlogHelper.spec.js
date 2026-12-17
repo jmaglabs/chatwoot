@@ -234,6 +234,31 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('conversation PDF exports', () => {
+    it.each([
+      ['export_pdf', 'AUDIT_LOGS.CONVERSATION.EXPORT_PDF'],
+      ['export_download', 'AUDIT_LOGS.CONVERSATION.EXPORT_DOWNLOAD'],
+    ])(
+      'describes %s with the conversation and export numbers',
+      (action, key) => {
+        const item = {
+          auditable_type: 'Conversation',
+          auditable_id: 901,
+          action,
+          user_id: 1,
+          audited_changes: { display_id: 77, export_id: 5 },
+        };
+
+        expect(generateLogActionKey(item)).toBe(key);
+        expect(generateTranslationPayload(item, agentList)).toEqual({
+          agentName: 'Agent 1',
+          id: 77,
+          exportId: 5,
+        });
+      }
+    );
+  });
+
   describe('MCP calls of a bot', () => {
     const mcpCall = changes => ({
       auditable_type: 'AgentBot',

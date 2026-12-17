@@ -43,6 +43,17 @@ const DropdownMenuStub = {
   `,
 };
 
+const exportDialogOpen = vi.fn();
+const exportsHistoryOpen = vi.fn();
+const ExportConversationDialogStub = {
+  template: '<div />',
+  methods: { open: exportDialogOpen },
+};
+const ConversationExportsDialogStub = {
+  template: '<div />',
+  methods: { open: exportsHistoryOpen },
+};
+
 const mountMoreActions = ({ autoTranslate, setAutoTranslate = vi.fn() }) => {
   const store = createStore({
     getters: {
@@ -67,6 +78,8 @@ const mountMoreActions = ({ autoTranslate, setAutoTranslate = vi.fn() }) => {
         EmailTranscriptModal: true,
         ButtonV4: { template: '<button data-more />' },
         DropdownMenu: DropdownMenuStub,
+        ExportConversationDialog: ExportConversationDialogStub,
+        ConversationExportsDialog: ConversationExportsDialogStub,
       },
     },
   });
@@ -150,5 +163,41 @@ describe('MoreActions auto-translate switch', () => {
     await openMenu(wrapper);
 
     expect(wrapper.find('[data-action="auto_translate"]').exists()).toBe(false);
+  });
+});
+
+describe('MoreActions conversation PDF export', () => {
+  beforeEach(() => {
+    exportDialogOpen.mockClear();
+    exportsHistoryOpen.mockClear();
+  });
+
+  it('offers to export the conversation and to see past exports', async () => {
+    const wrapper = mountMoreActions({ autoTranslate: { enabled: false } });
+    await openMenu(wrapper);
+
+    expect(wrapper.find('[data-action="export_pdf"]').text()).toBe(
+      'CONVERSATION_EXPORTS.MENU.EXPORT_PDF'
+    );
+    expect(wrapper.find('[data-action="view_exports"]').text()).toBe(
+      'CONVERSATION_EXPORTS.MENU.VIEW_EXPORTS'
+    );
+  });
+
+  it('opens the export dialog', async () => {
+    const wrapper = mountMoreActions({ autoTranslate: { enabled: false } });
+    await openMenu(wrapper);
+    await wrapper.find('[data-action="export_pdf"]').trigger('click');
+
+    expect(exportDialogOpen).toHaveBeenCalled();
+    expect(exportsHistoryOpen).not.toHaveBeenCalled();
+  });
+
+  it('opens the exports history', async () => {
+    const wrapper = mountMoreActions({ autoTranslate: { enabled: false } });
+    await openMenu(wrapper);
+    await wrapper.find('[data-action="view_exports"]').trigger('click');
+
+    expect(exportsHistoryOpen).toHaveBeenCalled();
   });
 });
