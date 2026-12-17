@@ -1,7 +1,6 @@
 {
   "WHATSAPP_FLOWS": {
     "SETTINGS": {
-      "TAB": "WhatsApp Flows",
       "TITLE": "WhatsApp Flows",
       "DESCRIPTION": "Forms that open inside WhatsApp. Create them here or in the Meta Flow Builder, publish and send them from conversations.",
       "SYNC": "Sync",
@@ -47,6 +46,7 @@
     "DETAIL": {
       "BACK": "Back to Flows",
       "FLOW_ID": "Flow ID at Meta: {id}",
+      "INBOX": "Number: {name}",
       "SCREENS": "Screens",
       "NO_SCREENS": "No screens found. Sync again after publishing the Flow.",
       "VALIDATION_ERRORS": "Validation errors at Meta",
@@ -133,7 +133,9 @@
       "CANCEL": "Cancel",
       "SUCCESS": "Flow created as a draft",
       "ERROR": "Could not create the Flow",
-      "CLONE_NONE": "Do not copy, start from scratch"
+      "CLONE_NONE": "Do not copy, start from scratch",
+      "INBOX": "Number / inbox",
+      "INBOX_PLACEHOLDER": "Choose the number"
     },
     "ACTIONS": {
       "PUBLISH": "Publish",
@@ -172,6 +174,37 @@
       "INVALID_LOCAL": "Invalid JSON at line {line}, column {column}. Nothing was sent.",
       "INVALID_LOCAL_NO_POSITION": "Invalid JSON. Nothing was sent.",
       "ERROR": "Could not send the Flow JSON"
+    },
+    "PAGE": {
+      "TITLE": "WhatsApp Flows",
+      "DESCRIPTION": "Forms that open inside WhatsApp, from every official API number of the account. Create them here or in the Meta Flow Builder, publish and send them from conversations.",
+      "COUNT": "{n} flow | {n} flows",
+      "LOADING": "Loading WhatsApp Flows...",
+      "EMPTY": "No WhatsApp Flows yet. Click New Flow, or create one in the Meta Flow Builder and click Sync flows.",
+      "NO_INBOXES": "This account has no official WhatsApp API (Cloud) number. Connect one in Inboxes to use Flows.",
+      "NO_RESULTS": "No Flow matches your filters.",
+      "SEARCH_PLACEHOLDER": "Search by name or category...",
+      "SYNC": "Sync flows",
+      "SYNC_SUCCESS": "Flows synced with Meta",
+      "PARTIAL_SYNC_ERROR": "Some numbers could not be synced with Meta: {names}",
+      "SYNC_ERROR": "Could not sync the Flows",
+      "LOAD_ERROR": "Could not load the Flows",
+      "LAST_SYNC": "Last sync on {date}",
+      "BUILDER_LINK": "Open the Meta Flow Builder",
+      "FILTERS": {
+        "ALL_INBOXES": "All inboxes",
+        "ALL_STATUSES": "All statuses",
+        "ALL_CATEGORIES": "All categories"
+      },
+      "ROW": {
+        "PREVIEW": "Preview",
+        "PREVIEW_OPEN": "Open the preview of {name}",
+        "MORE": "Actions of {name}",
+        "EDIT_JSON": "Edit JSON",
+        "CONFIGURE": "Configure"
+      },
+      "INBOX_LINK": "See this number's flows",
+      "INBOX_LINK_HINT": "The Flows of every number are on the WhatsApp Flows screen."
     }
   }
 }

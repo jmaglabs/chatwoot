@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe CrmAiSetting do
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account) }
 
   it 'starts on (no switch in the UI), with no budget and an 80% alert' do
@@ -78,18 +80,61 @@ RSpec.describe CrmAiSetting do
     expect(setting.threshold_alerted_at).to be_nil
   end
 
-  it 'audits budget and alert changes only' do
+  it 'audits the budget, the alert and the key changes, never the key itself' do
     setting = create(:crm_ai_setting, account: account)
     expect(setting.audits).to be_empty
 
-    setting.update!(self_learning_enabled: true, provider: 'openai')
+    setting.update!(self_learning_enabled: true)
     expect(setting.audits).to be_empty
 
+    setting.update!(model: 'gpt-6-sol')
+    expect(setting.audits.sole.audited_changes).to eq('model' => [nil, 'gpt-6-sol'])
+
     setting.update!(monthly_budget_cents: 5_000)
-    expect(setting.audits.sole).to have_attributes(action: 'update', associated: account,
+    expect(setting.audits.last).to have_attributes(action: 'update', associated: account,
                                                    audited_changes: { 'monthly_budget_cents' => [nil, 5_000] })
+
+    setting.update!(api_key: 'fixture-provider-key-WXYZ')
+    changes = setting.audits.last.audited_changes
+    expect(changes).to include('api_key_hint' => [nil, 'WXYZ'])
+    expect(changes.to_json).not_to include('fixture-provider-key')
+  end
+
+  it 'audits the OpenRouter key change by its end only' do
+    setting = create(:crm_ai_setting, account: account)
+    setting.update!(openrouter_api_key: 'fixture-openrouter-key-QRST')
+    changes = setting.audits.last.audited_changes
+    expect(changes).to include('openrouter_api_key_hint' => [nil, 'QRST'])
+    expect(changes.to_json).not_to include('fixture-openrouter-key')
 
     create(:crm_ai_setting, monthly_budget_cents: 1_000)
     expect(Audited::Audit.where(auditable_type: described_class.name, action: 'create').count).to eq(1)
+  end
+
+  it 'encrypts the key and keeps only its last characters in clear' do
+    setting = create(:crm_ai_setting, account: account, api_key: '  fixture-provider-key-WXYZ ')
+
+    expect(setting.reload).to have_attributes(api_key: 'fixture-provider-key-WXYZ', api_key_hint: 'WXYZ', api_key_present?: true)
+    expect(setting.read_attribute_before_type_cast(:api_key)).not_to include('fixture-provider-key')
+
+    setting.remove_api_key.save!
+    expect(setting.reload).to have_attributes(api_key: nil, api_key_hint: nil, api_key_updated_at: nil)
+  end
+
+  it 'encrypts the OpenRouter key and keeps only its last characters in clear' do
+    setting = create(:crm_ai_setting, account: account, openrouter_api_key: 'fixture-openrouter-key-QRST')
+
+    expect(setting.reload).to have_attributes(openrouter_api_key_hint: 'QRST', openrouter_api_key_present?: true)
+    expect(setting.read_attribute_before_type_cast(:openrouter_api_key)).not_to include('fixture-openrouter-key')
+    expect(build(:crm_ai_setting, openrouter_api_key: 'short')).not_to be_valid
+
+    setting.remove_openrouter_api_key.save!
+    expect(setting.reload).to have_attributes(openrouter_api_key: nil, openrouter_api_key_hint: nil, openrouter_api_key_updated_at: nil)
+  end
+
+  it 'rejects keys that are too short or have spaces' do
+    expect(build(:crm_ai_setting, api_key: 'short')).not_to be_valid
+    expect(build(:crm_ai_setting, api_key: 'fixture key with spaces')).not_to be_valid
+    expect(build(:crm_ai_setting, api_key: 'fixture-provider-key')).to be_valid
   end
 end

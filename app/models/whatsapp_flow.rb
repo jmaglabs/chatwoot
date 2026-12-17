@@ -118,6 +118,12 @@ class WhatsappFlow < ApplicationRecord
     }
   end
 
+  # Payload of the administrator screens: the lead rules are shown before a
+  # draft is deleted (they are turned off). Preload :lead_rules for lists.
+  def admin_payload
+    push_payload.merge(lead_rules: lead_rules.sort_by(&:id).map { |rule| { id: rule.id, name: rule.name, active: rule.active } })
+  end
+
   private
 
   def contact_mapping_allowed

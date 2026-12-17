@@ -165,16 +165,16 @@ RSpec.describe AutomationRules::ConditionsFilterService do
     end
 
     context 'when Captain cannot judge a Captain condition' do
-      let(:endpoint) { 'https://openrouter.example/v1/systemone' }
+      include_context 'with CRM AI account key encryption'
+
+      let(:endpoint) { 'https://openrouter.ai/api/v1/systemone' }
       let(:captain_condition) do
         { 'values': ['the customer wants a refund'], 'attribute_key': 'captain_condition', 'query_operator': nil, 'filter_operator': 'detects' }
       end
 
       before do
         account.enable_features!('captain_classifier')
-        allow(GlobalConfigService).to receive(:load).and_call_original
-        allow(GlobalConfigService).to receive(:load).with('CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT', nil).and_return('https://openrouter.example')
-        allow(GlobalConfigService).to receive(:load).with('CAPTAIN_OPENROUTER_API_KEY', nil).and_return('secret-key')
+        create(:crm_ai_setting, :with_openrouter_key, account: account)
         stub_request(:post, endpoint).to_return(status: 200, body: { answers: { '0' => { 'noul' => 0.9 }, '1' => { 'noul' => 0.9 } } }.to_json,
                                                 headers: { 'Content-Type' => 'application/json' })
       end

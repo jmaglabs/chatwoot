@@ -1,7 +1,8 @@
 # Monthly CRM AI budget of an account. The month is the calendar month in the
 # account time zone (reporting time zone, falling back to America/Sao_Paulo).
 # Amounts are account currency cents (BRL); spent values keep 6 decimals.
-# No budget (nil) means AI calls are never allowed.
+# The budget is optional: none (nil) means calls are not limited, since the
+# account pays its own provider key.
 class Crm::Ai::Budget
   DEFAULT_TIMEZONE = 'America/Sao_Paulo'.freeze
 
@@ -41,7 +42,8 @@ class Crm::Ai::Budget
   end
 
   def allowed?(estimated_cents = 0)
-    return false if budget_cents.blank? || budget_cents <= 0
+    return true if budget_cents.blank?
+    return false if budget_cents <= 0
 
     spent_this_month_cents + estimated_cents.to_d <= budget_cents
   end

@@ -126,7 +126,10 @@
       "REFRESH": "Atualizar resumo",
       "ERROR": "Não foi possível carregar o resumo.",
       "RETRY": "Tentar de novo",
-      "OPEN": "{label}: {count}. Mostrar na lista",
+      "OPEN": "{label}: {count}, {hint}. Mostrar na lista",
+      "OPEN_ACTIVE": "{label}: {count}, {hint}. Filtro em uso, ative de novo para mostrar tudo",
+      "SHOWING_ALL": "Mostrando tudo",
+      "SHOW_ALL": "Mostrar tudo",
       "TILES": {
         "UNREAD": "Não lidas",
         "CONVERSATIONS": "Conversas",
@@ -138,7 +141,7 @@
         "FOLLOWUPS": "Follow-ups hoje"
       },
       "HINTS": {
-        "UNREAD": "tudo",
+        "UNREAD": "de todos os tipos",
         "CONVERSATIONS": "não lidas",
         "EMAILS": "não lidos",
         "MENTIONS": "não lidas",

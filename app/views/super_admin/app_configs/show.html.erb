@@ -3,7 +3,7 @@
 
 <%= render "section",
            title: settings_page['name'] || @config.titleize,
-           description: @config == 'captain' ? t('super_admin.triage_provider.description') : settings_page['description'],
+           description: settings_page['description'],
            icon: settings_page['icon'] || 'i-lucide-sliders-horizontal',
            back: ({ url: super_admin_whatsapp_providers_path, label: t('super_admin.whatsapp_providers.title') } if SuperAdmin::WhatsappProvidersHelper.hub_config?(@config)) do %>
   <%= form_with url: super_admin_app_config_url(config: @config), method: :post do |form| %>
@@ -16,10 +16,7 @@
         <% visible = login_method.blank? || login_method == @app_config['INSTAGRAM_LOGIN_METHOD'] %>
         <% label = config['display_title'] || key %>
         <% description = config['description'] %>
-        <% if @config == 'captain' %>
-          <% label = t("super_admin.triage_provider.fields.#{key.downcase}", default: label) %>
-          <% description = t("super_admin.triage_provider.hints.#{key.downcase}", default: description.to_s) %>
-        <% elsif @config == 'branding' %>
+        <% if @config == 'branding' %>
           <% label = t("super_admin.branding.fields.#{key.downcase}", default: label) %>
           <% description = t("super_admin.branding.hints.#{key.downcase}", default: description.to_s) %>
         <% elsif @config == 'waha' %>

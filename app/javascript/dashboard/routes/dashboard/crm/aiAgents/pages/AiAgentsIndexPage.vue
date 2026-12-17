@@ -13,7 +13,9 @@ import CrmAiCosts from '../../../settings/crmAi/Index.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { ALERTS_ROUTE } from '../../alerts/alerts.routes';
 import {
+  AI_SETTINGS_ROUTE,
   OLD_HANDOFFS_TAB,
+  OLD_PROVIDER_TAB,
   ROUTES,
   TABS,
   TAB_LIST,
@@ -22,7 +24,8 @@ import {
 } from '../helpers';
 
 // Internal AI agents (triage and specialists), the knowledge base they all
-// read and the account AI costs and budget. The conversations they passed to
+// read and the AI costs and optional limit (the account's own AI key is in
+// Settings > Inteligência artificial). The conversations they passed to
 // people are in the Central de alertas. External bots (webhook, API or MCP)
 // stay in Settings > Bots; each inbox uses one or the other.
 const { t } = useI18n();
@@ -50,6 +53,12 @@ const selectTab = tab =>
   router.replace({ ...route, query: { ...route.query, tab } });
 
 const tabLabel = tab => TAB_LABELS[tab]();
+
+// The setup warning reads the settings once: reload it after a save.
+const settingsVersion = ref(0);
+const settingsChanged = () => {
+  settingsVersion.value += 1;
+};
 
 const load = async () => {
   isLoading.value = true;
@@ -100,10 +109,13 @@ const roleLabel = agent =>
     ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
     : t('CRM_AI_AGENTS.ROLES.SPECIALIST');
 
-// Old links to the handoffs tab open the Central de alertas.
+// Old links to the handoffs tab open the Central de alertas; to the provider
+// tab, Settings > Inteligência artificial.
 onBeforeMount(() => {
   if (route.query?.tab === OLD_HANDOFFS_TAB) {
     router.replace(accountScopedRoute(ALERTS_ROUTE));
+  } else if (route.query?.tab === OLD_PROVIDER_TAB) {
+    router.replace(accountScopedRoute(AI_SETTINGS_ROUTE));
   }
 });
 
@@ -126,7 +138,7 @@ onMounted(load);
       />
     </template>
 
-    <AiSetupWarning />
+    <AiSetupWarning :key="settingsVersion" />
 
     <nav
       class="flex flex-wrap gap-1 border-b border-n-weak"
@@ -150,7 +162,7 @@ onMounted(load);
       </button>
     </nav>
 
-    <CrmAiCosts v-if="activeTab === TABS.COSTS" />
+    <CrmAiCosts v-if="activeTab === TABS.COSTS" @saved="settingsChanged" />
     <CrmKnowledgeBase v-else-if="activeTab === TABS.KNOWLEDGE" />
     <div v-else-if="isLoading" class="flex justify-center py-10">
       <Spinner />

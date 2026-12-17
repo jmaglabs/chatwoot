@@ -4,8 +4,10 @@ RSpec.describe Captain::CsatUtilityAnalysisService do
   let(:account) { create(:account) }
   let(:service) { described_class.new(account: account, message: 'Test message', language: 'en', baseline: {}) }
 
+  include_context 'with CRM AI account key encryption'
+
   before do
-    create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'test-key')
+    create(:crm_ai_setting, :with_api_key, account: account)
     allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
   end
 
@@ -35,20 +37,20 @@ RSpec.describe Captain::CsatUtilityAnalysisService do
     end
   end
 
-  describe '#api_key' do
+  describe '#llm_credential' do
     context 'when account has an OpenAI hook key' do
       before do
         create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'customer-own-key' })
       end
 
       it 'uses the account hook key' do
-        expect(service.send(:api_key)).to eq('customer-own-key')
+        expect(service.send(:llm_credential)).to eq(api_key: 'customer-own-key', source: :hook)
       end
     end
 
     context 'when account does not have an OpenAI hook key' do
-      it 'uses the system key' do
-        expect(service.send(:api_key)).to eq('test-key')
+      it "uses the account's AI settings key" do
+        expect(service.send(:llm_credential)).to eq(source: :account)
       end
     end
   end

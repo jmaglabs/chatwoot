@@ -69,7 +69,7 @@ describe('AI agent form', () => {
     mocks.params = {};
     CrmAiAPI.getSettings.mockResolvedValue({
       data: {
-        settings: { enabled: true, monthly_budget_cents: 1000 },
+        settings: { enabled: true, monthly_budget_cents: null },
         provider_status: { configured: true },
       },
     });
