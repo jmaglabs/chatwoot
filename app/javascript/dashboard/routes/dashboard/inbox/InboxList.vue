@@ -558,7 +558,13 @@ watch(
   { deep: true }
 );
 
+// The browser tab says which page is open ("Visão geral · Chatwoot"); the
+// app title comes back when the page closes.
+let previousTitle = '';
+
 onMounted(() => {
+  previousTitle = document.title;
+  document.title = `${t('INBOX.LIST.TITLE')} · ${previousTitle}`;
   emitter.on(CMD_SNOOZE_NOTIFICATION, onCmdSnoozeNotification);
   setSavedFilter();
   fetchNotifications();
@@ -566,6 +572,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  document.title = previousTitle;
   emitter.off(CMD_SNOOZE_NOTIFICATION, onCmdSnoozeNotification);
   stopWatchingTile();
 });

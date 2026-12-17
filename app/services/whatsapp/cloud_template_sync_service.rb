@@ -29,6 +29,7 @@ class Whatsapp::CloudTemplateSyncService
 
   def fetch_templates(after: nil)
     response = request_templates(after)
+    track_token(response)
     return handle_failure(response, after) unless response.success?
 
     next_cursor = response.dig('paging', 'cursors', 'after')
@@ -48,8 +49,15 @@ class Whatsapp::CloudTemplateSyncService
     return fetch_templates if after.nil? && not_a_messaging_account?(response) && adopt_webhook_messaging_account
 
     Rails.logger.warn "[WHATSAPP] Template sync failed for account #{@whatsapp_channel.account_id} " \
-                      "inbox #{@whatsapp_channel.inbox&.id}: #{response.code} #{error_body(response)&.dig('message')}"
+                      "inbox #{@whatsapp_channel.inbox&.id}: #{response.code} #{Whatsapp::MetaError.from_response(response).log_details}"
     []
+  end
+
+  # Only the inbox access token marks the inbox (a separate template token says nothing about it).
+  def track_token(response)
+    return unless @whatsapp_channel.template_access_token == @whatsapp_channel.provider_config['api_key']
+
+    Whatsapp::MetaError.track(@whatsapp_channel, response)
   end
 
   def adopt_webhook_messaging_account

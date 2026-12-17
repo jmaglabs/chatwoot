@@ -175,10 +175,13 @@ if resource.whatsapp?
      (resource.channel.try(:provider_config) || {}).to_h['source'] == 'embedded_signup'
     json.business_management_token_configured resource.channel.try(:business_management_token).present?
   end
-  # Only show reauthorization for embedded signup; manual flow uses API keys, not OAuth
+  # Embedded signup reconnects through Meta; a manual inbox only when Meta refused its access token (paste a new one).
+  meta_token_rejected = resource.channel.try(:meta_token_rejected?) == true
+  json.meta_token_rejected meta_token_rejected
   json.reauthorization_required(
-    (resource.channel.try(:provider_config) || {}).to_h['source'] == 'embedded_signup' &&
-    resource.channel.try(:reauthorization_required?)
+    meta_token_rejected ||
+    ((resource.channel.try(:provider_config) || {}).to_h['source'] == 'embedded_signup' &&
+    resource.channel.try(:reauthorization_required?))
   )
 end
 
