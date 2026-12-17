@@ -9,6 +9,7 @@ import {
   secondsSince,
 } from 'dashboard/routes/dashboard/settings/reports/helpers/reportDurations';
 import { SUMMARY_TILES, isTileActive } from '../helpers/inboxSummary';
+import InboxSummaryCharts from './InboxSummaryCharts.vue';
 
 // Panel at the top of the Caixa de Entrada: numbers of what needs attention.
 // A card only opens the list with its filter; nothing is answered here.
@@ -149,7 +150,8 @@ onUnmounted(() => clearTimeout(refreshTimer));
           {{ $t('INBOX.SUMMARY.RETRY') }}
         </button>
       </div>
-      <div v-else class="grid grid-cols-2 gap-1.5 pt-1.5 sm:grid-cols-4">
+      <template v-else>
+      <div class="grid grid-cols-2 gap-1.5 pt-1.5 sm:grid-cols-4">
         <button
           v-for="tile in tiles"
           :key="tile.key"
@@ -186,6 +188,12 @@ onUnmounted(() => clearTimeout(refreshTimer));
           </span>
         </button>
       </div>
+      <InboxSummaryCharts
+        v-if="summary"
+        :summary="summary"
+        @select="view => emit('select', view)"
+      />
+      </template>
     </template>
   </section>
 </template>
