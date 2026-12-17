@@ -73,6 +73,25 @@ describe('LeadSourceIntegration', () => {
 
     expect(CrmLeadSourcesAPI.sendTest).toHaveBeenCalledWith(5);
     expect(wrapper.emitted('tested')).toHaveLength(1);
+    expect(useAlert).toHaveBeenCalledWith(
+      'CRM_LEAD_SOURCES.INTEGRATION.TEST_SENT_NO_CARD'
+    );
+  });
+
+  it('says when the test lead became a card', async () => {
+    CrmLeadSourcesAPI.sendTest.mockResolvedValue({
+      data: { status: 'test', task: { id: 1, title: 'Lead', funnel_id: 2 } },
+    });
+    const wrapper = mountSection();
+
+    await buttonWith(wrapper, 'CRM_LEAD_SOURCES.INTEGRATION.SEND_TEST').trigger(
+      'click'
+    );
+    await flushPromises();
+
+    expect(useAlert).toHaveBeenCalledWith(
+      'CRM_LEAD_SOURCES.INTEGRATION.TEST_SENT'
+    );
   });
 
   it('only makes a new address after confirmation', async () => {

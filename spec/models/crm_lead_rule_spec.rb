@@ -53,4 +53,50 @@ RSpec.describe CrmLeadRule do
     expect(rule.update(active: false)).to be true
     expect(rule.update(active: true)).to be false
   end
+
+  describe 'lead source condition' do
+    let(:source) { create(:crm_lead_source, account: account) }
+
+    it 'needs a source of the account or any source' do
+      expect(build(:crm_lead_rule, account: account, condition_type: 'lead_source')).not_to be_valid
+      expect(build(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: create(:crm_lead_source))).not_to be_valid
+      expect(build(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source)).to be_valid
+
+      any = create(:crm_lead_rule, account: account, condition_type: 'lead_source', any_lead_source: true, lead_source: source)
+      expect(any).to have_attributes(lead_source_id: nil, incomplete?: false)
+    end
+
+    it 'drops any source when the condition changes' do
+      rule = create(:crm_lead_rule, account: account, condition_type: 'lead_source', any_lead_source: true)
+
+      rule.update!(condition_type: 'whatsapp_ad')
+
+      expect(rule.any_lead_source).to be(false)
+    end
+  end
+
+  describe 'actions' do
+    let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
+
+    it 'opens conversations only in inboxes of the account that allow it' do
+      api_inbox = create(:channel_api, account: account).inbox
+
+      expect(build(:crm_lead_rule, account: account, target_inbox: api_inbox)).to be_valid
+      expect(build(:crm_lead_rule, account: account, target_inbox: create(:channel_api).inbox)).not_to be_valid
+      invalid = build(:crm_lead_rule, account: account, target_inbox: create(:channel_telegram, account: account).inbox)
+      expect(invalid).not_to be_valid
+      expect(invalid.errors[:target_inbox_id]).to be_present
+    end
+
+    it 'accepts as assignee only people who can own cards of the funnel, and drops it without funnel' do
+      member = create(:user, account: account, role: :agent)
+      outsider = create(:user, account: account, role: :agent)
+      create(:crm_funnel_member, funnel: funnel, user: member)
+
+      expect(build(:crm_lead_rule, account: account, funnel: funnel, assignee: member)).to be_valid
+      expect(build(:crm_lead_rule, account: account, funnel: funnel, assignee: outsider)).not_to be_valid
+      expect(build(:crm_lead_rule, account: account, funnel: funnel, assignee: create(:user))).not_to be_valid
+      expect(create(:crm_lead_rule, account: account, assignee: member).assignee_id).to be_nil
+    end
+  end
 end

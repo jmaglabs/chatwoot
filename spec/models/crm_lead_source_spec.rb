@@ -2,8 +2,7 @@ require 'rails_helper'
 
 RSpec.describe CrmLeadSource do
   let(:account) { create(:account) }
-  let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
-  let(:source) { build(:crm_lead_source, funnel: funnel, account: account) }
+  let(:source) { build(:crm_lead_source, account: account) }
 
   describe 'defaults' do
     it 'is created switched off, with a long secure token and no mapping' do
@@ -38,80 +37,36 @@ RSpec.describe CrmLeadSource do
 
   describe 'validations' do
     it 'requires a name, unique per account without case' do
-      create(:crm_lead_source, funnel: funnel, account: account, name: 'Site')
+      create(:crm_lead_source, account: account, name: 'Site')
 
-      expect(build(:crm_lead_source, funnel: funnel, account: account, name: ' site ')).not_to be_valid
-      expect(build(:crm_lead_source, funnel: funnel, account: account, name: '')).not_to be_valid
-      expect(build(:crm_lead_source, name: 'Site', funnel: create(:crm_funnel, :with_stages))).to be_valid
+      expect(build(:crm_lead_source, account: account, name: ' site ')).not_to be_valid
+      expect(build(:crm_lead_source, account: account, name: '')).not_to be_valid
+      expect(build(:crm_lead_source, name: 'Site')).to be_valid
     end
 
-    it 'requires a stage of the same funnel' do
-      other_funnel = create(:crm_funnel, :with_stages, account: account)
-
-      expect(build(:crm_lead_source, funnel: funnel, account: account, stage: nil)).not_to be_valid
-      invalid = build(:crm_lead_source, funnel: funnel, account: account, stage: other_funnel.stages.first)
-      expect(invalid).not_to be_valid
-      expect(invalid.errors[:stage]).to be_present
-    end
-
-    it 'refuses a funnel of another account' do
-      other_funnel = create(:crm_funnel, :with_stages)
-
-      invalid = build(:crm_lead_source, account: account, funnel: other_funnel, stage: other_funnel.stages.first)
-
-      expect(invalid).not_to be_valid
-      expect(invalid.errors[:funnel]).to be_present
-    end
-
-    it 'accepts inboxes of the account that can hold a lead conversation' do
-      inbox = create(:inbox, account: account)
-      other_inbox = create(:inbox)
-
-      expect(build(:crm_lead_source, funnel: funnel, account: account, inbox: inbox)).to be_valid
-      expect(build(:crm_lead_source, funnel: funnel, account: account, inbox: other_inbox)).not_to be_valid
-    end
-
-    it 'refuses inbox channels where a conversation cannot be opened' do
-      inbox = create(:channel_telegram, account: account).inbox
-
-      invalid = build(:crm_lead_source, funnel: funnel, account: account, inbox: inbox)
-
-      expect(invalid).not_to be_valid
-      expect(invalid.errors[:inbox]).to be_present
-    end
-
-    it 'accepts as default assignee only people who can own cards of the funnel' do
-      admin = create(:user, account: account, role: :administrator)
-      member = create(:user, account: account, role: :agent)
-      outsider = create(:user, account: account, role: :agent)
-      stranger = create(:user)
-      create(:crm_funnel_member, funnel: funnel, user: member)
-
-      expect(build(:crm_lead_source, funnel: funnel, account: account, default_assignee: admin)).to be_valid
-      expect(build(:crm_lead_source, funnel: funnel, account: account, default_assignee: member)).to be_valid
-      expect(build(:crm_lead_source, funnel: funnel, account: account, default_assignee: outsider)).not_to be_valid
-      expect(build(:crm_lead_source, funnel: funnel, account: account, default_assignee: stranger)).not_to be_valid
+    it 'needs no funnel, stage, inbox or assignee (they live in the lead rules)' do
+      expect(build(:crm_lead_source, account: account)).to be_valid
     end
 
     it 'keeps labels lower case and accepts only labels of the account' do
       create(:label, account: account, title: 'site')
       create(:label, title: 'outra')
 
-      valid = build(:crm_lead_source, funnel: funnel, account: account, labels: [' Site ', 'site'])
+      valid = build(:crm_lead_source, account: account, labels: [' Site ', 'site'])
       expect(valid).to be_valid
       expect(valid.labels).to eq(['site'])
-      expect(build(:crm_lead_source, funnel: funnel, account: account, labels: ['outra'])).not_to be_valid
+      expect(build(:crm_lead_source, account: account, labels: ['outra'])).not_to be_valid
     end
 
     it 'accepts mappings only for the known fields, with a field name each' do
-      valid = build(:crm_lead_source, funnel: funnel, account: account,
+      valid = build(:crm_lead_source, account: account,
                                       field_mapping: { 'email' => ' contact.email ', 'phone' => '', 'notes' => 'mensagem' })
       expect(valid).to be_valid
       expect(valid.field_mapping).to eq('email' => 'contact.email', 'notes' => 'mensagem')
 
-      expect(build(:crm_lead_source, funnel: funnel, account: account, field_mapping: { 'cpf' => 'cpf' })).not_to be_valid
-      expect(build(:crm_lead_source, funnel: funnel, account: account, field_mapping: { 'email' => 'a b' })).not_to be_valid
-      expect(build(:crm_lead_source, funnel: funnel, account: account, field_mapping: { 'email' => { 'x' => 1 } })).not_to be_valid
+      expect(build(:crm_lead_source, account: account, field_mapping: { 'cpf' => 'cpf' })).not_to be_valid
+      expect(build(:crm_lead_source, account: account, field_mapping: { 'email' => 'a b' })).not_to be_valid
+      expect(build(:crm_lead_source, account: account, field_mapping: { 'email' => { 'x' => 1 } })).not_to be_valid
     end
   end
 
@@ -126,17 +81,29 @@ RSpec.describe CrmLeadSource do
     end
   end
 
-  describe 'when the stage is deleted' do
-    it 'keeps the source and falls back to the first open stage' do
-      source.stage = funnel.stages.second
+  describe '#rules' do
+    it 'lists the active rules of the source first, then the ones for any source' do
+      any = create(:crm_lead_rule, account: account, condition_type: 'lead_source', any_lead_source: true)
       source.save!
+      own = create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source)
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source, active: false)
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: create(:crm_lead_source, account: account))
+      create(:crm_lead_rule, condition_type: 'lead_source', any_lead_source: true)
 
-      Crm::Funnels::StageRemover.new(stage: funnel.stages.second).perform
+      expect(source.rules.to_a).to eq([own, any])
+      expect(source.linked_rules.count).to eq(3)
+    end
+  end
 
-      source.reload
-      expect(source.stage).to be_nil
-      expect(source.target_stage).to eq(funnel.stages.reload.first)
-      expect(source).not_to be_valid
+  describe 'when the old funnel is deleted' do
+    it 'keeps the source' do
+      funnel = create(:crm_funnel, :with_stages, account: account)
+      source.save!
+      source.update_columns(funnel_id: funnel.id) # rubocop:disable Rails/SkipsModelValidations
+
+      funnel.destroy!
+
+      expect(source.reload.funnel_id).to be_nil
     end
   end
 end

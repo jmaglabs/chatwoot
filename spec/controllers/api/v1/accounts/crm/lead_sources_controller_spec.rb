@@ -4,8 +4,7 @@ RSpec.describe 'CRM lead sources API', type: :request do
   include_context 'with crm funnel users'
 
   let(:path) { "#{crm_path}/lead_sources" }
-  let(:stage) { funnel.stages.first }
-  let!(:source) { create(:crm_lead_source, funnel: funnel, account: account, stage: stage, name: 'Site') }
+  let!(:source) { create(:crm_lead_source, account: account, name: 'Site') }
 
   describe 'GET /api/v1/accounts/:account_id/crm/lead_sources' do
     it 'requires a login' do
@@ -14,8 +13,11 @@ RSpec.describe 'CRM lead sources API', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it 'lists the sources with the public address for admins' do
+    it 'lists the sources with the public address and their rules for admins' do
       create(:crm_lead_source)
+      rule = create(:crm_lead_rule, account: account, name: 'Do site', condition_type: 'lead_source', lead_source: source, funnel: funnel)
+      any = create(:crm_lead_rule, account: account, name: 'Toda fonte', condition_type: 'lead_source', any_lead_source: true)
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: create(:crm_lead_source, account: account))
 
       with_modified_env FRONTEND_URL: 'https://app.example.com' do
         get path, headers: admin.create_new_auth_token, as: :json
@@ -23,12 +25,17 @@ RSpec.describe 'CRM lead sources API', type: :request do
 
       expect(response).to have_http_status(:ok)
       payload = response.parsed_body['payload']
-      expect(payload.pluck('id')).to eq([source.id])
-      expect(payload.first).to include(
-        'name' => 'Site', 'funnel_id' => funnel.id, 'funnel_name' => funnel.name, 'stage_id' => stage.id,
-        'stage_name' => stage.name, 'active' => false, 'received_count' => 0,
-        'public_url' => "https://app.example.com/crm/leads/#{source.token}"
-      )
+      site = payload.find { |item| item['id'] == source.id }
+      expect(payload.size).to eq(2)
+      expect(site).to include('name' => 'Site', 'active' => false, 'received_count' => 0, 'converted_rule_id' => nil,
+                              'public_url' => "https://app.example.com/crm/leads/#{source.token}")
+      expect(site).not_to include('funnel_id', 'stage_id', 'inbox_id', 'default_assignee_id')
+      expect(site['rules']).to eq([
+                                    { 'id' => rule.id, 'name' => 'Do site', 'active' => true, 'any_lead_source' => false,
+                                      'funnel_name' => funnel.name },
+                                    { 'id' => any.id, 'name' => 'Toda fonte', 'active' => true, 'any_lead_source' => true,
+                                      'funnel_name' => nil }
+                                  ])
     end
 
     it 'is refused to agents' do
@@ -63,10 +70,8 @@ RSpec.describe 'CRM lead sources API', type: :request do
   end
 
   describe 'POST /api/v1/accounts/:account_id/crm/lead_sources' do
-    let(:inbox) { create(:inbox, account: account) }
     let(:params) do
-      { name: 'Landing page', funnel_id: funnel.id, stage_id: funnel.stages.second.id, inbox_id: inbox.id,
-        default_assignee_id: admin.id, labels: ['site'], active: true, field_mapping: { email: 'contact.email' } }
+      { name: 'Landing page', labels: ['site'], active: true, field_mapping: { email: 'contact.email' } }
     end
 
     before { create(:label, account: account, title: 'site') }
@@ -76,26 +81,27 @@ RSpec.describe 'CRM lead sources API', type: :request do
 
       expect(response).to have_http_status(:created)
       created = CrmLeadSource.find(response.parsed_body['id'])
-      expect(created).to have_attributes(account_id: account.id, name: 'Landing page', inbox_id: inbox.id, labels: ['site'],
+      expect(created).to have_attributes(account_id: account.id, name: 'Landing page', labels: ['site'],
                                          active: true, field_mapping: { 'email' => 'contact.email' })
+      expect(response.parsed_body['rules']).to eq([])
       expect(created.token.length).to be >= 32
     end
 
     it 'explains what is wrong' do
-      post path, params: params.merge(stage_id: create(:crm_funnel, :with_stages, account: account).stages.first.id),
-                 headers: admin.create_new_auth_token, as: :json
+      post path, params: params.merge(labels: ['inexistente']), headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.parsed_body['attributes']).to include('stage')
+      expect(response.parsed_body['attributes']).to include('labels')
     end
 
-    it 'refuses a funnel of another account' do
-      other_funnel = create(:crm_funnel, :with_stages)
-
-      post path, params: params.merge(funnel_id: other_funnel.id, stage_id: other_funnel.stages.first.id),
+    it 'ignores funnel, stage, inbox and assignee (they belong to the lead rules)' do
+      post path, params: params.merge(funnel_id: funnel.id, stage_id: funnel.stages.first.id, inbox_id: create(:inbox, account: account).id,
+                                      default_assignee_id: admin.id),
                  headers: admin.create_new_auth_token, as: :json
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:created)
+      expect(CrmLeadSource.find(response.parsed_body['id'])).to have_attributes(funnel_id: nil, stage_id: nil, inbox_id: nil,
+                                                                                default_assignee_id: nil)
     end
 
     it 'is refused to agents' do
@@ -152,7 +158,9 @@ RSpec.describe 'CRM lead sources API', type: :request do
   end
 
   describe 'POST /api/v1/accounts/:account_id/crm/lead_sources/:id/test' do
-    it 'creates the test lead' do
+    it 'creates the test lead, with the card of the rule' do
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source, funnel: funnel)
+
       post "#{path}/#{source.id}/test", headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:created)

@@ -4,7 +4,11 @@ RSpec.describe Crm::LeadSources::Intake do
   let(:account) { create(:account, locale: 'pt_BR') }
   let(:funnel) { create(:crm_funnel, :with_stages, account: account) }
   let(:stage) { funnel.stages.second }
-  let(:source) { create(:crm_lead_source, :active, funnel: funnel, account: account, stage: stage, name: 'Site') }
+  let(:source) { create(:crm_lead_source, :active, account: account, name: 'Site') }
+  let!(:rule) do
+    create(:crm_lead_rule, account: account, name: 'Leads do site', condition_type: 'lead_source', lead_source: source,
+                           funnel: funnel, stage: stage)
+  end
   let(:ip) { '203.0.113.9' }
 
   # Accepts a hash or keywords with string keys: intake('nome' => 'Ana').
@@ -155,7 +159,7 @@ RSpec.describe Crm::LeadSources::Intake do
   describe 'with an inbox' do
     let(:inbox) { create(:channel_api, account: account).inbox }
 
-    before { source.update!(inbox: inbox) }
+    before { rule.update!(target_inbox: inbox) }
 
     it 'opens a conversation for the contact without sending any message' do
       result = intake('nome' => 'Rita', 'email' => 'rita@example.com')
@@ -168,7 +172,7 @@ RSpec.describe Crm::LeadSources::Intake do
 
     it 'still creates the card when the inbox cannot hold the conversation' do
       whatsapp_inbox = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false).inbox
-      source.update!(inbox: whatsapp_inbox)
+      rule.update!(target_inbox: whatsapp_inbox)
 
       result = intake('nome' => 'Sem telefone', 'email' => 'semfone@example.com')
 
@@ -185,7 +189,8 @@ RSpec.describe Crm::LeadSources::Intake do
     before do
       create(:label, account: account, title: 'site')
       create(:label, account: account, title: 'orcamento')
-      source.update!(inbox: inbox, labels: %w[site orcamento])
+      rule.update!(target_inbox: inbox)
+      source.update!(labels: %w[site orcamento])
     end
 
     it 'labels the conversation and the contact' do
@@ -202,8 +207,8 @@ RSpec.describe Crm::LeadSources::Intake do
 
     before { create(:crm_funnel_member, funnel: funnel, user: member) }
 
-    it 'uses the default assignee of the source' do
-      source.update!(default_assignee: admin)
+    it 'uses the assignee of the rule' do
+      rule.update!(assignee: admin)
 
       expect(intake('nome' => 'Lia').task.assignee).to eq(admin)
     end
@@ -234,25 +239,72 @@ RSpec.describe Crm::LeadSources::Intake do
       expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with(Events::Types::CRM_LEAD_RECEIVED, any_args)
     end
 
-    it 'refuses leads when the stage is gone and the funnel has no open stage' do
-      allow(source).to receive(:target_stage).and_return(nil)
-
-      result = intake('nome' => 'Ana')
-
-      expect(result.error_code).to eq('stage_missing')
-    end
-
     it 'falls back to the first open stage when the chosen stage was deleted' do
-      source.update_columns(stage_id: nil) # rubocop:disable Rails/SkipsModelValidations
+      rule.update_columns(stage_id: nil) # rubocop:disable Rails/SkipsModelValidations
 
       expect(intake('nome' => 'Ana').task.stage).to eq(funnel.stages.first)
+    end
+  end
+
+  describe 'lead rules' do
+    let(:other_funnel) { create(:crm_funnel, :with_stages, account: account) }
+
+    it 'receives the lead without a card when no rule acts on the source' do
+      rule.destroy!
+
+      result = nil
+      expect { result = intake('nome' => 'Ana', 'email' => 'ana@example.com') }.not_to change(CrmTask, :count)
+
+      expect(result).to be_ok
+      expect(result.contact).to have_attributes(name: 'Ana', contact_type: 'lead')
+      expect(result.task).to be_nil
+      expect(result.event).to have_attributes(status: 'accepted', error_code: 'no_rule', task_id: nil)
+      expect(source.reload.received_count).to eq(1)
+    end
+
+    it 'ignores rules that are off or belong to another source' do
+      rule.update!(active: false)
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: create(:crm_lead_source, account: account),
+                             funnel: other_funnel)
+
+      expect { intake('nome' => 'Ana') }.not_to change(CrmTask, :count)
+    end
+
+    it 'uses the rules for any source' do
+      rule.destroy!
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', any_lead_source: true, funnel: other_funnel)
+
+      expect(intake('nome' => 'Ana').task).to have_attributes(funnel_id: other_funnel.id, stage_id: other_funnel.first_open_stage.id)
+    end
+
+    it 'makes one card per funnel, with the stage of the rule of this source first' do
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', any_lead_source: true, funnel: funnel,
+                             stage: funnel.stages.first)
+      create(:crm_lead_rule, account: account, condition_type: 'lead_source', lead_source: source, funnel: other_funnel)
+
+      result = nil
+      expect { result = intake('nome' => 'Ana') }.to change(CrmTask, :count).by(2)
+
+      expect(result.tasks.map { |task| [task.funnel_id, task.stage_id] })
+        .to contain_exactly([funnel.id, stage.id], [other_funnel.id, other_funnel.first_open_stage.id])
+      expect(result.task.funnel_id).to eq(funnel.id)
+    end
+
+    it 'only marks the contact when the rule has no funnel' do
+      rule.update!(funnel: nil)
+
+      result = nil
+      expect { result = intake('nome' => 'Ana') }.not_to change(CrmTask, :count)
+
+      expect(result.event.error_code).to be_nil
     end
   end
 
   describe 'test mode' do
     it 'keeps the test card isolated from conversation and label automations' do
       create(:label, account: account, title: 'website')
-      source.update!(inbox: create(:channel_api, account: account).inbox, labels: ['website'])
+      rule.update!(target_inbox: create(:channel_api, account: account).inbox)
+      source.update!(labels: ['website'])
       result = intake({}, test: true)
 
       expect(result.task.reload.conversation).to be_nil

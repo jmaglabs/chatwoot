@@ -33,6 +33,7 @@ const errorTexts = () => ({
   ),
   invalid_payload: t('CRM_LEAD_SOURCES.EVENTS.ERRORS.INVALID_PAYLOAD'),
   stage_missing: t('CRM_LEAD_SOURCES.EVENTS.ERRORS.STAGE_MISSING'),
+  no_rule: t('CRM_LEAD_SOURCES.EVENTS.ERRORS.NO_RULE'),
   conversation_not_created: t(
     'CRM_LEAD_SOURCES.EVENTS.ERRORS.CONVERSATION_NOT_CREATED'
   ),

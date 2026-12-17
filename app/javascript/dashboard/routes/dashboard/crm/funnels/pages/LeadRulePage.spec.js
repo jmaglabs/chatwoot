@@ -13,7 +13,7 @@ const { alert, push, dispatch, route } = vi.hoisted(() => ({
   alert: vi.fn(),
   push: vi.fn(),
   dispatch: vi.fn(),
-  route: { name: '', params: {} },
+  route: { name: '', params: {}, query: {} },
 }));
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
@@ -74,8 +74,8 @@ const DialogStub = {
   template: '<div />',
 };
 
-const mountPage = async (name, params = {}) => {
-  Object.assign(route, { name, params });
+const mountPage = async (name, params = {}, query = {}) => {
+  Object.assign(route, { name, params, query });
   const wrapper = mount(LeadRulePage, {
     global: {
       stubs: {
@@ -123,6 +123,31 @@ describe('LeadRulePage', () => {
       name: ROUTES.LEAD_RULE,
       params: { ruleId: 9 },
     });
+  });
+
+  it('starts a new rule with the source of "Criar regra para esta fonte"', async () => {
+    const wrapper = await mountPage(
+      ROUTES.LEAD_RULE_NEW,
+      {},
+      { lead_source_id: '6' }
+    );
+
+    expect(
+      wrapper.findComponent(LeadRuleForm).props('presetLeadSourceId')
+    ).toBe(6);
+    expect(dispatch).toHaveBeenCalledWith('agents/get');
+  });
+
+  it('ignores the source of the address when editing a rule', async () => {
+    const wrapper = await mountPage(
+      ROUTES.LEAD_RULE,
+      { ruleId: '5' },
+      { lead_source_id: '6' }
+    );
+
+    expect(
+      wrapper.findComponent(LeadRuleForm).props('presetLeadSourceId')
+    ).toBeNull();
   });
 
   it('saves a rule and shows the refusal of the server on the form', async () => {

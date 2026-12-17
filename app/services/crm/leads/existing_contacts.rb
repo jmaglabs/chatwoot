@@ -60,7 +60,9 @@ class Crm::Leads::ExistingContacts
   end
 
   def lead_source_contacts
-    @account.contacts.where(id: CrmLeadSourceEvent.status_accepted.where(lead_source_id: @rule.lead_source_id).select(:contact_id))
+    events = CrmLeadSourceEvent.status_accepted.where(account_id: @account.id)
+    events = events.where(lead_source_id: @rule.lead_source_id) unless @rule.any_lead_source?
+    @account.contacts.where(id: events.select(:contact_id))
   end
 
   def flow_answers

@@ -1607,12 +1607,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_190000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "whatsapp_flow_id"
+    t.boolean "any_lead_source", default: false, null: false
+    t.bigint "target_inbox_id"
+    t.bigint "assignee_id"
     t.index "account_id, lower((name)::text)", name: "index_crm_lead_rules_on_account_id_and_lower_name", unique: true
+    t.index ["assignee_id"], name: "index_crm_lead_rules_on_assignee_id"
     t.index ["funnel_id"], name: "index_crm_lead_rules_on_funnel_id"
     t.index ["inbox_id"], name: "index_crm_lead_rules_on_inbox_id"
     t.index ["label_id"], name: "index_crm_lead_rules_on_label_id"
     t.index ["lead_source_id"], name: "index_crm_lead_rules_on_lead_source_id"
     t.index ["stage_id"], name: "index_crm_lead_rules_on_stage_id"
+    t.index ["target_inbox_id"], name: "index_crm_lead_rules_on_target_inbox_id"
     t.index ["whatsapp_flow_id"], name: "index_crm_lead_rules_on_whatsapp_flow_id"
   end
 
@@ -1634,7 +1639,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_190000) do
   create_table "crm_lead_sources", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", limit: 120, null: false
-    t.bigint "funnel_id", null: false
+    t.bigint "funnel_id"
     t.bigint "stage_id"
     t.bigint "inbox_id"
     t.bigint "default_assignee_id"
@@ -1646,7 +1651,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_190000) do
     t.datetime "last_received_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "converted_rule_id"
     t.index "account_id, lower((name)::text)", name: "index_crm_lead_sources_on_account_id_and_lower_name", unique: true
+    t.index ["converted_rule_id"], name: "index_crm_lead_sources_on_converted_rule_id"
     t.index ["funnel_id"], name: "index_crm_lead_sources_on_funnel_id"
     t.index ["inbox_id"], name: "index_crm_lead_sources_on_inbox_id"
     t.index ["stage_id"], name: "index_crm_lead_sources_on_stage_id"
@@ -2724,7 +2731,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_190000) do
   add_foreign_key "crm_lead_rules", "crm_funnels", column: "funnel_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "crm_lead_sources", column: "lead_source_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "inboxes", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "inboxes", column: "target_inbox_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "labels", on_delete: :nullify
+  add_foreign_key "crm_lead_rules", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "whatsapp_flows", on_delete: :nullify
   add_foreign_key "crm_lead_source_events", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_source_events", "contacts", on_delete: :nullify
@@ -2732,7 +2741,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_190000) do
   add_foreign_key "crm_lead_source_events", "crm_tasks", column: "task_id", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_sources", "crm_funnel_stages", column: "stage_id", on_delete: :nullify
-  add_foreign_key "crm_lead_sources", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_lead_sources", "crm_funnels", column: "funnel_id", on_delete: :nullify
+  add_foreign_key "crm_lead_sources", "crm_lead_rules", column: "converted_rule_id", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "inboxes", on_delete: :nullify
   add_foreign_key "crm_lead_sources", "users", column: "default_assignee_id", on_delete: :nullify
   add_foreign_key "crm_outbound_messages", "accounts", on_delete: :cascade

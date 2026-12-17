@@ -45,7 +45,7 @@ RSpec.describe CrmFollowupFlow do
   end
 
   it 'accepts only lead sources of the account for lead_received' do
-    mine = create(:crm_lead_source, funnel: create(:crm_funnel, :with_stages, account: account))
+    mine = create(:crm_lead_source, account: account)
     other = create(:crm_lead_source)
     flow = build(:crm_followup_flow, account: account, trigger_type: 'lead_received', trigger_config: { 'lead_source_id' => other.id })
 

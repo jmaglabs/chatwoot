@@ -34,6 +34,19 @@ RSpec.describe 'CRM lead rules API', type: :request do
     expect(response.parsed_body).to include('active' => false, 'keyword' => 'orçamento', 'stage_name' => funnel.stages.first.name)
   end
 
+  it 'creates a rule for any lead source, with inbox and assignee' do
+    inbox = create(:channel_api, account: account).inbox
+    params = { name: 'Toda fonte', condition_type: 'lead_source', any_lead_source: true, funnel_id: funnel.id,
+               stage_id: funnel.stages.second.id, target_inbox_id: inbox.id, assignee_id: admin.id }
+
+    post path, params: params, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:created)
+    expect(response.parsed_body).to include('any_lead_source' => true, 'lead_source_id' => nil, 'incomplete' => false,
+                                            'target_inbox_id' => inbox.id, 'target_inbox_name' => inbox.name,
+                                            'assignee_id' => admin.id, 'assignee_name' => admin.available_name)
+  end
+
   it 'answers with the reason when the rule is not valid' do
     post path, params: { name: 'X', condition_type: 'inbox' }, headers: admin.create_new_auth_token, as: :json
 

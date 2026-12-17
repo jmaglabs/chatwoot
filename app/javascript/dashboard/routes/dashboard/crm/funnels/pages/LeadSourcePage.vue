@@ -5,7 +5,6 @@ import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
-import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmLeadSourcesAPI from 'dashboard/api/crmLeadSources';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -13,22 +12,21 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import LeadSourceForm from '../components/leadSources/LeadSourceForm.vue';
 import LeadSourceIntegration from '../components/leadSources/LeadSourceIntegration.vue';
 import LeadSourceEvents from '../components/leadSources/LeadSourceEvents.vue';
+import LeadSourceRules from '../components/leadSources/LeadSourceRules.vue';
 import { apiErrorMessage } from '../composables/useFunnelBoard';
 import { ROUTES } from '../helpers/constants';
 
 // Create or edit one lead source (administrators). Editing also shows the
-// public address, the examples and the last deliveries.
+// lead rules that act on it, the public address, the examples and the last
+// deliveries. Funnel, stage, inbox and assignee are chosen in the rules.
 const { t } = useI18n();
 const router = useRouter();
 const store = useStore();
 const { route, accountScopedRoute } = useAccount();
 
-const agents = useMapGetter('agents/getAgents');
-const inboxes = useMapGetter('inboxes/getInboxes');
 const labels = useMapGetter('labels/getLabels');
 
 const source = ref(null);
-const funnels = ref([]);
 const isLoading = ref(true);
 const hasError = ref(false);
 const isMissing = ref(false);
@@ -69,12 +67,10 @@ const load = async () => {
   isMissing.value = false;
   saveError.value = '';
   try {
-    const [funnelsResponse, sourceResponse] = await Promise.all([
-      CrmFunnelsAPI.get(),
-      isNew.value ? null : CrmLeadSourcesAPI.show(sourceId.value),
-    ]);
+    const sourceResponse = isNew.value
+      ? null
+      : await CrmLeadSourcesAPI.show(sourceId.value);
     if (current !== loadCount) return;
-    funnels.value = funnelsResponse.data.payload || [];
     source.value = sourceResponse ? sourceResponse.data : null;
     formKey.value += 1;
     if (!isNew.value) loadEvents();
@@ -132,7 +128,6 @@ const confirmDelete = async () => {
 };
 
 onMounted(() => {
-  store.dispatch('agents/get');
   store.dispatch('labels/get');
 });
 
@@ -204,19 +199,11 @@ watch(
           </p>
         </header>
 
-        <p
-          v-if="isNew && !funnels.length"
-          class="py-6 text-sm text-center text-n-slate-11 mb-0"
-        >
-          {{ t('CRM_LEAD_SOURCES.NO_FUNNELS') }}
-        </p>
+        <LeadSourceRules v-if="source" :source="source" />
+
         <LeadSourceForm
-          v-else
           :key="formKey"
           :source="source"
-          :funnels="funnels"
-          :inboxes="inboxes"
-          :agents="agents"
           :labels="labels"
           :is-saving="isSaving"
           :error="saveError"

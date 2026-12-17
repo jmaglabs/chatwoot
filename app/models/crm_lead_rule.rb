@@ -4,17 +4,20 @@
 #
 #  id             :bigint           not null, primary key
 #  active         :boolean          default(FALSE), not null
+#  any_lead_source :boolean         default(FALSE), not null
 #  condition_type :string(20)       not null
 #  keyword        :string(255)
 #  name           :string(120)      not null
 #  created_at     :datetime         not null
 #  updated_at     :datetime         not null
 #  account_id     :bigint           not null
+#  assignee_id    :bigint
 #  funnel_id      :bigint
 #  inbox_id       :bigint
 #  label_id       :bigint
 #  lead_source_id :bigint
 #  stage_id       :bigint
+#  target_inbox_id :bigint
 #  whatsapp_flow_id :bigint
 #
 # "Regra de lead": marks contacts as leads when its single condition happens.
@@ -22,11 +25,15 @@
 #   whatsapp_ad    the customer wrote from a Click to WhatsApp ad
 #   inbox          first message of the contact in the chosen inbox
 #   label          the chosen label was added to the contact or conversation
-#   lead_source    the contact came from the chosen lead source
+#   lead_source    the contact came from the chosen lead source (or from any
+#                  source, with any_lead_source)
 #   first_message  the first message of the contact contains the text
 #   whatsapp_flow  the contact answered the chosen WhatsApp Flow
 #
-# With a funnel, the rule also creates a card for each contact it marks.
+# Actions, all optional: a card in the funnel stage (with the assignee, or the
+# funnel round robin), and a conversation opened in target_inbox without any
+# message sent to the customer. Lead sources only receive the lead; what
+# happens next is always set here.
 class CrmLeadRule < ApplicationRecord
   CONDITION_TYPES = %w[whatsapp_ad inbox label lead_source first_message whatsapp_flow].freeze
   # Field each condition needs; the others are cleared on save.
@@ -40,6 +47,8 @@ class CrmLeadRule < ApplicationRecord
   belongs_to :funnel, class_name: 'CrmFunnel', optional: true
   belongs_to :stage, class_name: 'CrmFunnelStage', optional: true
   belongs_to :whatsapp_flow, optional: true
+  belongs_to :target_inbox, class_name: 'Inbox', optional: true
+  belongs_to :assignee, class_name: 'User', optional: true
 
   before_validation :normalize_attributes
 
@@ -52,13 +61,24 @@ class CrmLeadRule < ApplicationRecord
   validate :condition_complete
   validate :funnel_allowed
   validate :stage_allowed
+  validate :target_inbox_allowed, if: -> { target_inbox_id.present? && will_save_change_to_target_inbox_id? }
+  validate :assignee_allowed, if: -> { assignee_id.present? && (will_save_change_to_assignee_id? || will_save_change_to_funnel_id?) }
 
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(Arel.sql('lower(name)'), :id) }
 
+  # Active rules for a lead received by the source: the ones of this source
+  # first, then the "any source" ones, oldest first.
+  def self.for_lead_source(source)
+    rules = active.where(account_id: source.account_id, condition_type: 'lead_source')
+    rules.where(lead_source_id: source.id).or(rules.where(any_lead_source: true)).order(:any_lead_source, :id)
+  end
+
   # The record or text the condition depends on is gone (inbox, label or lead
   # source deleted): the rule matches nothing until someone edits it.
   def incomplete?
+    return false if any_lead_source?
+
     field = CONDITION_FIELDS[condition_type]
     field.present? && self[field].blank?
   end
@@ -78,8 +98,21 @@ class CrmLeadRule < ApplicationRecord
   def normalize_attributes
     self.name = name.squish if name.present?
     self.keyword = keyword.squish.presence if keyword
+    normalize_condition
+    normalize_actions
+  end
+
+  def normalize_condition
     CONDITION_FIELDS.each { |type, field| self[field] = nil if type != condition_type }
-    self.stage_id = nil if funnel_id.blank?
+    self.any_lead_source = false unless condition_type == 'lead_source'
+    self.lead_source_id = nil if any_lead_source
+  end
+
+  def normalize_actions
+    return if funnel_id.present?
+
+    self.stage_id = nil
+    self.assignee_id = nil
   end
 
   # A rule whose target was deleted can still be turned off or renamed.
@@ -93,13 +126,14 @@ class CrmLeadRule < ApplicationRecord
 
   def condition_target_valid?
     return keyword.present? if condition_type == 'first_message'
+    return true if condition_type == 'lead_source' && any_lead_source
 
     target = { 'inbox' => inbox, 'label' => label, 'lead_source' => lead_source, 'whatsapp_flow' => whatsapp_flow }[condition_type]
     target.present? && target.account_id == account_id
   end
 
   def condition_changed?
-    changes_to_save.keys.intersect?(['condition_type', *CONDITION_FIELDS.values.map(&:to_s)])
+    changes_to_save.keys.intersect?(['condition_type', 'any_lead_source', *CONDITION_FIELDS.values.map(&:to_s)])
   end
 
   def funnel_allowed
@@ -112,5 +146,21 @@ class CrmLeadRule < ApplicationRecord
     return if stage_id.blank? || stage&.funnel_id == funnel_id
 
     errors.add(:stage_id, I18n.t('crm_leads.errors.stage_not_in_funnel'))
+  end
+
+  # Same inboxes a lead source accepts: a conversation opens there without a
+  # first message.
+  def target_inbox_allowed
+    if target_inbox.blank? || target_inbox.account_id != account_id
+      errors.add(:target_inbox_id, I18n.t('crm_leads.errors.target_inbox_not_found'))
+    elsif CrmLeadSource::CONVERSATION_CHANNELS.exclude?(target_inbox.channel_type)
+      errors.add(:target_inbox_id, I18n.t('crm_leads.errors.target_inbox_not_supported'))
+    end
+  end
+
+  def assignee_allowed
+    return if funnel.present? && funnel.account_id == account_id && funnel.assignable_user?(assignee)
+
+    errors.add(:assignee_id, I18n.t('crm_leads.errors.assignee_not_allowed'))
   end
 end
