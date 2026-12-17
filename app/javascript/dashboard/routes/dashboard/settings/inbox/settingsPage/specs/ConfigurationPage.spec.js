@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import ConfigurationPage from '../ConfigurationPage.vue';
 import SmtpSettings from '../../SmtpSettings.vue';
+import WebhookUrlField from '../../components/WebhookUrlField.vue';
 
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
@@ -100,5 +101,30 @@ describe('ConfigurationPage', () => {
     });
 
     expect(wrapper.vm.showWhatsAppReconfigure).toBe(false);
+  });
+  it('shows the single webhook URL for a manual WhatsApp Cloud inbox', () => {
+    const wrapper = mountComponent({
+      channel_type: 'Channel::Whatsapp',
+      provider: 'whatsapp_cloud',
+      callback_webhook_url: 'https://chat.example.test/webhooks/whatsapp',
+      provider_config: { source: 'manual_setup_v2', webhook_verify_token: 'x' },
+    });
+
+    const field = wrapper.findComponent(WebhookUrlField);
+    expect(field.exists()).toBe(true);
+    expect(field.props('url')).toBe(
+      'https://chat.example.test/webhooks/whatsapp'
+    );
+  });
+
+  it('does not show the single webhook URL for a 360dialog inbox', () => {
+    const wrapper = mountComponent({
+      channel_type: 'Channel::Whatsapp',
+      provider: 'default',
+      callback_webhook_url: 'https://chat.example.test/webhooks/whatsapp/+1',
+      provider_config: { webhook_verify_token: 'x' },
+    });
+
+    expect(wrapper.findComponent(WebhookUrlField).exists()).toBe(false);
   });
 });

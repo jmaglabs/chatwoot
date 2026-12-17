@@ -17,11 +17,13 @@ import TextArea from 'next/textarea/TextArea.vue';
 import { sanitizeAllowedDomains } from 'dashboard/helper/URLHelper';
 import WhatsappBusinessManagementToken from './WhatsappBusinessManagementToken.vue';
 import HmacSecretKey from './components/HmacSecretKey.vue';
+import WebhookUrlField from '../components/WebhookUrlField.vue';
 import WahaConnection from '../channels/waha/WahaConnection.vue';
 
 export default {
   components: {
     SettingsFieldSection,
+    WebhookUrlField,
     SettingsToggleSection,
     SettingsAccordion,
     ImapSettings,
@@ -434,6 +436,15 @@ export default {
 
       <!-- Manual Setup Section -->
       <template v-else-if="!isEmbeddedSignupWhatsApp">
+        <SettingsFieldSection
+          v-if="isAWhatsAppCloudChannel && inbox.callback_webhook_url"
+          :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_URL_TITLE')"
+          :help-text="
+            $t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_URL_SUBHEADER')
+          "
+        >
+          <WebhookUrlField :url="inbox.callback_webhook_url" />
+        </SettingsFieldSection>
         <SettingsFieldSection
           :label="$t('INBOX_MGMT.SETTINGS_POPUP.WHATSAPP_WEBHOOK_TITLE')"
           :help-text="

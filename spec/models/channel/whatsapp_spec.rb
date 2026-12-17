@@ -266,6 +266,28 @@ RSpec.describe Channel::Whatsapp do
     end
   end
 
+  describe '#webhook_url' do
+    around { |example| with_modified_env(FRONTEND_URL: 'https://chat.example.test') { example.run } }
+
+    it 'gives WhatsApp Cloud inboxes the single callback URL and keeps the per-number one accepted' do
+      channel = create(:channel_whatsapp, provider: 'whatsapp_cloud', phone_number: '+5521000000001',
+                                          sync_templates: false, validate_provider_config: false)
+
+      expect(channel.webhook_url).to eq('https://chat.example.test/webhooks/whatsapp')
+      expect(channel.inbox.callback_webhook_url).to eq('https://chat.example.test/webhooks/whatsapp')
+      expect(channel.accepted_webhook_urls).to eq(%w[https://chat.example.test/webhooks/whatsapp
+                                                     https://chat.example.test/webhooks/whatsapp/+5521000000001])
+    end
+
+    it 'keeps the per-number URL for 360dialog inboxes' do
+      channel = create(:channel_whatsapp, provider: 'default', phone_number: '+5521000000002',
+                                          sync_templates: false, validate_provider_config: false)
+
+      expect(channel.webhook_url).to eq('https://chat.example.test/webhooks/whatsapp/+5521000000002')
+      expect(channel.accepted_webhook_urls).to eq(['https://chat.example.test/webhooks/whatsapp/+5521000000002'])
+    end
+  end
+
   describe 'webhook_verify_token' do
     before do
       # Stub webhook setup to prevent HTTP calls during channel creation

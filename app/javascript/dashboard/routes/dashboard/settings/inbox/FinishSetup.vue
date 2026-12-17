@@ -8,6 +8,7 @@ import EmptyState from '../../../../components/widgets/EmptyState.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import DuplicateInboxBanner from './channels/instagram/DuplicateInboxBanner.vue';
 import EmailInboxFinish from './channels/emailChannels/EmailInboxFinish.vue';
+import WebhookUrlField from './components/WebhookUrlField.vue';
 import WhatsappChannelAPI from 'dashboard/api/channel/whatsappChannel';
 import { useAlert } from 'dashboard/composables';
 import { useInbox } from 'dashboard/composables/useInbox';
@@ -199,12 +200,15 @@ watch(
         </div>
         <div
           v-if="shouldShowWhatsAppWebhookDetails"
-          class="w-[50%] max-w-[50%] ml-[25%]"
+          class="w-full md:w-[50%] md:max-w-[50%] md:ml-[25%]"
         >
-          <p class="mt-8 font-medium text-n-slate-11">
+          <p class="mt-8 mb-2 font-medium text-n-slate-11">
             {{ $t('INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.WEBHOOK_URL') }}
           </p>
-          <woot-code lang="html" :script="currentInbox.callback_webhook_url" />
+          <WebhookUrlField :url="currentInbox.callback_webhook_url" />
+          <p class="mt-2 text-sm text-n-slate-10">
+            {{ $t('INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.LEGACY_URL_NOTE') }}
+          </p>
           <p class="mt-8 font-medium text-n-slate-11">
             {{
               $t(

@@ -140,6 +140,12 @@ describe('FinishSetup', () => {
     expect(wrapper.text()).toContain(
       'INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.WEBHOOK_URL'
     );
+    expect(wrapper.find('[data-test-id="webhook-url"]').text()).toBe(
+      'https://example.com/whatsapp/callback'
+    );
+    expect(wrapper.text()).toContain(
+      'INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.LEGACY_URL_NOTE'
+    );
     expect(wrapper.text()).not.toContain(
       'INBOX_MGMT.FINISH.TWILIO_CALLBACK_FALLBACK'
     );

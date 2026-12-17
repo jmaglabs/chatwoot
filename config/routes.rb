@@ -733,6 +733,9 @@ Rails.application.routes.draw do
   post 'webhooks/line/:line_channel_id', to: 'webhooks/line#process_payload'
   post 'webhooks/telegram/:bot_token', to: 'webhooks/telegram#process_payload'
   post 'webhooks/sms/:phone_number', to: 'webhooks/sms#process_payload'
+  # One callback URL for every WhatsApp Cloud number; the inbox comes from the payload (JMAG Labs fork).
+  get 'webhooks/whatsapp', to: 'webhooks/whatsapp_unified#verify'
+  post 'webhooks/whatsapp', to: 'webhooks/whatsapp_unified#process_payload'
   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
   post 'webhooks/waha/:webhook_token', to: 'webhooks/waha#process_payload'

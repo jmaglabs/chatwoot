@@ -80,6 +80,25 @@ class Channel::Whatsapp < ApplicationRecord
     before&.dig('source') == 'embedded_signup' && after['source'] != 'embedded_signup'
   end
 
+  # WhatsApp Cloud inboxes share one callback URL; the inbox comes from the payload (JMAG Labs fork).
+  def self.unified_webhook_url
+    "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/whatsapp"
+  end
+
+  # Callback URL to give Meta: the single one for WhatsApp Cloud; 360dialog keeps the per-number one.
+  def webhook_url
+    provider == 'whatsapp_cloud' ? self.class.unified_webhook_url : legacy_webhook_url
+  end
+
+  # The per-number URL keeps working, so a number still pointing to it is configured too.
+  def legacy_webhook_url
+    "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/whatsapp/#{phone_number}"
+  end
+
+  def accepted_webhook_urls
+    [webhook_url, legacy_webhook_url].uniq
+  end
+
   def app_secret_pending?
     manual_cloud_setup? && provider_config['app_secret'].blank?
   end

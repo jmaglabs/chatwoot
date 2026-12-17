@@ -25,7 +25,7 @@ class Whatsapp::ManualWebhookStatusService
     webhook_configuration = phone_number.fetch('webhook_configuration', {})
 
     %w[override_callback_uri phone_number whatsapp_business_account application].any? do |key|
-      webhook_configuration[key] == callback_url
+      @channel.accepted_webhook_urls.include?(webhook_configuration[key])
     end
   end
 
@@ -34,6 +34,6 @@ class Whatsapp::ManualWebhookStatusService
   end
 
   def callback_url
-    "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/whatsapp/#{@channel.phone_number}"
+    @channel.webhook_url
   end
 end
