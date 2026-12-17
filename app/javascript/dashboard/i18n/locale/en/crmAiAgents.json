@@ -10,6 +10,7 @@
     "SETUP": {
       "DISABLED": "AI was paused for this account by support, so agents will not answer.",
       "NO_BUDGET": "AI has no monthly budget, so agents will not answer.",
+      "NO_BUDGET_HINT": "The limit is set by the platform administrator.",
       "NO_KEY": "No AI key is registered in Super Admin, so agents will not answer.",
       "LINK": "Open Costs and usage"
     },
