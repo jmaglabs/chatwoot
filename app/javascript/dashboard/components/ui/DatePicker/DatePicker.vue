@@ -372,7 +372,7 @@ const closeDatePicker = () => {
 </script>
 
 <template>
-  <div class="relative flex-shrink-0 font-inter">
+  <div class="relative flex-shrink-0 max-w-full min-w-0 font-inter">
     <DatePickerButton
       :selected-start-date="selectedStartDate"
       :selected-end-date="selectedEndDate"

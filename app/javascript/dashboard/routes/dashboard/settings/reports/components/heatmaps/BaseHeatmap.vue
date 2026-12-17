@@ -147,7 +147,7 @@ const colorSchemeClass = computed(() => {
     :colors="heatmapColors"
     :format-value="formatValue"
     :quantiles="QUANTILES"
-    :cell-min-width="24"
+    :cell-min-width="30"
     :gap="5"
     :row-label-width="128"
     zero-color="rgb(var(--solid-2))"

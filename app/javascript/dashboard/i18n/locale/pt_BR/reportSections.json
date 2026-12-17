@@ -1,0 +1,77 @@
+{
+  "REPORT_SECTIONS": {
+    "DURATION": {
+      "EMPTY": "—",
+      "SECONDS": "{s} s",
+      "MINUTES": "{m} min",
+      "HOURS": "{h} h",
+      "HOURS_MINUTES": "{h} h {m} min",
+      "DAYS": "{d} d",
+      "DAYS_HOURS": "{d} d {h} h"
+    },
+    "PERIODS": {
+      "DAYS_7": "7 dias",
+      "DAYS_30": "30 dias",
+      "DAYS_90": "90 dias"
+    },
+    "ERROR": "Não foi possível carregar este relatório.",
+    "RETRY": "Tentar de novo",
+    "EMAIL": {
+      "TITLE": "E-mail",
+      "DESCRIPTION": "Quanto chegou e saiu das caixas de e-mail, em quanto tempo a equipe responde e o que ainda espera resposta. O histórico importado da caixa não entra.",
+      "INBOX_FILTER": "Caixa de e-mail",
+      "ALL_INBOXES": "Todas as caixas de e-mail",
+      "AWAITING": {
+        "TITLE": "Esperando resposta agora",
+        "COUNT": "nenhuma conversa | 1 conversa | {count} conversas",
+        "OLDEST": "A mais antiga espera há {time}.",
+        "EMPTY": "Nenhum e-mail esperando resposta.",
+        "OPEN_WEBMAIL": "Abrir Webmail"
+      },
+      "TOTALS": {
+        "RECEIVED": "Recebidos",
+        "SENT": "Enviados",
+        "THREADS": "Conversas novas",
+        "FAILED": "Falharam no envio",
+        "FIRST_RESPONSE": "Primeira resposta",
+        "RESOLUTION": "Resolução",
+        "AVERAGE_OF": "média de {count} conversas",
+        "NO_AVERAGE": "sem conversas no período"
+      },
+      "DAILY": {
+        "TITLE": "Por dia",
+        "RECEIVED": "Recebidos",
+        "SENT": "Enviados"
+      },
+      "BY_INBOX": {
+        "TITLE": "Por caixa de e-mail",
+        "RECEIVED": "Recebidos",
+        "SENT": "Enviados",
+        "AWAITING": "Esperando",
+        "FIRST_RESPONSE": "1ª resposta"
+      },
+      "BY_AGENT": {
+        "TITLE": "Por pessoa da equipe",
+        "REPLIES": "Respostas",
+        "THREADS": "Conversas",
+        "FIRST_RESPONSE": "1ª resposta",
+        "EMPTY": "Ninguém da equipe respondeu e-mails neste período.",
+        "NOTE": "Mostra até 20 pessoas, de quem mais respondeu para quem menos respondeu."
+      },
+      "NO_INBOXES": "Nenhuma caixa de e-mail ainda",
+      "NO_INBOXES_HINT": "Conecte uma caixa de e-mail em Conexões para ver este relatório."
+    },
+    "EMAIL_LIVE": {
+      "TITLE": "E-mail agora",
+      "LAST_24H": "Nas últimas 24 horas",
+      "AWAITING": "Esperando resposta",
+      "OLDEST": "A mais antiga espera há {time}",
+      "RECEIVED": "Recebidos",
+      "SENT": "Enviados",
+      "FAILED": "Falharam",
+      "BY_INBOX": "Esperando resposta por caixa",
+      "OPEN_REPORT": "Ver relatório de e-mail",
+      "HEATMAP": "Tráfego de e-mail"
+    }
+  }
+}

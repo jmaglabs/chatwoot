@@ -143,4 +143,12 @@ describe('Traffic heatmap drill-downs', () => {
       false
     );
   });
+
+  it('scrolls the 24 hour grid inside the card on narrow screens', async () => {
+    mountHeatmap(ConversationHeatmapContainer);
+    await flushPromises();
+    expect(wrapper.get('[data-testid="heatmap-scroll"]').classes()).toContain(
+      'min-w-0'
+    );
+  });
 });

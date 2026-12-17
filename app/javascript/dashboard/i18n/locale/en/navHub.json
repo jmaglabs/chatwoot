@@ -130,8 +130,12 @@
         "DESCRIPTION": "Conversations bots solved and the ones they handed to a person."
       },
       "PERFORMANCE": {
-        "TITLE": "Performance",
-        "DESCRIPTION": "Live overview: open conversations, response times and agent status."
+        "TITLE": "Overview",
+        "DESCRIPTION": "Live: what is open now and the traffic per hour, with channels and email apart."
+      },
+      "EMAIL_REPORTS": {
+        "TITLE": "Email",
+        "DESCRIPTION": "Email received and sent, response time, what is waiting for an answer and who answered."
       },
       "CONVERSATION_REPORTS": {
         "TITLE": "Conversations",
@@ -224,7 +228,8 @@
       "LEADS": "Leads",
       "ALL_LEADS": "All leads",
       "CAMPAIGNS": "Campaigns",
-      "REPORTS": "Reports"
+      "REPORTS": "Reports",
+      "SERVICE_REPORTS": "Service"
     }
   }
 }

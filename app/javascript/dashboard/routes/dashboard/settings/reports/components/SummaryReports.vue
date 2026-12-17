@@ -12,6 +12,10 @@ import {
   getCoreRowModel,
 } from '@tanstack/vue-table';
 import { computed, onMounted, ref, h } from 'vue';
+import {
+  inboxesForScope,
+  reportChannelScope,
+} from 'dashboard/helper/reportChannelScope';
 
 const props = defineProps({
   type: {
@@ -108,8 +112,16 @@ const renderAvgTime = value => (value ? formatTime(value) : '--');
 
 const renderCount = value => (value ? value.toLocaleString() : '--');
 
+// The inbox list follows the channel scope too: with "Canais" an email
+// inbox would only show "--" in every column.
+const scopedRows = computed(() =>
+  props.type === 'inbox'
+    ? inboxesForScope(rowItems.value, reportChannelScope.value)
+    : rowItems.value
+);
+
 const tableData = computed(() =>
-  rowItems.value.map(row => {
+  scopedRows.value.map(row => {
     const rowMetrics = getMetrics(row.id);
     const {
       conversationsCount,

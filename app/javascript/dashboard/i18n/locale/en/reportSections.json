@@ -1,0 +1,77 @@
+{
+  "REPORT_SECTIONS": {
+    "DURATION": {
+      "EMPTY": "—",
+      "SECONDS": "{s}s",
+      "MINUTES": "{m}m",
+      "HOURS": "{h}h",
+      "HOURS_MINUTES": "{h}h {m}m",
+      "DAYS": "{d}d",
+      "DAYS_HOURS": "{d}d {h}h"
+    },
+    "PERIODS": {
+      "DAYS_7": "7 days",
+      "DAYS_30": "30 days",
+      "DAYS_90": "90 days"
+    },
+    "ERROR": "Could not load this report.",
+    "RETRY": "Try again",
+    "EMAIL": {
+      "TITLE": "Email",
+      "DESCRIPTION": "How much email came in and went out, how fast the team answers and what is still waiting for an answer. History imported from the mailbox is left out.",
+      "INBOX_FILTER": "Email inbox",
+      "ALL_INBOXES": "All email inboxes",
+      "AWAITING": {
+        "TITLE": "Waiting for an answer now",
+        "COUNT": "no conversations | 1 conversation | {count} conversations",
+        "OLDEST": "The oldest has been waiting for {time}.",
+        "EMPTY": "No email is waiting for an answer.",
+        "OPEN_WEBMAIL": "Open Webmail"
+      },
+      "TOTALS": {
+        "RECEIVED": "Received",
+        "SENT": "Sent",
+        "THREADS": "New conversations",
+        "FAILED": "Failed to send",
+        "FIRST_RESPONSE": "First response",
+        "RESOLUTION": "Resolution",
+        "AVERAGE_OF": "average of {count} conversations",
+        "NO_AVERAGE": "no conversations in the period"
+      },
+      "DAILY": {
+        "TITLE": "Per day",
+        "RECEIVED": "Received",
+        "SENT": "Sent"
+      },
+      "BY_INBOX": {
+        "TITLE": "Per email inbox",
+        "RECEIVED": "Received",
+        "SENT": "Sent",
+        "AWAITING": "Waiting",
+        "FIRST_RESPONSE": "1st response"
+      },
+      "BY_AGENT": {
+        "TITLE": "Per team member",
+        "REPLIES": "Replies",
+        "THREADS": "Conversations",
+        "FIRST_RESPONSE": "1st response",
+        "EMPTY": "Nobody on the team answered email in this period.",
+        "NOTE": "Shows up to 20 people, from most to fewest replies."
+      },
+      "NO_INBOXES": "No email inbox yet",
+      "NO_INBOXES_HINT": "Connect an email inbox in Connections to see this report."
+    },
+    "EMAIL_LIVE": {
+      "TITLE": "Email now",
+      "LAST_24H": "In the last 24 hours",
+      "AWAITING": "Waiting for an answer",
+      "OLDEST": "The oldest has been waiting for {time}",
+      "RECEIVED": "Received",
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "BY_INBOX": "Waiting for an answer per inbox",
+      "OPEN_REPORT": "See email report",
+      "HEATMAP": "Email traffic"
+    }
+  }
+}

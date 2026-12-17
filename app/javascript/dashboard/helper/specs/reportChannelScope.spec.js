@@ -29,4 +29,20 @@ describe('reportChannelScope', () => {
     setReportChannelScope('everything');
     expect(getReportChannelScope()).toBe('channels');
   });
+
+  it('offers only the inboxes the scope counts', async () => {
+    const { inboxesForScope, setReportChannelScope } = await load();
+    const inboxes = [
+      { id: 1, name: 'Site', channel_type: 'Channel::WebWidget' },
+      { id: 2, name: 'WhatsApp', channel_type: 'Channel::Whatsapp' },
+      { id: 3, name: 'Contato', channel_type: 'Channel::Email' },
+    ];
+    const names = scope => inboxesForScope(inboxes, scope).map(i => i.name);
+
+    expect(names('channels')).toEqual(['Site', 'WhatsApp']);
+    expect(names('email')).toEqual(['Contato']);
+    expect(names('all')).toEqual(['Site', 'WhatsApp', 'Contato']);
+    setReportChannelScope('email');
+    expect(inboxesForScope(inboxes).map(i => i.name)).toEqual(['Contato']);
+  });
 });
