@@ -49,6 +49,10 @@
         "TITLE": "Leads",
         "DESCRIPTION": "Who arrived and the source recorded for each contact."
       },
+      "ADS": {
+        "TITLE": "Ads",
+        "DESCRIPTION": "Every ad that brought a conversation, by ID, with contacts, leads and sales."
+      },
       "COMPANIES": {
         "TITLE": "Companies",
         "DESCRIPTION": "B2B records: the companies your contacts work for."
@@ -209,9 +213,14 @@
     "SIDEBAR": {
       "SERVICE": "Service",
       "CRM": "CRM",
+      "MARKETING": "Marketing",
       "AI": "AI agent",
       "CHANNELS": "Channels",
-      "ANALYSIS": "Analysis"
+      "ANALYSIS": "Analysis",
+      "LEADS": "Leads",
+      "ALL_LEADS": "All leads",
+      "CAMPAIGNS": "Campaigns",
+      "REPORTS": "Reports"
     }
   }
 }

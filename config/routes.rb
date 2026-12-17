@@ -102,6 +102,7 @@ Rails.application.routes.draw do
               post :resolve, on: :member
             end
             resource :send_settings, only: [:show, :update]
+            resources :ads, only: [:index, :show]
             resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
               member do
                 post :test, action: :send_test

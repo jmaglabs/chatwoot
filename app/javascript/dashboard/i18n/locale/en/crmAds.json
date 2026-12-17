@@ -1,0 +1,71 @@
+{
+  "CRM_ADS": {
+    "TITLE": "Ads",
+    "DESCRIPTION": "Every ad that brought a conversation shows up here by itself, by its ID, with what came out of it: contacts, leads and sales.",
+    "PERIODS": {
+      "DAYS_7": "7 days",
+      "DAYS_30": "30 days",
+      "DAYS_90": "90 days",
+      "ALL": "All"
+    },
+    "SORT": {
+      "RECENT": "Most recent",
+      "CLICKS": "Most conversations"
+    },
+    "TOTALS": {
+      "ADS": "Ads",
+      "CLICKS": "Conversations",
+      "LEADS": "Leads",
+      "WON": "Sales"
+    },
+    "METRICS": {
+      "CLICKS": "Conversations",
+      "CONTACTS": "People",
+      "ANSWERED": "Answered",
+      "LEADS": "Leads",
+      "DEALS": "In a funnel",
+      "WON": "Sales",
+      "CONVERSION": "Conversion"
+    },
+    "METRIC_HINTS": {
+      "CLICKS": "Messages that came from the ad",
+      "CONTACTS": "Different people who wrote",
+      "ANSWERED": "Conversations the team answered",
+      "LEADS": "People marked as leads",
+      "DEALS": "People with a deal in a funnel",
+      "WON": "People with a deal in a won stage"
+    },
+    "CONVERSION_OF": "{percent}% of the people became a sale",
+    "KIND": {
+      "AD": "Ad",
+      "POST": "Post"
+    },
+    "PLATFORMS": {
+      "FACEBOOK": "Facebook",
+      "INSTAGRAM": "Instagram",
+      "UNKNOWN": "Meta"
+    },
+    "NO_TITLE": "Untitled ad",
+    "AD_ID": "ID {id}",
+    "LAST_CLICK": "Last contact on {date}",
+    "FIRST_CLICK": "First contact on {date}",
+    "OPEN_AD": "Open the ad",
+    "BACK": "Ads",
+    "PICTURE_UNAVAILABLE": "Picture unavailable",
+    "DAILY": "Conversations per day (last 30 days)",
+    "DAILY_DAY": "{date}: {count}",
+    "FUNNEL": "From click to sale",
+    "RECENT": "Latest conversations",
+    "CONTACT": "Contact",
+    "WHEN": "When",
+    "LEAD": "Lead",
+    "UNKNOWN_CONTACT": "Removed contact",
+    "META_NOTE": "Spend, reach and impressions live in Meta Ads Manager; this page shows what happened after the person wrote.",
+    "EMPTY": "No ads here yet",
+    "EMPTY_HINT": "When someone writes on WhatsApp from a Facebook or Instagram ad, the ad shows up in this list by itself.",
+    "EMPTY_PERIOD": "No ad brought a conversation in this period.",
+    "ERROR": "Could not load the ads.",
+    "RETRY": "Try again",
+    "MORE": "Load more"
+  }
+}

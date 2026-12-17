@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_17_120001) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1224,6 +1224,44 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
     t.datetime "updated_at", null: false
     t.index ["copilot_run_id", "call_id"], name: "index_copilot_tool_calls_on_copilot_run_id_and_call_id", unique: true
     t.index ["status"], name: "index_copilot_tool_calls_running", where: "((status)::text = 'running'::text)"
+  end
+
+  create_table "crm_ad_clicks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "ad_id", null: false
+    t.bigint "message_id"
+    t.bigint "conversation_id"
+    t.bigint "contact_id"
+    t.bigint "inbox_id"
+    t.string "ctwa_clid", limit: 255
+    t.datetime "clicked_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "clicked_at"], name: "index_crm_ad_clicks_on_account_id_and_clicked_at"
+    t.index ["ad_id", "clicked_at"], name: "index_crm_ad_clicks_on_ad_id_and_clicked_at"
+    t.index ["contact_id"], name: "index_crm_ad_clicks_on_contact_id"
+    t.index ["conversation_id"], name: "index_crm_ad_clicks_on_conversation_id"
+    t.index ["message_id"], name: "index_crm_ad_clicks_on_message_id", unique: true
+  end
+
+  create_table "crm_ads", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "source_id", limit: 255, null: false
+    t.string "source_type", limit: 20
+    t.string "platform", limit: 20
+    t.string "headline", limit: 255
+    t.text "body"
+    t.text "source_url"
+    t.string "media_type", limit: 20
+    t.text "image_url"
+    t.text "thumbnail_url"
+    t.integer "clicks_count", default: 0, null: false
+    t.datetime "first_seen_at", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "last_seen_at"], name: "index_crm_ads_on_account_id_and_last_seen_at"
+    t.index ["account_id", "source_id"], name: "index_crm_ads_on_account_id_and_source_id", unique: true
   end
 
   create_table "crm_ai_agent_inboxes", force: :cascade do |t|
@@ -2500,6 +2538,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_020417) do
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
+  add_foreign_key "crm_ad_clicks", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ad_clicks", "contacts", on_delete: :nullify
+  add_foreign_key "crm_ad_clicks", "conversations", on_delete: :nullify
+  add_foreign_key "crm_ad_clicks", "crm_ads", column: "ad_id", on_delete: :cascade
+  add_foreign_key "crm_ad_clicks", "inboxes", on_delete: :nullify
+  add_foreign_key "crm_ad_clicks", "messages", on_delete: :nullify
+  add_foreign_key "crm_ads", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "inboxes", on_delete: :cascade
   add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", column: "target_agent_id", on_delete: :cascade

@@ -52,6 +52,18 @@ export default {
           component: () => import('./crm/CrmRadar.vue'),
         },
         {
+          path: 'crm/ads',
+          name: 'crm_ads',
+          meta: { permissions: ['administrator'] },
+          component: () => import('./crm/ads/CrmAds.vue'),
+        },
+        {
+          path: 'crm/ads/:adId(\\d+)',
+          name: 'crm_ad',
+          meta: { permissions: ['administrator'] },
+          component: () => import('./crm/ads/CrmAdDetail.vue'),
+        },
+        {
           path: 'crm/reminders',
           name: 'crm_reminders',
           meta: { permissions: ['administrator', 'agent'] },

@@ -14,6 +14,7 @@ class Messages::AdThumbnailJob < ApplicationJob
       message.ad_thumbnail.attach(io: result.tempfile, filename: "anuncio-#{message.id}", content_type: result.content_type)
     end
     message.store_ad_thumbnail_url!
+    Crm::Ads::Tracker.store_thumbnail(message)
   rescue SafeFetch::Error => e
     Rails.logger.info("[AdThumbnail] message #{message.id}: #{e.class.name}")
   end

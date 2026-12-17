@@ -54,6 +54,14 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'crm',
     section: 'SALES_DAY',
+    key: 'ADS',
+    icon: 'i-lucide-badge-dollar-sign',
+    route: 'crm_ads',
+    activeOn: ['crm_ad'],
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_DAY',
     key: 'COMPANIES',
     icon: 'i-lucide-building-2',
     route: 'companies_dashboard_index',

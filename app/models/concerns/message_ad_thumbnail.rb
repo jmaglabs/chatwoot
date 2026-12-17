@@ -12,6 +12,7 @@ module MessageAdThumbnail
     has_one_attached :ad_thumbnail
     before_create :drop_repeated_ad_referral
     after_create_commit :enqueue_ad_thumbnail_download
+    after_create_commit :enqueue_ad_tracking
   end
 
   # The `referral` of the content attributes, or nil.
@@ -50,6 +51,13 @@ module MessageAdThumbnail
 
     clid = referral['ctwa_clid'].presence
     clid ? ['ctwa_clid', clid.to_s] : ['source_id', referral['source_id'].presence&.to_s]
+  end
+
+  # The ads page (Crm::Ads::Tracker) counts the click by the ad id.
+  def enqueue_ad_tracking
+    return unless incoming? && ad_referral&.dig('source_id').present?
+
+    Crm::Ads::TrackJob.perform_later(self)
   end
 
   def enqueue_ad_thumbnail_download

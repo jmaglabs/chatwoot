@@ -43,10 +43,23 @@ import {
   resolveSidebarSort,
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
-import { FUNNEL_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
+import {
+  FUNNEL_ROUTE_NAMES,
+  ROUTES as FUNNEL_ROUTES,
+} from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
+
+// Lead sources and rules live under Leads, not under Funnels.
+const LEAD_ROUTE_NAMES = [
+  FUNNEL_ROUTES.LEAD_SOURCES,
+  FUNNEL_ROUTES.LEAD_SOURCE_NEW,
+  FUNNEL_ROUTES.LEAD_SOURCE,
+  FUNNEL_ROUTES.LEAD_RULES,
+  FUNNEL_ROUTES.LEAD_RULE_NEW,
+  FUNNEL_ROUTES.LEAD_RULE,
+];
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -578,7 +591,9 @@ const sectionEntries = computed(() => ({
         label: t('CRM_FUNNELS.SIDEBAR'),
         icon: 'i-lucide-square-kanban',
         to: accountScopedRoute('crm_funnels'),
-        activeOn: FUNNEL_ROUTE_NAMES,
+        activeOn: FUNNEL_ROUTE_NAMES.filter(
+          name => !LEAD_ROUTE_NAMES.includes(name)
+        ),
       },
     ]),
     {
@@ -601,6 +616,13 @@ const sectionEntries = computed(() => ({
           label: t('SIDEBAR.ACTIVE'),
           to: accountScopedRoute('contacts_dashboard_active'),
           activeOn: ['contacts_dashboard_active'],
+        },
+        {
+          // People and the companies they work for, side by side.
+          name: 'Companies',
+          label: t('NAV_HUB.ITEMS.COMPANIES.TITLE'),
+          to: accountScopedRoute('companies_dashboard_index', {}, { page: 1 }),
+          activeOn: ['companies_dashboard_index', 'companies_dashboard_show'],
         },
         {
           name: 'Segments',
@@ -648,6 +670,36 @@ const sectionEntries = computed(() => ({
         },
       ],
     },
+    {
+      // Who arrived, and the sources and rules that bring them in.
+      name: 'Leads',
+      label: t('NAV_HUB.SIDEBAR.LEADS'),
+      icon: 'i-lucide-user-star',
+      children: [
+        {
+          name: 'All Leads',
+          label: t('NAV_HUB.SIDEBAR.ALL_LEADS'),
+          to: accountScopedRoute('leads_dashboard_index', {}, { page: 1 }),
+          activeOn: ['leads_dashboard_index'],
+        },
+        {
+          name: 'Lead Sources',
+          label: t('NAV_HUB.ITEMS.LEAD_SOURCES.TITLE'),
+          to: accountScopedRoute('crm_lead_sources'),
+          activeOn: [
+            'crm_lead_sources',
+            'crm_lead_source_new',
+            'crm_lead_source',
+          ],
+        },
+        {
+          name: 'Lead Rules',
+          label: t('NAV_HUB.ITEMS.LEAD_RULES.TITLE'),
+          to: accountScopedRoute('crm_lead_rules'),
+          activeOn: ['crm_lead_rules', 'crm_lead_rule_new', 'crm_lead_rule'],
+        },
+      ],
+    },
     ...onlyIf(isAdminOrAgent.value, [
       {
         // Keeps its name: in a funnel, a "task" is a kanban card.
@@ -659,55 +711,45 @@ const sectionEntries = computed(() => ({
       },
     ]),
   ],
-  ai: [
-    ...onlyIf(isAdmin.value, [
-      {
-        name: 'CRM AI Agents',
-        label: t('CRM_AI_AGENTS.SIDEBAR'),
-        icon: 'i-lucide-bot',
-        to: accountScopedRoute('crm_ai_agents_index'),
-        activeOn: AI_AGENT_ROUTE_NAMES,
-      },
-      // Follow-up flows are set up by administrators only.
-      {
-        name: 'CRM Followups',
-        label: t('CRM_FOLLOWUPS.SIDEBAR'),
-        icon: 'i-lucide-workflow',
-        to: accountScopedRoute('crm_followups'),
-        activeOn: FOLLOWUP_ROUTE_NAMES,
-      },
-    ]),
-    ...onlyIf(isAdminOrAgent.value, [
-      {
-        name: 'CRM Cases',
-        label: t('CRM_CASES.TITLE'),
-        icon: 'i-lucide-clipboard-list',
-        to: accountScopedRoute('crm_cases'),
-        activeOn: ['crm_cases', 'crm_case_new', 'crm_case'],
-      },
-    ]),
-  ],
-  channels: [
+  // What brings people in: ads, campaigns and the help center.
+  marketing: [
     {
-      name: 'Connections',
-      label: t('NAV_HUB.ITEMS.INBOXES.TITLE'),
-      icon: 'i-lucide-plug',
-      to: accountScopedRoute('settings_inbox_list'),
-      activeOn: [
-        'settings_inbox_list',
-        'settings_inbox_show',
-        'settings_inbox_new',
-        'settings_inbox_finish',
-        'settings_inboxes_page_channel',
-        'settings_inboxes_add_agents',
-      ],
+      // Grows by itself: one row per ad id that brought a conversation.
+      name: 'CRM Ads',
+      label: t('NAV_HUB.ITEMS.ADS.TITLE'),
+      icon: 'i-lucide-badge-dollar-sign',
+      to: accountScopedRoute('crm_ads'),
+      activeOn: ['crm_ads', 'crm_ad'],
     },
     {
-      name: 'Webhooks',
-      label: t('NAV_HUB.ITEMS.WEBHOOKS.TITLE'),
-      icon: 'i-lucide-webhook',
-      to: accountScopedRoute('settings_integrations_webhook'),
-      activeOn: ['settings_integrations_webhook'],
+      name: 'Campaigns',
+      label: t('NAV_HUB.SIDEBAR.CAMPAIGNS'),
+      icon: 'i-lucide-megaphone',
+      children: [
+        {
+          name: 'WhatsApp Campaigns',
+          label: t('NAV_HUB.ITEMS.CAMPAIGNS.TITLE'),
+          to: accountScopedRoute('campaigns_whatsapp_index'),
+          activeOn: [
+            'campaigns_whatsapp_index',
+            'campaigns_whatsapp_new',
+            'campaigns_whatsapp_edit',
+            'campaigns_whatsapp_analytics',
+          ],
+        },
+        {
+          name: 'Live Chat Campaigns',
+          label: t('NAV_HUB.ITEMS.CAMPAIGNS_LIVE_CHAT.TITLE'),
+          to: accountScopedRoute('campaigns_livechat_index'),
+          activeOn: ['campaigns_livechat_index'],
+        },
+        {
+          name: 'SMS Campaigns',
+          label: t('NAV_HUB.ITEMS.CAMPAIGNS_SMS.TITLE'),
+          to: accountScopedRoute('campaigns_sms_index'),
+          activeOn: ['campaigns_sms_index'],
+        },
+      ],
     },
     {
       name: 'Portals',
@@ -757,13 +799,107 @@ const sectionEntries = computed(() => ({
       ],
     },
   ],
+  ai: [
+    ...onlyIf(isAdmin.value, [
+      {
+        name: 'CRM AI Agents',
+        label: t('CRM_AI_AGENTS.SIDEBAR'),
+        icon: 'i-lucide-bot',
+        to: accountScopedRoute('crm_ai_agents_index'),
+        activeOn: AI_AGENT_ROUTE_NAMES,
+      },
+      // Follow-up flows are set up by administrators only.
+      {
+        name: 'CRM Followups',
+        label: t('CRM_FOLLOWUPS.SIDEBAR'),
+        icon: 'i-lucide-workflow',
+        to: accountScopedRoute('crm_followups'),
+        activeOn: FOLLOWUP_ROUTE_NAMES,
+      },
+    ]),
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        name: 'CRM Cases',
+        label: t('CRM_CASES.TITLE'),
+        icon: 'i-lucide-clipboard-list',
+        to: accountScopedRoute('crm_cases'),
+        activeOn: ['crm_cases', 'crm_case_new', 'crm_case'],
+      },
+    ]),
+  ],
+  channels: [
+    {
+      name: 'Connections',
+      label: t('NAV_HUB.ITEMS.INBOXES.TITLE'),
+      icon: 'i-lucide-plug',
+      to: accountScopedRoute('settings_inbox_list'),
+      activeOn: [
+        'settings_inbox_list',
+        'settings_inbox_show',
+        'settings_inbox_new',
+        'settings_inbox_finish',
+        'settings_inboxes_page_channel',
+        'settings_inboxes_add_agents',
+      ],
+    },
+    {
+      name: 'WhatsApp Templates',
+      label: t('NAV_HUB.ITEMS.WHATSAPP_TEMPLATES.TITLE'),
+      icon: 'i-lucide-layout-template',
+      to: accountScopedRoute('settings_templates'),
+      activeOn: ['settings_templates'],
+    },
+    {
+      name: 'Webhooks',
+      label: t('NAV_HUB.ITEMS.WEBHOOKS.TITLE'),
+      icon: 'i-lucide-webhook',
+      to: accountScopedRoute('settings_integrations_webhook'),
+      activeOn: ['settings_integrations_webhook'],
+    },
+  ],
   analysis: [
     {
-      name: 'Performance',
-      label: t('NAV_HUB.ITEMS.PERFORMANCE.TITLE'),
+      name: 'Reports',
+      label: t('NAV_HUB.SIDEBAR.REPORTS'),
       icon: 'i-lucide-chart-spline',
-      to: accountScopedRoute('account_overview_reports'),
-      activeOn: ['account_overview_reports'],
+      children: [
+        {
+          name: 'Performance',
+          label: t('NAV_HUB.ITEMS.PERFORMANCE.TITLE'),
+          to: accountScopedRoute('account_overview_reports'),
+          activeOn: ['account_overview_reports'],
+        },
+        {
+          name: 'Conversation Reports',
+          label: t('NAV_HUB.ITEMS.CONVERSATION_REPORTS.TITLE'),
+          to: accountScopedRoute('conversation_reports'),
+          activeOn: ['conversation_reports'],
+        },
+        {
+          name: 'Agent Reports',
+          label: t('NAV_HUB.ITEMS.AGENT_REPORTS.TITLE'),
+          to: accountScopedRoute('agent_reports_index'),
+          activeOn: ['agent_reports_index', 'agent_reports_show'],
+        },
+        {
+          name: 'Team Reports',
+          label: t('NAV_HUB.ITEMS.TEAM_REPORTS.TITLE'),
+          to: accountScopedRoute('team_reports_index'),
+          activeOn: ['team_reports_index', 'team_reports_show'],
+        },
+        {
+          name: 'Inbox Reports',
+          label: t('NAV_HUB.ITEMS.INBOX_REPORTS.TITLE'),
+          to: accountScopedRoute('inbox_reports_index'),
+          activeOn: ['inbox_reports_index', 'inbox_reports_show'],
+        },
+        {
+          name: 'Label Reports',
+          label: t('NAV_HUB.ITEMS.LABEL_REPORTS.TITLE'),
+          to: accountScopedRoute('label_reports_index'),
+          activeOn: ['label_reports_index', 'label_reports_show'],
+        },
+      ],
     },
     {
       name: 'Satisfaction',
@@ -776,7 +912,14 @@ const sectionEntries = computed(() => ({
 }));
 
 const SECTION_HUBS = { crm: 'crm', ai: 'ai', analysis: 'analysis' };
-const SECTION_ORDER = ['service', 'crm', 'ai', 'channels', 'analysis'];
+const SECTION_ORDER = [
+  'service',
+  'crm',
+  'marketing',
+  'ai',
+  'channels',
+  'analysis',
+];
 
 const claimedRouteNames = computed(
   () => new Set(routeNamesOf(Object.values(sectionEntries.value).flat()))
