@@ -1278,6 +1278,28 @@ pt_BR:
         uazapi:
           name: 'Uazapi'
           description: 'Conecte números por um servidor Uazapi.'
+    whatsapp_webhook:
+      title: 'URL única do webhook'
+      description: 'Uma URL de retorno e um token de verificação para todos os números oficiais do WhatsApp Cloud desta instalação. Cada mensagem vai para a caixa de entrada e a conta certas.'
+      url_label: 'URL de retorno'
+      copy: 'Copiar'
+      copied: 'Copiado'
+      generate: 'Gerar novo'
+      generated: 'Novo token gerado. Salve as alterações para usá-lo.'
+      legacy_note: 'A URL antiga com o número continua funcionando.'
+      not_configured: 'Ainda não há token de verificação: a Meta não consegue verificar a URL única até você gerar um e salvar.'
+      steps_title: 'Como configurar na Meta'
+      steps:
+        - 'Gere o token de verificação abaixo (ou digite um seu, com pelo menos 16 caracteres e sem espaços) e clique em Salvar alterações.'
+        - 'No app da Meta, abra WhatsApp › Configuração › Webhook e clique em Editar.'
+        - 'Cole a URL de retorno e o token de verificação e clique em Verificar e salvar.'
+        - 'Em Campos do webhook, assine messages e os outros campos que você usa (por exemplo calls e message_template_status_update).'
+      fields:
+        whatsapp_webhook_verify_token: 'Token de verificação do webhook'
+      hints:
+        whatsapp_webhook_verify_token: 'O mesmo para todos os números do WhatsApp Cloud. Se trocar, atualize também no app da Meta.'
+      errors:
+        invalid_token: 'O token de verificação do webhook precisa de pelo menos 16 caracteres e nenhum espaço.'
     triage_provider:
       description: 'Escolha o provedor do piloto de triagem da Community Edition.'
       saved_key: 'Chave salva. Deixe em branco para mantê-la.'

@@ -71,8 +71,7 @@ class Whatsapp::WebhookSetupService
   end
 
   def setup_webhook
-    callback_url = build_callback_url
-    verify_token = @channel.provider_config['webhook_verify_token']
+    callback_url, verify_token = @channel.webhook_registration
     phone_number_id = @channel.provider_config['phone_number_id']
 
     @api_client.subscribe_phone_number_webhook(@waba_id, phone_number_id, callback_url, verify_token, subscribed_fields: subscribed_fields)
@@ -100,10 +99,6 @@ class Whatsapp::WebhookSetupService
       .where("provider_config->>'business_account_id' = ?", @waba_id)
       .where("provider_config->>'calling_enabled' = 'true'")
       .exists?
-  end
-
-  def build_callback_url
-    @channel.webhook_url
   end
 
   def phone_number_verified?

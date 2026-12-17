@@ -44,45 +44,62 @@ RSpec.describe 'Webhooks::WhatsappUnifiedController', type: :request do
   end
 
   describe 'GET /webhooks/whatsapp' do
-    it 'returns the challenge for the verify token of any active WhatsApp Cloud inbox' do
-      channel_a
-      get '/webhooks/whatsapp', params: { 'hub.mode' => 'subscribe', 'hub.challenge' => '4242',
-                                          'hub.verify_token' => channel_b.provider_config['webhook_verify_token'] }
+    let(:global_token) { 'fake-global-verify-token-0001' }
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('4242')
+    def verify_with(token)
+      params = { 'hub.mode' => 'subscribe', 'hub.challenge' => '4242' }
+      params['hub.verify_token'] = token if token
+      get '/webhooks/whatsapp', params: params
     end
 
-    it 'returns 403 for a wrong token' do
-      channel_a
-      get '/webhooks/whatsapp', params: { 'hub.mode' => 'subscribe', 'hub.challenge' => '4242', 'hub.verify_token' => 'wrong' }
+    context 'with the verify token set in Super Admin' do
+      before do
+        InstallationConfig.where(name: 'WHATSAPP_WEBHOOK_VERIFY_TOKEN').delete_all
+        create(:installation_config, name: 'WHATSAPP_WEBHOOK_VERIFY_TOKEN', value: global_token, locked: false)
+        GlobalConfig.clear_cache
+      end
 
-      expect(response).to have_http_status(:forbidden)
-      expect(response.body).not_to include('4242')
+      it 'returns the challenge for the global token' do
+        verify_with(global_token)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include('4242')
+      end
+
+      it 'returns 403 for a wrong token' do
+        verify_with('wrong')
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.body).not_to include('4242')
+      end
+
+      it 'returns 403 without a token' do
+        verify_with(nil)
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'does not accept the verify token of an inbox' do
+        verify_with(channel_a.provider_config['webhook_verify_token'])
+
+        expect(response).to have_http_status(:forbidden)
+      end
     end
 
-    it 'returns 403 without a token' do
-      channel_a
-      get '/webhooks/whatsapp', params: { 'hub.challenge' => '4242' }
+    context 'without the verify token in Super Admin' do
+      before do
+        InstallationConfig.where(name: 'WHATSAPP_WEBHOOK_VERIFY_TOKEN').delete_all
+        GlobalConfig.clear_cache
+      end
 
-      expect(response).to have_http_status(:forbidden)
-    end
+      it 'returns 403 and logs why, even for the token of an inbox' do
+        allow(Rails.logger).to receive(:warn)
+        verify_with(channel_a.provider_config['webhook_verify_token'])
 
-    it 'returns 403 for the token of an inbox of a suspended account' do
-      channel_a.account.update!(status: :suspended)
-      get '/webhooks/whatsapp', params: { 'hub.challenge' => '4242',
-                                          'hub.verify_token' => channel_a.provider_config['webhook_verify_token'] }
-
-      expect(response).to have_http_status(:forbidden)
-    end
-
-    it 'does not accept the token of a WAHA or 360dialog inbox' do
-      dialog = create(:channel_whatsapp, provider: 'default', sync_templates: false, validate_provider_config: false)
-      dialog.update_column(:provider_config, dialog.provider_config.merge('webhook_verify_token' => 'dialog-token')) # rubocop:disable Rails/SkipsModelValidations
-
-      get '/webhooks/whatsapp', params: { 'hub.challenge' => '4242', 'hub.verify_token' => 'dialog-token' }
-
-      expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:forbidden)
+        expect(response.body).not_to include('4242')
+        expect(Rails.logger).to have_received(:warn).with(/no webhook verify token set in Super Admin/)
+      end
     end
   end
 

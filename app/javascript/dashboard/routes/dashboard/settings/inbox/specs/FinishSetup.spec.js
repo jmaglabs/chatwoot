@@ -146,6 +146,11 @@ describe('FinishSetup', () => {
     expect(wrapper.text()).toContain(
       'INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.LEGACY_URL_NOTE'
     );
+    // The verify token is the Super Admin one: the inbox token is not shown.
+    expect(
+      wrapper.find('[data-test-id="webhook-super-admin-note"]').text()
+    ).toBe('INBOX_MGMT.ADD.WHATSAPP.API_CALLBACK.SUPER_ADMIN_NOTE');
+    expect(wrapper.text()).not.toContain('verify-token');
     expect(wrapper.text()).not.toContain(
       'INBOX_MGMT.FINISH.TWILIO_CALLBACK_FALLBACK'
     );

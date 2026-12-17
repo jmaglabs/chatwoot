@@ -6,6 +6,9 @@
            description: @config == 'captain' ? t('super_admin.triage_provider.description') : settings_page['description'],
            icon: settings_page['icon'] || 'i-lucide-sliders-horizontal',
            back: ({ url: super_admin_whatsapp_providers_path, label: t('super_admin.whatsapp_providers.title') } if SuperAdmin::WhatsappProvidersHelper.hub_config?(@config)) do %>
+  <% if @config == 'whatsapp_embedded' %>
+    <%= render "whatsapp_webhook", token_configured: Channel::Whatsapp.global_webhook_verify_token.present? %>
+  <% end %>
   <%= form_with url: super_admin_app_config_url(config: @config), method: :post do |form| %>
     <%# Not on the form itself: its hidden token input would count as the first row and give the next one a second top border. %>
     <div class="rounded-xl border border-n-weak bg-n-solid-1 divide-y divide-n-weak">
@@ -25,6 +28,9 @@
         <% elsif @config == 'waha' %>
           <% label = t("super_admin.waha.fields.#{key.downcase}", default: label) %>
           <% description = t("super_admin.waha.hints.#{key.downcase}", default: description.to_s) %>
+        <% elsif @config == 'whatsapp_embedded' %>
+          <% label = t("super_admin.whatsapp_webhook.fields.#{key.downcase}", default: label) %>
+          <% description = t("super_admin.whatsapp_webhook.hints.#{key.downcase}", default: description.to_s) %>
         <% end %>
         <div data-instagram-login-method="<%= login_method %>"
              class="<%= class_names("gap-x-8 gap-y-1.5 px-5 py-4", "grid" => visible, "hidden" => !visible,
@@ -61,6 +67,17 @@
                   <span class="i-lucide-eye-off hidden size-4"></span>
                 <% end %>
               </div>
+              <% if key == Channel::Whatsapp::GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG %>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  <%= render "button", label: t("super_admin.whatsapp_webhook.generate"), variant: :secondary,
+                                       data: { generate_secret: field_id } %>
+                  <%= render "button", label: t("super_admin.whatsapp_webhook.copy"), variant: :secondary,
+                                       data: { copy_input: field_id, copied_label: t("super_admin.whatsapp_webhook.copied") } %>
+                </div>
+                <p class="mt-1.5 hidden text-label-small text-n-amber-11" data-generated-note="<%= field_id %>">
+                  <%= t("super_admin.whatsapp_webhook.generated") %>
+                </p>
+              <% end %>
             <% elsif config['type'] == 'select' && config['options'].present? %>
               <%= form.select "app_config[#{key}]",
                               config['options'].map { |val, label| [label, val] },

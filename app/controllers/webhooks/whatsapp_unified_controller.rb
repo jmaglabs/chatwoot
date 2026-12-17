@@ -2,8 +2,8 @@
 # The inbox, and so the account, comes from each change's value.metadata.phone_number_id.
 # The per-number URL (/webhooks/whatsapp/:phone_number) keeps working in Webhooks::WhatsappController.
 #
-# - GET: Meta's verification. Accepts the verify token of any WhatsApp Cloud inbox of an active account
-#   (also while an embedded signup inbox is being reconnected, when Meta checks the URL again).
+# - GET: Meta's verification. Accepts only the verify token set in Super Admin (WHATSAPP_WEBHOOK_VERIFY_TOKEN),
+#   the same for every number; without it the check fails with 403.
 # - POST: one job per change, each for its own inbox. Unknown or inactive numbers, WAHA and
 #   360dialog inboxes are acknowledged with 200 and only logged, so Meta keeps the webhook on.
 #   A change is processed only when X-Hub-Signature-256 matches its inbox's app secret
@@ -14,11 +14,18 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
   LOG_TAG = '[WHATSAPP_UNIFIED_WEBHOOK]'.freeze
 
   def verify
-    channel = verify_token_channel(params['hub.verify_token'])
-    if channel
-      Rails.logger.info("#{LOG_TAG} verified account_id=#{channel.account_id} channel_id=#{channel.id}")
+    global_token = Channel::Whatsapp.global_webhook_verify_token
+    if global_token.blank?
+      Rails.logger.warn("#{LOG_TAG} verification refused: no webhook verify token set in Super Admin " \
+                        "(#{Channel::Whatsapp::GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG})")
+      return render status: :forbidden, json: { error: 'Error; webhook verify token not configured' }
+    end
+
+    if ActiveSupport::SecurityUtils.secure_compare(params['hub.verify_token'].to_s, global_token)
+      Rails.logger.info("#{LOG_TAG} verified")
       render json: params['hub.challenge']
     else
+      Rails.logger.warn("#{LOG_TAG} verification refused: wrong verify token")
       render status: :forbidden, json: { error: 'Error; wrong verify token' }
     end
   end
@@ -72,15 +79,6 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
 
   def enqueue(part)
     Webhooks::WhatsappEventsJob.perform_later(part.payload.merge(phone_number: part.channel.phone_number))
-  end
-
-  def verify_token_channel(token)
-    return if token.blank?
-
-    Channel::Whatsapp.where(provider: 'whatsapp_cloud')
-                     .where("provider_config->>'webhook_verify_token' = ?", token.to_s)
-                     .includes(:account)
-                     .find { |channel| channel.account&.active? && !inactive_number?(channel.phone_number) }
   end
 
   def installation_app_secret

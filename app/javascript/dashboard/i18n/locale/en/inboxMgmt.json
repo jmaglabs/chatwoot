@@ -364,6 +364,7 @@
           "WEBHOOK_URL": "Webhook URL",
           "WEBHOOK_VERIFICATION_TOKEN": "Webhook Verification Token",
           "LEGACY_URL_NOTE": "The old URL with the number keeps working.",
+          "SUPER_ADMIN_NOTE": "The webhook URL and token are the same for every number and are set in Super Admin.",
           "URL_COPIED": "Webhook URL copied"
         },
         "MANUAL_SETUP": {
@@ -1464,7 +1465,7 @@
       },
       "UPDATE_PRE_CHAT_FORM_SETTINGS": "Update Pre Chat Form Settings",
       "WHATSAPP_WEBHOOK_URL_TITLE": "Webhook callback URL",
-      "WHATSAPP_WEBHOOK_URL_SUBHEADER": "One URL for every WhatsApp number. Paste it in your Meta app (WhatsApp › Configuration › Webhook) with the verify token below. The old URL with the number keeps working."
+      "WHATSAPP_WEBHOOK_URL_SUBHEADER": "The webhook URL and token are the same for every number and are set in Super Admin. The old URL with the number keeps working."
     },
     "HELP_CENTER": {
       "LABEL": "Help Center",

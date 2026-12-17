@@ -1,8 +1,10 @@
 import { initializeCommandBar } from '../superadmin/commandBar';
 import { initializeInstagramLoginSettings } from '../superadmin/instagramLoginSettings';
+import { initializeSecretFieldActions } from '../superadmin/secretFieldActions';
 
 // This module is deferred, so the document is already parsed when it runs.
 initializeInstagramLoginSettings();
+initializeSecretFieldActions();
 
 const swapIcons = button =>
   button.querySelectorAll('span').forEach(icon => {
