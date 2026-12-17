@@ -775,6 +775,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.index ["phone_number"], name: "index_channel_twilio_sms_on_phone_number", unique: true
   end
 
+  create_table "channel_twilio_voice", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.string "phone_number", null: false
+    t.string "account_sid", null: false
+    t.text "auth_token", null: false
+    t.string "api_key_sid", null: false
+    t.text "api_key_secret", null: false
+    t.string "twiml_app_sid", null: false
+    t.string "webhook_token", null: false
+    t.boolean "recording_enabled", default: false, null: false
+    t.integer "ring_seconds", default: 25, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_channel_twilio_voice_on_account_id"
+    t.index ["phone_number"], name: "index_channel_twilio_voice_on_phone_number", unique: true
+    t.index ["webhook_token"], name: "index_channel_twilio_voice_on_webhook_token", unique: true
+  end
+
   create_table "channel_twitter_profiles", force: :cascade do |t|
     t.string "profile_id", null: false
     t.string "twitter_access_token", null: false
@@ -2539,6 +2557,40 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.index ["name", "account_id"], name: "index_teams_on_name_and_account_id", unique: true
   end
 
+  create_table "twilio_voice_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "contact_id"
+    t.bigint "conversation_id"
+    t.bigint "message_id"
+    t.bigint "agent_id"
+    t.string "provider_call_id", null: false
+    t.string "customer_call_sid"
+    t.string "direction", default: "inbound", null: false
+    t.string "status", default: "ringing", null: false
+    t.string "from_number"
+    t.string "to_number"
+    t.string "conference_name"
+    t.datetime "answered_at"
+    t.datetime "ended_at"
+    t.integer "duration_seconds"
+    t.string "recording_sid"
+    t.integer "recording_duration"
+    t.string "twilio_status"
+    t.integer "error_code"
+    t.string "error_message"
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_twilio_voice_calls_on_account_id_and_created_at"
+    t.index ["agent_id"], name: "index_twilio_voice_calls_on_agent_id"
+    t.index ["contact_id"], name: "index_twilio_voice_calls_on_contact_id"
+    t.index ["conversation_id"], name: "index_twilio_voice_calls_on_conversation_id"
+    t.index ["customer_call_sid"], name: "index_twilio_voice_calls_on_customer_call_sid"
+    t.index ["inbox_id", "status"], name: "index_twilio_voice_calls_on_inbox_id_and_status"
+    t.index ["provider_call_id"], name: "index_twilio_voice_calls_on_provider_call_id", unique: true
+  end
+
   create_table "user_sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "client_id", null: false
@@ -2842,6 +2894,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   add_foreign_key "support_cases", "messages", column: "source_message_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "opened_by_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "resolved_by_id", on_delete: :nullify
+  add_foreign_key "twilio_voice_calls", "accounts", on_delete: :cascade
+  add_foreign_key "twilio_voice_calls", "contacts", on_delete: :nullify
+  add_foreign_key "twilio_voice_calls", "conversations", on_delete: :nullify
+  add_foreign_key "twilio_voice_calls", "inboxes", on_delete: :cascade
+  add_foreign_key "twilio_voice_calls", "messages", on_delete: :nullify
+  add_foreign_key "twilio_voice_calls", "users", column: "agent_id", on_delete: :nullify
   add_foreign_key "user_sessions", "users"
   add_foreign_key "whatsapp_flows", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_flows", "inboxes", on_delete: :cascade

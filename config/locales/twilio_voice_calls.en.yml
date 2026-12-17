@@ -1,0 +1,19 @@
+en:
+  twilio_voice_calls:
+    unavailable: 'No agent is available right now. Please call again later.'
+    hidden_caller: 'Hidden number'
+    log:
+      ringing: 'Incoming call from %{number}: ringing'
+      accepting: 'Call: connecting (%{agent})'
+      in_progress: 'Call in progress · answered by %{agent}'
+      completed: 'Incoming call · %{duration} · answered by %{agent}'
+      missed: 'Missed call from %{number}'
+      rejected: 'Call rejected'
+      failed: 'Call failed (%{error})'
+    log_outbound:
+      dialing: 'Call to %{number}: %{agent} is calling'
+      in_progress: 'Call in progress · made by %{agent}'
+      completed: 'Outgoing call · %{duration} · by %{agent}'
+      missed: 'Call not answered · made by %{agent}'
+      rejected: 'Number busy or call rejected · made by %{agent}'
+      failed: 'Call failed (%{error}) · made by %{agent}'
