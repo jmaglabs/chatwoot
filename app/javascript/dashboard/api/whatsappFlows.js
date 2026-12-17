@@ -29,6 +29,37 @@ class WhatsappFlowsAPI extends ApiClient {
     return axios.get(`${this.inboxUrl(inboxId)}/${flowId}/preview`);
   }
 
+  // Admin actions on Meta. Publish and deprecate cannot be undone there.
+  create(inboxId, { name, categories, cloneFlowId }) {
+    return axios.post(this.inboxUrl(inboxId), {
+      name,
+      categories,
+      clone_flow_id: cloneFlowId || undefined,
+    });
+  }
+
+  flowJson(inboxId, flowId) {
+    return axios.get(`${this.inboxUrl(inboxId)}/${flowId}/flow_json`);
+  }
+
+  uploadJson(inboxId, flowId, flowJson) {
+    return axios.post(`${this.inboxUrl(inboxId)}/${flowId}/upload_json`, {
+      flow_json: flowJson,
+    });
+  }
+
+  publish(inboxId, flowId) {
+    return axios.post(`${this.inboxUrl(inboxId)}/${flowId}/publish`);
+  }
+
+  deprecate(inboxId, flowId) {
+    return axios.post(`${this.inboxUrl(inboxId)}/${flowId}/deprecate`);
+  }
+
+  deleteDraft(inboxId, flowId) {
+    return axios.delete(`${this.inboxUrl(inboxId)}/${flowId}`);
+  }
+
   updateContactMapping(inboxId, flowId, contactMapping) {
     return axios.patch(`${this.inboxUrl(inboxId)}/${flowId}`, {
       contact_mapping: contactMapping,

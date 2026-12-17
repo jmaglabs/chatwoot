@@ -53,4 +53,23 @@ RSpec.describe Whatsapp::Flows::SyncService do
 
     expect { described_class.new(inbox).perform }.to raise_error(Whatsapp::Flows::ApiClient::Error, 'Invalid OAuth access token')
   end
+
+  it 'still copies the Flow when the Flow JSON download times out' do
+    stub_request(:get, 'https://cdn.example.test/501.json').to_timeout
+
+    flows = described_class.new(inbox).perform
+
+    expect(flows.map(&:flow_id)).to eq(%w[501 502])
+    expect(flows.first.screens).to eq([])
+  end
+
+  it 'keeps the line, column and path of each validation error' do
+    error = { 'error' => 'INVALID_PROPERTY', 'message' => 'Valor inválido', 'line_start' => 4, 'column_start' => 7, 'extra' => 'x',
+              'pointers' => [{ 'line_start' => 4, 'column_start' => 7, 'path' => 'screens[0].id', 'other' => 1 }] }
+
+    expect(described_class.validation_errors([error, 'bad'])).to eq(
+      [{ 'error' => 'INVALID_PROPERTY', 'message' => 'Valor inválido', 'line_start' => 4, 'column_start' => 7,
+         'pointers' => [{ 'line_start' => 4, 'column_start' => 7, 'path' => 'screens[0].id' }] }]
+    )
+  end
 end

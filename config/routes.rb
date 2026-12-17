@@ -319,9 +319,13 @@ Rails.application.routes.draw do
             post :reset_secret, on: :member
             post :rotate_hmac_token, on: :member
             resource :whatsapp_voice_call_settings, only: [:show, :update], controller: 'inboxes/whatsapp_voice_call_settings'
-            resources :whatsapp_flows, only: [:index, :update], controller: 'inboxes/whatsapp_flows' do
+            resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do
               post :sync, on: :collection
               get :preview, on: :member
+              get :flow_json, on: :member
+              post :upload_json, on: :member
+              post :publish, on: :member
+              post :deprecate, on: :member
             end
             resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
             resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'

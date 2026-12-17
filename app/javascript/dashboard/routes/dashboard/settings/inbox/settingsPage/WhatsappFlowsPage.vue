@@ -5,12 +5,13 @@ import { useAlert } from 'dashboard/composables';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import WhatsappFlowCreate from './whatsappFlows/WhatsappFlowCreate.vue';
 import WhatsappFlowDetail from './whatsappFlows/WhatsappFlowDetail.vue';
 import WhatsappFlowStatusBadge from './whatsappFlows/WhatsappFlowStatusBadge.vue';
 import { flowBuilderUrl, openFlowPreview } from './whatsappFlows/helpers';
 
 // "WhatsApp Flows" tab of an official API (Cloud) inbox. The list only lists;
-// "Configurar" opens the Flow in its own view.
+// "Novo Flow" and "Configurar" open their own views.
 const props = defineProps({
   inbox: {
     type: Object,
@@ -26,6 +27,7 @@ const flows = ref([]);
 const syncedAt = ref(null);
 const businessAccountId = ref('');
 const selectedFlowId = ref(null);
+const isCreating = ref(false);
 
 const selectedFlow = computed(() =>
   flows.value.find(flow => flow.id === selectedFlowId.value)
@@ -103,19 +105,41 @@ const onFlowSaved = updated => {
   );
 };
 
+const onFlowCreated = created => {
+  flows.value = [
+    ...flows.value.filter(flow => flow.id !== created.id),
+    created,
+  ];
+  isCreating.value = false;
+  selectedFlowId.value = created.id;
+};
+
+const onFlowDeleted = deleted => {
+  flows.value = flows.value.filter(flow => flow.id !== deleted.id);
+  selectedFlowId.value = null;
+};
+
 onMounted(load);
 </script>
 
 <template>
   <div class="flex flex-col gap-6 py-6">
     <Spinner v-if="isLoading" />
+    <WhatsappFlowCreate
+      v-else-if="isCreating"
+      :inbox-id="inbox.id"
+      :flows="flows"
+      @back="isCreating = false"
+      @created="onFlowCreated"
+    />
     <WhatsappFlowDetail
       v-else-if="selectedFlow"
+      :key="selectedFlow.id"
       :inbox-id="inbox.id"
       :flow="selectedFlow"
       @back="selectedFlowId = null"
       @saved="onFlowSaved"
-      @preview="preview"
+      @deleted="onFlowDeleted"
     />
     <template v-else>
       <div class="flex flex-wrap items-start justify-between gap-4">
@@ -140,12 +164,19 @@ onMounted(load);
             {{ t('WHATSAPP_FLOWS.SETTINGS.BUILDER_LINK') }}
           </a>
           <NextButton
+            faded
             icon="i-lucide-refresh-ccw"
             :label="t('WHATSAPP_FLOWS.SETTINGS.SYNC')"
             :is-loading="isSyncing"
             :disabled="isSyncing"
             data-test-id="flows-sync"
             @click="sync"
+          />
+          <NextButton
+            icon="i-lucide-plus"
+            :label="t('WHATSAPP_FLOWS.SETTINGS.NEW_FLOW')"
+            data-test-id="flows-new"
+            @click="isCreating = true"
           />
         </div>
       </div>
