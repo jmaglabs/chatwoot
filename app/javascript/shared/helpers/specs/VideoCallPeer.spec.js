@@ -174,8 +174,16 @@ describe('VideoCallPeer', () => {
 
     expect(states.at(-1)).toBe(PEER_STATES.ENDED);
     expect(track.stop).toHaveBeenCalled();
-    expect(subscription.unsubscribe).toHaveBeenCalled();
     expect(consumer.disconnect).toHaveBeenCalled();
+  });
+
+  it('leaves by closing the socket, never by an unsubscribe that logs the tokens', () => {
+    const { peer, subscription, consumer } = buildPeer('agent');
+
+    peer.end();
+
+    expect(subscription.unsubscribe).not.toHaveBeenCalled();
+    expect(consumer.disconnect).toHaveBeenCalledTimes(1);
   });
 
   it('turns tracks on and off and tells the other side', () => {
@@ -218,6 +226,30 @@ describe('openLocalMedia', () => {
       audio: true,
       video: false,
     });
+  });
+
+  it('falls back to audio only for a real DOMException with a numeric code', async () => {
+    window.RTCPeerConnection = FakePeerConnection;
+    const audioOnly = { getTracks: () => [] };
+    const noCamera = Object.assign(new Error('x'), {
+      name: 'NotFoundError',
+      code: 8,
+    });
+    const getUserMedia = vi
+      .fn()
+      .mockRejectedValueOnce(noCamera)
+      .mockResolvedValueOnce(audioOnly);
+
+    expect(mediaErrorCode(noCamera)).toBe('NO_DEVICE');
+    await expect(openLocalMedia({ getUserMedia })).resolves.toBe(audioOnly);
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps its own string codes', () => {
+    expect(mediaErrorCode({ code: 'UNSUPPORTED' })).toBe('UNSUPPORTED');
+    expect(mediaErrorCode({ name: 'NotAllowedError', code: 18 })).toBe(
+      'PERMISSION'
+    );
   });
 
   it('does not downgrade a denied permission', async () => {

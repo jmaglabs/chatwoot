@@ -269,7 +269,9 @@ export default class VideoCallPeer {
 
   stop() {
     this.closeConnection();
-    this.subscription?.unsubscribe();
+    // No subscription.unsubscribe(): ActionCable logs the unsubscribe
+    // identifier (with the tokens) at info level. Closing the socket ends the
+    // subscription on the server without that log line.
     this.subscription = null;
     this.consumer?.disconnect();
     this.consumer = null;
@@ -285,7 +287,9 @@ const VIDEO_CONSTRAINTS = {
 };
 
 export const mediaErrorCode = error => {
-  if (error?.code) return error.code;
+  // Only our own string codes: a DOMException also has a numeric legacy
+  // `code` (NotFoundError is 8), which must fall through to the name checks.
+  if (typeof error?.code === 'string' && error.code) return error.code;
   if (['NotAllowedError', 'SecurityError'].includes(error?.name)) {
     return 'PERMISSION';
   }
