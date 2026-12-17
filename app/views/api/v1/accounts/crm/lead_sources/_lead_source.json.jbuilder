@@ -3,6 +3,8 @@ json.name lead_source.name
 json.active lead_source.active
 json.labels lead_source.labels
 json.field_mapping lead_source.field_mapping
+json.form_fields lead_source.fields_list
+json.require_contact_identity lead_source.require_contact_identity
 json.public_url lead_source.public_url
 json.received_count lead_source.received_count
 json.last_received_at lead_source.last_received_at&.iso8601

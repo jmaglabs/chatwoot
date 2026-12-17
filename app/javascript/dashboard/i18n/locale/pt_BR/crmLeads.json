@@ -120,7 +120,8 @@
       "NO_TARGET_INBOX": "Não abrir conversa",
       "TARGET_INBOX_HINT": "Abre uma conversa na caixa escolhida. Nenhuma mensagem é enviada ao cliente.",
       "ACTIVE_LABEL": "Regra ligada",
-      "ACTIVE_HINT": "Desligada, ela não marca ninguém. Quem já é lead continua.",
+      "ACTIVE_HINT_ON": "Ligada, ela vale para os novos contatos que se encaixam nela.",
+      "ACTIVE_HINT_OFF": "Desligada, ela não marca ninguém. Quem já é lead continua.",
       "CREATE": "Criar regra",
       "SAVE": "Salvar",
       "WHATSAPP_FLOW_LABEL": "WhatsApp Flow"

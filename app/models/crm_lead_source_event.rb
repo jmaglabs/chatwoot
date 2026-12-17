@@ -4,6 +4,7 @@
 #
 #  id              :bigint           not null, primary key
 #  error_code      :string(60)
+#  error_fields    :string           default([]), not null, is an Array
 #  payload_excerpt :jsonb            not null
 #  remote_ip_hash  :string(64)
 #  status          :integer          default("accepted"), not null
@@ -22,7 +23,8 @@ class CrmLeadSourceEvent < ApplicationRecord
   EXCERPT_MAX_STRING = 500
   EXCERPT_MAX_KEYS = 50
   EXCERPT_MAX_DEPTH = 4
-  ERROR_CODES = %w[missing_contact_data invalid_payload stage_missing conversation_not_created].freeze
+  ERROR_CODES = %w[missing_contact_data missing_required_fields invalid_fields invalid_payload stage_missing
+                   conversation_not_created].freeze
 
   belongs_to :account
   belongs_to :lead_source, class_name: 'CrmLeadSource', inverse_of: :events

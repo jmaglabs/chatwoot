@@ -120,7 +120,8 @@
       "NO_TARGET_INBOX": "Do not open a conversation",
       "TARGET_INBOX_HINT": "Opens a conversation in the chosen inbox. No message is sent to the customer.",
       "ACTIVE_LABEL": "Rule on",
-      "ACTIVE_HINT": "When off, it marks nobody. Current leads stay as they are.",
+      "ACTIVE_HINT_ON": "When on, it applies to new contacts that match it.",
+      "ACTIVE_HINT_OFF": "When off, it marks nobody. Current leads stay as they are.",
       "CREATE": "Create rule",
       "SAVE": "Save",
       "WHATSAPP_FLOW_LABEL": "WhatsApp Flow"

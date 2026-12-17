@@ -10,10 +10,17 @@
 #   of that funnel (so two rules never make two cards in the same funnel).
 # Without a rule the lead is still received, with no card.
 #
+# A lead without a required field of the source (Crm::LeadSources::FieldConfig)
+# or with a custom value that does not fit its type is refused; error_fields
+# lists the form names, and error_message explains it in the account language.
+# Custom values go to the contact custom attributes (blank ones only) and to
+# the card description.
+#
 #   Crm::LeadSources::Intake.new(source, params, remote_ip: ip).perform
 #   Crm::LeadSources::Intake.new(source, {}, remote_ip: ip, test: true).perform
 class Crm::LeadSources::Intake
-  Result = Struct.new(:event, :task, :tasks, :contact, :conversation, :error_code, keyword_init: true) do
+  Result = Struct.new(:event, :task, :tasks, :contact, :conversation, :error_code, :error_fields, :error_message,
+                      keyword_init: true) do
     def ok?
       event.present? && !event.status_rejected?
     end
@@ -26,15 +33,17 @@ class Crm::LeadSources::Intake
   def initialize(source, params, remote_ip:, test: false)
     @source = source
     @account = source.account
-    @payload = normalize_payload(params)
+    @payload = Crm::LeadSources::FieldExtractor.normalize_payload(params)
     @remote_ip = remote_ip
     @test = test
     @warning = nil
+    @custom = { values: {}, invalid: [] }
   end
 
   def perform
     fields = @test ? test_fields : extract_fields
-    return reject('missing_contact_data') if fields.values_at(:name, :email, :phone).all?(&:blank?)
+    problem = Crm::LeadSources::FieldCheck.new(@source, fields, @custom, test: @test).problem
+    return reject(*problem) if problem
 
     @rules = @source.rules.includes(:funnel, :stage, :target_inbox, :assignee).to_a
     result = ActiveRecord::Base.transaction { create_lead(fields) }
@@ -44,34 +53,17 @@ class Crm::LeadSources::Intake
 
   private
 
-  def normalize_payload(params)
-    hash = params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h
-    strip_uploads(hash.deep_stringify_keys)
-  end
-
-  # Files sent in multipart forms are ignored.
-  def strip_uploads(value)
-    case value
-    when Hash then value.each_with_object({}) { |(key, item), memo| memo[key] = strip_uploads(item) unless upload?(item) }
-    when Array then value.reject { |item| upload?(item) }.map { |item| strip_uploads(item) }
-    else value
-    end
-  end
-
-  def upload?(value)
-    value.respond_to?(:original_filename) || value.respond_to?(:tempfile)
-  end
-
   def extract_fields
     extractor = Crm::LeadSources::FieldExtractor.new(@source, @payload)
     raw = extractor.perform
+    @custom = extractor.custom_fields
     @extras = extractor.extra_fields
     {
       name: raw['name'],
       email: normalize_email(raw['email']),
       phone: raw['phone'].present? ? Crm::LeadSources::PhoneNormalizer.call(raw['phone'], account: @account) : nil,
       raw_email: raw['email'], raw_phone: raw['phone'],
-      title: raw['title'], value: raw['value'], notes: raw['notes']
+      title: raw['title'], value: raw['value'], notes: raw['notes'], custom_attributes: @custom[:values]
     }
   end
 
@@ -148,6 +140,7 @@ class Crm::LeadSources::Intake
     lines = []
     lines << fields[:notes] if fields[:notes].present?
     lines << translate(:value, value: fields[:value]) if fields[:value].present?
+    lines.concat(custom_lines)
     lines.concat(unparsed_contact_lines(fields))
     if @extras.present?
       lines << translate(:other_fields)
@@ -155,6 +148,16 @@ class Crm::LeadSources::Intake
     end
     lines << translate(:source, name: @source.name)
     lines.join("\n").truncate(10_000)
+  end
+
+  def custom_lines
+    @source.enabled_custom_fields.filter_map do |field|
+      next unless @custom[:values].key?(field['key'])
+
+      value = @custom[:values][field['key']]
+      value = translate(value ? :yes : :no) if [true, false].include?(value)
+      "#{field['label']}: #{value}"
+    end
   end
 
   # Values that could not be used as e-mail/phone are kept on the card.
@@ -184,17 +187,19 @@ class Crm::LeadSources::Intake
     CrmLeadSource.where(id: @source.id).update_all(['received_count = received_count + 1, last_received_at = ?', now]) # rubocop:disable Rails/SkipsModelValidations
   end
 
-  def record_event(status, error_code: nil, contact: nil, task: nil)
+  def record_event(status, error_code: nil, contact: nil, task: nil, error_fields: [])
     CrmLeadSourceEvent.create!(
-      account_id: @account.id, lead_source: @source, status: status, error_code: error_code,
+      account_id: @account.id, lead_source: @source, status: status, error_code: error_code, error_fields: error_fields,
       contact: contact, task: task, payload_excerpt: CrmLeadSourceEvent.excerpt(@payload),
       remote_ip_hash: CrmLeadSourceEvent.hash_ip(@remote_ip), created_at: Time.current
     )
   end
 
-  def reject(error_code)
-    event = record_event(:rejected, error_code: error_code)
-    Result.new(event: event, tasks: [], error_code: error_code)
+  def reject(error_code, error_fields = [])
+    error_fields = error_fields.map { |name| name.to_s.truncate(100) }.first(30)
+    event = record_event(:rejected, error_code: error_code, error_fields: error_fields)
+    Result.new(event: event, tasks: [], error_code: error_code, error_fields: error_fields,
+               error_message: Crm::LeadSources::FieldCheck.message(@account, error_code, error_fields))
   end
 
   def dispatch_events(result)
