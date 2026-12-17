@@ -1,0 +1,18 @@
+pt_BR:
+  twilio_voice_calls:
+    unavailable: 'Nenhum atendente disponível no momento. Por favor, ligue mais tarde.'
+    log:
+      ringing: 'Ligação recebida de %{number}: chamando'
+      accepting: 'Ligação: conectando (%{agent})'
+      in_progress: 'Ligação em andamento · atendida por %{agent}'
+      completed: 'Ligação recebida · %{duration} · atendida por %{agent}'
+      missed: 'Ligação perdida de %{number}'
+      rejected: 'Ligação recusada'
+      failed: 'Ligação falhou (%{error})'
+    log_outbound:
+      dialing: 'Ligação para %{number}: %{agent} está chamando'
+      in_progress: 'Ligação em andamento · feita por %{agent}'
+      completed: 'Ligação feita · %{duration} · por %{agent}'
+      missed: 'Ligação não atendida · feita por %{agent}'
+      rejected: 'Número ocupado ou ligação recusada · feita por %{agent}'
+      failed: 'Ligação falhou (%{error}) · feita por %{agent}'

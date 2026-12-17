@@ -121,7 +121,8 @@ module Api::V1::InboxesHelper
       'line' => Current.account.line_channels,
       'telegram' => Current.account.telegram_channels,
       'whatsapp' => Current.account.whatsapp_channels,
-      'sms' => Current.account.sms_channels
+      'sms' => Current.account.sms_channels,
+      'twilio_voice' => Current.account.twilio_voice_channels
     }[permitted_params[:channel][:type]]
   end
 end
