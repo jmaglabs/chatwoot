@@ -447,7 +447,7 @@ RSpec.describe Crm::Followups::Runner do
         [action('a1', 'kind' => 'move_stage', 'funnel_id' => funnel.id, 'stage_id' => funnel.stages.second.id),
          action('a2', 'kind' => 'add_label', 'label' => 'sem_resposta'),
          action('a3', 'kind' => 'assign', 'user_id' => agent.id),
-         action('a4', 'kind' => 'open_case', 'title' => 'Cliente sumiu'),
+         action('a4', 'kind' => 'handoff_alert', 'title' => 'Cliente sumiu'),
          action('a5', 'kind' => 'resolve')]
       end
 
@@ -462,9 +462,46 @@ RSpec.describe Crm::Followups::Runner do
         expect(conversation.label_list).to include('sem_resposta')
         expect(conversation.assignee).to eq(agent)
         expect(conversation).to be_resolved
-        expect(SupportCase.find_by(conversation_id: conversation.id)).to have_attributes(title: 'Cliente sumiu')
+        # The alert was raised; resolving the conversation right after gives it back to the AI.
+        expect(CrmAiHandoff.find_by(conversation_id: conversation.id))
+          .to have_attributes(account_id: account.id, reason: 'followup', status: 'released', crm_ai_agent_id: nil,
+                              summary: "Cliente sumiu (follow-up \"#{flow.name}\")")
         expect(kinds.count('action_done')).to eq(5)
         expect(run.status).to eq('completed')
+      end
+    end
+
+    context 'with an "open a case" step saved before cases became AI-only' do
+      let(:steps) { [say('m1')] }
+
+      before do
+        legacy = [action('a1', 'kind' => 'open_case', 'title' => 'Cliente sumiu'), say('m2')]
+        flow.update_columns(steps: legacy) # rubocop:disable Rails/SkipsModelValidations
+      end
+
+      it 'raises a handoff alert instead of a case, once per conversation, and goes on' do
+        advance
+
+        expect(SupportCase.where(conversation_id: conversation.id)).to be_empty
+        expect(CrmAiHandoff.where(conversation_id: conversation.id).pluck(:reason, :status)).to eq([%w[followup open]])
+        expect(run.events.find_by(kind: 'action_done').detail).to include('kind' => 'handoff_alert', 'title' => 'Cliente sumiu', 'created' => true)
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['m2'])
+      end
+
+      it 'creates nothing new when the conversation already waits for a person' do
+        CrmAiHandoff.create!(account: account, conversation: conversation, reason: 'customer_asked', status: 'open')
+        advance
+
+        expect(CrmAiHandoff.where(conversation_id: conversation.id).count).to eq(1)
+        expect(run.events.find_by(kind: 'action_done').detail).to include('kind' => 'handoff_alert', 'created' => false)
+      end
+
+      it 'fails the step when the AI agents module is off' do
+        account.disable_features!('ai_agents')
+        advance
+
+        expect(CrmAiHandoff.where(conversation_id: conversation.id)).to be_empty
+        expect(run.events.find_by(kind: 'action_failed').detail).to include('kind' => 'open_case', 'error' => 'module_disabled')
       end
     end
 

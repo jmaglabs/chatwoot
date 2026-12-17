@@ -12,8 +12,10 @@ class Crm::Followups::ActionExecutor
     @account_id = run.account_id
   end
 
-  # Actions of a module that is off for the account (funnels, cases).
-  MODULE_ACTIONS = { 'move_stage' => 'crm_funnels', 'open_case' => 'support_cases' }.freeze
+  # Actions of a module that is off for the account (funnels, alerts of the AI
+  # agents). open_case is the legacy name of handoff_alert: cases are opened
+  # by the AI only, so an old "open a case" step raises a handoff alert.
+  MODULE_ACTIONS = { 'move_stage' => 'crm_funnels', 'handoff_alert' => 'ai_agents', 'open_case' => 'ai_agents' }.freeze
 
   def call
     ensure_module_on!
@@ -23,7 +25,7 @@ class Crm::Followups::ActionExecutor
       when 'add_label' then add_label
       when 'assign' then assign
       when 'resolve' then resolve
-      when 'open_case' then open_case
+      when 'handoff_alert', 'open_case' then handoff_alert
       else raise ActionError, 'unknown_action'
       end
     end
@@ -83,13 +85,21 @@ class Crm::Followups::ActionExecutor
     { kind: 'resolve' }
   end
 
-  def open_case
+  # Passes the conversation to people: an open handoff shows in the Central de
+  # alertas and keeps the AI quiet there until someone gives it back. When the
+  # conversation already waits for a person, nothing new is created.
+  def handoff_alert
+    title = @step['title'].to_s.strip
+    handoff = Crm::AiAgents::Handoff.new(agent: nil, conversation: @conversation, reason: 'followup',
+                                         summary: alert_summary(title)).perform
+    { kind: 'handoff_alert', handoff_id: handoff&.id, title: title, created: handoff.present? }
+  end
+
+  def alert_summary(title)
     flow = @run.flow
-    details = I18n.with_locale(flow.account.locale.presence || I18n.default_locale) do
-      I18n.t('crm_followups.case_details', flow: flow.name)
+    I18n.with_locale(flow.account.locale.presence || I18n.default_locale) do
+      I18n.t('crm_followups.alert_summary', title: title, flow: flow.name)
     end
-    support_case = SupportCase.create!(conversation: @conversation, title: @step['title'].to_s.strip, details: details)
-    { kind: 'open_case', case_id: support_case.id, title: support_case.title }
   end
 
   def integer(key)

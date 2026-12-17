@@ -30,7 +30,8 @@
       "CUSTOMER_ASKED": "Cliente pediu uma pessoa",
       "AI_UNAVAILABLE": "IA indisponível",
       "REPLY_LIMIT": "Limite de respostas atingido",
-      "MANUAL": "Uma pessoa assumiu"
+      "MANUAL": "Uma pessoa assumiu",
+      "FOLLOWUP": "Follow-up pediu uma pessoa"
     },
     "CAPABILITIES": {
       "HANDOFF": "Passar para uma pessoa",

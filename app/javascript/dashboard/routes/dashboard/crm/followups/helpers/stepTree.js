@@ -63,6 +63,17 @@ export const walkSteps = (steps, visit, parent = {}) => {
   });
 };
 
+// Copy of `steps` with renamed action kinds (LEGACY_ACTION_KINDS) updated.
+export const upgradeLegacySteps = (steps, legacyKinds) => {
+  const copy = JSON.parse(JSON.stringify(steps || []));
+  walkSteps(copy, step => {
+    if (step.type === 'action' && legacyKinds[step.kind]) {
+      step.kind = legacyKinds[step.kind];
+    }
+  });
+  return copy;
+};
+
 export const locateStep = (steps, id) => {
   let found = null;
   walkSteps(steps, (step, location) => {
