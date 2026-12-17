@@ -174,7 +174,7 @@ onBeforeUnmount(() => peer?.stop());
       </div>
     </header>
 
-    <main class="relative flex-1 min-h-0 bg-black">
+    <main class="relative flex-1 min-h-0 bg-[#000]">
       <video
         v-show="showRemoteVideo"
         ref="remoteVideo"
@@ -215,7 +215,7 @@ onBeforeUnmount(() => peer?.stop());
       </div>
       <p
         v-if="connected && !remoteMedia.audio"
-        class="absolute px-2 py-1 m-0 text-xs text-white rounded-md top-3 left-3 bg-black/60"
+        class="absolute px-2 py-1 m-0 text-xs text-white rounded-md top-3 left-3 bg-[rgb(0_0_0/0.6)]"
       >
         {{ t('VIDEO_CALL.REMOTE_MUTED') }}
       </p>

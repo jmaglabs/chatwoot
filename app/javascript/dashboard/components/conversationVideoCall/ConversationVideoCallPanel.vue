@@ -243,7 +243,7 @@ const goToConversation = () => {
       />
     </div>
 
-    <div class="relative flex-1 min-h-0 bg-black">
+    <div class="relative flex-1 min-h-0 bg-[#000]">
       <video
         v-show="showRemoteVideo"
         ref="remoteVideo"
@@ -253,7 +253,7 @@ const goToConversation = () => {
       />
       <div
         v-if="!showRemoteVideo"
-        class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center"
+        class="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 pt-4 pb-20 text-center sm:pb-24"
       >
         <span
           class="size-8"
@@ -276,13 +276,13 @@ const goToConversation = () => {
       </div>
       <p
         v-if="connected && !state.remoteMedia.audio"
-        class="absolute px-2 py-1 mb-0 text-xs text-white rounded-md top-2 ltr:left-2 rtl:right-2 bg-black/60"
+        class="absolute px-2 py-1 mb-0 text-xs text-white rounded-md top-2 ltr:left-2 rtl:right-2 bg-[rgb(0_0_0/0.6)]"
       >
         {{ t('CONVERSATION_VIDEO_CALL.PANEL.REMOTE_MUTED') }}
       </p>
       <div
         v-if="localStream"
-        class="absolute overflow-hidden border rounded-lg bottom-2 ltr:right-2 rtl:left-2 w-24 sm:w-28 aspect-[4/3] border-white/30 bg-n-slate-12"
+        class="absolute overflow-hidden border rounded-lg bottom-2 ltr:right-2 rtl:left-2 w-20 sm:w-28 aspect-[4/3] border-white/30 bg-n-slate-12"
       >
         <video
           v-show="state.video && state.hasVideo"
