@@ -27,6 +27,10 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  fullNames: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 defineOptions({
@@ -101,6 +105,7 @@ const files = computed(() => {
       v-for="attachment in files"
       :key="attachment.id"
       :attachment="attachment"
+      :full-name="fullNames"
     />
   </div>
 </template>

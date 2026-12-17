@@ -1,3 +1,4 @@
+import { nextTick } from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import InboxCard from '../InboxCard.vue';
 import InboxContextMenu from 'dashboard/routes/dashboard/inbox/components/InboxContextMenu.vue';
@@ -190,6 +191,164 @@ describe('InboxCard', () => {
     it('only offers delete in the context menu', async () => {
       expect(await menuKeys(mountCard(unavailable))).toEqual(['delete']);
       expect(await menuKeys(mountCard())).toEqual(['mark_as_read', 'delete']);
+    });
+  });
+
+  describe('selection', () => {
+    const CHECKBOX = '.inbox-card-select checkbox-stub';
+
+    it('emits toggleSelect from the checkbox', async () => {
+      const wrapper = mountCard({}, { selectionMode: true });
+      await wrapper.get(CHECKBOX).trigger('change');
+
+      expect(wrapper.emitted('toggleSelect')[0][0].id).toBe(1);
+      expect(wrapper.emitted('click')).toBeUndefined();
+    });
+
+    it('selects instead of opening on click while selecting', async () => {
+      const wrapper = mountCard({}, { selectionMode: true });
+      await wrapper.trigger('click');
+
+      expect(wrapper.emitted('toggleSelect')).toHaveLength(1);
+      expect(wrapper.emitted('click')).toBeUndefined();
+    });
+
+    it('shows the checkbox on hover only outside selection mode', () => {
+      expect(mountCard().get('.inbox-card-select').classes()).toContain(
+        'hidden'
+      );
+      expect(
+        mountCard({}, { selectionMode: true })
+          .get('.inbox-card-select')
+          .classes()
+      ).toContain('flex');
+    });
+
+    it('highlights a selected card', () => {
+      expect(mountCard({}, { isSelected: true }).classes()).toContain(
+        'bg-n-brand/5'
+      );
+      expect(mountCard().classes()).not.toContain('bg-n-brand/5');
+    });
+  });
+
+  describe('swipe on touch screens', () => {
+    const BODY = '.inbox-card-body';
+    const ACTIONS = '.inbox-card-swipe-actions';
+
+    // jsdom has no PointerEvent: a plain event carries the pointer fields.
+    const fire = async (element, type, fields) => {
+      const event = new Event(type, { bubbles: true });
+      Object.assign(event, fields);
+      element.dispatchEvent(event);
+      await nextTick();
+    };
+
+    const drag = async (wrapper, { dx, dy = 0, pointerType = 'touch' }) => {
+      const body = wrapper.get(BODY).element;
+      const at = (x, y) => ({
+        pointerId: 1,
+        pointerType,
+        clientX: 300 + x,
+        clientY: 50 + y,
+      });
+      await fire(body, 'pointerdown', at(0, 0));
+      await fire(body, 'pointermove', at(dx / 2, dy / 2));
+      await fire(body, 'pointermove', at(dx, dy));
+      await fire(body, 'pointerup', at(dx, dy));
+    };
+
+    it('reveals read and delete behind the card when dragged to the left', async () => {
+      const wrapper = mountCard();
+      await drag(wrapper, { dx: -120 });
+
+      expect(wrapper.attributes('data-swipe-open')).toBe('true');
+      expect(wrapper.get(BODY).attributes('style')).toContain(
+        'translateX(-144px)'
+      );
+      const actions = wrapper.findAll(`${ACTIONS} button`);
+      expect(actions.map(b => b.attributes('data-swipe-action'))).toEqual([
+        'mark_as_read',
+        'delete',
+      ]);
+    });
+
+    it('does not open the conversation at the end of the drag', async () => {
+      const wrapper = mountCard();
+      await drag(wrapper, { dx: -120 });
+      await wrapper.trigger('click');
+
+      expect(wrapper.emitted('click')).toBeUndefined();
+    });
+
+    it('runs the action and closes the swipe', async () => {
+      const wrapper = mountCard();
+      await drag(wrapper, { dx: -120 });
+      await wrapper.get('[data-swipe-action="delete"]').trigger('click');
+
+      expect(wrapper.emitted('deleteNotification')[0][0].id).toBe(1);
+      expect(wrapper.find(ACTIONS).exists()).toBe(false);
+    });
+
+    it('offers mark as unread for a read notification', async () => {
+      const wrapper = mountCard({ readAt: 1700000000 });
+      await drag(wrapper, { dx: -120 });
+      await wrapper
+        .get('[data-swipe-action="mark_as_unread"]')
+        .trigger('click');
+
+      expect(wrapper.emitted('markNotificationAsUnRead')).toHaveLength(1);
+    });
+
+    it('snaps back on a short drag and closes on a tap', async () => {
+      const wrapper = mountCard();
+      await drag(wrapper, { dx: -30 });
+      expect(wrapper.attributes('data-swipe-open')).toBe('false');
+
+      await drag(wrapper, { dx: -120 });
+      await wrapper.trigger('click');
+      await wrapper.trigger('click');
+      expect(wrapper.attributes('data-swipe-open')).toBe('false');
+      expect(wrapper.emitted('click')).toBeUndefined();
+    });
+
+    it('closes when dragged back to the right', async () => {
+      const wrapper = mountCard();
+      await drag(wrapper, { dx: -120 });
+      await drag(wrapper, { dx: 120 });
+
+      expect(wrapper.attributes('data-swipe-open')).toBe('false');
+    });
+
+    it('leaves vertical moves to the page scroll', async () => {
+      const wrapper = mountCard();
+      await drag(wrapper, { dx: -20, dy: 80 });
+
+      expect(wrapper.attributes('data-swipe-open')).toBe('false');
+      expect(wrapper.get(BODY).classes()).toContain('touch-pan-y');
+    });
+
+    it('ignores the mouse and selection mode', async () => {
+      const mouse = mountCard();
+      await drag(mouse, { dx: -120, pointerType: 'mouse' });
+      expect(mouse.attributes('data-swipe-open')).toBe('false');
+
+      const selecting = mountCard({}, { selectionMode: true });
+      await drag(selecting, { dx: -120 });
+      expect(selecting.attributes('data-swipe-open')).toBe('false');
+    });
+
+    it('offers only delete when the conversation is unavailable', async () => {
+      const wrapper = mountCard({ primaryActor: null });
+      await drag(wrapper, { dx: -120 });
+
+      const actions = wrapper.findAll(`${ACTIONS} button`);
+      expect(actions.map(b => b.attributes('data-swipe-action'))).toEqual([
+        'delete',
+      ]);
+      expect(wrapper.get(BODY).attributes('style')).toContain(
+        'translateX(-72px)'
+      );
     });
   });
 });

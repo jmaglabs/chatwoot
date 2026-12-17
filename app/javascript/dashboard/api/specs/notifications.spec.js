@@ -135,6 +135,14 @@ describe('#NotificationAPI', () => {
       expect(axiosMock.delete).toHaveBeenCalledWith('/api/v1/notifications/1');
     });
 
+    it('#bulkUpdate', () => {
+      notificationsAPI.bulkUpdate({ ids: [1, 2], action: 'read' });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/notifications/bulk_update',
+        { ids: [1, 2], bulk_action: 'read' }
+      );
+    });
+
     it('#deleteAll', () => {
       notificationsAPI.deleteAll({ type: 'all' });
       expect(axiosMock.post).toHaveBeenCalledWith(

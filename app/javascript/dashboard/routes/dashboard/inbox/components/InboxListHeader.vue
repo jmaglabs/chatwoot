@@ -17,6 +17,7 @@ const props = defineProps({
   inboxId: { type: Number, default: null },
   reasons: { type: Array, default: () => [] },
   showReasons: { type: Boolean, default: true },
+  isSelecting: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -25,6 +26,7 @@ const emit = defineEmits([
   'update:inboxId',
   'update:reasons',
   'clearFilters',
+  'toggleSelection',
 ]);
 
 const { t } = useI18n();
@@ -95,8 +97,11 @@ const onFilterChange = option => {
   <div
     class="flex flex-wrap items-center justify-between w-full gap-x-2 gap-y-1 min-h-[3.25rem] py-2 ltr:pl-4 rtl:pr-4 ltr:pr-3 rtl:pl-3"
   >
-    <div class="flex items-center flex-1 min-w-0 gap-2">
-      <h1 class="min-w-0 break-words text-heading-3 text-n-slate-12">
+    <!-- min-w keeps "Entrada" whole at 320 px: the actions wrap instead. -->
+    <div
+      class="flex flex-wrap items-center flex-1 min-w-[8rem] gap-x-2 gap-y-1"
+    >
+      <h1 class="min-w-0 text-heading-3 text-n-slate-12">
         {{ $t('INBOX.LIST.TITLE') }}
       </h1>
       <span
@@ -107,6 +112,17 @@ const onFilterChange = option => {
       </span>
     </div>
     <div class="relative flex items-center flex-shrink-0 gap-1">
+      <NextButton
+        v-tooltip.top="$t('INBOX.LIST.SELECT')"
+        icon="i-lucide-list-checks"
+        slate
+        xs
+        :variant="isSelecting ? 'faded' : 'ghost'"
+        :aria-label="$t('INBOX.LIST.SELECT')"
+        :aria-pressed="isSelecting"
+        data-test="inbox-select-button"
+        @click="emit('toggleSelection')"
+      />
       <div class="relative">
         <NextButton
           :label="filterLabel"

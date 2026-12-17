@@ -14,7 +14,8 @@
       "SNOOZED_UNTIL_NEXT_WEEK": "Adiada até a próxima semana",
       "UNREAD_COUNT": "{count} não lidas",
       "MORE_ACTIONS": "Mais ações",
-      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida e Delete para excluir."
+      "KEYBOARD_HINT": "Notificações. Use as setas ou J e K para navegar, Enter para abrir, U para marcar como lida ou não lida, X para selecionar, Esc para limpar a seleção e Delete para excluir.",
+      "SELECT": "Selecionar"
     },
     "ACTION_HEADER": {
       "SNOOZE": "Adiar notificação",
@@ -79,7 +80,11 @@
       "DELETE": "Notificação excluída",
       "MARK_ALL_READ": "Todas as notificações marcadas como lidas",
       "DELETE_ALL": "Todas as notificações excluídas",
-      "DELETE_ALL_READ": "Todas as notificações lidas foram excluídas"
+      "DELETE_ALL_READ": "Todas as notificações lidas foram excluídas",
+      "BULK_READ": "{count} notificações marcadas como lidas",
+      "BULK_UNREAD": "{count} notificações marcadas como não lidas",
+      "BULK_DELETE": "{count} notificações excluídas",
+      "BULK_ERROR": "Não foi possível atualizar as notificações selecionadas. Tente de novo."
     },
     "REAUTHORIZE": {
       "TITLE": "Reautenticação necessária",
@@ -182,6 +187,27 @@
       "SLA": "SLA estourado",
       "CALL": "Chamada perdida",
       "REMINDER": "Lembrete"
+    },
+    "BULK": {
+      "SELECTED": "{count} selecionadas",
+      "SELECT_ALL": "Selecionar todas",
+      "READ": "Marcar como lidas",
+      "UNREAD": "Marcar como não lidas",
+      "DELETE": "Excluir",
+      "CANCEL": "Cancelar seleção",
+      "LIMIT": "Até 100 por vez",
+      "SELECT_ITEM": "Selecionar {name}"
+    },
+    "SWIPE": {
+      "READ": "Lida",
+      "UNREAD": "Não lida",
+      "DELETE": "Excluir"
+    },
+    "WEBMAIL": {
+      "TITLE": "Webmail",
+      "DESCRIPTION": "Conversas completas de e-mail, pastas e respostas de cada conta de e-mail.",
+      "UNREAD": "Não lidos: {count}",
+      "OPEN": "Abrir Webmail"
     }
   }
 }
