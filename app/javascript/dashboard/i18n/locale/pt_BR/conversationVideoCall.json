@@ -1,0 +1,52 @@
+{
+  "CONVERSATION_VIDEO_CALL": {
+    "BUTTON": "Chamada de vídeo",
+    "CONFIRM": {
+      "TITLE": "Iniciar chamada de vídeo?",
+      "DESCRIPTION": "A chamada abre aqui mesmo na conversa e enviamos o link para {name}.",
+      "WINDOW_CLOSED": "A janela de resposta desta conversa está fechada, então o link não será enviado sozinho. Copie o link e mande ao contato, ou use um modelo aprovado.",
+      "CONFIRM": "Sim, chamar",
+      "CANCEL": "Cancelar",
+      "REJOIN_TITLE": "Chamada de vídeo em andamento",
+      "REJOIN_DESCRIPTION": "Esta conversa já tem uma chamada de vídeo aberta. Entrar de novo?",
+      "REJOIN": "Entrar na chamada",
+      "BUSY": "Encerre a chamada de vídeo atual antes de iniciar outra."
+    },
+    "PANEL": {
+      "TITLE": "Chamada de vídeo",
+      "WITH": "com {name}",
+      "YOU": "Você",
+      "MINIMIZE": "Minimizar",
+      "EXPAND": "Expandir",
+      "GO_TO_CONVERSATION": "Ir para a conversa",
+      "MUTE": "Desligar microfone",
+      "UNMUTE": "Ligar microfone",
+      "CAMERA_OFF": "Desligar câmera",
+      "CAMERA_ON": "Ligar câmera",
+      "HANG_UP": "Desligar",
+      "COPY_LINK": "Copiar link",
+      "LINK_COPIED": "Link copiado",
+      "SEND_LINK": "Enviar link",
+      "LINK_SENT": "Link enviado na conversa",
+      "LINK_NOT_SENT": "O link não foi enviado sozinho porque a janela de resposta está fechada. Copie o link e mande ao contato, ou use um modelo aprovado.",
+      "REMOTE_CAMERA_OFF": "Câmera desligada",
+      "REMOTE_MUTED": "Microfone desligado",
+      "STATUS": {
+        "STARTING": "Abrindo a câmera…",
+        "WAITING": "Aguardando {name} entrar…",
+        "CONNECTING": "Conectando…",
+        "CONNECTED": "Conectado",
+        "RECONNECTING": "Conexão instável, reconectando…",
+        "FAILED": "Não foi possível conectar. A rede do contato pode estar bloqueando a chamada; peça para tentar outra rede (Wi-Fi ou dados móveis).",
+        "ENDED": "Chamada encerrada"
+      },
+      "ERRORS": {
+        "START": "Não foi possível iniciar a chamada de vídeo.",
+        "PERMISSION": "Permita a câmera e o microfone no navegador para entrar na chamada.",
+        "NO_DEVICE": "Nenhuma câmera ou microfone encontrado.",
+        "IN_USE": "A câmera ou o microfone está em uso por outro aplicativo.",
+        "UNSUPPORTED": "Este navegador não permite chamadas de vídeo."
+      }
+    }
+  }
+}

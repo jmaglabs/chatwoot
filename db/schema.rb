@@ -1107,6 +1107,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
     t.index ["status", "remind_at"], name: "index_conversation_reminders_on_status_and_remind_at"
   end
 
+  create_table "conversation_video_calls", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "created_by_id"
+    t.bigint "ended_by_id"
+    t.string "token", limit: 64, null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "guest_joined_at"
+    t.datetime "ended_at"
+    t.string "end_reason", limit: 20
+    t.boolean "link_sent", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_conversation_video_calls_on_account_id_and_created_at"
+    t.index ["conversation_id", "status"], name: "index_conversation_video_calls_on_conversation_id_and_status"
+    t.index ["token"], name: "index_conversation_video_calls_on_token", unique: true
+  end
+
   create_table "conversations", id: :serial, force: :cascade do |t|
     t.integer "account_id", null: false
     t.integer "inbox_id", null: false
@@ -2689,6 +2708,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_17_234000) do
   add_foreign_key "conversation_reminders", "conversations", on_delete: :cascade
   add_foreign_key "conversation_reminders", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_reminders", "users", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "accounts", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "conversations", on_delete: :cascade
+  add_foreign_key "conversation_video_calls", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "conversation_video_calls", "users", column: "ended_by_id", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "accounts", on_delete: :cascade
   add_foreign_key "crm_ad_clicks", "contacts", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "conversations", on_delete: :nullify
