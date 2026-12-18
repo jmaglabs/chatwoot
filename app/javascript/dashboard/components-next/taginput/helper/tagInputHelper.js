@@ -10,6 +10,8 @@ export const INPUT_TYPES = {
   EMAIL: 'email',
   TEL: 'tel',
   TEXT: 'text',
+  // The consumer searches and validates; the menu items are listed as they come.
+  SEARCH: 'search',
 };
 
 export const validatePhoneNumber = value => {

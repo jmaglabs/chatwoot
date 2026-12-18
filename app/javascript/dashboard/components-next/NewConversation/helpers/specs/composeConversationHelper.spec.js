@@ -600,7 +600,7 @@ describe('composeConversationHelper', () => {
       it('creates new contact with phone number', async () => {
         const mockContact = {
           id: 1,
-          name: '919999999999',
+          name: '+919999999999',
           phone_number: '+919999999999',
         };
         ContactAPI.create.mockResolvedValue({
@@ -610,12 +610,13 @@ describe('composeConversationHelper', () => {
         const result = await helpers.createNewContact('+919999999999');
         expect(result).toEqual({
           id: 1,
-          name: '919999999999',
+          name: '+919999999999',
           phoneNumber: '+919999999999',
         });
         expect(ContactAPI.create).toHaveBeenCalledWith({
-          name: '919999999999',
+          name: '+919999999999',
           phone_number: '+919999999999',
+          reuse_existing_phone: true,
         });
       });
     });

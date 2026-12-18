@@ -412,6 +412,17 @@ RSpec.describe 'Contacts API', type: :request do
         expect(response_body['meta']['count']).to eq(1)
         expect(response_body['payload'].length).to eq(1)
       end
+
+      it 'finds a Brazilian phone saved without the ninth digit' do
+        contact1.update!(phone_number: '+552180000000')
+
+        get "/api/v1/accounts/#{account.id}/contacts/search",
+            params: { q: '5521980000000' },
+            headers: admin.create_new_auth_token,
+            as: :json
+
+        expect(response.parsed_body['payload'].pluck('id')).to eq([contact1.id])
+      end
     end
   end
 
@@ -612,6 +623,40 @@ RSpec.describe 'Contacts API', type: :request do
         end.to change(ContactInbox, :count).by(1)
 
         expect(response).to have_http_status(:success)
+      end
+
+      context 'when a phone that the account already has is sent' do
+        let(:agent) { create(:user, account: account, role: :agent) }
+        let!(:contact) { create(:contact, account: account, name: 'Maria', phone_number: '+5521980000000') }
+
+        def create_contact(params)
+          post "/api/v1/accounts/#{account.id}/contacts", headers: agent.create_new_auth_token, params: params
+        end
+
+        it 'gives the contact back as it is to the compose window' do
+          ['+5521980000000', '+552180000000'].each do |phone_number|
+            expect { create_contact(name: phone_number, phone_number: phone_number, reuse_existing_phone: true) }
+              .not_to change(Contact, :count)
+
+            expect(response).to have_http_status(:success)
+            expect(response.parsed_body.dig('payload', 'contact')).to include('id' => contact.id, 'name' => 'Maria')
+          end
+        end
+
+        it 'refuses it anywhere else' do
+          expect { create_contact(name: 'Ana', phone_number: '+5521980000000') }.not_to change(Contact, :count)
+
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
+      end
+
+      it 'creates the contact of a new phone with the number as its name' do
+        post "/api/v1/accounts/#{account.id}/contacts",
+             headers: admin.create_new_auth_token,
+             params: { name: '+5521900000000', phone_number: '+5521900000000', reuse_existing_phone: true }
+
+        expect(response).to have_http_status(:success)
+        expect(account.contacts.last).to have_attributes(name: '+5521900000000', phone_number: '+5521900000000')
       end
     end
   end
