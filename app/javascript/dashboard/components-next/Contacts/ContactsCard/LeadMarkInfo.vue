@@ -32,6 +32,6 @@ const origin = computed(() =>
       {{ markedAt }}
     </span>
     <div class="hidden w-px h-3 bg-n-slate-6 sm:block" />
-    <span class="truncate max-w-96" :title="origin">{{ origin }}</span>
+    <span class="min-w-0 break-words">{{ origin }}</span>
   </div>
 </template>

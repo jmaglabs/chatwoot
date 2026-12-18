@@ -29,7 +29,6 @@ import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 const props = defineProps({
-  showSearch: { type: Boolean, default: true },
   searchValue: { type: String, default: '' },
   activeSort: { type: String, default: 'last_activity_at' },
   activeOrdering: { type: String, default: '' },
@@ -38,7 +37,6 @@ const props = defineProps({
   activeSegment: { type: Object, default: null },
   hasAppliedFilters: { type: Boolean, default: false },
   isLabelView: { type: Boolean, default: false },
-  isActiveView: { type: Boolean, default: false },
   isLeadsView: { type: Boolean, default: false },
 });
 
@@ -47,6 +45,7 @@ const emit = defineEmits([
   'search',
   'applyFilter',
   'clearFilters',
+  'created',
 ]);
 
 const { t } = useI18n();
@@ -115,13 +114,23 @@ const openCreateSegmentDialog = () =>
 const openDeleteSegmentDialog = () =>
   deleteSegmentDialogRef.value?.dialogRef.open();
 
-const onCreate = async contact => {
+const createContact = async contact => {
   try {
-    await store.dispatch('contacts/create', contact);
+    const created = await store.dispatch('contacts/create', contact);
     createNewContactDialogRef.value?.onSuccess();
+    // With another order or filter the new contact may be out of the screen.
     useAlert(
-      t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.SUCCESS_MESSAGE')
+      t('CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.SUCCESS_MESSAGE'),
+      {
+        type: 'link',
+        to: {
+          name: 'contacts_edit',
+          params: { accountId: accountId.value, contactId: created.id },
+        },
+        message: t('LISTING.CONTACTS.CREATED_LINK'),
+      }
     );
+    emit('created', created);
   } catch (error) {
     const i18nPrefix = 'CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION';
     if (error instanceof DuplicateContactException) {
@@ -272,6 +281,7 @@ const onToggleFilters = () => {
 
 defineExpose({
   onToggleFilters,
+  createContact,
 });
 
 usePageCommands(() => [
@@ -305,14 +315,12 @@ usePageCommands(() => [
 
 <template>
   <ContactsHeader
-    :show-search="showSearch"
     :search-value="searchValue"
     :active-sort="activeSort"
     :active-ordering="activeOrdering"
     :header-title="headerTitle"
     :is-segments-view="hasActiveSegments"
     :is-label-view="isLabelView"
-    :is-active-view="isActiveView"
     :is-leads-view="isLeadsView"
     :has-active-filters="hasAppliedFilters"
     :button-label="t('CONTACTS_LAYOUT.HEADER.MESSAGE_BUTTON')"
@@ -343,7 +351,10 @@ usePageCommands(() => [
     </template>
   </ContactsHeader>
 
-  <CreateNewContactDialog ref="createNewContactDialogRef" @create="onCreate" />
+  <CreateNewContactDialog
+    ref="createNewContactDialogRef"
+    @create="createContact"
+  />
   <CreateSegmentDialog ref="createSegmentDialogRef" @create="onCreateSegment" />
   <DeleteSegmentDialog ref="deleteSegmentDialogRef" @delete="onDeleteSegment" />
 </template>

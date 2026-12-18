@@ -8,7 +8,6 @@ import LeadRulesLink from './components/LeadRulesLink.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 
 defineProps({
-  showSearch: { type: Boolean, default: true },
   searchValue: { type: String, default: '' },
   headerTitle: { type: String, required: true },
   buttonLabel: { type: String, default: '' },
@@ -17,7 +16,6 @@ defineProps({
   isSegmentsView: { type: Boolean, default: false },
   hasActiveFilters: { type: Boolean, default: false },
   isLabelView: { type: Boolean, default: false },
-  isActiveView: { type: Boolean, default: false },
   isLeadsView: { type: Boolean, default: false },
 });
 
@@ -34,15 +32,15 @@ const emit = defineEmits([
 </script>
 
 <template>
-  <header class="sticky top-0 z-20 px-6">
+  <header class="px-4 sm:px-6">
     <div
-      class="flex items-start sm:items-center justify-between w-full py-6 gap-2 mx-auto max-w-5xl"
+      class="flex items-start sm:items-center justify-between w-full py-4 gap-2"
     >
-      <span class="text-xl font-medium truncate text-n-slate-12">
+      <span class="min-w-0 text-xl font-medium break-words text-n-slate-12">
         {{ headerTitle }}
       </span>
       <div class="flex items-center flex-col sm:flex-row flex-shrink-0 gap-4">
-        <div v-if="showSearch" class="flex items-center gap-2 w-full">
+        <div class="flex items-center gap-2 w-full">
           <Input
             :model-value="searchValue"
             type="search"
@@ -63,7 +61,7 @@ const emit = defineEmits([
         </div>
         <div class="flex items-center flex-shrink-0 gap-4">
           <div class="flex items-center gap-2">
-            <div v-if="!isLabelView && !isActiveView" class="relative">
+            <div v-if="!isLabelView" class="relative">
               <Button
                 id="toggleContactsFilterButton"
                 :icon="
@@ -87,7 +85,6 @@ const emit = defineEmits([
                 hasActiveFilters &&
                 !isSegmentsView &&
                 !isLabelView &&
-                !isActiveView &&
                 !isLeadsView
               "
               icon="i-lucide-save"
@@ -97,7 +94,7 @@ const emit = defineEmits([
               @click="emit('createSegment')"
             />
             <Button
-              v-if="isSegmentsView && !isLabelView && !isActiveView"
+              v-if="isSegmentsView && !isLabelView"
               icon="i-lucide-trash"
               color="slate"
               size="sm"

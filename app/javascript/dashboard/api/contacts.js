@@ -27,6 +27,17 @@ class ContactAPI extends ApiClient {
     });
   }
 
+  // Contacts and Leads pages: search, label, situation and advanced filters together.
+  list({ queryPayload, ...params }, { signal } = {}) {
+    const config = {
+      params: { include_contact_inboxes: false, ...params },
+      signal,
+    };
+    return queryPayload
+      ? axios.post(`${this.url}/filter`, queryPayload, config)
+      : axios.get(this.url, config);
+  }
+
   show(id) {
     return axios.get(`${this.url}/${id}?include_contact_inboxes=false`);
   }
@@ -74,12 +85,6 @@ class ContactAPI extends ApiClient {
         ...leadsParam(options),
       },
       signal: options.signal,
-    });
-  }
-
-  active(page = 1, sortAttr = 'name') {
-    return axios.get(`${this.url}/active`, {
-      params: buildContactParams(page, sortAttr),
     });
   }
 

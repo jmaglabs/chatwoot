@@ -1,176 +1,100 @@
 <script setup>
-import { ref, computed, reactive, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
-import { debounce } from '@chatwoot/utils';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useCompaniesStore } from 'dashboard/stores/companies';
 import { useCompaniesPaywall } from 'dashboard/composables/useCompaniesPaywall';
+import { useListingPage } from 'dashboard/composables/listing/useListingPage';
+import { COMPANY_SITUATIONS } from 'dashboard/components-next/listing/situation';
+
+import Button from 'dashboard/components-next/button/Button.vue';
 import Paywall from 'dashboard/components-next/captain/pageComponents/Paywall.vue';
-
-import CompaniesListLayout from 'dashboard/components-next/Companies/CompaniesListLayout.vue';
-import CompaniesCard from 'dashboard/components-next/Companies/CompaniesCard/CompaniesCard.vue';
+import CompanyHeader from 'dashboard/components-next/Companies/CompaniesHeader/CompanyHeader.vue';
+import CompaniesListing from 'dashboard/components-next/Companies/CompaniesListing/CompaniesListing.vue';
 import CompanyCreateDialog from 'dashboard/components-next/Companies/CompanyCreateDialog.vue';
-
-const DEFAULT_SORT_FIELD = 'name';
-const DEBOUNCE_DELAY = 300;
+import BulkOperationDialog from 'dashboard/components-next/listing/BulkOperationDialog.vue';
+import ListingLayout from 'dashboard/components-next/listing/ListingLayout.vue';
 
 const companiesStore = useCompaniesStore();
-
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
+const { checkPermissions } = usePolicy();
+const { isReady, showPaywall } = useCompaniesPaywall();
 
-const { updateUISettings, uiSettings } = useUISettings();
+const createDialogRef = ref(null);
+const operationRef = ref(null);
 
 const companies = computed(() => companiesStore.getCompaniesList);
-const meta = computed(() => companiesStore.getMeta);
-const uiFlags = computed(() => companiesStore.getUIFlags);
+const total = computed(() => Number(companiesStore.getMeta.totalCount) || 0);
+const isCreating = computed(() => companiesStore.getUIFlags.creatingItem);
+const isAdmin = computed(() => checkPermissions(['administrator']));
 
-const searchQuery = computed(() => route.query?.search || '');
-const searchValue = ref(searchQuery.value);
-const createCompanyDialogRef = ref(null);
-const pageNumber = computed(() => Number(route.query?.page) || 1);
-
-const parseSortSettings = (sortString = '') => {
-  const hasDescending = sortString.startsWith('-');
-  const sortField = hasDescending ? sortString.slice(1) : sortString;
-  return {
-    sort: sortField || DEFAULT_SORT_FIELD,
-    order: hasDescending ? '-' : '',
-  };
-};
-
-const { companies_sort_by: companySortBy = DEFAULT_SORT_FIELD } =
-  uiSettings.value ?? {};
-const { sort: initialSort, order: initialOrder } =
-  parseSortSettings(companySortBy);
-
-const sortState = reactive({
-  activeSort: initialSort,
-  activeOrdering: initialOrder,
+const {
+  view,
+  searchText,
+  sortState,
+  page,
+  situation,
+  rowsPerPage,
+  selection,
+  selectionTarget,
+  error,
+  isFirstLoad,
+  isReloading,
+  change,
+  search,
+  setSort,
+  reload,
+} = useListingPage({
+  routeNames: ['companies_dashboard_index'],
+  situations: COMPANY_SITUATIONS,
+  sortSetting: 'companies_sort_by',
+  defaultSort: 'name',
+  rows: companies,
+  total,
+  extraFilters: computed(() =>
+    isReady.value && !showPaywall.value ? {} : null
+  ),
+  fetch: params => companiesStore.get(params),
+  errorMessage: () => t('LISTING.COMPANIES.ERROR'),
 });
 
-const activeSort = computed(() => sortState.activeSort);
-const activeOrdering = computed(() => sortState.activeOrdering);
-
-const isFetchingList = computed(() => uiFlags.value.fetchingList);
-const isCreatingCompany = computed(() => uiFlags.value.creatingItem);
-
-const buildSortAttr = () =>
-  `${sortState.activeOrdering}${sortState.activeSort}`;
-
-const sortParam = computed(() => buildSortAttr());
-
-const updateURLParams = (page, search = '', sort = '') => {
-  const query = {
-    ...route.query,
-    page: page.toString(),
-  };
-
-  if (search) {
-    query.search = search;
-  } else {
-    delete query.search;
-  }
-
-  if (sort) {
-    query.sort = sort;
-  } else {
-    delete query.sort;
-  }
-
-  router.replace({ query });
+const canClear = computed(() => Boolean(view.search || view.situation));
+const emptyMessage = computed(() =>
+  canClear.value
+    ? t('LISTING.COMPANIES.NO_MATCH')
+    : t('COMPANIES.EMPTY_STATE.TITLE')
+);
+const clearEverything = () => {
+  searchText.value = '';
+  change({ search: '', situation: '' });
 };
 
-const fetchCompanies = async (page, search, sort) => {
-  const currentPage = page ?? pageNumber.value;
-  const currentSearch = search ?? searchQuery.value;
-  const currentSort = sort ?? sortParam.value;
-
-  // Only update URL if arguments were explicitly provided
-  if (page !== undefined || search !== undefined || sort !== undefined) {
-    updateURLParams(currentPage, currentSearch, currentSort);
-  }
-
-  if (currentSearch) {
-    await companiesStore.search({
-      search: currentSearch,
-      page: currentPage,
-      sort: currentSort,
-    });
-  } else {
-    await companiesStore.get({
-      page: currentPage,
-      sort: currentSort,
-    });
-  }
-};
-
-const onSearch = debounce(query => {
-  searchValue.value = query;
-  fetchCompanies(1, query, sortParam.value);
-}, DEBOUNCE_DELAY);
-
-const onPageChange = page => {
-  fetchCompanies(page, searchValue.value, sortParam.value);
-};
-
-const showCompany = companyId => {
-  router.push({
-    name: 'companies_dashboard_show',
-    params: {
-      accountId: route.params.accountId,
-      companyId,
-    },
+const deleteMarked = () =>
+  operationRef.value.start({ action: 'delete', ...selectionTarget() });
+const deleteOne = ({ id, name }) =>
+  operationRef.value.start({
+    action: 'delete',
+    ids: [id],
+    name: name || t('COMPANIES.UNNAMED'),
   });
-};
-
-const openCreateCompanyDialog = () => {
-  createCompanyDialogRef.value?.open();
-};
 
 const createCompany = async company => {
   try {
-    const newCompany = await companiesStore.create(company);
-    createCompanyDialogRef.value?.onSuccess();
+    const { id } = await companiesStore.create(company);
+    createDialogRef.value?.onSuccess();
     useAlert(t('COMPANIES.CREATE.MESSAGES.SUCCESS'));
-    showCompany(newCompany.id);
+    router.push({
+      name: 'companies_dashboard_show',
+      params: { accountId: route.params.accountId, companyId: id },
+    });
   } catch {
     useAlert(t('COMPANIES.CREATE.MESSAGES.ERROR'));
   }
 };
-
-const handleSort = async ({ sort, order }) => {
-  Object.assign(sortState, { activeSort: sort, activeOrdering: order });
-
-  await updateUISettings({
-    companies_sort_by: buildSortAttr(),
-  });
-
-  fetchCompanies(1, searchValue.value, buildSortAttr());
-};
-
-const { isReady, showPaywall } = useCompaniesPaywall();
-
-const loadCompanies = () => {
-  searchValue.value = searchQuery.value;
-
-  if (!route.query.sort && sortParam.value !== DEFAULT_SORT_FIELD) {
-    updateURLParams(pageNumber.value, searchQuery.value, sortParam.value);
-  }
-
-  fetchCompanies();
-};
-
-watch(
-  [isReady, showPaywall],
-  ([ready, paywalled]) => {
-    if (ready && !paywalled) loadCompanies();
-  },
-  { immediate: true }
-);
 </script>
 
 <template>
@@ -185,56 +109,73 @@ watch(
     </h1>
     <Paywall feature-prefix="COMPANIES" />
   </section>
-  <CompaniesListLayout
+  <ListingLayout
     v-else
-    :search-value="searchValue"
-    :header-title="t('COMPANIES.HEADER')"
-    :current-page="pageNumber"
-    :total-items="Number(meta.totalCount || 0)"
-    :active-sort="activeSort"
-    :active-ordering="activeOrdering"
-    :is-fetching-list="isFetchingList"
-    :show-pagination-footer="!!companies.length"
-    @update:current-page="onPageChange"
-    @update:sort="handleSort"
-    @search="onSearch"
-    @create="openCreateCompanyDialog"
+    v-model:page="page"
+    v-model:situation="situation"
+    type="COMPANY"
+    :situations="COMPANY_SITUATIONS"
+    :selection="selection"
+    :total="total"
+    :items-per-page="rowsPerPage"
+    page-info="COMPANIES_LAYOUT.PAGINATION_FOOTER.SHOWING"
+    :has-rows="companies.length > 0"
+    :is-first-load="isFirstLoad"
+    :error="error"
+    :empty-message="emptyMessage"
+    :can-clear="canClear"
+    @retry="reload"
+    @clear="clearEverything"
   >
-    <div
-      v-if="isFetchingList || !isReady"
-      class="flex items-center justify-center p-8"
-    >
-      <span class="text-n-slate-11 text-base">{{
-        t('COMPANIES.LOADING')
-      }}</span>
-    </div>
-    <div
-      v-else-if="companies.length === 0"
-      class="flex items-center justify-center p-8"
-    >
-      <span class="text-n-slate-11 text-base">{{
-        t('COMPANIES.EMPTY_STATE.TITLE')
-      }}</span>
-    </div>
-    <div v-else class="divide-y divide-n-weak">
-      <CompaniesCard
-        v-for="company in companies"
-        :id="company.id"
-        :key="company.id"
-        :name="company.name"
-        :domain="company.domain"
-        :contacts-count="company.contactsCount || 0"
-        :avatar-url="company.avatarUrl"
-        :last-activity-at="company.lastActivityAt"
-        :description="company.description"
-        :additional-attributes="company.additionalAttributes"
-        @show-company="showCompany"
+    <template #header>
+      <CompanyHeader
+        :search-value="searchText"
+        :header-title="t('COMPANIES.HEADER')"
+        :active-sort="sortState.sort"
+        :active-ordering="sortState.order"
+        @search="search"
+        @update:sort="setSort"
+        @create="createDialogRef?.open()"
       />
-    </div>
-    <CompanyCreateDialog
-      ref="createCompanyDialogRef"
-      :is-loading="isCreatingCompany"
-      @create="createCompany"
+    </template>
+
+    <template #bulk-actions>
+      <Button
+        v-if="isAdmin"
+        :label="t('LISTING.BULK.DELETE')"
+        icon="i-lucide-trash-2"
+        variant="faded"
+        color="ruby"
+        size="sm"
+        type="button"
+        :disabled="operationRef?.isBusy"
+        @click="deleteMarked"
+      />
+    </template>
+
+    <CompaniesListing
+      :companies="companies"
+      :is-loading="isReloading"
+      :active-sort="sortState.sort"
+      :active-ordering="sortState.order"
+      :is-selected="selection.isSelected"
+      :is-page-selected="selection.isPageSelected"
+      :is-page-partly-selected="selection.isPagePartlySelected"
+      @toggle-row="selection.toggleRow"
+      @toggle-page="selection.togglePage"
+      @update:sort="setSort"
+      @delete="deleteOne"
     />
-  </CompaniesListLayout>
+  </ListingLayout>
+  <CompanyCreateDialog
+    ref="createDialogRef"
+    :is-loading="isCreating"
+    @create="createCompany"
+  />
+  <BulkOperationDialog
+    ref="operationRef"
+    type="Company"
+    @accepted="selection.clear"
+    @finished="reload"
+  />
 </template>

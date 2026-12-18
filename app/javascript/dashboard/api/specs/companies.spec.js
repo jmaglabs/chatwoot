@@ -35,6 +35,17 @@ describe('#CompanyAPI', () => {
       );
     });
 
+    it('#get combines search and situation, without empty values', () => {
+      companyAPI.get({ page: 2, sort: '-last_activity_at', q: 'a & b' });
+      companyAPI.get({ q: '', situation: 'inactive', per_page: 25 });
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v1/companies?page=2&sort=-last_activity_at&q=a+%26+b'
+      );
+      expect(axiosMock.get).toHaveBeenCalledWith(
+        '/api/v1/companies?page=1&sort=name&situation=inactive&per_page=25'
+      );
+    });
+
     it('#search encodes query params', () => {
       companyAPI.search('acme & co', 2, 'domain');
       expect(axiosMock.get).toHaveBeenCalledWith(

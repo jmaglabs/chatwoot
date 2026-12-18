@@ -1,0 +1,178 @@
+{
+  "LISTING": {
+    "SELECT_PAGE": "Marcar todos desta página",
+    "SELECT_ROW": "Marcar {name}",
+    "ROW_ACTIONS": "Ações",
+    "ROW_MENU": "Ações de {name}",
+    "FIELD": "{name}:",
+    "NO_VALUE": "—",
+    "LOADING": "Carregando a lista",
+    "TRY_AGAIN": "Tentar de novo",
+    "CLEAR_SEARCH": "Limpar busca e filtros",
+    "UPDATED": "{count} item na lista | {count} itens na lista",
+    "SITUATION": {
+      "LABEL": "Situação",
+      "ALL": "Todos",
+      "FILTER_LABEL": "Filtrar por situação",
+      "ONLINE": {
+        "LABEL": "Online agora",
+        "FILTER": "Online agora",
+        "CONTACT_HINT": "Está com o chat do site aberto neste momento. Quem fala só por WhatsApp não aparece como online."
+      },
+      "ACTIVE": {
+        "LABEL": "Ativo",
+        "FILTER": "Ativos",
+        "CONTACT_HINT": "Mandou mensagem nos últimos 30 dias.",
+        "COMPANY_HINT": "Algum contato da empresa mandou mensagem nos últimos 30 dias."
+      },
+      "INACTIVE": {
+        "LABEL": "Inativo",
+        "FILTER": "Inativos",
+        "CONTACT_HINT": "Não manda mensagem há 30 dias ou mais, ou nunca mandou.",
+        "COMPANY_HINT": "Nenhum contato da empresa manda mensagem há 30 dias ou mais."
+      },
+      "BLOCKED": {
+        "LABEL": "Bloqueado",
+        "FILTER": "Bloqueados",
+        "CONTACT_HINT": "Foi bloqueado pela equipe. As conversas novas já entram resolvidas e ninguém é avisado."
+      }
+    },
+    "CONTACTS": {
+      "CAPTION": "Lista de contatos",
+      "LEADS_CAPTION": "Lista de leads",
+      "UNNAMED": "Contato sem nome",
+      "ERROR": "Não foi possível carregar os contatos.",
+      "SEGMENT_MISSING": "Este segmento não existe mais.",
+      "CREATED_LINK": "Ver contato",
+      "COLUMNS": {
+        "NAME": "Nome",
+        "PHONE": "Telefone",
+        "EMAIL": "E-mail",
+        "COMPANY": "Empresa",
+        "LABELS": "Etiquetas",
+        "LAST_ACTIVITY": "Última atividade",
+        "LEAD_MARK": "Lead"
+      },
+      "MENU": {
+        "VIEW": "Ver contato",
+        "MESSAGE": "Enviar mensagem",
+        "EDIT": "Editar",
+        "DELETE": "Excluir"
+      },
+      "EDIT_TITLE": "Editar contato"
+    },
+    "COMPANIES": {
+      "CAPTION": "Lista de empresas",
+      "ERROR": "Não foi possível carregar as empresas.",
+      "NO_MATCH": "Nenhuma empresa encontrada com esta busca ou filtro.",
+      "COLUMNS": {
+        "NAME": "Nome",
+        "DOMAIN": "Domínio",
+        "CONTACTS": "Contatos",
+        "LAST_ACTIVITY": "Última atividade"
+      },
+      "MENU": {
+        "VIEW": "Ver empresa",
+        "DELETE": "Excluir"
+      }
+    },
+    "BULK": {
+      "LABEL": "Ações para os itens marcados",
+      "SELECTED": "{count} marcado | {count} marcados",
+      "SELECT_EVERYTHING": "Selecionar {count} deste filtro | Selecionar todos os {count} deste filtro",
+      "EVERYTHING_SELECTED": "Todos deste filtro estão marcados",
+      "CLEAR": "Limpar",
+      "ADD_LABELS": "Pôr etiqueta",
+      "REMOVE_LABELS": "Tirar etiqueta",
+      "SEARCH_LABELS": "Buscar etiqueta",
+      "NO_LABELS": "Nenhuma etiqueta encontrada.",
+      "APPLY": "Aplicar",
+      "MORE": "Mais ações",
+      "EXPORT": "Exportar",
+      "BLOCK": "Bloquear",
+      "UNBLOCK": "Desbloquear",
+      "DELETE": "Excluir"
+    },
+    "OPERATION": {
+      "PREPARING": "Conferindo os itens marcados…",
+      "CANNOT_UNDO": "Isto não pode ser desfeito.",
+      "TYPE_COUNT": "Para confirmar, digite a quantidade: {count}",
+      "FROZEN": "Só entram os itens que já estavam no filtro agora. O que chegar depois fica de fora.",
+      "PROGRESS": "{processed} de {total}",
+      "PROGRESS_HINT": "Pode fechar esta janela. Se sair da lista, o trabalho continua, mas o resultado não aparece aqui.",
+      "CLOSE": "Fechar",
+      "NOT_DONE": "{count} não foi alterado: | {count} não foram alterados:",
+      "MORE_FAILURES": "e mais {count} | e mais {count}",
+      "REASON": {
+        "ONLINE": "{count} está online agora. Tente de novo mais tarde. | {count} estão online agora. Tente de novo mais tarde.",
+        "NOT_FOUND": "{count} já não existia mais. | {count} já não existiam mais.",
+        "INVALID": "{count} tem um dado inválido no cadastro. | {count} têm um dado inválido no cadastro.",
+        "ERROR": "{count} falhou por um erro interno. | {count} falharam por um erro interno."
+      },
+      "ERRORS": {
+        "SELECTION_EXPIRED": "A seleção venceu. Marque os itens de novo.",
+        "WRONG_COUNT": "A quantidade não confere. Marque os itens de novo.",
+        "EMPTY_SELECTION": "Estes itens não existem mais.",
+        "LABELS_MISSING": "Estas etiquetas não existem mais.",
+        "FORBIDDEN": "Você não tem permissão para fazer isto.",
+        "EXPORT_BUSY": "Já existem exportações em andamento. Espere uma terminar.",
+        "UNKNOWN": "Não foi possível concluir. Tente de novo."
+      },
+      "CONTACT": {
+        "DELETE": {
+          "TITLE": "Excluir {count} contato? | Excluir {count} contatos?",
+          "TITLE_ONE": "Excluir {name}?",
+          "CONFIRM": "Excluir",
+          "WORKING": "Excluindo contatos",
+          "DONE": "{count} contato excluído | {count} contatos excluídos",
+          "LOSS": "Vai junto {count} conversa, com mensagens, notas e avaliações. | Vão junto {count} conversas, com mensagens, notas e avaliações.",
+          "LOSS_NONE": "Não há conversa para apagar. As notas do contato vão junto.",
+          "ONLINE": "Quem estiver online agora não é excluído."
+        },
+        "BLOCK": {
+          "TITLE": "Bloquear {count} contato? | Bloquear {count} contatos?",
+          "CONFIRM": "Bloquear",
+          "WORKING": "Bloqueando contatos",
+          "DONE": "{count} contato bloqueado | {count} contatos bloqueados",
+          "DETAIL": "As conversas novas deles já entram resolvidas e ninguém é avisado. Você pode desbloquear depois."
+        },
+        "UNBLOCK": {
+          "TITLE": "Desbloquear {count} contato? | Desbloquear {count} contatos?",
+          "CONFIRM": "Desbloquear",
+          "WORKING": "Desbloqueando contatos",
+          "DONE": "{count} contato desbloqueado | {count} contatos desbloqueados",
+          "DETAIL": "As conversas novas deles voltam a entrar e a avisar a equipe."
+        },
+        "ADD_LABELS": {
+          "TITLE": "Pôr etiqueta em {count} contato? | Pôr etiqueta em {count} contatos?",
+          "CONFIRM": "Pôr etiqueta",
+          "WORKING": "Pondo etiquetas",
+          "DONE": "Etiqueta posta em {count} contato | Etiqueta posta em {count} contatos",
+          "DETAIL": "Etiquetas: {labels}"
+        },
+        "REMOVE_LABELS": {
+          "TITLE": "Tirar etiqueta de {count} contato? | Tirar etiqueta de {count} contatos?",
+          "CONFIRM": "Tirar etiqueta",
+          "WORKING": "Tirando etiquetas",
+          "DONE": "Etiqueta tirada de {count} contato | Etiqueta tirada de {count} contatos",
+          "DETAIL": "Etiquetas: {labels}"
+        },
+        "EXPORT": {
+          "DONE": "Exportação de {count} contato iniciada | Exportação de {count} contatos iniciada",
+          "LINK": "Ver exportações"
+        }
+      },
+      "COMPANY": {
+        "DELETE": {
+          "TITLE": "Excluir {count} empresa? | Excluir {count} empresas?",
+          "TITLE_ONE": "Excluir {name}?",
+          "CONFIRM": "Excluir",
+          "WORKING": "Excluindo empresas",
+          "DONE": "{count} empresa excluída | {count} empresas excluídas",
+          "LOSS": "{count} contato continua na lista e só perde a ligação com a empresa. | {count} contatos continuam na lista e só perdem a ligação com a empresa.",
+          "LOSS_NONE": "Nenhum contato está ligado a ela."
+        }
+      }
+    }
+  }
+}

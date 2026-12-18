@@ -36,8 +36,12 @@ export const routes = [
       {
         path: 'active',
         name: 'contacts_dashboard_active',
-        component: ContactsIndex,
-        meta: commonMeta,
+        // Old page, now a quick filter of the list.
+        redirect: ({ params }) => ({
+          name: 'contacts_dashboard_index',
+          params,
+          query: { situation: 'online' },
+        }),
       },
     ],
   },

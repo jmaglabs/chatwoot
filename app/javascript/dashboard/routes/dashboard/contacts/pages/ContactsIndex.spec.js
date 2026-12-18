@@ -3,188 +3,112 @@ import { createRouter, createMemoryHistory } from 'vue-router';
 import { createStore } from 'vuex';
 import { withFullI18n } from 'test-i18n';
 import ContactAPI from 'dashboard/api/contacts';
+import BulkOperationsAPI from 'dashboard/api/bulkOperations';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import contacts from 'dashboard/store/modules/contacts';
+import { routes as contactRoutes } from '../routes';
 import ContactsIndex from './ContactsIndex.vue';
 import LeadsIndex from './LeadsIndex.vue';
 
 withFullI18n();
+vi.mock('dashboard/composables/usePolicy');
 
-const validSegment = {
-  id: 1,
-  name: 'Matching Twelve',
+const segment = (id, name, operator) => ({
+  id,
+  name,
   query: {
     payload: [
       {
         attribute_key: 'contract_count',
-        filter_operator: 'equal_to',
+        filter_operator: operator,
         values: ['12'],
       },
     ],
   },
-};
-const invalidSegment = {
-  id: 2,
-  name: 'Legacy Contains',
-  query: {
-    payload: [
-      {
-        attribute_key: 'contract_count',
-        filter_operator: 'contains',
-        values: ['34'],
-      },
-    ],
-  },
-};
-const matchingContacts = {
-  data: {
-    payload: [{ id: 1, name: 'Twelve Contracts' }],
-    meta: { count: 1, current_page: 1 },
-  },
-};
-
-const mountSegment = async id => {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [
-      {
-        path: '/contacts/segments/:segmentId',
-        name: 'contacts_dashboard_segments_index',
-        component: ContactsIndex,
-      },
-    ],
-  });
-  const store = createStore({
-    getters: { getUISettings: () => ({}) },
-    modules: {
-      contacts: { ...contacts, state: () => structuredClone(contacts.state) },
-      customViews: {
-        namespaced: true,
-        getters: {
-          getUIFlags: () => ({ isFetching: false }),
-          getContactCustomViews: () => [validSegment, invalidSegment],
-        },
-      },
-    },
-  });
-  await router.push(`/contacts/segments/${id}`);
-  const wrapper = mount(ContactsIndex, {
-    global: {
-      plugins: [router, store],
-      stubs: {
-        ContactListHeaderWrapper: true,
-        ContactsActiveFiltersPreview: true,
-        ContactsList: {
-          props: ['contacts'],
-          template:
-            '<ul><li v-for="contact in contacts" :key="contact.id">{{ contact.name }}</li></ul>',
-        },
-      },
-    },
-  });
-  await flushPromises();
-  return { wrapper, router };
-};
-
-describe('ContactsIndex saved segments', () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it('shows a rejected segment without the previous contacts or count and recovers on navigation', async () => {
-    vi.spyOn(ContactAPI, 'filter')
-      .mockResolvedValueOnce(matchingContacts)
-      .mockRejectedValueOnce({ response: { status: 422 } })
-      .mockResolvedValueOnce(matchingContacts);
-    const { wrapper, router } = await mountSegment(validSegment.id);
-
-    expect(wrapper.text()).toContain('Twelve Contracts');
-    expect(wrapper.get('footer').text()).toContain(
-      'Showing 1 - 1 of 1 contact'
-    );
-
-    await router.push('/contacts/segments/2');
-    await flushPromises();
-
-    expect(wrapper.get('[role="alert"]').text()).toBe(
-      'This segment has an invalid filter. Edit the segment to fix it.'
-    );
-    expect(wrapper.text()).not.toContain('Twelve Contracts');
-    expect(wrapper.find('footer').exists()).toBe(false);
-    expect(
-      wrapper.findComponent({ name: 'ContactListHeaderWrapper' }).exists()
-    ).toBe(true);
-
-    await router.push('/contacts/segments/1');
-    await flushPromises();
-
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
-    expect(wrapper.text()).toContain('Twelve Contracts');
-    expect(wrapper.get('footer').text()).toContain(
-      'Showing 1 - 1 of 1 contact'
-    );
-    wrapper.unmount();
-  });
-
-  it('keeps the current results when a previous segment request fails after navigation', async () => {
-    const previousRequest = Promise.withResolvers();
-    vi.spyOn(ContactAPI, 'filter')
-      .mockReturnValueOnce(previousRequest.promise)
-      .mockResolvedValueOnce(matchingContacts);
-    const { wrapper, router } = await mountSegment(invalidSegment.id);
-
-    await router.push('/contacts/segments/1');
-    await flushPromises();
-
-    expect(wrapper.text()).toContain('Twelve Contracts');
-
-    previousRequest.reject({ response: { status: 422 } });
-    await flushPromises();
-
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
-    expect(wrapper.text()).toContain('Twelve Contracts');
-    expect(wrapper.get('footer').text()).toContain(
-      'Showing 1 - 1 of 1 contact'
-    );
-    wrapper.unmount();
-  });
 });
+const validSegment = segment(1, 'Matching Twelve', 'equal_to');
+const invalidSegment = segment(2, 'Legacy Contains', 'contains');
 
-describe('ContactsIndex leads view', () => {
-  afterEach(() => vi.restoreAllMocks());
+const contact = (id, name, attributes = {}) => ({
+  id,
+  name,
+  labels: [],
+  additional_attributes: {},
+  situations: { online: 'online', offline: 'inactive' },
+  ...attributes,
+});
+const answer = (payload, count = payload.length) => ({
+  data: { payload, meta: { count, current_page: 1 } },
+});
+const matchingContacts = answer([contact(1, 'Twelve Contracts')]);
 
-  const mountLeads = async (query = '') => {
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [
-        {
-          path: '/leads',
-          name: 'leads_dashboard_index',
-          component: LeadsIndex,
-        },
-      ],
+const ROUTES = [
+  ['/contacts', 'contacts_dashboard_index', ContactsIndex],
+  ['/contacts/labels/:label', 'contacts_dashboard_labels_index', ContactsIndex],
+  [
+    '/contacts/segments/:segmentId',
+    'contacts_dashboard_segments_index',
+    ContactsIndex,
+  ],
+  ['/leads', 'leads_dashboard_index', LeadsIndex],
+  ['/contacts/:contactId', 'contacts_edit', { template: '<div />' }],
+  [
+    '/contacts/labels/:label/:contactId',
+    'contacts_edit_label',
+    { template: '<div />' },
+  ],
+  [
+    '/contacts/segments/:segmentId/:contactId',
+    'contacts_edit_segment',
+    { template: '<div />' },
+  ],
+].map(([path, name, component]) => ({ path, name, component }));
+
+describe('ContactsIndex', () => {
+  let wrapper;
+  let router;
+
+  const visit = async (address, { permissions = ['administrator'] } = {}) => {
+    usePolicy.mockReturnValue({
+      checkPermissions: wanted =>
+        wanted.some(permission => permissions.includes(permission)),
     });
+    router = createRouter({ history: createMemoryHistory(), routes: ROUTES });
     const store = createStore({
       getters: { getUISettings: () => ({}) },
       modules: {
         contacts: { ...contacts, state: () => structuredClone(contacts.state) },
+        labels: { namespaced: true, getters: { getLabels: () => [] } },
         customViews: {
           namespaced: true,
           getters: {
             getUIFlags: () => ({ isFetching: false }),
-            getContactCustomViews: () => [],
+            getContactCustomViews: () => [validSegment, invalidSegment],
           },
+          actions: { get: vi.fn() },
         },
       },
     });
-    await router.push(`/leads${query}`);
-    const wrapper = mount(LeadsIndex, {
+    await router.push(address);
+    const { component } = ROUTES.find(
+      ({ name }) => name === router.currentRoute.value.name
+    );
+    wrapper = mount(component, {
       global: {
         plugins: [router, store],
         stubs: {
           ContactListHeaderWrapper: true,
           ContactsActiveFiltersPreview: true,
-          ContactsList: {
-            props: ['contacts'],
-            template:
-              '<ul><li v-for="contact in contacts" :key="contact.id">{{ contact.name }}</li></ul>',
+          ContactEmptyState: true,
+          EditContactDialog: true,
+          ComposeConversation: true,
+          BulkOperationDialog: {
+            template: '<div />',
+            methods: {
+              start(options) {
+                this.$emit('started', options);
+              },
+            },
           },
         },
       },
@@ -193,39 +117,292 @@ describe('ContactsIndex leads view', () => {
     return wrapper;
   };
 
-  it('lists only leads, the newest marks first', async () => {
-    const get = vi.spyOn(ContactAPI, 'get').mockResolvedValue(matchingContacts);
-    const wrapper = await mountLeads();
+  const header = () =>
+    wrapper.findComponent({ name: 'ContactListHeaderWrapper' });
+  const button = text =>
+    wrapper.findAll('button').find(item => item.text().includes(text));
+  const mark = async (index, checked = true) => {
+    await wrapper.findAll('input[type="checkbox"]')[index].setValue(checked);
+  };
 
-    expect(get).toHaveBeenCalledWith(1, '-lead_marked_at', undefined, {
-      leads: true,
-    });
-    expect(wrapper.text()).toContain('Twelve Contracts');
-    expect(
-      wrapper.findComponent({ name: 'ContactListHeaderWrapper' }).props()
-    ).toMatchObject({ headerTitle: 'Leads', isLeadsView: true });
-    wrapper.unmount();
+  afterEach(() => {
+    wrapper?.unmount();
+    vi.restoreAllMocks();
   });
 
-  it('searches only among the leads', async () => {
-    const search = vi
-      .spyOn(ContactAPI, 'search')
-      .mockResolvedValue(matchingContacts);
-    const wrapper = await mountLeads('?search=ana');
-    await vi.waitFor(() => expect(search).toHaveBeenCalled());
+  describe('saved segments', () => {
+    it('shows a rejected segment without the previous contacts or count and recovers on navigation', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValueOnce(matchingContacts)
+        .mockRejectedValueOnce({ response: { status: 422 } })
+        .mockResolvedValueOnce(matchingContacts);
+      await visit('/contacts/segments/1');
 
-    expect(search.mock.calls[0][0]).toBe('ana');
-    expect(search.mock.calls[0][4]).toEqual({ leads: true });
-    wrapper.unmount();
+      expect(list.mock.calls[0][0].queryPayload).toEqual(validSegment.query);
+      expect(wrapper.text()).toContain('Twelve Contracts');
+      expect(wrapper.get('footer').text()).toContain(
+        'Showing 1 - 1 of 1 contact'
+      );
+
+      await router.push('/contacts/segments/2');
+      await flushPromises();
+
+      expect(wrapper.get('[role="alert"]').text()).toContain(
+        'This segment has an invalid filter. Edit the segment to fix it.'
+      );
+      expect(wrapper.text()).not.toContain('Twelve Contracts');
+      expect(wrapper.find('footer').exists()).toBe(false);
+      expect(header().exists()).toBe(true);
+
+      await router.push('/contacts/segments/1');
+      await flushPromises();
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+      expect(wrapper.text()).toContain('Twelve Contracts');
+    });
+
+    it('keeps the current results when a previous segment request fails after navigation', async () => {
+      const previousRequest = Promise.withResolvers();
+      vi.spyOn(ContactAPI, 'list')
+        .mockReturnValueOnce(previousRequest.promise)
+        .mockResolvedValueOnce(matchingContacts);
+      await visit('/contacts/segments/2');
+
+      await router.push('/contacts/segments/1');
+      await flushPromises();
+      previousRequest.reject({ response: { status: 422 } });
+      await flushPromises();
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+      expect(wrapper.text()).toContain('Twelve Contracts');
+      expect(wrapper.get('footer').text()).toContain(
+        'Showing 1 - 1 of 1 contact'
+      );
+    });
+
+    it('says that a segment no longer exists instead of loading forever', async () => {
+      const list = vi.spyOn(ContactAPI, 'list');
+      await visit('/contacts/segments/99');
+
+      expect(list).not.toHaveBeenCalled();
+      expect(wrapper.get('[role="alert"]').text()).toContain(
+        'This segment no longer exists.'
+      );
+    });
   });
 
-  it('explains how a contact becomes a lead when there are none', async () => {
-    vi.spyOn(ContactAPI, 'get').mockResolvedValue({
-      data: { payload: [], meta: { count: 0, current_page: 1 } },
-    });
-    const wrapper = await mountLeads();
+  describe('filters in the address', () => {
+    it('combines label, search, situation and page', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(answer([contact(1, 'Ana')], 30));
+      await visit('/contacts/labels/vip?search=ana&situation=inactive&page=2');
 
-    expect(wrapper.text()).toContain('No leads yet');
-    wrapper.unmount();
+      expect(list.mock.calls[0][0]).toEqual({
+        labels: ['vip'],
+        q: 'ana',
+        situation: 'inactive',
+        page: 2,
+        per_page: 25,
+        sort: '-last_activity_at',
+      });
+      expect(wrapper.get('footer').text()).toContain(
+        'Showing 26 - 30 of 30 contacts'
+      );
+    });
+
+    it('goes back to the first page and drops the marks with another situation', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(answer([contact(1, 'Ana')], 30));
+      await visit('/contacts?page=2');
+      await mark(1);
+      expect(wrapper.text()).toContain('1 selected');
+
+      await button('Inactive').trigger('click');
+      await flushPromises();
+
+      expect(router.currentRoute.value.query).toEqual({
+        situation: 'inactive',
+      });
+      expect(list.mock.lastCall[0]).toMatchObject({
+        page: 1,
+        situation: 'inactive',
+      });
+      expect(wrapper.text()).not.toContain('1 selected');
+    });
+
+    it('opens the last page when the current one became empty', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValueOnce(answer([], 30))
+        .mockResolvedValue(answer([contact(1, 'Ana')], 30));
+      await visit('/contacts?page=3');
+
+      expect(list.mock.lastCall[0].page).toBe(2);
+      expect(wrapper.text()).toContain('Ana');
+    });
+
+    it('offers to clear a filter without results', async () => {
+      const list = vi.spyOn(ContactAPI, 'list').mockResolvedValue(answer([]));
+      await visit('/contacts?situation=blocked&search=x');
+
+      expect(wrapper.find('footer').exists()).toBe(false);
+      await button('Clear search and filters').trigger('click');
+      await flushPromises();
+      expect(router.currentRoute.value.query).toEqual({});
+      expect(list.mock.lastCall[0]).not.toHaveProperty('situation');
+    });
+
+    it('sorts by the column that was clicked', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(matchingContacts);
+      await visit('/contacts');
+      const column = wrapper
+        .findAll('th')
+        .find(item => item.text().includes('Name'));
+      await column.get('button').trigger('click');
+      await flushPromises();
+      expect(list.mock.lastCall[0].sort).toBe('name');
+      expect(column.attributes('aria-sort')).toBe('ascending');
+      await column.get('button').trigger('click');
+      await flushPromises();
+      expect(list.mock.lastCall[0].sort).toBe('-name');
+    });
+  });
+
+  describe('rows', () => {
+    it('says the situation in words, following presence', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(
+        answer([
+          contact(1, 'Ana', { availability_status: 'online' }),
+          contact(2, 'Bia', { availability_status: 'offline' }),
+          contact(3, 'Caio', {
+            situations: { online: 'blocked', offline: 'blocked' },
+          }),
+        ])
+      );
+      await visit('/contacts');
+      const rows = wrapper.findAll('tbody tr').map(row => row.text());
+
+      expect(rows[0]).toContain('Online now');
+      expect(rows[1]).toContain('Inactive');
+      expect(rows[2]).toContain('Blocked');
+    });
+
+    it('opens the contact, but not from the checkbox', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(
+        answer([contact(7, 'Ana')])
+      );
+      await visit('/contacts/labels/vip?page=1');
+      const push = vi.spyOn(router, 'push');
+      await wrapper.get('tbody input[type="checkbox"]').trigger('click');
+      expect(push).not.toHaveBeenCalled();
+
+      await wrapper.get('tbody td:nth-child(3)').trigger('click');
+      expect(push.mock.lastCall[0]).toMatchObject({
+        name: 'contacts_edit_label',
+        params: { contactId: 7, label: 'vip' },
+      });
+    });
+  });
+
+  describe('marked rows', () => {
+    const started = () =>
+      wrapper.findComponent({ ref: 'operationRef' }).emitted('started');
+
+    it('keeps the marks from page to page and deletes only those', async () => {
+      vi.spyOn(ContactAPI, 'list')
+        .mockResolvedValueOnce(answer([contact(1, 'Ana')], 30))
+        .mockResolvedValue(answer([contact(2, 'Bia')], 30));
+      await visit('/contacts');
+      await mark(1);
+      await router.push('/contacts?page=2');
+      await flushPromises();
+      await mark(1);
+
+      expect(wrapper.text()).toContain('2 selected');
+      await button('Delete').trigger('click');
+      expect(started()[0]).toEqual([{ action: 'delete', ids: [1, 2] }]);
+    });
+
+    it('sends the filters, not the ids, for everything in the filter', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(
+        answer([contact(1, 'Ana')], 30)
+      );
+      await visit('/contacts/labels/vip?situation=inactive&search=a');
+      await mark(0);
+      await button('Select all 30 in this filter').trigger('click');
+
+      expect(wrapper.text()).toContain('30 selected');
+      await button('Delete').trigger('click');
+      expect(started()[0]).toEqual([
+        {
+          action: 'delete',
+          filters: { labels: ['vip'], q: 'a', situation: 'inactive' },
+        },
+      ]);
+    });
+
+    it('does not offer to delete to an agent', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(matchingContacts);
+      const select = vi.spyOn(BulkOperationsAPI, 'select');
+      await visit('/contacts', { permissions: ['agent'] });
+      await mark(1);
+
+      expect(button('Add label')).toBeTruthy();
+      expect(button('Delete')).toBeUndefined();
+      expect(select).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('leads', () => {
+    it('lists only leads, the newest marks first', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(matchingContacts);
+      await visit('/leads');
+
+      expect(list.mock.calls[0][0]).toEqual({
+        leads: true,
+        page: 1,
+        per_page: 25,
+        sort: '-lead_marked_at',
+      });
+      expect(wrapper.text()).toContain('Twelve Contracts');
+      expect(header().props()).toMatchObject({
+        headerTitle: 'Leads',
+        isLeadsView: true,
+      });
+    });
+
+    it('searches only among the leads', async () => {
+      const list = vi
+        .spyOn(ContactAPI, 'list')
+        .mockResolvedValue(matchingContacts);
+      await visit('/leads?search=ana');
+
+      expect(list.mock.calls[0][0]).toMatchObject({ leads: true, q: 'ana' });
+    });
+
+    it('explains how a contact becomes a lead when there are none', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(answer([]));
+      await visit('/leads');
+
+      expect(wrapper.text()).toContain('No leads yet');
+    });
+  });
+
+  it('sends the old "Active" address to the online filter', async () => {
+    const { redirect } = contactRoutes[0].children.find(
+      ({ path }) => path === 'active'
+    );
+    expect(redirect({ params: { accountId: '3' } })).toEqual({
+      name: 'contacts_dashboard_index',
+      params: { accountId: '3' },
+      query: { situation: 'online' },
+    });
   });
 });

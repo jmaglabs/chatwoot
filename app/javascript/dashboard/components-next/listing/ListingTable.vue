@@ -1,0 +1,230 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { useElementSize } from '@vueuse/core';
+
+import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+
+// The one list of the CRM: contacts, leads and companies. A table where it fits and a
+// compact list where it does not, with the same cells in both.
+const props = defineProps({
+  // [{ key, label, sortKey, sortDescendingFirst, class, isEmpty(row), showLabel }]
+  // The first column is the title of the row. `isEmpty` hides the cell and `showLabel`
+  // shows its name in the compact list.
+  columns: { type: Array, required: true },
+  rows: { type: Array, required: true },
+  caption: { type: String, required: true },
+  rowName: { type: Function, required: true },
+  rowRoute: { type: Function, required: true },
+  isSelected: { type: Function, required: true },
+  isPageSelected: { type: Boolean, default: false },
+  isPagePartlySelected: { type: Boolean, default: false },
+  activeSort: { type: String, default: '' },
+  activeOrdering: { type: String, default: '' },
+  isLoading: { type: Boolean, default: false },
+});
+
+const emit = defineEmits(['toggleRow', 'togglePage', 'update:sort']);
+
+const COMPACT_BELOW = 880;
+
+const { t } = useI18n();
+const router = useRouter();
+
+const containerRef = ref(null);
+const { width } = useElementSize(containerRef);
+const isCompact = computed(
+  () => width.value > 0 && width.value < COMPACT_BELOW
+);
+
+const titleColumn = computed(() => props.columns[0]);
+const detailColumns = computed(() => props.columns.slice(1));
+const visibleDetails = row =>
+  detailColumns.value.filter(column => !column.isEmpty?.(row));
+
+const isSorted = column => column.sortKey === props.activeSort;
+const ariaSort = column => {
+  if (!column.sortKey) return undefined;
+  if (!isSorted(column)) return 'none';
+  return props.activeOrdering === '-' ? 'descending' : 'ascending';
+};
+const sortIcon = column => {
+  if (!isSorted(column)) return 'i-lucide-chevrons-up-down';
+  return props.activeOrdering === '-'
+    ? 'i-lucide-arrow-down'
+    : 'i-lucide-arrow-up';
+};
+const sortBy = column => {
+  const firstOrder = column.sortDescendingFirst ? '-' : '';
+  const flipped = props.activeOrdering === '-' ? '' : '-';
+  emit('update:sort', {
+    sort: column.sortKey,
+    order: isSorted(column) ? flipped : firstOrder,
+  });
+};
+
+// The whole row opens the record, except over something that has its own click.
+const openRow = (event, row) => {
+  if (event.target.closest('a, button, input, label, [data-keep-row]')) return;
+  if (window.getSelection()?.toString()) return;
+  router.push(props.rowRoute(row));
+};
+</script>
+
+<template>
+  <div
+    ref="containerRef"
+    class="w-full transition-opacity"
+    :class="{ 'opacity-60': isLoading }"
+    :aria-busy="isLoading"
+  >
+    <div v-if="isCompact" data-testid="listing-compact">
+      <label
+        class="sticky top-0 z-10 flex items-center gap-3 py-2.5 text-sm border-b cursor-pointer bg-n-surface-1 border-n-weak text-n-slate-11"
+      >
+        <Checkbox
+          :model-value="isPageSelected"
+          :indeterminate="isPagePartlySelected"
+          class="shrink-0"
+          @change="emit('togglePage', $event.target.checked)"
+        />
+        {{ t('LISTING.SELECT_PAGE') }}
+      </label>
+      <ul class="m-0 list-none divide-y divide-n-weak" :aria-label="caption">
+        <li
+          v-for="row in rows"
+          :key="row.id"
+          class="flex items-start gap-1 py-2.5 cursor-pointer"
+          :class="{ 'bg-n-slate-3 dark:bg-n-solid-3': isSelected(row.id) }"
+          @click="openRow($event, row)"
+        >
+          <label class="py-2 cursor-pointer pe-2 shrink-0">
+            <Checkbox
+              :model-value="isSelected(row.id)"
+              :label="t('LISTING.SELECT_ROW', { name: rowName(row) })"
+              @change="emit('toggleRow', row.id, $event.target.checked)"
+            />
+          </label>
+          <div class="flex flex-col flex-1 min-w-0 gap-1.5">
+            <slot :name="`cell-${titleColumn.key}`" :row="row" is-compact />
+            <dl class="flex flex-wrap items-center m-0 gap-x-3 gap-y-1">
+              <div
+                v-for="column in visibleDetails(row)"
+                :key="column.key"
+                class="flex items-baseline max-w-full min-w-0 gap-1 text-sm"
+              >
+                <dt
+                  class="text-n-slate-11"
+                  :class="{ 'sr-only': !column.showLabel }"
+                >
+                  {{ t('LISTING.FIELD', { name: column.label }) }}
+                </dt>
+                <dd class="min-w-0 m-0 text-n-slate-11">
+                  <slot :name="`cell-${column.key}`" :row="row" is-compact />
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div class="shrink-0" data-keep-row>
+            <slot name="menu" :row="row" />
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <table v-else class="w-full text-sm border-separate border-spacing-0">
+      <caption class="sr-only">
+        {{
+          caption
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th
+            scope="col"
+            class="sticky top-0 z-10 w-10 p-0 border-b bg-n-surface-1 border-n-weak"
+          >
+            <label class="block p-3 cursor-pointer">
+              <Checkbox
+                :model-value="isPageSelected"
+                :indeterminate="isPagePartlySelected"
+                :label="t('LISTING.SELECT_PAGE')"
+                @change="emit('togglePage', $event.target.checked)"
+              />
+            </label>
+          </th>
+          <th
+            v-for="column in columns"
+            :key="column.key"
+            scope="col"
+            :aria-sort="ariaSort(column)"
+            class="sticky top-0 z-10 px-3 py-2 font-medium border-b text-start whitespace-nowrap bg-n-surface-1 border-n-weak text-n-slate-11"
+            :class="column.class"
+          >
+            <button
+              v-if="column.sortKey"
+              type="button"
+              class="inline-flex items-center gap-1 p-0 font-medium hover:text-n-slate-12"
+              :class="{ 'text-n-slate-12': isSorted(column) }"
+              @click="sortBy(column)"
+            >
+              {{ column.label }}
+              <Icon :icon="sortIcon(column)" class="size-3.5 shrink-0" />
+            </button>
+            <template v-else>{{ column.label }}</template>
+          </th>
+          <th
+            scope="col"
+            class="sticky top-0 z-10 w-12 border-b bg-n-surface-1 border-n-weak"
+          >
+            <span class="sr-only">{{ t('LISTING.ROW_ACTIONS') }}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="row in rows"
+          :key="row.id"
+          class="cursor-pointer [&>td]:border-b [&>td]:border-n-weak"
+          :class="
+            isSelected(row.id)
+              ? 'bg-n-slate-3 dark:bg-n-solid-3'
+              : 'hover:bg-n-alpha-1'
+          "
+          :data-testid="`listing-row-${row.id}`"
+          @click="openRow($event, row)"
+        >
+          <td class="p-0">
+            <label class="block p-3 cursor-pointer">
+              <Checkbox
+                :model-value="isSelected(row.id)"
+                :label="t('LISTING.SELECT_ROW', { name: rowName(row) })"
+                @change="emit('toggleRow', row.id, $event.target.checked)"
+              />
+            </label>
+          </td>
+          <td
+            v-for="column in columns"
+            :key="column.key"
+            class="px-3 py-2 align-middle text-n-slate-11"
+            :class="column.class"
+          >
+            <slot
+              v-if="!column.isEmpty?.(row)"
+              :name="`cell-${column.key}`"
+              :row="row"
+            />
+            <span v-else class="text-n-slate-9" aria-hidden="true">
+              {{ t('LISTING.NO_VALUE') }}
+            </span>
+          </td>
+          <td class="px-2 py-1 text-end" data-keep-row>
+            <slot name="menu" :row="row" />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>

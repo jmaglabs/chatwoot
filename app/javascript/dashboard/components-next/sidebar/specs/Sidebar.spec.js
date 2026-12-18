@@ -24,7 +24,6 @@ const ROUTES = {
   canned_list: EVERYONE,
   crm_funnels: EVERYONE,
   contacts_dashboard_index: EVERYONE,
-  contacts_dashboard_active: EVERYONE,
   companies_dashboard_index: EVERYONE,
   leads_dashboard_index: EVERYONE,
   crm_lead_sources: ADMIN,
