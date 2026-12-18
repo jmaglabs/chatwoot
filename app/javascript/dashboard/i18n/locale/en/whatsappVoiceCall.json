@@ -200,6 +200,11 @@
       "CALL_LIMIT": "Meta does not allow another call to this customer right now (call limit). Try again later.",
       "META_ERROR": "Meta returned an error: {message}",
       "RULES": "Meta rules: permission lasts 7 days (or forever, if the customer chooses). At most 1 request per day and 2 per week; 4 unanswered calls in a row revoke the permission. Business-initiated calls are billed per minute (Brazil: BRL 0.0556/min).",
+      "CAPTURE": {
+        "RECORD": "The call will be recorded. Both sides hear an announcement at the start.",
+        "TRANSCRIBE": "The call will be transcribed. Both sides hear an announcement at the start.",
+        "BOTH": "The call will be recorded and transcribed. Both sides hear an announcement at the start."
+      },
       "PERMISSION": {
         "NONE": "The customer has not allowed calls yet.",
         "REQUESTED": "Permission requested on {date}. Waiting for the customer.",

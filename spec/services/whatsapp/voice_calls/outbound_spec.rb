@@ -117,6 +117,20 @@ describe Whatsapp::VoiceCalls::Outbound do
       expect(status[:messaging_window_open]).to be(false)
     end
 
+    it 'says whether the call will be recorded and transcribed, without the other settings' do
+      stub_permissions
+      expect(outbound.status[:capture]).to eq(record: false, transcribe: false)
+
+      channel.update!(provider_config: channel.provider_config.merge('record_voice_calls' => true, 'voice_call_capture_purpose' => 'qualidade'))
+      status = described_class.new(conversation: conversation.reload, user: agent).status
+      expect(status[:capture]).to eq(record: true, transcribe: false)
+    end
+
+    it 'does not tell the inbox choices to agents outside the inbox' do
+      outsider = create(:user, account: account, role: :agent)
+      expect(described_class.new(conversation: conversation, user: outsider).status).not_to include(:capture)
+    end
+
     it 'does not call Meta when blocked' do
       CrmSendSetting.create!(account: account, paused: true, paused_at: Time.current)
       expect(outbound.status).to include(blocked_reason: 'account_paused', can_start_call: false, permission: nil)

@@ -10,21 +10,21 @@ import { useOperators } from './operators';
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 const textFilter = (placeholder, inputType = 'plainText') => ({
-  attributeKey: 'captain_condition',
-  value: 'captain_condition',
-  label: 'Captain',
+  attributeKey: 'content',
+  value: 'content',
+  label: 'Content',
   inputType,
   options: [],
   placeholder,
-  filterOperators: [{ value: 'detects', label: 'Detects', hasInput: true }],
+  filterOperators: [{ value: 'contains', label: 'Contains', hasInput: true }],
 });
 
 const mountRow = filter =>
   shallowMount(ConditionRow, {
     props: {
       filterTypes: [filter],
-      attributeKey: 'captain_condition',
-      filterOperator: 'detects',
+      attributeKey: 'content',
+      filterOperator: 'contains',
       values: '',
     },
   });

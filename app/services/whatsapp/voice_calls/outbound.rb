@@ -38,7 +38,7 @@ class Whatsapp::VoiceCalls::Outbound
                 request: request_payload, live_call: live_call&.push_payload }
     return payload.merge(permission: nil, can_start_call: false, can_request_permission: false) if payload[:blocked_reason]
 
-    payload.merge(meta_permission_payload)
+    payload.merge(capture: channel.voice_call_capture_settings.slice(:record, :transcribe)).merge(meta_permission_payload)
   end
 
   def request_permission!(body)

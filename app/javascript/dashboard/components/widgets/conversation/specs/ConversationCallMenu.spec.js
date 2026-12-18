@@ -22,8 +22,9 @@ const callStub = call => ({
 
 const MENU = 'CONVERSATION.HEADER.CALL_MENU';
 
-const mountMenu = async (inbox = { id: 1 }) => {
+const mountMenu = async (inbox = { id: 1 }, options = {}) => {
   const wrapper = mount(ConversationCallMenu, {
+    ...options,
     props: {
       conversation: { id: 42, messages: [], can_reply: true },
       inbox,
@@ -103,6 +104,40 @@ describe('ConversationCallMenu', () => {
     mockModules.value = false;
     const options = await openMenu(await mountMenu());
     expect(options.map(option => option.text())).toEqual([`${MENU}.VIDEO`]);
+  });
+
+  it('tells screen readers that the button opens a menu, and its state', async () => {
+    const wrapper = await mountMenu();
+    const button = wrapper.find('[data-test-id="call-menu-button"]');
+    expect(button.attributes('aria-haspopup')).toBe('menu');
+    expect(button.attributes('aria-expanded')).toBe('false');
+    await openMenu(wrapper);
+    expect(button.attributes('aria-expanded')).toBe('true');
+  });
+
+  it('gives the focus back to the button with Esc and after a choice', async () => {
+    const wrapper = await mountMenu({ id: 1 }, { attachTo: document.body });
+    const button = wrapper.find('[data-test-id="call-menu-button"]').element;
+
+    let options = await openMenu(wrapper);
+    options[1].element.focus();
+    await options[1].trigger('keydown', { key: 'Escape' });
+    expect(wrapper.find('[data-test-id="call-menu"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(button);
+
+    options = await openMenu(wrapper);
+    options[1].element.focus();
+    await options[1].trigger('click');
+    expect(document.activeElement).toBe(button);
+    wrapper.unmount();
+  });
+
+  it('leaves the focus alone when Esc finds the menu closed', async () => {
+    const wrapper = await mountMenu({ id: 1 }, { attachTo: document.body });
+    const button = wrapper.find('[data-test-id="call-menu-button"]');
+    await button.trigger('keydown', { key: 'Escape' });
+    expect(document.activeElement).not.toBe(button.element);
+    wrapper.unmount();
   });
 
   it('blocks a second voice call while one is active', async () => {

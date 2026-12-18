@@ -625,8 +625,8 @@ en:
       attachment_link_title: 'Conversation (#%{conversation_id}) with %{name}'
     notion:
       name: 'Notion'
-      short_description: 'Integrate databases, documents and pages directly with Captain.'
-      description: 'Connect your Notion workspace to enable Captain to access and generate intelligent responses using content from your databases, documents, and pages to provide more contextual customer support.'
+      short_description: 'Connect the databases, documents and pages of your Notion workspace.'
+      description: 'Connect your Notion workspace to this account and choose which databases, documents and pages it can read.'
     shopify:
       name: 'Shopify'
       short_description: 'Access order details and customer data from your Shopify store.'
@@ -654,9 +654,10 @@ en:
     copilot_error: 'Please connect an assistant to this inbox to use Copilot'
     copilot_limit: 'You are out of Copilot credits. You can buy more credits from the billing section.'
     copilot_disabled: 'Copilot is not available on this account.'
-    upgrade: 'Upgrade your plan to enable Captain AI'
-    disabled: 'Captain AI is disabled for this account.'
+    upgrade: 'Upgrade your plan to enable AI'
+    disabled: 'AI is turned off for this account.'
     api_key_missing: 'Set up your API key in Settings › Artificial intelligence.'
+    over_budget: 'The monthly AI limit of this account was reached. AI is back next month or when the limit is raised.'
     copilot:
       using_tool: 'Using tool %{function_name}'
       approval_superseded: 'The agent sent a new message instead of approving this change.'
@@ -1703,7 +1704,7 @@ en:
       suspension_history: 'Suspension history'
       custom_attributes: 'Custom attributes'
       manually_managed_features: 'Manually managed features'
-      captain_models: 'Captain models'
+      captain_models: 'AI models'
       add_user: 'Link an existing user'
       seed_data: 'Generate seed data'
       reset_cache: 'Reset frontend cache'

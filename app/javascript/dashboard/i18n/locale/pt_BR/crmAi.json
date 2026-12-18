@@ -36,7 +36,8 @@
       "CLASSIFY_REPLY": "Classificação de resposta",
       "SELF_LEARNING": "Autoaprendizado",
       "INSTRUCTION_COACH": "Sugestões de instruções",
-      "FAQ_ANSWER": "Resposta de FAQ"
+      "FAQ_ANSWER": "Resposta de FAQ",
+      "CONVERSATION_CLASSIFIER": "Sugestão de etiqueta e prioridade"
     },
     "USAGE": {
       "TITLE": "Uso recente",
@@ -123,23 +124,9 @@
     },
     "SETTINGS_PAGE": {
       "TITLE": "Inteligência artificial",
-      "DESCRIPTION": "As chaves de IA desta conta. Toda função de IA (agentes, sugestões, resumos, classificador e automações) usa só o que estiver aqui. Sem key, a IA fica desligada.",
+      "DESCRIPTION": "A key de IA desta conta. Toda função de IA (agentes, sugestões, resumos e classificador) usa só o que estiver aqui. Sem key, a IA fica desligada.",
       "COSTS": "O limite mensal (opcional) e os custos ficam em",
       "COSTS_LINK": "Agente de IA › Custos e uso"
-    },
-    "OPENROUTER": {
-      "TITLE": "Key do OpenRouter (opcional)",
-      "DESCRIPTION": "Usada pelo classificador de conversas e pelas condições do Captain nas automações. Sem ela, essas duas funções ficam desligadas.",
-      "OFF": "Sem key do OpenRouter: classificador e condições do Captain desligados.",
-      "API_KEY": "Key do OpenRouter",
-      "API_KEY_PLACEHOLDER": "Cole a key do OpenRouter",
-      "NEED_KEY": "Cole a key do OpenRouter.",
-      "SAVE": "Salvar key",
-      "SAVED": "Key do OpenRouter salva.",
-      "TEST_OK": "Key funcionando.",
-      "CONFIRM_REMOVE": "Remover a key do OpenRouter? O classificador e as condições do Captain param até você cadastrar outra.",
-      "REMOVED": "Key do OpenRouter removida.",
-      "REMOVE_ERROR": "Não foi possível remover a key do OpenRouter."
     }
   }
 }
