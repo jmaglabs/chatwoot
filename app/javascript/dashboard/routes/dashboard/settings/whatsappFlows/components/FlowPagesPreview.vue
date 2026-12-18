@@ -28,7 +28,8 @@ const errorInbox = ref(null);
 
 const isDraft = computed(() => props.flow.status === 'DRAFT');
 const isEmpty = computed(
-  () => !isLoading.value && !loadError.value && !model.value && !unsupported.value
+  () =>
+    !isLoading.value && !loadError.value && !model.value && !unsupported.value
 );
 
 // Meta's list of pages (from the last sync) differs from the saved copy: the
@@ -78,8 +79,9 @@ const load = async ({ fromMeta = false } = {}) => {
   }
 };
 
+// A plain text key: a new flow object with the same marks does not read again.
 watch(
-  () => [props.flow.has_local_pages, props.flow.pages_pending],
+  () => `${!!props.flow.has_local_pages}|${!!props.flow.pages_pending}`,
   () => load()
 );
 

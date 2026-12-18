@@ -1241,6 +1241,55 @@ describe('WhatsApp Flows screen', () => {
     ).toBeDefined();
   });
 
+  it('shows the not-sent warning at once when Meta refuses the JSON of the advanced mode', async () => {
+    WhatsappFlowsAPI.uploadJson.mockRejectedValue({
+      response: {
+        data: {
+          error: 'A conexão com a Meta expirou na caixa Suporte.',
+          error_kind: 'token',
+          inbox_id: 8,
+          flow: {
+            ...DRAFT,
+            validation_errors: [],
+            has_local_pages: true,
+            pages_pending: true,
+          },
+        },
+      },
+    });
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON), pending: true },
+    });
+    const wrapper = await mountPage();
+    await rowNamed(wrapper, 'Pesquisa').trigger('click');
+    await flushPromises();
+    const detail = wrapper.findComponent(WhatsappFlowDetail);
+    expect(detail.find('[data-test-id="flow-pages-pending"]').exists()).toBe(
+      false
+    );
+
+    await detail
+      .find('[data-test-id="flow-json-text"]')
+      .setValue(JSON.stringify(SIMPLE_FLOW_JSON));
+    await detail.find('[data-test-id="flow-json-submit"]').trigger('click');
+    await flushPromises();
+
+    expect(detail.find('[data-test-id="flow-pages-pending"]').exists()).toBe(
+      true
+    );
+    expect(
+      detail.find('[data-test-id="flow-publish"]').attributes('disabled')
+    ).toBeDefined();
+    expect(
+      detail.find('[data-test-id="flow-phone-preview-title"]').text()
+    ).toBe('Boas-vindas');
+    // Same marks on a new flow object: no new read.
+    WhatsappFlowsAPI.flowJson.mockClear();
+    detail.vm.$emit('saved', { ...detail.props('flow') });
+    await flushPromises();
+    expect(WhatsappFlowsAPI.flowJson).not.toHaveBeenCalled();
+  });
+
   it('says the draft was created but its pages were not sent when the token fails after create', async () => {
     const created = {
       ...DRAFT,
