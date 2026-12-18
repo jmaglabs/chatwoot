@@ -38,6 +38,20 @@ RSpec.describe SuperAdmin::SmtpTestService do
     end
   end
 
+  # The length of the user name changes how the password looks inside the combined Base64.
+  (6..14).each do |length|
+    it "hides the repeated AUTH PLAIN line with a user name of #{length} characters" do
+      user_name = 'u' * length
+      combined = Base64.strict_encode64("\0#{user_name}\0admin-secret-1")
+      FakeSmtpServer.run(replies: { 'AUTH' => "535 bad command: AUTH PLAIN #{combined}" }) do |server|
+        result = perform(server, username: user_name)
+
+        expect(server.commands).to include("AUTH PLAIN #{combined}")
+        expect(result.detail).to eq('535 bad command: AUTH PLAIN ***')
+      end
+    end
+  end
+
   it 'explains a refused sender or recipient' do
     FakeSmtpServer.run(replies: { 'MAIL' => '553 sender not allowed' }) do |server|
       expect(perform(server)).to have_attributes(error: :message_refused, detail: '553 sender not allowed')

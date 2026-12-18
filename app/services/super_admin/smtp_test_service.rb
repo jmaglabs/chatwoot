@@ -74,8 +74,10 @@ class SuperAdmin::SmtpTestService
   # What the server answered, cleaned: it is text from an outside server and it may repeat the credentials.
   def server_reply(error)
     text = error.message.to_s.dup.force_encoding(Encoding::UTF_8).scrub('').gsub(/[[:cntrl:]]/, ' ').squish
-    secrets = [@settings[:password], @settings[:user_name]].compact_blank.map(&:to_s)
-    secrets += secrets.map { |secret| Base64.strict_encode64(secret) }
+    user_name, password = @settings.values_at(:user_name, :password).map(&:to_s)
+    secrets = [user_name, password].compact_blank
+    # AUTH LOGIN sends each one in Base64 and AUTH PLAIN sends both together.
+    secrets += [*secrets, "\0#{user_name}\0#{password}"].map { |secret| Base64.strict_encode64(secret) }
     secrets.sort_by { |secret| -secret.length }.each { |secret| text = text.gsub(secret, '***') }
     text.truncate(DETAIL_LENGTH).presence
   end
