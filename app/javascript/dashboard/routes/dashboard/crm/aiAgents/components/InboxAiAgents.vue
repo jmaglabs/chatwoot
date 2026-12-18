@@ -9,7 +9,8 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { ROUTES, apiErrorMessage, toggledIds } from '../helpers';
 
 // Internal AI agents that answer in one inbox (inbox settings, automation
-// tab). Checking an agent links it right away: there is no on/off switch.
+// tab). Checking an agent links it right away; an agent that is off stays
+// linked and does not answer.
 // While the inbox uses an external bot the list is locked (one mode per inbox).
 const props = defineProps({
   inboxId: { type: [Number, String], required: true },
@@ -145,24 +146,37 @@ onMounted(load);
               :disabled="locked || busyId === agent.id"
               @update:model-value="checked => toggle(agent, checked)"
             />
-            <span class="flex flex-col min-w-0">
-              <span class="break-words">{{ agent.name }}</span>
-              <span
-                v-if="agent.routing_description"
-                class="text-xs break-words text-n-slate-11"
-              >
-                {{ agent.routing_description }}
-              </span>
-            </span>
             <span
-              class="px-2 py-0.5 text-xs rounded-full shrink-0 ms-auto"
-              :class="
-                agent.role === 'triage'
-                  ? 'bg-n-violet-3 text-n-violet-11'
-                  : 'bg-n-teal-3 text-n-teal-11'
-              "
+              class="flex flex-col flex-1 min-w-0 gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
-              {{ roleLabel(agent) }}
+              <span class="flex flex-col min-w-0">
+                <span class="break-words">{{ agent.name }}</span>
+                <span
+                  v-if="agent.routing_description"
+                  class="text-xs break-words text-n-slate-11"
+                >
+                  {{ agent.routing_description }}
+                </span>
+              </span>
+              <span class="flex flex-wrap gap-1 shrink-0">
+                <span
+                  v-if="agent.enabled === false"
+                  data-testid="inbox-ai-agent-off"
+                  class="px-2 py-0.5 text-xs rounded-full bg-n-slate-3 text-n-slate-11"
+                >
+                  {{ t('CRM_AI_AGENTS.STATUS.OFF') }}
+                </span>
+                <span
+                  class="px-2 py-0.5 text-xs rounded-full"
+                  :class="
+                    agent.role === 'triage'
+                      ? 'bg-n-violet-3 text-n-violet-11'
+                      : 'bg-n-teal-3 text-n-teal-11'
+                  "
+                >
+                  {{ roleLabel(agent) }}
+                </span>
+              </span>
             </span>
           </label>
         </li>

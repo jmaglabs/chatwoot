@@ -39,10 +39,16 @@ module InboxBotStatus
     CrmAiAgentInbox.exists?(inbox_id: id)
   end
 
-  # An agent or bot left this inbox: when nothing else answers here, the
-  # conversations that waited for it go to the team.
+  # A linked agent may be turned off: the inbox keeps its mode, but nobody
+  # answers on its own.
+  def answers_automatically?
+    external_bot_active? || crm_ai_agent_active?
+  end
+
+  # An agent or bot left this inbox, or was turned off: when nothing else
+  # answers here, the conversations that waited for it go to the team.
   def release_bot_conversations_later
-    Inboxes::ReleaseBotConversationsJob.schedule(id) if automation_mode.nil?
+    Inboxes::ReleaseBotConversationsJob.schedule(id) unless answers_automatically?
   end
 
   private

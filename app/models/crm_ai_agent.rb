@@ -1,7 +1,10 @@
 # An AI agent of the account: answers customers in the inboxes it is linked
 # to, using its instructions and knowledge text, and hands the conversation to
-# a human when it cannot help. There is no on/off switch: an agent acts where
-# it is linked (the `enabled` column is kept only for rollback and ignored).
+# a human when it cannot help. An agent acts where it is linked while it is
+# turned on (`enabled`); turned off, it keeps its links and answers nowhere.
+#
+# The columns are the published configuration. Changes may wait in `draft`, and
+# every published change is kept in `versions` (see Crm::AiAgents::Versions).
 #
 # An inbox can have several agents: at most one triage agent, which answers
 # first and passes the conversation to one of its route targets (for example
@@ -37,6 +40,8 @@ class CrmAiAgent < ApplicationRecord
   has_many :incoming_routes, class_name: 'CrmAiAgentRoute', foreign_key: :target_agent_id, dependent: :destroy,
                              inverse_of: :target_agent
   has_many :conversation_agents, class_name: 'CrmAiConversationAgent', dependent: :destroy
+  has_many :versions, class_name: 'CrmAiAgentVersion', dependent: :delete_all
+  belongs_to :draft_saved_by, class_name: 'User', optional: true
 
   validates :name, presence: { message: ->(*) { error_text(:name_blank) } }, length: { maximum: 80, message: ->(*) { error_text(:name_long) } }
   validates :instructions, length: { maximum: MAX_INSTRUCTIONS, message: ->(*) { error_text(:instructions_long) } }
@@ -49,27 +54,29 @@ class CrmAiAgent < ApplicationRecord
   # Only checked when chosen: an agent whose key was removed can still be edited.
   validate :provider_choice_usable, if: -> { new_record? || will_save_change_to_provider? || will_save_change_to_model? }
   validate :capabilities_known
-  validate :handoff_team_in_account
-  validate :handoff_assignee_in_account
+  # Checked when chosen: an agent that names a person who left can still be turned off.
+  validate :handoff_team_in_account, if: :will_save_change_to_handoff_team_id?
+  validate :handoff_assignee_in_account, if: :will_save_change_to_handoff_assignee_id?
   validate :one_triage_per_inbox, if: -> { triage? && persisted? && will_save_change_to_role? }
 
   before_validation :normalize_capabilities
   before_validation :normalize_provider_choice
   before_save :sync_agent_bot
+  after_update_commit -> { Crm::AiAgents::TurnedOffJob.perform_later(self) }, if: -> { saved_change_to_enabled? && !enabled? }
 
-  # Agents linked to this inbox, triage first.
-  def self.linked_to(inbox)
-    joins(:crm_ai_agent_inboxes).where(crm_ai_agent_inboxes: { inbox_id: inbox.id }, account_id: inbox.account_id)
+  # Agents turned on and linked to this inbox, triage first.
+  def self.answering_in(inbox)
+    joins(:crm_ai_agent_inboxes).where(enabled: true, crm_ai_agent_inboxes: { inbox_id: inbox.id }, account_id: inbox.account_id)
                                 .order(ENTRY_ORDER, :id)
   end
 
   # The agent that answers first in this inbox (its triage agent, else the
-  # oldest linked agent), or nil when no agent is linked or the inbox uses an
+  # oldest one), or nil when no agent that is on is linked or the inbox uses an
   # external bot (links made before the exclusive mode are ignored).
   def self.active_for(inbox)
     return if inbox.nil? || inbox.external_bot_active?
 
-    linked_to(inbox).first
+    answering_in(inbox).first
   end
 
   # The agent that answers in this conversation now: the one it was passed to,
@@ -82,12 +89,19 @@ class CrmAiAgent < ApplicationRecord
     current && reachable_ids(conversation.inbox).include?(current.id) ? current : entry
   end
 
-  # Ids of the agents linked to the inbox and of every agent they can pass to.
+  # Ids of the agents that answer in the inbox and of every agent they can pass to.
   def self.reachable_ids(inbox)
-    found = linked_to(inbox).pluck(:id)
+    with_targets(answering_in(inbox).pluck(:id))
+  end
+
+  # The given agents and every agent they can pass to, directly or not. An
+  # agent turned off receives nothing and passes nothing on.
+  def self.with_targets(ids)
+    found = ids
     frontier = found
     while frontier.any?
-      frontier = CrmAiAgentRoute.where(crm_ai_agent_id: frontier).where.not(target_agent_id: found).distinct.pluck(:target_agent_id)
+      frontier = CrmAiAgentRoute.joins(:target_agent).where(crm_ai_agents: { enabled: true }, crm_ai_agent_id: frontier)
+                                .where.not(target_agent_id: found).distinct.pluck(:target_agent_id)
       found += frontier
     end
     found

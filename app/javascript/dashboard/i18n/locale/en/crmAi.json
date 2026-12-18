@@ -37,7 +37,8 @@
       "SELF_LEARNING": "Self-learning",
       "INSTRUCTION_COACH": "Instruction suggestions",
       "FAQ_ANSWER": "FAQ answer",
-      "CONVERSATION_CLASSIFIER": "Label and priority suggestion"
+      "CONVERSATION_CLASSIFIER": "Label and priority suggestion",
+      "TEST": "Agent test"
     },
     "USAGE": {
       "TITLE": "Recent usage",
