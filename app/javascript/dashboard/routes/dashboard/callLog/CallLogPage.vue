@@ -20,7 +20,7 @@ import CallLogFilters from './components/CallLogFilters.vue';
 import CallLogTable from './components/CallLogTable.vue';
 import CallLogTotals from './components/CallLogTotals.vue';
 import { CALL_LOG_ROUTE } from './callLog.routes';
-import { CALL_SITUATIONS } from './callSituation';
+import { CALL_SITUATION_FILTERS } from './callSituation';
 import { useCallLogFilters } from './useCallLogFilters';
 
 const REFRESH_DELAY = 1500;
@@ -61,7 +61,7 @@ const {
   reload,
 } = useListingPage({
   routeNames: [CALL_LOG_ROUTE],
-  situations: CALL_SITUATIONS,
+  situations: CALL_SITUATION_FILTERS,
   sortSetting: 'call_log_sort_by',
   defaultSort: '-created_at',
   rows: calls,

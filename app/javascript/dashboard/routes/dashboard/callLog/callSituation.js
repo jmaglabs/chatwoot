@@ -9,6 +9,12 @@ export const CALL_SITUATIONS = [
   'live',
 ];
 
+// Filter choices: 'unreturned' is a missed call nobody answered later. It is
+// not a situation of the call, so it has no badge.
+export const CALL_SITUATION_FILTERS = CALL_SITUATIONS.flatMap(situation =>
+  situation === 'missed' ? [situation, 'unreturned'] : [situation]
+);
+
 export const CALL_SITUATION_STYLES = {
   live: { badge: 'bg-n-blue-3 text-n-blue-11', icon: 'i-lucide-radio' },
   answered: { badge: 'bg-n-teal-3 text-n-teal-11', icon: 'i-lucide-check' },

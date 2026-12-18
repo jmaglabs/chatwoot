@@ -48,6 +48,7 @@
       "ALL": "Todas as situações",
       "ANSWERED": "Atendida",
       "MISSED": "Perdida",
+      "UNRETURNED": "Perdida sem retorno",
       "NO_ANSWER": "Sem resposta",
       "REJECTED": "Recusada",
       "FAILED": "Falhou",

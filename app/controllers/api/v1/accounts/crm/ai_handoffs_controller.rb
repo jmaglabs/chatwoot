@@ -41,10 +41,7 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   private
 
   def visible_handoffs
-    scope = CrmAiHandoff.where(account_id: Current.account.id)
-    return scope if Current.account_user.administrator?
-
-    scope.joins(:conversation).where(conversations: { inbox_id: current_user.inboxes.where(account_id: Current.account.id).select(:id) })
+    Crm::AiAlertScope.new(Current.account, current_user).handoffs
   end
 
   def statuses

@@ -5,6 +5,7 @@ import {
   isAllView,
   isTileActive,
   shouldShowFilterChips,
+  summaryTiles,
   tileClickView,
 } from '../inboxSummary';
 import { INBOX_REASONS, isInboxTab } from '../inboxFilters';
@@ -17,6 +18,8 @@ const SUMMARY = {
   waiting: { count: 2, oldest_since: null, buckets: [] },
   ai_alerts: 1,
   followups_today: 0,
+  missed_calls: 6,
+  ai_failures: 0,
 };
 
 const tile = key => SUMMARY_TILES.find(item => item.key === key);
@@ -33,8 +36,10 @@ describe('SUMMARY_TILES', () => {
       mentions: 1,
       waiting: 2,
       assigned: 4,
-      ai_alerts: 1,
       followups: 0,
+      ai_alerts: 1,
+      missed_calls: 6,
+      ai_failures: 0,
     });
   });
 
@@ -43,12 +48,59 @@ describe('SUMMARY_TILES', () => {
   });
 
   it('opens only tabs and reasons the list knows', () => {
-    SUMMARY_TILES.forEach(item => {
+    SUMMARY_TILES.filter(item => !item.page).forEach(item => {
       expect(isInboxTab(item.view.tab)).toBe(true);
       item.view.reasons.forEach(reason =>
         expect(INBOX_REASONS).toContain(reason)
       );
     });
+  });
+});
+
+describe('cards of other pages', () => {
+  const keys = tiles => tiles.map(item => item.key);
+  const others = ['ai_alerts', 'missed_calls', 'ai_failures'];
+
+  it('open the page with the filter the server counted', () => {
+    expect(others.map(key => tile(key).page)).toEqual([
+      { name: 'crm_alerts' },
+      { name: 'call_log', query: { situation: 'unreturned', period: 'week' } },
+      { name: 'crm_ai_runs', query: { failures: '1' } },
+    ]);
+  });
+
+  it('show with a number, zero included, and stay out without one', () => {
+    expect(keys(summaryTiles({ summary: SUMMARY })).slice(-3)).toEqual(others);
+    expect(
+      keys(
+        summaryTiles({
+          summary: {
+            ...SUMMARY,
+            ai_alerts: null,
+            missed_calls: null,
+            ai_failures: null,
+          },
+        })
+      )
+    ).toEqual(keys(SUMMARY_TILES.filter(item => !item.page)));
+    expect(summaryTiles()).toHaveLength(7);
+  });
+
+  it('never mark as the filter in use', () => {
+    others.forEach(key =>
+      expect(isTileActive(tile(key), { tab: 'all', reasons: [] })).toBe(false)
+    );
+  });
+
+  it('turn E-mails into the Webmail number for who has email accounts', () => {
+    const view = { tab: 'emails', reasons: [] };
+    const find = tiles => tiles.find(item => item.key === 'emails');
+    const tiles = summaryTiles({ summary: SUMMARY, webmailUnread: 120 });
+
+    expect(find(tiles).count(SUMMARY)).toBe(120);
+    expect(find(tiles).page).toEqual({ name: 'webmail_dashboard' });
+    expect(activeTileOf(view, tiles)).toBeNull();
+    expect(find(summaryTiles({ summary: SUMMARY })).view).toEqual(view);
   });
 });
 
