@@ -5,7 +5,7 @@ class Internal::ExpireDataOperationFilesJob < ApplicationJob
 
   def perform
     imports_to_expire.find_each { |record| expire_import(record) }
-    DataExport.where(status: [:completed, :failed], artifacts_expired_at: nil, completed_at: ..DataExport::FILE_RETENTION.ago)
+    DataExport.where(status: [:completed, :failed], artifacts_expired_at: nil).past_file_retention
               .select(:id).find_each { |record| DataExports::ExpireJob.perform_later(record.id) }
   end
 

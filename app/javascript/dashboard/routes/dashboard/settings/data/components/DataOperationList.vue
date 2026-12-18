@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import DataOperationStatus from './DataOperationStatus.vue';
 import { importSourceFor } from '../importSources';
+import { exportSelection } from '../exportSelection';
 import { formatDate, importedCount } from '../importStatus';
 
 const props = defineProps({
@@ -13,15 +14,6 @@ const props = defineProps({
 defineEmits(['open']);
 const { t } = useI18n();
 const isExport = computed(() => props.type === 'export');
-const exportScope = item => {
-  const options = item.export_options;
-  if (item.data_type === 'conversations') {
-    return Object.keys(options.filters).length
-      ? t('CONVERSATION_EXPORT.FILTERED')
-      : t('CONVERSATION_EXPORT.ALL');
-  }
-  return options.scope_name || options.label || t('DATA_EXPORTS.ALL_CONTACTS');
-};
 const rows = computed(() =>
   props.items.map(item => {
     const source = importSourceFor(item);
@@ -33,7 +25,7 @@ const rows = computed(() =>
       conversations: t('DATA_IMPORTS.TYPES.CONVERSATIONS'),
     };
     const subtitle = isExport.value
-      ? exportScope(item)
+      ? exportSelection(item, t)
       : [
           source.label,
           types.map(type => typeLabels[type] || type).join(', '),
@@ -94,13 +86,13 @@ const rows = computed(() =>
             <span class="flex min-w-0 flex-col gap-1">
               <span
                 :title="item.title"
-                class="truncate text-heading-3 text-n-slate-12"
+                class="break-words text-heading-3 lg:truncate text-n-slate-12"
               >
                 {{ item.title }}
               </span>
               <span
                 :title="item.subtitle"
-                class="truncate text-label-small text-n-slate-11"
+                class="break-words text-label-small lg:truncate text-n-slate-11"
               >
                 {{ item.subtitle }}
               </span>

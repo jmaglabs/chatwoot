@@ -626,7 +626,14 @@
     "CONVERSATION_COUNT": "{done} of {total} conversations",
     "CANCEL": "Cancel",
     "MOVE_UP": "Move {column} up",
-    "MOVE_DOWN": "Move {column} down"
+    "MOVE_DOWN": "Move {column} down",
+    "PERSON": {
+      "SELECTION": "Contact #{id}",
+      "WITH_NOTES": "with internal notes",
+      "WITHOUT_NOTES": "without internal notes",
+      "CONVERSATIONS": "Conversations exported",
+      "BEFORE_DELIVERING": "Review the file before delivering it to the person. The system does not send it."
+    }
   },
   "CAPTAIN_SETTINGS": {
     "TITLE": "Captain Settings",

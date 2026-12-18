@@ -41,8 +41,21 @@ RSpec.describe DataExports::NotificationJob do
     expect(email.to).to eq([admin.email])
     expect(email.subject).to eq('Your conversation export is ready')
     links = Nokogiri::HTML(email.body.decoded).css('a').map { |link| link['href'] }
+    expect(email.body.decoded).to include('within 30 days')
     expect(links).to include("https://app.example.com/app/accounts/#{account.id}/settings/data/exports/#{export.id}")
     expect(links.join).not_to include('/rails/active_storage', 'X-Amz-Signature')
+  end
+
+  it 'tells how many days the file of a person lasts, without naming the person' do
+    contact = create(:contact, account: account, name: 'Ana Fictícia')
+    export = account.data_exports.create!(initiated_by: admin, data_type: 'person', name: 'Dados', status: :completed, completed_at: Time.current,
+                                          export_options: { contact_id: contact.id },
+                                          export_file: { io: StringIO.new('zip'), filename: 'dados.zip' })
+    described_class.perform_now(export)
+    email = ActionMailer::Base.deliveries.last
+    expect(email.subject).to eq('Your personal data export is ready')
+    expect(email.body.decoded).to include('within 7 days')
+    expect(email.body.decoded).not_to include('Fictícia')
   end
 
   it 'recovers a lost contact notification and records delivery only after SMTP is configured' do

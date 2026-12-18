@@ -856,5 +856,10 @@
     "AVG_REPLY_TIME": "Tempo Médio de Espera do Cliente",
     "RESOLUTION_COUNT": "Contagem de Resolução",
     "CONVERSATIONS": "Nº de Conversas"
+  },
+  "CONVERSATION_EXPORT": {
+    "LIMIT": "As {count} vagas de exportação estão em uso. Tente novamente quando uma terminar.",
+    "FILTERED": "Conversas filtradas",
+    "ALL": "Todas as conversas"
   }
 }

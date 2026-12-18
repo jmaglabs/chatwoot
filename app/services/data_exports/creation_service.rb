@@ -10,14 +10,17 @@ class DataExports::CreationService
     options = case @type
               when 'contacts' then contact_options
               when 'conversations' then DataExports::Conversations::Options.new(account: @account, options: @options).validate!.stored_options
+              when 'person' then DataExports::Person::Options.new(account: @account, options: @options).stored_options
               else raise DataExports::InvalidOptions, 'Unsupported export type.'
               end
     export = DataExports::Admission.new(@account).create!(requester: @initiated_by, type: @type, options: options, replacing: replacing)
     self.class.enqueue(export)
   end
 
+  JOBS = { 'contacts' => DataExports::ContactsJob, 'conversations' => DataExports::ConversationsJob, 'person' => DataExports::PersonJob }.freeze
+
   def self.enqueue(export)
-    job = export.data_type == 'contacts' ? DataExports::ContactsJob : DataExports::ConversationsJob
+    job = JOBS.fetch(export.data_type)
     run_id = export.active_run_id
     ActiveRecord.after_all_transactions_commit { job.perform_later(export, run_id) }
     export

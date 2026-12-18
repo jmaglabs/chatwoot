@@ -33,6 +33,8 @@
 #
 class DataExport < ApplicationRecord
   FILE_RETENTION = 30.days
+  # Dados de uma pessoa (LGPD): o arquivo junta tudo sobre ela, então fica menos tempo.
+  PERSON_FILE_RETENTION = 7.days
   DOWNLOAD_URL_TTL = 5.minutes
 
   belongs_to :account
@@ -43,12 +45,23 @@ class DataExport < ApplicationRecord
   enum :status, { pending: 0, processing: 1, completed: 2, failed: 3 }
 
   validates :name, presence: true
-  validates :data_type, inclusion: { in: %w[contacts conversations] }
+  validates :data_type, inclusion: { in: %w[contacts conversations person] }
   validates :export_options, presence: true
 
   after_destroy_commit :remove_staging, if: -> { data_type == 'conversations' }
 
   scope :active, -> { where(status: [:pending, :processing]) }
+  scope :past_file_retention, lambda {
+    where(completed_at: ..FILE_RETENTION.ago).or(where(data_type: 'person', completed_at: ..PERSON_FILE_RETENTION.ago))
+  }
+
+  def person?
+    data_type == 'person'
+  end
+
+  def file_retention
+    person? ? PERSON_FILE_RETENTION : FILE_RETENTION
+  end
 
   def retryable?
     !expired? && (failed? || stalled?)
@@ -67,7 +80,7 @@ class DataExport < ApplicationRecord
   end
 
   def expires_at
-    completed_at && (completed_at + FILE_RETENTION)
+    completed_at && (completed_at + file_retention)
   end
 
   def expired?

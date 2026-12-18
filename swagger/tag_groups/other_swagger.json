@@ -7276,7 +7276,8 @@
             "type": "string",
             "enum": [
               "contacts",
-              "conversations"
+              "conversations",
+              "person"
             ]
           },
           "status": {
@@ -7634,6 +7635,36 @@
                 }
               }
             }
+          }
+        }
+      },
+      "person_export_options": {
+        "type": "object",
+        "description": "All the data the account keeps about one contact, in a ZIP file, to answer an access request (LGPD or GDPR).",
+        "additionalProperties": false,
+        "required": [
+          "data_type",
+          "contact_id"
+        ],
+        "properties": {
+          "data_type": {
+            "type": "string",
+            "enum": [
+              "person"
+            ]
+          },
+          "contact_id": {
+            "type": "integer",
+            "description": "Contact of the account."
+          },
+          "include_internal": {
+            "type": "boolean",
+            "default": true,
+            "description": "Include private notes and other internal text of the team about the person."
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "IANA timezone for the dates in the summary. Omit to use UTC."
           }
         }
       },

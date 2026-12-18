@@ -34,7 +34,8 @@
         "MESSAGE_DELETIONS": "Exclusões de mensagens",
         "MCP_CALLS": "Chamadas MCP de robôs",
         "AI_BUDGET": "Configurações da IA",
-        "CRM_GOALS": "Metas de vendas"
+        "CRM_GOALS": "Metas de vendas",
+        "PERSON_EXPORTS": "Dados da pessoa (exportações)"
       },
       "SORT": {
         "NEWEST": "Mais recentes primeiro",
@@ -135,6 +136,10 @@
       "ADD": "{agentName} criou uma meta de vendas (#{id})",
       "EDIT": "{agentName} alterou uma meta de vendas (#{id})",
       "DELETE": "{agentName} excluiu uma meta de vendas (#{id})"
+    },
+    "CONTACT": {
+      "PERSON_EXPORT": "{agentName} pediu os dados pessoais do contato #{id} (exportação #{exportId})",
+      "PERSON_EXPORT_DOWNLOAD": "{agentName} baixou os dados pessoais do contato #{id} (exportação #{exportId})"
     }
   }
 }

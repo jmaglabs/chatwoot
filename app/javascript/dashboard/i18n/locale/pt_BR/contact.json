@@ -497,6 +497,20 @@
           "SUCCESS_MESSAGE": "Avatar excluído com sucesso",
           "ERROR_MESSAGE": "Não foi possível excluir o avatar. Por favor, tente novamente mais tarde."
         }
+      },
+      "PERSON_DATA": {
+        "TITLE": "Dados da pessoa (LGPD)",
+        "DESCRIPTION": "Reúna em um arquivo tudo o que esta conta guarda sobre esta pessoa, quando ela pedir os dados dela.",
+        "EXPORT": "Exportar dados",
+        "CONFIRM": "Exportar",
+        "DIALOG_TITLE": "Exportar dados da pessoa",
+        "DIALOG_DESCRIPTION": "Gera um ZIP com um PDF fácil de ler, os dados completos e os anexos: cadastro, conversas, ligações e registros do CRM.",
+        "INCLUDE_INTERNAL": "Incluir anotações internas da equipe",
+        "INCLUDE_INTERNAL_HINT": "Notas privadas, anotações do contato, lembretes e casos. Também são dados sobre a pessoa. Se ficarem de fora, o arquivo avisa.",
+        "NOTICE_EXPIRY": "O arquivo fica disponível por 7 dias e só administradores podem baixar.",
+        "NOTICE_NOT_SENT": "O sistema não envia o arquivo ao cliente. Confira e entregue você mesmo.",
+        "NOTICE_AUDIT": "O pedido e cada download ficam registrados na Auditoria.",
+        "QUEUED": "Exportação iniciada. Avisamos por e-mail quando o arquivo ficar pronto."
       }
     },
     "SIDEBAR": {

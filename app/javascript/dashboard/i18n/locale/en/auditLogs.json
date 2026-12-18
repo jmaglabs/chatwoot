@@ -34,7 +34,8 @@
         "MESSAGE_DELETIONS": "Message deletions",
         "MCP_CALLS": "Bot MCP calls",
         "AI_BUDGET": "AI settings",
-        "CRM_GOALS": "Sales goals"
+        "CRM_GOALS": "Sales goals",
+        "PERSON_EXPORTS": "Personal data exports"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -135,6 +136,10 @@
       "ADD": "{agentName} created a sales goal (#{id})",
       "EDIT": "{agentName} changed a sales goal (#{id})",
       "DELETE": "{agentName} deleted a sales goal (#{id})"
+    },
+    "CONTACT": {
+      "PERSON_EXPORT": "{agentName} requested the personal data of contact #{id} (export #{exportId})",
+      "PERSON_EXPORT_DOWNLOAD": "{agentName} downloaded the personal data of contact #{id} (export #{exportId})"
     }
   }
 }

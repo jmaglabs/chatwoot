@@ -226,3 +226,31 @@ describe('export detail loading', () => {
     expect(wrapper.text()).toContain('100');
   });
 });
+
+describe('personal data export (LGPD)', () => {
+  it('counts conversations and reminds to review the file before delivering it', async () => {
+    DataExportsAPI.show.mockResolvedValue({
+      data: {
+        id: 7,
+        name: 'Dados da pessoa · contato 12 · 18/12/2026',
+        data_type: 'person',
+        status: 'completed',
+        processed_records: 3,
+        total_records: 3,
+        downloadable: true,
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        export_options: { contact_id: 12, include_internal: true },
+      },
+    });
+    const wrapper = mountDetail();
+    try {
+      await flushPromises();
+      expect(wrapper.text()).toContain('DATA_EXPORTS.PERSON.SELECTION');
+      expect(wrapper.text()).toContain('DATA_EXPORTS.PERSON.CONVERSATIONS');
+      expect(wrapper.text()).toContain('DATA_EXPORTS.PERSON.BEFORE_DELIVERING');
+      expect(wrapper.text()).toContain('DATA_EXPORTS.DOWNLOAD');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+});

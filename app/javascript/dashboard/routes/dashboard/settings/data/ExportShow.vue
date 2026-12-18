@@ -18,6 +18,7 @@ import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import { POLL_INTERVAL_MS, formatDate } from './importStatus';
 import { exportErrorMessage } from './exportError';
+import { exportSelection } from './exportSelection';
 
 const route = useRoute();
 const { t } = useI18n();
@@ -44,17 +45,7 @@ const percent = computed(() =>
     : undefined
 );
 
-const conversations = computed(
-  () => dataExport.value?.data_type === 'conversations'
-);
-const selectionSummary = computed(() => {
-  const options = dataExport.value?.export_options || {};
-  if (conversations.value)
-    return Object.keys(options.filters || {}).length
-      ? t('CONVERSATION_EXPORT.FILTERED')
-      : t('CONVERSATION_EXPORT.ALL');
-  return options.scope_name || options.label || t('DATA_EXPORTS.ALL_CONTACTS');
-});
+const isPerson = computed(() => dataExport.value?.data_type === 'person');
 const expired = computed(
   () =>
     dataExport.value?.artifacts_expired_at ||
@@ -64,7 +55,7 @@ const expired = computed(
 
 const recordProgress = computed(() => {
   const { processed_records: done, total_records: total } = dataExport.value;
-  return conversations.value
+  return ['conversations', 'person'].includes(dataExport.value.data_type)
     ? t('DATA_EXPORTS.CONVERSATION_COUNT', { done, total })
     : t('DATA_EXPORTS.CONTACT_COUNT', { done, total });
 });
@@ -73,7 +64,7 @@ const summaryItems = computed(() => [
   {
     label: t('DATA_EXPORTS.SELECTION'),
     icon: 'i-lucide-users',
-    value: selectionSummary.value,
+    value: exportSelection(dataExport.value, t),
   },
   {
     label: t('DATA_IMPORTS.DETAIL.CREATED'),
@@ -267,7 +258,9 @@ onBeforeUnmount(stop);
           </h2>
           <div class="flex flex-col gap-3 px-5 py-4">
             <span class="text-label-small text-n-slate-11">{{
-              $t('DATA_EXPORTS.TABLE.EXPORTED')
+              isPerson
+                ? $t('DATA_EXPORTS.PERSON.CONVERSATIONS')
+                : $t('DATA_EXPORTS.TABLE.EXPORTED')
             }}</span>
             <div class="flex items-end justify-between gap-2">
               <span class="text-heading-1 tabular-nums text-n-slate-12">{{
@@ -316,6 +309,9 @@ onBeforeUnmount(stop);
                     })
                   : $t('DATA_EXPORTS.RETENTION')
               }}
+            </p>
+            <p v-if="isPerson" class="text-body-main text-n-slate-11">
+              {{ $t('DATA_EXPORTS.PERSON.BEFORE_DELIVERING') }}
             </p>
           </div>
         </div>
