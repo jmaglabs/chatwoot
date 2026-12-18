@@ -113,7 +113,7 @@ class Crm::Ai::Client
     usage = record_usage('ok', llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
     Crm::Ai::Result.success(content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message), usage: usage)
   rescue *Crm::Ai::Errors::PROVIDER => e
-    Rails.logger.warn("CRM AI #{feature} call failed for account #{account.id}: #{e.class}")
+    Rails.logger.warn("CRM AI #{feature} call failed for account #{account.id}: #{Crm::Ai::Errors.log_detail(e)}")
     usage = record_usage('error', llm: llm, error_code: Crm::Ai::Errors.code_for(e), latency_ms: elapsed_ms(started), reservation: reservation)
     Crm::Ai::Result.failure(usage.error_code, usage: usage)
   rescue StandardError
@@ -138,21 +138,13 @@ class Crm::Ai::Client
   def configure_chat(llm, request)
     llm.with_instructions(request[:system].to_s) if request[:system].present?
     llm.with_tools(*request[:tools]) if request[:tools].any?
-    temperature = supported_temperature(request[:temperature])
+    temperature = provider.options.temperature(request[:temperature])
     llm.with_temperature(temperature) unless temperature.nil?
-    llm.with_max_output_tokens(request[:max_tokens].to_i) if request[:max_tokens].present?
+    llm.with_max_output_tokens(provider.options.output_limit(request[:max_tokens].to_i)) if request[:max_tokens].present?
   end
 
   def send_request(llm, prompt)
     prompt.present? ? llm.ask(prompt.to_s) : llm.complete
-  end
-
-  def supported_temperature(temperature)
-    return if temperature.nil?
-
-    Llm::Models.temperature_for(provider.model, temperature)
-  rescue RubyLLM::ModelNotFoundError
-    temperature
   end
 
   def blocked(reason)
@@ -215,7 +207,7 @@ class Crm::Ai::Client
     return 0 unless settings.enabled? && provider.configured?
 
     input_tokens = (request_chars(request) / CHARS_PER_TOKEN) + (request[:tools].size * TOKENS_PER_TOOL)
-    output_tokens = request[:max_tokens].presence&.to_i || DEFAULT_OUTPUT_TOKENS
+    output_tokens = (request[:max_tokens].presence&.to_i || DEFAULT_OUTPUT_TOKENS) + provider.options.reasoning_tokens
     Crm::Ai::Pricing.cost_cents(model: provider.model, input_tokens: input_tokens, output_tokens: output_tokens)
   end
 
