@@ -4,6 +4,8 @@
 module WhatsappVoiceCallSettings
   extend ActiveSupport::Concern
 
+  DEPENDENT_VOICE_CALL_CHOICES = %w[make_voice_calls record_voice_calls transcribe_voice_calls].freeze
+
   def receive_voice_calls?
     provider == 'whatsapp_cloud' && provider_config['receive_voice_calls'] == true
   end
@@ -13,12 +15,13 @@ module WhatsappVoiceCallSettings
     receive_voice_calls? && provider_config['make_voice_calls'] == true
   end
 
-  # "Fazer ligações" depends on this switch, so it goes off together and never comes back on by itself (it is paid).
+  # The other choices depend on this switch, so they go off together and never come back on by themselves: calls made are
+  # paid and Meta announced that recording and transcription will be.
   def update_receive_voice_calls!(enabled)
     raise ArgumentError, 'WhatsApp calls need a WhatsApp Cloud API inbox' unless provider == 'whatsapp_cloud'
 
     changes = { 'receive_voice_calls' => enabled, 'calling_enabled' => enabled }
-    changes['make_voice_calls'] = false unless enabled && receive_voice_calls?
+    changes.merge!(DEPENDENT_VOICE_CALL_CHOICES.index_with(false)) unless enabled && receive_voice_calls?
     self.provider_config = provider_config.merge(changes)
     save!(validate: false)
     resubscribe_voice_call_webhook

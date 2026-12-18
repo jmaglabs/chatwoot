@@ -55,10 +55,15 @@ watch(
 );
 
 const isOn = computed(() => draft.value.record || draft.value.transcribe);
-const isChanged = computed(
-  () => JSON.stringify(draft.value) !== JSON.stringify(saved.value)
+// The server saves it like this, so extra spaces alone are not a change.
+const purpose = computed(() =>
+  (draft.value.purpose || '').trim().replace(/\s+/g, ' ')
 );
-const purpose = computed(() => (draft.value.purpose || '').trim());
+const isChanged = computed(
+  () =>
+    JSON.stringify({ ...draft.value, purpose: purpose.value }) !==
+    JSON.stringify(saved.value)
+);
 const purposeError = computed(() =>
   showsPurposeError.value && isOn.value && !purpose.value
     ? t('WHATSAPP_VOICE_CALL.SETTINGS.CAPTURE.PURPOSE_REQUIRED')

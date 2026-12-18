@@ -42,7 +42,7 @@
       "OPEN_CONFIGURATION": "Abrir a aba Configuração",
       "SUMMARY": {
         "WORKING": "Ligações funcionando",
-        "WORKING_BODY": "Quando um cliente liga, toca para os agentes desta caixa que estiverem Online.",
+        "WORKING_BODY": "Quando um cliente liga, toca para quem estiver Online: agentes desta caixa e administradores.",
         "OUTBOUND_ON": "Os agentes também podem ligar para os clientes.",
         "OUTBOUND_OPTIONAL": "Se quiser que os agentes também liguem, use o passo 4.",
         "PROGRESS": "{ready} de {total} passos prontos",
@@ -104,7 +104,7 @@
       },
       "RECEIVE": {
         "TITLE": "Receber ligações",
-        "BODY": "Quando um cliente liga, toca para os agentes desta caixa que estiverem Online. Eles atendem no navegador; permita o microfone quando o navegador pedir.",
+        "BODY": "Quando um cliente liga, toca para quem estiver Online: agentes desta caixa e administradores. Eles atendem no navegador; permita o microfone quando o navegador pedir.",
         "MISSED": "Sem resposta em 60 segundos, a ligação fica registrada como perdida.",
         "PAYMENT": "Receber é grátis, mas a Meta exige uma forma de pagamento válida na conta. Sem ela, as ligações dos clientes falham.",
         "TURN_ON": "Ligar \"Receber ligações\"",
@@ -186,7 +186,7 @@
         },
         "RECEIVE_OFF": {
           "TITLE": "Desligar \"Receber ligações\"?",
-          "DESCRIPTION": "\"Fazer ligações\" depende deste passo e desliga junto. Para voltar a ligar para clientes, será preciso ligar os dois de novo.",
+          "DESCRIPTION": "Fazer, gravar e transcrever ligações dependem deste passo e desligam junto. Para usar de novo, será preciso ligar cada um.",
           "CONFIRM": "Desligar"
         }
       }

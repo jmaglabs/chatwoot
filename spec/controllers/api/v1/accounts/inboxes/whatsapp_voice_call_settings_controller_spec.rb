@@ -431,6 +431,15 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
       expect(channel.voice_call_capture_settings).to include(purpose: 'melhorar o atendimento')
     end
 
+    it 'goes off with "Receber ligações" and does not come back on by itself', :aggregate_failures do
+      save(transcribe: true)
+      [false, true].each { |value| patch url, params: { enabled: value }, headers: admin.create_new_auth_token, as: :json }
+
+      expect(response.parsed_body['enabled']).to be(true)
+      expect(response.parsed_body['capture'])
+        .to eq('record' => false, 'transcribe' => false, 'purpose' => 'melhorar o atendimento', 'language' => 'pt')
+    end
+
     it 'refuses what Meta would refuse in the call', :aggregate_failures do
       { { purpose: ' ' } => 'purpose_required', { purpose: 'a' * 251 } => 'purpose_too_long',
         { language: 'ja' } => 'language_invalid' }.each do |changes, code|

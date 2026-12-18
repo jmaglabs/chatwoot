@@ -42,7 +42,7 @@
       "OPEN_CONFIGURATION": "Open the Configuration tab",
       "SUMMARY": {
         "WORKING": "Calls are working",
-        "WORKING_BODY": "When a customer calls, it rings for the agents of this inbox who are Online.",
+        "WORKING_BODY": "When a customer calls, it rings for whoever is Online: agents of this inbox and administrators.",
         "OUTBOUND_ON": "Agents can also call customers.",
         "OUTBOUND_OPTIONAL": "If you want agents to call too, use step 4.",
         "PROGRESS": "{ready} of {total} steps ready",
@@ -104,7 +104,7 @@
       },
       "RECEIVE": {
         "TITLE": "Receive calls",
-        "BODY": "When a customer calls, it rings for the agents of this inbox who are Online. They answer in the browser; allow the microphone when the browser asks.",
+        "BODY": "When a customer calls, it rings for whoever is Online: agents of this inbox and administrators. They answer in the browser; allow the microphone when the browser asks.",
         "MISSED": "A call not answered in 60 seconds is logged as missed.",
         "PAYMENT": "Receiving is free, but Meta requires a valid payment method on the account. Without it, calls from customers fail.",
         "TURN_ON": "Turn on \"Receive calls\"",
@@ -186,7 +186,7 @@
         },
         "RECEIVE_OFF": {
           "TITLE": "Turn off \"Receive calls\"?",
-          "DESCRIPTION": "\"Make calls\" depends on this step and turns off with it. To call customers again, you will need to turn both on again.",
+          "DESCRIPTION": "Making, recording and transcribing calls depend on this step and turn off with it. To use them again, you will need to turn each one on.",
           "CONFIRM": "Turn off"
         }
       }

@@ -248,7 +248,7 @@ describe('WhatsappVoiceCallsPage', () => {
       expect(openDialog).toHaveBeenCalled();
       expect(WhatsappVoiceCallsAPI.updateSettings).not.toHaveBeenCalled();
       expect(wrapper.findComponent(DialogStub).props('description')).toContain(
-        'desliga junto'
+        'desligam junto'
       );
 
       await confirmDialog();
@@ -761,6 +761,32 @@ describe('WhatsappVoiceCallsPage', () => {
       await submit();
       expect(purposeField().element.value).toBe('auditoria');
       expect(stepStatus('capture')).toBe('Opcional');
+    });
+
+    it('does not count extra spaces in the purpose as a change', async () => {
+      await openCapture(ON);
+      await purposeField().setValue(' melhorar  o atendimento ');
+      expect(byTestId('whatsapp-calls-capture-unsaved').exists()).toBe(false);
+      await purposeField().setValue('melhorar a venda');
+      expect(byTestId('whatsapp-calls-capture-unsaved').exists()).toBe(true);
+    });
+
+    it('moves the focus to the step after saving', async () => {
+      await openCapture(ON);
+      await purposeField().setValue('auditoria');
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValue({
+        data: settings(captureInbox({ ...ON, purpose: 'auditoria' })),
+      });
+      byTestId('whatsapp-calls-capture-save').element.focus();
+      await submit();
+      expect(document.activeElement).toBe(header('capture').element);
+    });
+
+    it('asks before "Receber ligações" turns them off too', async () => {
+      await openCapture(ON);
+      await byTestId('whatsapp-calls-switch').trigger('click');
+      expect(openDialog).toHaveBeenCalled();
+      expect(WhatsappVoiceCallsAPI.updateSettings).not.toHaveBeenCalled();
     });
 
     it('is locked while "Receber ligações" is off', async () => {

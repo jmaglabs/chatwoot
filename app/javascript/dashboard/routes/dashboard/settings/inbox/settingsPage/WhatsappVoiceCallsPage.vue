@@ -297,13 +297,18 @@ const focusSummary = async () => {
 };
 
 // Controls are disabled while saving and may leave the page when the step
-// changes: give the focus back, or move it to the summary with the next step.
+// changes: give the focus back, or move it to the title of the same step (a save
+// button stays disabled after saving) or to the summary with the next step.
 const keepFocus = async action => {
   const trigger = document.activeElement;
+  const stepHeader = trigger
+    ?.closest('[data-state]')
+    ?.querySelector('[data-test-id="setup-step-header"]');
   await action();
   await nextTick();
   if (!trigger || trigger === document.body) return;
-  if (trigger.isConnected) trigger.focus();
+  if (trigger.isConnected && !trigger.disabled) trigger.focus();
+  else if (trigger.isConnected) stepHeader?.focus();
   else focusSummary();
 };
 
@@ -386,13 +391,16 @@ const saveSettings = async (payload, successKey) => {
   }
 };
 
-// The server turns "Fazer ligações" off together with "Receber ligações".
+// The server turns the other choices (make, record and transcribe calls) off
+// together with "Receber ligações".
 const saveReceive = value =>
   saveSettings({ enabled: value }, `RECEIVE.${value ? 'ENABLED' : 'DISABLED'}`);
 
 const toggleReceive = value => {
-  if (!value && outboundEnabled.value) ask('RECEIVE_OFF');
-  else keepFocus(() => saveReceive(value));
+  const { record, transcribe } = capture.value;
+  if (!value && (outboundEnabled.value || record || transcribe)) {
+    ask('RECEIVE_OFF');
+  } else keepFocus(() => saveReceive(value));
 };
 
 // Calls made by agents cost per minute at Meta, so they have their own switch.

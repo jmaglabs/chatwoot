@@ -67,6 +67,16 @@ RSpec.describe Whatsapp::VoiceCalls::CaptureDownloadJob do
     expect(call.message.content_attributes['whatsapp_voice_call']).to include('recording' => 'failed')
   end
 
+  it 'tries again and gives up the same way when our storage fails', :aggregate_failures do
+    allow(ActiveStorage::Blob.service).to receive(:upload).and_raise(Errno::ENOSPC)
+    expect { described_class.perform_now(call.id, 'recording') }.to have_enqueued_job(described_class).with(call.id, 'recording')
+    expect(call.reload.capture('recording')['status']).to eq('pending')
+
+    perform_enqueued_jobs(only: described_class) { described_class.perform_later(call.id, 'recording') }
+    expect(call.reload.capture('recording')['status']).to eq('failed')
+    expect(ActiveStorage::Blob.where(filename: "call-#{call.id}.ogg")).to be_empty
+  end
+
   it 'keeps nothing when the conversation is deleted meanwhile', :aggregate_failures do
     file_request
     stub_request(:get, file_url).to_return do
