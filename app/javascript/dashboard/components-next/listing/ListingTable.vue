@@ -10,8 +10,9 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 // The one list of the CRM: contacts, leads and companies. A table where it fits and a
 // compact list where it does not, with the same cells in both.
 const props = defineProps({
-  // [{ key, label, sortKey, sortDescendingFirst, width, foldBelow, isEmpty(row), showLabel }]
+  // [{ key, label, sortKey, sortDescendingFirst, width, foldBelow, isEmpty(row), showLabel, isTableOnly }]
   // The first column is the title of the row. `width` is the class with the smallest width.
+  // `isTableOnly` is for a column whose value the title already shows in the compact list.
   // Where the table is narrower than `foldBelow`, the column goes under the title.
   // `isEmpty` hides the cell and `showLabel` shows its name in the compact list.
   columns: { type: Array, required: true },
@@ -45,8 +46,9 @@ const isCompact = computed(
   () => width.value > 0 && width.value < COMPACT_BELOW
 );
 
-const titleColumn = computed(() => props.columns[0]);
-const detailColumns = computed(() => props.columns.slice(1));
+const listColumns = computed(() => props.columns.filter(c => !c.isTableOnly));
+const titleColumn = computed(() => listColumns.value[0]);
+const detailColumns = computed(() => listColumns.value.slice(1));
 const visibleDetails = row =>
   detailColumns.value.filter(column => !column.isEmpty?.(row));
 

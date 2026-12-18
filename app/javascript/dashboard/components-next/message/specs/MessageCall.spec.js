@@ -20,6 +20,7 @@ vi.mock('dashboard/composables/useTranslations', () => ({
 
 // Made-up calls only.
 const CONTENT = 'Ligação recebida · 1:11 · atendida por Ana Lima';
+const SUMMARY = 'Recebida · 1:11 · atendida por Ana Lima';
 const render = contentAttributes =>
   mount(Message, {
     props: {
@@ -46,7 +47,12 @@ describe('Message about a call', () => {
     expect(wrapper.get('[data-test-id="call-title"]').text()).toBe(
       'Ligação #12'
     );
-    expect(wrapper.get('[data-test-id="call-summary"]').text()).toBe(CONTENT);
+    expect(wrapper.get('[data-test-id="call-summary"]').text()).toBe(
+      `· ${SUMMARY}`
+    );
+    expect(wrapper.get('[data-test-id="call-line"]').text()).toBe(
+      `Ligação #12 · ${SUMMARY}`
+    );
     expect(buttons(wrapper)).toEqual(['Gravação', 'Transcrição']);
   });
 
@@ -74,7 +80,7 @@ describe('Message about a call', () => {
   it('keeps a call line from before the numbers', () => {
     const wrapper = render({ whatsappVoiceCall: { id: 7 } });
     expect(wrapper.get('[data-test-id="call-title"]').text()).toBe('Ligação');
-    expect(wrapper.text()).toContain(CONTENT);
+    expect(wrapper.text()).toContain(SUMMARY);
   });
 
   it('leaves the other activity messages as they are', () => {

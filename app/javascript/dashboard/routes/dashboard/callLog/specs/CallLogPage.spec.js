@@ -11,6 +11,12 @@ import CallLogPage from '../CallLogPage.vue';
 
 withFullI18n('pt_BR');
 vi.mock('dashboard/composables/usePolicy');
+// Zero, as in a browser before the first measure, shows the table.
+const listWidth = vi.hoisted(() => ({ value: 0 }));
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal()),
+  useElementSize: () => ({ width: listWidth }),
+}));
 
 // Fictitious people and numbers only.
 const call = (attributes = {}) => ({
@@ -139,6 +145,7 @@ describe('CallLogPage', () => {
   };
 
   beforeEach(() => {
+    listWidth.value = 0;
     vi.useFakeTimers({
       now: new Date('2026-12-18T15:00:00Z'),
       toFake: ['Date', 'setTimeout', 'clearTimeout'],
@@ -165,11 +172,6 @@ describe('CallLogPage', () => {
     expect(whatsapp).toContain('Ana Lima');
     expect(whatsapp).toContain('1:15');
     expect(whatsapp).toContain('Ouvir');
-    expect([whatsapp, twilio, videoCall]).toEqual([
-      expect.stringContaining('#12'),
-      expect.stringContaining('#11'),
-      expect.stringContaining('#10'),
-    ]);
     expect(byTestId('call-log-open-recording').attributes('aria-label')).toBe(
       'Ouvir gravação da ligação #12'
     );
@@ -180,6 +182,29 @@ describe('CallLogPage', () => {
     expect(twilio).not.toContain('Gravação');
     expect(videoCall).toContain('Chamada de vídeo');
     expect(videoCall).toContain('Chamada de vídeo não é gravada.');
+  });
+
+  it('has a column only for the number of the call, the first one', async () => {
+    await visit('/calls');
+    expect(wrapper.get('thead th').text()).toBe('Nº');
+    const cells = wrapper
+      .findAll('tbody tr')
+      .map(row => row.findAll('td').map(cell => cell.text()));
+    expect(cells.map(([number]) => number)).toEqual(['#12', '#11', '#10']);
+    expect(cells.flatMap(([, ...others]) => others).join()).not.toContain('#');
+  });
+
+  it('shows the number once, on top of the call, where there are no columns', async () => {
+    listWidth.value = 340;
+    await visit('/calls');
+    const items = byTestId('listing-compact').findAll('li');
+    expect(items.map(item => item.text().match(/#\d+/g))).toEqual([
+      ['#12'],
+      ['#11'],
+      ['#10'],
+    ]);
+    expect(items[0].text()).toMatch(/^#12/);
+    expect(items[0].text()).not.toContain('Nº');
   });
 
   it('opens the audio and the text below the call, one call at a time', async () => {

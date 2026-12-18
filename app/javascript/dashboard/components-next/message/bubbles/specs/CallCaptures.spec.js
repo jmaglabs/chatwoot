@@ -23,9 +23,10 @@ const SEGMENTS = [
 ];
 
 let wrapper;
-const render = props => {
+const render = (props, slots = {}) => {
   wrapper = mount(CallCaptures, {
     props: { callId: 9, number: 12, ...props },
+    slots,
     attachTo: document.body,
     global: {
       directives: {
@@ -126,6 +127,14 @@ describe('CallCaptures', () => {
     await click('call-recording-toggle');
     expect(WhatsappVoiceCallsAPI.recording).toHaveBeenCalledTimes(1);
     pause.mockRestore();
+  });
+
+  it('keeps the card of the conversation close to its line when it opens', async () => {
+    render({ recording: 'ready' }, { title: 'Ligação #12 · Perdida' });
+    expect(wrapper.text()).toContain('Ligação #12 · Perdida');
+    await click('call-recording-toggle');
+    expect(wrapper.classes()).toContain('w-fit');
+    expect(wrapper.classes()).not.toContain('w-full');
   });
 
   it('downloads nothing until the person asks', () => {
