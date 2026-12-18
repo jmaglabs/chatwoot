@@ -3,6 +3,7 @@ module SuperAdmin::WhatsappServiceWindowsHelper
   SERVICE_WINDOW_ICON = 'i-lucide-timer'.freeze
   SERVICE_WINDOW_SCOPE = 'super_admin.whatsapp_service_windows'.freeze
   EFFECT_TONES = { 'opened' => :success, 'renewed' => :success, 'none' => :neutral }.freeze
+  UNANSWERED_YET = %w[ringing accepting dialing].freeze
   POLICY_TONES = { 'required' => :info, 'allowed' => :success, 'not_allowed' => :neutral, 'not_confirmed' => :warning }.freeze
 
   def whatsapp_service_window_nav_item(group_key)
@@ -41,6 +42,11 @@ module SuperAdmin::WhatsappServiceWindowsHelper
 
   def window_effect_badge(event)
     render 'badge', label: window_text("effects.#{event.effect}"), tone: EFFECT_TONES.fetch(event.effect)
+  end
+
+  # While it rings nobody knows yet if it will be answered.
+  def window_event_name(event)
+    window_text("events.#{UNANSWERED_YET.include?(event.status) ? 'call_ringing' : event.event_type}")
   end
 
   # Which rule decided, in words. The reason is a code so that the text can change without touching old events.

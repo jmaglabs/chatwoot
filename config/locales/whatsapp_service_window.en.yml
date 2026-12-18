@@ -95,6 +95,7 @@ en:
         reason_too_long: 'Use up to 255 characters.'
         event_blocked: 'Meta does not allow or does not confirm this choice.'
       events:
+        call_ringing: 'Call still ringing'
         customer_message: 'Message sent by the customer'
         agent_message: 'Message sent by the agent'
         automation_message: 'Message sent by automation'
