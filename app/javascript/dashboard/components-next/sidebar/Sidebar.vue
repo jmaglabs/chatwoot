@@ -56,6 +56,7 @@ import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.route
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
+import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
 
@@ -576,6 +577,15 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-phone',
         to: accountScopedRoute(TWILIO_DIALER_ROUTE),
         activeOn: [TWILIO_DIALER_ROUTE],
+      },
+    ]),
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        name: 'Call Log',
+        label: t('CALL_LOG.SIDEBAR'),
+        icon: 'i-lucide-phone-call',
+        to: accountScopedRoute(CALL_LOG_ROUTE),
+        activeOn: [CALL_LOG_ROUTE],
       },
     ]),
     {
