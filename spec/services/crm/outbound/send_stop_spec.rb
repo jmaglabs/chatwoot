@@ -54,6 +54,33 @@ RSpec.describe 'Crm::Outbound with the send stop rules' do # rubocop:disable RSp
     end
   end
 
+  describe 'a customer who stopped marketing on WhatsApp' do
+    def enqueue_from(source_type, source_id)
+      Crm::Outbound.enqueue(conversation: conversation, content: 'Oi!', source_type: source_type, source_id: source_id).first
+    end
+
+    def run_started_by(reason)
+      flow = create(:crm_followup_flow, :active, account: account)
+      create(:crm_followup_run, flow: flow, account: account, conversation: conversation, start_reason: reason)
+    end
+
+    it 'blocks campaigns and the follow-ups they start, and nothing else', :aggregate_failures do
+      create(:whatsapp_marketing_preference, contact: contact)
+
+      expect(enqueue_from('campaign', 1)).to have_attributes(status: 'skipped', error_code: 'marketing_opted_out')
+      expect(enqueue_from('followup', run_started_by('campaign').id)).to have_attributes(status: 'skipped', error_code: 'marketing_opted_out')
+      expect(enqueue_from('test', 1).status).to eq('queued')
+    end
+
+    it 'blocks a campaign message that was already in the queue' do
+      campaign = create(:crm_campaign, account: account, status: 'running')
+      row = enqueue_from('campaign', campaign.id)
+      create(:whatsapp_marketing_preference, contact: contact)
+
+      expect(deliver(row)).to have_attributes(status: 'skipped', error_code: 'marketing_opted_out')
+    end
+  end
+
   describe 'enqueue' do
     it 'saves skipped bubbles without delivery jobs when the contact opted out' do
       CrmContactOptOut.mark!(contact, reason: 'keyword', keyword: 'SAIR')

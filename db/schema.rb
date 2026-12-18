@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_22_110000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_24_100100) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2807,6 +2807,23 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_22_110000) do
     t.index ["account_id", "url"], name: "index_webhooks_on_account_id_and_url", unique: true
   end
 
+  create_table "whatsapp_account_notices", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "business_account_id", limit: 64, null: false
+    t.string "phone_number_id", limit: 64, default: "", null: false
+    t.string "subject", limit: 120, null: false
+    t.string "kind", limit: 60, null: false
+    t.string "state", limit: 120, null: false
+    t.jsonb "data", default: {}, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "occurred_at", null: false
+    t.datetime "expires_at"
+    t.datetime "notified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "business_account_id", "phone_number_id", "subject"], name: "index_whatsapp_account_notices_uniqueness", unique: true
+  end
+
   create_table "whatsapp_flows", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -2829,6 +2846,18 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_22_110000) do
     t.index ["account_id"], name: "index_whatsapp_flows_on_account_id"
     t.index ["inbox_id", "flow_id"], name: "index_whatsapp_flows_on_inbox_id_and_flow_id", unique: true
     t.index ["inbox_id"], name: "index_whatsapp_flows_on_inbox_id"
+  end
+
+  create_table "whatsapp_marketing_preferences", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.string "phone_number_id", limit: 64, null: false
+    t.boolean "opted_out", default: false, null: false
+    t.datetime "changed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "contact_id", "phone_number_id"], name: "index_whatsapp_marketing_preferences_uniqueness", unique: true
+    t.index ["contact_id"], name: "index_whatsapp_marketing_preferences_on_contact_id"
   end
 
   create_table "whatsapp_voice_calls", force: :cascade do |t|
@@ -3071,8 +3100,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_22_110000) do
   add_foreign_key "twilio_voice_calls", "messages", on_delete: :nullify
   add_foreign_key "twilio_voice_calls", "users", column: "agent_id", on_delete: :nullify
   add_foreign_key "user_sessions", "users"
+  add_foreign_key "whatsapp_account_notices", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_flows", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_flows", "inboxes", on_delete: :cascade
+  add_foreign_key "whatsapp_marketing_preferences", "accounts", on_delete: :cascade
+  add_foreign_key "whatsapp_marketing_preferences", "contacts", on_delete: :cascade
   add_foreign_key "whatsapp_voice_calls", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_voice_calls", "contacts", on_delete: :nullify
   add_foreign_key "whatsapp_voice_calls", "conversations", on_delete: :nullify

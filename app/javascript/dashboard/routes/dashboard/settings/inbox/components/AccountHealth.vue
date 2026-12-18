@@ -8,8 +8,13 @@ import ButtonV4 from 'next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAlert } from 'dashboard/composables';
+import WhatsappAccountNotices from './WhatsappAccountNotices.vue';
 
 const props = defineProps({
+  inboxId: {
+    type: Number,
+    default: null,
+  },
   healthData: {
     type: Object,
     default: null,
@@ -495,6 +500,12 @@ const handleCopyWebhookUrl = async url => {
           {{ t('INBOX_MGMT.ACCOUNT_HEALTH.GO_TO_SETTINGS') }}
         </ButtonV4>
       </div>
+
+      <WhatsappAccountNotices
+        v-if="inboxId"
+        :key="inboxId"
+        :inbox-id="inboxId"
+      />
 
       <div v-if="healthData && !errorState" class="space-y-6">
         <section v-if="businessProfile">

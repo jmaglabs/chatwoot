@@ -1,0 +1,101 @@
+pt_BR:
+  whatsapp_marketing_preferences:
+    stopped: 'O cliente pediu no WhatsApp para não receber mais marketing. Campanhas não chegam mais a este contato.'
+    resumed: 'O cliente pediu no WhatsApp para voltar a receber marketing.'
+  whatsapp_account_notices:
+    delimiter: '.'
+    date_format: '%d/%m/%Y'
+    inbox: 'Caixa de entrada: %{name}'
+    link: 'Abrir a caixa de entrada'
+    reason: 'Motivo: %{reason}.'
+    expires: 'Termina em %{date}.'
+    unlimited: 'um número ilimitado de'
+    up_to: 'até %{limit}'
+    no_limit: 'sem limite'
+    before: ' (antes: %{limit})'
+    qualities:
+      GREEN: 'alta'
+      YELLOW: 'média'
+      RED: 'baixa'
+      UNKNOWN: 'ainda sem nota'
+    categories:
+      MARKETING: 'Marketing'
+      UTILITY: 'Utilidade'
+      AUTHENTICATION: 'Autenticação'
+    reasons:
+      ABUSIVE_CONTENT: 'conteúdo que fere a política do WhatsApp'
+      CATEGORY_NOT_AVAILABLE: 'categoria não disponível para esta conta'
+      INCORRECT_CATEGORY: 'o texto não combina com a categoria escolhida'
+      TAG_CONTENT_MISMATCH: 'o idioma ou a categoria não combina com o texto'
+      INVALID_FORMAT: 'formato errado, como variáveis no lugar errado'
+      PROMOTIONAL: 'texto promocional em uma categoria que não permite'
+      SCAM: 'parece golpe'
+    restrictions:
+      unknown: 'veja os detalhes no Gerenciador do WhatsApp'
+      RESTRICTED_ADD_PHONE_NUMBER_ACTION: 'adicionar números novos'
+      RESTRICTED_BIZ_INITIATED_MESSAGING: 'iniciar conversas com clientes, como em campanhas'
+      RESTRICTED_CUSTOMER_INITIATED_MESSAGING: 'responder clientes'
+      RESTRICTED_BIZ_INITIATED_AND_USER_INITIATED_CALLING: 'fazer e receber ligações'
+      RESTRICTED_BUSINESS_INITIATED_CALLING: 'fazer ligações'
+      RESTRICTED_USER_INITIATED_CALLING: 'receber ligações'
+      RESTRICTED_USER_INITIATED_CALLING_CALL_BUTTON_HIDDEN: 'receber ligações (o botão de ligar fica escondido)'
+      RESTRICTED_UTILITY_TEMPLATES: 'enviar modelos de utilidade'
+      RESTRICTED_DIRECT_SEND_UTILITY_TEMPLATES: 'enviar modelos de utilidade diretamente'
+    kinds:
+      template_rejected:
+        title: 'A Meta reprovou o modelo %{name}'
+        body: 'O modelo %{name} (%{language}) não foi aprovado e não pode ser enviado. Corrija e mande para análise de novo.'
+      template_paused:
+        title: 'A Meta pausou o modelo %{name}'
+        body: 'O modelo %{name} (%{language}) não pode ser enviado por enquanto, por baixa qualidade: clientes bloquearam ou denunciaram. Campanhas que usam este modelo param até a Meta liberar.'
+      template_disabled:
+        title: 'A Meta desativou o modelo %{name}'
+        body: 'O modelo %{name} (%{language}) não pode mais ser enviado. Use outro nas campanhas e nos follow-ups.'
+      template_flagged:
+        title: 'O modelo %{name} pode ser desativado'
+        body: 'A Meta marcou o modelo %{name} (%{language}) por baixa qualidade. Ele ainda funciona, mas pode ser desativado se não melhorar.'
+      template_status:
+        title: 'O modelo %{name} mudou de status'
+        body: 'O status do modelo %{name} (%{language}) mudou na Meta.'
+      template_quality_dropped:
+        title: 'A qualidade do modelo %{name} caiu'
+        body: 'A qualidade do modelo %{name} (%{language}) foi de %{from_quality} para %{to_quality}. Se continuar caindo, a Meta pode pausar o modelo. Envie para menos pessoas ou revise o texto.'
+      template_quality:
+        title: 'A qualidade do modelo %{name} mudou'
+        body: 'A qualidade do modelo %{name} (%{language}) agora é %{to_quality}.'
+      template_category_planned:
+        title: 'A Meta vai mudar a categoria do modelo %{name}'
+        body: 'O modelo %{name} (%{language}) vai passar de %{from_category} para %{to_category}. O preço de cada mensagem pode mudar. Se não concordar, peça uma revisão no Gerenciador do WhatsApp.'
+      template_category_changed:
+        title: 'A Meta mudou a categoria do modelo %{name}'
+        body: 'O modelo %{name} (%{language}) passou de %{from_category} para %{to_category}. O preço de cada mensagem pode mudar.'
+      account_restricted:
+        title: 'A Meta restringiu sua conta do WhatsApp'
+        body: 'O que está bloqueado: %{restrictions}.'
+      account_violation:
+        title: 'A Meta apontou uma violação na sua conta do WhatsApp'
+        body: 'Motivo informado pela Meta: %{violation}. Abra o Gerenciador do WhatsApp para ver os detalhes e pedir revisão. Violações repetidas podem bloquear a conta.'
+      account_blocked:
+        title: 'A Meta bloqueou sua conta do WhatsApp'
+        body: 'Nenhuma mensagem sai por esta conta enquanto durar o bloqueio. Abra o Gerenciador do WhatsApp para ver o motivo e pedir revisão.'
+      account_block_planned:
+        title: 'A Meta vai bloquear sua conta do WhatsApp'
+        body: 'O bloqueio da conta está marcado. Abra o Gerenciador do WhatsApp agora para ver o motivo e pedir revisão.'
+      account_unblocked:
+        title: 'A Meta liberou sua conta do WhatsApp'
+        body: 'A conta pode enviar mensagens de novo.'
+      account_disconnected:
+        title: 'A conta do WhatsApp foi desconectada'
+        body: 'A Meta informa que esta conta foi removida ou desligada do app. As mensagens podem parar de chegar e de sair. Confira a conexão da caixa de entrada.'
+      account_reconnected:
+        title: 'A conta do WhatsApp foi reconectada'
+        body: 'A Meta informa que esta conta está ligada de novo.'
+      account_alert:
+        title: 'A Meta enviou um alerta sobre sua conta do WhatsApp'
+        body: 'Mensagem da Meta: %{alert}'
+      sending_limit_lowered:
+        title: 'Seu limite de envio no WhatsApp diminuiu'
+        body: 'Agora você pode iniciar conversas com %{limit} clientes a cada 24 horas%{before}. Campanhas maiores podem não chegar a todos.'
+      sending_limit_changed:
+        title: 'Seu limite de envio no WhatsApp mudou'
+        body: 'Agora você pode iniciar conversas com %{limit} clientes a cada 24 horas%{before}.'

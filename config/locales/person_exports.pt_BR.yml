@@ -163,6 +163,7 @@ pt_BR:
       reply_limit: "Limite de respostas da IA"
       followup: "Sequência de acompanhamento"
       keyword: "Palavra enviada pela pessoa"
+      whatsapp_marketing: "Pediu no WhatsApp para não receber marketing"
       'true': "Sim"
       'false': "Não"
       visitor: "Visitante"

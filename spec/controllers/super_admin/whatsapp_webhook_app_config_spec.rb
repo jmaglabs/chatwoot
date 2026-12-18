@@ -54,10 +54,10 @@ RSpec.describe 'Super Admin WhatsApp single webhook settings', type: :request do
 
     it 'names exactly the webhook fields Chatwoot handles, in both languages' do
       %i[en pt_BR].each do |locale|
-        step = I18n.t('super_admin.whatsapp_webhook.steps', locale: locale).last
+        message_step, notice_step = I18n.t('super_admin.whatsapp_webhook.steps', locale: locale).last(2)
 
-        expect(step).to include(*Webhooks::WhatsappEventsJob::MESSAGING_ACCOUNT_FIELDS)
-        expect(step).not_to include('message_template_status_update')
+        expect(message_step).to include(*Webhooks::WhatsappEventsJob::MESSAGING_ACCOUNT_FIELDS)
+        expect(notice_step.scan(/[a-z]+(?:_[a-z]+)+/)).to match_array(Webhooks::WhatsappAccountEventsJob::FIELDS)
       end
     end
 

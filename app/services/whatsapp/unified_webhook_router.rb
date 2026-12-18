@@ -2,6 +2,10 @@
 # into one payload per change and finds the inbox of each one from value.metadata
 # (phone_number_id, with display_phone_number as support). One POST from Meta can carry
 # changes of several numbers, and so of several accounts (JMAG Labs fork).
+#
+# Templates, account and limit events have no metadata, only entry.id (the WhatsApp account), so they
+# go to every inbox of that WhatsApp account, one part each (Whatsapp::AccountEvents::Processor::FIELDS).
+# When the event names a number, only the inbox of that number gets it.
 class Whatsapp::UnifiedWebhookRouter
   Part = Struct.new(:channel, :field, :payload, keyword_init: true)
 
@@ -16,17 +20,38 @@ class Whatsapp::UnifiedWebhookRouter
     Array(@payload[:entry]).flat_map do |entry|
       next [] unless entry.is_a?(Hash)
 
-      Array(entry[:changes]).filter_map { |change| build_part(entry, change) }
+      Array(entry[:changes]).flat_map { |change| build_parts(entry, change) }
     end
   end
 
   private
 
-  def build_part(entry, change)
-    return unless change.is_a?(Hash)
-    return if SKIPPED_FIELDS.include?(change[:field])
+  def build_parts(entry, change)
+    return [] unless change.is_a?(Hash)
+    return [] if SKIPPED_FIELDS.include?(change[:field])
 
-    Part.new(channel: channel_for(change), field: change[:field], payload: part_payload(entry, change))
+    channels = account_field?(change) ? business_account_channels(entry, change) : [channel_for(change)]
+    channels = [nil] if channels.empty? # still a part, so the controller logs it as unknown
+    channels.map { |channel| Part.new(channel: channel, field: change[:field], payload: part_payload(entry, change)) }
+  end
+
+  def account_field?(change)
+    Whatsapp::AccountEvents::Processor::FIELDS.include?(change[:field])
+  end
+
+  def business_account_channels(entry, change)
+    channels = Channel::Whatsapp.for_business_account(Whatsapp::AccountEvents::Processor.business_account_id(entry, change)).to_a
+    value = change[:value].is_a?(Hash) ? change[:value] : {}
+    if value[:entity_type] == 'PHONE_NUMBER'
+      return channels.select { |channel| channel.provider_config['phone_number_id'].to_s == value[:entity_id].to_s }
+    end
+
+    number = (value[:display_phone_number] || value[:phone_number]).to_s.gsub(/\D/, '')
+    number.present? ? channels.select { |channel| same_number?(channel, number) } : channels
+  end
+
+  def same_number?(channel, number)
+    Whatsapp::PhoneNumberNormalizationService.new(nil).phone_number_candidates(number).include?(channel.phone_number.delete_prefix('+'))
   end
 
   # Same shape as Meta's payload, with only this change, so Webhooks::WhatsappEventsJob reads it as before.

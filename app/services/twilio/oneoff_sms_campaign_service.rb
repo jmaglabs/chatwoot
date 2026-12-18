@@ -18,7 +18,7 @@ class Twilio::OneoffSmsCampaignService
 
   def process_audience(audience_labels)
     campaign.account.contacts.tagged_with(audience_labels, any: true).each do |contact|
-      next if contact.phone_number.blank?
+      next if contact.phone_number.blank? || WhatsappMarketingPreference.opted_out?(contact)
 
       content = Liquid::CampaignTemplateService.new(campaign: campaign, contact: contact).call(campaign.message)
 
