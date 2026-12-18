@@ -940,6 +940,8 @@ en:
       invalid_inbox: 'Choose inboxes of this account.'
       inbox_taken: 'One of the inboxes already has another AI agent.'
       role_invalid: 'Choose the agent role: triage or specialist.'
+      model_invalid: 'Enter a valid model identifier without spaces.'
+      model_of_other_provider: 'This model belongs to another AI provider. Choose a model of the account''s provider.'
       routing_description_long: 'The "when to call this agent" text can have up to 500 characters.'
       triage_taken: 'This inbox already has a triage agent. Each inbox can have only one.'
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'

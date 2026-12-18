@@ -1,13 +1,14 @@
-# AI provider of one account: the provider, API key, model and optional API
-# address the account administrator saved in Configurações > Inteligência
-# artificial. There is no platform (Super Admin) key and no environment
+# AI provider of one account: the provider, API key and optional API address
+# the account administrator saved in Configurações > Inteligência artificial,
+# with the model of the AI agent that is answering. AI without an agent (reply
+# suggestions, follow-ups, self-learning...) uses the provider's default model. There is no platform (Super Admin) key and no environment
 # fallback: without the account key, AI makes no calls. The key never leaves
 # this class.
 class Crm::Ai::AccountProvider
   PROVIDERS = %w[openai anthropic gemini].freeze
   DEFAULT_PROVIDER = 'openai'.freeze
   MODEL_FORMAT = /\A[a-zA-Z0-9][a-zA-Z0-9._:-]{0,119}\z/
-  # Used when the account leaves the model blank (OpenAI: the app default in config/llm.yml).
+  # Used when the AI agent has no model (OpenAI: the app default in config/llm.yml).
   DEFAULT_MODELS = { 'anthropic' => 'claude-haiku-4-5', 'gemini' => 'gemini-3.5-flash-lite' }.freeze
   CONNECTION_TEST_PROMPT = 'Reply with OK.'.freeze
 
@@ -16,8 +17,10 @@ class Crm::Ai::AccountProvider
 
   attr_reader :settings
 
-  def initialize(settings)
+  # model: the model of the AI agent; nil for AI without an agent.
+  def initialize(settings, model: nil)
     @settings = settings
+    @agent_model = model.presence
   end
 
   def provider
@@ -28,7 +31,7 @@ class Crm::Ai::AccountProvider
   def model
     return if provider.nil?
 
-    settings.model.presence || default_model_for(provider)
+    @agent_model || address_model || default_model_for(provider)
   end
 
   def default_model_for(slug)
@@ -47,9 +50,11 @@ class Crm::Ai::AccountProvider
     provider == 'openai' && settings.api_base_url.blank?
   end
 
-  # True when the administrator chose a model (blank uses each feature's default).
-  def model_chosen?
-    settings.model.present?
+  # Only an account with its own API address (proxy or compatible service) sets a
+  # model here, because the provider's default may not exist there. At the official
+  # address a model saved before each agent had its own is ignored.
+  def address_model
+    settings.model.presence if settings.api_base_url.present?
   end
 
   def chat

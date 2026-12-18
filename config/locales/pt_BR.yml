@@ -943,6 +943,8 @@ pt_BR:
       invalid_inbox: 'Escolha caixas de entrada desta conta.'
       inbox_taken: 'Uma das caixas de entrada já tem outro agente de IA.'
       role_invalid: 'Escolha o papel do agente: triagem ou especialista.'
+      model_invalid: 'Informe o identificador do modelo sem espaços.'
+      model_of_other_provider: 'Este modelo é de outro provedor de IA. Escolha um modelo do provedor da conta.'
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
       triage_taken: 'Esta caixa de entrada já tem um agente de triagem. Cada caixa pode ter só um.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'

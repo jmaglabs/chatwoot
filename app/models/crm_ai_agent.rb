@@ -8,7 +8,8 @@
 # a finance specialist), and any number of specialists. A route target acts
 # in a conversation once an agent passes it, even when it is not linked to
 # that inbox itself. Every call goes through Crm::Ai::Client (monthly budget
-# and Super Admin key).
+# and the account's own key), with the model of the agent; without one it uses
+# the default model of the account's provider.
 class CrmAiAgent < ApplicationRecord
   ROLES = %w[triage specialist].freeze
   MAX_ROUTING_DESCRIPTION = 500
@@ -42,6 +43,8 @@ class CrmAiAgent < ApplicationRecord
   validates :routing_description, length: { maximum: MAX_ROUTING_DESCRIPTION, message: ->(*) { error_text(:routing_description_long) } }
   validates :max_replies_per_conversation,
             numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 200, message: ->(*) { error_text(:reply_limit_invalid) } }
+  validates :model, format: { with: Crm::Ai::AccountProvider::MODEL_FORMAT, message: ->(*) { error_text(:model_invalid) } }, allow_nil: true
+  validate :model_of_account_provider, if: :will_save_change_to_model?
   validate :capabilities_known
   validate :handoff_team_in_account
   validate :handoff_assignee_in_account
@@ -104,6 +107,19 @@ class CrmAiAgent < ApplicationRecord
     self.capabilities = (Array(capabilities).map(&:to_s) | ['handoff']).uniq
     self.role = role.to_s.strip.presence || 'specialist'
     self.routing_description = routing_description.to_s.strip.presence
+    self.model = model.to_s.strip.presence
+  end
+
+  # A model of another provider would fail on every reply. An account with its own
+  # API address may serve any model, so there only the format is checked.
+  def model_of_account_provider
+    settings = CrmAiSetting.for(account)
+    return if settings.api_base_url.present?
+
+    model_provider = Crm::Ai::Pricing.provider_of(model)
+    return if model_provider.nil? || model_provider == Crm::Ai::AccountProvider.new(settings).provider
+
+    errors.add(:model, self.class.error_text(:model_of_other_provider))
   end
 
   def one_triage_per_inbox

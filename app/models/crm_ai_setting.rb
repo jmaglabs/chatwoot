@@ -72,6 +72,8 @@ class CrmAiSetting < ApplicationRecord
 
   before_validation :normalize_choices
   before_validation :stamp_api_key
+  before_save :clear_model_of_previous_provider
+  after_save :reset_agent_models
 
   # Saved settings of the account, or unsaved defaults (all off).
   def self.for(account)
@@ -181,5 +183,24 @@ class CrmAiSetting < ApplicationRecord
 
     violation = Integrations::ExternalContactLookup::EndpointPolicy.violation(api_base_url)
     errors.add(:api_base_url, self.class.error_text("api_base_url_#{violation}")) if violation
+  end
+
+  def clear_model_of_previous_provider
+    self.model = nil if persisted? && will_save_change_to_provider? && !will_save_change_to_model?
+  end
+
+  # The models of the AI agents belong to the provider (or to the account's own API
+  # address). When one of them changes, agents whose model the new provider does not
+  # offer go back to its default, so no agent keeps failing. The screen says so first.
+  def reset_agent_models
+    default = Crm::Ai::AccountProvider::DEFAULT_PROVIDER
+    current = provider || default
+    provider_changed = (provider_before_last_save || default) != current
+    address_removed = saved_change_to_api_base_url? && api_base_url.nil?
+    return unless provider_changed || address_removed
+
+    chosen = CrmAiAgent.where(account_id: account_id).where.not(model: nil).pluck(:id, :model)
+    ids = chosen.filter_map { |id, name| id if Crm::Ai::Pricing.provider_of(name) != current }
+    CrmAiAgent.where(id: ids).update_all(model: nil, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
 end
