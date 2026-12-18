@@ -13,10 +13,13 @@ module WhatsappVoiceCallSettings
     receive_voice_calls? && provider_config['make_voice_calls'] == true
   end
 
+  # "Fazer ligações" depends on this switch, so it goes off together and never comes back on by itself (it is paid).
   def update_receive_voice_calls!(enabled)
     raise ArgumentError, 'WhatsApp calls need a WhatsApp Cloud API inbox' unless provider == 'whatsapp_cloud'
 
-    self.provider_config = provider_config.merge('receive_voice_calls' => enabled, 'calling_enabled' => enabled)
+    changes = { 'receive_voice_calls' => enabled, 'calling_enabled' => enabled }
+    changes['make_voice_calls'] = false unless enabled && receive_voice_calls?
+    self.provider_config = provider_config.merge(changes)
     save!(validate: false)
     resubscribe_voice_call_webhook
   end
@@ -26,6 +29,18 @@ module WhatsappVoiceCallSettings
 
     self.provider_config = provider_config.merge('make_voice_calls' => enabled)
     save!(validate: false)
+  end
+
+  # Meta only turns Calling on for a number when an app is subscribed to `calls`. Embedded-signup inboxes
+  # subscribe it here; manual inboxes do it in the Meta app. Returns whether it was subscribed.
+  def subscribe_voice_call_webhook
+    return false unless provider_config['source'] == 'embedded_signup'
+
+    Whatsapp::WebhookSetupService.new(self).register_callback(with_calls: true)
+    true
+  rescue StandardError => e
+    Rails.logger.warn("[WHATSAPP_VOICE_CALL] calls subscription failed channel_id=#{id}: #{e.message}")
+    false
   end
 
   # A `calls` webhook arrived, so the field is subscribed at Meta. Kept in Redis: no write on the channel per event.
