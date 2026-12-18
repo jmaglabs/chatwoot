@@ -7,6 +7,17 @@ const localeFiles = import.meta.glob('../locale/*/*.json', {
   import: 'default',
 });
 
+const leaves = (node, prefix = '') =>
+  Object.entries(node).flatMap(([key, value]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === 'object') return leaves(value, path);
+    return typeof value === 'string' ? [path] : [];
+  });
+
+// Captain was removed from this fork, so the keys that upstream still adds for
+// its screens are never shown.
+const UNTRANSLATED_PREFIXES = ['CAPTAIN.'];
+
 describe('dashboard i18n', () => {
   it('bundles exactly the locales enabled in the backend', () => {
     const enabledLocales = Array.from(
@@ -28,13 +39,18 @@ describe('dashboard i18n', () => {
     });
   });
 
+  it('translates every English message to pt_BR', () => {
+    const translated = new Set(leaves(messages.pt_BR));
+    const missing = leaves(messages.en).filter(
+      key =>
+        !translated.has(key) &&
+        !UNTRANSLATED_PREFIXES.some(prefix => key.startsWith(prefix))
+    );
+
+    expect(missing).toEqual([]);
+  });
+
   it('compiles every message of the bundled locales without syntax errors', () => {
-    const leaves = (node, prefix = '') =>
-      Object.entries(node).flatMap(([key, value]) => {
-        const path = prefix ? `${prefix}.${key}` : key;
-        if (value && typeof value === 'object') return leaves(value, path);
-        return typeof value === 'string' ? [path] : [];
-      });
     const errors = [];
     const errorSpy = vi
       .spyOn(console, 'error')

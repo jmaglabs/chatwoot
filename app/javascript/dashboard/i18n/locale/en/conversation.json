@@ -267,7 +267,22 @@
         "SEARCH_PLACEHOLDER": "Search variables",
         "DESCRIPTION": "Description",
         "VALUE": "Value",
-        "NO_VALUE": "No value for this conversation"
+        "NO_VALUE": "No value for this conversation",
+        "LABELS": {
+          "CONVERSATION_ID": "Conversation ID",
+          "CONTACT_ID": "Contact ID",
+          "CONTACT_NAME": "Contact name",
+          "CONTACT_FIRST_NAME": "Contact first name",
+          "CONTACT_LAST_NAME": "Contact last name",
+          "CONTACT_EMAIL": "Contact email",
+          "CONTACT_PHONE": "Contact phone",
+          "AGENT_NAME": "Agent name",
+          "AGENT_FIRST_NAME": "Agent first name",
+          "AGENT_LAST_NAME": "Agent last name",
+          "AGENT_EMAIL": "Agent email",
+          "INBOX_NAME": "Inbox name",
+          "INBOX_ID": "Inbox ID"
+        }
       },
       "EMOJI": {
         "SEARCH_PLACEHOLDER": "Search emojis",
