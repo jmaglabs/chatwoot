@@ -1,0 +1,56 @@
+# What can be chosen in the configuration of an AI agent of this account: ids and names only. Of a
+# provider it says whether there is a key, never anything of the key.
+class Mcp::AiAgents::Options
+  MAX_ROWS = 200
+
+  def initialize(account)
+    @account = account
+  end
+
+  def to_h
+    { providers: providers, capabilities: capabilities, roles: CrmAiAgent::ROLES, inboxes: inboxes, teams: teams, people: people,
+      limits: limits }
+  end
+
+  private
+
+  def providers
+    ready = Crm::Ai::AccountProvider.ready_providers(@account)
+    Crm::Ai::AccountProvider::PROVIDERS.map do |provider|
+      { provider: provider, has_key: ready.include?(provider), suggested_model: Crm::Ai::AccountProvider.default_model_for(provider),
+        models: Crm::Ai::Pricing.models_for(provider) }
+    end
+  end
+
+  # works: false when the administrator of the platform turned that part off for the account.
+  def capabilities
+    CrmAiAgent::CAPABILITIES.map do |name|
+      part = Crm::AiAgents::Actions::CAPABILITY_MODULES[name]
+      { capability: name, always_on: name == 'handoff', works: part.nil? || AccountModules.enabled?(@account, part),
+        what_it_does: Mcp::AiAgents::WritingGuide::CAPABILITIES.fetch(name) }
+    end
+  end
+
+  def inboxes
+    linked = CrmAiAgentInbox.joins(:crm_ai_agent).where(crm_ai_agents: { account_id: @account.id })
+                            .pluck(:inbox_id, :crm_ai_agent_id).group_by(&:first)
+    @account.inboxes.order(:id).limit(MAX_ROWS).map do |inbox|
+      inbox.slice(:id, :name, :channel_type).merge(ai_agent_ids: linked.fetch(inbox.id, []).map(&:last).sort)
+    end
+  end
+
+  def teams
+    @account.teams.order(:id).limit(MAX_ROWS).map { |team| team.slice(:id, :name) }
+  end
+
+  def people
+    @account.users.order(:id).limit(MAX_ROWS).map { |user| { id: user.id, name: user.name } }
+  end
+
+  def limits
+    { name: 80, instructions: CrmAiAgent::MAX_INSTRUCTIONS, knowledge: CrmAiAgent::MAX_KNOWLEDGE,
+      routing_description: CrmAiAgent::MAX_ROUTING_DESCRIPTION, handoff_message: CrmAiAgent::MAX_HANDOFF_MESSAGE,
+      max_replies_per_conversation: [1, 200], article_title: CrmKnowledgeItem::MAX_TITLE, article_content: CrmKnowledgeItem::MAX_CONTENT,
+      articles: CrmKnowledgeItem::MAX_PER_ACCOUNT }
+  end
+end

@@ -41,6 +41,14 @@ class AuditLogs::Recorder
       write(bot, account_id: bot.account_id, user: nil, action: 'mcp_call', audited_changes: changes, remote_address: ip)
     end
 
+    # Ferramenta de configuração dos agentes de IA chamada por uma IA externa: qual acesso, qual
+    # ferramenta e em qual agente ou artigo. Nunca guarda o texto nem a chave.
+    # target: agent_id, agent_name, article_id e version, o que houver.
+    def mcp_ai_agents_call(access, tool:, success:, target: {}, ip: nil)
+      changes = { 'access_name' => access.name, 'tool' => tool, 'ok' => success }.merge(target.stringify_keys).compact
+      write(access, account_id: access.account_id, user: nil, action: 'mcp_call', audited_changes: changes, remote_address: ip)
+    end
+
     # Segredo do WhatsApp revelado (olho ou Copiar) na configuração da caixa: guarda só qual campo, nunca o valor.
     def whatsapp_secret_revealed(inbox, user, field, ip)
       write(inbox, account_id: inbox.account_id, user: user, action: 'secret_revealed',

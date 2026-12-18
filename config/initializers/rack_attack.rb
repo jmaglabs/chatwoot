@@ -167,7 +167,16 @@ class Rack::Attack
 
   # Servidor MCP dos robôs: limite próprio por IP (clientes de IA repetem chamadas em laço).
   throttle('mcp/ip', limit: ENV.fetch('MCP_RATE_LIMIT', '300').to_i, period: 1.minute) do |req|
-    req.remote_ip if req.path == '/mcp'
+    req.remote_ip if req.path_without_extensions == '/mcp'
+  end
+
+  # IA externa que configura os agentes: limite por acesso, de qualquer IP. A chave vira resumo aqui
+  # mesmo, para nunca ir ao Redis nem ao log.
+  throttle('mcp/ai_access', limit: ENV.fetch('MCP_AI_ACCESS_RATE_LIMIT', '60').to_i, period: 1.minute) do |req|
+    if req.path_without_extensions == '/mcp'
+      key = req.env['HTTP_AUTHORIZATION'].to_s.split(' ', 2).last.to_s.strip.presence || req.env['HTTP_API_ACCESS_TOKEN'].to_s
+      Digest::SHA256.hexdigest(key) if CrmAiMcpAccess.token?(key)
+    end
   end
 
   # Página pública da videochamada: evita tentativa em massa de tokens.

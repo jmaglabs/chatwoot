@@ -947,6 +947,11 @@ pt_BR:
       not_assignable: 'Esta pessoa não pode atender conversas desta caixa de entrada.'
       target_missing: 'Escolha uma pessoa ou um time.'
       note_long: 'A nota pode ter até 1.000 caracteres.'
+  crm_ai_mcp_accesses:
+    errors:
+      name_blank: 'Dê um nome ao acesso, por exemplo Claude.'
+      name_long: 'O nome pode ter até 60 caracteres.'
+      too_many: 'A conta pode ter até %{max} acessos. Revogue um que você não usa mais.'
   crm_ai_agents:
     errors:
       name_blank: 'Informe um nome para o agente de IA.'

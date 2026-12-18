@@ -41,7 +41,9 @@ class CrmAiAgent < ApplicationRecord
                              inverse_of: :target_agent
   has_many :conversation_agents, class_name: 'CrmAiConversationAgent', dependent: :destroy
   has_many :versions, class_name: 'CrmAiAgentVersion', dependent: :delete_all
+  # Who saved the draft: a person or an external AI (one of them).
   belongs_to :draft_saved_by, class_name: 'User', optional: true
+  belongs_to :draft_mcp_access, class_name: 'CrmAiMcpAccess', optional: true
 
   validates :name, presence: { message: ->(*) { error_text(:name_blank) } }, length: { maximum: 80, message: ->(*) { error_text(:name_long) } }
   validates :instructions, length: { maximum: MAX_INSTRUCTIONS, message: ->(*) { error_text(:instructions_long) } }

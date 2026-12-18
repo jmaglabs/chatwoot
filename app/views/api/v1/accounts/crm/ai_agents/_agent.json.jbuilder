@@ -33,3 +33,4 @@ json.updated_at agent.updated_at&.iso8601
 # The fields above are the published configuration; a draft waits until somebody publishes it.
 json.published_version agent.published_version
 json.has_draft agent.draft.present?
+json.draft_by_mcp agent.draft_mcp_access&.name

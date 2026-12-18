@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_05_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1447,6 +1447,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
     t.string "source", limit: 20, null: false
     t.jsonb "config", default: {}, null: false
     t.datetime "created_at", null: false
+    t.bigint "mcp_access_id"
     t.index ["crm_ai_agent_id", "number"], name: "index_crm_ai_agent_versions_on_crm_ai_agent_id_and_number", unique: true
     t.index ["user_id"], name: "index_crm_ai_agent_versions_on_user_id"
   end
@@ -1474,6 +1475,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
     t.integer "draft_base_version"
     t.integer "published_version"
     t.bigint "draft_saved_by_id"
+    t.bigint "draft_mcp_access_id"
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
@@ -1504,6 +1506,25 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
     t.index ["account_id", "status", "created_at"], name: "index_crm_ai_handoffs_on_account_id_and_status_and_created_at"
     t.index ["conversation_id"], name: "index_crm_ai_handoffs_on_conversation_id"
     t.index ["crm_ai_agent_id"], name: "index_crm_ai_handoffs_on_crm_ai_agent_id"
+  end
+
+  create_table "crm_ai_mcp_accesses", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "created_by_id"
+    t.string "name", limit: 60, null: false
+    t.string "token_digest", limit: 64, null: false
+    t.string "token_hint", limit: 4, null: false
+    t.boolean "can_save_drafts", default: true, null: false
+    t.boolean "can_write_articles", default: true, null: false
+    t.boolean "can_test", default: false, null: false
+    t.boolean "can_publish", default: false, null: false
+    t.datetime "last_used_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_ai_mcp_accesses_on_account_id"
+    t.index ["created_by_id"], name: "index_crm_ai_mcp_accesses_on_created_by_id"
+    t.index ["token_digest"], name: "index_crm_ai_mcp_accesses_on_token_digest", unique: true
   end
 
   create_table "crm_ai_provider_keys", force: :cascade do |t|
@@ -1839,7 +1860,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
     t.bigint "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "mcp_access_id"
+    t.bigint "replaces_id"
     t.index ["account_id", "active", "updated_at"], name: "index_crm_knowledge_items_on_account_active_updated"
+    t.index ["replaces_id"], name: "index_crm_knowledge_items_on_replaces_id"
   end
 
   create_table "crm_knowledge_suggestions", force: :cascade do |t|
@@ -3147,14 +3171,18 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
   add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", column: "target_agent_id", on_delete: :cascade
   add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_versions", "crm_ai_agents", on_delete: :cascade
+  add_foreign_key "crm_ai_agent_versions", "crm_ai_mcp_accesses", column: "mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agent_versions", "users", on_delete: :nullify
   add_foreign_key "crm_ai_conversation_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_agents", "crm_ai_mcp_accesses", column: "draft_mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agents", "users", column: "draft_saved_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
+  add_foreign_key "crm_ai_mcp_accesses", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_mcp_accesses", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_provider_keys", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_runs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_runs", "conversations", on_delete: :cascade
@@ -3216,6 +3244,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
   add_foreign_key "crm_google_connections", "accounts", on_delete: :cascade
   add_foreign_key "crm_google_connections", "users", column: "connected_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_items", "crm_ai_mcp_accesses", column: "mcp_access_id", on_delete: :nullify
+  add_foreign_key "crm_knowledge_items", "crm_knowledge_items", column: "replaces_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "accounts", on_delete: :cascade

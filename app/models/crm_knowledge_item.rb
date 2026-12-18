@@ -3,7 +3,8 @@
 # the active items (Crm::Ai::Context picks the ones that match the
 # conversation when they do not all fit). Administrators keep them.
 class CrmKnowledgeItem < ApplicationRecord
-  SOURCES = %w[manual ai_suggestion].freeze
+  # mcp: written by an external AI (mcp_access); it starts turned off.
+  SOURCES = %w[manual ai_suggestion mcp].freeze
   MAX_TITLE = 150
   MAX_CONTENT = 4_000
   MAX_PER_ACCOUNT = 300
@@ -11,8 +12,12 @@ class CrmKnowledgeItem < ApplicationRecord
   belongs_to :account
   belongs_to :created_by, class_name: 'User', optional: true
   belongs_to :updated_by, class_name: 'User', optional: true
+  belongs_to :mcp_access, class_name: 'CrmAiMcpAccess', optional: true
+  # The article this one is a new version of. Turning this one on turns the old one off.
+  belongs_to :replaces, class_name: 'CrmKnowledgeItem', optional: true
 
   before_validation :strip_text
+  after_save :turn_replaced_off, if: -> { replaces_id && active? }
 
   validates :title, presence: { message: ->(*) { error_text(:title_blank) } },
                     length: { maximum: MAX_TITLE, message: ->(*) { error_text(:title_long) } }
@@ -29,6 +34,12 @@ class CrmKnowledgeItem < ApplicationRecord
   end
 
   private
+
+  def turn_replaced_off
+    old = self.class.find_by(id: replaces_id, account_id: account_id)
+    old&.update!(active: false)
+    update_columns(replaces_id: nil) # rubocop:disable Rails/SkipsModelValidations
+  end
 
   def strip_text
     self.title = title.to_s.strip

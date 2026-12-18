@@ -927,6 +927,11 @@ en:
       not_assignable: 'This person cannot take conversations of this inbox.'
       target_missing: 'Choose a person or a team.'
       note_long: 'The note can have up to 1,000 characters.'
+  crm_ai_mcp_accesses:
+    errors:
+      name_blank: 'Enter a name for the access, for example Claude.'
+      name_long: 'The name can have up to 60 characters.'
+      too_many: 'An account can have up to %{max} accesses. Revoke one you no longer use.'
   crm_ai_agents:
     errors:
       name_blank: 'Enter a name for the AI agent.'

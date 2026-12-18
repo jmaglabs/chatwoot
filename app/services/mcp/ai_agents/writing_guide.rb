@@ -1,0 +1,84 @@
+# How to write instructions for our agents, for an external AI. What the system adds is not written
+# here by hand: the example comes out of Crm::AiAgents::Prompt, and the tools are described by their
+# own classes, so the guide stays true when they change.
+class Mcp::AiAgents::WritingGuide
+  # What each capability gives the agent.
+  CAPABILITIES = {
+    'handoff' => 'Passes the conversation to a person (team or person of the configuration) with a summary. Always on.',
+    'move_card' => 'Moves the card of the conversation in the sales funnels linked to the inbox, creating it when there is none. The ' \
+                   'stages and their ids go in the prompt.',
+    'open_case' => 'Opens a support case for the team, at most one open per conversation, and goes on answering the customer.',
+    'schedule_followup' => 'Starts or stops one of the follow-ups (automatic message sequences) that are on in the account. Their names ' \
+                           'and ids go in the prompt.'
+  }.freeze
+  TOOLS = [Crm::AiAgents::HandoffTool, Crm::AiAgents::TransferTool, Crm::AiAgents::MoveCardTool, Crm::AiAgents::OpenCaseTool,
+           Crm::AiAgents::CaseAnswerTool, Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool].freeze
+  # Stand-ins of the example, in the places the administrator fills in.
+  NAME = '{name}'.freeze
+  INSTRUCTIONS = '{your instructions}'.freeze
+  KNOWLEDGE = '{your knowledge}'.freeze
+  Target = Struct.new(:id, :name, :routing_description)
+  NoContext = Struct.new(:sections)
+
+  TIPS = [
+    'Write the instructions in the language of the administrator, in short direct sentences or lists. Say what to do, not only what ' \
+    'to avoid.',
+    'Do not repeat what the system already adds: who the agent is, answering in the language of the customer, being brief and polite, ' \
+    'not inventing, and calling the handoff tool.',
+    'Say what this agent is for, the tone, what to ask before answering, the order of the steps, and exactly when to pass to a person.',
+    'Name the situation, not the tool id: "when the customer asks for a refund, open a case". Ids of stages and follow-ups come in the ' \
+    'prompt by themselves and may change.',
+    'Only promise what the agent can do: an action works only if its capability is on. It cannot look anything up outside this prompt, ' \
+    'open links, send files or see other conversations.',
+    'Facts that only this agent uses go in knowledge. Facts every agent should know (prices, policies, opening hours) go in articles: ' \
+    'one subject per article, with a title made of words customers use.',
+    'Between triage and specialists, the routing_description of the target decides when it receives a conversation: write there the ' \
+    'subjects it takes care of.',
+    'Never put passwords, keys or data of a customer in instructions, knowledge or articles.',
+    'After a change, read the runs that failed and, if you are allowed to, test the draft with a few made-up messages before you say ' \
+    'that it is ready.'
+  ].freeze
+
+  def initialize(account)
+    @account = account
+  end
+
+  def to_h
+    { prompt_the_system_builds: example_prompt, sections_added_when_there_is_something: added_sections, agent_tools: agent_tools,
+      behavior: behavior, tips: TIPS }
+  end
+
+  private
+
+  def example_prompt
+    agent = CrmAiAgent.new(account: @account, name: NAME, instructions: INSTRUCTIONS, knowledge: KNOWLEDGE)
+    targets = [Target.new(12, '{another agent}', '{its routing_description}')]
+    Crm::AiAgents::Prompt.new(agent: agent, actions: Crm::AiAgents::TestActions.new(agent: agent, inbox_ids: []),
+                              context: NoContext.new([]), targets: targets).request([])[:system]
+  end
+
+  def added_sections
+    [
+      '"Agents you can pass to": only with route_agent_ids of agents that are on.',
+      '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids.',
+      "\"Company knowledge base\": the articles that are on, up to #{Crm::Ai::Context::KNOWLEDGE_CHARS} characters. When they do not all " \
+      'fit, the ones that share more words with the last customer messages go first, and words of the title count double.',
+      '"What the team knows about this customer": short notes the team saved about that customer.'
+    ]
+  end
+
+  def agent_tools
+    TOOLS.map { |tool| { tool: tool.tool_name, description: tool.description } }
+  end
+
+  def behavior
+    [
+      "An answer has up to #{Crm::AiAgents::Prompt::MAX_TOKENS} tokens and goes out as chat messages: prefer short plain text.",
+      "Up to #{Crm::AiAgents::Actions::MAX_CALLS} actions are applied per answer; each one leaves a private note for the team.",
+      'handoff ends the turn of the agent: the customer receives handoff_message, not the answer of the model.',
+      'After max_replies_per_conversation answers the conversation goes to a person.',
+      'transfer_to_agent makes the other agent answer the same customer message, with its own instructions.',
+      'provide_case_answer appears by itself when the team asked the customer something in a case.'
+    ]
+  end
+end

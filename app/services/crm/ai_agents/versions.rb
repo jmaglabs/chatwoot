@@ -6,9 +6,20 @@ class Crm::AiAgents::Versions
   # Old texts are long: past this many versions the oldest ones go.
   KEPT = 50
 
-  def initialize(agent, user: nil)
+  # An external AI (Mcp::AiAgents) asked to change something that is not as it read it any more.
+  class Outdated < StandardError; end
+
+  # user, or mcp_access when an external AI makes the change.
+  def initialize(agent, user: nil, mcp_access: nil)
     @agent = agent
     @user = user
+    @mcp_access = mcp_access
+  end
+
+  # Changes with any change of the published configuration or of the draft, by anybody.
+  def self.revision(agent)
+    content = [agent.id, Crm::AiAgents::Config.of(agent), agent.draft, agent.draft_saved_at&.to_f]
+    Digest::SHA256.hexdigest(content.to_json).first(16)
   end
 
   # Saves a draft. A draft equal to what is published is no draft.
@@ -20,8 +31,29 @@ class Crm::AiAgents::Versions
         clear_draft
       else
         keep(draft: draft, draft_saved_at: Time.current, draft_saved_by_id: @user&.id,
-             draft_base_version: @agent.draft_base_version || @agent.published_version)
+             draft_mcp_access_id: @mcp_access&.id, draft_base_version: @agent.draft_base_version || @agent.published_version)
       end
+    end
+  end
+
+  # Changes some fields of the draft, or of what is published when there is no draft, only while
+  # nobody changed the agent since `revision` was read.
+  def change_draft!(changes, revision:)
+    @agent.with_lock do
+      ensure_current!(revision)
+      draft = @agent.draft.present? ? Crm::AiAgents::Config.without_gone(@agent, @agent.draft) : {}
+      save_draft!(draft.merge(changes.stringify_keys))
+    end
+  end
+
+  # Publishes the saved draft as it was read. A draft started from an older published version stays
+  # for a person to compare: publishing it would undo what was published since.
+  def publish_draft!(revision:)
+    @agent.with_lock do
+      ensure_current!(revision)
+      raise Outdated, 'published' if @agent.draft.present? && @agent.draft_base_version != @agent.published_version
+
+      publish! if @agent.draft.present?
     end
   end
 
@@ -65,7 +97,7 @@ class Crm::AiAgents::Versions
     last = @agent.versions.newest_first.first
     return if last && Crm::AiAgents::Config.changed_fields(last.config, config).empty?
 
-    version = @agent.versions.create!(number: (last&.number || 0) + 1, source: source, config: config, user: @user)
+    version = @agent.versions.create!(number: (last&.number || 0) + 1, source: source, config: config, user: @user, mcp_access: @mcp_access)
     keep(published_version: version.number)
     @agent.versions.where(number: ..(version.number - KEPT)).delete_all
   end
@@ -85,6 +117,10 @@ class Crm::AiAgents::Versions
 
   private
 
+  def ensure_current!(revision)
+    raise Outdated, 'revision' unless self.class.revision(@agent) == revision.to_s
+  end
+
   # Notes about the agent, not its configuration: an old value that is not
   # valid any more must not stop somebody from saving the draft that fixes it.
   def keep(attributes)
@@ -100,6 +136,6 @@ class Crm::AiAgents::Versions
   end
 
   def clear_draft
-    keep(draft: nil, draft_saved_at: nil, draft_saved_by_id: nil, draft_base_version: nil)
+    keep(draft: nil, draft_saved_at: nil, draft_saved_by_id: nil, draft_mcp_access_id: nil, draft_base_version: nil)
   end
 end

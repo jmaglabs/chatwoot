@@ -128,6 +128,7 @@ Rails.application.routes.draw do
                 post :restore, on: :member
               end
             end
+            resources :ai_mcp_accesses, only: [:index, :create, :update, :destroy]
             resources :ai_handoffs, only: [:index] do
               get :summary, on: :collection
               member do
