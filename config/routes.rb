@@ -228,6 +228,7 @@ Rails.application.routes.draw do
               end
               resource :contact_info_request, only: [:show, :create]
               resources :whatsapp_flows, only: [:index, :create]
+              resource :payment_request, only: [:show, :create]
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]

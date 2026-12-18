@@ -51,6 +51,25 @@ describe Messages::MessageBuilder do
       end
     end
 
+    context 'when request params carry a payment_request' do
+      let(:payment_request) { { amount_cents: 100, description: 'Teste', payment_link: 'https://pay.example.com/x' } }
+
+      it 'drops it from request params (hash or JSON string)' do
+        [payment_request, { payment_request: payment_request }.to_json].each do |attrs|
+          attrs = { payment_request: attrs } if attrs.is_a?(Hash)
+          params = ActionController::Parameters.new({ content: 'test', content_attributes: attrs })
+          message = described_class.new(user, conversation, params).perform
+          expect(message.content_attributes.keys.map(&:to_s)).not_to include('payment_request')
+        end
+      end
+
+      it 'keeps it for internal callers (PaymentRequests::SendService)' do
+        message = described_class.new(user, conversation, { content: 'test',
+                                                            content_attributes: { payment_request: payment_request } }).perform
+        expect(message.content_attributes['payment_request']).to include('description' => 'Teste')
+      end
+    end
+
     context 'when content_attributes is absent' do
       let(:params) do
         ActionController::Parameters.new({ content: 'test' })
