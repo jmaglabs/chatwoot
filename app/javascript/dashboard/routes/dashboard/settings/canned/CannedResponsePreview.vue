@@ -201,9 +201,11 @@ const visibleChanges = computed(() =>
           :key="preview.inbox.id"
           class="flex flex-col flex-1 min-h-0 gap-3 p-3 overflow-y-auto"
         >
-          <div class="flex items-center justify-between gap-3">
+          <div
+            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+          >
             <ChannelName
-              class="truncate text-heading-3 text-n-slate-12"
+              class="text-heading-3 text-n-slate-12"
               :channel-type="preview.inbox.channel_type"
               :medium="preview.inbox.medium"
             />

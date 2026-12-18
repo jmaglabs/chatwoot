@@ -5,7 +5,7 @@ RSpec.describe Captain::ConversationClassifierService do
 
   let(:account) { create(:account) }
   let(:conversation) { create(:conversation, account: account) }
-  let(:endpoint) { 'https://api.openai.com/v1/chat/completions' }
+  let(:endpoint) { 'https://api.openai.com/v1/responses' }
 
   include_context 'with CRM AI account key encryption'
 
@@ -18,8 +18,9 @@ RSpec.describe Captain::ConversationClassifierService do
   def stub_answer(content)
     stub_request(:post, endpoint).to_return(
       status: 200, headers: { 'Content-Type' => 'application/json' },
-      body: { id: 'chatcmpl-1', model: 'gpt-6-luna', choices: [{ index: 0, message: { role: 'assistant', content: content }, finish_reason: 'stop' }],
-              usage: { prompt_tokens: 90, completion_tokens: 8, total_tokens: 98 } }.to_json
+      body: { id: 'resp_1', model: 'gpt-6-luna', status: 'completed',
+              output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: content, annotations: [] }] }],
+              usage: { input_tokens: 90, output_tokens: 8, total_tokens: 98 } }.to_json
     )
   end
 
