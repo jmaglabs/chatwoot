@@ -16,6 +16,23 @@
 
   > input {
     @apply text-body-main text-n-slate-12 touch:text-base;
+
+    &::placeholder {
+      @apply text-n-slate-10;
+    }
+
+    // Selectize sets an inline width measured without our font, which cuts the placeholder.
+    &:placeholder-shown {
+      width: 100% !important;
+    }
+  }
+
+  > .item {
+    @apply min-w-0 max-w-full truncate;
+  }
+
+  small {
+    @apply ms-2 text-label-small text-n-slate-11;
   }
 }
 
@@ -28,6 +45,15 @@
 
   .option {
     @apply px-3 py-2;
+
+    > span,
+    > small {
+      @apply block truncate;
+    }
+
+    small {
+      @apply text-label-small text-n-slate-11;
+    }
   }
 
   .active {

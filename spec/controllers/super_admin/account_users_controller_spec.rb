@@ -43,7 +43,93 @@ RSpec.describe 'Super Admin Account Users API', type: :request do
 
         get '/super_admin/users.json', params: { search: user.email }
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body['resources']).to eq([{ 'id' => user.id, 'dashboard_display_name' => "##{user.id} #{user.name}" }])
+        expect(response.parsed_body['resources']).to eq(
+          [{ 'id' => user.id, 'dashboard_display_name' => "##{user.id} #{user.name}", 'email' => user.email }]
+        )
+      end
+    end
+  end
+
+  describe 'POST /super_admin/account_users' do
+    let(:account) { create(:account, name: 'Nova <i>conta</i>') }
+    let(:user) { create(:user, name: 'Ana <b>teste</b>') }
+    let(:account_page) { "/super_admin/accounts/#{account.id}" }
+
+    def link_user(params, from: account_page)
+      post '/super_admin/account_users', params: { account_user: params }, headers: { 'HTTP_REFERER' => from }
+    end
+
+    def form_error
+      follow_redirect!
+      Nokogiri::HTML(response.body).at_css('[data-form-error]')&.text.to_s.squish
+    end
+
+    it 'links nobody without a super admin session' do
+      link_user({ account_id: account.id, user_id: user.id, role: 'agent' })
+
+      expect(response).to redirect_to('/super_admin/sign_in')
+      expect(account.account_users.count).to eq(0)
+    end
+
+    context 'when it is an authenticated super admin' do
+      before { sign_in(super_admin, scope: :super_admin) }
+
+      it 'links an existing user with the chosen role and escapes the names in the notice' do
+        link_user({ account_id: account.id, user_id: user.id, role: 'administrator' })
+
+        expect(response).to redirect_to(account_page)
+        expect(account.account_users.sole).to have_attributes(user_id: user.id, role: 'administrator')
+        expect(flash[:notice]).to eq('Ana &lt;b&gt;teste&lt;/b&gt; is now part of the Nova &lt;i&gt;conta&lt;/i&gt; account.')
+      end
+
+      it 'links someone removed a moment ago, whose notification setting is still there' do
+        create(:account_user, account: account, user: user).destroy!
+        link_user({ account_id: account.id, user_id: user.id, role: 'agent' })
+
+        expect(form_error).to eq('')
+        expect(account.account_users.count).to eq(1)
+        expect(user.notification_settings.where(account: account).count).to eq(1)
+      end
+
+      it 'says next to the form that the user is already in the account' do
+        create(:account_user, account: account, user: user, role: :agent)
+        link_user({ account_id: account.id, user_id: user.id, role: 'administrator' })
+
+        expect(form_error).to eq('Ana <b>teste</b> is already part of the Nova <i>conta</i> account.')
+        expect(account.account_users.sole.role).to eq('agent')
+      end
+
+      it 'asks for a user when none was chosen and keeps the chosen role' do
+        link_user({ account_id: account.id, user_id: '', role: 'administrator' })
+
+        expect(flash[:notice]).to be_nil
+        expect(form_error).to eq('Pick a person from the list before linking.')
+        selected = Nokogiri::HTML(response.body).at_css('select[name="account_user[role]"] option[selected]')
+        expect(selected['value']).to eq('administrator')
+      end
+
+      it 'refuses an unknown role' do
+        link_user({ account_id: account.id, user_id: user.id, role: 'owner' })
+
+        expect(form_error).to eq('Pick a role: Agent or Administrator.')
+        expect(account.account_users.count).to eq(0)
+      end
+
+      it 'links and shows errors on the user page too' do
+        user_page = "/super_admin/users/#{user.id}"
+        link_user({ account_id: '', user_id: user.id, role: 'agent' }, from: user_page)
+        expect(form_error).to eq('Pick an account from the list before linking.')
+
+        link_user({ account_id: account.id, user_id: user.id, role: 'agent' }, from: user_page)
+        expect(response).to redirect_to(user_page)
+        expect(user.accounts).to contain_exactly(account)
+      end
+
+      it 'shows the error on the standalone form' do
+        link_user({ account_id: account.id, user_id: '', role: 'agent' }, from: '/super_admin/account_users/new')
+
+        follow_redirect!
+        expect(response.body).to include('Pick a person from the list before linking.')
       end
     end
   end
