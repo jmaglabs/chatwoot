@@ -125,7 +125,7 @@ pt_BR:
       modules:
         title: 'Recursos'
         count: '%{on} de %{total} ligados'
-        description: 'Os recursos marcados ficam ligados nesta conta. Desligar um recurso esconde ele do menu e das telas de criação, e a API recusa com 403; nenhum dado é apagado, e religar devolve tudo.'
+        description: 'Os recursos marcados ficam ligados nesta conta. Desligar um recurso esconde ele do menu e das telas de criação, e a API recusa com 403 nas partes que já têm bloqueio, como a criação de caixas de entrada; nenhum dado é apagado, e religar devolve tudo.'
         channels_note: 'Caixas de entrada que já existem continuam funcionando com o canal desligado; elas só mostram um aviso aos administradores.'
         group_count: '%{on} de %{total}'
         save: 'Salvar recursos'

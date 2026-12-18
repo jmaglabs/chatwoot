@@ -125,7 +125,7 @@ en:
       modules:
         title: 'Resources'
         count: '%{on} of %{total} on'
-        description: 'Checked resources are on for this account. Turning a resource off hides it from the menu and the creation screens, and the API refuses it with 403; no data is deleted, and turning it back on restores everything.'
+        description: 'Checked resources are on for this account. Turning a resource off hides it from the menu and the creation screens, and the API refuses it with 403 where a block exists, such as inbox creation; no data is deleted, and turning it back on restores everything.'
         channels_note: 'Inboxes that already exist keep working with their channel off; they only show a notice to administrators.'
         group_count: '%{on} of %{total}'
         save: 'Save resources'

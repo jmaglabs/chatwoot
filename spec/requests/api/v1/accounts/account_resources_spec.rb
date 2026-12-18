@@ -65,6 +65,15 @@ RSpec.describe 'Account resources (Super Admin > Recursos) on the account API', 
       expect(response).to have_http_status(:ok)
       expect(account.inboxes.reload.pluck(:name)).to include('API')
     end
+
+    it 'answers 422, not 500, when the channel is text or missing' do
+      [{ name: 'Texto', channel: 'api' }, { name: 'Sem canal' }].each do |params|
+        expect do
+          post "#{base}/inboxes", params: params, headers: auth_headers, as: :json
+        end.not_to change(Inbox, :count)
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+    end
   end
 
   describe 'an inbox that already exists' do

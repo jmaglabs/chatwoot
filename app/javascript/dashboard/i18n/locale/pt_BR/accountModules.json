@@ -49,7 +49,7 @@
     "RESOURCE_OFF": {
       "CREATE": "{module} foi desligado para esta conta pelo administrador da plataforma. Peça para ligar de novo se precisar criar uma caixa de entrada com ele.",
       "NO_PROVIDER": "Nenhum provedor de WhatsApp está ligado para esta conta. Peça ao administrador da plataforma para ligar um deles.",
-      "INBOX_WARNING": "O canal {module} foi desligado para a conta pelo administrador da plataforma. Esta caixa de entrada continua funcionando, mas não dá para criar outras deste canal."
+      "INBOX_WARNING": "O recurso {module} foi desligado para a conta pelo administrador da plataforma. Esta caixa de entrada continua funcionando, mas não dá para criar outras deste canal."
     }
   }
 }

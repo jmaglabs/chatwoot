@@ -12,7 +12,10 @@ module Api::V1::Accounts::Concerns::InboxChannelResourceGuard
 
   def ensure_channel_module!
     channel = params[:channel]
-    return unless channel.respond_to?(:[])
+    # A channel sent as text or left out would break inbox creation with a 500.
+    unless channel.is_a?(ActionController::Parameters)
+      return render json: { error: 'channel must be an object with a type' }, status: :unprocessable_entity
+    end
 
     name = AccountModules.channel_module(channel[:type], channel[:provider])
     ensure_account_module!(name) if name

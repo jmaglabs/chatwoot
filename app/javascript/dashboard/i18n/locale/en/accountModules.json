@@ -49,7 +49,7 @@
     "RESOURCE_OFF": {
       "CREATE": "{module} was turned off for this account by the platform administrator. Ask them to turn it back on if you need an inbox with it.",
       "NO_PROVIDER": "No WhatsApp provider is turned on for this account. Ask the platform administrator to turn one on.",
-      "INBOX_WARNING": "The {module} channel was turned off for this account by the platform administrator. This inbox keeps working, but new inboxes of this channel cannot be created."
+      "INBOX_WARNING": "The {module} resource was turned off for this account by the platform administrator. This inbox keeps working, but new inboxes of this channel cannot be created."
     }
   }
 }
