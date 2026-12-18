@@ -45,6 +45,10 @@
         "TITLE": "Lembretes",
         "DESCRIPTION": "O que você prometeu fazer e quando: seus retornos em aberto com clientes."
       },
+      "GOALS": {
+        "TITLE": "Metas",
+        "DESCRIPTION": "Metas do mês por vendedor e por funil: ganhos e valor ganho."
+      },
       "ACTIVITY": {
         "TITLE": "Atividades",
         "DESCRIPTION": "Quem fez o quê no CRM: cards, leads, follow-ups e conversas passadas pela IA."

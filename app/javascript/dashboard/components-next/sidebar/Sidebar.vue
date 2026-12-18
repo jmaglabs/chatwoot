@@ -704,6 +704,13 @@ const sectionEntries = computed(() => ({
         to: accountScopedRoute('crm_reminders'),
         activeOn: ['crm_reminders'],
       },
+      {
+        name: 'CRM Goals',
+        label: t('NAV_HUB.ITEMS.GOALS.TITLE'),
+        icon: 'i-lucide-target',
+        to: accountScopedRoute('crm_goals'),
+        activeOn: ['crm_goals'],
+      },
     ]),
   ],
   // What brings people in: ads, campaigns and the help center.

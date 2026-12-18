@@ -189,6 +189,9 @@
         "PRIORITY_LABEL": "Priority",
         "DUE_LABEL": "Due date",
         "ASSIGNEE_LABEL": "Assignee",
+        "VALUE_LABEL": "Value (R$)",
+        "VALUE_PLACEHOLDER": "0.00",
+        "VALUE_INVALID": "Enter a valid value, like 1500 or 1,500.00.",
         "CONVERSATION_LABEL": "Linked conversation",
         "CONVERSATION_SEARCH": "Search by number, contact or subject",
         "CONVERSATION_EMPTY": "No conversations found.",
@@ -199,6 +202,7 @@
         "SUBMIT_SAVE": "Save changes"
       },
       "DETAILS": {
+        "VALUE": "Value",
         "STAGE": "Stage",
         "PRIORITY": "Priority",
         "DUE": "Due date",

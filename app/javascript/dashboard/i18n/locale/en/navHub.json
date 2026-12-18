@@ -45,6 +45,10 @@
         "TITLE": "Reminders",
         "DESCRIPTION": "What you promised to do and when: your open follow-ups with customers."
       },
+      "GOALS": {
+        "TITLE": "Goals",
+        "DESCRIPTION": "Monthly goals per seller and funnel: won cards and value won."
+      },
       "ACTIVITY": {
         "TITLE": "Activity",
         "DESCRIPTION": "Who did what in the CRM: cards, leads, follow-ups and conversations passed on by the AI."
