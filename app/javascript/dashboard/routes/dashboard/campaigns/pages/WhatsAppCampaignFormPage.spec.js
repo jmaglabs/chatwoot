@@ -40,7 +40,11 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn(), replace: mocks.replace }),
 }));
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key, te: () => false, locale: ref('en') }),
+  useI18n: () => ({
+    t: (key, params) => (params?.date ? `${key} ${params.date}` : key),
+    te: () => false,
+    locale: ref('pt_BR'),
+  }),
 }));
 
 const template = {
@@ -84,6 +88,14 @@ describe('WhatsAppCampaignFormPage', () => {
     const wrapper = shallowMount(WhatsAppCampaignFormPage);
     expect(wrapper.vm.selectedTemplate).toEqual(template);
     expect(wrapper.vm.isTemplateComplete).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('shows the schedule date in pt_BR', () => {
+    const wrapper = shallowMount(WhatsAppCampaignFormPage);
+    expect(wrapper.vm.scheduleButtonLabel).toMatch(
+      /SCHEDULED_FOR \d{2} \/ \d{2} \/ \d{2}$/
+    );
     wrapper.unmount();
   });
 
