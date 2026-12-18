@@ -2,6 +2,7 @@
 import { reactive, ref, computed, onMounted, watch } from 'vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
@@ -36,6 +37,7 @@ const emit = defineEmits(['close']);
 const searchContacts = createContactSearcher();
 const store = useStore();
 const { t } = useI18n();
+const route = useRoute();
 
 const { fetchSignatureFlagFromUISettings } = useUISettings();
 
@@ -80,12 +82,13 @@ const directUploadsEnabled = computed(
   () => globalConfig.value.directUploadsEnabled
 );
 
+// The inbox on screen when the window opens, the first choice to send from
+const currentInboxId = computed(() => Number(route.params.inbox_id) || null);
+
 const activeContact = computed(() => contactById.value(props.contactId));
 
-const onContactSearch = debounce(
+const runContactSearch = debounce(
   async query => {
-    isSearching.value = true;
-    contacts.value = [];
     try {
       const results = await searchContacts(query);
       // null means the request was aborted (a newer search is in-flight),
@@ -101,11 +104,19 @@ const onContactSearch = debounce(
   false
 );
 
+// Loading starts at the first key, so nobody is offered as a new contact before the search ends.
+const onContactSearch = query => {
+  isSearching.value = true;
+  contacts.value = [];
+  runContactSearch(query);
+};
+
 const resetContacts = () => {
   contacts.value = [];
 };
 
 const handleSelectedContact = async ({ value, action, ...rest }) => {
+  if (isCreatingContact.value) return;
   let contact;
   if (action === 'create') {
     isCreatingContact.value = true;
@@ -267,6 +278,7 @@ onMounted(() => resetContacts());
         :target-inbox="targetInbox"
         :is-creating-contact="isCreatingContact"
         :is-fetching-inboxes="isFetchingInboxes"
+        :current-inbox-id="currentInboxId"
         :is-direct-uploads-enabled="directUploadsEnabled"
         :contact-conversations-ui-flags="uiFlags"
         :contacts-ui-flags="contactsUiFlags"

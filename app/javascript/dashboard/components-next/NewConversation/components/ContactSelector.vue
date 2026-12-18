@@ -2,6 +2,11 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { INPUT_TYPES } from 'dashboard/components-next/taginput/helper/tagInputHelper.js';
+import {
+  findContactByPhone,
+  formatPhone,
+  parsePhoneInput,
+} from 'dashboard/components-next/NewConversation/helpers/phoneInput';
 
 import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -55,12 +60,21 @@ const emit = defineEmits([
 const i18nPrefix = 'COMPOSE_NEW_CONVERSATION.FORM.CONTACT_SELECTOR';
 const { t } = useI18n();
 
-const inputType = ref(INPUT_TYPES.EMAIL);
+const typedText = ref('');
+const typedPhone = computed(() => parsePhoneInput(typedText.value));
+
+const labelFor = ({ name, email, phoneNumber }, preferPhone = false) => {
+  const phone = formatPhone(phoneNumber);
+  // A contact created from a number has the number as its name
+  if (phoneNumber && name === phoneNumber) return phone;
+  const detail = preferPhone ? phone || email : email || phone;
+  return detail ? `${name} (${detail})` : name || '';
+};
 
 const contactsList = computed(() => {
   return props.contacts?.map(({ name, id, thumbnail, email, ...rest }) => ({
     id,
-    label: email ? `${name} (${email})` : name,
+    label: labelFor({ name, email, ...rest }, Boolean(typedPhone.value)),
     value: id,
     thumbnail: { name, src: thumbnail },
     ...rest,
@@ -70,16 +84,44 @@ const contactsList = computed(() => {
   }));
 });
 
-const selectedContactLabel = computed(() => {
-  const { name, email = '', phoneNumber = '' } = props.selectedContact || {};
-  if (email) {
-    return `${name} (${email})`;
-  }
-  if (phoneNumber) {
-    return `${name} (${phoneNumber})`;
-  }
-  return name || '';
+const contactWithTypedPhone = computed(
+  () =>
+    typedPhone.value?.e164 &&
+    findContactByPhone(contactsList.value, typedPhone.value.e164)
+);
+
+const newPhoneItem = computed(() => {
+  const phoneNumber = typedPhone.value?.e164;
+  if (!phoneNumber || contactWithTypedPhone.value) return null;
+
+  return {
+    label: t(`${i18nPrefix}.SEND_TO_NEW_NUMBER`, {
+      phoneNumber: formatPhone(phoneNumber),
+    }),
+    value: phoneNumber,
+    icon: 'i-lucide-user-plus',
+    action: 'create',
+  };
 });
+
+const menuItems = computed(() =>
+  newPhoneItem.value && !props.isLoading
+    ? [...contactsList.value, newPhoneItem.value]
+    : contactsList.value
+);
+
+const isPhoneIncomplete = computed(
+  () =>
+    Boolean(typedPhone.value) &&
+    !typedPhone.value.e164 &&
+    typedPhone.value.digits.length > 1 &&
+    !props.isLoading &&
+    !contactsList.value.length
+);
+
+const selectedContactLabel = computed(() =>
+  labelFor(props.selectedContact || {})
+);
 
 const errorClass = computed(() => {
   return props.hasErrors
@@ -88,11 +130,29 @@ const errorClass = computed(() => {
 });
 
 const handleInput = value => {
-  // Update input type based on whether input starts with '+'
-  // If it does, set input type to 'tel'
-  // Otherwise, set input type to 'email'
-  inputType.value = value.startsWith('+') ? INPUT_TYPES.TEL : INPUT_TYPES.EMAIL;
-  emit('searchContacts', value);
+  typedText.value = value;
+  // Phones are saved without spaces, dashes and parentheses
+  const { e164, digits } = typedPhone.value || {};
+  emit('searchContacts', e164?.slice(1) || digits || value);
+};
+
+const setSelectedContact = item => {
+  // The menu leaves the e-mail or the phone out of the contact it gives back
+  const contact = contactsList.value.find(({ id }) => id === item.id);
+  emit('setSelectedContact', contact || item);
+  typedText.value = '';
+};
+
+// A phone has its own Enter: the server gives back the contact when the number is already saved,
+// so there is no need to wait for the search.
+const handlePhoneKeydown = event => {
+  if (!typedPhone.value || !['Enter', ','].includes(event.key)) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.key === 'Enter' && typedPhone.value.e164) {
+    setSelectedContact(contactWithTypedPhone.value || newPhoneItem.value);
+  }
 };
 </script>
 
@@ -137,20 +197,28 @@ const handleInput = value => {
         v-else
         :placeholder="t(`${i18nPrefix}.TAG_INPUT_PLACEHOLDER`)"
         mode="single"
-        :menu-items="contactsList"
-        :show-dropdown="showContactsDropdown"
+        :menu-items="menuItems"
+        :show-dropdown="showContactsDropdown && !isPhoneIncomplete"
         :is-loading="isLoading"
         :disabled="contactableInboxesList?.length > 0 && showInboxesDropdown"
-        allow-create
-        :type="inputType"
-        class="flex-1 min-h-7"
+        :allow-create="!typedPhone"
+        :type="typedPhone ? INPUT_TYPES.SEARCH : INPUT_TYPES.EMAIL"
+        class="flex-1 min-h-7 [&_button]:h-auto [&_button]:min-h-8 [&_button]:text-start [&_button_span]:whitespace-normal [&_button_span]:break-words"
         :class="errorClass"
         focus-on-mount
         @input="handleInput"
+        @keydown.capture="handlePhoneKeydown"
         @on-click-outside="emit('updateDropdown', 'contacts', false)"
-        @add="emit('setSelectedContact', $event)"
+        @add="setSelectedContact"
         @remove="emit('clearSelectedContact')"
       />
     </div>
+    <p
+      v-if="isPhoneIncomplete && !selectedContact && !isCreatingContact"
+      role="status"
+      class="mt-1 mb-0 text-sm text-n-amber-11"
+    >
+      {{ t(`${i18nPrefix}.INCOMPLETE_NUMBER`) }}
+    </p>
   </div>
 </template>

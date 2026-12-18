@@ -2,6 +2,7 @@ import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { getInboxIconByType } from 'dashboard/helper/inbox';
 import camelcaseKeys from 'camelcase-keys';
 import ContactAPI from 'dashboard/api/contacts';
+import { parsePhoneInput } from './phoneInput';
 
 const CHANNEL_PRIORITY = {
   'Channel::Email': 1,
@@ -222,12 +223,15 @@ export const createContactSearcher = () => {
 };
 
 export const createNewContact = async input => {
-  const payload = {
-    name: input.startsWith('+')
-      ? input.slice(1) // Remove the '+' prefix if it exists
-      : getCapitalizedNameFromEmail(input),
-    ...(input.startsWith('+') ? { phone_number: input } : { email: input }),
-  };
+  const phoneNumber = parsePhoneInput(input)?.e164;
+  const payload = phoneNumber
+    ? {
+        // The same as the phone, so the first message swaps it for the WhatsApp profile name
+        name: phoneNumber,
+        phone_number: phoneNumber,
+        reuse_existing_phone: true,
+      }
+    : { name: getCapitalizedNameFromEmail(input), email: input };
 
   const {
     data: {

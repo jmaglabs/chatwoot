@@ -24,7 +24,9 @@ const handleBack = () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 px-4 pt-6 pb-5 items-start w-[28.75rem]">
+  <div
+    class="flex flex-col gap-4 px-4 pt-6 pb-5 items-start w-[28.75rem] max-w-[calc(100vw-2rem)]"
+  >
     <div class="w-full">
       <WhatsAppTemplateParser
         :template="template"
@@ -32,7 +34,9 @@ const handleBack = () => {
         @back="handleBack"
       >
         <template #actions="{ sendMessage, goBack, disabled }">
-          <div class="flex gap-3 justify-between items-end w-full h-14">
+          <div
+            class="flex gap-3 justify-between items-end w-full h-14 [&_button]:px-2"
+          >
             <Button
               :label="
                 t(
@@ -41,7 +45,7 @@ const handleBack = () => {
               "
               color="slate"
               variant="faded"
-              class="w-full font-medium"
+              class="flex-auto font-medium"
               @click="goBack"
             />
             <Button
@@ -50,7 +54,7 @@ const handleBack = () => {
                   'COMPOSE_NEW_CONVERSATION.FORM.WHATSAPP_OPTIONS.TEMPLATE_PARSER.SEND_MESSAGE'
                 )
               "
-              class="w-full font-medium"
+              class="flex-auto font-medium"
               :disabled="disabled"
               @click="sendMessage"
             />

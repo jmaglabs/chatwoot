@@ -298,7 +298,6 @@
       "ID": "(ID: {identifier})"
     }
   },
-
   "CONTACTS_LAYOUT": {
     "HEADER": {
       "TITLE": "Contacts",
@@ -617,7 +616,6 @@
       "CONFIRM_SINGLE": "Delete contact"
     }
   },
-
   "COMPOSE_NEW_CONVERSATION": {
     "CONTACT_SEARCH": {
       "ERROR_MESSAGE": "We couldn’t complete the search. Please try again."
@@ -632,8 +630,10 @@
       "NO_INBOX_ALERT": "There are no available inboxes to start a conversation with this contact.",
       "CONTACT_SELECTOR": {
         "LABEL": "To:",
-        "TAG_INPUT_PLACEHOLDER": "Enter at least 2 characters to search by name, email, or phone number",
-        "CONTACT_CREATING": "Creating contact..."
+        "TAG_INPUT_PLACEHOLDER": "Name, email, or a new number",
+        "CONTACT_CREATING": "Creating contact...",
+        "SEND_TO_NEW_NUMBER": "Send to {phoneNumber} (new contact)",
+        "INCOMPLETE_NUMBER": "Incomplete number. Type the area code and the number. For another country, start with + and its code."
       },
       "INBOX_SELECTOR": {
         "LABEL": "Via:",
@@ -674,6 +674,14 @@
       "ACTION_BUTTONS": {
         "DISCARD": "Discard",
         "SEND": "Send ({keyCode})"
+      },
+      "TEMPLATE_NOTICE": {
+        "REQUIRED": "This number uses the official WhatsApp: the first message must be an approved template. Choose one in “Select template”.",
+        "EMPTY": "This number uses the official WhatsApp, which only starts a conversation with an approved template, and there is none yet.",
+        "CREATE_IN_META": "Create it at Meta",
+        "CREATE_IN_TWILIO": "Create it at Twilio",
+        "SYNC": "Sync templates",
+        "ASK_ADMIN": "Ask an administrator to create one."
       }
     }
   }
