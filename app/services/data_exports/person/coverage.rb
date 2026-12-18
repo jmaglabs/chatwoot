@@ -58,6 +58,7 @@ module DataExports::Person::Coverage
     'mailbox_thread_states' => STAFF,
     'reporting_events' => METRICS,
     'crm_ai_usages' => METRICS,
+    'crm_ai_runs' => METRICS,
     'crm_ai_action_events' => METRICS,
     'message_status_events' => 'Histórico de entrega: o estado final já sai na mensagem.',
     'automation_rule_pending_executions' => CONTROL,

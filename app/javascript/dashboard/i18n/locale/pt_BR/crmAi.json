@@ -1,7 +1,7 @@
 {
   "CRM_AI": {
     "TITLE": "Custos e uso",
-    "DESCRIPTION": "Quanto a IA gastou neste mês, as últimas chamadas e um limite mensal opcional. O custo é cobrado nas API keys desta conta.",
+    "DESCRIPTION": "Quanto a IA gastou neste mês, as últimas chamadas e um limite mensal opcional. O custo é estimado em dólar e cobrado nas API keys desta conta.",
     "LOADING": "Carregando configurações...",
     "LOAD_ERROR": "Não foi possível carregar as configurações da IA do CRM.",
     "RETRY": "Tentar de novo",
@@ -9,12 +9,12 @@
     "SAVED": "Configurações da IA do CRM salvas.",
     "SAVE_ERROR": "Não foi possível salvar as configurações.",
     "VALIDATION": {
-      "BUDGET": "Informe um limite maior que zero, por exemplo 150,00, ou deixe vazio para não ter limite.",
+      "BUDGET": "Informe um limite em dólar maior que zero, por exemplo 25,00, ou deixe vazio para não ter limite.",
       "THRESHOLD": "O alerta deve ser um número inteiro entre 1 e 100."
     },
     "FORM": {
       "BUDGET_TITLE": "Limite mensal (opcional)",
-      "BUDGET": "Limite por mês (R$)",
+      "BUDGET": "Limite por mês (US$)",
       "BUDGET_PLACEHOLDER": "Sem limite",
       "BUDGET_HELP": "Vazio: a IA não tem limite de gasto. Com limite, a IA para quando o gasto estimado chega a ele e volta no mês seguinte.",
       "THRESHOLD": "Alertar em (% do limite)",

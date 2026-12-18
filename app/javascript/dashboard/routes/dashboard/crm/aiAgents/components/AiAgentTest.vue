@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { aiErrorLabel, formatCents } from '../../../settings/crmAi/helpers';
+import { aiErrorLabel, formatUsd } from '../../../settings/crmAi/helpers';
 import { apiErrorMessage } from '../helpers';
 
 // A made-up conversation with the agent. The server asks the AI for real, with
@@ -37,7 +37,7 @@ const isOver = computed(() =>
 const totalCost = computed(() =>
   entries.value.reduce((sum, entry) => sum + (entry.result?.cost_cents || 0), 0)
 );
-const money = cents => formatCents(cents, locale.value, { maxDigits: 4 });
+const money = cents => formatUsd(cents, locale.value);
 
 const restart = () => {
   entries.value = [];

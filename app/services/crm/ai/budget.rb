@@ -1,6 +1,6 @@
 # Monthly CRM AI budget of an account. The month is the calendar month in the
 # account time zone (reporting time zone, falling back to America/Sao_Paulo).
-# Amounts are account currency cents (BRL); spent values keep 6 decimals.
+# Amounts are US dollar cents; spent values keep 6 decimals.
 # The budget is optional: none (nil) means calls are not limited, since the
 # account pays its own provider key.
 class Crm::Ai::Budget

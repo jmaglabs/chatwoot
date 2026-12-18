@@ -2,7 +2,9 @@ import {
   aiErrorLabel,
   centsToInput,
   formatCents,
+  formatUsd,
   parseMoneyToCents,
+  parseUsdToCents,
   providerName,
   usageLevel,
 } from '../helpers';
@@ -33,8 +35,41 @@ describe('CRM AI money helpers', () => {
 
   it('formats cents as reais', () => {
     expect(formatCents(15050, 'pt_BR')).toMatch(/R\$\s150,50/);
-    expect(formatCents(0.162, 'en', { maxDigits: 4 })).toBe('R$0.0016');
   });
+
+  it.each([
+    [1.59, 'US$ 0,0159'],
+    [0.027, 'US$ 0,0003'],
+    [0, 'US$ 0,00'],
+    [50, 'US$ 0,50'],
+    [99.99, 'US$ 0,9999'],
+    [100, 'US$ 1,00'],
+    [123.456, 'US$ 1,23'],
+    [250000, 'US$ 2.500,00'],
+  ])('formats %j cents as dollars', (cents, text) => {
+    expect(formatUsd(cents, 'pt_BR').replace(/\s/g, ' ')).toBe(text);
+  });
+
+  it('formats dollars in English', () => {
+    expect(formatUsd(1.59, 'en')).toBe('$0.0159');
+  });
+
+  it.each([
+    ['', null],
+    ['25', 2500],
+    ['US$ 25,50', 2550],
+    ['us$1.234,56', 123456],
+    ['$25.00', 2500],
+  ])('parses %j in dollars into %j cents', (value, cents) => {
+    expect(parseUsdToCents(value)).toBe(cents);
+  });
+
+  it.each(['R$ 150,00', 'r$150', 'abc'])(
+    'rejects %j in a field in dollars',
+    value => {
+      expect(parseUsdToCents(value)).toBeNaN();
+    }
+  );
 
   it('picks the bar level from the threshold', () => {
     expect(usageLevel(null, 80)).toBe('none');
