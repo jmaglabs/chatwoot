@@ -1611,7 +1611,6 @@ en:
       resources:
         accounts: 'Accounts'
         users: 'Users'
-        agent_bots: 'Agent bots'
         platform_apps: 'Platform apps'
         platform_banners: 'Platform banners'
       label: 'Super Admin'
@@ -1635,7 +1634,6 @@ en:
       user_diagnostics: 'User Diagnostics'
       sidekiq_dashboard: 'Sidekiq Dashboard'
       tabs:
-        agent_bots: 'Bots'
         platform_apps: 'Apps'
         platform_banners: 'Banners'
       settings_groups:

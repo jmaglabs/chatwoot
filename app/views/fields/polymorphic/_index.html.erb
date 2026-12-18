@@ -22,10 +22,12 @@ By default, the relationship is rendered as a link to the associated object.
       "User ##{field.data.id}",
       super_admin_user_path(field.data)
     ) %>
-  <% else %>
+  <% elsif existing_action?(field.data.class, :show) %>
     <%= link_to(
       field.display_associated_resource,
       [namespace, field.data]
     ) %>
+  <% else %>
+    <%= field.display_associated_resource %>
   <% end %>
 <% end %>
