@@ -3,6 +3,10 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import {
+  META_TEMPLATE_MANAGER_URL,
+  TWILIO_TEMPLATE_MANAGER_URL,
+} from 'dashboard/routes/dashboard/settings/templates/templateUtils';
 
 const props = defineProps({
   inboxId: {
@@ -26,13 +30,17 @@ const getFilteredWhatsAppTemplates = useMapGetter(
 );
 const inboxesUiFlags = useMapGetter('inboxes/getUIFlags');
 
+const i18nPrefix = 'COMPOSE_NEW_CONVERSATION.FORM.TEMPLATE_NOTICE';
+const inbox = computed(() => getInbox.value(props.inboxId));
+
 const hasTemplates = computed(() => {
   if (!props.isTwilio) {
     return getFilteredWhatsAppTemplates.value(props.inboxId).length > 0;
   }
-  const { content_templates: contentTemplates } = getInbox.value(props.inboxId);
   return Boolean(
-    contentTemplates?.templates?.some(({ status }) => status === 'approved')
+    inbox.value.content_templates?.templates?.some(
+      ({ status }) => status === 'approved'
+    )
   );
 });
 
@@ -42,6 +50,22 @@ const isMissingTemplate = computed(
 );
 
 const canCreateTemplate = computed(() => checkPermissions(['administrator']));
+
+// Templates are written at the provider and then synced here. 360dialog has no known address.
+const creation = computed(() => {
+  if (props.isTwilio) {
+    return {
+      url: TWILIO_TEMPLATE_MANAGER_URL,
+      label: t(`${i18nPrefix}.CREATE_IN_TWILIO`),
+    };
+  }
+  return inbox.value.provider === 'whatsapp_cloud'
+    ? {
+        url: META_TEMPLATE_MANAGER_URL,
+        label: t(`${i18nPrefix}.CREATE_IN_META`),
+      }
+    : null;
+});
 </script>
 
 <template>
@@ -54,21 +78,34 @@ const canCreateTemplate = computed(() => checkPermissions(['administrator']));
     "
   >
     <template v-if="isMissingTemplate">
-      {{ t('COMPOSE_NEW_CONVERSATION.FORM.TEMPLATE_NOTICE.EMPTY') }}
-      <router-link
+      {{ t(`${i18nPrefix}.EMPTY`) }}
+      <span
         v-if="canCreateTemplate"
-        :to="{ name: 'settings_templates' }"
-        class="font-medium underline text-n-amber-11"
-        @click="emit('leave')"
+        class="flex flex-wrap mt-2 gap-x-4 gap-y-2"
       >
-        {{ t('COMPOSE_NEW_CONVERSATION.FORM.TEMPLATE_NOTICE.CREATE') }}
-      </router-link>
+        <a
+          v-if="creation"
+          :href="creation.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium underline text-n-amber-11"
+        >
+          {{ creation.label }}
+        </a>
+        <router-link
+          :to="{ name: 'settings_templates' }"
+          class="font-medium underline text-n-amber-11"
+          @click="emit('leave')"
+        >
+          {{ t(`${i18nPrefix}.SYNC`) }}
+        </router-link>
+      </span>
       <template v-else>
-        {{ t('COMPOSE_NEW_CONVERSATION.FORM.TEMPLATE_NOTICE.ASK_ADMIN') }}
+        {{ t(`${i18nPrefix}.ASK_ADMIN`) }}
       </template>
     </template>
     <template v-else>
-      {{ t('COMPOSE_NEW_CONVERSATION.FORM.TEMPLATE_NOTICE.REQUIRED') }}
+      {{ t(`${i18nPrefix}.REQUIRED`) }}
     </template>
   </div>
 </template>

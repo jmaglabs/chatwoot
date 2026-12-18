@@ -80,7 +80,7 @@ const handleSendMessage = (template, hide) => {
     <template #content="{ hide }">
       <div
         v-if="!selectedTemplate"
-        class="flex flex-col gap-2 p-4 items-center w-[21.875rem]"
+        class="flex flex-col gap-2 p-4 items-center w-[21.875rem] max-w-[calc(100vw-2rem)]"
       >
         <div class="w-full">
           <Input

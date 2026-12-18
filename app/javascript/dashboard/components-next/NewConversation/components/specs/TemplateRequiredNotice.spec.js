@@ -12,6 +12,7 @@ vi.mock('dashboard/composables/store', () => ({
     ref(
       {
         'inboxes/getInbox': () => ({
+          provider: state.provider,
           content_templates: { templates: state.twilioTemplates },
         }),
         'inboxes/getFilteredWhatsAppTemplates': () => state.templates,
@@ -34,6 +35,7 @@ describe('TemplateRequiredNotice', () => {
     Object.assign(state, {
       templates: [],
       twilioTemplates: [],
+      provider: 'whatsapp_cloud',
       isFetching: false,
       isAdmin: true,
     });
@@ -53,13 +55,27 @@ describe('TemplateRequiredNotice', () => {
     expect(mountNotice({ isTwilio: true }).text()).toBe('REQUIRED');
   });
 
-  it('takes an administrator to create the first template', () => {
+  it('shows an administrator where to create and sync the first template', () => {
     const wrapper = mountNotice();
 
     expect(wrapper.text()).toContain('EMPTY');
+    expect(wrapper.find('a[target="_blank"]').attributes('href')).toContain(
+      'business.facebook.com'
+    );
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toEqual({
       name: 'settings_templates',
     });
+  });
+
+  it('follows the provider of the inbox', () => {
+    expect(
+      mountNotice({ isTwilio: true })
+        .find('a[target="_blank"]')
+        .attributes('href')
+    ).toContain('console.twilio.com');
+
+    state.provider = 'default';
+    expect(mountNotice().find('a[target="_blank"]').exists()).toBe(false);
   });
 
   it('sends an agent to an administrator', () => {

@@ -203,7 +203,7 @@ const handlePhoneKeydown = event => {
         :disabled="contactableInboxesList?.length > 0 && showInboxesDropdown"
         :allow-create="!typedPhone"
         :type="typedPhone ? INPUT_TYPES.SEARCH : INPUT_TYPES.EMAIL"
-        class="flex-1 min-h-7"
+        class="flex-1 min-h-7 [&_button]:h-auto [&_button]:min-h-8 [&_button]:text-start [&_button_span]:whitespace-normal [&_button_span]:break-words"
         :class="errorClass"
         focus-on-mount
         @input="handleInput"

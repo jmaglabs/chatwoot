@@ -12,8 +12,10 @@ import { PLATFORMS } from 'dashboard/services/TemplateConstants';
 import {
   formatTemplateLabel,
   formatTemplateLanguage,
+  META_TEMPLATE_MANAGER_URL,
   templateStatusClasses,
   templateTypeKey,
+  TWILIO_TEMPLATE_MANAGER_URL,
 } from './templateUtils';
 
 const props = defineProps({
@@ -24,10 +26,6 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
-const META_TEMPLATE_MANAGER_URL =
-  'https://business.facebook.com/latest/whatsapp_manager/message_templates';
-const TWILIO_TEMPLATE_MANAGER_URL =
-  'https://console.twilio.com/us1/develop/sms/content-editor';
 
 const panelRef = ref(null);
 
