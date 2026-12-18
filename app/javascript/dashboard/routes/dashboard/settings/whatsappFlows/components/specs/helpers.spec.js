@@ -10,7 +10,7 @@ import {
   mappingFormFromFlow,
   mappingPayload,
   positionToLineColumn,
-  safePreviewUrl,
+  tokenInboxId,
 } from '../helpers';
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
@@ -75,18 +75,19 @@ describe('WhatsApp Flows settings helpers', () => {
       errorPaths({ pointers: [{ path: 'screens[0].id' }, { line_start: 1 }] })
     ).toEqual(['screens[0].id']);
   });
+});
 
-  it('only accepts Meta preview links for the iframe', () => {
+describe('tokenInboxId', () => {
+  it('returns the inbox only when Meta refused its token', () => {
+    const data = { error: 'x', error_kind: 'token', inbox_id: 6 };
+    expect(tokenInboxId({ response: { data } })).toBe(6);
     expect(
-      safePreviewUrl(
-        'https://business.facebook.com/wa/manage/flows/1/preview/?token=x'
-      )
-    ).toContain('business.facebook.com');
-    // eslint-disable-next-line no-script-url
-    expect(safePreviewUrl('javascript:alert(1)')).toBeNull();
-    expect(safePreviewUrl('https://evil.example/facebook.com')).toBeNull();
-    expect(safePreviewUrl('http://business.facebook.com/x')).toBeNull();
-    expect(safePreviewUrl(undefined)).toBeNull();
+      tokenInboxId({ response: { data: { ...data, error_kind: 'rate' } } })
+    ).toBeNull();
+    expect(
+      tokenInboxId({ response: { data: { ...data, inbox_id: null } } })
+    ).toBeNull();
+    expect(tokenInboxId(null)).toBeNull();
   });
 });
 

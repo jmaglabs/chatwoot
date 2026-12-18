@@ -7,6 +7,8 @@
 #  contact_mapping   :jsonb            not null
 #  field_labels      :jsonb            not null
 #  field_options     :jsonb            not null
+#  flow_json         :text
+#  flow_json_pending :boolean          default(FALSE), not null
 #  json_version      :string
 #  name              :string           not null
 #  screens           :jsonb            not null
@@ -38,6 +40,8 @@
 #   field_labels    { "field_name" => "Label shown in the Flow" }, from the Flow JSON
 #   field_options   { "field_name" => { "option_id" => "Option title" } }, from the Flow JSON
 #   contact_mapping { "field_name" => "name" | "email" | "phone" | "custom_attribute:<key>" }
+#   flow_json       Flow JSON last saved or read through Chatwoot (phone preview of the Flow screen)
+#   flow_json_pending true while Meta has not accepted that copy yet (publishing waits)
 class WhatsappFlow < ApplicationRecord
   STATUSES = %w[DRAFT PUBLISHED DEPRECATED BLOCKED THROTTLED].freeze
   SENDABLE_STATUSES = %w[PUBLISHED THROTTLED].freeze
@@ -79,6 +83,10 @@ class WhatsappFlow < ApplicationRecord
     status == 'DRAFT'
   end
 
+  def pages_pending?
+    flow_json_pending && flow_json.present?
+  end
+
   def deprecatable?
     DEPRECATABLE_STATUSES.include?(status)
   end
@@ -114,7 +122,9 @@ class WhatsappFlow < ApplicationRecord
       field_labels: field_labels,
       field_options: field_options,
       contact_mapping: contact_mapping,
-      synced_at: synced_at&.to_i
+      synced_at: synced_at&.to_i,
+      has_local_pages: flow_json.present?,
+      pages_pending: flow_json_pending
     }
   end
 

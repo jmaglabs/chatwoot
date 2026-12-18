@@ -498,6 +498,7 @@ onActivated(load);
         :flow="editingFlow"
         @back="editingFlowId = null"
         @saved="onFlowEdited"
+        @updated="onFlowSaved"
       />
       <WhatsappFlowDetail
         v-else-if="selectedFlow"

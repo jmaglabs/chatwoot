@@ -68,10 +68,8 @@
       "LOCATION": "Line {line}, column {column}",
       "LOCATION_LINE": "Line {line}",
       "PREVIEW_TITLE": "Preview",
-      "PREVIEW_HINT": "Preview made by Meta. On a phone it may look slightly different.",
-      "PREVIEW_OPEN": "Open in a new tab",
+      "PREVIEW_HINT": "Preview of the pages saved in Chatwoot. On a phone it may look slightly different.",
       "PREVIEW_LOADING": "Loading the preview…",
-      "PREVIEW_RELOAD": "Reload",
       "META": {
         "PAGE": "Page {page}",
         "PAGE_TITLED": "Page {page} ({pageTitle})",
@@ -107,7 +105,15 @@
         "TEMPLATE_TITLE": "As a template button (first contact or after 24 h)",
         "TEMPLATE_BODY": "In WhatsApp Manager, create a message template with a Flow button and pick this Flow. Once Meta approves it, send the template from the conversation or in campaigns.",
         "TEMPLATE_LINK": "Open templates in WhatsApp Manager"
-      }
+      },
+      "PREVIEW_EMPTY": "This flow has no pages saved in Chatwoot yet.",
+      "PREVIEW_EMPTY_DRAFT": "Open the editor to build or review the pages.",
+      "PREVIEW_EMPTY_PUBLISHED": "Fetch the pages from Meta once to see the preview here.",
+      "PREVIEW_FETCH": "Fetch pages from Meta",
+      "PREVIEW_LOAD_ERROR": "Could not load the saved pages.",
+      "PREVIEW_UNSUPPORTED": "This flow uses features the preview does not show.",
+      "PREVIEW_STALE": "The pages on Meta may differ from this preview. Open \"Edit flow\" to update it.",
+      "PAGES_PENDING": "The pages have not been sent to Meta yet. Reconnect the inbox and click Save again."
     },
     "SEND": {
       "BUTTON": "Send Flow",
@@ -197,7 +203,8 @@
       "DELETE_SUCCESS": "Draft deleted",
       "DELETE_SUCCESS_RULES": "Draft deleted. Lead rules turned off: {names}",
       "ERROR": "Meta refused the action",
-      "PUBLISHED_HINT": "Published Flows no longer change. To change it, create a new Flow copying this one."
+      "PUBLISHED_HINT": "Published Flows no longer change. To change it, create a new Flow copying this one.",
+      "PUBLISH_PENDING": "Send the pages to Meta before publishing."
     },
     "JSON": {
       "TITLE": "Flow JSON",
@@ -465,7 +472,8 @@
           "OPT_IN": "I agree to be contacted by the team."
         }
       },
-      "MAPPING_SAVE_ERROR": "Flow saved, but where the answers go on the contact was not saved. Try saving again."
+      "MAPPING_SAVE_ERROR": "Flow saved, but where the answers go on the contact was not saved. Try saving again.",
+      "SAVE_AFTER_CREATE_PENDING": "The draft was created, but its pages have not been sent to Meta yet. Reconnect the inbox and click Save again."
     }
   }
 }

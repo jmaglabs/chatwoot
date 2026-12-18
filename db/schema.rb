@@ -2806,6 +2806,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_20_120000) do
     t.datetime "synced_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "flow_json"
+    t.boolean "flow_json_pending", default: false, null: false
     t.index ["account_id"], name: "index_whatsapp_flows_on_account_id"
     t.index ["inbox_id", "flow_id"], name: "index_whatsapp_flows_on_inbox_id_and_flow_id", unique: true
     t.index ["inbox_id"], name: "index_whatsapp_flows_on_inbox_id"

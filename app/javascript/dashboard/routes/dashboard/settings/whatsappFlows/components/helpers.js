@@ -16,16 +16,20 @@ export const inboxConfigurationRoute = inboxId => ({
   params: { inboxId, tab: 'configuration' },
 });
 
-// Alert with the API text (already in the user's language), else the fallback.
-// When Meta refused the inbox access token, the alert links to the inbox
-// Configuration so the user can paste a new token.
-export const alertFlowError = (error, fallback, linkLabel) => {
+// Inbox whose access token Meta refused, or null for any other error.
+export const tokenInboxId = error => {
   const data = error?.response?.data || {};
-  const message = data.error || fallback;
-  if (data.error_kind === 'token' && data.inbox_id) {
+  return data.error_kind === 'token' && data.inbox_id ? data.inbox_id : null;
+};
+
+// Alert with the given text. When Meta refused the inbox access token, the
+// alert links to the inbox Configuration so the user can paste a new token.
+export const alertWithTokenLink = (message, error, linkLabel) => {
+  const inboxId = tokenInboxId(error);
+  if (inboxId) {
     useAlert(message, {
       type: 'link',
-      to: inboxConfigurationRoute(data.inbox_id),
+      to: inboxConfigurationRoute(inboxId),
       message: linkLabel,
       duration: 10000,
     });
@@ -33,6 +37,14 @@ export const alertFlowError = (error, fallback, linkLabel) => {
   }
   useAlert(message);
 };
+
+// Alert with the API text (already in the user's language), else the fallback.
+export const alertFlowError = (error, fallback, linkLabel) =>
+  alertWithTokenLink(
+    error?.response?.data?.error || fallback,
+    error,
+    linkLabel
+  );
 
 // Value saved in the contact mapping for each choice of the select.
 export const CUSTOM_ATTRIBUTE_PREFIX = 'custom_attribute:';
@@ -138,16 +150,3 @@ export const errorLocation = error => {
 
 export const errorPaths = error =>
   (error?.pointers || []).map(pointer => pointer.path).filter(Boolean);
-
-// Only Meta preview links go into the iframe.
-export const safePreviewUrl = url => {
-  try {
-    const parsed = new URL(url);
-    const isMeta =
-      parsed.hostname === 'facebook.com' ||
-      parsed.hostname.endsWith('.facebook.com');
-    return parsed.protocol === 'https:' && isMeta ? parsed.toString() : null;
-  } catch {
-    return null;
-  }
-};

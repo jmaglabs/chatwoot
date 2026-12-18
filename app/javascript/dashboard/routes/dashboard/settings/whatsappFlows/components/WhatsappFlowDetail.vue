@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
@@ -10,6 +11,7 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import WhatsappFlowStatusBadge from './WhatsappFlowStatusBadge.vue';
 import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
+import FlowPagesPreview from './FlowPagesPreview.vue';
 import { useFlowActions } from './useFlowActions';
 import { explainMetaError } from './builder/metaErrors';
 import {
@@ -18,12 +20,13 @@ import {
   DONT_COPY,
   errorLocation,
   errorPaths,
+  inboxConfigurationRoute,
   mappingFormFromFlow,
   mappingPayload,
-  safePreviewUrl,
 } from './helpers';
 
-// One Flow (of any Cloud inbox of the account): preview, status, screens, Meta validation errors,
+// One Flow (of any Cloud inbox of the account): phone preview of the pages
+// saved in Chatwoot (no call to Meta), status, screens, Meta validation errors,
 // Flow JSON of drafts, publish / deprecate / delete (each confirmed first,
 // publish and deprecate cannot be undone on Meta) and which answers are
 // copied to the contact.
@@ -37,6 +40,7 @@ const props = defineProps({
 const emit = defineEmits(['back', 'saved', 'deleted', 'edit']);
 
 const { t } = useI18n();
+const router = useRouter();
 const store = useStore();
 const isSaving = ref(false);
 const form = ref(mappingFormFromFlow(props.flow));
@@ -108,6 +112,18 @@ const screens = computed(() => props.flow.screens || []);
 const validationErrors = computed(() => props.flow.validation_errors || []);
 
 const isDraft = computed(() => props.flow.status === 'DRAFT');
+// Pages saved here that Meta has not accepted yet (for example, expired
+// token right after creating the draft): publishing waits for them.
+const pagesPending = computed(() => isDraft.value && props.flow.pages_pending);
+const publishBlockedText = computed(() => {
+  if (pagesPending.value) return t('WHATSAPP_FLOWS.ACTIONS.PUBLISH_PENDING');
+  if (validationErrors.value.length) {
+    return t('WHATSAPP_FLOWS.ACTIONS.PUBLISH_BLOCKED');
+  }
+  return '';
+});
+const openInboxConfiguration = () =>
+  router.push(inboxConfigurationRoute(props.flow.inbox_id));
 const canDeprecate = computed(() =>
   DEPRECATABLE_STATUSES.includes(props.flow.status)
 );
@@ -144,44 +160,17 @@ const locationText = error => {
     : t('WHATSAPP_FLOWS.DETAIL.LOCATION_LINE', location);
 };
 
-// Preview inside the page (430 x 800, as Meta suggests).
-const previewUrl = ref(null);
-const previewKey = ref(0);
-const isPreviewLoading = ref(false);
-const previewMessage = ref('');
-
-const loadPreview = async () => {
-  isPreviewLoading.value = true;
-  previewMessage.value = '';
-  try {
-    const { data } = await WhatsappFlowsAPI.preview(
-      props.flow.inbox_id,
-      props.flow.id
-    );
-    previewUrl.value = safePreviewUrl(data?.preview_url);
-    previewKey.value += 1;
-    if (!previewUrl.value) {
-      previewMessage.value = t('WHATSAPP_FLOWS.SETTINGS.PREVIEW_UNAVAILABLE');
-    }
-  } catch (error) {
-    previewUrl.value = null;
-    previewMessage.value =
-      error?.response?.data?.error ||
-      t('WHATSAPP_FLOWS.SETTINGS.PREVIEW_ERROR');
-  } finally {
-    isPreviewLoading.value = false;
-  }
-};
-
 const { confirmDialog, isActing, pendingTexts, askAction, runAction } =
   useFlowActions({
     onSaved: data => emit('saved', data),
     onDeleted: flow => emit('deleted', flow),
   });
 
+// Draws the preview again: the JSON saved in advanced mode replaces the copy.
+const previewKey = ref(0);
 const onJsonSaved = data => {
+  previewKey.value += 1;
   emit('saved', data);
-  loadPreview();
 };
 
 const save = async () => {
@@ -207,7 +196,6 @@ const save = async () => {
 
 onMounted(() => {
   if (!contactAttributes.value.length) store.dispatch('attributes/get');
-  loadPreview();
 });
 </script>
 
@@ -259,12 +247,8 @@ onMounted(() => {
           sm
           icon="i-lucide-send"
           :label="t('WHATSAPP_FLOWS.ACTIONS.PUBLISH')"
-          :disabled="validationErrors.length > 0"
-          :title="
-            validationErrors.length
-              ? t('WHATSAPP_FLOWS.ACTIONS.PUBLISH_BLOCKED')
-              : undefined
-          "
+          :disabled="!!publishBlockedText"
+          :title="publishBlockedText || undefined"
           data-test-id="flow-publish"
           @click="askAction('publish', flow)"
         />
@@ -294,11 +278,41 @@ onMounted(() => {
       {{ t('WHATSAPP_FLOWS.ACTIONS.PUBLISHED_HINT') }}
     </p>
     <p
-      v-if="isDraft && validationErrors.length"
+      v-if="isDraft && validationErrors.length && !pagesPending"
       class="-mt-4 text-sm text-n-amber-11"
     >
       {{ t('WHATSAPP_FLOWS.ACTIONS.PUBLISH_BLOCKED') }}
     </p>
+
+    <div
+      v-if="pagesPending"
+      class="flex flex-col items-start gap-2 rounded-xl bg-n-amber-3 p-4"
+      data-test-id="flow-pages-pending"
+    >
+      <p class="break-words text-sm font-medium text-n-amber-11">
+        {{ t('WHATSAPP_FLOWS.DETAIL.PAGES_PENDING') }}
+      </p>
+      <div class="flex flex-wrap gap-x-4 gap-y-2">
+        <NextButton
+          faded
+          amber
+          sm
+          icon="i-lucide-settings"
+          :label="t('WHATSAPP_FLOWS.META_TOKEN.ACTION')"
+          data-test-id="flow-pages-pending-inbox"
+          @click="openInboxConfiguration"
+        />
+        <NextButton
+          faded
+          amber
+          sm
+          icon="i-lucide-pencil"
+          :label="t('WHATSAPP_FLOWS.BUILDER.EDIT')"
+          data-test-id="flow-pages-pending-edit"
+          @click="emit('edit')"
+        />
+      </div>
+    </div>
 
     <div
       v-if="validationErrors.length"
@@ -371,57 +385,12 @@ onMounted(() => {
       </div>
     </details>
 
-    <div class="flex flex-col gap-3 rounded-xl border border-n-weak p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-col gap-1">
-          <h4 class="text-sm font-medium text-n-slate-12">
-            {{ t('WHATSAPP_FLOWS.DETAIL.PREVIEW_TITLE') }}
-          </h4>
-          <p class="text-xs text-n-slate-11">
-            {{ t('WHATSAPP_FLOWS.DETAIL.PREVIEW_HINT') }}
-          </p>
-        </div>
-        <div class="flex items-center gap-3">
-          <a
-            v-if="previewUrl"
-            :href="previewUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-sm font-medium text-n-blue-11 hover:underline"
-          >
-            {{ t('WHATSAPP_FLOWS.DETAIL.PREVIEW_OPEN') }}
-          </a>
-          <NextButton
-            faded
-            slate
-            sm
-            icon="i-lucide-refresh-ccw"
-            :label="t('WHATSAPP_FLOWS.DETAIL.PREVIEW_RELOAD')"
-            :is-loading="isPreviewLoading"
-            data-test-id="flow-preview-reload"
-            @click="loadPreview"
-          />
-        </div>
-      </div>
-      <p v-if="isPreviewLoading && !previewUrl" class="text-sm text-n-slate-11">
-        {{ t('WHATSAPP_FLOWS.DETAIL.PREVIEW_LOADING') }}
-      </p>
-      <p v-else-if="previewMessage" class="text-sm text-n-slate-11">
-        {{ previewMessage }}
-      </p>
-      <iframe
-        v-if="previewUrl"
-        :key="previewKey"
-        :src="previewUrl"
-        :title="t('WHATSAPP_FLOWS.DETAIL.PREVIEW_TITLE')"
-        width="430"
-        height="800"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-        referrerpolicy="no-referrer"
-        class="max-w-full rounded-xl border border-n-weak"
-        data-test-id="flow-preview-frame"
-      />
-    </div>
+    <FlowPagesPreview
+      :key="previewKey"
+      :flow="flow"
+      @edit="emit('edit')"
+      @saved="data => emit('saved', data)"
+    />
 
     <div class="flex flex-col gap-2 rounded-xl border border-n-weak p-4">
       <h4 class="text-sm font-medium text-n-slate-12">
