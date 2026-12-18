@@ -1,6 +1,7 @@
 json.id agent.id
 json.name agent.name
 json.role agent.role
+json.enabled agent.enabled
 # Model chosen for this agent (null = the provider's default) and the one it uses.
 json.model agent.model
 json.effective_model agent.model || ai_provider.model
@@ -28,3 +29,6 @@ end
 json.route_agent_ids agent.route_targets.map(&:id).sort
 json.created_at agent.created_at&.iso8601
 json.updated_at agent.updated_at&.iso8601
+# The fields above are the published configuration; a draft waits until somebody publishes it.
+json.published_version agent.published_version
+json.has_draft agent.draft.present?

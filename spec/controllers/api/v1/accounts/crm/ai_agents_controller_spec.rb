@@ -135,6 +135,101 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
+  describe 'switch, draft, versions and test' do
+    let(:agent) { create(:crm_ai_agent, account: account, instructions: 'Antigas') }
+    let(:agent_path) { "#{path}/#{agent.id}" }
+    let(:headers) { admin.create_new_auth_token }
+
+    def payload
+      response.parsed_body['payload']
+    end
+
+    it 'creates agents on unless told otherwise and turns them on and off' do
+      post path, params: { name: 'Luna' }, headers: headers, as: :json
+      expect(payload).to include('enabled' => true, 'published_version' => 1, 'has_draft' => false)
+
+      post path, params: { name: 'Nina', enabled: false }, headers: headers, as: :json
+      expect(payload).to include('enabled' => false)
+
+      patch "#{path}/#{payload['id']}", params: { enabled: true }, headers: headers, as: :json
+      expect(payload).to include('enabled' => true, 'published_version' => 1)
+    end
+
+    it 'saves, discards and publishes a draft' do
+      put "#{agent_path}/draft", params: { instructions: 'Novas' }, headers: headers, as: :json
+      expect(payload).to include('instructions' => 'Antigas', 'has_draft' => true)
+      expect(payload['draft']).to include('saved_by' => admin.name, 'outdated' => false)
+      expect(payload['draft']['config']).to include('instructions' => 'Novas', 'name' => agent.name)
+
+      delete "#{agent_path}/draft", headers: headers, as: :json
+      expect(payload).to include('has_draft' => false)
+
+      put "#{agent_path}/draft", params: { instructions: 'Novas' }, headers: headers, as: :json
+      post "#{agent_path}/publish", headers: headers, as: :json
+      expect(payload).to include('instructions' => 'Novas', 'has_draft' => false, 'published_version' => 2)
+    end
+
+    it 'says when the published version changed after the draft' do
+      put "#{agent_path}/draft", params: { instructions: 'Novas' }, headers: headers, as: :json
+      patch agent_path, params: { name: 'Outro nome' }, headers: headers, as: :json
+
+      expect(payload['draft']).to include('outdated' => true)
+    end
+
+    it 'lists the versions and restores one' do
+      patch agent_path, params: { instructions: 'Novas' }, headers: headers, as: :json
+
+      get "#{agent_path}/versions", headers: headers
+      expect(payload.map { |item| item.slice('number', 'source', 'current', 'changed_fields', 'user_name') }).to eq(
+        [{ 'number' => 2, 'source' => 'edited', 'current' => true, 'changed_fields' => ['instructions'], 'user_name' => admin.name },
+         { 'number' => 1, 'source' => 'initial', 'current' => false, 'changed_fields' => [], 'user_name' => nil }]
+      )
+      first = payload.last['id']
+
+      get "#{agent_path}/versions/#{first}", headers: headers
+      expect(payload['config']).to include('instructions' => 'Antigas')
+
+      post "#{agent_path}/versions/#{first}/restore", headers: headers, as: :json
+      expect(response.parsed_body).to eq('number' => 3, 'missing_fields' => [])
+      expect(agent.reload.instructions).to eq('Antigas')
+    end
+
+    it 'tests the form without saving or sending anything' do
+      client = instance_double(Crm::Ai::Client)
+      usage = create(:crm_ai_usage, account: account, feature: 'test')
+      allow(Crm::Ai::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'Oi!', usage: usage))
+
+      post "#{agent_path}/test", params: { messages: [{ role: 'user', content: 'Olá' }], config: { instructions: 'Do teste' } },
+                                 headers: headers, as: :json
+      expect(payload).to include('reply' => 'Oi!', 'agent_id' => agent.id)
+      expect(client).to have_received(:chat).with(hash_including(system: include('Do teste')))
+      expect(agent.reload.instructions).to eq('Antigas')
+      expect(Message.count).to eq(0)
+
+      post "#{agent_path}/test", params: { messages: [] }, headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.test_message_blank'))
+    end
+
+    it 'is closed to agents and to other accounts' do
+      member = agent_user.create_new_auth_token
+      foreign = create(:crm_ai_agent, account: other_account)
+      Crm::AiAgents::Versions.new(foreign).publish!('instructions' => 'De outra conta')
+      version = foreign.versions.first
+
+      [[:put, 'draft'], [:delete, 'draft'], [:post, 'publish'], [:post, 'test'], [:get, 'versions'],
+       [:get, "versions/#{version.id}"], [:post, "versions/#{version.id}/restore"]].each do |verb, action|
+        public_send(verb, "#{agent_path}/#{action}", headers: member, as: :json)
+        expect(response).to have_http_status(:unauthorized), action
+        public_send(verb, "#{path}/#{foreign.id}/#{action}", headers: headers, as: :json)
+        expect(response).to have_http_status(:not_found), action
+      end
+      get "#{agent_path}/versions/#{version.id}", headers: headers
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it 'hides the agent sender bots from the bot screens' do
     agent = create(:crm_ai_agent, account: account)
     bot = create(:agent_bot, account: account)

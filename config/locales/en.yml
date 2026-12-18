@@ -947,6 +947,7 @@ en:
       triage_taken: 'This inbox already has a triage agent. Each inbox can have only one.'
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       handoff_released: 'This conversation was already given back to the AI.'
+      test_message_blank: 'Write the customer message to test.'
     handoff:
       note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
       summary: 'Summary'

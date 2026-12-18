@@ -53,7 +53,7 @@ class Crm::Attendance
 
   def linked_ai_inbox_ids
     @linked_ai_inbox_ids ||= begin
-      linked = CrmAiAgentInbox.joins(:crm_ai_agent).where(crm_ai_agents: { account_id: @account.id }).select(:inbox_id)
+      linked = CrmAiAgentInbox.joins(:crm_ai_agent).where(crm_ai_agents: { account_id: @account.id, enabled: true }).select(:inbox_id)
       @account.inboxes.where(id: linked).reject(&:external_bot_active?).map(&:id)
     end
   end

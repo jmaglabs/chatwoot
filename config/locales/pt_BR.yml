@@ -950,6 +950,7 @@ pt_BR:
       triage_taken: 'Esta caixa de entrada já tem um agente de triagem. Cada caixa pode ter só um.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
+      test_message_blank: 'Escreva a mensagem do cliente para testar.'
     handoff:
       note: 'O agente de IA %{agent} passou esta conversa para uma pessoa. Motivo: %{reason}.'
       summary: 'Resumo'

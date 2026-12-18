@@ -1,0 +1,19 @@
+# One published configuration of an AI agent (see Crm::AiAgents::Versions),
+# kept so an administrator can see what changed and go back to it.
+class CrmAiAgentVersion < ApplicationRecord
+  # initial: how the agent was before its first recorded change.
+  SOURCES = %w[initial created published edited restored suggestion].freeze
+
+  belongs_to :crm_ai_agent
+  belongs_to :user, optional: true
+
+  validates :source, inclusion: { in: SOURCES }
+  validates :number, uniqueness: { scope: :crm_ai_agent_id }
+
+  scope :newest_first, -> { order(number: :desc) }
+
+  # Fields that are different from another version.
+  def changes_from(other)
+    Crm::AiAgents::Config.changed_fields(other&.config, config)
+  end
+end

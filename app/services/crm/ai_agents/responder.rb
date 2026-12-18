@@ -21,8 +21,6 @@
 # knowledge base and the contact memory (Crm::Ai::Context).
 class Crm::AiAgents::Responder
   MAX_TRANSFERS = 2
-  MAX_TOKENS = 800
-  TEMPERATURE = 0.3
 
   def initialize(message)
     @message = message
@@ -42,13 +40,15 @@ class Crm::AiAgents::Responder
   private
 
   def answer(agent, transfers)
-    result = client(agent).chat(messages: history, system: system_prompt(agent, transfers), tools: tools(agent, transfers),
-                                temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
+    result = client(agent).chat(**prompt(agent, transfers).request(history))
     next_agent = nil
     action_calls = []
     @conversation.with_lock do
       @conversation.reload
-      next unless answerable_agent&.id == agent.id
+      unless answerable_agent&.id == agent.id
+        next_agent = replacement_for(agent, transfers)
+        next
+      end
 
       action_calls = result.tool_calls if result.ok?
       next_agent = handle_result(agent, result, transfers)
@@ -57,6 +57,11 @@ class Crm::AiAgents::Responder
     # when this answer was the one accounted.
     Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation).apply(action_calls) if action_calls.any?
     answer(next_agent, transfers + 1) if next_agent
+  end
+
+  # The agent was turned off while it was writing: whoever answers here now takes the message.
+  def replacement_for(agent, transfers)
+    answerable_agent if transfers < MAX_TRANSFERS && !agent.reload.enabled?
   end
 
   def answerable_agent
@@ -116,8 +121,8 @@ class Crm::AiAgents::Responder
       return
     end
 
-    call = tool_call(result, Crm::AiAgents::TransferTool.tool_name) if transfer_allowed?(agent, transfers)
-    return transfer(agent, call[:arguments].to_h.stringify_keys) if call
+    call = tool_call(result, Crm::AiAgents::TransferTool.tool_name) if targets(agent, transfers).any?
+    return transfer(agent, call[:arguments].to_h.stringify_keys, transfers) if call
 
     reply(agent, result.content)
   end
@@ -136,8 +141,8 @@ class Crm::AiAgents::Responder
   end
 
   # The target must be one of the agent routes; otherwise people take over.
-  def transfer(agent, arguments)
-    target = agent.route_targets.find_by(id: arguments['agent_id'].to_s.strip.to_i)
+  def transfer(agent, arguments, transfers)
+    target = targets(agent, transfers).find { |item| item.id == arguments['agent_id'].to_s.strip.to_i }
     if target.nil?
       handoff(agent, 'ai_unavailable', 'invalid_transfer', nil)
       return
@@ -160,8 +165,9 @@ class Crm::AiAgents::Responder
     end
   end
 
-  def transfer_allowed?(agent, transfers)
-    transfers < MAX_TRANSFERS && agent.route_targets.exists?
+  # Agents this one may pass the message to: only the ones turned on.
+  def targets(agent, transfers)
+    transfers < MAX_TRANSFERS ? agent.route_targets.where(enabled: true).order(:id).to_a : []
   end
 
   def unavailable_summary(result)
@@ -182,57 +188,18 @@ class Crm::AiAgents::Responder
                         model: agent.model)
   end
 
-  def tools(agent, transfers)
-    list = agent.capability?('handoff') ? [Crm::AiAgents::HandoffTool] : []
-    list << Crm::AiAgents::TransferTool if transfer_allowed?(agent, transfers)
-    list + actions(agent).tools
+  def prompt(agent, transfers)
+    Crm::AiAgents::Prompt.new(agent: agent, context: ai_context, targets: targets(agent, transfers),
+                              actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation))
   end
 
   def history
     @history ||= Crm::AiAgents::Transcript.call(@conversation, up_to_id: @message.id)
   end
 
-  def system_prompt(agent, transfers)
-    [
-      "You are #{agent.name}, a customer service assistant. Answer in the customer's language, briefly and politely.",
-      'Use only the instructions and knowledge below. Never invent prices, policies or facts.',
-      'If you cannot help, or the customer asks for a person, call the handoff tool.',
-      routes_section(agent, transfers),
-      actions(agent).prompt_section,
-      section('Instructions', agent.instructions),
-      section('Knowledge', agent.knowledge),
-      *ai_context.sections
-    ].compact.join("\n\n")
-  end
-
   # Account knowledge base and contact memory (Crm::Ai::Context), matched to
   # the recent customer messages. The same for every agent of a transfer.
   def ai_context
-    @ai_context ||= Crm::Ai::Context.new(conversation: @conversation, query: recent_customer_text)
-  end
-
-  def recent_customer_text
-    history.select { |item| item[:role] == 'user' }.last(5).pluck(:content).join("\n")
-  end
-
-  def actions(agent)
-    @actions ||= {}
-    @actions[agent.id] ||= Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation)
-  end
-
-  def routes_section(agent, transfers)
-    return unless transfer_allowed?(agent, transfers)
-
-    lines = agent.route_targets.order(:id).map do |target|
-      "- id #{target.id}: #{target.name}#{": #{target.routing_description}" if target.routing_description.present?}"
-    end
-    "## Agents you can pass to\nWhen the customer need matches one of these agents better than you, " \
-      "call transfer_to_agent with its id instead of answering.\n#{lines.join("\n")}"
-  end
-
-  def section(title, text)
-    return if text.blank?
-
-    "## #{title}\n#{text}"
+    @ai_context ||= Crm::Ai::Context.new(conversation: @conversation, query: Crm::AiAgents::Prompt.recent_customer_text(history))
   end
 end

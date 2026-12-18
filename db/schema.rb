@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_31_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_31_210000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1437,6 +1437,17 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_100000) do
     t.index ["target_agent_id"], name: "index_crm_ai_agent_routes_on_target_agent_id"
   end
 
+  create_table "crm_ai_agent_versions", force: :cascade do |t|
+    t.bigint "crm_ai_agent_id", null: false
+    t.bigint "user_id"
+    t.integer "number", null: false
+    t.string "source", limit: 20, null: false
+    t.jsonb "config", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["crm_ai_agent_id", "number"], name: "index_crm_ai_agent_versions_on_crm_ai_agent_id_and_number", unique: true
+    t.index ["user_id"], name: "index_crm_ai_agent_versions_on_user_id"
+  end
+
   create_table "crm_ai_agents", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "name", limit: 80, null: false
@@ -1454,6 +1465,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_100000) do
     t.string "role", limit: 20, default: "specialist", null: false
     t.text "routing_description"
     t.string "model", limit: 120
+    t.jsonb "draft"
+    t.datetime "draft_saved_at"
+    t.integer "draft_base_version"
+    t.integer "published_version"
+    t.bigint "draft_saved_by_id"
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
@@ -3088,10 +3104,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_100000) do
   add_foreign_key "crm_ai_agent_inboxes", "inboxes", on_delete: :cascade
   add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", column: "target_agent_id", on_delete: :cascade
   add_foreign_key "crm_ai_agent_routes", "crm_ai_agents", on_delete: :cascade
+  add_foreign_key "crm_ai_agent_versions", "crm_ai_agents", on_delete: :cascade
+  add_foreign_key "crm_ai_agent_versions", "users", on_delete: :nullify
   add_foreign_key "crm_ai_conversation_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_agents", "users", column: "draft_saved_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
