@@ -58,7 +58,7 @@ const columns = computed(() => [
           label: t('LISTING.CONTACTS.COLUMNS.LEAD_MARK'),
           sortKey: 'lead_marked_at',
           sortDescendingFirst: true,
-          width: 'min-w-32',
+          width: 'min-w-28',
           isEmpty: ({ leadMark }) => !leadMark,
         },
       ]

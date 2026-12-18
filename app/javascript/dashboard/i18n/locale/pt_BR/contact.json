@@ -367,7 +367,7 @@
       }
     },
     "PAGINATION_FOOTER": {
-      "SHOWING": "Exibindo {startItem} - {endItem} de {totalItems} contatos"
+      "SHOWING": "Exibindo {startItem} - {endItem} de {totalItems} contato | Exibindo {startItem} - {endItem} de {totalItems} contatos"
     },
     "FILTER": {
       "NAME": "Nome",

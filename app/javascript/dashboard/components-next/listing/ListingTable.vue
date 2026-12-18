@@ -113,7 +113,11 @@ const openRow = (event, row) => {
             />
           </label>
           <div class="flex flex-col flex-1 min-w-0 gap-1.5">
-            <slot :name="`cell-${titleColumn.key}`" :row="row" is-compact />
+            <slot
+              :name="`cell-${titleColumn.key}`"
+              :row="row"
+              :is-compact="true"
+            />
             <dl class="flex flex-wrap items-center m-0 gap-x-3 gap-y-1">
               <div
                 v-for="column in visibleDetails(row)"
@@ -127,7 +131,11 @@ const openRow = (event, row) => {
                   {{ t('LISTING.FIELD', { name: column.label }) }}
                 </dt>
                 <dd class="min-w-0 m-0 text-n-slate-11">
-                  <slot :name="`cell-${column.key}`" :row="row" is-compact />
+                  <slot
+                    :name="`cell-${column.key}`"
+                    :row="row"
+                    :is-compact="true"
+                  />
                 </dd>
               </div>
             </dl>
