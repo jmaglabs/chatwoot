@@ -10,6 +10,7 @@ import PendingEmailVerificationBanner from './components/app/PendingEmailVerific
 import LowBackupCodesBanner from './components/app/LowBackupCodesBanner.vue';
 import FeatureAnnouncement from './components-next/feature-announcement/FeatureAnnouncement.vue';
 import WhatsappVoiceCallWidget from './components/whatsappVoiceCall/WhatsappVoiceCallWidget.vue';
+import CallWindowLayer from './components/CallWindowLayer.vue';
 import TwilioVoiceCallWidget from './components/twilioVoiceCall/TwilioVoiceCallWidget.vue';
 import ConversationVideoCallPanel from './components/conversationVideoCall/ConversationVideoCallPanel.vue';
 import vueActionCable from './helper/actionCable';
@@ -42,6 +43,7 @@ export default {
     LowBackupCodesBanner,
     FeatureAnnouncement,
     WhatsappVoiceCallWidget,
+    CallWindowLayer,
     TwilioVoiceCallWidget,
     ConversationVideoCallPanel,
   },
@@ -158,14 +160,17 @@ export default {
       <PaymentPendingBanner v-if="hideOnOnboardingView" />
       <LowBackupCodesBanner v-if="hideOnOnboardingView" />
       <FeatureAnnouncement v-if="hideOnOnboardingView" />
-      <!-- Call windows share the bottom corner and stack instead of covering each other. -->
+      <!-- Call windows share the bottom corner and stack instead of covering each other.
+           A voice call goes above the old modals (z 9990). -->
       <div
-        class="fixed z-[60] bottom-4 ltr:right-4 rtl:left-4 flex flex-col-reverse items-end gap-2 pointer-events-none [&>*]:pointer-events-auto"
+        class="fixed z-[60] bottom-4 ltr:right-4 rtl:left-4 flex flex-col-reverse items-end gap-2 pointer-events-none [&>*]:pointer-events-auto [&:has([data-call-layer]>[role=dialog])]:z-[10000]"
         data-test-id="call-dock"
       >
         <ConversationVideoCallPanel />
-        <TwilioVoiceCallWidget />
-        <WhatsappVoiceCallWidget />
+        <CallWindowLayer>
+          <TwilioVoiceCallWidget />
+          <WhatsappVoiceCallWidget />
+        </CallWindowLayer>
       </div>
     </template>
     <router-view v-slot="{ Component }">

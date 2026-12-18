@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount } from 'vue';
 import { OnClickOutside } from '@vueuse/components';
 import { useI18n } from 'vue-i18n';
+import { useOpenDialogs } from 'dashboard/composables/useOpenDialogs';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
@@ -68,6 +69,7 @@ const props = defineProps({
 const emit = defineEmits(['confirm', 'close']);
 
 const { t } = useI18n();
+const { registerDialog, unregisterDialog } = useOpenDialogs();
 
 const dialogRef = ref(null);
 const dialogContentRef = ref(null);
@@ -95,13 +97,17 @@ const positionClass = computed(() =>
 const open = () => {
   isOpen.value = true;
   dialogRef.value?.showModal();
+  registerDialog(dialogRef.value);
 };
 
 const close = () => {
   emit('close');
   isOpen.value = false;
+  unregisterDialog(dialogRef.value);
   dialogRef.value?.close();
 };
+
+onBeforeUnmount(() => unregisterDialog(dialogRef.value));
 
 const requestClose = () => {
   if (!props.disableClose) close();
@@ -121,7 +127,10 @@ const handleDialogClose = e =>
 
 // Only close on click-outside if this dialog is the topmost one.
 // If another dialog (e.g. ProseMirror prompt) is open on top, ignore.
-const handleClickOutside = () => {
+// A click on the ringing call popup, shown over the dialog, must not close it.
+const handleClickOutside = event => {
+  if (event?.target?.closest?.('[data-call-layer]')) return;
+
   const dialogs = document.querySelectorAll('dialog[open]');
   if (dialogs[dialogs.length - 1] === dialogRef.value) requestClose();
 };
@@ -149,7 +158,7 @@ defineExpose({ open, close });
       <OnClickOutside @trigger="handleClickOutside">
         <form
           ref="dialogContentRef"
-          class="flex flex-col w-full h-auto gap-6 p-6 overflow-visible text-start align-middle transition-all duration-300 ease-in-out transform bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl"
+          class="flex flex-col w-full h-auto gap-6 p-6 pb-[calc(1.5rem+var(--call-space,0px))] overflow-visible text-start align-middle transition-all duration-300 ease-in-out transform bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl"
           @submit.prevent="confirm"
           @click.stop
         >
