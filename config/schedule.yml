@@ -85,6 +85,13 @@ meta_capi_silence_check_job:
   class: 'MetaCapi::SilenceCheckJob'
   queue: low
 
+# every 3 hours: what the ads of each chosen ad account cost (CRM > Ads).
+# Reads nothing for accounts that did not choose one.
+crm_ad_spend_sync_job:
+  cron: '25 */3 * * *'
+  class: 'Crm::AdSpend::SyncAllJob'
+  queue: low
+
 # executed daily at 0710 UTC (0410 in Sao Paulo)
 # CRM AI self-learning: suggests knowledge and agent instructions for an administrator to approve
 crm_ai_self_learning_job:

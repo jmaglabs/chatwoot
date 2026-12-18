@@ -22,6 +22,11 @@ pt_BR:
       meta_unreachable: 'A Meta não respondeu. Tente de novo em alguns minutos.'
       module_off: 'A API de Conversões da Meta está desligada para esta conta.'
       retry_not_allowed: 'Só eventos com falha, ou pulados por uma configuração, com menos de 6 dias podem ser enviados de novo.'
+      ad_account_unknown: 'O token não tem acesso a esta conta de anúncios: %{ids}.'
+      ads_read_missing: 'O token não tem permissão para ler os anúncios (ads_read) ou não tem acesso à conta de anúncios.'
+      ads_permission_missing: 'Falta a permissão ads_read no token. Gere um novo com ela.'
+      ad_accounts_required: 'Informe as contas de anúncios (ids). Uma lista vazia desliga a leitura.'
+      ads_limit: 'A Meta pediu para esperar um pouco. Tente de novo em alguns minutos.'
     alerts:
       link: 'Abrir as configurações da Meta'
       token_invalid:
@@ -36,3 +41,6 @@ pt_BR:
         details:
           one: '1 evento não chegou à Meta.'
           other: '%{count} eventos não chegaram à Meta.'
+      ads_stopped:
+        subject: 'O gasto dos seus anúncios parou de atualizar'
+        body: 'A Meta não deixou mais ler o gasto dos anúncios da sua conta. Os números já salvos continuam no relatório. Confira o token e o acesso à conta de anúncios na página Meta das configurações.'

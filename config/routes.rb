@@ -133,6 +133,7 @@ Rails.application.routes.draw do
             resource :meta_connection, only: [:show, :update] do
               post :check_token
               post :test_event
+              resource :ad_accounts, only: [:show, :update], controller: 'meta_ad_accounts'
               resources :inboxes, only: [:update], controller: 'meta_datasets', param: :inbox_id do
                 post :link_dataset, on: :member
               end

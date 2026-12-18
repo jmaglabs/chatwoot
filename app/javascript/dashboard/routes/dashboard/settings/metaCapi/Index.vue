@@ -11,6 +11,7 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import AdAccounts from './components/AdAccounts.vue';
 import SendHistory from './components/SendHistory.vue';
 
 const REFUSED_STATUSES = ['invalid', 'missing_permission'];
@@ -54,8 +55,25 @@ const supportedInboxes = computed(() =>
 const testInboxOptions = computed(() =>
   supportedInboxes.value.map(inbox => ({ value: inbox.id, label: inbox.name }))
 );
+// With the Conversions API module off, the page still serves the ad costs (Ads
+// module): only the token and the ad accounts show.
+const capiOn = computed(() => !!settings.value?.module_enabled);
+const adsOnly = computed(() => !capiOn.value && !!settings.value?.ads);
+// Without the Conversions API, its permissions do not matter for the token.
+const tokenStatus = computed(() => {
+  const status = settings.value?.token_status || 'missing';
+  return adsOnly.value && status === 'missing_permission' ? 'ok' : status;
+});
 const tokenRefused = computed(() =>
-  REFUSED_STATUSES.includes(settings.value?.token_status)
+  REFUSED_STATUSES.includes(tokenStatus.value)
+);
+const permissions = computed(() =>
+  [
+    ...(adsOnly.value ? [] : settings.value?.required_permissions || []),
+    settings.value?.ads?.required_permission,
+  ]
+    .filter(Boolean)
+    .join(', ')
 );
 const showTokenInput = computed(
   () => !settings.value?.token_configured || replacingToken.value
@@ -86,7 +104,7 @@ const lastSentText = computed(() =>
 const alertInfo = computed(() => settings.value?.alert || null);
 
 const tokenStatusText = computed(() =>
-  t(`META_CAPI.TOKEN.STATUSES.${settings.value?.token_status || 'missing'}`)
+  t(`META_CAPI.TOKEN.STATUSES.${tokenStatus.value}`)
 );
 
 const acceptedText = computed(() => {
@@ -283,6 +301,7 @@ onMounted(loadSettings);
         <template v-else>
           <!-- Status -->
           <section
+            v-if="!adsOnly"
             class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
             data-testid="meta-status"
           >
@@ -409,7 +428,7 @@ onMounted(loadSettings);
                 {{ tokenStatusText }}
               </span>
               <span
-                v-if="settings.token_error"
+                v-if="settings.token_error && tokenStatus !== 'ok'"
                 class="text-n-slate-11 break-words"
                 data-testid="meta-token-error"
               >
@@ -423,11 +442,7 @@ onMounted(loadSettings);
                 }}
               </span>
               <span class="text-label-small text-n-slate-11 break-words">
-                {{
-                  t('META_CAPI.TOKEN.PERMISSIONS', {
-                    list: (settings.required_permissions || []).join(', '),
-                  })
-                }}
+                {{ t('META_CAPI.TOKEN.PERMISSIONS', { list: permissions }) }}
               </span>
             </div>
 
@@ -499,8 +514,18 @@ onMounted(loadSettings);
             </p>
           </section>
 
+          <AdAccounts
+            v-if="settings.ads"
+            :ads="settings.ads"
+            :token-configured="settings.token_configured"
+            :token-status="settings.token_status"
+            :format-date="formatDate"
+            @saved="applySettings"
+          />
+
           <!-- Inboxes -->
           <section
+            v-if="!adsOnly"
             class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
             data-testid="meta-inboxes"
           >
@@ -612,6 +637,7 @@ onMounted(loadSettings);
 
           <!-- Test event -->
           <section
+            v-if="!adsOnly"
             class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
             data-testid="meta-test"
           >
@@ -735,6 +761,7 @@ onMounted(loadSettings);
 
           <!-- Privacy -->
           <section
+            v-if="!adsOnly"
             class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
             data-testid="meta-privacy"
           >
@@ -811,7 +838,7 @@ onMounted(loadSettings);
             </p>
           </section>
 
-          <SendHistory :events="settings.events || []" />
+          <SendHistory v-if="!adsOnly" :events="settings.events || []" />
         </template>
       </div>
 

@@ -14,14 +14,14 @@ class Api::V1::Accounts::Crm::MetaConnectionsController < Api::V1::Accounts::Bas
     apply_params
     return render_errors unless @connection.save
 
-    MetaCapi::TokenCheck.new(@connection).perform if @connection.saved_change_to_access_token? && @connection.token_configured?
+    check_saved_token if @connection.saved_change_to_access_token? && @connection.token_configured?
     render :show
   end
 
   def check_token
     return render_message(CrmMetaConnection.error_text(:token_required)) unless @connection.persisted? && @connection.token_configured?
 
-    MetaCapi::TokenCheck.new(@connection).perform
+    check_saved_token
     render :show
   end
 
@@ -36,6 +36,14 @@ class Api::V1::Accounts::Crm::MetaConnectionsController < Api::V1::Accounts::Bas
   def fetch_connection
     @connection = CrmMetaConnection.for(Current.account)
     authorize @connection
+  end
+
+  # A token that works again resumes the ad spend right away (only the ad accounts already chosen).
+  def check_saved_token
+    MetaCapi::TokenCheck.new(@connection).perform
+    return unless @connection.readable_for_ads? && AccountModules.enabled?(Current.account, 'crm_ads')
+
+    Crm::AdSpend::SyncAllJob.enqueue_for(Current.account.id)
   end
 
   def connection_params

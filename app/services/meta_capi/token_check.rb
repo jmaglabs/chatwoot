@@ -1,9 +1,12 @@
 # Checks the account token with Meta (GET /me/permissions) and records the
 # result on the connection: ok, invalid (expired or revoked), missing_permission
 # (lacks a WhatsApp permission the CAPI needs) or error (Meta could not answer).
+# The permission to read ads (`ads_read`) is recorded apart (ads_permission):
+# the CAPI works without it.
 # Reads only; never sends an event.
 class MetaCapi::TokenCheck
   REQUIRED_PERMISSIONS = %w[whatsapp_business_management whatsapp_business_manage_events].freeze
+  ADS_PERMISSION = 'ads_read'.freeze
 
   Outcome = Struct.new(:status, :missing, :message, keyword_init: true)
 
@@ -15,6 +18,7 @@ class MetaCapi::TokenCheck
     return record(Outcome.new(status: 'missing', missing: [], message: nil)) unless @connection.token_configured?
 
     result = MetaCapi::Client.new(@connection.access_token).get('/me/permissions')
+    @connection.ads_permission = granted(result.body).include?(ADS_PERMISSION) ? 'ok' : 'missing' if result.ok
     record(outcome_for(result))
   end
 

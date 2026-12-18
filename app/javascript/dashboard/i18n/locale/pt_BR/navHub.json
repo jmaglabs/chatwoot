@@ -254,8 +254,8 @@
         "DESCRIPTION": "Aplicativos conectados a esta conta."
       },
       "META_CAPI": {
-        "TITLE": "Meta (API de Conversões)",
-        "DESCRIPTION": "Conte à Meta quais conversas de anúncio viraram lead ou venda."
+        "TITLE": "Meta",
+        "DESCRIPTION": "Token da Meta, gasto dos anúncios e eventos de conversão enviados a ela."
       }
     },
     "SIDEBAR": {
