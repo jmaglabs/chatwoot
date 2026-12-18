@@ -369,6 +369,7 @@ Rails.application.routes.draw do
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
           resources :whatsapp_flows, only: [:index]
+          resources :call_logs, only: [:index]
           resources :twilio_voice_calls, only: [:index, :show, :create] do
             collection do
               get :origins

@@ -9,9 +9,9 @@ import SituationTabs from './SituationTabs.vue';
 // Frame of a list page: header, quick filter, marked rows, the rows with their own scroll
 // and the pages. Slots: header, filters, bulk-actions, empty and default (the table).
 defineProps({
-  type: { type: String, required: true }, // CONTACT or COMPANY
-  situations: { type: Array, required: true },
-  selection: { type: Object, required: true }, // reactive(useBulkSelection())
+  type: { type: String, default: 'CONTACT' }, // CONTACT or COMPANY
+  situations: { type: Array, default: () => [] }, // none: the page has its own filter
+  selection: { type: Object, default: null }, // reactive(useBulkSelection()), if rows can be marked
   total: { type: Number, required: true },
   itemsPerPage: { type: Number, required: true },
   pageInfo: { type: String, required: true },
@@ -26,7 +26,7 @@ defineProps({
 const emit = defineEmits(['retry', 'clear']);
 
 const page = defineModel('page', { type: Number, required: true });
-const situation = defineModel('situation', { type: String, required: true });
+const situation = defineModel('situation', { type: String, default: '' });
 
 const { t } = useI18n();
 </script>
@@ -38,13 +38,14 @@ const { t } = useI18n();
     </div>
     <div class="relative z-[15] flex flex-col gap-2 px-4 pb-3 sm:px-6 shrink-0">
       <SituationTabs
+        v-if="situations.length"
         v-model="situation"
         :situations="situations"
         :type="type"
       />
       <slot name="filters" />
       <ListingBulkBar
-        v-if="selection.hasSelection"
+        v-if="selection?.hasSelection"
         :count="selection.count"
         :total="total"
         :is-everything="selection.isEverything"

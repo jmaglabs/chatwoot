@@ -18,8 +18,11 @@ const props = defineProps({
   rows: { type: Array, required: true },
   caption: { type: String, required: true },
   rowName: { type: Function, required: true },
+  // Null when there is nothing to open for the row.
   rowRoute: { type: Function, required: true },
-  isSelected: { type: Function, required: true },
+  // Rows with more to show: the `details` slot goes under them, as wide as the list.
+  hasDetails: { type: Function, default: () => false },
+  isSelected: { type: Function, default: () => false },
   isPageSelected: { type: Boolean, default: false },
   isPagePartlySelected: { type: Boolean, default: false },
   activeSort: { type: String, default: '' },
@@ -76,7 +79,8 @@ const sortBy = column => {
 const openRow = (event, row) => {
   if (event.target.closest('a, button, input, label, [data-keep-row]')) return;
   if (window.getSelection()?.toString()) return;
-  router.push(props.rowRoute(row));
+  const address = props.rowRoute(row);
+  if (address) router.push(address);
 };
 </script>
 
@@ -104,8 +108,11 @@ const openRow = (event, row) => {
         <li
           v-for="row in rows"
           :key="row.id"
-          class="flex items-start gap-1 py-2.5 cursor-pointer"
-          :class="{ 'bg-n-slate-3 dark:bg-n-solid-3': isSelected(row.id) }"
+          class="flex items-start gap-1 py-2.5"
+          :class="{
+            'bg-n-slate-3 dark:bg-n-solid-3': isSelected(row.id),
+            'cursor-pointer': rowRoute(row),
+          }"
           @click="openRow($event, row)"
         >
           <label v-if="isSelectable" class="py-2 cursor-pointer pe-2 shrink-0">
@@ -142,6 +149,9 @@ const openRow = (event, row) => {
                 </dd>
               </div>
             </dl>
+            <div v-if="hasDetails(row)" data-keep-row>
+              <slot name="details" :row="row" />
+            </div>
           </div>
           <div class="shrink-0" data-keep-row>
             <slot name="menu" :row="row" />
@@ -200,60 +210,69 @@ const openRow = (event, row) => {
         </tr>
       </thead>
       <tbody>
-        <tr
-          v-for="row in rows"
-          :key="row.id"
-          class="cursor-pointer [&>td]:border-b [&>td]:border-n-weak"
-          :class="
-            isSelected(row.id)
-              ? 'bg-n-slate-3 dark:bg-n-solid-3'
-              : 'hover:bg-n-alpha-1'
-          "
-          :data-testid="`listing-row-${row.id}`"
-          @click="openRow($event, row)"
-        >
-          <td v-if="isSelectable" class="p-0">
-            <label class="block p-3 cursor-pointer">
-              <Checkbox
-                :model-value="isSelected(row.id)"
-                :label="t('LISTING.SELECT_ROW', { name: rowName(row) })"
-                @change="emit('toggleRow', row.id, $event.target.checked)"
-              />
-            </label>
-          </td>
-          <td
-            v-for="column in tableColumns"
-            :key="column.key"
-            class="px-2 py-2 align-middle text-n-slate-11"
+        <template v-for="row in rows" :key="row.id">
+          <tr
+            class="[&>td]:border-b [&>td]:border-n-weak"
+            :class="[
+              isSelected(row.id)
+                ? 'bg-n-slate-3 dark:bg-n-solid-3'
+                : 'hover:bg-n-alpha-1',
+              { 'cursor-pointer': rowRoute(row) },
+            ]"
+            :data-testid="`listing-row-${row.id}`"
+            @click="openRow($event, row)"
           >
-            <div :class="column.width">
-              <slot
-                v-if="!column.isEmpty?.(row)"
-                :name="`cell-${column.key}`"
-                :row="row"
-              />
-              <span v-else class="text-n-slate-9" aria-hidden="true">
-                {{ t('LISTING.NO_VALUE') }}
-              </span>
-              <dl
-                v-if="column === titleColumn && foldedDetails(row).length"
-                class="m-0 mt-0.5 text-xs ps-11"
-              >
-                <div v-for="folded in foldedDetails(row)" :key="folded.key">
-                  <dt class="sr-only">
-                    {{ t('LISTING.FIELD', { name: folded.label }) }}
-                  </dt>
-                  <dd class="m-0">
-                    <slot :name="`cell-${folded.key}`" :row="row" />
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </td>
-          <td class="px-2 py-1 text-end" data-keep-row>
-            <slot name="menu" :row="row" />
-          </td>
-        </tr>
+            <td v-if="isSelectable" class="p-0">
+              <label class="block p-3 cursor-pointer">
+                <Checkbox
+                  :model-value="isSelected(row.id)"
+                  :label="t('LISTING.SELECT_ROW', { name: rowName(row) })"
+                  @change="emit('toggleRow', row.id, $event.target.checked)"
+                />
+              </label>
+            </td>
+            <td
+              v-for="column in tableColumns"
+              :key="column.key"
+              class="px-2 py-2 align-middle text-n-slate-11"
+            >
+              <div :class="column.width">
+                <slot
+                  v-if="!column.isEmpty?.(row)"
+                  :name="`cell-${column.key}`"
+                  :row="row"
+                />
+                <span v-else class="text-n-slate-9" aria-hidden="true">
+                  {{ t('LISTING.NO_VALUE') }}
+                </span>
+                <dl
+                  v-if="column === titleColumn && foldedDetails(row).length"
+                  class="m-0 mt-0.5 text-xs ps-11"
+                >
+                  <div v-for="folded in foldedDetails(row)" :key="folded.key">
+                    <dt class="sr-only">
+                      {{ t('LISTING.FIELD', { name: folded.label }) }}
+                    </dt>
+                    <dd class="m-0">
+                      <slot :name="`cell-${folded.key}`" :row="row" />
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </td>
+            <td class="px-2 py-1 text-end" data-keep-row>
+              <slot name="menu" :row="row" />
+            </td>
+          </tr>
+          <tr v-if="hasDetails(row)" :data-testid="`listing-details-${row.id}`">
+            <td
+              :colspan="tableColumns.length + (isSelectable ? 2 : 1)"
+              class="px-2 py-3 border-b border-n-weak"
+            >
+              <slot name="details" :row="row" />
+            </td>
+          </tr>
+        </template>
       </tbody>
     </table>
   </div>
