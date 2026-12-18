@@ -264,7 +264,7 @@ watch(params, load, { immediate: true });
       <TabBar
         :tabs="periodTabs"
         :initial-active-tab="PERIODS.indexOf(period)"
-        class="max-[359px]:[&>button]:px-3"
+        class="[&>button]:px-3"
         data-testid="ads-periods"
         @tab-changed="changePeriod"
       />
