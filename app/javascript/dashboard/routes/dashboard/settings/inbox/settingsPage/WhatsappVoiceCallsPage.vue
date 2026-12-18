@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -25,6 +27,7 @@ const emit = defineEmits(['goToConfiguration']);
 const { t, locale } = useI18n();
 const store = useStore();
 const { isAdmin } = useAdmin();
+const { isModuleOn } = useAccountModules();
 const isLoading = ref(true);
 const isSaving = ref(false);
 const enabled = ref(false);
@@ -92,7 +95,16 @@ const showsConfigurationLink = computed(() =>
   CONFIGURATION_ERRORS.includes(metaErrorKey.value)
 );
 
+// Off in Super Admin > account > Resources: the server refuses outbound calls,
+// so the switch is locked and shows as off; the saved inbox choice is kept.
+const outboundResourceOn = computed(() =>
+  isModuleOn(FEATURE_FLAGS.WHATSAPP_OUTBOUND_CALLS)
+);
+
 const outboundWarning = computed(() => {
+  if (!outboundResourceOn.value) {
+    return t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.RESOURCE_OFF');
+  }
   if (!enabled.value) {
     return t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.NEEDS_RECEIVE');
   }
@@ -300,8 +312,8 @@ onMounted(() => {
           </p>
         </div>
         <Switch
-          :model-value="outboundEnabled && enabled"
-          :disabled="isSaving || !enabled"
+          :model-value="outboundEnabled && enabled && outboundResourceOn"
+          :disabled="isSaving || !enabled || !outboundResourceOn"
           data-test-id="whatsapp-outbound-calls-switch"
           @update:model-value="saveOutbound"
         />

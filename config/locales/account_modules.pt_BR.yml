@@ -138,3 +138,12 @@ pt_BR:
           ai: 'IA e robôs'
           integrations: 'Integrações'
           reports: 'Relatórios e outros'
+    new_account_modules:
+      menu: 'Recursos padrão'
+      title: 'Recursos padrão para novas contas'
+      description: 'Escolha com quais recursos uma conta nova começa. As contas que já existem não mudam; cada uma tem as próprias chaves na aba Recursos da conta.'
+      card: 'Para contas novas.'
+      save: 'Salvar padrão'
+      update:
+        saved: 'Padrão para novas contas salvo. As contas que já existem não mudaram.'
+        unchanged: 'Nada mudou.'

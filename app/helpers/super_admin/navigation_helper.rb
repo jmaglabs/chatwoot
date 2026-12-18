@@ -31,7 +31,7 @@ module SuperAdmin::NavigationHelper
   }.freeze
 
   def settings_open?
-    params[:controller].in? %w[super_admin/settings super_admin/app_configs super_admin/whatsapp_providers]
+    controller_name.in? %w[settings app_configs whatsapp_providers new_account_modules]
   end
 
   def monitor_open?
@@ -84,7 +84,7 @@ module SuperAdmin::NavigationHelper
   def section_nav
     if settings_open?
       current_config = params[:config] || 'general' if controller_name == 'app_configs'
-      { label: t('super_admin.navigation.settings'), items: settings_nav_items(current_config) }
+      { label: t('super_admin.navigation.settings'), items: settings_nav_items(current_config).insert(2, new_account_modules_nav_item) }
     elsif monitor_open?
       { label: t('super_admin.navigation.monitor'), items: monitor_nav_items }
     end

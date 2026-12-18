@@ -70,6 +70,7 @@
         "DESCRIPTION": "Shows the \"Call\" button in the conversations of this inbox. The agent asks the customer for permission and calls from the browser, with the microphone.",
         "COST": "Cost: Meta bills business-initiated calls per minute (Brazil: BRL 0.0556/min up to 50,000 minutes a month, in 6-second pulses). The permission request is billed as a message. Received calls stay free.",
         "LIMITS": "Meta limits: you can only call customers who allowed it (7 days or no expiry); up to 1 permission request per day and 2 per week per customer; up to 100 connected calls per customer every 24 hours; 4 unanswered calls in a row revoke the permission. The inbox sending brakes (hours) and the emergency pause also apply to calls.",
+        "RESOURCE_OFF": "Outbound calls are off for this account, so the \"Call\" button does not show. Ask the platform administrator to turn on the \"Outbound WhatsApp calls\" resource. This inbox's choice is kept.",
         "NEEDS_RECEIVE": "Turn on \"Receive calls\" first.",
         "ENABLED": "Calls made by agents turned on",
         "DISABLED": "Calls made by agents turned off",

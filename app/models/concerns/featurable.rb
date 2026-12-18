@@ -114,9 +114,14 @@ module Featurable
 
   def enable_default_features
     config = InstallationConfig.find_by(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS')
-    return true if config.blank?
+    enable_features(*config.value.select { |f| f[:enabled] }.pluck(:name)) if config.present?
+    apply_new_account_modules
+  end
 
-    features_to_enabled = config.value.select { |f| f[:enabled] }.pluck(:name)
-    enable_features(*features_to_enabled)
+  # Resources chosen in Super Admin > Settings for new accounts (nothing saved: no change).
+  def apply_new_account_modules
+    on, off = AccountModules.new_account_choices.partition { |_name, enabled| enabled }
+    enable_features(*on.map(&:first))
+    disable_features(*off.map(&:first))
   end
 end
