@@ -1,0 +1,18 @@
+pt_BR:
+  crm_ad_links:
+    errors:
+      name_blank: 'Dê um nome ao link.'
+      name_long: 'O nome pode ter até %{max} letras.'
+      title_blank: 'Escreva o título da página.'
+      title_long: 'O título pode ter até %{max} letras.'
+      description_long: 'O texto da página pode ter até %{max} letras.'
+      message_blank: 'Escreva a mensagem que a pessoa vai enviar.'
+      message_long: 'A mensagem pode ter até %{max} letras.'
+      inbox_invalid: 'Escolha uma caixa do WhatsApp desta conta que tenha número.'
+      too_many: 'Esta conta já tem %{max} links. Apague um para criar outro.'
+    page:
+      phone: 'WhatsApp: %{phone}'
+      button: 'Conversar no WhatsApp'
+      note: 'A mensagem já vai escrita, com um código curto no fim. Ele só diz de qual anúncio você veio.'
+      missing_title: 'Página não encontrada'
+      missing_text: 'Este link não existe mais.'

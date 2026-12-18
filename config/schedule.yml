@@ -127,6 +127,12 @@ prune_crm_lead_source_events_job:
   class: 'Internal::PruneCrmLeadSourceEventsJob'
   queue: scheduled_jobs
 
+# Links dos anúncios do Google: apaga os cliques sem mensagem com mais de 30 dias.
+prune_crm_ad_link_clicks_job:
+  cron: '41 * * * *'
+  class: 'Internal::PruneCrmAdLinkClicksJob'
+  queue: scheduled_jobs
+
 # Exportar conversa (PDF): apaga os arquivos com mais de 30 dias (o registro fica).
 expire_conversation_exports_job:
   cron: '33 * * * *'

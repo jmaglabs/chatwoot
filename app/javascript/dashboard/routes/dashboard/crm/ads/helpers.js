@@ -7,10 +7,12 @@ export const DEFAULT_PERIOD = 30;
 
 export const periodParams = days => (days ? { days } : {});
 
+const PLATFORM_ICONS = {
+  instagram: 'i-ri-instagram-fill',
+  google: 'i-ri-google-fill',
+};
 export const platformIcon = platform =>
-  platform === 'instagram'
-    ? 'i-ri-instagram-fill'
-    : 'i-ri-facebook-circle-fill';
+  PLATFORM_ICONS[platform] || 'i-ri-facebook-circle-fill';
 
 // Share of the people who clicked that became a sale, rounded.
 export const conversionPercent = metrics =>

@@ -17,7 +17,9 @@ class Whatsapp::WebhookSetupService
     setup_webhook
   end
 
-  def register_callback
+  # with_calls: subscribe `calls` even before voice is turned on for the inbox.
+  def register_callback(with_calls: false)
+    @with_calls = with_calls
     validate_parameters!
     setup_webhook
   end
@@ -86,7 +88,7 @@ class Whatsapp::WebhookSetupService
   # Subscribe to `calls` only when voice calling is enabled on the inbox
   def subscribed_fields
     fields = %w[messages smb_message_echoes]
-    fields << 'calls' if calls_enabled_on_waba?
+    fields << 'calls' if @with_calls || calls_enabled_on_waba?
     fields + Whatsapp::OptionalWebhookFields::OPTIONAL_FIELDS
   end
 

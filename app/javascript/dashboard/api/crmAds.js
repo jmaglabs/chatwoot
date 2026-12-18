@@ -1,7 +1,7 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// Ads of the account (one per Meta ad id) and how each one performs.
+// Ads of the account (one per ad id of the platform) and how each one performs.
 class CrmAdsAPI extends ApiClient {
   constructor() {
     super('crm/ads', { accountScoped: true });

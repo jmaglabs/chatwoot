@@ -18,7 +18,11 @@ const i18n = createI18n({
           REPLIED_AD_ON: 'Replied to an ad on {platform}',
           REPLIED_POST: 'Replied to a post',
           REPLIED_POST_ON: 'Replied to a post on {platform}',
-          PLATFORMS: { FACEBOOK: 'Facebook', INSTAGRAM: 'Instagram' },
+          PLATFORMS: {
+            FACEBOOK: 'Facebook',
+            INSTAGRAM: 'Instagram',
+            GOOGLE: 'Google',
+          },
           MEDIA_UNAVAILABLE: 'Ad media unavailable',
           OPEN: 'Open the ad',
         },
@@ -84,6 +88,22 @@ describe('WhatsappReferral', () => {
     );
     expect(wrapper.text()).toContain('Promoção de teste');
     expect(wrapper.text()).toContain('Texto fictício do anúncio');
+  });
+
+  it('names the Google ad of a tracked link', () => {
+    const wrapper = mountCard({
+      sourceType: 'ad',
+      platform: 'google',
+      sourceId: '600100',
+      headline: 'Campanha de teste',
+    });
+
+    expect(find(wrapper, 'whatsapp-referral').element.tagName).toBe('DIV');
+    expect(find(wrapper, 'whatsapp-referral-title').text()).toBe(
+      'Replied to an ad on Google'
+    );
+    expect(wrapper.find('[icon="i-ri-google-fill"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain('Campanha de teste');
   });
 
   it('prefers the copy saved by Chatwoot and marks videos', () => {

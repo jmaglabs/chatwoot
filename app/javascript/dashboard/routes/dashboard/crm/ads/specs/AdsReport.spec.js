@@ -84,6 +84,8 @@ const data = (over = {}) => ({
   time_zone: 'America/Sao_Paulo',
   currency: 'BRL',
   currencies: ['BRL'],
+  platform: null,
+  platforms: ['meta'],
   ad_account_id: null,
   ad_accounts: [adAccount()],
   totals: metrics(),
@@ -91,6 +93,8 @@ const data = (over = {}) => ({
     {
       id: 'c1',
       name: 'Campanha Exemplo',
+      platform: 'meta',
+      crm_ad_id: null,
       ...metrics(),
       adsets: [
         {
@@ -161,6 +165,7 @@ describe('Ads report', () => {
     );
     expect(wrapper.find('[data-testid="ads-account"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="ads-currency"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="ads-platform"]').exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -254,6 +259,66 @@ describe('Ads report', () => {
     );
     expect(pending.text()).toContain('Nenhum gasto nem conversa de anúncio');
     pending.unmount();
+  });
+
+  it('filters by platform and tells which one each campaign is from', async () => {
+    const both = {
+      platforms: ['meta', 'google'],
+      ad_accounts: [
+        adAccount(),
+        adAccount({
+          id: 5,
+          platform: 'google',
+          name: 'Conta Google',
+          sync_status: 'error',
+        }),
+      ],
+      campaigns: [
+        ...data().campaigns,
+        {
+          ...data().campaigns[0],
+          id: 'c1',
+          name: 'Campanha Google',
+          platform: 'google',
+        },
+        {
+          ...data().campaigns[0],
+          id: 'c9',
+          name: 'Máximo desempenho',
+          platform: 'google',
+          crm_ad_id: 15,
+          adsets: [],
+        },
+      ],
+    };
+    const wrapper = await mountReport(both);
+    const campaigns = wrapper.findAll('[data-testid="ads-campaign"]');
+    expect(campaigns[0].text()).toContain('Campanha · Meta');
+    expect(campaigns[1].text()).toContain('Campanha · Google');
+    expect(wrapper.text()).toContain('a última leitura do Google');
+
+    await campaigns[1].find('button').trigger('click');
+    expect(campaigns[1].find('[data-testid="ads-adset"]').text()).toContain(
+      'Grupo de anúncios'
+    );
+    // Google only gives the total of this one: nothing to open, one link.
+    expect(campaigns[2].find('button').exists()).toBe(false);
+    expect(
+      campaigns[2].findComponent(RouterLinkStub).props('to').params
+    ).toEqual({ adId: 15 });
+
+    CrmAdsAPI.report.mockResolvedValue({
+      data: data({ ...both, platform: 'google' }),
+    });
+    await wrapper.find('select').setValue(3);
+    await flushPromises();
+    await button(wrapper, 'Google').trigger('click');
+    await flushPromises();
+    expect(CrmAdsAPI.report.mock.lastCall[0]).toEqual({
+      days: 30,
+      platform: 'google',
+    });
+    wrapper.unmount();
   });
 
   it('lists apart the ads outside the chosen accounts', async () => {

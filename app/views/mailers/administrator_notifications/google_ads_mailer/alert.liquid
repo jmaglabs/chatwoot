@@ -1,0 +1,9 @@
+<p>{{ meta['title'] }}</p>
+
+{% if meta['message'] != blank %}
+<p>{{ meta['message'] | escape }}</p>
+{% endif %}
+
+<p>
+<a href="{{action_url}}">{{ meta['link'] }}</a>
+</p>

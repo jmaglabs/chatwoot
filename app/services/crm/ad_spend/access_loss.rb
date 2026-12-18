@@ -7,20 +7,23 @@
 #   read one after the other, do not send more.
 class Crm::AdSpend::AccessLoss
   TOGETHER = 1.hour
+  MAILERS = {
+    'meta' => 'AdministratorNotifications::MetaCapiMailer',
+    'google' => 'AdministratorNotifications::GoogleAdsMailer'
+  }.freeze
 
   def initialize(ad_account, connection)
     @ad_account = ad_account
     @connection = connection
-    @token = connection.access_token
+    @token = connection.ads_credential
   end
 
-  # The saved check already says this token does not read ads: Meta is not asked.
+  # The saved check already says this token does not read ads: the platform is not asked.
   def unusable_token
-    reason = @connection.token_status == 'invalid' ? @connection.token_error : missing_permission
-    stop(reason, whole_account: true)
+    stop(in_account_language { @connection.ads_refusal_reason }, whole_account: true)
   end
 
-  # Meta refused this reading.
+  # The platform refused this reading.
   def refused(error)
     stop(error.message.presence, whole_account: error.reason == :token_refused) do
       @connection.record_token_check(status: 'invalid', error: error.message) if error.reason == :token_refused
@@ -34,7 +37,7 @@ class Crm::AdSpend::AccessLoss
     tell = false
     replaced = @connection.with_lock do
       # Refused with the old token: the new one was not tried yet.
-      next true if @connection.access_token != @token
+      next true if @connection.ads_credential != @token
 
       yield if block_given?
       @ad_account.record_sync('access_lost', error: reason)
@@ -48,18 +51,19 @@ class Crm::AdSpend::AccessLoss
   end
 
   def first_notice?(whole_account)
-    chosen = CrmAdAccount.meta.enabled.where(account_id: @ad_account.account_id)
+    chosen = CrmAdAccount.on_platform(@ad_account.platform).enabled.where(account_id: @ad_account.account_id)
     affected = whole_account ? chosen : chosen.where(id: @ad_account.id)
     told_now = !whole_account && chosen.exists?(access_alerted_at: TOGETHER.ago..)
     marked = affected.where(access_alerted_at: nil).update_all(access_alerted_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
     marked.positive? && !told_now
   end
 
-  def missing_permission
-    I18n.with_locale(@ad_account.account.locale) { CrmMetaConnection.error_text(:ads_permission_missing) }
+  def in_account_language(&)
+    I18n.with_locale(@ad_account.account.locale, &)
   end
 
   def send_email(message)
-    AdministratorNotifications::MetaCapiMailer.with(account: @ad_account.account).alert('ads_stopped', message).deliver_later
+    mailer = MAILERS.fetch(@ad_account.platform).constantize
+    mailer.with(account: @ad_account.account).alert('ads_stopped', message).deliver_later
   end
 end

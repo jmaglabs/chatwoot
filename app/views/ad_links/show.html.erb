@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale.to_s.tr('_', '-') %>">
+  <head>
+    <meta charset="utf-8" />
+    <title><%= @link ? @link.title : t('crm_ad_links.page.missing_title') %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <style>
+      :root { color-scheme: light dark; --page: #f4f6f5; --card: #fff; --text: #17201c; --soft: #52605a; --line: #dde3e0; --button: #0b7a4b; --button-text: #fff; }
+      @media (prefers-color-scheme: dark) { :root { --page: #111614; --card: #1a211e; --text: #eef3f0; --soft: #a9b6b0; --line: #2d3733; --button: #25d366; --button-text: #06281a; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      main { width: 100%; max-width: 440px; padding: 28px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow-wrap: anywhere; }
+      h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; }
+      p { margin: 0; }
+      .description { white-space: pre-line; }
+      .phone { margin-top: 16px; color: var(--soft); }
+      button { width: 100%; min-height: 52px; margin: 20px 0 16px; padding: 12px 16px; border: 0; border-radius: 12px; background: var(--button); color: var(--button-text); font: inherit; font-weight: 600; cursor: pointer; }
+      button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+      .note { color: var(--soft); font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <% if @link %>
+        <h1><%= @link.title %></h1>
+        <% if @link.description %><p class="description"><%= @link.description %></p><% end %>
+        <p class="phone"><%= t('crm_ad_links.page.phone', phone: "+#{@link.phone}") %></p>
+        <form method="post" action="<%= request.fullpath %>">
+          <button type="submit"><%= t('crm_ad_links.page.button') %></button>
+        </form>
+        <p class="note"><%= t('crm_ad_links.page.note') %></p>
+      <% else %>
+        <h1><%= t('crm_ad_links.page.missing_title') %></h1>
+        <p><%= t('crm_ad_links.page.missing_text') %></p>
+      <% end %>
+    </main>
+  </body>
+</html>

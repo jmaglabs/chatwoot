@@ -494,6 +494,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'settings',
     section: 'DATA_ACCESS',
+    key: 'GOOGLE_ADS',
+    icon: 'i-lucide-badge-dollar-sign',
+    route: 'google_ads_settings',
+  },
+  {
+    hub: 'settings',
+    section: 'DATA_ACCESS',
     key: 'BOTS',
     icon: 'i-lucide-plug-zap',
     route: 'agent_bots',

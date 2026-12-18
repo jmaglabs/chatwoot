@@ -6,8 +6,8 @@ class Crm::AdSpend::SyncAllJob < ApplicationJob
 
   SPREAD = 10.seconds
 
-  def self.enqueue_for(account_id)
-    CrmAdAccount.enabled.where(account_id: account_id).pluck(:id).each { |id| Crm::AdSpend::SyncJob.perform_later(id) }
+  def self.enqueue_for(account_id, platform:)
+    CrmAdAccount.enabled.on_platform(platform).where(account_id: account_id).pluck(:id).each { |id| Crm::AdSpend::SyncJob.perform_later(id) }
   end
 
   def perform

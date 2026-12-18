@@ -40,6 +40,7 @@ const { run, isPending } = useAbortableRequest();
 const period = ref(30);
 const from = ref('');
 const to = ref('');
+const platform = ref('');
 const adAccountId = ref(0);
 const currency = ref('');
 const report = ref(null);
@@ -58,9 +59,23 @@ const params = computed(() => ({
   ...(period.value === 'custom'
     ? { from: from.value, to: to.value }
     : { days: period.value }),
+  ...(platform.value ? { platform: platform.value } : {}),
   ...(adAccountId.value ? { ad_account_id: adAccountId.value } : {}),
   ...(currency.value && !adAccountId.value ? { currency: currency.value } : {}),
 }));
+
+// Only when the account has ad accounts of more than one platform.
+const platformTabs = computed(() => {
+  const platforms = report.value?.platforms || [];
+  if (platforms.length < 2) return [];
+  return [
+    { key: '', label: t('CRM_ADS.REPORT.ALL_PLATFORMS') },
+    ...platforms.map(key => ({
+      key,
+      label: t(`CRM_ADS.REPORT.PLATFORM_NAMES.${key}`),
+    })),
+  ];
+});
 
 const adAccounts = computed(() => report.value?.ad_accounts || []);
 const accountOptions = computed(() => [
@@ -108,13 +123,19 @@ const cutPeriodText = computed(() => {
     : '';
 });
 
+// Notes that name who answered: Meta or Google.
+const platformNote = (account, key, texts) =>
+  account.platform === 'google'
+    ? t(`CRM_ADS.REPORT.GOOGLE_NOTES.${key}`, texts)
+    : t(`CRM_ADS.REPORT.NOTES.${key}`, texts);
+
 const statusNote = account => {
   const name = { name: account.name };
   if (!account.enabled) return t('CRM_ADS.REPORT.NOTES.DISABLED', name);
   const notes = {
-    waiting: () => t('CRM_ADS.REPORT.NOTES.WAITING', name),
-    access_lost: () => t('CRM_ADS.REPORT.NOTES.ACCESS_LOST', name),
-    error: () => t('CRM_ADS.REPORT.NOTES.ERROR', name),
+    waiting: () => platformNote(account, 'WAITING', name),
+    access_lost: () => platformNote(account, 'ACCESS_LOST', name),
+    error: () => platformNote(account, 'ERROR', name),
     pending: () => t('CRM_ADS.REPORT.NOTES.PENDING', name),
   };
   return notes[account.sync_status]?.();
@@ -131,7 +152,7 @@ const accountNotes = computed(() =>
           date: formatDay(account.history_from),
         }),
       account.time_zone_differs &&
-        t('CRM_ADS.REPORT.NOTES.TIME_ZONE', {
+        platformNote(account, 'TIME_ZONE', {
           name: account.name,
           zone: account.time_zone,
         }),
@@ -246,6 +267,11 @@ async function load() {
   }
 }
 
+function changePlatform({ key }) {
+  platform.value = key;
+  adAccountId.value = 0;
+}
+
 function changePeriod({ key }) {
   if (key === 'custom' && report.value) {
     from.value = report.value.from;
@@ -300,7 +326,7 @@ watch(params, load, { immediate: true });
     </template>
 
     <div
-      v-if="period === 'custom' || adAccounts.length > 1"
+      v-if="period === 'custom' || adAccounts.length > 1 || platformTabs.length"
       class="flex flex-wrap items-end gap-3"
     >
       <template v-if="period === 'custom'">
@@ -319,6 +345,16 @@ watch(params, load, { immediate: true });
           data-testid="ads-to"
         />
       </template>
+      <TabBar
+        v-if="platformTabs.length"
+        :tabs="platformTabs"
+        :initial-active-tab="
+          platformTabs.findIndex(tab => tab.key === platform)
+        "
+        :aria-label="t('CRM_ADS.REPORT.PLATFORM')"
+        data-testid="ads-platform"
+        @tab-changed="changePlatform"
+      />
       <Select
         v-if="adAccounts.length > 1"
         v-model="adAccountId"
@@ -379,8 +415,10 @@ watch(params, load, { immediate: true });
         </h2>
         <AdsReportNode
           v-for="campaign in campaigns"
-          :key="campaign.id"
+          :key="`${campaign.platform}-${campaign.id}`"
           :node="campaign"
+          :platform="campaign.platform"
+          :shows-platform="platformTabs.length > 0"
           :currency="report.currency"
         />
         <Button

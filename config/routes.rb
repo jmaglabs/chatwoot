@@ -41,6 +41,9 @@ Rails.application.routes.draw do
   get '/health', to: 'health#show'
   # Public page of a conversation video call (the contact joins without login)
   get '/video-call/:token', to: 'video_calls#show', as: :public_video_call, format: false
+  # Página dos links dos anúncios do Google: o botão abre o WhatsApp.
+  get '/l/:slug', to: 'ad_links#show', as: :ad_link_page, format: false
+  post '/l/:slug', to: 'ad_links#create', format: false
   get '/robots.txt', to: 'robots#show', format: false
   get '/api', to: 'api#index'
   # Servidor MCP dos robôs (Claude, Codex etc.), com o token de acesso do robô
@@ -141,6 +144,11 @@ Rails.application.routes.draw do
                 post :resend, on: :member
               end
             end
+            resource :google_connection, only: [:show, :destroy] do
+              post :authorization
+              resource :ad_accounts, only: [:show, :update], controller: 'google_ad_accounts'
+            end
+            resources :ad_links, only: [:index, :create, :update, :destroy]
             resources :knowledge_items, only: [:index, :create, :update, :destroy]
             resources :contact_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]
@@ -829,6 +837,7 @@ Rails.application.routes.draw do
 
   get 'microsoft/callback', to: 'microsoft/callbacks#show'
   get 'google/callback', to: 'google/callbacks#show'
+  get 'google_ads/callback', to: 'google_ads/callbacks#show'
   get 'instagram/callback', to: 'instagram/callbacks#show'
   get 'tiktok/callback', to: 'tiktok/callbacks#show'
   get 'notion/callback', to: 'notion/callbacks#show'

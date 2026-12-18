@@ -43,7 +43,7 @@ class Api::V1::Accounts::Crm::MetaConnectionsController < Api::V1::Accounts::Bas
     MetaCapi::TokenCheck.new(@connection).perform
     return unless @connection.readable_for_ads? && AccountModules.enabled?(Current.account, 'crm_ads')
 
-    Crm::AdSpend::SyncAllJob.enqueue_for(Current.account.id)
+    Crm::AdSpend::SyncAllJob.enqueue_for(Current.account.id, platform: 'meta')
   end
 
   def connection_params

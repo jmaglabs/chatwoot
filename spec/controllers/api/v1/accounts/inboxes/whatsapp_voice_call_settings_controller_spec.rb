@@ -41,6 +41,63 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
     expect(response.parsed_body).to include('enabled' => true, 'outbound_enabled' => false)
   end
 
+  describe '"Fazer ligações" depends on "Receber ligações"' do
+    def update_settings(params)
+      patch url, params: params, headers: admin.create_new_auth_token, as: :json
+    end
+
+    it 'turns both off together and never turns the paid one back on by itself' do
+      update_settings(enabled: true)
+      update_settings(outbound_enabled: true)
+
+      update_settings(enabled: false)
+      expect(response.parsed_body).to include('enabled' => false, 'outbound_enabled' => false)
+      expect(channel.reload.provider_config).to include('make_voice_calls' => false)
+
+      update_settings(enabled: true)
+      expect(response.parsed_body).to include('enabled' => true, 'outbound_enabled' => false)
+    end
+
+    it 'keeps "Fazer ligações" when "Receber ligações" is saved on again' do
+      update_settings(enabled: true)
+      update_settings(outbound_enabled: true)
+      update_settings(enabled: true)
+
+      expect(response.parsed_body).to include('enabled' => true, 'outbound_enabled' => true)
+    end
+
+    it 'refuses "Fazer ligações" while "Receber ligações" is off' do
+      update_settings(outbound_enabled: true)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'receive_calls_off')
+      expect(channel.reload.provider_config).not_to include('make_voice_calls')
+    end
+
+    it 'refuses turning it on while turning "Receber ligações" off' do
+      update_settings(enabled: true)
+      update_settings(enabled: false, outbound_enabled: true)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(channel.reload.receive_voice_calls?).to be(true)
+    end
+
+    it 'refuses "Fazer ligações" while the account resource is off, but lets it be turned off' do
+      update_settings(enabled: true)
+      update_settings(outbound_enabled: true)
+      allow(AccountModules).to receive(:enabled?).and_call_original
+      allow(AccountModules).to receive(:enabled?).with(account, 'whatsapp_outbound_calls').and_return(false)
+
+      update_settings(outbound_enabled: true)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'resource_off')
+
+      update_settings(outbound_enabled: false)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['outbound_enabled']).to be(false)
+    end
+  end
+
   it 're-subscribes the webhook of embedded-signup inboxes' do
     channel.update!(provider_config: channel.provider_config.merge('source' => 'embedded_signup', 'business_account_id' => 'WABA'))
 
@@ -134,6 +191,61 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.parsed_body['error']).to include('code' => '100', 'message' => 'Business not eligible')
+    end
+
+    it 'uses the requested status when Meta accepts but does not send it back' do
+      stub_request(:post, settings_url).to_return(status: 200, body: { success: true }.to_json, headers: json)
+      stub_request(:get, settings_url).to_return(status: 200, body: {}.to_json, headers: json)
+
+      post "#{url}/meta_calling", params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body).to eq('status' => 'ENABLED', 'error' => nil)
+    end
+
+    context 'when Meta says the "calls" field is not subscribed (138018)' do
+      let(:refused) do
+        { status: 400, headers: json, body: { error: { message: 'No app subscribed to calls', code: 138_018 } }.to_json }
+      end
+      let(:accepted) { { status: 200, headers: json, body: { success: true }.to_json } }
+
+      before do
+        stub_request(:get, settings_url).to_return(status: 200, body: { calling: { status: 'ENABLED' } }.to_json, headers: json)
+      end
+
+      it 'subscribes it and tries once more on embedded-signup inboxes' do
+        channel.update!(provider_config: channel.provider_config.merge('source' => 'embedded_signup', 'business_account_id' => 'WABA'))
+        post_stub = stub_request(:post, settings_url).to_return(refused, accepted)
+
+        post "#{url}/meta_calling", params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
+
+        expect(setup_service).to have_received(:register_callback).with(with_calls: true)
+        expect(post_stub).to have_been_requested.twice
+        expect(response.parsed_body).to include('status' => 'ENABLED')
+      end
+
+      it 'explains the error when the subscription does not work' do
+        channel.update!(provider_config: channel.provider_config.merge('source' => 'embedded_signup', 'business_account_id' => 'WABA'))
+        allow(setup_service).to receive(:register_callback).with(with_calls: true).and_raise(StandardError, 'refused')
+        post_stub = stub_request(:post, settings_url).to_return(refused)
+
+        post "#{url}/meta_calling", params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
+
+        expect(post_stub).to have_been_requested.once
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['error']).to include('code' => '138018')
+      end
+
+      it 'only explains the error on manual inboxes, which subscribe in the Meta app' do
+        channel.provider_config = channel.provider_config.except('source')
+        channel.save!(validate: false)
+        post_stub = stub_request(:post, settings_url).to_return(refused, accepted)
+
+        post "#{url}/meta_calling", params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
+
+        expect(setup_service).not_to have_received(:register_callback).with(with_calls: true)
+        expect(post_stub).to have_been_requested.once
+        expect(response.parsed_body['error']).to include('code' => '138018')
+      end
     end
 
     it 'lets only administrators read or change it' do
