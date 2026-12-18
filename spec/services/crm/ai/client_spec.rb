@@ -268,6 +268,8 @@ RSpec.describe Crm::Ai::Client do
       RubyLLM::ModelNotFoundError.new('fixture') => 'model_not_found',
       Faraday::TimeoutError.new('fixture') => 'timeout',
       Faraday::ConnectionFailed.new('fixture') => 'connection_failed',
+      RubyLLM::RateLimitError.new('You exceeded your current quota (insufficient_quota)') => 'payment_required',
+      RubyLLM::BadRequestError.new('Your credit balance is too low') => 'payment_required',
       RubyLLM::Error.new('fixture') => 'provider_error'
     }.each do |error, code|
       it "records #{code} and returns a failure for #{error.class}" do

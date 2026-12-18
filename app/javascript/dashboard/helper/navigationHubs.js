@@ -219,6 +219,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_WATCH',
+    key: 'AI_RUNS',
+    icon: 'i-lucide-list-checks',
+    route: 'crm_ai_runs',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_WATCH',
     key: 'AI_USAGE',
     icon: 'i-lucide-gauge',
     route: 'crm_ai_usage',

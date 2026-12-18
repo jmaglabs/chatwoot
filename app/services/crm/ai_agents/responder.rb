@@ -19,6 +19,8 @@
 #
 # Besides its own instructions and knowledge, every agent reads the account
 # knowledge base and the contact memory (Crm::Ai::Context).
+#
+# Each turn leaves its trail in a CrmAiRun (Crm::AiAgents::RunRecorder).
 class Crm::AiAgents::Responder
   MAX_TRANSFERS = 2
 
@@ -32,21 +34,24 @@ class Crm::AiAgents::Responder
 
     agent = answerable_agent
     return if agent.nil?
-    return reply_limit_handoff(agent) if reply_limit_reached?(agent)
 
-    answer(agent, 0)
+    Crm::AiAgents::RunRecorder.record(conversation: @conversation, kind: CrmAiRun::MESSAGE, source_id: @message.id, agent: agent) do |run|
+      @run = run
+      reply_limit_reached?(agent) ? reply_limit_handoff(agent) : answer(agent, 0)
+    end
   end
 
   private
 
   def answer(agent, transfers)
-    result = client(agent).chat(**prompt(agent, transfers).request(history))
+    result = ask(agent, transfers)
     next_agent = nil
     action_calls = []
     @conversation.with_lock do
       @conversation.reload
       unless answerable_agent&.id == agent.id
         next_agent = replacement_for(agent, transfers)
+        not_used(next_agent)
         next
       end
 
@@ -55,8 +60,38 @@ class Crm::AiAgents::Responder
     end
     # Card, case and follow-up writes run outside the conversation lock, only
     # when this answer was the one accounted.
-    Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation).apply(action_calls) if action_calls.any?
+    apply_actions(agent, action_calls) if action_calls.any?
     answer(next_agent, transfers + 1) if next_agent
+  end
+
+  def ask(agent, transfers)
+    request = prompt(agent, transfers).request(history)
+    @run.context(history, ai_context) if transfers.zero?
+    client(agent).chat(**request).tap { |result| @run.model_call(agent, result) }
+  end
+
+  def apply_actions(agent, calls)
+    actions = Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation)
+    actions.apply(calls)
+  ensure
+    @run.actions(agent, actions.results)
+  end
+
+  # Another agent is in charge now, but it only goes on from here as a replacement.
+  def not_used(next_agent)
+    reason = not_used_reason
+    reason == 'agent_changed' && next_agent.nil? ? @run.left_unanswered(reason) : @run.not_used(reason)
+  end
+
+  # Why the answer just written is not for this agent to give any more.
+  def not_used_reason
+    return 'newer_message' if newer_customer_message?
+    return 'already_answered' if already_answered?
+    return 'conversation_closed' if @conversation.resolved? || @conversation.snoozed?
+
+    return Crm::AiAgents::HUMAN_TOOK_OVER if with_people?
+
+    CrmAiAgent.for_conversation(@conversation) ? 'agent_changed' : 'ai_turned_off'
   end
 
   # The agent was turned off while it was writing: whoever answers here now takes the message.
@@ -99,7 +134,7 @@ class Crm::AiAgents::Responder
 
   def reply_limit_handoff(agent)
     @conversation.with_lock do
-      next if CrmAiHandoff.paused_for?(@conversation)
+      next @run.not_used(Crm::AiAgents::HUMAN_TOOK_OVER) if CrmAiHandoff.paused_for?(@conversation)
 
       handoff(agent, 'reply_limit', nil, agent.handoff_message)
     end
@@ -129,6 +164,7 @@ class Crm::AiAgents::Responder
 
   def reply(agent, content)
     if content.blank?
+      @run.failed('empty_reply')
       handoff(agent, 'ai_unavailable', 'empty_reply', nil)
     else
       deliver(agent, content)
@@ -144,12 +180,14 @@ class Crm::AiAgents::Responder
   def transfer(agent, arguments, transfers)
     target = targets(agent, transfers).find { |item| item.id == arguments['agent_id'].to_s.strip.to_i }
     if target.nil?
+      @run.failed('invalid_transfer')
       handoff(agent, 'ai_unavailable', 'invalid_transfer', nil)
       return
     end
 
     CrmAiConversationAgent.assign!(@conversation, target, from: agent)
     add_transfer_note(agent, target, arguments['summary'])
+    @run.transfer(agent, target)
     target
   end
 
@@ -177,10 +215,12 @@ class Crm::AiAgents::Responder
   def handoff(agent, reason, summary, customer_message)
     Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary,
                                customer_message: customer_message, source_message: @message).perform
+    @run.handoff(agent, reason)
   end
 
   def deliver(agent, content)
     Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
+    @run.replied(agent)
   end
 
   def client(agent)

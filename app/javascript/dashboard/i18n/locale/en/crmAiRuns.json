@@ -1,0 +1,253 @@
+{
+  "CRM_AI_RUNS": {
+    "SIDEBAR": "AI runs",
+    "TITLE": "AI runs",
+    "DESCRIPTION": "What the AI did with each customer message, why it failed and what to do. Conversations a person already had are not here, because the AI does not work in them.",
+    "LOAD_ERROR": "Could not load the runs.",
+    "REFRESH": "Refresh",
+    "LOAD_MORE": "Load more",
+    "EMPTY": "No runs in this period.",
+    "EMPTY_HINT": "They show up here as soon as the AI works on a customer message.",
+    "EMPTY_FAILURES": "No failures in this period.",
+    "FILTER": {
+      "LABEL": "Filter by result",
+      "ALL": "All",
+      "FAILURES": "Only failures",
+      "AGENT": "Agent",
+      "ALL_AGENTS": "All agents",
+      "PERIOD": "Period",
+      "DAYS_1": "Last 24 hours",
+      "DAYS_7": "Last 7 days",
+      "DAYS_30": "Last 30 days",
+      "DAYS_90": "Last 90 days"
+    },
+    "STATUS": {
+      "REPLIED": "Answered",
+      "QUEUED": "Waiting to be sent",
+      "PARTIAL": "Arrived in part",
+      "NOT_DELIVERED": "Did not reach the customer",
+      "HANDOFF": "Passed to the team",
+      "HANDOFF_FAILED": "Failed and passed to the team",
+      "NOT_USED": "Answer not used",
+      "NOT_SENT": "Failed",
+      "RUNNING": "Working",
+      "INTERRUPTED": "Interrupted"
+    },
+    "CASE_REPLY": "Answer of a case",
+    "NO_CONTACT": "No name",
+    "CONVERSATION": "Open conversation #{id}",
+    "DETAILS": "See steps",
+    "HIDE": "Hide steps",
+    "TODO": "What to do:",
+    "CHANNEL_ERROR": "Channel error: {error}",
+    "SENT": "The answer was sent to the customer.",
+    "HANDOFF_SENT": "The customer was told.",
+    "QUEUED": "The message is in the queue and goes out on {date}.",
+    "WORKING": "The AI is still working on this message.",
+    "LINKS": {
+      "SETTINGS": "Set up the key",
+      "AGENT": "Open the agent",
+      "COSTS": "See costs and limit",
+      "SEND_STOP": "See automated sends",
+      "INBOXES": "See inboxes"
+    },
+    "STEPS": {
+      "TITLE": "Step by step",
+      "ERROR": "Could not load the steps.",
+      "EMPTY": "No step was recorded.",
+      "CONTEXT": "Read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
+      "MODEL": "{agent} asked the AI.",
+      "MODEL_ERROR": "{agent} asked the AI and got an error: {error}.",
+      "USAGE": "{model} · {input} input tokens and {output} output tokens · {cost} · {seconds} s",
+      "TRANSFER": "{agent} passed the conversation to {to}.",
+      "HANDOFF": "{agent} called the team. Reason: {reason}.",
+      "REPLY": "{agent} wrote the answer.",
+      "NOT_USED": "The answer was set aside.",
+      "TOTAL": "Estimated cost: {cost}"
+    },
+    "ACTIONS": {
+      "CARD_MOVED": "Moved the card to {detail}.",
+      "STAGE_UNAVAILABLE": "Tried to move the card, but the stage does not exist or is not of this inbox.",
+      "CARD_CLOSED": "Did not move the card because it is closed.",
+      "CASE_OPENED": "Opened a case for the team.",
+      "CASE_ALREADY_OPEN": "Did not open another case: one was open already.",
+      "CASE_BLANK": "Tried to open a case with no title or details.",
+      "CASE_ANSWERED": "Gave the team the information the case was waiting for.",
+      "CASE_ANSWER_UNAVAILABLE": "Tried to answer a case that was not waiting any more.",
+      "CASE_ANSWER_BLANK": "Tried to answer the case with no information.",
+      "FOLLOWUP_STARTED": "Started the follow-up {detail}.",
+      "FOLLOWUP_ALREADY_RUNNING": "Did not start the follow-up {detail}: it was running already.",
+      "FOLLOWUP_CANCELLED": "Stopped the follow-up {detail}.",
+      "FOLLOWUP_NOT_RUNNING": "Tried to stop a follow-up that was not running.",
+      "FOLLOWUP_UNAVAILABLE": "Tried to start a follow-up that does not exist or is off.",
+      "FAILED": "Tried an action, but the system did not accept the data."
+    },
+    "CODES": {
+      "OTHER": {
+        "WHAT": "Something went wrong ({code}).",
+        "DO": "Open the conversation and answer. If it happens again, talk to support."
+      },
+      "RATE_LIMITED": {
+        "WHAT": "The AI provider refused because of too many requests in a short time.",
+        "DO": "Answer this conversation. If it happens often, raise the limit in your provider account or use another model."
+      },
+      "UNAUTHORIZED": {
+        "WHAT": "The AI provider refused the key of this account.",
+        "DO": "Add a valid key and test the connection."
+      },
+      "PAYMENT_REQUIRED": {
+        "WHAT": "Your account at the AI provider has no credit.",
+        "DO": "Add credit on the provider website. Then give the conversation back to the AI."
+      },
+      "CONTEXT_TOO_LONG": {
+        "WHAT": "The conversation and the instructions did not fit in the model.",
+        "DO": "Shorten the instructions or the knowledge of the agent, or choose a bigger model."
+      },
+      "CONTENT_FILTERED": {
+        "WHAT": "The provider blocked the content under its own rules.",
+        "DO": "Answer this conversation. If it happens again, review the instructions of the agent."
+      },
+      "PROVIDER_UNAVAILABLE": {
+        "WHAT": "The AI provider was down.",
+        "DO": "Answer this conversation. It usually comes back on its own in a few minutes."
+      },
+      "BAD_REQUEST": {
+        "WHAT": "The AI provider did not accept the request.",
+        "DO": "Try the agent in the Test tab. If you get the same error, change the model."
+      },
+      "MODEL_NOT_FOUND": {
+        "WHAT": "The model chosen in the agent does not exist at the provider, or your key has no access to it.",
+        "DO": "Choose another model in the agent."
+      },
+      "CONFIGURATION": {
+        "WHAT": "The setup of the AI provider is incomplete.",
+        "DO": "Check the key and test the connection."
+      },
+      "TIMEOUT": {
+        "WHAT": "The AI provider took too long to answer.",
+        "DO": "Answer this conversation. If it happens often, use a faster model."
+      },
+      "CONNECTION_FAILED": {
+        "WHAT": "Could not reach the AI provider.",
+        "DO": "Answer this conversation. It usually comes back on its own in a few minutes."
+      },
+      "PROVIDER_ERROR": {
+        "WHAT": "The AI provider returned an error we do not know.",
+        "DO": "Answer this conversation. If it happens again, try the agent in the Test tab."
+      },
+      "ENDPOINT_BLOCKED": {
+        "WHAT": "The address of the AI provider is not allowed.",
+        "DO": "Check the key and the provider."
+      },
+      "INTERNAL": {
+        "WHAT": "There was an error in our system.",
+        "DO": "Answer this conversation. If it happens again, talk to support."
+      },
+      "DISABLED": {
+        "WHAT": "Support paused the AI of this account.",
+        "DO": "Talk to support."
+      },
+      "OVER_BUDGET": {
+        "WHAT": "The AI spending limit of the month is over.",
+        "DO": "Raise or remove the limit in Costs and usage."
+      },
+      "PROVIDER_MISSING": {
+        "WHAT": "The provider of the agent has no key.",
+        "DO": "Add the key of the provider or choose another provider in the agent."
+      },
+      "EMPTY_REPLY": {
+        "WHAT": "The AI wrote no text.",
+        "DO": "Try the agent in the Test tab and review its instructions. Another model may also solve it."
+      },
+      "INVALID_TRANSFER": {
+        "WHAT": "The AI tried to pass the conversation to an agent that does not exist or is off.",
+        "DO": "Check in the agent who it may pass the conversation to."
+      },
+      "INTERNAL_ERROR": {
+        "WHAT": "There was an error in our system.",
+        "DO": "Open the conversation and see if the customer was left with no answer. If it happens again, talk to support."
+      },
+      "INTERRUPTED": {
+        "WHAT": "The AI stopped in the middle of the work and did not finish.",
+        "DO": "Open the conversation and see if the customer was left with no answer."
+      },
+      "MESSAGING_WINDOW_CLOSED": {
+        "WHAT": "The time the channel gives to answer is over. On WhatsApp it is 24 hours after the last customer message.",
+        "DO": "Open the conversation and send an approved template."
+      },
+      "CHANNEL_REJECTED": {
+        "WHAT": "The channel refused the message.",
+        "DO": "Open the conversation, see the error on the message and send it again."
+      },
+      "ACCOUNT_PAUSED": {
+        "WHAT": "Automated sends of the account were paused.",
+        "DO": "Resume them when you want the AI to write again."
+      },
+      "CONTACT_OPTED_OUT": {
+        "WHAT": "The customer asked not to get automated messages.",
+        "DO": "Answer from the conversation, if needed."
+      },
+      "CONTACT_BLOCKED": {
+        "WHAT": "The contact is blocked.",
+        "DO": "Unblock the contact if you want to talk to them."
+      },
+      "INBOX_DISCONNECTED": {
+        "WHAT": "The inbox was disconnected.",
+        "DO": "Connect the inbox again and answer from the conversation."
+      },
+      "INBOX_MISSING": {
+        "WHAT": "The channel of this inbox does not exist any more.",
+        "DO": "Serve the customer from another inbox."
+      },
+      "INBOX_CHANGED": {
+        "WHAT": "The conversation changed inbox before the message went out.",
+        "DO": "Open the conversation and answer."
+      },
+      "CONVERSATION_MISSING": {
+        "WHAT": "The conversation was deleted before the message went out."
+      },
+      "MODULE_DISABLED": {
+        "WHAT": "AI agents were off in this account.",
+        "DO": "Talk to support to turn the feature on."
+      },
+      "MESSAGE_INVALID": {
+        "WHAT": "Could not create the message.",
+        "DO": "Open the conversation and answer."
+      },
+      "HUMAN_TOOK_OVER": {
+        "WHAT": "A person took the conversation before the answer went out, so the AI stayed quiet."
+      },
+      "CONVERSATION_CLOSED": {
+        "WHAT": "The conversation was resolved or snoozed before the answer went out."
+      },
+      "AI_TURNED_OFF": {
+        "WHAT": "The AI was turned off in this inbox before the answer went out."
+      },
+      "NEWER_MESSAGE": {
+        "WHAT": "The customer wrote again while the AI was thinking. It answered the newest message."
+      },
+      "ALREADY_ANSWERED": {
+        "WHAT": "This message had an answer already."
+      },
+      "AGENT_CHANGED": {
+        "WHAT": "The agent of this conversation changed while the AI was writing, and the answer was not sent.",
+        "DO": "Open the conversation and see if the customer was left with no answer."
+      },
+      "CUSTOMER_ASKED": {
+        "WHAT": "The customer asked to talk to a person."
+      },
+      "REQUESTED_BY_AI": {
+        "WHAT": "The AI could not help and called the team.",
+        "DO": "If there is an answer, write it in the instructions or in the knowledge base for next time."
+      },
+      "REPLY_LIMIT": {
+        "WHAT": "The AI reached the limit of answers of this conversation.",
+        "DO": "If that is too soon, raise the limit of answers in the agent."
+      },
+      "AI_UNAVAILABLE": {
+        "WHAT": "The AI could not answer.",
+        "DO": "Open the conversation and answer."
+      }
+    }
+  }
+}

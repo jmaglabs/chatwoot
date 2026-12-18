@@ -45,4 +45,12 @@ FactoryBot.define do
     cost_cents { 0.12 }
     latency_ms { 500 }
   end
+
+  factory :crm_ai_run do
+    conversation
+    account { conversation.account }
+    kind { 'message' }
+    sequence(:source_id)
+    outcome { 'replied' }
+  end
 end

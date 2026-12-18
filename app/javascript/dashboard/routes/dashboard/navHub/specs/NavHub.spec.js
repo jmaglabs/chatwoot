@@ -34,6 +34,7 @@ const buildRouter = () =>
       ...[
         ['crm_ai_agents_index', 'ai-agents', adminOnly],
         ['crm_ai_knowledge', 'ai-knowledge', adminOnly],
+        ['crm_ai_runs', 'ai-runs', adminOnly],
         ['crm_ai_usage', 'ai-usage', adminOnly],
         ['crm_followups', 'followups', adminOnly],
         ['crm_alerts', 'alerts', { permissions: ['administrator', 'agent'] }],

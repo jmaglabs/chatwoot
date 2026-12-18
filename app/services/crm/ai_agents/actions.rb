@@ -31,9 +31,14 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   # A capability whose module is off for the account is left out of the tools and the prompt.
   CAPABILITY_MODULES = { 'move_card' => 'crm_funnels', 'open_case' => 'support_cases', 'schedule_followup' => 'crm_followups' }.freeze
 
+  # What each applied call did, for the runs screen: { action:, result:, detail: }.
+  # Only codes and names of stages and follow-ups, never the case text.
+  attr_reader :results
+
   def initialize(agent:, conversation:)
     @agent = agent
     @conversation = conversation
+    @results = []
   end
 
   def tools
@@ -82,6 +87,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   end
 
   def run(name, arguments)
+    @running = name
     case name
     when 'move_card' then move_card(arguments)
     when 'open_case' then open_case(arguments)
@@ -269,6 +275,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   # --- note ---
 
   def line(key, **values)
+    @results << { action: @running, result: key.to_s, detail: values[:stage] || values[:flow] }.compact
     with_account_locale { I18n.t("crm_ai_agents.actions.#{key}", **values) }
   end
 
