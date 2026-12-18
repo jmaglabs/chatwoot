@@ -132,7 +132,7 @@ watch(
           {{ timerLabel }}
         </span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <NextButton
           :icon="
             state.active.muted ? 'i-ph-microphone-slash' : 'i-ph-microphone'
@@ -152,7 +152,7 @@ watch(
         <router-link
           v-if="conversationLink(activeCall)"
           :to="conversationLink(activeCall)"
-          class="text-xs text-n-blue-11 hover:underline"
+          class="order-last basis-full text-xs text-n-blue-11 hover:underline"
         >
           {{ t('WHATSAPP_VOICE_CALL.OPEN_CONVERSATION') }}
         </router-link>

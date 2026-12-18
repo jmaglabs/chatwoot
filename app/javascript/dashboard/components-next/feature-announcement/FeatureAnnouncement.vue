@@ -1,11 +1,19 @@
 <script setup>
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { useI18n, I18nT } from 'vue-i18n';
 import { useScroll, useSwipe } from '@vueuse/core';
 import { differenceInDays } from 'date-fns';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useOpenDialogs } from 'dashboard/composables/useOpenDialogs';
 import { embeds } from 'dashboard/helper/markdownEmbeds';
 import MessageFormatter from 'shared/helpers/MessageFormatter';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -19,6 +27,7 @@ const MAX_PAGER_DOTS = 7;
 const NEW_ACCOUNT_DAYS = 3;
 
 const { t } = useI18n();
+const { registerDialog, unregisterDialog } = useOpenDialogs();
 const globalConfig = useMapGetter('globalConfig/get');
 const { currentAccount } = useAccount();
 const isRTL = useMapGetter('accounts/isRTL');
@@ -127,7 +136,12 @@ useSwipe(dialogRef, {
   },
 });
 
-watch(dialogRef, dialog => dialog?.showModal());
+watch(dialogRef, (dialog, previousDialog) => {
+  unregisterDialog(previousDialog);
+  dialog?.showModal();
+  registerDialog(dialog);
+});
+onBeforeUnmount(() => unregisterDialog(dialogRef.value));
 watch([contentRef, announcement], () => nextTick(measure));
 watch([stripRef, playlist], () => nextTick(measureStrip));
 watch(currentIndex, async () => {
@@ -151,7 +165,7 @@ watch(currentIndex, async () => {
   <dialog
     v-if="announcement"
     ref="dialogRef"
-    class="w-[calc(100vw-2rem)] max-w-[88rem] max-h-[90dvh] m-auto overflow-y-auto shadow-2xl rounded-2xl bg-n-background/60 outline outline-1 outline-n-strong/50 backdrop-blur-2xl animate-scale-in motion-reduce:animate-none backdrop:bg-n-alpha-black1 backdrop:backdrop-blur-sm backdrop:animate-fade-in lg:w-[86vw]"
+    class="w-[calc(100vw-2rem)] max-w-[88rem] max-h-[90dvh] m-auto pb-[var(--call-space,0px)] overflow-y-auto shadow-2xl rounded-2xl bg-n-background/60 outline outline-1 outline-n-strong/50 backdrop-blur-2xl animate-scale-in motion-reduce:animate-none backdrop:bg-n-alpha-black1 backdrop:backdrop-blur-sm backdrop:animate-fade-in lg:w-[86vw]"
     @close="dismiss"
     @click.self="dismiss"
     @keydown.left="selectByOffset(-inlineStep)"
