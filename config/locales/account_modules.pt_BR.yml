@@ -144,6 +144,11 @@ pt_BR:
       description: 'Escolha com quais recursos uma conta nova começa. As contas que já existem não mudam; cada uma tem as próprias chaves na aba Recursos da conta.'
       card: 'Para contas novas.'
       save: 'Salvar padrão'
+      last_change: 'Última alteração: %{name}, %{at}'
+      unknown: 'autor não registrado'
+      switched:
+        enabled: 'Ligados: %{names}'
+        disabled: 'Desligados: %{names}'
       update:
         saved: 'Padrão para novas contas salvo. As contas que já existem não mudaram.'
         unchanged: 'Nada mudou.'

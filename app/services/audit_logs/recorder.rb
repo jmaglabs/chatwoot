@@ -46,6 +46,13 @@ class AuditLogs::Recorder
       write(account, account_id: account.id, user: super_admin, action: 'update', audited_changes: changes, remote_address: ip)
     end
 
+    # Recursos padrão das contas novas (Super Admin > Configurações > Recursos padrão). Não pertence a
+    # nenhuma conta, então não aparece na auditoria das contas: a própria página mostra o último.
+    def new_account_modules(config, super_admin, ip, before:, after:)
+      changes = { 'enabled' => after - before, 'disabled' => before - after, 'super_admin' => super_admin&.name }.compact
+      write(config, account_id: nil, user: super_admin, action: 'update', audited_changes: changes, remote_address: ip)
+    end
+
     # Alterações feitas dentro de um job ficam com o autor e o IP da requisição original.
     def with_actor(user, ip)
       store = Audited.store
@@ -66,7 +73,7 @@ class AuditLogs::Recorder
     def write(auditable, account_id:, user:, action:, **details)
       Audited::Audit.create!(
         auditable_type: auditable.class.polymorphic_name, auditable_id: auditable.id,
-        associated_type: 'Account', associated_id: account_id,
+        associated_type: ('Account' if account_id), associated_id: account_id,
         user: user.is_a?(User) ? user : nil, action: action, **details
       )
     rescue StandardError => e
