@@ -295,7 +295,7 @@
           "WHATSAPP_CLOUD_MANUAL_SETUP_DESC": "Manual setup with Cloud API credentials",
           "TWILIO_DESC": "Connect via Twilio credentials",
           "360_DIALOG": "360Dialog",
-          "WAHA": "WAHA (QR Code)",
+          "WAHA": "WAHA API",
           "WAHA_DESC": "Connect a WhatsApp number by scanning a QR code"
         },
         "PICKER": {

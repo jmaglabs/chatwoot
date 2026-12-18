@@ -1331,7 +1331,7 @@ en:
         waha_api_url: 'WAHA server URL'
         waha_api_key: 'WAHA API key'
       hints:
-        waha_enabled: 'Shows the WAHA (QR Code) option when creating WhatsApp inboxes. Needs the URL and the key below.'
+        waha_enabled: 'Shows the WAHA API option when creating WhatsApp inboxes. Needs the URL and the key below.'
         waha_api_url: 'Address of your WAHA server, for example https://waha.example.com. Chatwoot must reach it and WAHA must reach Chatwoot.'
         waha_api_key: 'Value of WAHA_API_KEY on your WAHA server, sent in the X-Api-Key header.'
     smtp:
