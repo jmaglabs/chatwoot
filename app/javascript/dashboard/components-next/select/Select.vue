@@ -33,6 +33,10 @@ defineProps({
     type: String,
     default: '',
   },
+  id: {
+    type: String,
+    default: undefined,
+  },
   ariaLabel: {
     type: String,
     default: '',
@@ -48,6 +52,7 @@ const modelValue = defineModel({
 <template>
   <div class="w-fit relative">
     <select
+      :id="id"
       v-model="modelValue"
       :disabled="disabled"
       :aria-label="ariaLabel || undefined"

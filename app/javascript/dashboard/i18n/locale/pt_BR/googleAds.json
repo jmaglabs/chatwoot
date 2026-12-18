@@ -62,6 +62,7 @@
       "LOAD_ERROR": "Não deu para carregar os links.",
       "NO_INBOX": "Nenhuma caixa do WhatsApp com número nesta conta. Conecte uma para criar links.",
       "EMPTY": "Nenhum link criado.",
+      "FULL": "Esta conta já tem {max} links. Apague um para criar outro.",
       "NEW": "Criar link",
       "OPENS": "Abre o WhatsApp da caixa {inbox}",
       "CLICKS": "{count} clique no botão | {count} cliques no botão",
@@ -73,6 +74,7 @@
       "EDIT": "Editar",
       "DELETE": "Apagar",
       "DELETED": "Link apagado.",
+      "DELETE_ERROR": "Não deu para apagar o link. Tente de novo.",
       "DELETE_TITLE": "Apagar o link {name}?",
       "DELETE_DESCRIPTION": "Anúncios que usam este link passam a abrir uma página de aviso. As conversas que já chegaram continuam marcadas.",
       "HOW": {

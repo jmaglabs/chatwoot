@@ -77,14 +77,14 @@ const closeForm = () => {
   error.value = '';
 };
 
-async function request(key, action) {
+async function request(key, action, fallback = 'GOOGLE_ADS.SAVE_ERROR') {
   if (busy.value) return;
   busy.value = key;
   error.value = '';
   try {
     await action();
   } catch (e) {
-    error.value = e?.response?.data?.message || t('GOOGLE_ADS.SAVE_ERROR');
+    error.value = e?.response?.data?.message || t(fallback);
   } finally {
     busy.value = '';
   }
@@ -109,11 +109,15 @@ const askDelete = link => {
 };
 
 const destroy = () =>
-  request('delete', async () => {
-    await AdLinksAPI.delete(toDelete.value.id);
-    links.value = links.value.filter(link => link.id !== toDelete.value.id);
-    useAlert(t('GOOGLE_ADS.LINKS.DELETED'));
-  }).then(() => deleteDialog.value.close());
+  request(
+    'delete',
+    async () => {
+      await AdLinksAPI.delete(toDelete.value.id);
+      links.value = links.value.filter(link => link.id !== toDelete.value.id);
+      useAlert(t('GOOGLE_ADS.LINKS.DELETED'));
+    },
+    'GOOGLE_ADS.LINKS.DELETE_ERROR'
+  ).then(() => deleteDialog.value.close());
 
 const copy = async text => {
   try {
@@ -205,7 +209,6 @@ onMounted(load);
           id="ad-link-inbox"
           v-model="form.inbox_id"
           :options="inboxOptions"
-          :aria-label="t('GOOGLE_ADS.LINKS.FORM.INBOX')"
           :disabled="!!busy"
           class="!w-full [&>select]:w-full [&>select]:truncate"
         />
@@ -366,13 +369,22 @@ onMounted(load);
         </p>
       </div>
 
-      <div v-if="meta.inboxes.length">
+      <div v-if="meta.inboxes.length" class="flex flex-col items-start gap-2">
+        <p
+          v-if="isFull"
+          id="ad-links-full"
+          class="mb-0 break-words text-body-main text-n-slate-11"
+          data-testid="ad-links-full"
+        >
+          {{ t('GOOGLE_ADS.LINKS.FULL', { max: meta.max_links }) }}
+        </p>
         <NextButton
           data-testid="ad-links-new"
           :label="t('GOOGLE_ADS.LINKS.NEW')"
           :slate="links.length > 0"
           :faded="links.length > 0"
           :disabled="!!busy || isFull"
+          :aria-describedby="isFull ? 'ad-links-full' : undefined"
           @click="openForm()"
         />
       </div>
