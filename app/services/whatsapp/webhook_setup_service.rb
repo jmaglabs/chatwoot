@@ -87,7 +87,7 @@ class Whatsapp::WebhookSetupService
   def subscribed_fields
     fields = %w[messages smb_message_echoes]
     fields << 'calls' if calls_enabled_on_waba?
-    fields
+    fields + Whatsapp::OptionalWebhookFields::OPTIONAL_FIELDS
   end
 
   # `subscribed_fields` is a WABA-wide app subscription, so keep `calls` whenever this inbox or

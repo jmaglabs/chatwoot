@@ -1,8 +1,11 @@
 # "Stop sending" rules for automated messages (Crm::Outbound): the account
 # emergency pause (CrmSendSetting#paused) and contacts that asked not to get
 # automated messages (CrmContactOptOut). Human agent messages never check this.
+# Marketing (campaigns and the follow-ups they start) also stops for who asked it on WhatsApp
+# (WhatsappMarketingPreference).
 #
 #   Crm::SendStop.blocked_reason(conversation) # => "account_paused", "contact_opted_out" or nil
+#   Crm::SendStop.blocked_reason(conversation, marketing: true) # => also "marketing_opted_out"
 #   Crm::SendStop.allowed?(conversation)       # => true / false
 #
 # Follow-ups, campaigns and AI agents inherit these rules by sending through
@@ -10,15 +13,24 @@
 module Crm::SendStop
   ACCOUNT_PAUSED = 'account_paused'.freeze
   CONTACT_OPTED_OUT = 'contact_opted_out'.freeze
+  MARKETING_OPTED_OUT = 'marketing_opted_out'.freeze
 
   module_function
 
-  def blocked_reason(conversation)
+  def blocked_reason(conversation, marketing: false)
     return if conversation.nil?
     return ACCOUNT_PAUSED if CrmSendSetting.paused?(conversation.account_id)
     return CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
+    return MARKETING_OPTED_OUT if marketing && WhatsappMarketingPreference.opted_out?(conversation.contact_id)
 
     nil
+  end
+
+  # Whether a queued message is marketing: from a funnel campaign, or from a follow-up it started.
+  def marketing?(source_type, source_id)
+    return true if source_type.to_s == CrmCampaign::OUTBOUND_SOURCE
+
+    source_type.to_s == 'followup' && CrmFollowupRun.where(id: source_id).pick(:start_reason) == 'campaign'
   end
 
   def allowed?(conversation)

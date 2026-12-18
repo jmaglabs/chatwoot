@@ -1070,6 +1070,7 @@
       "TITLE": "Manage your WhatsApp account",
       "DESCRIPTION": "Review your WhatsApp phone number health, messaging capacity, and linked Meta business details.",
       "GO_TO_SETTINGS": "Go to Meta Business Manager",
+      "NOTICES_TITLE": "Notices from Meta",
       "NO_DATA": "Health data is not available",
       "ERRORS": {
         "AUTHORIZATION": {

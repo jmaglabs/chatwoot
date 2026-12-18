@@ -106,11 +106,13 @@ class Crm::Campaigns::Audience
            .limit(limit)
   end
 
-  # How many contacts of the audience asked not to get automated messages.
+  # How many contacts of the audience asked not to get automated messages, or marketing on WhatsApp.
   def opted_out_count
     return 0 unless valid?
 
-    CrmContactOptOut.where(account_id: @account.id, contact_id: CrmTask.from(unique_tasks, :crm_tasks).select(:contact_id)).count
+    [CrmContactOptOut, WhatsappMarketingPreference.opted_out].flat_map do |scope|
+      scope.where(account_id: @account.id, contact_id: CrmTask.from(unique_tasks, :crm_tasks).select(:contact_id)).pluck(:contact_id)
+    end.uniq.size
   end
 
   private

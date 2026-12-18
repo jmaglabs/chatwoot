@@ -171,6 +171,15 @@ describe Whatsapp::OneoffCampaignService do
         end
       end
 
+      it 'skips who asked on WhatsApp to stop marketing' do
+        contact = create(:contact, :with_phone_number, account: account)
+        contact.update_labels([label1.title])
+        create(:whatsapp_marketing_preference, contact: contact)
+
+        expect(whatsapp_channel).not_to receive(:send_template)
+        described_class.new(campaign: campaign).perform
+      end
+
       it 'does not send when a phone-less contact has multiple WhatsApp identities in the campaign inbox' do
         contact = create(:contact, account: account, phone_number: nil)
         contact.update_labels([label1.title])

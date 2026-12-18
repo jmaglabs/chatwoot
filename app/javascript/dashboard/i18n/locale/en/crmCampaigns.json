@@ -31,6 +31,7 @@
     },
     "ERROR_CODES": {
       "contact_opted_out": "The contact asked not to get automated messages",
+      "marketing_opted_out": "The contact asked on WhatsApp to stop marketing messages",
       "account_paused": "Automated sends were paused",
       "already_running": "This follow-up was already running in the conversation",
       "flow_inactive": "The follow-up was off",
@@ -99,7 +100,7 @@
       "TITLE": "Who it reaches now",
       "COUNT": "{count} contacts",
       "OVER_LIMIT": "More than {max} contacts: narrow the filters before starting.",
-      "OPTED_OUT": "{count} of them asked not to get automated messages and will be skipped.",
+      "OPTED_OUT": "{count} of them asked not to get campaigns or automated messages and will be skipped.",
       "PAUSED": "Automated sends are paused in this account. The campaign can not start until they are resumed.",
       "EMPTY": "No card matches these filters.",
       "SAMPLE": "Some of the cards",
@@ -143,7 +144,7 @@
       "LOADING": "Counting the audience...",
       "DESCRIPTION_MESSAGE": "The message will be queued for {count} contacts now. This can not be undone, only cancelled while it is still in the queue.",
       "DESCRIPTION_FLOW": "The follow-up will start for {count} contacts now. Each one can still be cancelled later.",
-      "OPTED_OUT": "{count} contacts asked not to get automated messages and will be skipped.",
+      "OPTED_OUT": "{count} contacts asked not to get campaigns or automated messages and will be skipped.",
       "CONFIRM": "Start now"
     },
     "CANCEL_DIALOG": {

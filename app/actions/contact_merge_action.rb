@@ -15,6 +15,7 @@ class ContactMergeAction
       merge_contact_notes
       merge_calls
       merge_crm_opt_out
+      merge_whatsapp_marketing_preferences
       merge_crm_lead_mark
       merge_and_remove_mergee_contact
     end
@@ -58,6 +59,11 @@ class ContactMergeAction
     return if CrmContactOptOut.opted_out?(@base_contact)
 
     CrmContactOptOut.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
+  end
+
+  # Same for what the customer chose on WhatsApp about marketing messages.
+  def merge_whatsapp_marketing_preferences
+    WhatsappMarketingPreference.merge!(from: @mergee_contact, into: @base_contact)
   end
 
   # The base contact keeps its own mark (or its "not a lead" choice).

@@ -40,7 +40,7 @@
 #              when it goes out; its final state lives in CrmOutboundMessage)
 #   enrolled   the follow-up run started (crm_followup_run_id)
 #   skipped    nothing was sent, see error_code (contact_opted_out,
-#              account_paused, already_running, flow_inactive, ...)
+#              marketing_opted_out, account_paused, already_running, flow_inactive, ...)
 #   failed     unexpected error
 #   cancelled  the campaign was cancelled before its turn
 #

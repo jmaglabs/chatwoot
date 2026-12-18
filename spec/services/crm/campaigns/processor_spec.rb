@@ -53,6 +53,17 @@ RSpec.describe Crm::Campaigns::Processor do
       expect(Crm::OutboundDeliveryJob).not_to have_been_enqueued
     end
 
+    it 'skips who asked on WhatsApp to stop marketing' do
+      task = card
+      create(:whatsapp_marketing_preference, contact: task.contact)
+      campaign = message_campaign
+
+      described_class.new(campaign).process_batch
+
+      expect(campaign.recipients.first).to have_attributes(status: 'skipped', error_code: 'marketing_opted_out')
+      expect(Crm::OutboundDeliveryJob).not_to have_been_enqueued
+    end
+
     it 'skips a message that renders blank' do
       card
       campaign = message_campaign(content: '{{agent.name}}')
@@ -179,6 +190,17 @@ RSpec.describe Crm::Campaigns::Processor do
       described_class.new(campaign).process_batch
 
       expect(campaign.recipients.first).to have_attributes(status: 'skipped', error_code: 'contact_opted_out')
+      expect(flow.runs.count).to eq(0)
+    end
+
+    it 'does not start the flow for who asked on WhatsApp to stop marketing' do
+      task = card
+      create(:whatsapp_marketing_preference, contact: task.contact)
+      campaign = flow_campaign
+
+      described_class.new(campaign).process_batch
+
+      expect(campaign.recipients.first).to have_attributes(status: 'skipped', error_code: 'marketing_opted_out')
       expect(flow.runs.count).to eq(0)
     end
 
