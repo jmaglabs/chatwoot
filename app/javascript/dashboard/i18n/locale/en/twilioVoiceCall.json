@@ -50,6 +50,7 @@
       "DONE": "Call passed to {name}. If nobody answers, it comes back to you.",
       "INCOMING": "{name} is passing a call to you",
       "RETURNED": "{name} did not answer: the call is back with you",
+      "RETURNED_DECLINED": "{name} declined: the call is back with you",
       "DECLINE": "Decline"
     },
     "OUTBOUND": {

@@ -5,6 +5,7 @@ pt_BR:
     transferred: 'transferida para %{agents}'
     transferring: 'Ligação em andamento · %{from} está transferindo para %{to}'
     returning: 'Ligação em andamento · %{from} não atendeu a transferência, voltando para %{to}'
+    returning_declined: 'Ligação em andamento · %{from} recusou a transferência, voltando para %{to}'
     log:
       ringing: 'Ligação recebida de %{number}: chamando'
       accepting: 'Ligação: conectando (%{agent})'

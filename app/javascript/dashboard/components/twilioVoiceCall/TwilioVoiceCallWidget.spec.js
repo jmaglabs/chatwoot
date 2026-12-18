@@ -197,9 +197,9 @@ describe('TwilioVoiceCallWidget', () => {
   });
 
   it('says who transferred the call, or that it came back', () => {
-    const texts = returned => {
+    const texts = (returned, declined = false) => {
       mockRinging.value = [
-        { ...call, transfer: { returned, from_agent_name: 'Ana' } },
+        { ...call, transfer: { returned, declined, from_agent_name: 'Ana' } },
       ];
       const wrapper = mountWidget();
       return [
@@ -218,6 +218,9 @@ describe('TwilioVoiceCallWidget', () => {
       'TWILIO_VOICE_CALL.TRANSFER.RETURNED {"name":"Ana"}',
       'TWILIO_VOICE_CALL.END',
     ]);
+    expect(texts(true, true)[0]).toBe(
+      'TWILIO_VOICE_CALL.TRANSFER.RETURNED_DECLINED {"name":"Ana"}'
+    );
   });
 
   it('tells the composable which agent this browser belongs to', () => {
