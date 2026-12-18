@@ -390,6 +390,8 @@ Rails.application.routes.draw do
               post :accept
               post :reject
               post :terminate
+              get :recording
+              get :transcript
             end
           end
           resource :branded_email_layout, only: [:show, :update]

@@ -129,6 +129,35 @@
         "ENABLED": "Ligações feitas pelos agentes ativadas",
         "DISABLED": "Ligações feitas pelos agentes desativadas"
       },
+      "CAPTURE": {
+        "TITLE": "Gravar e transcrever ligações",
+        "PROBLEM": "Está ligado aqui, mas o número está desativado na Meta. Termine o passo 1.",
+        "STATUS": {
+          "RECORDING": "Gravando",
+          "TRANSCRIBING": "Transcrevendo",
+          "BOTH": "Gravando e transcrevendo"
+        },
+        "RECORD": "Gravar ligações",
+        "RECORD_HELP": "O áudio fica na conversa, para quem já pode ver a conversa.",
+        "TRANSCRIBE": "Transcrever ligações",
+        "TRANSCRIBE_HELP": "O texto do que foi falado fica na conversa. O idioma é reconhecido sozinho.",
+        "LANGUAGE": "Idioma do aviso",
+        "PURPOSE": "Motivo",
+        "PURPOSE_PLACEHOLDER": "Ex.: melhorar o atendimento",
+        "PURPOSE_HELP": "Obrigatório. Escreva no idioma do aviso, porque a Meta lê este texto na ligação.",
+        "PURPOSE_REQUIRED": "Escreva o motivo. A Meta não aceita a ligação sem ele.",
+        "PREVIEW": "O que os dois lados ouvem no começo da ligação:",
+        "NOTES": {
+          "ANNOUNCED": "Vale para ligações recebidas e feitas. Só começa depois do aviso.",
+          "PRICE": "Hoje a Meta não cobra por isto, mas já avisou que vai cobrar. Ela ainda não disse quando.",
+          "NETWORK": "Se o cliente trocar de rede durante a ligação (do Wi-Fi para o 4G, por exemplo), a gravação pode ficar cortada.",
+          "KEPT": "O áudio e o texto ficam guardados enquanto a conversa existir."
+        },
+        "SAVE": "Salvar",
+        "UNSAVED": "Alterações não salvas",
+        "SAVED": "Escolha salva. Vale a partir da próxima ligação.",
+        "TURNED_OFF": "Gravação e transcrição desligadas"
+      },
       "COSTS": {
         "TITLE": "Ver custos e limites",
         "RECEIVED": "Ligações recebidas são gratuitas, mas a conta precisa de uma forma de pagamento válida na Meta.",
@@ -200,6 +229,26 @@
         "outside_messaging_window": "Para pedir permissão, o cliente precisa ter mandado mensagem nas últimas 24 horas.",
         "invalid_offer": "O navegador não conseguiu preparar a ligação. Tente de novo.",
         "sip_active": "Este número está ligado a outro sistema de ligações, por isso não dá para ligar por aqui. Avise um administrador da conta."
+      }
+    },
+    "CAPTURES": {
+      "RECORDING": "Gravação da ligação",
+      "PLAY": "Ouvir gravação",
+      "RECORDING_PENDING": "Preparando a gravação…",
+      "RECORDING_FAILED": "Gravação indisponível.",
+      "RECORDING_ERROR": "Não foi possível abrir a gravação. Tente de novo.",
+      "CANNOT_PLAY": "Este navegador não toca esta gravação.",
+      "DOWNLOAD": "Baixar o áudio",
+      "FILE_NAME": "ligacao",
+      "SHOW_TRANSCRIPT": "Ver transcrição",
+      "HIDE_TRANSCRIPT": "Esconder transcrição",
+      "TRANSCRIPT_PENDING": "Preparando a transcrição…",
+      "TRANSCRIPT_FAILED": "Transcrição indisponível.",
+      "TRANSCRIPT_ERROR": "Não foi possível abrir a transcrição. Tente de novo.",
+      "TRANSCRIPT_EMPTY": "Sem texto: ninguém falou ou a Meta não transcreve este idioma.",
+      "SPEAKER": {
+        "AGENT": "Atendente",
+        "CONTACT": "Cliente"
       }
     }
   }

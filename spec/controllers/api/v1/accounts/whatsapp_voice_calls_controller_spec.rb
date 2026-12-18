@@ -197,4 +197,53 @@ RSpec.describe 'WhatsApp voice calls API', type: :request do
       expect(call.reload).to be_completed
     end
   end
+
+  describe 'recording and transcript of a call' do
+    let(:document) { { transcript: { language: 'pt', segments: [{ speaker: 'Customer', start: 2, text: '<img src=x>' }] } }.to_json }
+
+    before do
+      call.update!(status: 'completed', details: { 'recording' => { 'media_id' => '111', 'status' => 'ready' },
+                                                   'transcript' => { 'media_id' => '222', 'status' => 'ready' } })
+      call.recording.attach(io: StringIO.new('OggS'), filename: 'call.ogg', content_type: 'audio/ogg', identify: false)
+      call.transcript.attach(io: StringIO.new(document), filename: 'call.json', content_type: 'application/json', identify: false)
+    end
+
+    it 'sends the audio through Chatwoot, without any link of Meta', :aggregate_failures do
+      get "#{base_url}/#{call.id}/recording", headers: agent.create_new_auth_token
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to eq('OggS')
+      expect(response.media_type).to eq('audio/ogg')
+      expect(response.headers['Cache-Control']).to include('no-store')
+    end
+
+    it 'sends who spoke, when and what' do
+      get "#{base_url}/#{call.id}/transcript", headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body).to eq('language' => 'pt', 'segments' => [{ 'start' => 2.0, 'speaker' => 'contact', 'text' => '<img src=x>' }])
+    end
+
+    it 'is only for who can see the conversation', :aggregate_failures do
+      stranger = create(:user, account: create(:account), role: :administrator)
+      %w[recording transcript].each do |kind|
+        get "#{base_url}/#{call.id}/#{kind}", headers: outsider.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unauthorized)
+        get "#{base_url}/#{call.id}/#{kind}", headers: stranger.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unauthorized)
+        get "#{base_url}/#{call.id}/#{kind}", as: :json
+        expect(response).to have_http_status(:unauthorized)
+        get "#{base_url}/#{call.id}/#{kind}", headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    it 'answers 404 while the file is not here', :aggregate_failures do
+      call.update!(details: call.details.deep_merge('recording' => { 'status' => 'pending' }))
+      get "#{base_url}/#{call.id}/recording", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+
+      call.update!(conversation: nil)
+      get "#{base_url}/#{call.id}/transcript", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+    end
+  end
 end

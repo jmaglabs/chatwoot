@@ -129,6 +129,35 @@
         "ENABLED": "Calls made by agents turned on",
         "DISABLED": "Calls made by agents turned off"
       },
+      "CAPTURE": {
+        "TITLE": "Record and transcribe calls",
+        "PROBLEM": "It is on here, but the number is turned off at Meta. Finish step 1.",
+        "STATUS": {
+          "RECORDING": "Recording",
+          "TRANSCRIBING": "Transcribing",
+          "BOTH": "Recording and transcribing"
+        },
+        "RECORD": "Record calls",
+        "RECORD_HELP": "The audio stays in the conversation, for people who can already see it.",
+        "TRANSCRIBE": "Transcribe calls",
+        "TRANSCRIBE_HELP": "The text of what was said stays in the conversation. The language is detected automatically.",
+        "LANGUAGE": "Announcement language",
+        "PURPOSE": "Purpose",
+        "PURPOSE_PLACEHOLDER": "E.g. improving our service",
+        "PURPOSE_HELP": "Required. Write it in the announcement language, because Meta reads this text on the call.",
+        "PURPOSE_REQUIRED": "Write the purpose. Meta does not accept the call without it.",
+        "PREVIEW": "What both sides hear at the start of the call:",
+        "NOTES": {
+          "ANNOUNCED": "Applies to calls received and made. It only starts after the announcement.",
+          "PRICE": "Meta does not charge for this today, but it has announced that it will. It has not said when.",
+          "NETWORK": "If the customer changes network during the call (from Wi-Fi to 4G, for example), the recording may be cut.",
+          "KEPT": "The audio and the text are kept for as long as the conversation exists."
+        },
+        "SAVE": "Save",
+        "UNSAVED": "Unsaved changes",
+        "SAVED": "Saved. It applies from the next call on.",
+        "TURNED_OFF": "Recording and transcription turned off"
+      },
       "COSTS": {
         "TITLE": "See costs and limits",
         "RECEIVED": "Received calls are free, but the account needs a valid payment method at Meta.",
@@ -200,6 +229,26 @@
         "outside_messaging_window": "To ask for permission, the customer must have messaged you in the last 24 hours.",
         "invalid_offer": "The browser could not prepare the call. Try again.",
         "sip_active": "This number is connected to another calling system, so you cannot call from here. Tell an account administrator."
+      }
+    },
+    "CAPTURES": {
+      "RECORDING": "Call recording",
+      "PLAY": "Play recording",
+      "RECORDING_PENDING": "Preparing the recording…",
+      "RECORDING_FAILED": "Recording unavailable.",
+      "RECORDING_ERROR": "Could not open the recording. Try again.",
+      "CANNOT_PLAY": "This browser cannot play this recording.",
+      "DOWNLOAD": "Download the audio",
+      "FILE_NAME": "call",
+      "SHOW_TRANSCRIPT": "Show transcript",
+      "HIDE_TRANSCRIPT": "Hide transcript",
+      "TRANSCRIPT_PENDING": "Preparing the transcript…",
+      "TRANSCRIPT_FAILED": "Transcript unavailable.",
+      "TRANSCRIPT_ERROR": "Could not open the transcript. Try again.",
+      "TRANSCRIPT_EMPTY": "No text: nobody spoke, or Meta does not transcribe this language.",
+      "SPEAKER": {
+        "AGENT": "Agent",
+        "CONTACT": "Customer"
       }
     }
   }
