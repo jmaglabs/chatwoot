@@ -140,21 +140,22 @@ onMounted(load);
             class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-n-slate-12"
           >
             <Checkbox
+              class="shrink-0"
               :model-value="isLinked(agent)"
               :disabled="locked || busyId === agent.id"
               @update:model-value="checked => toggle(agent, checked)"
             />
             <span class="flex flex-col min-w-0">
-              <span class="truncate">{{ agent.name }}</span>
+              <span class="break-words">{{ agent.name }}</span>
               <span
                 v-if="agent.routing_description"
-                class="text-xs truncate text-n-slate-11"
+                class="text-xs break-words text-n-slate-11"
               >
                 {{ agent.routing_description }}
               </span>
             </span>
             <span
-              class="px-2 py-0.5 text-xs rounded-full ms-auto"
+              class="px-2 py-0.5 text-xs rounded-full shrink-0 ms-auto"
               :class="
                 agent.role === 'triage'
                   ? 'bg-n-violet-3 text-n-violet-11'

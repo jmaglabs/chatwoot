@@ -33,9 +33,8 @@ class Integrations::Hook < ApplicationRecord
   validates :access_token, length: { maximum: ->(hook) { hook.app_id == 'stripe' ? MAX_TEXT_COLUMN_LENGTH : MAX_STRING_COLUMN_LENGTH } }
   validates :inbox_id, presence: true, if: -> { hook_type == 'inbox' }
   validates :reference_id, presence: true, format: { with: Shopify::ShopDomain::FORMAT }, if: :shopify?
-  validates :reference_id,
-            uniqueness: { case_sensitive: false, conditions: -> { where(app_id: 'shopify') } },
-            if: :shopify?
+  validates :reference_id, if: :shopify?,
+                           uniqueness: { case_sensitive: false, conditions: -> { where(app_id: 'shopify') } }
   validate :validate_settings_json_schema
   validate :ensure_feature_enabled
   validate :ensure_exclusive_bot_provider, if: -> { dialogflow? && enabled? }

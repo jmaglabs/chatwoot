@@ -43,6 +43,7 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
   end
 
   it 'closes the alert and leaves the conversation with the team when the inbox has no AI' do
+    conversation.open!
     agent.crm_ai_agent_inboxes.destroy_all
 
     post "#{path}/#{handoff.id}/resolve", headers: member.create_new_auth_token
