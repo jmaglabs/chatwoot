@@ -22,6 +22,7 @@
 #
 class Company < ApplicationRecord
   include Avatarable
+  include ActivitySituation
 
   ACTIVITY_ROLLUP_INTERVAL = 5.minutes
 

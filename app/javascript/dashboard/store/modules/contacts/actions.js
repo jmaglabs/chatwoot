@@ -53,23 +53,24 @@ export const handleContactOperationErrors = error => {
 };
 
 export const actions = {
-  search: async (
-    { commit },
-    { search, page, sortAttr, label, leads, append = false }
-  ) => {
-    commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
+  // Contacts and Leads pages. Resolves with null when a newer request replaced this one.
+  list: async ({ commit }, { signal, ...params } = {}) => {
     try {
       const {
         data: { payload, meta },
-      } = await ContactAPI.search(search, page, sortAttr, label, { leads });
-      if (!append) {
-        commit(types.CLEAR_CONTACTS);
-      }
-      commit(append ? types.APPEND_CONTACTS : types.SET_CONTACTS, payload);
+      } = await ContactAPI.list(params, { signal });
+      if (signal?.aborted) return null;
+
+      commit(types.CLEAR_CONTACTS);
+      commit(types.SET_CONTACTS, payload);
       commit(types.SET_CONTACT_META, meta);
-      commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      return payload;
     } catch (error) {
-      commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
+      if (signal?.aborted) return null;
+
+      commit(types.CLEAR_CONTACTS);
+      commit(types.SET_CONTACT_META, { count: 0, current_page: params.page });
+      throw error;
     }
   },
 
@@ -79,21 +80,6 @@ export const actions = {
       const {
         data: { payload, meta },
       } = await ContactAPI.get(page, sortAttr, label, { leads });
-      commit(types.CLEAR_CONTACTS);
-      commit(types.SET_CONTACTS, payload);
-      commit(types.SET_CONTACT_META, meta);
-      commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
-    } catch (error) {
-      commit(types.SET_CONTACT_UI_FLAG, { isFetching: false });
-    }
-  },
-
-  active: async ({ commit }, { page = 1, sortAttr } = {}) => {
-    commit(types.SET_CONTACT_UI_FLAG, { isFetching: true });
-    try {
-      const {
-        data: { payload, meta },
-      } = await ContactAPI.active(page, sortAttr);
       commit(types.CLEAR_CONTACTS);
       commit(types.SET_CONTACTS, payload);
       commit(types.SET_CONTACT_META, meta);

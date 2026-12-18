@@ -127,19 +127,22 @@ export const useCompaniesStore = createStore({
         (this.contactSearchRequestToken || 0) + 1;
     },
 
-    async get({ page = 1, sort = 'name' } = {}) {
+    // Resolves with null when a newer request replaced this one (`signal`).
+    async get({ page = 1, sort = 'name', signal, ...filters } = {}) {
       this.setUIFlag({ fetchingList: true });
       try {
         const {
           data: { payload, meta },
-        } = await CompanyAPI.get({ page, sort });
+        } = await CompanyAPI.get({ page, sort, signal, ...filters });
+        if (signal?.aborted) return null;
         this.records = camelizeCompany(payload);
         this.setMeta(meta);
         return this.records;
       } catch (error) {
+        if (signal?.aborted) return null;
         return throwErrorMessage(error);
       } finally {
-        this.setUIFlag({ fetchingList: false });
+        if (!signal?.aborted) this.setUIFlag({ fetchingList: false });
       }
     },
 
@@ -220,22 +223,6 @@ export const useCompaniesStore = createStore({
         return throwErrorMessage(error);
       } finally {
         this.setUIFlag({ deletingItem: false });
-      }
-    },
-
-    async search({ search, page = 1, sort = 'name' }) {
-      this.setUIFlag({ fetchingList: true });
-      try {
-        const {
-          data: { payload, meta },
-        } = await CompanyAPI.search(search, page, sort);
-        this.records = camelizeCompany(payload);
-        this.setMeta(meta);
-        return this.records;
-      } catch (error) {
-        return throwErrorMessage(error);
-      } finally {
-        this.setUIFlag({ fetchingList: false });
       }
     },
 
