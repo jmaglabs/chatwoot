@@ -1554,7 +1554,11 @@ export default {
           <ConfigurationPage v-else :inbox="inbox" />
         </div>
         <div v-if="selectedTabKey === 'wa-voice-calls'" class="mx-6 max-w-4xl">
-          <WhatsappVoiceCallsPage :key="inbox.id" :inbox="inbox" />
+          <WhatsappVoiceCallsPage
+            :key="inbox.id"
+            :inbox="inbox"
+            @go-to-configuration="goToWhatsAppConfiguration"
+          />
         </div>
         <div v-if="selectedTabKey === 'twilio-voice'" class="mx-6 max-w-4xl">
           <TwilioVoiceSettingsPage :key="inbox.id" :inbox="inbox" />

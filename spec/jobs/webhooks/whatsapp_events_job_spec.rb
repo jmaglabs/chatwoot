@@ -57,6 +57,14 @@ RSpec.describe Webhooks::WhatsappEventsJob do
       expect(Whatsapp::IncomingMessageWhatsappCloudService).not_to have_received(:new)
       expect(process_service).to have_received(:perform)
     end
+
+    it 'records when the inbox last received a calls event' do
+      allow(Whatsapp::VoiceCalls::WebhookService).to receive(:new).and_return(process_service)
+
+      job.perform_now(call_params)
+
+      expect(channel.reload.last_voice_call_event_at).to be_within(1.minute).of(Time.current)
+    end
   end
 
   context 'when whatsapp_cloud provider' do

@@ -28,7 +28,28 @@ module WhatsappVoiceCallSettings
     save!(validate: false)
   end
 
+  # A `calls` webhook arrived, so the field is subscribed at Meta. Kept in Redis: no write on the channel per event.
+  def mark_voice_call_event_received!
+    ::Redis::Alfred.setex(voice_call_event_key, Time.current.iso8601, 400.days)
+  rescue StandardError => e
+    Rails.logger.warn("[WHATSAPP_VOICE_CALL] could not record calls event channel_id=#{id}: #{e.message}")
+  end
+
+  # Last `calls` webhook received (Redis), or the last stored call of the inbox as a fallback.
+  def last_voice_call_event_at
+    marked = ::Redis::Alfred.get(voice_call_event_key)
+    marked_at = Time.zone.parse(marked) if marked.present?
+    stored_at = WhatsappVoiceCall.where(inbox_id: inbox&.id).maximum(:created_at) if inbox
+    [marked_at, stored_at].compact.max
+  rescue StandardError
+    nil
+  end
+
   private
+
+  def voice_call_event_key
+    format(::Redis::Alfred::WHATSAPP_CALLS_LAST_EVENT, channel_id: id)
+  end
 
   # Only embedded-signup inboxes have their webhook managed by Chatwoot; manual inboxes subscribe `calls` in the Meta app.
   def resubscribe_voice_call_webhook

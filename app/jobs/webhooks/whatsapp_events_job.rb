@@ -115,6 +115,7 @@ class Webhooks::WhatsappEventsJob < MutexApplicationJob
   end
 
   def handle_voice_call_events(channel, params)
+    channel.mark_voice_call_event_received!
     Whatsapp::VoiceCalls::WebhookService.new(inbox: channel.inbox, params: params, **without_lock_options).perform
   end
 
