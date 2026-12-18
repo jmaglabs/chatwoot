@@ -52,6 +52,7 @@ import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/h
 import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
+import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
 
@@ -349,6 +350,11 @@ const webmailUnreadCount = computed(() =>
 
 const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
+// Discador only for people with a "Ligação (Twilio)" inbox.
+const hasTwilioVoiceInboxes = computed(() =>
+  inboxes.value.some(inbox => inbox.channel_type === INBOX_TYPES.TWILIO_VOICE)
+);
+
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
   if (currentAccountId && hasEmail && isModuleOn(FEATURE_FLAGS.WEBMAIL))
@@ -558,6 +564,15 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-headset',
         to: accountScopedRoute(ATTENDANCE_ROUTE),
         activeOn: [ATTENDANCE_ROUTE],
+      },
+    ]),
+    ...onlyIf(isAdminOrAgent.value && hasTwilioVoiceInboxes.value, [
+      {
+        name: 'Twilio Dialer',
+        label: t('TWILIO_VOICE_CALL.DIALER.SIDEBAR'),
+        icon: 'i-lucide-phone',
+        to: accountScopedRoute(TWILIO_DIALER_ROUTE),
+        activeOn: [TWILIO_DIALER_ROUTE],
       },
     ]),
     {

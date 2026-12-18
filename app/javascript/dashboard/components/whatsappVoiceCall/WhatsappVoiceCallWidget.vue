@@ -88,7 +88,7 @@ watch(
 <template>
   <div
     v-if="incomingCall || activeCall"
-    class="fixed z-[60] bottom-4 ltr:right-4 rtl:left-4 w-80 rounded-xl border border-n-weak bg-n-solid-2 shadow-lg p-4 flex flex-col gap-3"
+    class="w-[calc(100vw-2rem)] max-w-80 rounded-xl border border-n-weak bg-n-solid-2 shadow-lg p-4 flex flex-col gap-3"
     role="dialog"
     :aria-label="t('WHATSAPP_VOICE_CALL.TITLE')"
   >

@@ -11,6 +11,7 @@ const mockApi = {
   dismiss: vi.fn(),
   hangUp: vi.fn(),
   toggleMute: vi.fn(),
+  sendDigit: vi.fn(),
   onRinging: vi.fn(),
   onUpdated: vi.fn(),
   restoreRinging: vi.fn(),
@@ -130,6 +131,41 @@ describe('TwilioVoiceCallWidget', () => {
 
     await wrapper.find('[data-test-id="twilio-call-end"]').trigger('click');
     expect(mockApi.hangUp).toHaveBeenCalled();
+  });
+
+  it('opens the keypad during a call and sends the keys pressed', async () => {
+    mockState.active = { call, phase: 'in_call', muted: false, digits: '12' };
+    const wrapper = mountWidget();
+    const toggle = '[data-test-id="twilio-call-keypad-toggle"]';
+
+    expect(wrapper.find('[data-test-id="twilio-dialpad"]').exists()).toBe(
+      false
+    );
+    await wrapper.find(toggle).trigger('click');
+    expect(wrapper.find('[data-test-id="twilio-call-digits"]').text()).toBe(
+      '12'
+    );
+    await wrapper.find('[data-test-id="twilio-dialpad-5"]').trigger('click');
+    await wrapper.find('[data-test-id="twilio-dialpad-#"]').trigger('click');
+    expect(mockApi.sendDigit.mock.calls).toEqual([['5'], ['#']]);
+
+    await wrapper.find(toggle).trigger('click');
+    expect(wrapper.find('[data-test-id="twilio-dialpad"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('has no keypad before the call is connected', () => {
+    mockState.active = {
+      call: { ...call, direction: 'outbound' },
+      phase: 'dialing',
+      outbound: true,
+      muted: false,
+    };
+    const wrapper = mountWidget();
+    expect(
+      wrapper.find('[data-test-id="twilio-call-keypad-toggle"]').exists()
+    ).toBe(false);
   });
 
   it('shows "Chamando…" and "Cancelar" while an outbound call rings', () => {

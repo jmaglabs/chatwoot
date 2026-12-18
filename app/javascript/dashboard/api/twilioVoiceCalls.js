@@ -51,6 +51,11 @@ class TwilioVoiceCallsAPI extends ApiClient {
   recordingUrl(callId) {
     return `${this.url}/${callId}/recording`;
   }
+
+  // MP3 of the call as a Blob: an <audio src> cannot send the agent's auth headers.
+  recording(callId) {
+    return axios.get(this.recordingUrl(callId), { responseType: 'blob' });
+  }
 }
 
 export default new TwilioVoiceCallsAPI();
