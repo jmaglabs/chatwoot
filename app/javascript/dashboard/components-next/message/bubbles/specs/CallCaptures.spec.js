@@ -1,11 +1,15 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import CallCaptures from '../CallCaptures.vue';
+import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import ptBR from 'dashboard/i18n/locale/pt_BR/whatsappVoiceCall.json';
 
 vi.mock('dashboard/api/whatsappVoiceCalls', () => ({
   default: { recording: vi.fn(), transcript: vi.fn() },
+}));
+vi.mock('dashboard/api/twilioVoiceCalls', () => ({
+  default: { recording: vi.fn() },
 }));
 
 const SEGMENTS = [
@@ -69,11 +73,24 @@ describe('CallCaptures', () => {
     expect(byTestId('call-transcript').isVisible()).toBe(false);
   });
 
+  it('starts with what the person already asked for', async () => {
+    render({ recording: 'ready', transcript: 'ready', open: 'transcript' });
+    await flushPromises();
+    expect(lines()).toHaveLength(3);
+    expect(WhatsappVoiceCallsAPI.recording).not.toHaveBeenCalled();
+    wrapper.unmount();
+
+    render({ recording: 'ready', transcript: 'ready', open: 'recording' });
+    await flushPromises();
+    expect(WhatsappVoiceCallsAPI.recording).toHaveBeenCalledWith(9, 0);
+    expect(byTestId('call-transcript').isVisible()).toBe(false);
+  });
+
   it('plays the recording from memory and frees it at the end', async () => {
     render({ recording: 'ready' });
     await click('call-recording-play');
     const audio = byTestId('call-recording-audio');
-    expect(WhatsappVoiceCallsAPI.recording).toHaveBeenCalledWith(9);
+    expect(WhatsappVoiceCallsAPI.recording).toHaveBeenCalledWith(9, 0);
     expect(audio.attributes('src')).toBe('blob:call');
     await audio.trigger('loadedmetadata');
     expect(play).toHaveBeenCalled();
@@ -90,6 +107,36 @@ describe('CallCaptures', () => {
     const link = byTestId('call-recording-download');
     expect(link.attributes('href')).toBe('blob:call');
     expect(link.attributes('download')).toBe('ligacao-9.ogg');
+  });
+
+  it('brings one audio per agent of a transferred phone call', async () => {
+    URL.createObjectURL = vi.fn(({ part }) => `blob:part-${part}`);
+    TwilioVoiceCallsAPI.recording.mockImplementation((id, part) =>
+      Promise.resolve({ data: { part } })
+    );
+    render({ source: 'twilio', recording: 'ready', parts: 2 });
+    await click('call-recording-play');
+
+    expect(TwilioVoiceCallsAPI.recording.mock.calls).toEqual([
+      [9, 0],
+      [9, 1],
+    ]);
+    expect(WhatsappVoiceCallsAPI.recording).not.toHaveBeenCalled();
+    const audios = wrapper.findAll('audio');
+    expect(audios.map(audio => audio.attributes('src'))).toEqual([
+      'blob:part-0',
+      'blob:part-1',
+    ]);
+    expect(audios[1].attributes('aria-label')).toContain('2 de 2');
+
+    await audios[1].trigger('error');
+    const links = wrapper.findAll('[data-test-id="call-recording-download"]');
+    expect(links.map(link => link.attributes('download'))).toEqual([
+      'ligacao-9-1.mp3',
+      'ligacao-9-2.mp3',
+    ]);
+    wrapper.unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
   });
 
   it('shows who spoke, when and what, always as plain text', async () => {

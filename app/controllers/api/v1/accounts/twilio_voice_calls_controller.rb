@@ -10,12 +10,13 @@
 #   hangup     ends a live call at Twilio (the call's agent or an administrator)
 #   transfer_targets / transfer / decline_transfer
 #              passes a live call to another agent of the inbox (TwilioVoice::Transfer)
-#   recording  MP3 of the call, streamed from Twilio (part=1: the one after a transfer)
+#   recording  MP3 of the call, streamed from Twilio (part=1: the one after a transfer), also for who can open the conversation
 class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseController
   RECENT_LIMIT = 50
 
   before_action :ensure_agent
-  before_action :fetch_call, only: [:show, :accept, :hangup, :transfer_targets, :transfer, :decline_transfer, :recording]
+  before_action :fetch_call, only: [:show, :accept, :hangup, :transfer_targets, :transfer, :decline_transfer]
+  before_action :fetch_recorded_call, only: [:recording]
   before_action :fetch_inbox, only: [:preflight, :token, :create]
   before_action :fetch_conversation, only: [:preflight, :create]
 
@@ -121,6 +122,14 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
 
   def fetch_call
     @call = TwilioVoiceCall.where(account_id: Current.account.id, inbox_id: voice_inboxes.select(:id)).find(params[:id])
+  end
+
+  # Same rule as the "Ligações" page: agents of the voice inbox, or whoever can open the conversation of the call (teams).
+  def fetch_recorded_call
+    @call = TwilioVoiceCall.where(account_id: Current.account.id).find(params[:id])
+    return if voice_inboxes.exists?(id: @call.inbox_id)
+
+    raise ActiveRecord::RecordNotFound unless @call.conversation && policy(@call.conversation).show?
   end
 
   def fetch_inbox

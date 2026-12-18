@@ -12,6 +12,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import CrmEmptyState from '../../crm/components/CrmEmptyState.vue';
 import { browserTimeZone } from '../../crm/ads/helpers';
+import { CALL_LOG_ROUTE } from '../../callLog/callLog.routes';
 import ReportHeader from './components/ReportHeader.vue';
 import ReportStatCards from './components/sections/ReportStatCards.vue';
 import ReportBreakdownList from './components/sections/ReportBreakdownList.vue';
@@ -191,7 +192,11 @@ watch([accountId, days], load, { immediate: true });
     :header-title="t('REPORT_SECTIONS.CALLS.TITLE')"
     :header-description="t('REPORT_SECTIONS.CALLS.DESCRIPTION')"
     :show-channel-scope="false"
-  />
+  >
+    <RouterLink :to="accountScopedRoute(CALL_LOG_ROUTE)" :class="linkClass">
+      {{ t('CALL_LOG.OPEN_LIST') }}
+    </RouterLink>
+  </ReportHeader>
   <div class="flex flex-col gap-6 pb-6">
     <TabBar
       v-if="!report || report.ever"

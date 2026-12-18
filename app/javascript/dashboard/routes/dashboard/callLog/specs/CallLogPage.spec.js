@@ -1,0 +1,308 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createRouter, createMemoryHistory } from 'vue-router';
+import { createStore } from 'vuex';
+import { withFullI18n } from 'test-i18n';
+import CallLogsAPI from 'dashboard/api/callLogs';
+import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { WHATSAPP_VOICE_CALL_EVENTS } from 'dashboard/composables/useWhatsappVoiceCall';
+import { emitter } from 'shared/helpers/mitt';
+import CallLogPage from '../CallLogPage.vue';
+
+withFullI18n('pt_BR');
+vi.mock('dashboard/composables/usePolicy');
+
+// Fictitious people and numbers only.
+const call = (attributes = {}) => ({
+  id: 'whatsapp-1',
+  call_id: 1,
+  source: 'whatsapp',
+  direction: 'inbound',
+  situation: 'answered',
+  contact: { id: 7, name: 'Maria Souza', phone_number: '+5511900001111' },
+  number: '+5511900001111',
+  conversation_id: 42,
+  inbox: {
+    id: 3,
+    name: 'WhatsApp Vendas',
+    channel_type: 'Channel::Whatsapp',
+    provider: 'whatsapp_cloud',
+  },
+  agent: { id: 5, name: 'Ana Lima' },
+  created_at: 1766000000,
+  duration_seconds: 75,
+  recording: 'ready',
+  recording_parts: 1,
+  transcript: 'off',
+  ...attributes,
+});
+const missed = call({
+  id: 'twilio-1',
+  source: 'twilio',
+  situation: 'missed',
+  contact: null,
+  number: '+5521900002222',
+  conversation_id: null,
+  agent: null,
+  duration_seconds: null,
+  recording: null,
+  transcript: null,
+});
+const video = call({
+  id: 'video-1',
+  source: 'video',
+  direction: 'outbound',
+  recording: 'unsupported',
+  transcript: 'unsupported',
+});
+
+const answer = (payload, totals = {}) => ({
+  data: {
+    payload,
+    meta: {
+      current_page: 1,
+      per_page: 25,
+      total_count: payload.length,
+      totals: {
+        total: payload.length,
+        answered: 2,
+        missed: 1,
+        avg_duration: 75,
+        ...totals,
+      },
+    },
+    options: {
+      inboxes: [{ id: 3, name: 'WhatsApp Vendas' }],
+      agents: [{ id: 5, name: 'Ana Lima' }],
+    },
+  },
+});
+
+describe('CallLogPage', () => {
+  let wrapper;
+  let router;
+
+  const page = name => ({ name, component: { template: '<div />' } });
+  const visit = async (
+    address,
+    permissions = ['administrator', 'report_manage']
+  ) => {
+    usePolicy.mockReturnValue({
+      checkPermissions: asked => asked.some(one => permissions.includes(one)),
+    });
+    router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/accounts/:accountId/calls',
+          name: 'call_log',
+          component: CallLogPage,
+        },
+        { path: '/accounts/:accountId/report', ...page('call_reports') },
+        {
+          path: '/accounts/:accountId/conversations/:conversation_id',
+          ...page('inbox_conversation'),
+        },
+        {
+          path: '/accounts/:accountId/contacts/:contactId',
+          ...page('contacts_edit'),
+        },
+      ],
+    });
+    await router.push(`/accounts/1${address}`);
+    wrapper = mount(CallLogPage, {
+      global: {
+        plugins: [
+          router,
+          createStore({
+            getters: {
+              getUISettings: () => ({}),
+              getCurrentAccountId: () => 1,
+              getCurrentUser: () => ({}),
+              'accounts/getAccount': () => () => ({}),
+            },
+          }),
+        ],
+      },
+    });
+    await flushPromises();
+  };
+  const byTestId = id => wrapper.get(`[data-testid="${id}"]`);
+  const rows = () => wrapper.findAll('tbody tr').map(row => row.text());
+  const lastRequest = () => CallLogsAPI.get.mock.lastCall[0];
+  const choose = async (filter, value) => {
+    await byTestId(`call-log-filter-${filter}`).get('select').setValue(value);
+    await flushPromises();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      now: new Date('2026-12-18T15:00:00Z'),
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
+    });
+    vi.spyOn(CallLogsAPI, 'get').mockResolvedValue(
+      answer([call(), missed, video])
+    );
+  });
+  afterEach(() => {
+    wrapper.unmount();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('shows the calls of every channel with what is known of each', async () => {
+    await visit('/calls');
+
+    const [whatsapp, twilio, videoCall] = rows();
+    expect(whatsapp).toContain('Maria Souza');
+    expect(whatsapp).toContain('+5511900001111');
+    expect(whatsapp).toContain('Ligação recebida');
+    expect(whatsapp).toContain('WhatsApp Vendas');
+    expect(whatsapp).toContain('Atendida');
+    expect(whatsapp).toContain('Ana Lima');
+    expect(whatsapp).toContain('1:15');
+    expect(whatsapp).toContain('Ouvir');
+    expect(whatsapp).toContain('Transcrição desligada nesta caixa.');
+    // Without a contact the number is the title, once.
+    expect(twilio.split('+5521900002222')).toHaveLength(2);
+    expect(twilio).toContain('Perdida');
+    expect(twilio).not.toContain('Gravação');
+    expect(videoCall).toContain('Chamada de vídeo');
+    expect(videoCall).toContain('Chamada de vídeo não é gravada.');
+  });
+
+  it('opens the audio and the text below the call, one call at a time', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:call');
+    URL.revokeObjectURL = vi.fn();
+    const recording = vi
+      .spyOn(WhatsappVoiceCallsAPI, 'recording')
+      .mockResolvedValue({ data: new Blob() });
+    vi.spyOn(WhatsappVoiceCallsAPI, 'transcript').mockResolvedValue({
+      data: { segments: [{ start: 4, speaker: 'agent', text: 'Bom dia' }] },
+    });
+    CallLogsAPI.get.mockResolvedValue(
+      answer([call({ transcript: 'ready' }), call({ id: 'w-2', call_id: 2 })])
+    );
+    await visit('/calls');
+    const click = async id => {
+      await byTestId(id).trigger('click');
+      await flushPromises();
+    };
+    expect(recording).not.toHaveBeenCalled();
+
+    await click('call-log-open-recording');
+    expect(recording.mock.calls).toEqual([[1, 0]]);
+    expect(wrapper.findAll('audio')).toHaveLength(1);
+
+    // The first call now shows "Fechar", so this button is the second call's.
+    await click('call-log-open-recording');
+    expect(recording.mock.lastCall).toEqual([2, 0]);
+    expect(wrapper.findAll('audio')).toHaveLength(1);
+
+    await click('call-log-open-nothing');
+    expect(wrapper.find('audio').exists()).toBe(false);
+
+    await click('call-log-open-transcript');
+    expect(wrapper.text()).toContain('Bom dia');
+  });
+
+  it('opens the conversation from the row, when there is one', async () => {
+    await visit('/calls');
+    const push = vi.spyOn(router, 'push');
+    const cells = wrapper.findAll('tbody tr').map(row => row.get('td'));
+    await cells[1].trigger('click');
+    expect(push).not.toHaveBeenCalled();
+    await cells[0].trigger('click');
+    expect(push.mock.calls[0][0]).toMatchObject({
+      name: 'inbox_conversation',
+      params: { conversation_id: 42 },
+    });
+  });
+
+  it('asks the server for everything that is in the address', async () => {
+    await visit(
+      '/calls?search=maria&situation=missed&channel=inbox-3&direction=inbound&agent=5&recorded=1&period=custom&from=2026-12-01&to=2026-12-02&page=2'
+    );
+    const seconds = text => new Date(text).getTime() / 1000;
+    expect(lastRequest()).toMatchObject({
+      q: 'maria',
+      situation: 'missed',
+      inbox_id: '3',
+      direction: 'inbound',
+      agent_id: '5',
+      recorded: true,
+      since: seconds('2026-12-01T00:00:00'),
+      until: seconds('2026-12-02T23:59:59'),
+      page: 2,
+      per_page: 25,
+      sort: '-created_at',
+    });
+    expect(byTestId('call-log-filters-toggle').text()).toBe('Filtros (6)');
+  });
+
+  it('filters by period and channel, and goes back to the first page', async () => {
+    await visit('/calls?page=2&search=maria');
+    await choose('period', 'week');
+    const firstDay = new Date('2026-12-12T00:00:00').getTime() / 1000;
+    expect(lastRequest()).toMatchObject({ since: firstDay, page: 1 });
+    expect(lastRequest()).not.toHaveProperty('until');
+
+    await choose('channel', 'video');
+    expect(lastRequest()).toMatchObject({ source: 'video', q: 'maria' });
+    expect(router.currentRoute.value.query).toEqual({
+      search: 'maria',
+      period: 'week',
+      channel: 'video',
+    });
+
+    await byTestId('call-log-filter-recorded').get('input').setValue(true);
+    await flushPromises();
+    expect(lastRequest()).toMatchObject({ recorded: true, source: 'video' });
+  });
+
+  it('shows the numbers of the filter and clears everything at once', async () => {
+    CallLogsAPI.get.mockResolvedValue(answer([], { avg_duration: null }));
+    await visit('/calls?search=nada&situation=failed&direction=outbound');
+
+    expect(byTestId('call-log-total-total').text()).toBe('Total0');
+    expect(byTestId('call-log-total-average').text()).toBe('Duração média—');
+    expect(wrapper.text()).toContain(
+      'Nenhuma ligação encontrada com esta busca ou filtro.'
+    );
+    const clear = wrapper
+      .findAll('button')
+      .find(button => button.text().includes('Limpar'));
+    await clear.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({});
+    expect(wrapper.get('input[type="search"]').element.value).toBe('');
+    expect(lastRequest()).not.toHaveProperty('q');
+    expect(lastRequest()).not.toHaveProperty('situation');
+    expect(lastRequest()).not.toHaveProperty('direction');
+    expect(wrapper.text()).toContain('Nenhuma ligação ainda.');
+  });
+
+  it('offers the report only to who can open it', async () => {
+    await visit('/calls');
+    expect(wrapper.text()).toContain('Ver o relatório de ligações');
+    wrapper.unmount();
+    await visit('/calls', ['agent']);
+    expect(wrapper.text()).not.toContain('Ver o relatório de ligações');
+  });
+
+  it('follows the calls that start and end while it is open', async () => {
+    await visit('/calls');
+    expect(CallLogsAPI.get).toHaveBeenCalledTimes(1);
+    emitter.emit(WHATSAPP_VOICE_CALL_EVENTS.RINGING, {});
+    emitter.emit(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, {});
+    await vi.advanceTimersByTimeAsync(1500);
+    await flushPromises();
+    expect(CallLogsAPI.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when the list could not be loaded', async () => {
+    CallLogsAPI.get.mockRejectedValue(new Error('offline'));
+    await visit('/calls');
+    expect(wrapper.text()).toContain('Não foi possível carregar as ligações.');
+  });
+});
