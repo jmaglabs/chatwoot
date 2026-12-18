@@ -31,7 +31,26 @@
       "OUTSIDE_HOURS": "Fora do horário de envio desta caixa. Ligue dentro do horário configurado.",
       "BUSY": "Você já está em uma ligação.",
       "NO_ANSWER": "O cliente não atendeu.",
-      "DECLINED": "O cliente recusou a ligação."
+      "DECLINED": "O cliente recusou a ligação.",
+      "TRANSFER_UNAVAILABLE": "Esta ligação não pode ser transferida agora.",
+      "TRANSFER_AGENT_UNAVAILABLE": "Este agente não está disponível agora. Escolha outro.",
+      "TRANSFER_AGENT_BUSY": "Este agente está em outra ligação. Escolha outro.",
+      "TRANSFER_FAILED": "Não foi possível transferir. A ligação continua com você."
+    },
+    "TRANSFER": {
+      "BUTTON": "Transferir",
+      "TITLE": "Passar a ligação para",
+      "LOADING": "Carregando…",
+      "LOAD_ERROR": "Não foi possível carregar os agentes. Feche e abra de novo.",
+      "EMPTY": "Nenhum outro agente nesta caixa.",
+      "ONLINE": "Disponível",
+      "ON_CALL": "Em ligação",
+      "BUSY": "Ocupado",
+      "OFFLINE": "Offline",
+      "DONE": "Ligação passada para {name}. Se ninguém atender, ela volta para você.",
+      "INCOMING": "{name} está passando uma ligação para você",
+      "RETURNED": "{name} não atendeu: a ligação voltou para você",
+      "DECLINE": "Recusar"
     },
     "OUTBOUND": {
       "BUTTON": "Ligar",
@@ -167,7 +186,8 @@
         "MISSED": "Não atendida",
         "REJECTED": "Recusada",
         "FAILED": "Falhou"
-      }
+      },
+      "RECORDING_PART": "Gravação, parte {number}"
     }
   }
 }

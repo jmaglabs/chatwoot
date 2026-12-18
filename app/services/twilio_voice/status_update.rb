@@ -8,6 +8,8 @@
 #
 # Callbacks can arrive late, twice or out of order: the first final status wins
 # (TwilioVoiceCall#finish!), later ones only fill missing data.
+# A transfer (TwilioVoice::Transfer) moves the customer to a new conference: the end of the old conference,
+# or of the browser leg that had dialed the customer, is not the end of the call.
 class TwilioVoice::StatusUpdate
   FINAL_STATUSES = {
     'completed' => 'completed', 'busy' => 'rejected', 'no-answer' => 'missed', 'canceled' => 'missed', 'failed' => 'failed'
@@ -20,6 +22,8 @@ class TwilioVoice::StatusUpdate
   end
 
   def call_status
+    return if old_browser_leg?
+
     status = @params['CallStatus'].to_s
     return finish(status, @params['CallDuration']) if FINAL_STATUSES.key?(status)
     return unless @call.outbound?
@@ -30,13 +34,15 @@ class TwilioVoice::StatusUpdate
 
   def dial_complete
     status = @params['DialCallStatus'].to_s
-    return unless FINAL_STATUSES.key?(status)
+    return if @call.customer_in_conference? || !FINAL_STATUSES.key?(status)
 
     @call.update!(customer_call_sid: @params['DialCallSid']) if @call.customer_call_sid.blank? && @params['DialCallSid'].present?
     finish(status, @params['DialCallDuration'])
   end
 
   def conference
+    return if old_conference?
+
     case @params['StatusCallbackEvent'].to_s
     when 'participant-join'
       agent_joined if @params['CallSid'].present? && @params['CallSid'] != @call.customer_call_sid
@@ -48,11 +54,30 @@ class TwilioVoice::StatusUpdate
   def recording
     return unless @params['RecordingStatus'].to_s == 'completed' && RECORDING_SID.match?(@params['RecordingSid'].to_s)
 
-    @call.update!(recording_sid: @params['RecordingSid'], recording_duration: @params['RecordingDuration'].to_i)
-    notify
+    notify if add_recording!
   end
 
   private
+
+  def old_conference?
+    @params['FriendlyName'].present? && @params['FriendlyName'] != @call.conference_name
+  end
+
+  def old_browser_leg?
+    @call.outbound? && @call.customer_in_conference? && @params['CallSid'] == @call.provider_call_id
+  end
+
+  # Locked: the recording of the first agent arrives while the next one may be joining (both write `details`).
+  def add_recording!
+    @call.with_lock do
+      sids = @call.recording_sids
+      next false if sids.include?(@params['RecordingSid'])
+
+      total = @call.recording_duration.to_i + @params['RecordingDuration'].to_i
+      @call.update!(recording_sid: sids.first || @params['RecordingSid'], recording_duration: total,
+                    details: @call.details.merge('recording_sids' => sids + [@params['RecordingSid']]))
+    end
+  end
 
   def remember_customer_leg
     attrs = { twilio_status: @params['CallStatus'] }
@@ -61,8 +86,10 @@ class TwilioVoice::StatusUpdate
   end
 
   def agent_joined
-    @call.update!(details: @call.details.merge('conference_sid' => @params['ConferenceSid'])) if @params['ConferenceSid'].present?
-    answered!
+    @call.with_lock { @call.update!(details: @call.details.merge('conference_sid' => @params['ConferenceSid'])) } if @params['ConferenceSid'].present?
+    return answered! if @call.transfer.blank?
+
+    notify if TwilioVoice::Transfer.new(@call).joined!(@params['CallSid'])
   end
 
   def answered!

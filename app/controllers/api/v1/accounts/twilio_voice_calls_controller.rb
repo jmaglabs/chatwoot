@@ -8,19 +8,21 @@
 #   index      recent calls of the agent's voice inboxes (ringing=1: calls waiting for an agent)
 #   accept     first agent to accept a received call joins it (409 for the others)
 #   hangup     ends a live call at Twilio (the call's agent or an administrator)
-#   recording  MP3 of the call, streamed from Twilio
+#   transfer_targets / transfer / decline_transfer
+#              passes a live call to another agent of the inbox (TwilioVoice::Transfer)
+#   recording  MP3 of the call, streamed from Twilio (part=1: the one after a transfer)
 class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseController
   RECENT_LIMIT = 50
 
   before_action :ensure_agent
-  before_action :fetch_call, only: [:show, :accept, :hangup, :recording]
+  before_action :fetch_call, only: [:show, :accept, :hangup, :transfer_targets, :transfer, :decline_transfer, :recording]
   before_action :fetch_inbox, only: [:preflight, :token, :create]
   before_action :fetch_conversation, only: [:preflight, :create]
 
   def index
     calls = TwilioVoiceCall.where(account_id: Current.account.id, inbox_id: voice_inboxes.select(:id))
     calls = calls.where(inbox_id: params[:inbox_id]) if params[:inbox_id].present?
-    calls = calls.inbound.where(status: 'ringing', created_at: Channel::TwilioVoice::RING_SECONDS.max.seconds.ago..) if params[:ringing].present?
+    calls = waiting_for_agent(calls) if params[:ringing].present?
     calls = calls.includes(:inbox, :contact, :conversation, :agent).order(id: :desc).limit(RECENT_LIMIT)
     render json: { payload: calls.map(&:push_payload) }
   end
@@ -53,10 +55,8 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   end
 
   def accept
-    return render_conflict unless claim_call
+    return render_conflict unless @call.transfer.present? ? transfer_service.accept!(Current.user) : claim_call
 
-    TwilioVoice::Notifier.new(@call).updated!
-    TwilioVoice::RingTimeoutJob.set(wait: TwilioVoiceCall::ACCEPT_WINDOW).perform_later(@call.id)
     render json: @call.push_payload.merge(token_payload(@call.inbox))
   end
 
@@ -69,8 +69,27 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
     render json: @call.reload.push_payload
   end
 
+  def transfer_targets
+    render json: { payload: transfer_service.targets(Current.user) }
+  end
+
+  def transfer
+    transfer_service.start!(from: Current.user, to: Current.account.users.find_by(id: params.require(:agent_id)))
+    render json: @call.push_payload
+  rescue TwilioVoice::Transfer::Blocked => e
+    render json: { error: e.reason }, status: :unprocessable_entity
+  end
+
+  def decline_transfer
+    transfer = @call.transfer
+    return render_conflict unless transfer.present? && transfer['to'] == Current.user.id
+
+    transfer_service.give_back!(transfer['id'])
+    render json: @call.reload.push_payload
+  end
+
   def recording
-    data = TwilioVoice::RecordingFetcher.new(@call).fetch
+    data = TwilioVoice::RecordingFetcher.new(@call, part: params[:part].to_i).fetch
     response.headers['Cache-Control'] = 'private, no-store'
     send_data data, type: 'audio/mpeg', disposition: 'inline', filename: "call-#{@call.id}.mp3"
   rescue TwilioVoice::RecordingFetcher::Error => e
@@ -79,6 +98,16 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   end
 
   private
+
+  def transfer_service
+    @transfer_service ||= TwilioVoice::Transfer.new(@call)
+  end
+
+  # Received calls still ringing, plus the ones being transferred to this agent.
+  def waiting_for_agent(calls)
+    ringing = calls.inbound.where(status: 'ringing', created_at: Channel::TwilioVoice::RING_SECONDS.max.seconds.ago..)
+    ringing.or(calls.merge(TwilioVoiceCall.transfer_ringing.transferring_to(Current.user.id)))
+  end
 
   def ensure_agent
     raise Pundit::NotAuthorizedError unless Current.user.is_a?(User)
@@ -115,20 +144,24 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
 
   # Atomic: only one agent moves a ringing call to `accepting`.
   def claim_call
-    @call.with_lock do
+    claimed = @call.with_lock do
       next false unless @call.inbound? && @call.ringing?
 
       @call.update!(status: 'accepting', agent: Current.user, details: @call.details.merge('accepted_at' => Time.current.to_i))
     end
+    return false unless claimed
+
+    TwilioVoice::Notifier.new(@call).updated!
+    TwilioVoice::RingTimeoutJob.set(wait: TwilioVoiceCall::ACCEPT_WINDOW).perform_later(@call.id)
   end
 
   def can_hang_up?
-    @call.agent_id == Current.user.id || Current.account_user&.administrator?
+    [@call.agent_id, @call.expected_agent_id].include?(Current.user.id) || Current.account_user&.administrator?
   end
 
   def end_at_twilio
-    sid = @call.inbound? ? @call.customer_call_sid : @call.provider_call_id
-    return if sid.blank? || sid.start_with?('pending-')
+    sid = @call.main_call_sid
+    return if sid.blank?
 
     @call.channel.rest_client.calls(sid).update(status: 'completed')
   rescue Twilio::REST::TwilioError => e

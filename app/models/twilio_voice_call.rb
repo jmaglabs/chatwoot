@@ -26,6 +26,8 @@ class TwilioVoiceCall < ApplicationRecord
   scope :live, -> { where(status: LIVE_STATUSES) }
   scope :inbound, -> { where(direction: 'inbound') }
   scope :outbound, -> { where(direction: 'outbound') }
+  scope :transferring_to, ->(user_ids) { where("details->'transfer'->>'to' IN (?)", Array(user_ids).map(&:to_s)) }
+  scope :transfer_ringing, -> { where(status: 'in_progress').where("details->'transfer'->>'state' = 'ringing'") }
 
   STATUSES.each do |value|
     define_method("#{value}?") { status == value }
@@ -45,6 +47,40 @@ class TwilioVoiceCall < ApplicationRecord
 
   def channel
     inbox.channel
+  end
+
+  # Pending transfer to another agent (TwilioVoice::Transfer), nil when there is none or the call ended.
+  def transfer
+    details['transfer'] if live?
+  end
+
+  def transferable_by?(user)
+    in_progress? && transfer.blank? && agent_id == user.id && customer_call_sid.present?
+  end
+
+  def transfer_ringing_for?(user)
+    transfer.present? && transfer['state'] == 'ringing' && transfer['to'] == user.id
+  end
+
+  # The agent whose browser may join the call now.
+  def expected_agent_id
+    transfer.present? ? transfer['to'] : agent_id
+  end
+
+  # The customer waits in (or was moved to) a conference: every received call, and a made call after a transfer.
+  def customer_in_conference?
+    inbound? || details['in_conference'].present?
+  end
+
+  # The Twilio leg that ends the whole call: the customer's, or the agent's browser when it dialed the customer.
+  def main_call_sid
+    sid = customer_in_conference? ? customer_call_sid : provider_call_id
+    sid unless sid.to_s.start_with?('pending-')
+  end
+
+  # Recordings of the call in order: a transferred call has one per agent.
+  def recording_sids
+    details['recording_sids'].presence || [recording_sid].compact
   end
 
   # Ends the call once: the first final status wins, later callbacks only fill missing data.
@@ -71,7 +107,8 @@ class TwilioVoiceCall < ApplicationRecord
           :duration_seconds, :recording_duration, :error_code).symbolize_keys.merge(
             inbox_name: inbox&.name, inbox_phone_number: inbox&.channel.try(:phone_number),
             conversation_id: conversation&.display_id, agent_name: agent&.available_name,
-            contact: contact_payload, has_recording: recording_sid.present?
+            contact: contact_payload, has_recording: recording_sid.present?, recordings_count: recording_sids.size,
+            transfer: transfer_payload
           ).merge(timestamps_payload)
   end
 
@@ -90,6 +127,15 @@ class TwilioVoiceCall < ApplicationRecord
 
   def timestamps_payload
     { created_at: created_at&.to_i, answered_at: answered_at&.to_i, ended_at: ended_at&.to_i }
+  end
+
+  def transfer_payload
+    return if transfer.blank?
+
+    names = User.where(id: transfer.values_at('from', 'to')).index_by(&:id).transform_values(&:available_name)
+    { state: transfer['state'], returned: transfer['returned'], started_at: transfer['at'],
+      from_agent_id: transfer['from'], from_agent_name: names[transfer['from']],
+      to_agent_id: transfer['to'], to_agent_name: names[transfer['to']] }
   end
 
   def talk_seconds

@@ -364,6 +364,9 @@ Rails.application.routes.draw do
             member do
               post :accept
               post :hangup
+              get :transfer_targets
+              post :transfer
+              post :decline_transfer
               get :recording
             end
           end

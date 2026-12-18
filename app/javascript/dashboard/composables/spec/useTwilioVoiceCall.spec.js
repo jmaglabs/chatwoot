@@ -15,6 +15,8 @@ vi.mock('dashboard/api/twilioVoiceCalls', () => ({
     dial: vi.fn(),
     accept: vi.fn(),
     hangup: vi.fn(),
+    transfer: vi.fn(),
+    declineTransfer: vi.fn(),
   },
 }));
 
@@ -91,6 +93,7 @@ describe('useTwilioVoiceCall', () => {
       },
     });
     TwilioVoiceCallsAPI.hangup.mockResolvedValue({ data: {} });
+    TwilioVoiceCallsAPI.declineTransfer.mockResolvedValue({ data: {} });
   });
 
   afterEach(() => resetTwilioVoiceCallState());
@@ -191,9 +194,21 @@ describe('useTwilioVoiceCall', () => {
       const { state, restoreRinging } = useTwilioVoiceCall();
       await restoreRinging();
       expect(state.incoming.map(call => call.id)).toEqual([7]);
+    });
 
+    it('restores only a transferred call when the agent is away', async () => {
+      const transfer = { state: 'ringing', returned: true };
+      TwilioVoiceCallsAPI.ringing.mockResolvedValue({
+        data: {
+          payload: [
+            ringingCall(),
+            ringingCall({ id: 8, status: 'in_progress', transfer }),
+          ],
+        },
+      });
+      const { state, restoreRinging } = useTwilioVoiceCall();
       await restoreRinging({ canRing: false });
-      expect(TwilioVoiceCallsAPI.ringing).toHaveBeenCalledTimes(1);
+      expect(state.incoming.map(call => call.id)).toEqual([8]);
     });
   });
 
@@ -312,6 +327,138 @@ describe('useTwilioVoiceCall', () => {
 
       expect(await dial({ inboxId: 3, conversationId: 43 })).toBe(false);
       expect(TwilioVoiceCallsAPI.dial).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('transfers', () => {
+    const ANA = 1;
+    const BIA = 2;
+    const transferred = (overrides = {}, transfer = {}) =>
+      ringingCall({
+        status: 'in_progress',
+        agent_id: ANA,
+        // The call is older than any ring time; the transfer just started.
+        created_at: Math.floor(Date.now() / 1000) - 600,
+        transfer: {
+          state: 'ringing',
+          returned: false,
+          started_at: Math.floor(Date.now() / 1000),
+          from_agent_id: ANA,
+          to_agent_id: BIA,
+          ...transfer,
+        },
+        ...overrides,
+      });
+
+    const startAnswered = async () => {
+      TwilioVoiceCallsAPI.accept.mockResolvedValue({
+        data: { ...ringingCall(), status: 'accepting', token: 'tok-1' },
+      });
+      const voice = useTwilioVoiceCall();
+      await voice.answer(ringingCall());
+      FakeCall.last.emit('accept');
+      return voice;
+    };
+
+    it('passes the call on and leaves only after Twilio moved the customer', async () => {
+      vi.useFakeTimers();
+      TwilioVoiceCallsAPI.transfer.mockResolvedValue({ data: {} });
+      const { state, transfer } = await startAnswered();
+      const call = FakeCall.last;
+
+      expect(await transfer(BIA)).toBe(true);
+      expect(TwilioVoiceCallsAPI.transfer).toHaveBeenCalledWith(7, BIA);
+      expect(state.active).toBeNull();
+      expect(call.mute).toHaveBeenCalledWith(true);
+      expect(call.disconnect).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(3000);
+      expect(call.disconnect).toHaveBeenCalled();
+      expect(TwilioVoiceCallsAPI.hangup).not.toHaveBeenCalled();
+      vi.useRealTimers();
+    });
+
+    it('keeps the call and says why when the transfer is refused', async () => {
+      TwilioVoiceCallsAPI.transfer.mockRejectedValue({
+        response: { status: 422, data: { error: 'agent_busy' } },
+      });
+      const { state, transfer } = await startAnswered();
+
+      expect(await transfer(BIA)).toBe(false);
+      expect(state.error).toBe('TRANSFER_AGENT_BUSY');
+      expect(state.active).toMatchObject({
+        phase: 'in_call',
+        transferring: false,
+      });
+    });
+
+    it('is only possible during a connected call', async () => {
+      const { transfer } = useTwilioVoiceCall();
+      expect(await transfer(BIA)).toBe(false);
+      expect(TwilioVoiceCallsAPI.transfer).not.toHaveBeenCalled();
+    });
+
+    it('rings for the chosen agent, who is in the call only after joining', async () => {
+      const { state, onRinging, onUpdated, ringingCalls, answer } =
+        useTwilioVoiceCall();
+      onRinging(transferred(), { canRing: false });
+      expect(ringingCalls.value.map(call => call.id)).toEqual([7]);
+
+      const accepting = transferred({}, { state: 'accepting' });
+      TwilioVoiceCallsAPI.accept.mockResolvedValue({
+        data: { ...accepting, token: 'tok-2' },
+      });
+      await answer(transferred());
+      onUpdated(accepting, { agentId: BIA });
+      expect(state.active.phase).toBe('connecting');
+
+      onUpdated(
+        { ...transferred({ agent_id: BIA }), transfer: null },
+        { agentId: BIA }
+      );
+      expect(state.active.phase).toBe('in_call');
+    });
+
+    it('closes the popup and the call of an agent who is no longer in charge', async () => {
+      const { state, onRinging, onUpdated, answer } = useTwilioVoiceCall();
+      const back = transferred(
+        {},
+        { returned: true, from_agent_id: BIA, to_agent_id: ANA }
+      );
+      onRinging(transferred());
+      onUpdated(back, { agentId: BIA });
+      expect(state.incoming).toHaveLength(0);
+
+      TwilioVoiceCallsAPI.accept.mockResolvedValue({
+        data: { ...transferred({}, { state: 'accepting' }), token: 'tok-2' },
+      });
+      await answer(transferred());
+      onUpdated(back, { agentId: BIA });
+      expect(state.active).toBeNull();
+    });
+
+    it('gives the call back when refused, cancelled or without microphone', async () => {
+      const { onRinging, dismiss, answer, hangUp } = useTwilioVoiceCall();
+      onRinging(transferred());
+      dismiss(transferred());
+      expect(TwilioVoiceCallsAPI.declineTransfer).toHaveBeenCalledTimes(1);
+
+      TwilioVoiceCallsAPI.accept.mockResolvedValue({
+        data: { ...transferred({}, { state: 'accepting' }), token: 'tok-2' },
+      });
+      await answer(transferred());
+      await hangUp();
+      expect(TwilioVoiceCallsAPI.declineTransfer).toHaveBeenCalledTimes(2);
+      expect(TwilioVoiceCallsAPI.hangup).not.toHaveBeenCalled();
+
+      navigator.mediaDevices.getUserMedia.mockRejectedValue({
+        name: 'NotAllowedError',
+      });
+      await answer(transferred());
+      expect(TwilioVoiceCallsAPI.declineTransfer).toHaveBeenCalledTimes(3);
+
+      dismiss(ringingCall());
+      expect(TwilioVoiceCallsAPI.declineTransfer).toHaveBeenCalledTimes(3);
     });
   });
 

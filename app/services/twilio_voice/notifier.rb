@@ -18,9 +18,14 @@ class TwilioVoice::Notifier
     broadcast(UPDATED_EVENT)
   end
 
+  # Only the browser of the agent who receives the transfer rings; the others just see the update.
+  def transfer_ringing!
+    updated!
+    broadcast(RINGING_EVENT, User.where(id: @call.expected_agent_id).pluck(:pubsub_token).compact)
+  end
+
   def log_text
-    scope = @call.outbound? ? 'log_outbound' : 'log'
-    I18n.with_locale(locale) { I18n.t("twilio_voice_calls.#{scope}.#{@call.status}", **log_params) }
+    I18n.with_locale(locale) { @call.transfer.present? ? transfer_text : status_text }
   end
 
   def locale
@@ -30,8 +35,28 @@ class TwilioVoice::Notifier
 
   private
 
-  def broadcast(event)
-    tokens = recipient_tokens
+  def status_text
+    scope = @call.outbound? ? 'log_outbound' : 'log'
+    names = handoffs.map { |handoff| agent_name(handoff['to']) }
+    text = I18n.t("twilio_voice_calls.#{scope}.#{@call.status}", **log_params)
+    names.any? ? "#{text} · #{I18n.t('twilio_voice_calls.transferred', agents: names.join(', '))}" : text
+  end
+
+  def transfer_text
+    transfer = @call.transfer
+    key = transfer['returned'] ? 'returning' : 'transferring'
+    I18n.t("twilio_voice_calls.#{key}", from: agent_name(transfer['from']), to: agent_name(transfer['to']))
+  end
+
+  def handoffs
+    @call.details['handoffs'] || []
+  end
+
+  def agent_name(user_id)
+    User.find_by(id: user_id)&.available_name.presence || '-'
+  end
+
+  def broadcast(event, tokens = recipient_tokens)
     return if tokens.blank?
 
     ActionCableBroadcastJob.perform_later(tokens, event, @call.push_payload)
@@ -65,7 +90,7 @@ class TwilioVoice::Notifier
   end
 
   def log_params
-    { duration: format_duration(@call.duration_seconds), agent: @call.agent&.available_name.presence || '-',
+    { duration: format_duration(@call.duration_seconds), agent: agent_name(handoffs.first&.dig('from') || @call.agent_id),
       number: @call.outbound? ? @call.to_number : @call.from_number,
       error: @call.error_message.presence || @call.error_code.to_s }
   end
