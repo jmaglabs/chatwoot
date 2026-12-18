@@ -60,9 +60,11 @@ const buildStore = ({
   flag = true,
   dialogflowHooks = [],
   aiAgents = true,
+  botsLoad = true,
+  integrationsLoad = true,
 } = {}) => {
   const actions = {
-    get: vi.fn(),
+    get: vi.fn().mockResolvedValue(botsLoad),
     fetchAgentBotInbox: vi.fn(),
     setAgentBotInbox: vi.fn(),
     disconnectBot: vi.fn(),
@@ -87,7 +89,7 @@ const buildStore = ({
           getIntegration: () => id =>
             id === 'dialogflow' ? { id, hooks: dialogflowHooks } : {},
         },
-        actions: { get: vi.fn() },
+        actions: { get: vi.fn().mockResolvedValue(integrationsLoad) },
       },
       agentBots: {
         namespaced: true,
@@ -210,6 +212,28 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
       'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.UNKNOWN'
     );
   });
+
+  // The store actions swallow the error and resolve to false.
+  it.each([
+    ['the bots', { botsLoad: false }],
+    ['the integrations', { integrationsLoad: false }],
+  ])(
+    'does not say "None" is in use when %s could not be loaded',
+    async (_name, options) => {
+      const { wrapper } = await mountTab(options);
+
+      expect(checkedModes(wrapper)).toEqual([]);
+      expect(wrapper.text()).not.toContain('CRM_AI_AGENTS.INBOX.MODE.ACTIVE');
+      expect(
+        wrapper.find('[data-testid="inbox-mode-load-error"]').exists()
+      ).toBe(true);
+
+      await radio(wrapper, 'none').setValue(true);
+      expect(dialog(wrapper).text()).toContain(
+        'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.UNKNOWN'
+      );
+    }
+  );
 
   it('shows the list to choose from, still on "None" until an agent is linked', async () => {
     const { wrapper } = await mountTab();

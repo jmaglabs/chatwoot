@@ -38,13 +38,15 @@ export const getters = {
 };
 
 export const actions = {
+  // Resolves to whether the list was loaded.
   get: async ({ commit }) => {
     commit(types.SET_AGENT_BOT_UI_FLAG, { isFetching: true });
     try {
       const response = await AgentBotsAPI.get();
       commit(types.SET_AGENT_BOTS, response.data);
+      return true;
     } catch (error) {
-      // Ignore error
+      return false;
     } finally {
       commit(types.SET_AGENT_BOT_UI_FLAG, { isFetching: false });
     }

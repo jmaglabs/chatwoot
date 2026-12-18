@@ -181,7 +181,9 @@ export default {
         );
       }
       try {
-        await Promise.all(requests);
+        // The two lists resolve to false, instead of throwing, when they fail.
+        const results = await Promise.all(requests);
+        if (results.includes(false)) this.loadFailed = true;
       } catch (error) {
         this.loadFailed = true;
       } finally {
@@ -214,10 +216,11 @@ export default {
         });
         this.selectedMode = MODES.NONE;
         this.loadFailed = false;
-        await Promise.all([
+        const [refreshed] = await Promise.all([
           this.$store.dispatch('integrations/get'),
           this.$refs.internalAgents?.reload(),
         ]);
+        if (refreshed === false) this.loadFailed = true;
       } catch (error) {
         message = this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.ERROR');
       } finally {
