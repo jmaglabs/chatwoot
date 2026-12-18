@@ -13,6 +13,8 @@
     "CANCEL": "Cancel",
     "MUTE": "Mute",
     "UNMUTE": "Unmute",
+    "KEYPAD": "Keypad",
+    "HIDE_KEYPAD": "Hide keypad",
     "END": "End",
     "OPEN_CONVERSATION": "Open conversation",
     "ERRORS": {
@@ -137,6 +139,34 @@
         "COPY": "Copy URL",
         "COPIED": "URL copied",
         "FINISH": "Now paste the URLs below in the Twilio console"
+      }
+    },
+    "DIALER": {
+      "SIDEBAR": "Dialer",
+      "TITLE": "Dialer",
+      "DESCRIPTION": "Call any number from your call inboxes (Twilio) and see the latest calls.",
+      "NO_ORIGINS": "You are not in any call inbox (Twilio), or calls are not available on this server. Ask an administrator to add you to an inbox.",
+      "NUMBER": "Number",
+      "NUMBER_PLACEHOLDER": "+15551234567",
+      "NUMBER_HELP": "With country and area code. E.g. +1 555 123 4567.",
+      "BACKSPACE": "Delete",
+      "PLUS": "Add +",
+      "HISTORY": "Latest calls",
+      "HISTORY_EMPTY": "No calls in your inboxes yet.",
+      "HISTORY_ERROR": "Could not load the calls. Try again.",
+      "REFRESH": "Refresh",
+      "CALL_BACK": "Call again",
+      "PLAY_RECORDING": "Play recording",
+      "RECORDING_ERROR": "Recording not available.",
+      "STATUS": {
+        "RINGING": "Ringing",
+        "ACCEPTING": "Answering",
+        "DIALING": "Calling",
+        "IN_PROGRESS": "In progress",
+        "COMPLETED": "Completed",
+        "MISSED": "Missed",
+        "REJECTED": "Declined",
+        "FAILED": "Failed"
       }
     }
   }

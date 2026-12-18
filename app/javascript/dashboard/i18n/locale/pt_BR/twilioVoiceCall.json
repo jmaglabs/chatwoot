@@ -13,6 +13,8 @@
     "CANCEL": "Cancelar",
     "MUTE": "Mudo",
     "UNMUTE": "Ativar som",
+    "KEYPAD": "Teclado",
+    "HIDE_KEYPAD": "Esconder teclado",
     "END": "Encerrar",
     "OPEN_CONVERSATION": "Abrir conversa",
     "ERRORS": {
@@ -137,6 +139,34 @@
         "COPY": "Copiar URL",
         "COPIED": "URL copiada",
         "FINISH": "Agora cole as URLs abaixo no console da Twilio"
+      }
+    },
+    "DIALER": {
+      "SIDEBAR": "Discador",
+      "TITLE": "Discador",
+      "DESCRIPTION": "Ligue para qualquer número pelas suas caixas de ligação (Twilio) e veja as últimas ligações.",
+      "NO_ORIGINS": "Você não está em nenhuma caixa de ligação (Twilio), ou as ligações estão indisponíveis neste servidor. Peça a um administrador para incluir você numa caixa.",
+      "NUMBER": "Número",
+      "NUMBER_PLACEHOLDER": "+5511999999999",
+      "NUMBER_HELP": "Com código do país e DDD. Ex.: +55 11 99999-9999.",
+      "BACKSPACE": "Apagar",
+      "PLUS": "Adicionar +",
+      "HISTORY": "Últimas ligações",
+      "HISTORY_EMPTY": "Nenhuma ligação ainda nas suas caixas.",
+      "HISTORY_ERROR": "Não foi possível carregar as ligações. Tente de novo.",
+      "REFRESH": "Atualizar",
+      "CALL_BACK": "Ligar de novo",
+      "PLAY_RECORDING": "Ouvir gravação",
+      "RECORDING_ERROR": "Gravação indisponível.",
+      "STATUS": {
+        "RINGING": "Tocando",
+        "ACCEPTING": "Atendendo",
+        "DIALING": "Chamando",
+        "IN_PROGRESS": "Em andamento",
+        "COMPLETED": "Concluída",
+        "MISSED": "Não atendida",
+        "REJECTED": "Recusada",
+        "FAILED": "Falhou"
       }
     }
   }

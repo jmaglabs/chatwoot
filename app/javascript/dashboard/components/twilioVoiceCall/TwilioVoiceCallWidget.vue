@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -7,6 +7,7 @@ import { emitter } from 'shared/helpers/mitt';
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import TwilioDialpad from './TwilioDialpad.vue';
 import { formatCallDuration } from 'dashboard/composables/useWhatsappVoiceCall';
 import {
   useTwilioVoiceCall,
@@ -14,7 +15,7 @@ import {
 } from 'dashboard/composables/useTwilioVoiceCall';
 
 // "Ligação (Twilio)": popup of a received call (Atender / Ignorar) and the call bar
-// (tempo, mudo, encerrar), also used for calls the agent makes ("Chamando…").
+// (tempo, mudo, teclado, encerrar), also used for calls the agent makes ("Chamando…").
 const { t } = useI18n();
 const availability = useMapGetter('getCurrentUserAvailability');
 const accountId = useMapGetter('getCurrentAccountId');
@@ -27,6 +28,7 @@ const {
   dismiss,
   hangUp,
   toggleMute,
+  sendDigit,
   onRinging,
   onUpdated,
   restoreRinging,
@@ -44,6 +46,12 @@ const activeCall = computed(() => state.active?.call);
 const isOutbound = computed(() => !!state.active?.outbound);
 const inCall = computed(() => state.active?.phase === 'in_call');
 const isDialing = computed(() => state.active?.phase === 'dialing');
+// Teclado: tones for the customer's phone menu, only once the call is connected.
+const showKeypad = ref(false);
+watch(inCall, connected => {
+  if (!connected) showKeypad.value = false;
+});
+
 const timerLabel = computed(() => {
   if (isDialing.value) return t('TWILIO_VOICE_CALL.DIALING');
   if (state.active?.phase === 'connecting') {
@@ -101,7 +109,7 @@ watch(
 <template>
   <div
     v-if="incomingCall || activeCall"
-    class="fixed z-[60] bottom-4 ltr:right-4 rtl:left-4 w-[calc(100vw-2rem)] max-w-80 rounded-xl border border-n-weak bg-n-solid-2 shadow-lg p-4 flex flex-col gap-3"
+    class="w-[calc(100vw-2rem)] max-w-80 rounded-xl border border-n-weak bg-n-solid-2 shadow-lg p-4 flex flex-col gap-3"
     role="dialog"
     :aria-label="t('TWILIO_VOICE_CALL.TITLE')"
     data-test-id="twilio-call-widget"
@@ -162,6 +170,21 @@ watch(
           data-test-id="twilio-call-mute"
           @click="toggleMute"
         />
+        <NextButton
+          v-if="inCall"
+          icon="i-ph-dots-nine"
+          :label="
+            showKeypad
+              ? t('TWILIO_VOICE_CALL.HIDE_KEYPAD')
+              : t('TWILIO_VOICE_CALL.KEYPAD')
+          "
+          :aria-expanded="showKeypad ? 'true' : 'false'"
+          color="slate"
+          size="sm"
+          variant="faded"
+          data-test-id="twilio-call-keypad-toggle"
+          @click="showKeypad = !showKeypad"
+        />
         <router-link
           v-if="conversationLink(activeCall)"
           :to="conversationLink(activeCall)"
@@ -182,6 +205,16 @@ watch(
           data-test-id="twilio-call-end"
           @click="hangUp"
         />
+      </div>
+      <div v-if="inCall && showKeypad" class="flex flex-col gap-2">
+        <p
+          class="min-h-5 text-center text-sm tabular-nums tracking-widest text-n-slate-12 break-all"
+          data-test-id="twilio-call-digits"
+          aria-live="polite"
+        >
+          {{ state.active.digits || '' }}
+        </p>
+        <TwilioDialpad size="sm" @press="sendDigit" />
       </div>
     </template>
 
