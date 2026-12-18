@@ -136,6 +136,7 @@ const lines = computed(() =>
               :label="t('CRM_GOALS.DELETE_GOAL')"
               color="ruby"
               size="xs"
+              class="max-sm:min-h-11"
               type="button"
               :is-loading="isDeleting"
               @click="emit('confirmDelete', line.goal)"
@@ -145,6 +146,7 @@ const lines = computed(() =>
               color="slate"
               variant="ghost"
               size="xs"
+              class="max-sm:min-h-11"
               type="button"
               @click="emit('delete', null)"
             />
@@ -156,6 +158,7 @@ const lines = computed(() =>
               color="slate"
               variant="ghost"
               size="xs"
+              class="max-sm:min-h-11"
               type="button"
               @click="emit('edit', { ...line.goal, metric: line.metric })"
             />
@@ -165,6 +168,7 @@ const lines = computed(() =>
               color="ruby"
               variant="ghost"
               size="xs"
+              class="max-sm:min-h-11"
               type="button"
               @click="emit('delete', line.goal)"
             />
@@ -176,6 +180,7 @@ const lines = computed(() =>
             color="slate"
             variant="ghost"
             size="xs"
+            class="max-sm:min-h-11"
             type="button"
             @click="emit('create', line.metric)"
           />

@@ -7,6 +7,8 @@ class Api::V1::Accounts::Crm::GoalsController < Api::V1::Accounts::Crm::BaseCont
   class InvalidGoalParam < StandardError; end
 
   rescue_from InvalidGoalParam, with: :render_invalid_goal_param
+  # Two saves of the same goal at once: the second one trips the unique index.
+  rescue_from ActiveRecord::RecordNotUnique, with: :render_goal_taken
 
   before_action :set_goal, only: [:update, :destroy]
 
@@ -95,5 +97,9 @@ class Api::V1::Accounts::Crm::GoalsController < Api::V1::Accounts::Crm::BaseCont
 
   def render_invalid_goal_param(error)
     render json: { message: CrmGoal.error_text(error.message) }, status: :unprocessable_entity
+  end
+
+  def render_goal_taken
+    render json: { message: CrmGoal.error_text(:goal_taken) }, status: :unprocessable_entity
   end
 end

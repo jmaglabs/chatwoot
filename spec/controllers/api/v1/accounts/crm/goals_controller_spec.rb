@@ -46,6 +46,15 @@ RSpec.describe 'CRM goals API', type: :request do
       expect(CrmGoal.count).to eq(0)
     end
 
+    it 'answers 422, not 500, when the same goal is saved twice at once' do
+      allow_any_instance_of(CrmGoal).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique) # rubocop:disable RSpec/AnyInstance
+
+      post goals_path, params: { month: '2026-12', metric: 'won_count', target: 30 }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(CrmGoal.error_text(:goal_taken))
+    end
+
     it 'is not allowed for agents, other accounts and anonymous users' do
       params = { month: '2026-12', metric: 'won_count', target: 5 }
 

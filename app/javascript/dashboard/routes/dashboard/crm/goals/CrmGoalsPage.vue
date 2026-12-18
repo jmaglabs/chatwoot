@@ -13,7 +13,7 @@ import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import GoalForm from './components/GoalForm.vue';
 import GoalProgressRow from './components/GoalProgressRow.vue';
-import { monthLabel, monthOf, shiftMonth } from './helpers';
+import { monthLabel, shiftMonth } from './helpers';
 
 // CRM > Metas: the month of each seller against their goals, plus the team.
 // Agents see their own row and the team total; administrators set goals.
@@ -25,7 +25,10 @@ const allAgents = useMapGetter('agents/getAgents');
 const ALL = 'all';
 
 const isAdmin = computed(() => currentRole.value === 'administrator');
-const month = ref(monthOf());
+// The first month comes from the server, in the account timezone, not from
+// the browser clock.
+const month = ref(null);
+let syncingMonth = false;
 const funnelId = ref(ALL);
 const funnels = ref([]);
 const progress = ref(null);
@@ -51,7 +54,9 @@ const selectedFunnelId = computed(() =>
   funnelId.value === ALL ? null : Number(funnelId.value)
 );
 
-const currentMonthLabel = computed(() => monthLabel(month.value, locale.value));
+const currentMonthLabel = computed(() =>
+  month.value ? monthLabel(month.value, locale.value) : ''
+);
 const sellers = computed(() => progress.value?.sellers || []);
 const sellerName = user => user.available_name || user.name;
 
@@ -72,7 +77,13 @@ const load = async () => {
       month: month.value,
       funnelId: selectedFunnelId.value,
     });
-    if (request === lastRequest) progress.value = data;
+    if (request === lastRequest) {
+      progress.value = data;
+      if (!month.value && data?.month) {
+        syncingMonth = true;
+        month.value = data.month;
+      }
+    }
   } catch (error) {
     if (request === lastRequest) {
       hasError.value = true;
@@ -98,6 +109,7 @@ const closeForm = () => {
 };
 
 const changeMonth = delta => {
+  if (!month.value) return;
   month.value = shiftMonth(month.value, delta);
 };
 
@@ -168,6 +180,10 @@ const deleteGoal = async goal => {
 };
 
 watch([month, funnelId], () => {
+  if (syncingMonth) {
+    syncingMonth = false;
+    return;
+  }
   closeForm();
   confirmingId.value = null;
   load();
@@ -208,6 +224,8 @@ onMounted(() => {
             type="button"
             :aria-label="t('CRM_GOALS.PREVIOUS_MONTH')"
             :title="t('CRM_GOALS.PREVIOUS_MONTH')"
+            class="max-sm:min-h-11 max-sm:min-w-11"
+            :disabled="!month"
             @click="changeMonth(-1)"
           />
           <span
@@ -225,6 +243,8 @@ onMounted(() => {
             type="button"
             :aria-label="t('CRM_GOALS.NEXT_MONTH')"
             :title="t('CRM_GOALS.NEXT_MONTH')"
+            class="max-sm:min-h-11 max-sm:min-w-11"
+            :disabled="!month"
             @click="changeMonth(1)"
           />
         </div>
@@ -243,7 +263,7 @@ onMounted(() => {
     </div>
 
     <GoalForm
-      v-if="formState"
+      v-if="formState && month"
       :key="formState.goal ? `edit-${formState.goal.id}` : 'new'"
       :month="month"
       :funnels="funnels"

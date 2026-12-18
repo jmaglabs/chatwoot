@@ -88,7 +88,7 @@ describe('CrmGoalsPage', () => {
     await flushPromises();
 
     expect(CrmGoalsAPI.progress).toHaveBeenCalledWith({
-      month: '2026-12',
+      month: null,
       funnelId: null,
     });
     expect(wrapper.find('[data-testid="crm-goal-month"]').text()).toBe(
@@ -108,6 +108,25 @@ describe('CrmGoalsPage', () => {
     );
     expect(ana.find('[data-testid="crm-goal-percent"]').text()).toBe('50%');
     expect(dispatch).toHaveBeenCalledWith('agents/get');
+  });
+
+  it('starts on the month of the account timezone, not the browser clock', async () => {
+    // Browser already in January; the account (server) is still in December.
+    vi.setSystemTime(new Date(2027, 0, 1, 1));
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(CrmGoalsAPI.progress).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('[data-testid="crm-goal-month"]').text()).toBe(
+      'dezembro de 2026'
+    );
+
+    await wrapper.find('[data-testid="crm-goal-prev-month"]').trigger('click');
+    await flushPromises();
+    expect(CrmGoalsAPI.progress).toHaveBeenLastCalledWith({
+      month: '2026-11',
+      funnelId: null,
+    });
   });
 
   it('changes month and funnel', async () => {
