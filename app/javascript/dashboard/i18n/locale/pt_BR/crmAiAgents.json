@@ -23,7 +23,8 @@
     },
     "HANDOFFS": {
       "GIVE_BACK": "Devolver à IA",
-      "GIVEN_BACK": "A IA volta a responder esta conversa."
+      "GIVEN_BACK": "A IA volta a responder esta conversa.",
+      "NO_AI_IN_INBOX": "Esta caixa está sem IA. O alerta foi encerrado e a conversa continua com a equipe."
     },
     "REASONS": {
       "REQUESTED_BY_AI": "A IA não conseguiu ajudar",
@@ -102,16 +103,32 @@
       "EXTERNAL_DESC": "Um robô seu (webhook, API ou MCP: Claude, Codex e outros) que atende as conversas desta caixa. Cadastre e veja como conectar em Configurações > Robôs.",
       "MODE": {
         "TITLE": "Quem atende automaticamente nesta caixa",
-        "DESC": "Escolha um modo. Os dois nunca ficam ativos ao mesmo tempo.",
+        "DESC": "Escolha um modo. Só um fica ativo por vez.",
         "CRM_AI_AGENTS": "Agentes de IA internos",
         "CRM_AI_AGENTS_HELP": "Os agentes de IA do sistema respondem aqui (vários por caixa, com triagem e especialistas).",
         "EXTERNAL_BOT": "Robô externo",
         "EXTERNAL_BOT_HELP": "Um robô seu atende por webhook, API ou MCP (Claude, Codex e outros).",
+        "NONE": "Nenhum",
+        "NONE_HELP": "Ninguém responde sozinho aqui. Só a sua equipe atende. Follow-ups, campanhas, automações, saudação e aviso de ausência que estiverem ligados continuam enviando.",
         "ACTIVE": "Em uso",
         "BOT_IN_USE": "Esta caixa usa o robô externo \"{name}\". Desconecte o robô para usar os agentes internos.",
         "DIALOGFLOW_IN_USE": "Esta caixa usa o Dialogflow. Desligue-o para esta caixa em Configurações > Integrações > Dialogflow para usar os agentes internos.",
         "AGENTS_IN_USE": "Esta caixa usa {count} agente(s) de IA interno(s). Remova-os desta caixa para conectar um robô externo.",
-        "UNLINK_AGENTS": "Remover agentes internos desta caixa"
+        "UNLINK_AGENTS": "Remover agentes internos desta caixa",
+        "NOTHING_CHOSEN": "Enquanto nada estiver conectado, esta caixa continua em \"Nenhum\".",
+        "LOAD_ERROR": "Não foi possível ver quem atende nesta caixa. Atualize a página e tente de novo.",
+        "NONE_CONFIRM": {
+          "TITLE": "Deixar esta caixa sem atendimento automático?",
+          "DESC": "Será desligado desta caixa:",
+          "AGENTS": "1 agente de IA interno | {count} agentes de IA internos",
+          "BOT": "Robô externo \"{name}\"",
+          "DIALOGFLOW": "Dialogflow (para voltar a usar, conecte de novo em Configurações > Integrações)",
+          "UNKNOWN": "Todo agente de IA ou robô conectado a ela",
+          "KEEP": "Os agentes e os robôs não são apagados e continuam nas outras caixas. As conversas que esperavam por eles passam para a sua equipe.",
+          "CONFIRM": "Desligar",
+          "DONE": "Pronto. Agora só a sua equipe atende nesta caixa.",
+          "ERROR": "Não foi possível desligar. Tente de novo."
+        }
       }
     }
   },
