@@ -9,6 +9,7 @@ import { useFunnelFormat } from '../composables/useFunnelFormat';
 import { agentName } from '../helpers/funnels';
 import { HISTORY_TYPES, historyRows } from '../helpers/history';
 import { secondsSince } from '../helpers/time';
+import { formatCents } from '../../../settings/crmAi/helpers';
 
 // Read-only view of a task with its stage history.
 const props = defineProps({
@@ -16,12 +17,19 @@ const props = defineProps({
   stages: { type: Array, default: () => [] },
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
 const { duration, dateTime, priorityLabel } = useFunnelFormat();
 
 const stage = computed(
   () => props.stages.find(item => item.id === props.task.stage_id) || null
+);
+
+// Valor (R$) of the card, counted by CRM > Metas when it is won.
+const value = computed(() =>
+  props.task.value_cents === null || props.task.value_cents === undefined
+    ? ''
+    : formatCents(props.task.value_cents, locale.value)
 );
 
 const timeInStage = computed(() =>
@@ -121,6 +129,17 @@ const historyAuthor = row =>
             {{ assigneeName }}
           </template>
           <template v-else>{{ t('CRM_FUNNELS.UNASSIGNED') }}</template>
+        </dd>
+      </div>
+      <div class="flex flex-col gap-1">
+        <dt class="text-xs font-medium text-n-slate-11">
+          {{ t('CRM_FUNNELS.TASK.DETAILS.VALUE') }}
+        </dt>
+        <dd
+          data-testid="crm-task-value"
+          class="m-0 text-sm tabular-nums text-n-slate-12"
+        >
+          {{ value || t('CRM_FUNNELS.NOT_SET') }}
         </dd>
       </div>
       <div class="flex flex-col gap-1">

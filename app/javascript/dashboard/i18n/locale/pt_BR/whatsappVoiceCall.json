@@ -70,6 +70,7 @@
         "DESCRIPTION": "Mostra o botão \"Ligar\" nas conversas desta caixa. O agente pede a permissão do cliente e liga pelo navegador, com o microfone.",
         "COST": "Custo: a Meta cobra por minuto as ligações feitas pela empresa (Brasil: R$ 0,0556/min até 50 mil minutos no mês, contados em blocos de 6 segundos). O pedido de permissão é cobrado como mensagem. Ligações recebidas continuam gratuitas.",
         "LIMITS": "Limites da Meta: só liga para quem permitiu (7 dias ou sem prazo); até 1 pedido de permissão por dia e 2 por semana por cliente; até 100 ligações atendidas por cliente a cada 24 horas; 4 ligações seguidas sem resposta cancelam a permissão. Os freios de envio da caixa (horário) e a pausa de emergência também valem para ligações.",
+        "RESOURCE_OFF": "As ligações feitas estão desligadas nesta conta, por isso o botão \"Ligar\" não aparece. Peça ao administrador da plataforma para ligar o recurso \"Ligações de WhatsApp feitas\". A escolha desta caixa fica guardada.",
         "NEEDS_RECEIVE": "Ative \"Receber ligações\" antes.",
         "ENABLED": "Ligações feitas pelos agentes ativadas",
         "DISABLED": "Ligações feitas pelos agentes desativadas",

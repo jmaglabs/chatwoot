@@ -118,6 +118,9 @@ Rails.application.routes.draw do
               end
             end
             resources :activities, only: [:index]
+            resources :goals, only: [:index, :create, :update, :destroy] do
+              get :progress, on: :collection
+            end
             resource :ai_evolution, only: [:show], controller: 'ai_evolution'
             resources :attendance, only: [:index], controller: 'attendance' do
               member do
@@ -887,6 +890,8 @@ Rails.application.routes.draw do
       end
       # One page for every WhatsApp provider; each card opens that provider's app config page.
       get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
+      # Which account resources (AccountModules) a new account starts with.
+      resource :new_account_modules, path: 'settings/new_account_resources', only: [:show, :update]
 
       # resources that doesn't appear in primary navigation in super admin
       resources :account_users, only: [:new, :create, :show, :destroy]

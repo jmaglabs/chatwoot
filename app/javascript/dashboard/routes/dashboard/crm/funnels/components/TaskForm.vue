@@ -10,6 +10,10 @@ import { useFunnelFormat } from '../composables/useFunnelFormat';
 import { NO_VALUE, PRIORITIES } from '../helpers/constants';
 import { agentName } from '../helpers/funnels';
 import { fromDateTimeInput, toDateTimeInput } from '../helpers/time';
+import {
+  centsToInput,
+  parseMoneyToCents,
+} from '../../../settings/crmAi/helpers';
 
 // Create or edit a task. Selects start empty on a new task: whoever fills the
 // form chooses. The stage only comes filled when the user clicked the "+" of
@@ -25,7 +29,7 @@ const props = defineProps({
 
 const emit = defineEmits(['submit', 'cancel']);
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { priorityLabel } = useFunnelFormat();
 
 const TITLE_MAX = 255;
@@ -49,6 +53,8 @@ const form = reactive({
   dueAt: toDateTimeInput(props.task?.due_at),
   assigneeId: props.task ? (props.task.assignee?.id ?? NO_VALUE) : '',
   conversation: initialConversation(),
+  // Optional sale value (R$): what CRM > Metas sums for the won cards.
+  value: centsToInput(props.task?.value_cents, locale.value),
 });
 
 const submitted = ref(false);
@@ -63,6 +69,12 @@ const stageError = computed(() =>
   submitted.value && !form.stageId
     ? t('CRM_FUNNELS.TASK.FORM.STAGE_REQUIRED')
     : ''
+);
+
+const valueCents = computed(() => parseMoneyToCents(form.value));
+
+const valueError = computed(() =>
+  Number.isNaN(valueCents.value) ? t('CRM_FUNNELS.TASK.FORM.VALUE_INVALID') : ''
 );
 
 const stageOptions = computed(() =>
@@ -94,7 +106,7 @@ const chosen = value => value !== '' && value !== NO_VALUE && value !== null;
 
 const onSubmit = () => {
   submitted.value = true;
-  if (titleError.value || stageError.value) return;
+  if (titleError.value || stageError.value || valueError.value) return;
   const payload = {
     title: form.title.trim(),
     description: form.description.trim(),
@@ -102,6 +114,7 @@ const onSubmit = () => {
     priority: chosen(form.priority) ? form.priority : NO_VALUE,
     due_at: fromDateTimeInput(form.dueAt),
     assignee_id: chosen(form.assigneeId) ? Number(form.assigneeId) : null,
+    value_cents: valueCents.value,
   };
   // The link is only sent when it changed: someone without access to the
   // inbox of the linked conversation can still edit the rest of the task.
@@ -190,6 +203,17 @@ const onSubmit = () => {
           :disabled="isSaving"
         />
       </label>
+
+      <Input
+        id="crm-task-value"
+        v-model="form.value"
+        inputmode="decimal"
+        :label="t('CRM_FUNNELS.TASK.FORM.VALUE_LABEL')"
+        :placeholder="t('CRM_FUNNELS.TASK.FORM.VALUE_PLACEHOLDER')"
+        :message="valueError"
+        :message-type="valueError ? 'error' : 'info'"
+        :disabled="isSaving"
+      />
     </div>
 
     <ConversationPicker

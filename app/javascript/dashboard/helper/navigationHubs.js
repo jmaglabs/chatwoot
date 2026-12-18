@@ -44,6 +44,14 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_reminders',
   },
   {
+    // Monthly sales goals: agents see their own row and the team total.
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'GOALS',
+    icon: 'i-lucide-target',
+    route: 'crm_goals',
+  },
+  {
     // Administrators only (the route says so): who did what in the CRM.
     hub: 'crm',
     section: 'SALES_DAY',

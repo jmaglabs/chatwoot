@@ -5,16 +5,24 @@ import { createI18n } from 'vue-i18n';
 import WhatsappVoiceCallsPage from '../WhatsappVoiceCallsPage.vue';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 
-const { alert, isAdmin, openDialog, closeDialog } = vi.hoisted(() => ({
-  alert: vi.fn(),
-  isAdmin: { value: true },
-  openDialog: vi.fn(),
-  closeDialog: vi.fn(),
-}));
+const { alert, isAdmin, offModules, openDialog, closeDialog } = vi.hoisted(
+  () => ({
+    alert: vi.fn(),
+    isAdmin: { value: true },
+    offModules: { value: [] },
+    openDialog: vi.fn(),
+    closeDialog: vi.fn(),
+  })
+);
 
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
 vi.mock('dashboard/composables/useAdmin', () => ({
   useAdmin: () => ({ isAdmin: ref(isAdmin.value) }),
+}));
+vi.mock('dashboard/composables/useAccountModules', () => ({
+  useAccountModules: () => ({
+    isModuleOn: flag => !offModules.value.includes(flag),
+  }),
 }));
 vi.mock('vuex', () => ({
   useStore: () => ({ dispatch: vi.fn(() => Promise.resolve()) }),
@@ -63,6 +71,7 @@ describe('WhatsappVoiceCallsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     isAdmin.value = true;
+    offModules.value = [];
     WhatsappVoiceCallsAPI.getSettings.mockResolvedValue({ data: settings() });
     WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
       data: { status: 'ENABLED', error: null },
@@ -245,6 +254,40 @@ describe('WhatsappVoiceCallsPage', () => {
     );
     expect(byTestId(wrapper, 'whatsapp-calls-meta-admin-only').exists()).toBe(
       true
+    );
+  });
+
+  it('locks "Fazer ligações" with a notice while the account resource is off', async () => {
+    offModules.value = ['whatsapp_outbound_calls'];
+    WhatsappVoiceCallsAPI.getSettings.mockResolvedValue({
+      data: settings({ outbound_enabled: true }),
+    });
+    const wrapper = await mountPage();
+    const outbound = wrapper.findComponent(
+      '[data-test-id="whatsapp-outbound-calls-switch"]'
+    );
+
+    expect(byTestId(wrapper, 'whatsapp-outbound-calls-warning').text()).toBe(
+      'WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.RESOURCE_OFF'
+    );
+    expect(outbound.props('modelValue')).toBe(false);
+    expect(outbound.props('disabled')).toBe(true);
+    const inbound = wrapper.findComponent(
+      '[data-test-id="whatsapp-calls-switch"]'
+    );
+    expect(inbound.props('modelValue')).toBe(true);
+    expect(inbound.props('disabled')).toBe(false);
+  });
+
+  it('keeps "Fazer ligações" usable while the account resource is on', async () => {
+    const wrapper = await mountPage();
+    const outbound = wrapper.findComponent(
+      '[data-test-id="whatsapp-outbound-calls-switch"]'
+    );
+
+    expect(outbound.props('disabled')).toBe(false);
+    expect(byTestId(wrapper, 'whatsapp-outbound-calls-warning').exists()).toBe(
+      false
     );
   });
 });

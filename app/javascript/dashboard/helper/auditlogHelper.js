@@ -61,6 +61,10 @@ const translationKeys = {
   'crmaisetting:update': `AUDIT_LOGS.CRM_AI_SETTING.EDIT`,
   'crmaisetting:create:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
   'crmaisetting:update:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
+  // CRM > Metas: who created, changed or deleted a sales goal.
+  'crmgoal:create': `AUDIT_LOGS.CRM_GOAL.ADD`,
+  'crmgoal:update': `AUDIT_LOGS.CRM_GOAL.EDIT`,
+  'crmgoal:destroy': `AUDIT_LOGS.CRM_GOAL.DELETE`,
 };
 
 function extractAttrChange(attrChange) {
@@ -349,6 +353,7 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'Macro', key: 'MACROS' },
       { value: 'AgentBot', key: 'MCP_CALLS' },
       { value: 'CrmAiSetting', key: 'AI_BUDGET' },
+      { value: 'CrmGoal', key: 'CRM_GOALS' },
     ],
   },
   {

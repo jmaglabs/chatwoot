@@ -1,0 +1,50 @@
+{
+  "CRM_GOALS": {
+    "TITLE": "Goals",
+    "DESCRIPTION": "Monthly goals per seller and for the team. Counts the cards in the won stage, by the date they were won, in the account timezone.",
+    "DESCRIPTION_AGENT": "Your goal for the month and the team total in the funnels you are part of. Counts the cards in the won stage, by the date they were won.",
+    "MONTH_LABEL": "Month",
+    "PREVIOUS_MONTH": "Previous month",
+    "NEXT_MONTH": "Next month",
+    "FUNNEL_LABEL": "Funnel",
+    "ALL_FUNNELS": "All funnels",
+    "NEW_GOAL": "New goal",
+    "TEAM": "Whole team",
+    "TEAM_HINT": "Includes won cards without an assignee.",
+    "METRICS": {
+      "WON_COUNT": "Wins",
+      "WON_VALUE": "Value won"
+    },
+    "OF_TARGET": "{actual} of {target}",
+    "PERCENT": "{percent}%",
+    "NO_GOAL": "No goal",
+    "SET_GOAL": "Set goal",
+    "EDIT_GOAL": "Edit goal",
+    "DELETE_GOAL": "Delete goal",
+    "DELETE_CONFIRM": "Delete this goal? What was already won keeps counting.",
+    "DELETED": "Goal deleted.",
+    "SAVED": "Goal saved.",
+    "DELETE_ERROR": "Could not delete the goal.",
+    "EMPTY": "No seller with a goal or a win this month.",
+    "EMPTY_ADMIN": "Set a goal for a seller or for the team, or mark cards as won.",
+    "LOAD_ERROR": "Could not load the goals.",
+    "RETRY": "Try again",
+    "FORM": {
+      "TITLE_NEW": "New goal for {month}",
+      "TITLE_EDIT": "Edit goal for {month}",
+      "SELLER_LABEL": "Seller",
+      "FUNNEL_LABEL": "Funnel",
+      "METRIC_LABEL": "What to measure",
+      "TARGET_COUNT_LABEL": "Wins goal (cards)",
+      "TARGET_VALUE_LABEL": "Value goal (R$)",
+      "TARGET_COUNT_PLACEHOLDER": "E.g. 20",
+      "TARGET_VALUE_PLACEHOLDER": "E.g. 50,000.00",
+      "TARGET_INVALID": "Enter a goal greater than zero.",
+      "LOCKED_HINT": "To change the seller, funnel or what is measured, delete this goal and create another.",
+      "SUBMIT_CREATE": "Create goal",
+      "SUBMIT_SAVE": "Save goal",
+      "CANCEL": "Cancel",
+      "SAVE_ERROR": "Could not save the goal."
+    }
+  }
+}

@@ -110,5 +110,58 @@ RSpec.describe AccountModules do
       expect(described_class.enabled_names(fresh)).to eq(described_class::DEFAULT_ON)
       expect(described_class::DEFAULT_ON).to eq(described_class::NAMES - ['meta_capi'])
     end
+
+    context 'with a choice saved in Super Admin' do
+      before { ConfigLoader.new.process({ reconcile_only_new: true }) }
+
+      it 'starts with exactly the chosen modules, keeps the other features and leaves existing accounts alone' do
+        existing = Account.create!(name: 'Conta antiga')
+        other_flags = existing.enabled_features.keys - described_class::NAMES
+        chosen = described_class::NAMES - %w[crm_ads whatsapp_outbound_calls]
+
+        described_class.save_new_account_names!(chosen)
+
+        fresh = Account.create!(name: 'Conta nova')
+        expect(described_class.enabled_names(fresh.reload)).to eq(chosen)
+        expect(fresh.enabled_features.keys - described_class::NAMES).to eq(other_flags)
+        expect(described_class.enabled_names(existing.reload)).to eq(described_class::DEFAULT_ON)
+      end
+
+      it 'does not apply the choice again when an account is saved later' do
+        described_class.save_new_account_names!([])
+        fresh = Account.create!(name: 'Conta nova')
+        fresh.enable_features!('crm_ads')
+
+        fresh.update!(name: 'Conta renomeada')
+
+        expect(described_class.enabled_names(fresh.reload)).to eq(%w[crm_ads])
+      end
+
+      it 'follows the feature defaults for a module created after the choice was saved' do
+        choices = described_class::NAMES.index_with(false).except('crm_ads', 'meta_capi')
+        InstallationConfig.create!(name: described_class::NEW_ACCOUNT_CONFIG, value: choices)
+
+        expect(described_class.new_account_names).to eq(%w[crm_ads])
+        expect(described_class.enabled_names(Account.create!(name: 'Conta nova'))).to eq(%w[crm_ads])
+      end
+
+      it 'ignores a value that is not a list of choices and names that are not modules' do
+        config = InstallationConfig.create!(name: described_class::NEW_ACCOUNT_CONFIG, value: 'texto')
+        expect(described_class.new_account_names).to eq(described_class::DEFAULT_ON)
+
+        config.update!(value: { 'audit_logs' => true, 'crm_ads' => false })
+        fresh = Account.create!(name: 'Conta nova')
+        expect(fresh.feature_enabled?('audit_logs')).to be(false)
+        expect(described_class.enabled_names(fresh)).to eq(described_class::DEFAULT_ON - ['crm_ads'])
+      end
+
+      it 'survives the config reload of a deploy' do
+        described_class.save_new_account_names!(%w[crm_leads])
+
+        ConfigLoader.new.process({ reconcile_only_new: false })
+
+        expect(described_class.new_account_names).to eq(%w[crm_leads])
+      end
+    end
   end
 end

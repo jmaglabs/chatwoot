@@ -1,0 +1,50 @@
+{
+  "CRM_GOALS": {
+    "TITLE": "Metas",
+    "DESCRIPTION": "Metas do mês por vendedor e para a equipe. Conta os cards na etapa de ganho, pela data em que foram ganhos, no fuso da conta.",
+    "DESCRIPTION_AGENT": "Sua meta do mês e o total da equipe nos funis de que você participa. Conta os cards na etapa de ganho, pela data em que foram ganhos.",
+    "MONTH_LABEL": "Mês",
+    "PREVIOUS_MONTH": "Mês anterior",
+    "NEXT_MONTH": "Próximo mês",
+    "FUNNEL_LABEL": "Funil",
+    "ALL_FUNNELS": "Todos os funis",
+    "NEW_GOAL": "Nova meta",
+    "TEAM": "Equipe toda",
+    "TEAM_HINT": "Inclui os cards ganhos sem responsável.",
+    "METRICS": {
+      "WON_COUNT": "Ganhos",
+      "WON_VALUE": "Valor ganho"
+    },
+    "OF_TARGET": "{actual} de {target}",
+    "PERCENT": "{percent}%",
+    "NO_GOAL": "Sem meta",
+    "SET_GOAL": "Definir meta",
+    "EDIT_GOAL": "Editar meta",
+    "DELETE_GOAL": "Excluir meta",
+    "DELETE_CONFIRM": "Excluir esta meta? O que já foi ganho continua contando.",
+    "DELETED": "Meta excluída.",
+    "SAVED": "Meta salva.",
+    "DELETE_ERROR": "Não foi possível excluir a meta.",
+    "EMPTY": "Nenhum vendedor com meta ou ganho neste mês.",
+    "EMPTY_ADMIN": "Defina uma meta para um vendedor ou para a equipe, ou marque cards como ganhos.",
+    "LOAD_ERROR": "Não foi possível carregar as metas.",
+    "RETRY": "Tentar de novo",
+    "FORM": {
+      "TITLE_NEW": "Nova meta de {month}",
+      "TITLE_EDIT": "Editar meta de {month}",
+      "SELLER_LABEL": "Vendedor",
+      "FUNNEL_LABEL": "Funil",
+      "METRIC_LABEL": "O que medir",
+      "TARGET_COUNT_LABEL": "Meta de ganhos (cards)",
+      "TARGET_VALUE_LABEL": "Meta de valor (R$)",
+      "TARGET_COUNT_PLACEHOLDER": "Ex.: 20",
+      "TARGET_VALUE_PLACEHOLDER": "Ex.: 50.000,00",
+      "TARGET_INVALID": "Informe uma meta maior que zero.",
+      "LOCKED_HINT": "Para mudar vendedor, funil ou o que medir, exclua esta meta e crie outra.",
+      "SUBMIT_CREATE": "Criar meta",
+      "SUBMIT_SAVE": "Salvar meta",
+      "CANCEL": "Cancelar",
+      "SAVE_ERROR": "Não foi possível salvar a meta."
+    }
+  }
+}

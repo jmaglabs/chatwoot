@@ -33,7 +33,8 @@
         "CONVERSATION_DELETIONS": "Conversations (deletions and exports)",
         "MESSAGE_DELETIONS": "Message deletions",
         "MCP_CALLS": "Bot MCP calls",
-        "AI_BUDGET": "AI settings"
+        "AI_BUDGET": "AI settings",
+        "CRM_GOALS": "Sales goals"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -129,6 +130,11 @@
     "CRM_AI_SETTING": {
       "EDIT": "{agentName} changed the AI settings (provider, API key, model, monthly limit or alert)",
       "EDIT_BY_PLATFORM": "The platform administrator changed the monthly AI budget or its spending alert"
+    },
+    "CRM_GOAL": {
+      "ADD": "{agentName} created a sales goal (#{id})",
+      "EDIT": "{agentName} changed a sales goal (#{id})",
+      "DELETE": "{agentName} deleted a sales goal (#{id})"
     }
   }
 }
