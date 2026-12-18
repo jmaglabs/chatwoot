@@ -1,9 +1,9 @@
 # Flows of one WhatsApp Cloud API inbox, used by the "Flows do WhatsApp" screen
 # of the account. Administrators only:
 # list the Flows copied from Meta, sync them, create or clone a Flow, upload its
-# Flow JSON, publish, deprecate or delete a draft, open the preview and choose
-# which answers are copied to the contact. Publish and deprecate cannot be
-# undone on Meta; the screen asks for confirmation before calling them.
+# Flow JSON, publish, deprecate or delete a draft and choose which answers are
+# copied to the contact. Publish and deprecate cannot be undone on Meta; the
+# screen asks for confirmation before calling them.
 # Publishing is refused here too while the Flow has validation errors, and
 # deleting a draft turns off the lead rules that use it.
 class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::BaseController
@@ -106,11 +106,6 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
       @flow.destroy!
     end
     render json: { deactivated_lead_rules: turned_off }
-  end
-
-  def preview
-    preview = client.preview(@flow.flow_id) || {}
-    render json: { preview_url: preview['preview_url'], expires_at: preview['expires_at'] }
   end
 
   private

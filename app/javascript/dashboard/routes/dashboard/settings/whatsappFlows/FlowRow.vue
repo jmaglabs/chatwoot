@@ -10,8 +10,8 @@ import WhatsappFlowStatusBadge from './components/WhatsappFlowStatusBadge.vue';
 import { DEPRECATABLE_STATUSES } from './components/helpers';
 
 // One Flow in the "Flows do WhatsApp" list: name, status, categories and
-// number. Clicking opens the Flow; the eye opens the Meta preview and the menu
-// has the same actions as the Flow view (publish, deprecate, delete a draft).
+// number. Clicking opens the Flow; the menu has the same actions as the Flow
+// view (publish, deprecate, delete a draft).
 const props = defineProps({
   flow: {
     type: Object,
@@ -21,13 +21,9 @@ const props = defineProps({
     type: Object,
     required: true,
   },
-  isPreviewLoading: {
-    type: Boolean,
-    default: false,
-  },
 });
 
-const emit = defineEmits(['open', 'edit', 'preview', 'action']);
+const emit = defineEmits(['open', 'edit', 'action']);
 const { t } = useI18n();
 const isMenuOpen = ref(false);
 
@@ -158,19 +154,7 @@ const onMenuAction = ({ action }) => {
         </div>
       </div>
     </div>
-    <div class="flex items-center gap-2 shrink-0" @click.stop @keydown.stop>
-      <Button
-        v-tooltip.top="t('WHATSAPP_FLOWS.PAGE.ROW.PREVIEW')"
-        icon="i-lucide-eye"
-        color="slate"
-        size="sm"
-        :is-loading="isPreviewLoading"
-        :aria-label="
-          t('WHATSAPP_FLOWS.PAGE.ROW.PREVIEW_OPEN', { name: flow.name })
-        "
-        data-test-id="flows-row-preview"
-        @click="emit('preview')"
-      />
+    <div class="shrink-0" @click.stop @keydown.stop>
       <div v-on-click-outside="closeMenu" class="relative">
         <Button
           icon="i-lucide-ellipsis-vertical"
