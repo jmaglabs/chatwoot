@@ -892,6 +892,10 @@ Rails.application.routes.draw do
       end
       # One page for every WhatsApp provider; each card opens that provider's app config page.
       get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
+      # SMTP server of the system emails; wins over the SMTP_* environment variables.
+      resource :smtp_settings, path: 'settings/smtp', only: [:show, :update, :destroy] do
+        post :send_test, on: :member
+      end
       # Which account resources (AccountModules) a new account starts with.
       resource :new_account_modules, path: 'settings/new_account_resources', only: [:show, :update]
 

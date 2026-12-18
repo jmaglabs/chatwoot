@@ -1,7 +1,10 @@
 class ApplicationMailer < ActionMailer::Base
   include ActionView::Helpers::SanitizeHelper
 
-  default from: ENV.fetch('MAILER_SENDER_EMAIL', 'Chatwoot <accounts@chatwoot.com>')
+  add_delivery_method :installation_smtp, InstallationSmtpSettings::Delivery
+
+  # `proc`, not a lambda: Devise passes an argument to it.
+  default from: proc { InstallationSmtpSettings.sender }
   before_action { ensure_current_account(params.try(:[], :account)) }
   around_action :switch_locale
   layout 'mailer/base'
@@ -27,10 +30,20 @@ class ApplicationMailer < ActionMailer::Base
   rescue_from(*ExceptionList::SMTP_EXCEPTIONS, with: :handle_smtp_exceptions)
 
   def smtp_config_set_or_development?
-    ENV.fetch('SMTP_ADDRESS', nil).present? || Rails.env.development?
+    InstallationSmtpSettings.configured? || Rails.env.development?
   end
 
   private
+
+  # The SMTP server saved in Super Admin wins over the environment. Inboxes with their own SMTP keep it.
+  def mail(headers = {}, &)
+    return super if headers[:delivery_method] || (@_mail_was_called && headers.blank?)
+
+    smtp = InstallationSmtpSettings.current
+    return super unless smtp
+
+    super(headers.merge(delivery_method: :installation_smtp, delivery_method_options: smtp.delivery_settings), &)
+  end
 
   def handle_smtp_exceptions(message)
     Rails.logger.warn 'Failed to send Email'

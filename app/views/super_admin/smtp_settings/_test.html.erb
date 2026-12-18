@@ -1,0 +1,27 @@
+<%# superadmin/smtpSettings.js adds the fields of the settings form to this one and shows the answer here. %>
+<%= render "card", title: t("super_admin.smtp.test.title") do %>
+  <%= form_with url: send_test_super_admin_smtp_settings_path, method: :post,
+                html: { novalidate: true,
+                        data: { smtp_test: "smtp-settings-form", pending_text: t("super_admin.smtp.test.pending"),
+                                failed_text: t("super_admin.smtp.test.failed_request") } } do |form| %>
+    <div class="space-y-4 px-5 py-4">
+      <p class="text-body-main text-n-slate-11"><%= t("super_admin.smtp.test.description") %></p>
+      <div>
+        <%= form.label :recipient, t("super_admin.smtp.test.recipient"), for: "smtp_test_recipient", class: "mb-1.5 block text-label text-n-slate-12" %>
+        <%= form.email_field :recipient, value: current_super_admin.email, id: "smtp_test_recipient", class: ui(:input, "sm:max-w-md") %>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <%= render "button", as: :button, label: t("super_admin.smtp.test.button"), variant: :secondary, type: "submit", name: "source", value: "screen" %>
+        <% if !@saved && InstallationSmtpSettings.stack_configured? %>
+          <%= render "button", as: :button, label: t("super_admin.smtp.test.button_stack"), variant: :secondary, type: "submit", name: "source", value: "stack" %>
+        <% end %>
+      </div>
+      <div role="status" aria-live="polite" data-smtp-test-result>
+        <div class="hidden rounded-lg border px-3.5 py-2.5 text-body-main" data-smtp-test-box>
+          <p class="break-words" data-smtp-test-message></p>
+          <p class="mt-1 break-words text-label-small" data-smtp-test-detail></p>
+        </div>
+      </div>
+    </div>
+  <% end %>
+<% end %>
