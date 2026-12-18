@@ -155,7 +155,7 @@ class Notification::PushNotificationService
   def fcm_notification
     {
       title: notification.push_message_title,
-      body: notification.push_message_body
+      body: notification.push_message_body.delete_prefix(': ')
     }
   end
 
