@@ -153,5 +153,48 @@ describe('AccountHealth', () => {
         expect(wrapper.text()).toContain(single);
       }
     );
+
+    describe('guidance', () => {
+      const GUIDANCE = 'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.GUIDANCE';
+      const other = 'https://other.example.test/hook';
+      const mountWith = webhookConfiguration =>
+        mountComponent({
+          ...health(undefined),
+          webhook_configuration: webhookConfiguration,
+        });
+
+      it.each([
+        ['NOT_CONFIGURED', {}],
+        ['URL_MISMATCH', { application: other }],
+        ['OWN_ADDRESS', { phone_number: other, application: single }],
+        [
+          'OWN_ADDRESS',
+          { whatsapp_business_account: other, application: single },
+        ],
+      ])(
+        'shows %s and only leads to the configuration tab',
+        async (key, configuration) => {
+          const wrapper = mountWith(configuration);
+          expect(wrapper.text()).toContain(`${GUIDANCE}.${key}`);
+
+          const buttons = wrapper
+            .findAllComponents(ButtonV4)
+            .filter(button => !button.props('icon'));
+          expect(buttons).toHaveLength(2);
+          await buttons[1].trigger('click');
+
+          expect(wrapper.emitted('goToConfiguration')).toHaveLength(1);
+        }
+      );
+
+      it('shows nothing to do once the webhook is configured', () => {
+        const wrapper = mountWith({ application: single });
+
+        expect(wrapper.text()).not.toContain(GUIDANCE);
+        expect(wrapper.text()).not.toContain(
+          'INBOX_MGMT.ACCOUNT_HEALTH.ERRORS.GO_TO_CONFIGURATION'
+        );
+      });
+    });
   });
 });
