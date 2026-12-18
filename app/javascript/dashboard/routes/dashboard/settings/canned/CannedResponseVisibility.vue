@@ -34,7 +34,7 @@ const options = computed(() => [
     <div
       role="radiogroup"
       aria-labelledby="canned-response-visibility-label"
-      class="grid grid-cols-2 gap-2"
+      class="grid gap-2 sm:grid-cols-2"
     >
       <label
         v-for="option in options"

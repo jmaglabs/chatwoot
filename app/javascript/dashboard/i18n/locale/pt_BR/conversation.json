@@ -13,6 +13,21 @@
     "404": "Desculpe, não conseguimos encontrar a conversa. Por favor, tente novamente",
     "SWITCH_VIEW_LAYOUT": "Alternar o layout",
     "DASHBOARD_APP_TAB_MESSAGES": "Mensagens",
+    "UNVERIFIED_VISITOR": {
+      "BADGE": "Não verificado",
+      "TITLE": "Visitante não verificado",
+      "DESCRIPTION": "Seu site não enviou uma identidade verificada para esta conversa, então o Chatwoot não consegue confirmar quem é o visitante.",
+      "ADVICE": "Não abra links nem faça login a partir desta conversa. Confirme quem é o visitante antes de passar dados da conta."
+    },
+    "UNVERIFIED_LINK": {
+      "TITLE": "Abrir este link?",
+      "DESCRIPTION": "Este link veio de um visitante não verificado. Confira para onde ele leva antes de abrir.",
+      "TEXT_MISMATCH": "O texto do link mostra {shown}, mas ele leva para {destination}.",
+      "CONFIRM": "Abrir {domain}",
+      "COPY": "Copiar link",
+      "COPIED": "Link copiado",
+      "DONT_ASK_AGAIN": "Não perguntar de novo para {domain}"
+    },
     "UNVERIFIED_SESSION": "A identidade deste usuário não foi verificada",
     "NO_MESSAGE_1": "Oh oh! Parece que não há mensagens de clientes na sua caixa de entrada.",
     "NO_MESSAGE_2": " para enviar uma mensagem para sua página!",
@@ -230,7 +245,22 @@
         "SEARCH_PLACEHOLDER": "Pesquisar variáveis",
         "DESCRIPTION": "Descrição",
         "VALUE": "Valor",
-        "NO_VALUE": "Nenhum valor para esta conversa"
+        "NO_VALUE": "Nenhum valor para esta conversa",
+        "LABELS": {
+          "CONVERSATION_ID": "ID da conversa",
+          "CONTACT_ID": "ID do contato",
+          "CONTACT_NAME": "Nome do contato",
+          "CONTACT_FIRST_NAME": "Primeiro nome do contato",
+          "CONTACT_LAST_NAME": "Sobrenome do contato",
+          "CONTACT_EMAIL": "E-mail do contato",
+          "CONTACT_PHONE": "Telefone do contato",
+          "AGENT_NAME": "Nome do agente",
+          "AGENT_FIRST_NAME": "Primeiro nome do agente",
+          "AGENT_LAST_NAME": "Sobrenome do agente",
+          "AGENT_EMAIL": "E-mail do agente",
+          "INBOX_NAME": "Nome da caixa de entrada",
+          "INBOX_ID": "ID da caixa de entrada"
+        }
       },
       "EMOJI": {
         "SEARCH_PLACEHOLDER": "Pesquisar emojis",
@@ -326,7 +356,7 @@
       "MESSAGE_SIGN_TOOLTIP": "Assinatura de mensagem",
       "ENABLE_SIGN_TOOLTIP": "Ativar assinatura",
       "DISABLE_SIGN_TOOLTIP": "Desativar assinatura",
-      "MSG_INPUT": "Shift + enter para nova linha. Digite '/' para selecionar uma Resposta Pronta.",
+      "MSG_INPUT": "Shift + enter para nova linha. Digite '/' para selecionar uma resposta rápida.",
       "PRIVATE_MSG_INPUT": "A mensagem será visível apenas para agentes",
       "MESSAGING_RESTRICTED": "Você não pode responder esta conversa",
       "MESSAGING_RESTRICTED_WHATSAPP": "Você só pode responder usando uma mensagem de modelo devido à restrição da janela de 24 horas",
@@ -417,7 +447,7 @@
       "REPLY_TO": "Responder mensagem",
       "FORWARD_EMAIL": "Encaminhar e-mail",
       "DELETE": "Excluir",
-      "CREATE_A_CANNED_RESPONSE": "Adicionar às respostas prontas",
+      "CREATE_A_CANNED_RESPONSE": "Adicionar às respostas rápidas",
       "TRANSLATE": "Traduzir",
       "COPY_PERMALINK": "Copiar link para a mensagem",
       "LINK_COPIED": "URL da mensagem copiada para a área de transferência",
@@ -516,9 +546,9 @@
       "NEW_LINK": "Clique aqui para criar etiquetas"
     },
     "CANNED_RESPONSES": {
-      "TITLE": "Criar respostas prontas",
-      "DESCRIPTION": "Os modelos de respostas prontas ajudam você a responder rapidamente a uma conversa. Os agentes podem digitar o caractere '/' seguido pelo atalho para inserir uma resposta.",
-      "NEW_LINK": "Clique aqui para criar uma resposta pronta"
+      "TITLE": "Criar respostas rápidas",
+      "DESCRIPTION": "Os modelos de respostas rápidas ajudam você a responder rapidamente a uma conversa. Os agentes podem digitar o caractere '/' seguido pelo atalho para inserir uma resposta.",
+      "NEW_LINK": "Clique aqui para criar uma resposta rápida"
     }
   },
   "CONVERSATION_SIDEBAR": {
