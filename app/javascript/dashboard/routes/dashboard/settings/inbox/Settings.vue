@@ -1609,6 +1609,7 @@ export default {
         </div>
         <div v-if="selectedTabKey === 'whatsapp-health'">
           <AccountHealth
+            :inbox-id="inbox.id"
             :health-data="healthData"
             :health-error="healthError"
             :is-embedded-signup="isEmbeddedSignupWhatsApp"

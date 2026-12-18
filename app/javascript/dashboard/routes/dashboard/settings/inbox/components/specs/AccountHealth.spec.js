@@ -1,6 +1,7 @@
 import { shallowMount } from '@vue/test-utils';
 import ButtonV4 from 'next/button/Button.vue';
 import AccountHealth from '../AccountHealth.vue';
+import WhatsappAccountNotices from '../WhatsappAccountNotices.vue';
 
 const { locale } = vi.hoisted(() => ({ locale: { value: 'en' } }));
 
@@ -105,6 +106,20 @@ describe('AccountHealth', () => {
     expect(wrapper.text()).not.toContain(
       'INBOX_MGMT.ACCOUNT_HEALTH.FIELDS.DISPLAY_NAME_STATUS.DESCRIPTIONS.UNKNOWN'
     );
+  });
+
+  it('keeps the notices of Meta visible when the health data fails', () => {
+    const wrapper = mountComponent(null, {
+      inboxId: 7,
+      healthError: { type: 'api', message: 'Offline' },
+    });
+
+    expect(wrapper.findComponent(WhatsappAccountNotices).props('inboxId')).toBe(
+      7
+    );
+    expect(
+      mountComponent(null).findComponent(WhatsappAccountNotices).exists()
+    ).toBe(false);
   });
 
   it('shows the current error instead of stale health data', () => {

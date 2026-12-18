@@ -31,6 +31,7 @@
     },
     "ERROR_CODES": {
       "contact_opted_out": "O contato pediu para não receber mensagens automáticas",
+      "marketing_opted_out": "O contato pediu no WhatsApp para não receber marketing",
       "account_paused": "Os envios automáticos estavam pausados",
       "already_running": "Este follow-up já estava rodando na conversa",
       "flow_inactive": "O follow-up estava desligado",
@@ -99,7 +100,7 @@
       "TITLE": "Quem ela alcança agora",
       "COUNT": "{count} contatos",
       "OVER_LIMIT": "Mais de {max} contatos: restrinja os filtros antes de iniciar.",
-      "OPTED_OUT": "{count} deles pediram para não receber mensagens automáticas e serão pulados.",
+      "OPTED_OUT": "{count} deles pediram para não receber campanhas ou mensagens automáticas e serão pulados.",
       "PAUSED": "Os envios automáticos estão pausados nesta conta. A campanha não pode ser iniciada até serem retomados.",
       "EMPTY": "Nenhum card corresponde a esses filtros.",
       "SAMPLE": "Alguns dos cards",
@@ -143,7 +144,7 @@
       "LOADING": "Contando o público...",
       "DESCRIPTION_MESSAGE": "A mensagem entra na fila para {count} contatos agora. Não dá para desfazer, só cancelar o que ainda estiver na fila.",
       "DESCRIPTION_FLOW": "O follow-up começa para {count} contatos agora. Cada um ainda pode ser cancelado depois.",
-      "OPTED_OUT": "{count} contatos pediram para não receber mensagens automáticas e serão pulados.",
+      "OPTED_OUT": "{count} contatos pediram para não receber campanhas ou mensagens automáticas e serão pulados.",
       "CONFIRM": "Iniciar agora"
     },
     "CANCEL_DIALOG": {

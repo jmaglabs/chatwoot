@@ -56,6 +56,7 @@
       "ON_MANUAL_BY": "Marked by {name} on {date}.",
       "ON_MANUAL": "Marked on {date}.",
       "ON_API": "Marked through the API on {date}.",
+      "MARKETING_STOPPED": "On {date} the customer asked on WhatsApp to stop marketing messages. Campaigns do not reach this contact. Only the customer can undo it, in WhatsApp.",
       "ADMIN_ONLY": "Only administrators can remove this mark.",
       "MARKED": "The contact will not receive automated messages.",
       "REMOVED": "Automated messages allowed again for this contact.",

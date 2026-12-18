@@ -70,6 +70,10 @@ class InboxPolicy < ApplicationPolicy
     @account_user.administrator?
   end
 
+  def whatsapp_account_notices?
+    @account_user.administrator?
+  end
+
   def health?
     @account_user.administrator?
   end

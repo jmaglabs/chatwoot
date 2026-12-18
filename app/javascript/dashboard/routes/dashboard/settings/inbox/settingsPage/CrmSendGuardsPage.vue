@@ -49,6 +49,7 @@ const ERROR_CODES = [
   'messaging_window_closed',
   'message_invalid',
   'contact_opted_out',
+  'marketing_opted_out',
   'account_paused',
   'human_took_over',
   'conversation_closed',

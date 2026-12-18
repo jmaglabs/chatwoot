@@ -633,7 +633,7 @@
   display_title: 'Enable WAHA'
   value: false
   locked: false
-  description: 'Show the WAHA (QR Code) provider when creating WhatsApp inboxes'
+  description: 'Show the WAHA API provider when creating WhatsApp inboxes'
   type: boolean
 - name: WAHA_API_URL
   display_title: 'WAHA API URL'

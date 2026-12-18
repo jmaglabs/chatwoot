@@ -24,6 +24,14 @@ RSpec.describe 'Contact CRM opt-out API', type: :request do
                                               'can_remove' => true)
     end
 
+    it 'tells when the customer stopped marketing on WhatsApp' do
+      create(:whatsapp_marketing_preference, contact: contact, changed_at: Time.utc(2026, 12, 18, 12))
+
+      get url, headers: agent.create_new_auth_token, as: :json
+
+      expect(response.parsed_body).to include('opted_out' => false, 'marketing_opted_out_at' => '2026-12-18T12:00:00Z')
+    end
+
     it 'hides contacts of another account' do
       other_contact = create(:contact)
 

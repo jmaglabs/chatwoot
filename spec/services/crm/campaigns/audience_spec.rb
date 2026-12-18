@@ -30,6 +30,17 @@ RSpec.describe Crm::Campaigns::Audience do
                                       ])
   end
 
+  it 'counts once each contact that asked to stop, for everything or for marketing' do
+    first = card
+    second = card
+    card
+    create(:crm_contact_opt_out, contact: first.contact)
+    create(:whatsapp_marketing_preference, contact: first.contact)
+    create(:whatsapp_marketing_preference, contact: second.contact)
+
+    expect(described_class.new(account, funnel_id: funnel.id).opted_out_count).to eq(2)
+  end
+
   it 'reaches closed cards when their stage is chosen' do
     card
     lost = card(stage: lost_stage)
