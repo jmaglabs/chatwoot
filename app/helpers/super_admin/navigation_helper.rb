@@ -71,20 +71,20 @@ module SuperAdmin::NavigationHelper
     overview = { label: t('super_admin.navigation.overview'), url: super_admin_settings_path, icon: 'i-lucide-layout-grid',
                  active: controller_name == 'settings' }
 
-    [overview] + menu_settings_pages.map do |feature_key, attrs|
+    menu_settings_pages.map do |feature_key, attrs|
       group_key = SETTINGS_GROUPS.keys.find { |key| SETTINGS_GROUPS[key].include?(feature_key) }
       next whatsapp_nav_item(current_config, group_key) if feature_key == 'waha'
 
       { label: attrs['name'], url: settings_page_url(attrs['config_key']), group: (t(group_key) if group_key),
         icon: attrs['icon'], active: attrs['config_key'] == current_config && !SuperAdmin::WhatsappProvidersHelper.hub_config?(current_config) }
-    end
+    end.insert(1, new_account_modules_nav_item).unshift(overview)
   end
 
   # Settings and Monitor swap the sidebar for their own links; nil on every other page.
   def section_nav
     if settings_open?
       current_config = params[:config] || 'general' if controller_name == 'app_configs'
-      { label: t('super_admin.navigation.settings'), items: settings_nav_items(current_config).insert(2, new_account_modules_nav_item) }
+      { label: t('super_admin.navigation.settings'), items: settings_nav_items(current_config) }
     elsif monitor_open?
       { label: t('super_admin.navigation.monitor'), items: monitor_nav_items }
     end

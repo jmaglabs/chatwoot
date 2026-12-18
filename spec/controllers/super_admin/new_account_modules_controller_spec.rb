@@ -69,6 +69,22 @@ RSpec.describe 'Super Admin resources of new accounts', type: :request do
       expect(saved_config).to be_nil
     end
 
+    it 'records who changed the default, outside the audit logs of the accounts, and shows it' do
+      get path
+      expect(page.at_css('[data-last-change]')).to be_nil
+
+      expect { patch path, params: { modules: ['', *AccountModules::DEFAULT_ON] } }.not_to change(Audited::Audit, :count)
+      patch path, params: { modules: ['', *(AccountModules::DEFAULT_ON - %w[ai_agents]), 'meta_capi'] }
+
+      audit = AccountModules.last_new_account_change
+      expect(audit).to have_attributes(auditable_id: saved_config.id, associated_type: nil, associated_id: nil, user_id: super_admin.id)
+      expect(audit.audited_changes).to eq('enabled' => %w[meta_capi], 'disabled' => %w[ai_agents], 'super_admin' => super_admin.name)
+
+      get path
+      shown = page.at_css('[data-last-change]').text
+      expect(shown).to include(super_admin.name, AccountModules.label('meta_capi'), AccountModules.label('ai_agents'))
+    end
+
     it 'applies to an account created in Super Admin' do
       AccountModules.save_new_account_names!(%w[crm_leads])
 
@@ -80,6 +96,7 @@ RSpec.describe 'Super Admin resources of new accounts', type: :request do
     it 'is linked from the settings overview and marked as current in the settings menu' do
       get super_admin_settings_path
       expect(page.css("a[data-filter-item][href='#{path}']").size).to eq(1)
+      expect(page.css("#command-bar a[href='#{path}']").size).to eq(1)
 
       get path
       current = page.css('a[aria-current="page"]').map { |link| link['href'] }
