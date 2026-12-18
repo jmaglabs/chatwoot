@@ -65,6 +65,16 @@ RSpec.describe Whatsapp::Flows::ResponseProcessor do
     expect(message.content_attributes['whatsapp_flow_response']['copied_fields']).to contain_exactly('full_name', 'email', 'plan', 'accepts')
   end
 
+  it 'keeps the labels and the copy to the contact for answers that arrive after the Flow was deleted in Chatwoot' do
+    flow.update!(contact_mapping: { 'full_name' => 'name' }, status: 'DEPRECATED', removed_at: Time.current)
+
+    message = receive(token: WhatsappFlow.build_token(flow.flow_id))
+
+    expect(message.content_attributes['whatsapp_flow_response']).to include('whatsapp_flow_id' => flow.id, 'flow_name' => 'Cadastro',
+                                                                            'copied_fields' => ['full_name'])
+    expect(message.sender.reload.name).to eq('Maria Teste')
+  end
+
   it 'skips an email that belongs to another contact and keeps the message' do
     create(:contact, account: account, email: 'maria@example.test')
     flow.update!(contact_mapping: { 'email' => 'email', 'full_name' => 'name' })

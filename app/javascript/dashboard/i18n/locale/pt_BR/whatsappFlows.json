@@ -174,13 +174,26 @@
       "DEPRECATE_BODY": "Descontinuar não tem volta: o Flow deixa de poder ser enviado e não pode ser reativado na Meta.",
       "DEPRECATE_CONFIRM": "Descontinuar definitivamente",
       "DEPRECATE_SUCCESS": "Flow descontinuado",
-      "DELETE": "Apagar rascunho",
-      "DELETE_TITLE": "Apagar este rascunho?",
-      "DELETE_BODY": "O rascunho é apagado na Meta e aqui.",
+      "DELETE": "Apagar",
+      "DELETE_TITLE": "Apagar o Flow \"{name}\"?",
+      "DELETE_META": {
+        "DRAFT": "Na Meta: o rascunho é apagado. Isso não tem volta.",
+        "ACTIVE": "Na Meta: o Flow será descontinuado, porque a Meta só apaga rascunhos. Isso não tem volta: ele deixa de poder ser enviado e aberto pelos clientes.",
+        "DEPRECATED": "Na Meta: nada muda. O Flow continua lá como descontinuado, porque a Meta só apaga rascunhos."
+      },
+      "DELETE_HERE": {
+        "DRAFT": "No Chatwoot: ele some da lista.",
+        "ACTIVE": "No Chatwoot: ele some da lista e não volta ao sincronizar. As respostas já recebidas continuam nas conversas e nos contatos.",
+        "DEPRECATED": "No Chatwoot: ele some da lista e não volta ao sincronizar. As respostas já recebidas continuam nas conversas e nos contatos."
+      },
       "DELETE_RULES": "Estas regras de Lead usam este Flow e serão desativadas: {names}.",
-      "DELETE_CONFIRM": "Apagar rascunho",
-      "DELETE_SUCCESS": "Rascunho apagado",
-      "DELETE_SUCCESS_RULES": "Rascunho apagado. Regras de Lead desativadas: {names}",
+      "DELETE_CONFIRM": {
+        "DRAFT": "Apagar",
+        "ACTIVE": "Descontinuar e apagar",
+        "DEPRECATED": "Apagar"
+      },
+      "DELETE_SUCCESS": "Flow apagado",
+      "DELETE_SUCCESS_RULES": "Flow apagado. Regras de Lead desativadas: {names}",
       "ERROR": "A Meta recusou a ação",
       "PUBLISHED_HINT": "Flows publicados não mudam mais. Para alterar, crie um novo Flow copiando este.",
       "PUBLISH_PENDING": "Envie as páginas para a Meta antes de publicar."

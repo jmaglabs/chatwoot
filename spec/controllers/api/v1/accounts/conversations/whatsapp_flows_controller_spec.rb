@@ -20,6 +20,7 @@ RSpec.describe 'Conversation WhatsApp Flows API', type: :request do
 
   it 'lists the published Flows of the inbox and the window state' do
     create(:whatsapp_flow, inbox: inbox, status: 'DRAFT')
+    create(:whatsapp_flow, inbox: inbox, status: 'PUBLISHED', removed_at: Time.current)
 
     get url, headers: agent.create_new_auth_token, as: :json
 

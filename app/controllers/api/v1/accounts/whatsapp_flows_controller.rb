@@ -8,11 +8,13 @@ class Api::V1::Accounts::WhatsappFlowsController < Api::V1::Accounts::BaseContro
     authorize CrmLeadRule, :index?
     inboxes = cloud_inboxes
     names = inboxes.to_h { |inbox| [inbox.id, inbox.name] }
-    flows = WhatsappFlow.where(account_id: Current.account.id, inbox_id: names.keys).includes(:lead_rules).ordered.to_a
+    all_flows = WhatsappFlow.where(account_id: Current.account.id, inbox_id: names.keys)
+    flows = all_flows.visible.includes(:lead_rules).ordered
+    synced_at = all_flows.group(:inbox_id).maximum(:synced_at)
 
     render json: {
       payload: flows.map { |flow| flow.admin_payload.merge(inbox_name: names[flow.inbox_id]) },
-      inboxes: inboxes.map { |inbox| inbox_payload(inbox, flows) }
+      inboxes: inboxes.map { |inbox| inbox_payload(inbox, synced_at[inbox.id]) }
     }
   end
 
@@ -23,13 +25,13 @@ class Api::V1::Accounts::WhatsappFlowsController < Api::V1::Accounts::BaseContro
            .select { |inbox| inbox.channel.provider == 'whatsapp_cloud' }
   end
 
-  def inbox_payload(inbox, flows)
+  def inbox_payload(inbox, synced_at)
     {
       id: inbox.id,
       name: inbox.name,
       phone_number: inbox.channel.phone_number,
       meta_token_rejected: inbox.channel.meta_token_rejected?,
-      synced_at: flows.select { |flow| flow.inbox_id == inbox.id }.filter_map(&:synced_at).max&.to_i
+      synced_at: synced_at&.to_i
     }
   end
 end

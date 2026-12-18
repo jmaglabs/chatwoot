@@ -11,7 +11,7 @@ import { DEPRECATABLE_STATUSES } from './components/helpers';
 
 // One Flow in the "Flows do WhatsApp" list: name, status, categories and
 // number. Clicking opens the Flow; the menu has the same actions as the Flow
-// view (publish, deprecate, delete a draft).
+// view (publish, deprecate, delete).
 const props = defineProps({
   flow: {
     type: Object,
@@ -77,14 +77,12 @@ const menuItems = computed(() => {
       value: 'deprecate',
     });
   }
-  if (isDraft.value) {
-    items.push({
-      label: t('WHATSAPP_FLOWS.ACTIONS.DELETE'),
-      icon: 'i-lucide-trash-2',
-      action: 'delete',
-      value: 'delete',
-    });
-  }
+  items.push({
+    label: t('WHATSAPP_FLOWS.ACTIONS.DELETE'),
+    icon: 'i-lucide-trash-2',
+    action: 'delete',
+    value: 'delete',
+  });
   return items;
 });
 
