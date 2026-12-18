@@ -5,6 +5,7 @@ import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFie
 import LoadingState from 'dashboard/components/widgets/LoadingState.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import SelectInput from 'dashboard/components-next/select/Select.vue';
+import ConfirmDialog from 'dashboard/components-next/dialog/Dialog.vue';
 import InboxAiAgents from 'dashboard/routes/dashboard/crm/aiAgents/components/InboxAiAgents.vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { isAccountModuleOff } from 'dashboard/helper/accountModules';
@@ -12,14 +13,18 @@ import { isAccountModuleOff } from 'dashboard/helper/accountModules';
 const MODES = {
   INTERNAL: 'crm_ai_agents',
   EXTERNAL: 'external_bot',
+  NONE: 'none',
 };
 
 // Inbox automation tab. Each inbox uses ONE mode: internal AI agents (several,
-// one of them triage) or one external bot (webhook, API or MCP: Claude, Codex
-// and others). The backend refuses both at once; here the other mode must be
-// removed before the chosen one can be set.
+// one of them triage), one external bot (webhook, API or MCP: Claude, Codex
+// and others) or none. The backend refuses both at once; here the other mode
+// must be removed before the chosen one can be set. "None" asks first and then
+// turns off what is connected. Agents and bots only count once connected: until
+// then the inbox is still on "None".
 export default {
   components: {
+    ConfirmDialog,
     InboxAiAgents,
     LoadingState,
     SettingsFieldSection,
@@ -39,6 +44,11 @@ export default {
       selectedMode: null,
       linkedCount: 0,
       isUnlinking: false,
+      botsLoaded: false,
+      agentsLoaded: false,
+      loadFailed: false,
+      isConfirmingNone: false,
+      isTurningOff: false,
     };
   },
   computed: {
@@ -91,10 +101,62 @@ export default {
       if (this.linkedCount > 0) return MODES.INTERNAL;
       return null;
     },
+    options() {
+      return [
+        ...(this.aiAgentsEnabled ? [MODES.INTERNAL] : []),
+        ...(this.externalBotsEnabled || this.dialogflowActive
+          ? [MODES.EXTERNAL]
+          : []),
+        MODES.NONE,
+      ];
+    },
+    isLoaded() {
+      return this.botsLoaded && (this.agentsLoaded || !this.aiAgentsEnabled);
+    },
+    // What answers here now, null while it is not known.
+    modeInUse() {
+      if (!this.isLoaded) return null;
+      return this.currentMode || (this.loadFailed ? null : MODES.NONE);
+    },
     mode() {
-      if (!this.externalBotsEnabled) return MODES.INTERNAL;
-      if (!this.aiAgentsEnabled) return MODES.EXTERNAL;
-      return this.selectedMode || this.currentMode || MODES.INTERNAL;
+      return this.selectedMode || this.modeInUse;
+    },
+    // Follows the click while the dialog is open and goes back on cancel.
+    checkedOption() {
+      return this.isConfirmingNone ? MODES.NONE : this.mode;
+    },
+    nothingChosenYet() {
+      return (
+        this.modeInUse === MODES.NONE &&
+        [MODES.INTERNAL, MODES.EXTERNAL].includes(this.mode)
+      );
+    },
+    // Lines of the confirmation: what leaves this inbox.
+    turnOffItems() {
+      const items = [];
+      if (this.linkedCount > 0) {
+        items.push(
+          this.$t(
+            'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.AGENTS',
+            { count: this.linkedCount },
+            this.linkedCount
+          )
+        );
+      }
+      if (this.botConnected) {
+        items.push(
+          this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.BOT', {
+            name: this.activeAgentBot.name,
+          })
+        );
+      }
+      if (this.dialogflowActive) {
+        items.push(this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.DIALOGFLOW'));
+      }
+      if (!items.length) {
+        items.push(this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.UNKNOWN'));
+      }
+      return items;
     },
   },
   watch: {
@@ -103,14 +165,66 @@ export default {
     },
   },
   mounted() {
-    this.$store.dispatch('integrations/get');
-    if (this.externalBotsEnabled) this.fetchBotData();
+    this.fetchBotData();
   },
 
   methods: {
-    fetchBotData() {
-      this.$store.dispatch('agentBots/get');
-      this.$store.dispatch('agentBots/fetchAgentBotInbox', this.currentInboxId);
+    async fetchBotData() {
+      const requests = [this.$store.dispatch('integrations/get')];
+      if (this.externalBotsEnabled) {
+        requests.push(
+          this.$store.dispatch('agentBots/get'),
+          this.$store.dispatch(
+            'agentBots/fetchAgentBotInbox',
+            this.currentInboxId
+          )
+        );
+      }
+      try {
+        await Promise.all(requests);
+      } catch (error) {
+        this.loadFailed = true;
+      } finally {
+        this.botsLoaded = true;
+      }
+    },
+    onAgentsLoaded(success) {
+      this.agentsLoaded = true;
+      if (!success) this.loadFailed = true;
+    },
+    onLinkedCount(count) {
+      // Unchecking the last agent keeps the list open to pick another one.
+      if (!count && this.linkedCount) this.selectedMode = this.mode;
+      this.linkedCount = count;
+    },
+    selectMode(option) {
+      if (option !== MODES.NONE || this.modeInUse === MODES.NONE) {
+        this.selectedMode = option;
+        return;
+      }
+      this.isConfirmingNone = true;
+      this.$refs.noneDialog.open();
+    },
+    async turnOffAutomation() {
+      this.isTurningOff = true;
+      let message = this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.DONE');
+      try {
+        await this.$store.dispatch('agentBots/turnOffAutomation', {
+          inboxId: this.currentInboxId,
+        });
+        this.selectedMode = MODES.NONE;
+        this.loadFailed = false;
+        await Promise.all([
+          this.$store.dispatch('integrations/get'),
+          this.$refs.internalAgents?.reload(),
+        ]);
+      } catch (error) {
+        message = this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.ERROR');
+      } finally {
+        this.isTurningOff = false;
+        this.$refs.noneDialog?.close();
+        useAlert(message);
+      }
     },
     async updateActiveAgentBot() {
       try {
@@ -127,6 +241,8 @@ export default {
       }
     },
     async disconnectBot() {
+      // Stays on this option to connect another bot.
+      this.selectedMode = this.mode;
       try {
         await this.$store.dispatch('agentBots/disconnectBot', {
           inboxId: this.inbox.id,
@@ -151,14 +267,20 @@ export default {
       }
     },
     modeLabel(option) {
-      return option === MODES.EXTERNAL
-        ? this.$t('CRM_AI_AGENTS.INBOX.MODE.EXTERNAL_BOT')
-        : this.$t('CRM_AI_AGENTS.INBOX.MODE.CRM_AI_AGENTS');
+      return {
+        [MODES.INTERNAL]: this.$t('CRM_AI_AGENTS.INBOX.MODE.CRM_AI_AGENTS'),
+        [MODES.EXTERNAL]: this.$t('CRM_AI_AGENTS.INBOX.MODE.EXTERNAL_BOT'),
+        [MODES.NONE]: this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE'),
+      }[option];
     },
     modeHelp(option) {
-      return option === MODES.EXTERNAL
-        ? this.$t('CRM_AI_AGENTS.INBOX.MODE.EXTERNAL_BOT_HELP')
-        : this.$t('CRM_AI_AGENTS.INBOX.MODE.CRM_AI_AGENTS_HELP');
+      return {
+        [MODES.INTERNAL]: this.$t(
+          'CRM_AI_AGENTS.INBOX.MODE.CRM_AI_AGENTS_HELP'
+        ),
+        [MODES.EXTERNAL]: this.$t('CRM_AI_AGENTS.INBOX.MODE.EXTERNAL_BOT_HELP'),
+        [MODES.NONE]: this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_HELP'),
+      }[option];
     },
   },
 };
@@ -167,7 +289,7 @@ export default {
 <template>
   <div class="flex flex-col gap-8 mx-6 max-w-4xl">
     <fieldset
-      v-if="externalBotsEnabled && aiAgentsEnabled"
+      v-if="options.length > 1"
       data-testid="inbox-automation-mode"
       class="flex flex-col gap-2 p-0 m-0 border-0"
     >
@@ -178,24 +300,25 @@ export default {
         {{ $t('CRM_AI_AGENTS.INBOX.MODE.DESC') }}
       </p>
       <label
-        v-for="option in [MODES.INTERNAL, MODES.EXTERNAL]"
+        v-for="option in options"
         :key="option"
         :data-testid="`inbox-mode-${option}`"
         class="flex items-start gap-2 p-3 text-sm border cursor-pointer rounded-xl border-n-weak"
       >
         <input
-          :checked="mode === option"
+          :checked="checkedOption === option"
+          :disabled="!isLoaded"
           type="radio"
           name="inbox-automation-mode"
           :value="option"
           class="mt-1"
-          @change="selectedMode = option"
+          @change="selectMode(option)"
         />
         <span class="flex flex-col">
           <span class="text-n-slate-12">
             {{ modeLabel(option) }}
             <span
-              v-if="currentMode === option"
+              v-if="modeInUse === option"
               class="px-2 py-0.5 ms-1 text-xs rounded-full bg-n-teal-3 text-n-teal-11"
             >
               {{ $t('CRM_AI_AGENTS.INBOX.MODE.ACTIVE') }}
@@ -204,6 +327,21 @@ export default {
           <span class="text-xs text-n-slate-11">{{ modeHelp(option) }}</span>
         </span>
       </label>
+      <p
+        v-if="isLoaded && loadFailed"
+        role="alert"
+        data-testid="inbox-mode-load-error"
+        class="mb-0 text-sm text-n-ruby-11"
+      >
+        {{ $t('CRM_AI_AGENTS.INBOX.MODE.LOAD_ERROR') }}
+      </p>
+      <p
+        v-if="nothingChosenYet"
+        data-testid="inbox-mode-nothing-chosen"
+        class="mb-0 text-sm text-n-slate-11"
+      >
+        {{ $t('CRM_AI_AGENTS.INBOX.MODE.NOTHING_CHOSEN') }}
+      </p>
     </fieldset>
 
     <div
@@ -245,7 +383,8 @@ export default {
         ref="internalAgents"
         :inbox-id="currentInboxId"
         :locked="externalInUse"
-        @linked-count="count => (linkedCount = count)"
+        @linked-count="onLinkedCount"
+        @loaded="onAgentsLoaded"
       />
     </div>
 
@@ -318,5 +457,36 @@ export default {
         </SettingsFieldSection>
       </form>
     </template>
+
+    <ConfirmDialog
+      ref="noneDialog"
+      type="alert"
+      overflow-y-auto
+      :title="$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.TITLE')"
+      :confirm-button-label="
+        $t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.CONFIRM')
+      "
+      :is-loading="isTurningOff"
+      :disable-close="isTurningOff"
+      @confirm="turnOffAutomation"
+      @close="isConfirmingNone = false"
+    >
+      <div
+        data-testid="inbox-mode-none-confirm"
+        class="flex flex-col gap-3 text-sm text-n-slate-11"
+      >
+        <p class="mb-0">
+          {{ $t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.DESC') }}
+        </p>
+        <ul class="flex flex-col gap-1 m-0 list-disc ps-5 text-n-slate-12">
+          <li v-for="item in turnOffItems" :key="item" class="break-words">
+            {{ item }}
+          </li>
+        </ul>
+        <p class="mb-0">
+          {{ $t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.KEEP') }}
+        </p>
+      </div>
+    </ConfirmDialog>
   </div>
 </template>

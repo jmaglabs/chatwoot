@@ -173,6 +173,16 @@ export const actions = {
     }
   },
 
+  // Turns off everything that answers on its own in the inbox.
+  turnOffAutomation: async ({ commit }, { inboxId }) => {
+    try {
+      await InboxesAPI.turnOffAutomation(inboxId);
+      commit(types.SET_AGENT_BOT_INBOX, { agentBotId: '', inboxId });
+    } catch (error) {
+      throwErrorMessage(error);
+    }
+  },
+
   resetAccessToken: async ({ commit }, botId) => {
     try {
       const response = await AgentBotsAPI.resetAccessToken(botId);

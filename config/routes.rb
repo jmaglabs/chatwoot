@@ -409,6 +409,7 @@ Rails.application.routes.draw do
               post :publish, on: :member
               post :deprecate, on: :member
             end
+            resource :automation, only: [:destroy], controller: 'inboxes/automations'
             resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
             resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
 

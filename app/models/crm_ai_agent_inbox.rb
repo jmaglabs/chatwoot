@@ -11,6 +11,8 @@ class CrmAiAgentInbox < ApplicationRecord
   validate :one_triage_per_inbox
   validate :no_external_bot, on: :create
 
+  after_destroy_commit -> { inbox&.release_bot_conversations_later }
+
   private
 
   def same_account

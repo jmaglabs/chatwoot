@@ -170,6 +170,25 @@ describe('#actions', () => {
       ]);
     });
   });
+  describe('#turnOffAutomation', () => {
+    it('turns everything off in the inbox and forgets its bot', async () => {
+      axios.delete.mockResolvedValue({});
+      await actions.turnOffAutomation({ commit }, { inboxId: 2 });
+      expect(axios.delete).toHaveBeenCalledWith(
+        expect.stringMatching(/\/inboxes\/2\/automation$/)
+      );
+      expect(commit.mock.calls).toEqual([
+        [types.SET_AGENT_BOT_INBOX, { inboxId: 2, agentBotId: '' }],
+      ]);
+    });
+    it('keeps the bot when the request fails', async () => {
+      axios.delete.mockRejectedValue({ message: 'Incorrect header' });
+      await expect(
+        actions.turnOffAutomation({ commit }, { inboxId: 2 })
+      ).rejects.toThrow(Error);
+      expect(commit).not.toHaveBeenCalled();
+    });
+  });
   describe('#resetAccessToken', () => {
     it('sends correct actions if API is success', async () => {
       const mockResponse = {

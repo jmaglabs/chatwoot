@@ -236,11 +236,11 @@ const statusLine = alert =>
 const runAction = async (alert, request, message) => {
   busyKey.value = rowKey(alert);
   try {
-    await request(alert.id);
+    const response = await request(alert.id);
     const list = alert.kind === CASE ? cases : handoffs;
     list.value = list.value.filter(item => item.id !== alert.id);
     store.dispatch('crmAlerts/fetchSummary');
-    useAlert(message);
+    useAlert(typeof message === 'function' ? message(response) : message);
     return true;
   } catch (error) {
     useAlert(apiErrorMessage(error, t('CRM_ALERTS.ERROR')));
@@ -270,11 +270,15 @@ const takeCase = async alert => {
   if (done) router.push(caseRoute(alert));
 };
 
+// An inbox set to "None" has no AI to give the conversation back to.
 const giveBack = alert =>
   runAction(
     alert,
     id => CrmAiAgentsAPI.resolveHandoff(id),
-    t('CRM_AI_AGENTS.HANDOFFS.GIVEN_BACK')
+    response =>
+      response?.data?.payload?.ai_active === false
+        ? t('CRM_AI_AGENTS.HANDOFFS.NO_AI_IN_INBOX')
+        : t('CRM_AI_AGENTS.HANDOFFS.GIVEN_BACK')
   );
 
 const selectTab = tab => {

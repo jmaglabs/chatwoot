@@ -220,6 +220,21 @@ RSpec.describe Crm::AiAgents::Responder do
     end
   end
 
+  it 'drops a queued AI answer when the inbox has no AI agent any more' do
+    travel_to(Time.utc(2026, 12, 16, 12, 0, 0)) do
+      create(:crm_send_guard, inbox: inbox, window_start: '20:00', window_end: '21:00')
+      allow(client).to receive(:chat).and_return(success('Olá!'))
+      respond(customer_says('Oi'))
+      CrmAiAgentInbox.where(inbox: inbox).destroy_all
+
+      travel_to(Time.utc(2026, 12, 16, 20, 0, 0))
+      Crm::OutboundDeliveryJob.perform_now(ai_rows.first.id)
+
+      expect(ai_rows.pluck(:status, :error_code)).to eq([%w[skipped ai_turned_off]])
+      expect(bot_replies).to be_empty
+    end
+  end
+
   it 'still sends the configured handoff message after the person is assigned' do
     travel_to(Time.utc(2026, 12, 16, 12, 0, 0)) do
       create(:crm_send_guard, inbox: inbox, window_start: '20:00', window_end: '21:00')

@@ -15,7 +15,7 @@ const props = defineProps({
   inboxId: { type: [Number, String], required: true },
   locked: { type: Boolean, default: false },
 });
-const emit = defineEmits(['linkedCount']);
+const emit = defineEmits(['linkedCount', 'loaded']);
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
@@ -43,6 +43,8 @@ const load = async () => {
     hasError.value = true;
   } finally {
     isLoading.value = false;
+    // false when the list failed, so nobody reads it as "no agent here".
+    emit('loaded', !hasError.value);
   }
 };
 
@@ -94,7 +96,7 @@ const unlinkAll = async () => {
   }
 };
 
-defineExpose({ unlinkAll });
+defineExpose({ unlinkAll, reload: load });
 
 const roleLabel = agent =>
   agent.role === 'triage'

@@ -37,9 +37,18 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
     post "#{path}/#{handoff.id}/resolve", headers: member.create_new_auth_token
 
     expect(response).to have_http_status(:ok)
-    expect(response.parsed_body['payload']['status']).to eq('released')
+    expect(response.parsed_body['payload']).to include('status' => 'released', 'ai_active' => true)
     expect(handoff.reload).to have_attributes(status: 'released', released_by: member)
     expect(conversation.reload).to have_attributes(status: 'pending', assignee_id: nil)
+  end
+
+  it 'closes the alert and leaves the conversation with the team when the inbox has no AI' do
+    agent.crm_ai_agent_inboxes.destroy_all
+
+    post "#{path}/#{handoff.id}/resolve", headers: member.create_new_auth_token
+
+    expect(response.parsed_body['payload']).to include('status' => 'released', 'ai_active' => false)
+    expect(conversation.reload).to have_attributes(status: 'open', assignee_id: member.id)
   end
 
   it 'does not let other people or accounts release it' do

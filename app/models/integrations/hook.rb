@@ -21,6 +21,7 @@ class Integrations::Hook < ApplicationRecord
   before_validation :ensure_hook_type, on: :create
   before_validation :normalize_shopify_reference_id, if: :shopify?
   after_create :trigger_setup_if_crm
+  after_destroy_commit -> { inbox&.release_bot_conversations_later }, if: :dialogflow?
 
   # TODO: Remove guard once encryption keys become mandatory (target 3-4 releases out).
   encrypts :access_token, deterministic: true if Chatwoot.encryption_configured?

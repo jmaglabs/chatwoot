@@ -2,20 +2,35 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import BotConfiguration from '../BotConfiguration.vue';
 
-const mocks = vi.hoisted(() => ({ alert: vi.fn(), unlinkAll: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  alert: vi.fn(),
+  unlinkAll: vi.fn(),
+  reload: vi.fn(),
+  linked: 0,
+  loads: true,
+}));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock(
   'dashboard/routes/dashboard/crm/aiAgents/components/InboxAiAgents.vue',
   async () => {
-    const { defineComponent: define, h: render } = await import('vue');
+    const {
+      defineComponent: define,
+      h: render,
+      onMounted,
+    } = await import('vue');
     return {
       default: define({
         name: 'InboxAiAgents',
         props: { inboxId: [Number, String], locked: Boolean },
-        emits: ['linkedCount'],
-        setup(_, { expose }) {
-          expose({ unlinkAll: mocks.unlinkAll });
+        emits: ['linkedCount', 'loaded'],
+        setup(_, { expose, emit }) {
+          expose({ unlinkAll: mocks.unlinkAll, reload: mocks.reload });
+          onMounted(() => {
+            if (mocks.loads === null) return;
+            emit('linkedCount', mocks.linked);
+            emit('loaded', mocks.loads);
+          });
           return () => render('section', { 'data-testid': 'agents-stub' });
         },
       }),
@@ -23,23 +38,48 @@ vi.mock(
   }
 );
 
+const DialogStub = {
+  name: 'Dialog',
+  props: ['isLoading', 'disableClose'],
+  emits: ['confirm', 'close'],
+  data: () => ({ isOpen: false }),
+  methods: {
+    open() {
+      this.isOpen = true;
+    },
+    close() {
+      this.isOpen = false;
+      this.$emit('close');
+    },
+  },
+  template: '<div v-if="isOpen" data-testid="dialog"><slot /></div>',
+};
+
 const buildStore = ({
   activeBot = {},
   flag = true,
   dialogflowHooks = [],
+  aiAgents = true,
 } = {}) => {
   const actions = {
     get: vi.fn(),
     fetchAgentBotInbox: vi.fn(),
     setAgentBotInbox: vi.fn(),
     disconnectBot: vi.fn(),
+    turnOffAutomation: vi.fn(),
   };
   const store = createStore({
     getters: { getCurrentAccountId: () => 1 },
     modules: {
       accounts: {
         namespaced: true,
-        getters: { isFeatureEnabledonAccount: () => () => flag },
+        getters: {
+          isFeatureEnabledonAccount: () => () => flag,
+          getAccount: () => () => ({
+            id: 1,
+            features: { ai_agents: aiAgents },
+          }),
+        },
       },
       integrations: {
         namespaced: true,
@@ -79,6 +119,7 @@ const mountTab = async options => {
           template: '<div><slot /><slot name="extra" /></div>',
         },
         LoadingState: true,
+        ConfirmDialog: DialogStub,
       },
     },
   });
@@ -87,19 +128,30 @@ const mountTab = async options => {
 };
 
 const agentsStub = wrapper => wrapper.findComponent({ name: 'InboxAiAgents' });
+const dialog = wrapper => wrapper.findComponent({ name: 'Dialog' });
+const radio = (wrapper, mode) =>
+  wrapper.get(`[data-testid="inbox-mode-${mode}"] input`);
+const checkedModes = wrapper =>
+  wrapper
+    .findAll('[data-testid="inbox-automation-mode"] input')
+    .filter(input => input.element.checked)
+    .map(input => input.element.value);
 
-describe('Inbox automation mode (internal agents or external bot)', () => {
-  beforeEach(() => vi.clearAllMocks());
+describe('Inbox automation mode (internal agents, external bot or none)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.linked = 0;
+    mocks.loads = true;
+  });
 
-  it('starts on internal agents when nothing answers yet', async () => {
+  it('opens on "None" when nothing answers in the inbox', async () => {
     const { wrapper } = await mountTab();
 
-    expect(
-      wrapper.get('[data-testid="inbox-mode-crm_ai_agents"] input').element
-        .checked
-    ).toBe(true);
-    expect(agentsStub(wrapper).isVisible()).toBe(true);
-    expect(agentsStub(wrapper).props('locked')).toBe(false);
+    expect(checkedModes(wrapper)).toEqual(['none']);
+    expect(wrapper.get('[data-testid="inbox-mode-none"]').text()).toContain(
+      'CRM_AI_AGENTS.INBOX.MODE.ACTIVE'
+    );
+    expect(agentsStub(wrapper).isVisible()).toBe(false);
     expect(wrapper.find('[data-testid="inbox-external-bot"]').exists()).toBe(
       false
     );
@@ -129,6 +181,133 @@ describe('Inbox automation mode (internal agents or external bot)', () => {
       .get('[data-testid="inbox-mode-disconnect-bot"]')
       .trigger('click');
     expect(actions.disconnectBot).toHaveBeenCalled();
+  });
+
+  it('opens on the internal agents when the inbox has one', async () => {
+    mocks.linked = 1;
+    const { wrapper } = await mountTab();
+
+    expect(checkedModes(wrapper)).toEqual(['crm_ai_agents']);
+    expect(agentsStub(wrapper).isVisible()).toBe(true);
+    expect(agentsStub(wrapper).props('locked')).toBe(false);
+  });
+
+  it('marks nothing until it knows who answers, nor when it cannot know', async () => {
+    mocks.loads = null;
+    const { wrapper } = await mountTab();
+    expect(checkedModes(wrapper)).toEqual([]);
+    expect(radio(wrapper, 'none').element.disabled).toBe(true);
+
+    agentsStub(wrapper).vm.$emit('loaded', false);
+    await flushPromises();
+    expect(checkedModes(wrapper)).toEqual([]);
+    expect(wrapper.find('[data-testid="inbox-mode-load-error"]').exists()).toBe(
+      true
+    );
+
+    await radio(wrapper, 'none').setValue(true);
+    expect(dialog(wrapper).text()).toContain(
+      'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.UNKNOWN'
+    );
+  });
+
+  it('shows the list to choose from, still on "None" until an agent is linked', async () => {
+    const { wrapper } = await mountTab();
+
+    await radio(wrapper, 'crm_ai_agents').setValue(true);
+    expect(agentsStub(wrapper).isVisible()).toBe(true);
+    expect(
+      wrapper.find('[data-testid="inbox-mode-nothing-chosen"]').exists()
+    ).toBe(true);
+    expect(wrapper.get('[data-testid="inbox-mode-none"]').text()).toContain(
+      'CRM_AI_AGENTS.INBOX.MODE.ACTIVE'
+    );
+
+    // Leaving and coming back.
+    const { wrapper: reopened } = await mountTab();
+    expect(checkedModes(reopened)).toEqual(['none']);
+  });
+
+  it('goes back to "None" without asking when nothing was connected', async () => {
+    const { wrapper, actions } = await mountTab();
+
+    await radio(wrapper, 'external_bot').setValue(true);
+    await radio(wrapper, 'none').setValue(true);
+
+    expect(checkedModes(wrapper)).toEqual(['none']);
+    expect(dialog(wrapper).text()).toBe('');
+    expect(actions.turnOffAutomation).not.toHaveBeenCalled();
+  });
+
+  it('asks before turning off and changes nothing when cancelled', async () => {
+    mocks.linked = 2;
+    const { wrapper, actions } = await mountTab();
+
+    await radio(wrapper, 'none').setValue(true);
+    expect(dialog(wrapper).text()).toContain(
+      'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.AGENTS {"count":2}'
+    );
+    expect(checkedModes(wrapper)).toEqual(['none']);
+
+    dialog(wrapper).vm.close();
+    await flushPromises();
+    expect(checkedModes(wrapper)).toEqual(['crm_ai_agents']);
+    expect(agentsStub(wrapper).isVisible()).toBe(true);
+    expect(actions.turnOffAutomation).not.toHaveBeenCalled();
+  });
+
+  it('turns off the internal agents of the inbox once confirmed', async () => {
+    mocks.linked = 2;
+    const { wrapper, actions } = await mountTab();
+    mocks.reload.mockImplementation(async () =>
+      agentsStub(wrapper).vm.$emit('linkedCount', 0)
+    );
+
+    await radio(wrapper, 'none').setValue(true);
+    dialog(wrapper).vm.$emit('confirm');
+    await flushPromises();
+
+    expect(actions.turnOffAutomation).toHaveBeenCalledWith(expect.anything(), {
+      inboxId: 7,
+    });
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.DONE'
+    );
+    expect(dialog(wrapper).text()).toBe('');
+    expect(checkedModes(wrapper)).toEqual(['none']);
+    expect(agentsStub(wrapper).isVisible()).toBe(false);
+  });
+
+  it('names the external bot and Dialogflow, and keeps the mode when it fails', async () => {
+    const { wrapper, actions } = await mountTab({
+      activeBot: { id: 9, name: 'Claude' },
+      dialogflowHooks: [{ status: true, inbox: { id: 7 } }],
+    });
+    actions.turnOffAutomation.mockRejectedValue(new Error('offline'));
+
+    await radio(wrapper, 'none').setValue(true);
+    expect(dialog(wrapper).text()).toContain('{"name":"Claude"}');
+    expect(dialog(wrapper).text()).toContain(
+      'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.DIALOGFLOW'
+    );
+    dialog(wrapper).vm.$emit('confirm');
+    await flushPromises();
+
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.ERROR'
+    );
+    expect(checkedModes(wrapper)).toEqual(['external_bot']);
+  });
+
+  it('keeps the list open after the last agent is unchecked', async () => {
+    mocks.linked = 1;
+    const { wrapper } = await mountTab();
+
+    agentsStub(wrapper).vm.$emit('linkedCount', 0);
+    await wrapper.vm.$nextTick();
+
+    expect(checkedModes(wrapper)).toEqual(['crm_ai_agents']);
+    expect(agentsStub(wrapper).isVisible()).toBe(true);
   });
 
   it('asks to remove the internal agents before an external bot can be connected', async () => {
@@ -197,12 +376,26 @@ describe('Inbox automation mode (internal agents or external bot)', () => {
     ).toBe(false);
   });
 
-  it('shows only the internal agents when external bots are off for the account', async () => {
+  it('offers only what the account has, plus "None"', async () => {
     const { wrapper } = await mountTab({ flag: false });
+    expect(
+      wrapper.find('[data-testid="inbox-mode-external_bot"]').exists()
+    ).toBe(false);
+    await radio(wrapper, 'crm_ai_agents').setValue(true);
+    expect(agentsStub(wrapper).isVisible()).toBe(true);
 
-    expect(wrapper.find('[data-testid="inbox-automation-mode"]').exists()).toBe(
+    const { wrapper: noAi } = await mountTab({ aiAgents: false });
+    expect(noAi.find('[data-testid="inbox-mode-crm_ai_agents"]').exists()).toBe(
       false
     );
-    expect(agentsStub(wrapper).isVisible()).toBe(true);
+    expect(checkedModes(noAi)).toEqual(['none']);
+
+    const { wrapper: nothing } = await mountTab({
+      flag: false,
+      aiAgents: false,
+    });
+    expect(nothing.find('[data-testid="inbox-automation-mode"]').exists()).toBe(
+      false
+    );
   });
 });
