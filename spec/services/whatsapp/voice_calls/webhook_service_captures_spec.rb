@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-# Payloads follow Meta's "Call recording" and "Call transcription" webhook examples.
+# Payloads follow Meta's "Call recording" and "Call transcription" webhook examples, with the event name that Meta really sends.
 describe Whatsapp::VoiceCalls::WebhookService do
   let(:channel) { create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
   let(:inbox) { channel.inbox }
@@ -15,7 +15,7 @@ describe Whatsapp::VoiceCalls::WebhookService do
       call_recording: { type: 'audio', audio: { id: '111', sha256: 'abc=', mime_type: 'audio/ogg; codecs=opus', url: 'https://meta.example.com/a' } } }
   end
   let(:transcript) do
-    { event: 'call_transcription_available',
+    { event: 'call_transcript_available',
       call_transcript: { document: { id: '222', sha256: 'def=', mime_type: 'application/json', url: 'https://meta.example.com/t' } } }
   end
   let(:download_job) { Whatsapp::VoiceCalls::CaptureDownloadJob }
@@ -46,6 +46,13 @@ describe Whatsapp::VoiceCalls::WebhookService do
     expect { perform(transcript, recording) }.to have_enqueued_job(download_job).exactly(:twice)
     expect(call.reload.capture_states).to eq('recording' => 'pending', 'transcript' => 'pending')
     expect(conversation.messages.activity.count).to eq(1)
+  end
+
+  it 'takes the transcript with the event name of the documentation too', :aggregate_failures do
+    documented = transcript.merge(event: 'call_transcription_available')
+    expect { perform(documented) }.to have_enqueued_job(download_job).with(call.id, 'transcript').once
+    expect { perform(transcript) }.not_to have_enqueued_job(download_job)
+    expect(call.reload.capture_states).to eq('transcript' => 'pending')
   end
 
   it 'ignores an event that Meta sends again' do
