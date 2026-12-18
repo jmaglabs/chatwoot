@@ -4,7 +4,8 @@ module Api::V1::Accounts::Concerns::InboxHealthManagement
   included do
     skip_before_action :check_authorization, only: [:health, :register_webhook]
     before_action :check_admin_authorization?, only: [:register_webhook]
-    before_action :validate_health_supported_channel, only: [:health, :register_webhook]
+    before_action :validate_health_supported_channel, only: [:health]
+    before_action :validate_webhook_registration_channel, only: [:register_webhook]
   end
 
   def sync_templates
@@ -74,8 +75,6 @@ module Api::V1::Accounts::Concerns::InboxHealthManagement
   end
 
   def register_channel_webhook
-    return Whatsapp::WebhookSetupService.new(@inbox.channel).register_callback if whatsapp_cloud_channel?
-
     Twilio::WebhookSetupService.new(channel: @inbox.channel).perform
     # No-op unless voice is enabled; keeps the number's voice webhooks in sync alongside messaging.
     @inbox.channel.try(:reprovision_voice_webhooks!)
@@ -85,6 +84,13 @@ module Api::V1::Accounts::Concerns::InboxHealthManagement
     return if whatsapp_cloud_channel? || twilio_channel?
 
     render json: { error: 'Health data only available for WhatsApp Cloud API and Twilio channels' }, status: :bad_request
+  end
+
+  # WhatsApp Cloud webhooks are registered in the Meta app by whoever owns it, never from the health tab.
+  def validate_webhook_registration_channel
+    return if twilio_channel?
+
+    render json: { error: 'Webhook registration only available for Twilio channels' }, status: :bad_request
   end
 
   def whatsapp_channel

@@ -1236,7 +1236,11 @@
         "TITLE": "Webhook Configuration",
         "DESCRIPTION": "Webhook URL is required for your WhatsApp Business Account to receive messages from customers",
         "ACTION_REQUIRED": "Webhook not configured",
-        "REGISTER_BUTTON": "Register Webhook",
+        "GUIDANCE": {
+          "NOT_CONFIGURED": "This number does not receive messages yet. Register the URL and the verify token in your Meta app. Both are in this inbox's Configuration tab.",
+          "URL_MISMATCH": "Meta is sending this number's messages to another address. Replace the URL in your Meta app with the expected one. The URL and the verify token are in this inbox's Configuration tab.",
+          "OWN_ADDRESS": "This number has its own address at Meta, which is used instead of the one in the app. Changing only the app does not fix it: ask whoever set it up to remove this address or replace it with the expected one."
+        },
         "REGISTER_SUCCESS": "Webhook registered successfully",
         "REGISTER_ERROR": "Failed to register webhook. Please try again.",
         "CONFIGURED_SUCCESS": "Webhook configured successfully",
