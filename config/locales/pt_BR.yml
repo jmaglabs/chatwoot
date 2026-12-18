@@ -1066,6 +1066,21 @@ pt_BR:
       target_inbox_not_supported: 'Esta caixa de entrada não abre conversa sem mensagem. Escolha uma caixa de API, site, e-mail, WhatsApp ou SMS.'
       assignee_not_allowed: 'Este agente não pode ser responsável por cards deste funil.'
       contact_not_in_account: 'O contato não é desta conta.'
+  whatsapp_business_profile:
+    errors:
+      not_cloud_inbox: 'O perfil só pode ser editado aqui em caixas do WhatsApp Oficial.'
+      no_changes: 'Nada para salvar: nenhum campo mudou.'
+      address_too_long: 'O endereço está comprido demais. A Meta aceita até %{count} caracteres.'
+      too_long: 'Este texto está comprido demais. A Meta aceita até %{count} caracteres.'
+      invalid_vertical: 'Escolha uma das categorias da lista.'
+      refused: 'A Meta não aceitou este valor. Confira e tente de novo.'
+      refused_with_reason: 'A Meta não aceitou este valor. Motivo informado pela Meta: %{reason}'
+      not_cleared: 'A Meta aceitou o pedido, mas o campo continua preenchido no WhatsApp.'
+      picture_type: 'A foto precisa ser um arquivo JPG ou PNG.'
+      picture_size: 'A foto é grande demais. Use um arquivo de até %{count} MB.'
+      picture_app_missing: 'Não foi possível descobrir o app da Meta dono do token desta caixa, então a foto não foi enviada. Confira o token em Configuração.'
+      picture_upload: 'A Meta não aceitou esta foto. Tente outra imagem JPG ou PNG.'
+      picture_upload_with_reason: 'A Meta não aceitou esta foto. Motivo informado pela Meta: %{reason}'
   whatsapp_meta_errors:
     token_expired: 'A conexão com a Meta expirou na caixa %{inbox}. Cole um token permanente em Configurações › Caixas › %{inbox} › Configuração.'
     token_expired_embedded: 'A conexão com a Meta expirou na caixa %{inbox}. Reconecte em Configurações › Caixas › %{inbox}.'

@@ -413,6 +413,7 @@ Rails.application.routes.draw do
               post :meta_sip_off
             end
             resource :whatsapp_secret, only: [:show], controller: 'inboxes/whatsapp_secrets'
+            resource :whatsapp_business_profile, only: [:update], controller: 'inboxes/whatsapp_business_profiles'
             resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do
               post :sync, on: :collection
               get :flow_json, on: :member

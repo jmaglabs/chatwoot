@@ -1063,6 +1063,21 @@ en:
       target_inbox_not_supported: 'This inbox cannot open a conversation without a message. Choose an API, website, email, WhatsApp or SMS inbox.'
       assignee_not_allowed: 'This agent cannot be responsible for cards in this funnel.'
       contact_not_in_account: 'The contact does not belong to this account.'
+  whatsapp_business_profile:
+    errors:
+      not_cloud_inbox: 'The profile can only be edited here in WhatsApp Cloud API inboxes.'
+      no_changes: 'Nothing to save: no field was changed.'
+      address_too_long: 'The address is too long. Meta accepts up to %{count} characters.'
+      too_long: 'This text is too long. Meta accepts up to %{count} characters.'
+      invalid_vertical: 'Choose one of the categories in the list.'
+      refused: 'Meta did not accept this value. Check it and try again.'
+      refused_with_reason: 'Meta did not accept this value. Reason given by Meta: %{reason}'
+      not_cleared: 'Meta accepted the request, but the field is still filled in on WhatsApp.'
+      picture_type: 'The photo must be a JPG or PNG file.'
+      picture_size: 'The photo is too large. Use a file of up to %{count} MB.'
+      picture_app_missing: 'Could not find the Meta app that owns the token of this inbox, so the photo was not sent. Check the token in Configuration.'
+      picture_upload: 'Meta did not accept this photo. Try another JPG or PNG image.'
+      picture_upload_with_reason: 'Meta did not accept this photo. Reason given by Meta: %{reason}'
   whatsapp_meta_errors:
     token_expired: 'The Meta connection of the %{inbox} inbox has expired. Paste a permanent token in Settings › Inboxes › %{inbox} › Configuration.'
     token_expired_embedded: 'The Meta connection of the %{inbox} inbox has expired. Reconnect it in Settings › Inboxes › %{inbox}.'
