@@ -1,0 +1,20 @@
+pt_BR:
+  crm_ad_report:
+    csv:
+      campaign: 'Campanha'
+      adset: 'Conjunto'
+      ad: 'Anúncio'
+      ad_id: 'ID do anúncio'
+      currency: 'Moeda'
+      spend: 'Gasto'
+      impressions: 'Impressões'
+      clicks: 'Cliques'
+      conversations: 'Conversas'
+      leads: 'Leads'
+      sales: 'Vendas'
+      sales_without_value: 'Vendas sem valor'
+      revenue: 'Valor vendido'
+      cost_per_conversation: 'Custo por conversa'
+      cost_per_lead: 'Custo por lead'
+      cost_per_sale: 'Custo por venda'
+      return: 'Retorno'

@@ -32,5 +32,17 @@ RSpec.describe 'Api::V2::Accounts::SalesReports', type: :request do
     expect(body['funnels'].pluck('id')).to eq([funnel.id])
     expect(body['leads']['total']).to eq(1)
     expect(body['daily'].size).to eq(7)
+    expect(body['ad_spend']).to eq([])
+  end
+
+  it 'brings the spend of the ads while the ads module is on' do
+    create(:crm_ad_spend, ad_account: create(:crm_ad_account, account: account), spend: 50)
+
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['ad_spend'].sole).to include('spend' => 50.0, 'currency' => 'BRL')
+
+    account.disable_features!('crm_ads')
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['ad_spend']).to eq([])
   end
 end

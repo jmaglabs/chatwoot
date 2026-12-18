@@ -151,6 +151,7 @@ Rails.application.routes.draw do
               end
             end
             resources :ads, only: [:index, :show]
+            resource :ad_report, only: [:show]
             resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
               member do
                 post :test, action: :send_test

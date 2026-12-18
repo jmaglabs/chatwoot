@@ -11,7 +11,11 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import BarChart from 'shared/components/charts/BarChart.vue';
 import CrmEmptyState from '../../crm/components/CrmEmptyState.vue';
-import { browserTimeZone } from '../../crm/ads/helpers';
+import {
+  browserTimeZone,
+  formatMoney,
+  formatReturn,
+} from '../../crm/ads/helpers';
 import { ROUTES as FUNNEL_ROUTES } from '../../crm/funnels/helpers/constants';
 import ReportHeader from './components/ReportHeader.vue';
 import ReportStatCards from './components/sections/ReportStatCards.vue';
@@ -186,6 +190,34 @@ const adCards = computed(() => {
   }));
 });
 
+// Spend and return of the ads, one row of cards per currency. The API only
+// sends it to administrators of an account with ad accounts.
+const adSpendCards = computed(() =>
+  (report.value?.ad_spend || []).map(row => ({
+    currency: row.currency,
+    cards: [
+      {
+        key: 'ads_spend',
+        label: t('REPORT_SECTIONS.SALES.ADS.SPEND'),
+        value: formatMoney(row.spend, row.currency, locale.value),
+      },
+      {
+        key: 'ads_revenue',
+        label: t('REPORT_SECTIONS.SALES.ADS.REVENUE'),
+        value: formatMoney(row.revenue, row.currency, locale.value),
+      },
+      {
+        key: 'ads_return',
+        label: t('REPORT_SECTIONS.SALES.ADS.RETURN'),
+        value:
+          row.return === null
+            ? empty.value
+            : formatReturn(row.return, locale.value),
+      },
+    ],
+  }))
+);
+
 const linkClass =
   'self-start text-sm font-medium no-underline text-n-blue-11 hover:underline';
 
@@ -345,12 +377,24 @@ watch([accountId, days], load, { immediate: true });
             {{ t('REPORT_SECTIONS.SALES.ADS.OPEN_ADS') }}
           </RouterLink>
         </div>
-        <template v-if="ads">
-          <ReportStatCards :cards="adCards" />
-          <p class="mb-0 text-xs break-words text-n-slate-11">
-            {{ t('REPORT_SECTIONS.SALES.ADS.NOTE') }}
-          </p>
-        </template>
+        <ReportStatCards
+          v-for="row in adSpendCards"
+          :key="row.currency"
+          :cards="row.cards"
+          columns="max-[359px]:grid-cols-1 sm:grid-cols-3"
+          data-testid="sales-ad-spend"
+        />
+        <ReportStatCards v-if="ads" :cards="adCards" />
+        <p
+          v-if="ads || adSpendCards.length"
+          class="mb-0 text-xs break-words text-n-slate-11"
+        >
+          {{
+            adSpendCards.length
+              ? t('REPORT_SECTIONS.SALES.ADS.MONEY_NOTE')
+              : t('REPORT_SECTIONS.SALES.ADS.NOTE')
+          }}
+        </p>
         <p v-else class="mb-0 text-sm break-words text-n-slate-11">
           {{ t('REPORT_SECTIONS.SALES.ADS.EMPTY') }}
         </p>

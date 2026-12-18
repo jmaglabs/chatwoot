@@ -85,6 +85,13 @@ RSpec.describe Reports::SalesOverview do
     expect(overview[:ads]).to include(ads: 1, clicks: 1, contacts: 1, leads: 1, deals: 0, won: 0)
   end
 
+  it 'gives the spend of the ads only when the money was asked for' do
+    create(:crm_ad_spend, ad_account: create(:crm_ad_account, account: account), spend: 50)
+
+    expect(overview[:ad_spend]).to eq([])
+    expect(overview(with_money: true)[:ad_spend]).to eq([{ spend: 50.0, revenue: 0.0, return: 0.0, sales: 0, currency: 'BRL' }])
+  end
+
   it 'gives leads, created and won cards per day of the period' do
     lead('manual', marked_at: Time.current)
     task(won_stage, created_at: Time.current)

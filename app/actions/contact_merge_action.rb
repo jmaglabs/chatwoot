@@ -16,6 +16,7 @@ class ContactMergeAction
       merge_calls
       merge_crm_opt_out
       merge_crm_lead_mark
+      merge_crm_ads_and_deals
       merge_and_remove_mergee_contact
     end
     @base_contact
@@ -65,6 +66,13 @@ class ContactMergeAction
     return if CrmLeadMark.exists?(contact_id: @base_contact.id)
 
     CrmLeadMark.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
+  end
+
+  # The ads report links a sale to the ad its contact clicked, so both follow
+  # the contact instead of losing it.
+  def merge_crm_ads_and_deals
+    CrmAdClick.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
+    CrmTask.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
   end
 
   def merge_and_remove_mergee_contact

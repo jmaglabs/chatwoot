@@ -1,4 +1,5 @@
-// Shared by the ads list and the ad page.
+// Shared by the ads list, the ads report and the ad page.
+import { toIntlLocale } from '../../settings/reports/helpers/reportDates';
 
 // 0 means "all time".
 export const PERIOD_DAYS = [7, 30, 90, 0];
@@ -27,3 +28,33 @@ export const safeLink = url => {
 
 export const browserTimeZone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export const formatMoney = (value, currency, locale) =>
+  new Intl.NumberFormat(toIntlLocale(locale), {
+    style: 'currency',
+    currency,
+  }).format(value || 0);
+
+export const formatCount = (value, locale) =>
+  new Intl.NumberFormat(toIntlLocale(locale)).format(value || 0);
+
+// 3.5 -> "3,5x": how many times the spend came back as sales.
+export const formatReturn = (value, locale) =>
+  `${new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2,
+  }).format(value)}x`;
+
+// More days than a chart can show become weeks: { date: first day, ... }.
+export const MAX_DAILY_BARS = 92;
+export const chartDays = daily => {
+  if (daily.length <= MAX_DAILY_BARS) return daily;
+  const weeks = [];
+  daily.forEach((day, index) => {
+    if (index % 7 === 0) weeks.push({ date: day.date, spend: 0, revenue: 0 });
+    const week = weeks.at(-1);
+    week.spend = Math.round((week.spend + day.spend) * 100) / 100;
+    week.revenue = Math.round((week.revenue + day.revenue) * 100) / 100;
+  });
+  return weeks;
+};
