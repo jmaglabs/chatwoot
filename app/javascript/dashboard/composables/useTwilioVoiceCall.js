@@ -496,12 +496,12 @@ const onUpdated = (call, { agentId = null } = {}) => {
   finishActive();
 };
 
-// After a page reload, ask for calls that are still ringing.
+// After a page reload, ask for calls that are still ringing. Asked even when away:
+// a transferred call may be coming back to this agent.
 const restoreRinging = async ({ canRing = true } = {}) => {
-  if (!canRing) return;
   try {
     const { data } = await TwilioVoiceCallsAPI.ringing();
-    (data?.payload || []).forEach(call => onRinging(call));
+    (data?.payload || []).forEach(call => onRinging(call, { canRing }));
   } catch {
     // Nothing to restore; new calls still arrive through ActionCable.
   }

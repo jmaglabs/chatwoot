@@ -75,10 +75,10 @@ class TwilioVoice::Transfer
       next if transfer['id'] != transfer_id || (state && transfer['state'] != state)
       next :nobody unless can_return?(transfer)
 
-      store!(pending(from: transfer['to'], to: transfer['from'], returned: true))
+      hand_back!(transfer)
       :returned
     end
-    ring! if outcome == :returned
+    ring_back! if outcome == :returned
     end_unanswered! if outcome == :nobody
     outcome
   end
@@ -126,17 +126,44 @@ class TwilioVoice::Transfer
     @call.with_lock do
       raise Blocked, 'not_transferable' unless @call.transferable_by?(from)
 
-      previous = { conference_name: @call.conference_name, details: @call.details.slice('agent_call_sid', 'in_conference') }
-      @call.conference_name = "cw-#{SecureRandom.hex(12)}"
+      previous = { details: @call.details.slice('agent_call_sid', 'in_conference'), conference_name: new_conference! }
       store!(pending(from: from.id, to: to.id), 'in_conference' => true)
       previous
     end
   end
 
-  def move_customer!(previous)
+  # Returns the old name; the caller saves the call.
+  def new_conference!
+    old_name = @call.conference_name
+    @call.conference_name = "cw-#{SecureRandom.hex(12)}"
+    old_name
+  end
+
+  def customer_moved?
     @call.channel.rest_client.calls(@call.customer_call_sid).update(twiml: TwilioVoice::Twiml.customer_waits(@call))
+    true
   rescue Twilio::REST::TwilioError, Faraday::Error => e
     Rails.logger.warn("[TWILIO_VOICE] transfer failed call_id=#{@call.id}: #{e.message}")
+    false
+  end
+
+  # If the chosen agent's browser was already connecting, the customer also changes conference: that browser
+  # could still join the old one late, and leaving it would end the call.
+  def hand_back!(transfer)
+    @left_conference = @call.details['agent_call_sid'].present? ? new_conference! : nil
+    store!(pending(from: transfer['to'], to: transfer['from'], returned: true))
+  end
+
+  # When Twilio refuses the move, the customer is still in the old conference, so the call rings there,
+  # unless it was refused because the customer hung up meanwhile.
+  def ring_back!
+    @call.with_lock { @call.update!(conference_name: @left_conference) } if @left_conference && !customer_moved?
+    ring! if @call.transfer
+  end
+
+  def move_customer!(previous)
+    return if customer_moved?
+
     @call.with_lock do
       details = @call.details.except('transfer', 'in_conference').merge(previous[:details])
       @call.update!(conference_name: previous[:conference_name], details: details)

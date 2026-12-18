@@ -194,9 +194,21 @@ describe('useTwilioVoiceCall', () => {
       const { state, restoreRinging } = useTwilioVoiceCall();
       await restoreRinging();
       expect(state.incoming.map(call => call.id)).toEqual([7]);
+    });
 
+    it('restores only a transferred call when the agent is away', async () => {
+      const transfer = { state: 'ringing', returned: true };
+      TwilioVoiceCallsAPI.ringing.mockResolvedValue({
+        data: {
+          payload: [
+            ringingCall(),
+            ringingCall({ id: 8, status: 'in_progress', transfer }),
+          ],
+        },
+      });
+      const { state, restoreRinging } = useTwilioVoiceCall();
       await restoreRinging({ canRing: false });
-      expect(TwilioVoiceCallsAPI.ringing).toHaveBeenCalledTimes(1);
+      expect(state.incoming.map(call => call.id)).toEqual([8]);
     });
   });
 

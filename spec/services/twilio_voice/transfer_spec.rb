@@ -173,6 +173,47 @@ RSpec.describe TwilioVoice::Transfer do
       expect(call.reload.transfer).to include('to' => ana.id, 'returned' => true)
     end
 
+    it 'leaves the conference behind when the chosen browser was already connecting' do
+      service.start!(from: ana, to: bia)
+      described_class.new(call).accept!(bia)
+      browser_connects(bia, 'CAbia')
+      old_conference = call.reload.conference_name
+      TwilioVoice::TransferTimeoutJob.perform_now(call.id, call.transfer['id'], 'accepting')
+
+      expect(call.reload.conference_name).not_to eq(old_conference)
+      expect(sent_twiml(call.conference_name)).to have_been_made.once
+      conference_event('participant-join', 'FriendlyName' => old_conference, 'CallSid' => 'CAbia')
+      conference_event('conference-end', 'FriendlyName' => old_conference)
+      expect(call.reload).to have_attributes(status: 'in_progress', agent_id: ana.id, expected_agent_id: ana.id)
+      expect(call.transfer).to include('returned' => true, 'state' => 'ringing')
+    end
+
+    it 'rings in the same conference when Twilio refuses to move the customer back' do
+      service.start!(from: ana, to: bia)
+      described_class.new(call).accept!(bia)
+      browser_connects(bia, 'CAbia')
+      old_conference = call.reload.conference_name
+      stub_request(:post, customer_url).to_return(status: 400, body: { code: 21_220, message: 'not in progress' }.to_json)
+
+      expect { described_class.new(call).give_back!(call.transfer['id']) }
+        .to have_enqueued_job(ActionCableBroadcastJob).with([ana.pubsub_token], 'twilio_voice_call.ringing', anything)
+      expect(call.reload).to have_attributes(status: 'in_progress', conference_name: old_conference, expected_agent_id: ana.id)
+    end
+
+    it 'does not ring when the customer hung up while the call was going back' do
+      service.start!(from: ana, to: bia)
+      described_class.new(call).accept!(bia)
+      browser_connects(bia, 'CAbia')
+      stub_request(:post, customer_url).to_return do
+        TwilioVoiceCall.find(call.id).finish!(status: 'completed')
+        { status: 400, body: { code: 21_220, message: 'not in progress' }.to_json }
+      end
+
+      expect { described_class.new(call).give_back!(call.reload.transfer['id']) }
+        .not_to have_enqueued_job(ActionCableBroadcastJob).with([ana.pubsub_token], 'twilio_voice_call.ringing', anything)
+      expect(call.reload).to have_attributes(status: 'completed', transfer: nil)
+    end
+
     it 'gives the call back to the same agent without counting a transfer' do
       service.start!(from: ana, to: bia)
       described_class.new(call).give_back!(call.transfer['id'])
