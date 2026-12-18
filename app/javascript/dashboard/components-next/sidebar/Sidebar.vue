@@ -626,12 +626,6 @@ const sectionEntries = computed(() => ({
           activeOn: ['contacts_dashboard_index', 'contacts_edit'],
         },
         {
-          name: 'Active',
-          label: t('SIDEBAR.ACTIVE'),
-          to: accountScopedRoute('contacts_dashboard_active'),
-          activeOn: ['contacts_dashboard_active'],
-        },
-        {
           // People and the companies they work for, side by side.
           name: 'Companies',
           label: t('NAV_HUB.ITEMS.COMPANIES.TITLE'),

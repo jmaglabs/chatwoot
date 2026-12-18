@@ -15,5 +15,9 @@ export const exportSelection = (item, t) => {
       ? t('CONVERSATION_EXPORT.FILTERED')
       : t('CONVERSATION_EXPORT.ALL');
   }
+  if (options.contacts_count) {
+    const count = Number(options.contacts_count);
+    return t('DATA_EXPORTS.SELECTED_CONTACTS', { count }, count);
+  }
   return options.scope_name || options.label || t('DATA_EXPORTS.ALL_CONTACTS');
 };

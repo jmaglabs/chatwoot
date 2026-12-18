@@ -1,5 +1,6 @@
 class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::BaseController
   include Sift
+  include SituationListing
   sort_on :name, type: :string
   sort_on :domain, type: :string
   sort_on :created_at, type: :datetime
@@ -15,7 +16,7 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::BaseController
   before_action :validate_social_profiles, only: [:create, :update]
 
   def index
-    @companies = fetch_companies(resolved_companies)
+    @companies = fetch_companies(CompanyListFinder.new(Current.account, params).perform)
     @companies_count = @companies.total_count
   end
 
@@ -25,8 +26,7 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::BaseController
                     status: :unprocessable_entity
     end
 
-    companies = resolved_companies.search_by_name_or_domain(params[:q])
-    @companies = fetch_companies(companies)
+    @companies = fetch_companies(CompanyListFinder.new(Current.account, params).perform)
     @companies_count = @companies.total_count
   end
 
@@ -60,18 +60,15 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::BaseController
 
   private
 
-  def resolved_companies
-    @resolved_companies ||= Current.account.companies
-  end
-
   def set_current_page
     @current_page = params[:page] || 1
   end
 
   def fetch_companies(companies)
-    filtrate(companies)
+    sorted(companies)
+      .includes(avatar_attachment: [:blob])
       .page(@current_page)
-      .per(RESULTS_PER_PAGE)
+      .per(results_per_page)
   end
 
   def ensure_companies_enabled!

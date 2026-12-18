@@ -63,13 +63,6 @@ const GO_TO_COMMANDS = [
     shortcut: 'Alt+KeyV',
   },
   {
-    id: 'goto_active_contacts',
-    title: 'COMMAND_BAR.COMMANDS.GO_TO_ACTIVE_CONTACTS',
-    section: SECTION_GENERAL,
-    icon: 'i-lucide-contact',
-    routeName: 'contacts_dashboard_active',
-  },
-  {
     id: 'goto_companies',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_COMPANIES',
     section: SECTION_GENERAL,

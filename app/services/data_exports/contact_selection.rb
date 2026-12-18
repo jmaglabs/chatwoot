@@ -1,6 +1,6 @@
 class DataExports::ContactSelection
   DEFAULT_COLUMNS = %w[id name email phone_number labels].freeze
-  OPTION_KEYS = %w[column_names payload label scope_name].freeze
+  OPTION_KEYS = %w[column_names payload label scope_name contact_ids].freeze
   FILTER_KEYS = %w[attribute_key attribute_model filter_operator query_operator custom_attribute_type values timezone].freeze
 
   attr_reader :options
@@ -31,6 +31,7 @@ class DataExports::ContactSelection
   end
 
   def contacts
+    return @account.contacts.where(id: options[:contact_ids]) if options.key?(:contact_ids)
     return Contacts::FilterService.new(@account, @user, options).perform(count: false).fetch(:contacts) if options[:payload].present?
 
     scope = @account.contacts.resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))
@@ -47,7 +48,15 @@ class DataExports::ContactSelection
     %i[label scope_name].each do |key|
       raise DataExports::InvalidOptions, "#{key} must be a string." if options.key?(key) && !options[key].is_a?(String)
     end
+    validate_contact_ids!
     validate_filters!
+  end
+
+  def validate_contact_ids!
+    return unless options.key?(:contact_ids)
+    return if options[:contact_ids].is_a?(Array) && options[:contact_ids].all?(Integer)
+
+    raise DataExports::InvalidOptions, 'Export contacts must be an array of ids.'
   end
 
   def validate_columns!
