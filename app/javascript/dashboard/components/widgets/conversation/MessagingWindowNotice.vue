@@ -97,9 +97,10 @@ const adText = computed(() => {
 </script>
 
 <template>
+  <!-- The wide end padding is the place of the contact button (SidepanelSwitch), which floats over this corner -->
   <div
     v-if="!isOpen || showInfo"
-    class="flex flex-col gap-1.5 mx-2 mt-2 px-3 py-2 text-xs rounded-lg"
+    class="flex flex-col gap-1.5 mx-2 mt-2 ps-3 pe-14 py-2 text-xs rounded-lg"
     :class="
       isOpen ? 'bg-n-slate-3 text-n-slate-12' : 'bg-n-amber-3 text-n-amber-12'
     "
