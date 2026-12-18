@@ -11,10 +11,13 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
   before_action :fetch_inbox
   before_action :fetch_flow, except: [:index, :sync, :create]
 
-  # Nothing changed here when Meta refused the action (the draft stays). The
-  # text is already in the user's language; a refused token links to the inbox.
+  # Nothing changed here when Meta refused the action (the draft stays; pages
+  # sent with upload_json stay saved here, marked as not sent). The text is
+  # already in the user's language; a refused token links to the inbox. The
+  # Flow as saved here goes along, so the screen shows pages not sent yet.
   rescue_from Whatsapp::Flows::ApiClient::Error do |error|
-    render json: { error: error.message, error_kind: error.kind, inbox_id: @inbox&.id }.compact, status: :unprocessable_entity
+    render json: { error: error.message, error_kind: error.kind, inbox_id: @inbox&.id, flow: current_flow_payload }.compact,
+           status: :unprocessable_entity
   end
 
   def index
@@ -36,9 +39,16 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     render json: flow_payload(flow).merge(validation_errors: validation_errors_from(created, flow))
   end
 
+  # `source=local` reads only the copy saved here (Flow screen preview, no call
+  # to Meta). Pages Meta has not accepted yet come from here too, so the editor
+  # opens them again; otherwise Meta is read and the copy here is refreshed.
   def flow_json
+    return render_local_flow_json if params[:source] == 'local' || @flow.pages_pending?
+
     json = client.flow_json(@flow.flow_id)
-    render json: { flow_json: json ? JSON.pretty_generate(json) : nil }
+    text = json ? JSON.pretty_generate(json) : nil
+    @flow.update_columns(flow_json: text, flow_json_pending: false) if text && text != @flow.flow_json # rubocop:disable Rails/SkipsModelValidations
+    render json: { flow_json: text, pending: false }
   end
 
   # The Flow JSON is sent as text (pasted or read from a file by the browser).
@@ -50,7 +60,10 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     return render_error('flow_json_too_large') if text.bytesize > Whatsapp::Flows::ApiClient::MAX_FLOW_JSON_BYTES
     return if invalid_json?(text)
 
+    # Saved here first: when Meta refuses it, the pages are not lost.
+    @flow.update_columns(flow_json: JSON.pretty_generate(JSON.parse(text)), flow_json_pending: true) # rubocop:disable Rails/SkipsModelValidations
     uploaded = client.upload_flow_json(@flow.flow_id, text)
+    @flow.update_columns(flow_json_pending: false) # rubocop:disable Rails/SkipsModelValidations
     flow = refreshed(@flow.flow_id)
     render json: flow_payload(flow).merge(validation_errors: validation_errors_from(uploaded, flow))
   end
@@ -59,6 +72,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
   # have been changed in the Flow Builder); the saved copy is used when that fails.
   def publish
     return render_error('flow_not_draft') unless @flow.draft?
+    return render_error('flow_pages_pending') if @flow.pages_pending?
 
     @flow = refreshed(@flow.flow_id)
     return render_error('flow_not_draft') unless @flow.draft?
@@ -100,6 +114,16 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
   end
 
   private
+
+  def current_flow_payload
+    flow_payload(@flow.reload) if @flow&.persisted?
+  rescue ActiveRecord::RecordNotFound
+    nil
+  end
+
+  def render_local_flow_json
+    render json: { flow_json: @flow.flow_json, pending: @flow.pages_pending? }
+  end
 
   def fetch_inbox
     @inbox = Current.account.inboxes.find(params[:inbox_id])

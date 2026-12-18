@@ -22,7 +22,7 @@ const props = defineProps({
   flow: { type: Object, required: true },
 });
 
-const emit = defineEmits(['back', 'saved']);
+const emit = defineEmits(['back', 'saved', 'updated']);
 
 const { t } = useI18n();
 const contactAttributes = useContactAttributes();
@@ -35,6 +35,8 @@ const builder = ref(null);
 const showErrors = ref(false);
 const isSaving = ref(false);
 const saveError = ref('');
+// The pages came from the copy saved in Chatwoot that Meta has not accepted.
+const pagesPending = ref(false);
 // Inbox whose token Meta refused while loading or saving, for the shortcut.
 const tokenInbox = ref(null);
 
@@ -53,6 +55,7 @@ const load = async () => {
       props.flow.inbox_id,
       props.flow.id
     );
+    pagesPending.value = data?.pending === true;
     if (!data?.flow_json) {
       initialModel.value = blankModel();
       return;
@@ -95,11 +98,15 @@ const save = async () => {
     } else {
       useAlert(t('WHATSAPP_FLOWS.BUILDER.SAVE_SUCCESS'));
     }
+    pagesPending.value = false;
     emit('saved', data);
   } catch (error) {
     saveError.value =
       error?.response?.data?.error || t('WHATSAPP_FLOWS.BUILDER.SAVE_ERROR');
     tokenInbox.value = tokenInboxId(error);
+    // Pages Meta refused stay saved here, marked as not sent.
+    const kept = error?.response?.data?.flow;
+    if (kept?.id === props.flow.id) emit('updated', kept);
   } finally {
     isSaving.value = false;
   }
@@ -158,6 +165,13 @@ onMounted(load);
       />
     </template>
     <template v-else-if="initialModel">
+      <p
+        v-if="pagesPending"
+        class="break-words rounded-xl bg-n-amber-3 p-4 text-sm font-medium text-n-amber-11"
+        data-test-id="flow-edit-pages-pending"
+      >
+        {{ t('WHATSAPP_FLOWS.DETAIL.PAGES_PENDING') }}
+      </p>
       <FlowBuilder
         ref="builder"
         :initial-model="initialModel"

@@ -13,7 +13,7 @@ import { TEMPLATES, templateModel } from './builder/templates';
 import { saveFlowModel } from './builder/save';
 import { useContactAttributes } from './useContactAttributes';
 import FlowErrorNotice from './FlowErrorNotice.vue';
-import { FLOW_CATEGORIES, alertFlowError, tokenInboxId } from './helpers';
+import { FLOW_CATEGORIES, alertWithTokenLink, tokenInboxId } from './helpers';
 
 // New Flow (own view): number (Cloud inbox), name, categories and, optionally,
 // a Flow of the same number to copy. It is created as a draft on Meta; nothing
@@ -192,15 +192,17 @@ const submit = async () => {
           : t('WHATSAPP_FLOWS.BUILDER.MAPPING_SAVE_ERROR')
       );
     } catch (error) {
-      if (tokenInboxId(error)) {
-        alertFlowError(
-          error,
-          t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_ERROR'),
-          t('WHATSAPP_FLOWS.META_TOKEN.ACTION')
-        );
-      } else {
-        useAlert(t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_ERROR'));
-      }
+      // Pages Meta refused stay saved in Chatwoot, marked as not sent; the
+      // Flow screen then shows the warning and holds the publish.
+      const kept = error?.response?.data?.flow;
+      if (kept?.id === data.id) flow = { ...data, ...kept };
+      alertWithTokenLink(
+        kept?.pages_pending
+          ? t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_PENDING')
+          : t('WHATSAPP_FLOWS.BUILDER.SAVE_AFTER_CREATE_ERROR'),
+        error,
+        t('WHATSAPP_FLOWS.META_TOKEN.ACTION')
+      );
     }
     emit('created', flow);
   } catch (error) {

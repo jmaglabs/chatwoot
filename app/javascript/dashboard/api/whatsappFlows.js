@@ -38,8 +38,11 @@ class WhatsappFlowsAPI extends ApiClient {
     });
   }
 
-  flowJson(inboxId, flowId) {
-    return axios.get(`${this.inboxUrl(inboxId)}/${flowId}/flow_json`);
+  // `local: true` reads only the copy saved in Chatwoot (no call to Meta).
+  flowJson(inboxId, flowId, { local = false } = {}) {
+    return axios.get(`${this.inboxUrl(inboxId)}/${flowId}/flow_json`, {
+      params: local ? { source: 'local' } : undefined,
+    });
   }
 
   uploadJson(inboxId, flowId, flowJson) {

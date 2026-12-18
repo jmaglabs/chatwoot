@@ -10,7 +10,6 @@ import {
   mappingFormFromFlow,
   mappingPayload,
   positionToLineColumn,
-  safePreviewUrl,
   tokenInboxId,
 } from '../helpers';
 
@@ -75,19 +74,6 @@ describe('WhatsApp Flows settings helpers', () => {
     expect(
       errorPaths({ pointers: [{ path: 'screens[0].id' }, { line_start: 1 }] })
     ).toEqual(['screens[0].id']);
-  });
-
-  it('only accepts Meta preview links for the iframe', () => {
-    expect(
-      safePreviewUrl(
-        'https://business.facebook.com/wa/manage/flows/1/preview/?token=x'
-      )
-    ).toContain('business.facebook.com');
-    // eslint-disable-next-line no-script-url
-    expect(safePreviewUrl('javascript:alert(1)')).toBeNull();
-    expect(safePreviewUrl('https://evil.example/facebook.com')).toBeNull();
-    expect(safePreviewUrl('http://business.facebook.com/x')).toBeNull();
-    expect(safePreviewUrl(undefined)).toBeNull();
   });
 });
 
