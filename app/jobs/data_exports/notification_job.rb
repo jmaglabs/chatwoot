@@ -2,7 +2,7 @@ class DataExports::NotificationJob < ApplicationJob
   queue_as :low
 
   def self.enqueue_pending
-    return unless ENV.fetch('SMTP_ADDRESS', nil).present? || Rails.env.development?
+    return unless InstallationSmtpSettings.configured? || Rails.env.development?
 
     DataExport.where(status: :completed, notification_sent_at: nil, artifacts_expired_at: nil,
                      completed_at: DataExport::FILE_RETENTION.ago..).find_each do |export|

@@ -1,0 +1,15 @@
+<%# One setting: name and explanation on one side, control and error on the other. %>
+<%# locals: (name:, hint:, data: {}) -%>
+<% error = @smtp.errors[name].first %>
+<%= tag.div class: "grid gap-x-8 gap-y-1.5 px-5 py-4 sm:grid-cols-2", data: data do %>
+  <div class="min-w-0 text-label text-n-slate-12">
+    <%= label_tag "smtp_#{name}", t("super_admin.smtp.fields.#{name}") %>
+    <p class="mt-0.5 max-w-xl text-label-small text-n-slate-11" id="smtp_<%= name %>_hint"><%= hint %></p>
+  </div>
+  <div class="min-w-0">
+    <%= yield({ id: "smtp_#{name}", aria: { describedby: ["smtp_#{name}_hint", ("smtp_#{name}_error" if error)].compact.join(" "), invalid: (true if error) } }) %>
+    <% if error %>
+      <p class="mt-1.5 text-label-small text-n-ruby-11" id="smtp_<%= name %>_error"><%= error %></p>
+    <% end %>
+  </div>
+<% end %>

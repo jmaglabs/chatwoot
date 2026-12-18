@@ -24,14 +24,14 @@ module SuperAdmin::NavigationHelper
 
   # Heading each feature's page sits under in the settings list. Pages not listed stay at the top.
   SETTINGS_GROUPS = {
-    'super_admin.navigation.settings_groups.product' => %w[branding],
+    'super_admin.navigation.settings_groups.product' => %w[branding smtp],
     'super_admin.navigation.settings_groups.channels' => %w[email messenger instagram tiktok waha],
     'super_admin.navigation.settings_groups.authentication' => %w[google microsoft],
     'super_admin.navigation.settings_groups.integrations' => %w[stripe linear notion slack shopify]
   }.freeze
 
   def settings_open?
-    controller_name.in? %w[settings app_configs whatsapp_providers new_account_modules]
+    controller_name.in? %w[settings app_configs whatsapp_providers new_account_modules smtp_settings]
   end
 
   def monitor_open?
@@ -83,7 +83,7 @@ module SuperAdmin::NavigationHelper
   # Settings and Monitor swap the sidebar for their own links; nil on every other page.
   def section_nav
     if settings_open?
-      current_config = params[:config] || 'general' if controller_name == 'app_configs'
+      current_config = { 'app_configs' => params[:config] || 'general', 'smtp_settings' => 'smtp' }[controller_name]
       { label: t('super_admin.navigation.settings'), items: settings_nav_items(current_config) }
     elsif monitor_open?
       { label: t('super_admin.navigation.monitor'), items: monitor_nav_items }

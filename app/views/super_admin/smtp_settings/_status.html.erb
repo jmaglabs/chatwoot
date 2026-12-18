@@ -1,0 +1,39 @@
+<%# Which SMTP server sends the system emails right now. %>
+<%
+  source = @saved ? :super_admin : InstallationSmtpSettings.source
+  tone = { super_admin: :success, stack: :info, none: :warning }.fetch(source)
+  details = case source
+            when :super_admin then { server: "#{@saved.address}:#{@saved.port}", sender: @saved.effective_sender }
+            when :stack then { server: "#{ENV.fetch('SMTP_ADDRESS')}:#{ENV.fetch('SMTP_PORT', 587)}", sender: InstallationSmtpSettings.sender }
+            else {}
+            end
+  remove_key = InstallationSmtpSettings.stack_configured? ? "" : "_without_stack"
+%>
+<%= render "card", title: t("super_admin.smtp.status.title"), data: { smtp_source: source } do %>
+  <div class="space-y-4 px-5 py-4">
+    <div class="space-y-2">
+      <%= render "badge", label: t("super_admin.smtp.status.#{source}.badge"), tone: tone %>
+      <p class="text-body-main text-n-slate-12"><%= t("super_admin.smtp.status.#{source}.text") %></p>
+    </div>
+    <% if details.any? %>
+      <dl class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        <% details.each do |key, value| %>
+          <div class="min-w-0">
+            <dt class="text-label-small text-n-slate-11"><%= t("super_admin.smtp.status.#{key}") %></dt>
+            <dd class="break-words text-body-main text-n-slate-12"><%= value %></dd>
+          </div>
+        <% end %>
+      </dl>
+    <% end %>
+    <% if @saved %>
+      <% if @saved.login? && @saved.password_unreadable? %>
+        <%= render "alert" do %><%= t("super_admin.smtp.status.password_unreadable") %><% end %>
+      <% end %>
+      <%= button_to super_admin_smtp_settings_path, method: :delete, form_class: "flex",
+                                                    class: "inline-flex min-h-9 items-center rounded-lg border border-n-ruby-6 bg-n-solid-1 px-3.5 py-1.5 text-start text-button text-n-ruby-11 transition-colors hover:bg-n-ruby-3 touch:min-h-11",
+                                                    data: { confirm: t("super_admin.smtp.remove.confirm#{remove_key}") } do %>
+        <%= t("super_admin.smtp.remove.button#{remove_key}") %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
