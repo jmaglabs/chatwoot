@@ -27,10 +27,11 @@ const { accountScopedRoute } = useAccount();
 const exactTimestamp = useExactTimestamp();
 
 const columns = computed(() => [
+  { key: 'number', label: t('CALL_LOG.COLUMNS.NUMBER'), isTableOnly: true },
   {
     key: 'contact',
     label: t('CALL_LOG.COLUMNS.CONTACT'),
-    width: 'min-w-44',
+    width: 'min-w-36',
   },
   { key: 'call', label: t('CALL_LOG.COLUMNS.CALL'), width: 'min-w-36' },
   {
@@ -119,7 +120,18 @@ const onMenu = (key, call) =>
     :is-selectable="false"
     :has-details="isOpen"
   >
-    <template #cell-contact="{ row }">
+    <template #cell-number="{ row }">
+      <span class="font-medium tabular-nums text-n-slate-12">
+        {{ t('CALL_LOG.ROW.NUMBER', { number: row.display_id }) }}
+      </span>
+    </template>
+    <template #cell-contact="{ row, isCompact }">
+      <span
+        v-if="isCompact"
+        class="text-sm font-semibold tabular-nums text-n-slate-12"
+      >
+        {{ t('CALL_LOG.ROW.NUMBER', { number: row.display_id }) }}
+      </span>
       <div class="flex items-center gap-3">
         <Avatar
           :name="row.contact?.name || ''"
@@ -159,9 +171,6 @@ const onMenu = (key, call) =>
             class="size-4 shrink-0 text-n-slate-11"
           />
           {{ t(`CALL_LOG.KINDS.${kindOf(row)}`) }}
-        </span>
-        <span class="text-xs font-medium tabular-nums text-n-slate-12">
-          {{ t('CALL_LOG.ROW.NUMBER', { number: row.display_id }) }}
         </span>
         <span v-if="row.inbox" class="flex items-center gap-1.5 text-xs">
           <ChannelIcon :inbox="row.inbox" class="size-3.5 shrink-0" />

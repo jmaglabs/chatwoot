@@ -6,6 +6,7 @@ import {
   onMounted,
   ref,
   useId,
+  useSlots,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
@@ -151,6 +152,14 @@ const speakerName = speaker =>
     ? t(`WHATSAPP_VOICE_CALL.CAPTURES.SPEAKER.${speaker.toUpperCase()}`)
     : '';
 
+// With a title, the card is already wide enough for most calls: what opens under it must
+// not move the buttons the person has just clicked.
+const slots = useSlots();
+const width = computed(() => {
+  if (!isAudioOpen.value && !isTextOpen.value) return 'w-fit';
+  return slots.title ? 'w-fit min-w-[min(100%,28rem)]' : 'w-full';
+});
+
 // "Gravação da ligação #12": every text says which call it is about.
 const textOf = (key, params) =>
   t(`WHATSAPP_VOICE_CALL.CAPTURES.${key}`, {
@@ -208,38 +217,43 @@ onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
 
 <template>
   <div
-    class="flex flex-col gap-1.5 px-3 py-2 text-sm rounded-xl bg-n-alpha-1 text-n-slate-11"
-    :class="isAudioOpen || isTextOpen ? 'w-full' : 'w-fit'"
+    class="flex flex-col gap-1 px-3 py-1.5 text-sm rounded-xl bg-n-alpha-1 text-n-slate-11"
+    :class="width"
     data-test-id="call-captures"
   >
-    <div
-      v-if="$slots.title || actions.length"
-      class="flex flex-wrap items-center gap-x-4 gap-y-1"
-    >
-      <slot name="title" />
-      <div v-if="actions.length" class="flex items-center gap-4">
-        <!-- Small to look at; the area that takes the touch is 40px high. -->
-        <Button
-          v-for="action in actions"
-          :key="action.kind"
-          v-tooltip.top="action.name"
-          type="button"
-          link
-          xs
-          :color="action.isOpen ? 'blue' : 'slate'"
-          :icon="action.icon"
-          :label="action.label"
-          :is-loading="action.isLoading"
-          :aria-label="action.name"
-          :aria-expanded="action.isOpen"
-          :aria-controls="panelId(action.kind)"
-          class="relative h-5 !gap-1 before:absolute before:-inset-x-2 before:-inset-y-2.5 before:content-['']"
-          :data-test-id="`call-${action.kind}-toggle`"
-          @click="action.toggle"
-        />
+    <div v-if="$slots.title || actions.length" class="flex items-start gap-1.5">
+      <slot name="icon" />
+      <!-- One flow: the buttons come after the text, in the line where it ends. -->
+      <div class="min-w-0 leading-5 [overflow-wrap:anywhere]">
+        <span v-if="$slots.title" :class="{ 'me-4': actions.length }">
+          <slot name="title" />
+        </span>
+        <div
+          v-if="actions.length"
+          class="inline-flex items-center h-5 gap-4 align-top"
+        >
+          <!-- Small to look at; the area that takes the touch is 40px high. -->
+          <Button
+            v-for="action in actions"
+            :key="action.kind"
+            v-tooltip.top="action.name"
+            type="button"
+            link
+            xs
+            :color="action.isOpen ? 'blue' : 'slate'"
+            :icon="action.icon"
+            :label="action.label"
+            :is-loading="action.isLoading"
+            :aria-label="action.name"
+            :aria-expanded="action.isOpen"
+            :aria-controls="panelId(action.kind)"
+            class="relative h-5 !gap-1 before:absolute before:-inset-x-2 before:-inset-y-2.5 before:content-['']"
+            :data-test-id="`call-${action.kind}-toggle`"
+            @click="action.toggle"
+          />
+        </div>
       </div>
     </div>
-    <slot name="summary" />
 
     <p
       v-for="notice in notices"
@@ -259,7 +273,7 @@ onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
     <div
       v-show="isAudioOpen"
       :id="panelId('recording')"
-      class="flex flex-col gap-1.5"
+      class="flex flex-col w-0 min-w-full gap-1.5"
       data-test-id="call-recording"
     >
       <div
@@ -314,7 +328,7 @@ onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
     <div
       v-show="isTextOpen"
       :id="panelId('transcript')"
-      class="flex flex-col gap-1 overflow-y-auto max-h-80"
+      class="flex flex-col w-0 min-w-full gap-1 overflow-y-auto max-h-80"
       data-test-id="call-transcript"
     >
       <span class="text-xs">{{ textOf('TRANSCRIPT') }}</span>

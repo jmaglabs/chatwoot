@@ -29,3 +29,19 @@ export const callOfMessage = contentAttributes => {
     parts: call.recordingParts || 1,
   };
 };
+
+/**
+ * One card per call. An old video call has a line for the start and another for the end:
+ * only the last one stays, and it says who ended it and how long it took.
+ */
+export const oneLinePerCall = messages => {
+  const keyOf = ({ contentAttributes }) => {
+    const call = callOfMessage(contentAttributes);
+    return call && `${call.source}-${call.id}`;
+  };
+  const lastLines = new Map(messages.map(one => [keyOf(one), one]));
+  return messages.filter(one => {
+    const key = keyOf(one);
+    return !key || lastLines.get(key) === one;
+  });
+};
