@@ -95,6 +95,7 @@ pt_BR:
         reason_too_long: 'Use até 255 caracteres.'
         event_blocked: 'A Meta não permite ou não confirma essa escolha.'
       events:
+        call_ringing: 'Ligação ainda tocando'
         customer_message: 'Mensagem enviada pelo cliente'
         agent_message: 'Mensagem enviada pelo atendente'
         automation_message: 'Mensagem enviada por automação'

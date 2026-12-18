@@ -129,6 +129,15 @@ RSpec.describe 'Super Admin WhatsApp service window', type: :request do
       expect(response.body).not_to include(contact_inbox.contact.name)
     end
 
+    it 'does not call a call that still rings unanswered' do
+      log('inbound_call_unanswered', direction: 'inbound', status: 'ringing', reason: 'waiting_call')
+
+      get path, params: { view: 'calls' }
+
+      expect(text('[data-window-log]')).to include(words('events.call_ringing'))
+      expect(text('[data-window-log]')).not_to include(words('events.inbound_call_unanswered'))
+    end
+
     it 'shows the window of a conversation and the conditions of the ad' do
       WhatsappServiceWindow.create!(account: channel.account, inbox: channel.inbox, contact_inbox: contact_inbox,
                                     last_customer_window_activity_at: 1.hour.ago, last_activity_type: 'inbound_call_answered',

@@ -14,7 +14,7 @@
       <% events.each do |event| %>
         <tr data-window-log="<%= event.id %>">
           <td class="whitespace-nowrap"><%= window_time(event.occurred_at) %></td>
-          <td class="min-w-40"><%= window_text("events.#{event.event_type}") %></td>
+          <td class="min-w-40"><%= window_event_name(event) %></td>
           <td class="whitespace-nowrap"><%= event.direction ? window_text("directions.#{event.direction}") : window_text("empty_value") %></td>
           <td class="whitespace-nowrap"><%= event.status ? window_text("call_statuses.#{event.status}") : window_text("empty_value") %></td>
           <td class="whitespace-nowrap"><%= window_effect_badge(event) %></td>
