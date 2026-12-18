@@ -10,12 +10,12 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import FlowRow from './FlowRow.vue';
+import FlowActionDialog from './components/FlowActionDialog.vue';
 import WhatsappFlowCreate from './components/WhatsappFlowCreate.vue';
 import WhatsappFlowDetail from './components/WhatsappFlowDetail.vue';
 import WhatsappFlowEdit from './components/WhatsappFlowEdit.vue';
@@ -497,12 +497,9 @@ onActivated(load);
       </div>
     </template>
 
-    <Dialog
+    <FlowActionDialog
       ref="confirmDialog"
-      type="alert"
-      :title="pendingTexts.title"
-      :description="pendingTexts.body"
-      :confirm-button-label="pendingTexts.confirm"
+      :texts="pendingTexts"
       :is-loading="isActing"
       @confirm="runAction"
     />

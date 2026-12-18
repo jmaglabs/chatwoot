@@ -78,6 +78,13 @@ export const FLOW_CATEGORIES = [
 
 export const DEPRECATABLE_STATUSES = ['PUBLISHED', 'THROTTLED', 'BLOCKED'];
 
+// Meta only deletes drafts. The others leave Chatwoot only, and the ones still
+// in use are deprecated on Meta first. Suffix of the confirmation texts.
+export const deleteTextsFor = status => {
+  if (status === 'DRAFT') return 'DRAFT';
+  return DEPRECATABLE_STATUSES.includes(status) ? 'ACTIVE' : 'DEPRECATED';
+};
+
 // Line and column of an offset in the text (both start at 1).
 export const positionToLineColumn = (text, position) => {
   const before = text.slice(0, Math.max(0, position));

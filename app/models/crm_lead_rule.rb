@@ -129,6 +129,8 @@ class CrmLeadRule < ApplicationRecord
     return true if condition_type == 'lead_source' && any_lead_source
 
     target = { 'inbox' => inbox, 'label' => label, 'lead_source' => lead_source, 'whatsapp_flow' => whatsapp_flow }[condition_type]
+    return false if target.is_a?(WhatsappFlow) && target.removed?
+
     target.present? && target.account_id == account_id
   end
 

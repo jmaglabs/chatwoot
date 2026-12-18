@@ -1,11 +1,11 @@
 # Flows of one WhatsApp Cloud API inbox, used by the "Flows do WhatsApp" screen
 # of the account. Administrators only:
 # list the Flows copied from Meta, sync them, create or clone a Flow, upload its
-# Flow JSON, publish, deprecate or delete a draft and choose which answers are
+# Flow JSON, publish, deprecate or delete it and choose which answers are
 # copied to the contact. Publish and deprecate cannot be undone on Meta; the
 # screen asks for confirmation before calling them.
 # Publishing is refused here too while the Flow has validation errors, and
-# deleting a draft turns off the lead rules that use it.
+# deleting a Flow turns off the lead rules that use it.
 class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::BaseController
   requires_account_module :whatsapp_flows
   before_action :fetch_inbox
@@ -94,17 +94,15 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     render json: flow_payload(@flow)
   end
 
+  # `status` is the one shown in the confirmation (a draft when absent): a Flow
+  # published meanwhile is never deprecated by who confirmed deleting a draft.
   def destroy
-    return render_error('flow_not_draft') unless @flow.draft?
+    confirmed_status = params[:status].presence || 'DRAFT'
+    return render_status_changed if WhatsappFlow.removal_effect(confirmed_status) != WhatsappFlow.removal_effect(@flow.status)
 
-    client.delete_flow(@flow.flow_id)
-    turned_off = []
-    ActiveRecord::Base.transaction do
-      rules = @flow.lead_rules.active.to_a
-      rules.each { |rule| rule.update!(active: false) }
-      turned_off = rules.map(&:name)
-      @flow.destroy!
-    end
+    turned_off = Whatsapp::Flows::RemoveService.new(flow: @flow, client: client).perform
+    # The browser keeps a copy of the inboxes, with the Flows whose templates are hidden.
+    @inbox.update_account_cache
     render json: { deactivated_lead_rules: turned_off }
   end
 
@@ -134,7 +132,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
   end
 
   def flows
-    WhatsappFlow.where(inbox_id: @inbox.id)
+    WhatsappFlow.visible.where(inbox_id: @inbox.id)
   end
 
   def client
@@ -184,6 +182,11 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     render json: { error: I18n.t("whatsapp_flows.errors.#{key}", **) }, status: :unprocessable_entity
   end
 
+  def render_status_changed
+    render json: { error: I18n.t('whatsapp_flows.errors.flow_status_changed'), error_kind: 'status_changed', flow: flow_payload(@flow) },
+           status: :unprocessable_entity
+  end
+
   def new_flow_name
     params[:name].to_s.strip
   end
@@ -224,7 +227,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     ActiveRecord::Associations::Preloader.new(records: records, associations: :lead_rules).call
     {
       payload: records.map { |flow| flow_payload(flow) },
-      synced_at: records.filter_map(&:synced_at).max&.to_i
+      synced_at: WhatsappFlow.where(inbox_id: @inbox.id).maximum(:synced_at)&.to_i
     }
   end
 end
