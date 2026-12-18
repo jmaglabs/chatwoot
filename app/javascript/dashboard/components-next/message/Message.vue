@@ -27,7 +27,8 @@ import Avatar from 'next/avatar/Avatar.vue';
 
 import TextBubble from './bubbles/Text/Index.vue';
 import ActivityBubble from './bubbles/Activity.vue';
-import CallCaptures from './bubbles/CallCaptures.vue';
+import CallCard from './bubbles/CallCard.vue';
+import { callOfMessage } from './helpers/callOfMessage';
 import ImageBubble from './bubbles/Image.vue';
 import FileBubble from './bubbles/File.vue';
 import AudioBubble from './bubbles/Audio.vue';
@@ -569,13 +570,7 @@ const avatarTooltip = computed(() => {
   return `${t('CONVERSATION.SENT_BY')} ${avatarInfo.value.name}`;
 });
 
-// Recording and transcript of a WhatsApp call, when the inbox asks for them.
-const callCaptures = computed(() => {
-  const { id, recording, transcript } =
-    props.contentAttributes?.whatsappVoiceCall || {};
-  if (!id || !(recording || transcript)) return null;
-  return { callId: id, recording, transcript };
-});
+const call = computed(() => callOfMessage(props.contentAttributes));
 
 const setupHighlightTimer = () => {
   if (Number(route.query.messageId) !== Number(props.id)) {
@@ -619,14 +614,12 @@ provideMessageContext({
       },
     ]"
   >
-    <div
-      v-if="variant === MESSAGE_VARIANTS.ACTIVITY"
-      :class="{
-        'flex flex-col items-center w-full max-w-md gap-1': callCaptures,
-      }"
-    >
+    <CallCard
+      v-if="variant === MESSAGE_VARIANTS.ACTIVITY && call"
+      :call="call"
+    />
+    <div v-else-if="variant === MESSAGE_VARIANTS.ACTIVITY">
       <ActivityBubble :content="content" />
-      <CallCaptures v-if="callCaptures" v-bind="callCaptures" />
     </div>
     <div
       v-else

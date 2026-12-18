@@ -195,6 +195,17 @@ RSpec.describe 'Call logs API', type: :request do
       expect(list(q: '41977778888')['payload'][0]['number']).to eq('+5541977778888')
     end
 
+    it 'finds one call by its number in the account, whatever the kind' do
+      expect(list['payload'].pluck('id', 'display_id')).to eq([received, video, made].map { |call| [key(call), call.display_id] })
+      expect(ids(q: "##{video.display_id}")).to eq([key(video)])
+      expect(ids(q: " # #{received.display_id} ")).to eq([key(received)])
+      expect(ids(q: '#99999999999999999999')).to be_empty
+    end
+
+    it 'does not break with an absurd page' do
+      expect(list(page: '99999999999999999999')['payload']).to be_empty
+    end
+
     it 'does not show an id of Meta as if it were a number' do
       whatsapp_call(details: { 'from' => 'BR.1234567890' })
 

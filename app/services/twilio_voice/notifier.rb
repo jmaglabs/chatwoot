@@ -86,8 +86,9 @@ class TwilioVoice::Notifier
   end
 
   def content_attributes
-    { 'twilio_voice_call' => { 'id' => @call.id, 'status' => @call.status, 'direction' => @call.direction,
-                               'duration_seconds' => @call.duration_seconds, 'has_recording' => @call.recording_sid.present? } }
+    { 'twilio_voice_call' => { 'id' => @call.id, 'display_id' => @call.display_id, 'status' => @call.status,
+                               'direction' => @call.direction, 'duration_seconds' => @call.duration_seconds,
+                               'has_recording' => @call.recording_sid.present?, 'recording_parts' => @call.recording_sids.size } }
   end
 
   def log_params

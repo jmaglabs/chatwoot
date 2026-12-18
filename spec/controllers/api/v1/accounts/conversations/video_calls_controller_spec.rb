@@ -122,6 +122,18 @@ RSpec.describe 'Conversation video call API', type: :request do
       expect(conversation.messages.activity.last.content).to eq("Video call ended by #{agent.available_name} · duration 2:05")
     end
 
+    it 'keeps one line for the call, with its number' do
+      post path, headers: agent.create_new_auth_token, as: :json
+      call = ConversationVideoCall.last
+      line = conversation.messages.activity.sole
+      expect(line.content_attributes['conversation_video_call']).to eq('id' => call.id, 'display_id' => call.display_id, 'status' => 'live')
+
+      delete path, headers: agent.create_new_auth_token, as: :json
+
+      expect(conversation.messages.activity.sole).to have_attributes(id: line.id, content: start_with('Video call ended by'))
+      expect(line.reload.content_attributes.dig('conversation_video_call', 'status')).to eq('ended')
+    end
+
     it 'returns not found without an open room' do
       delete path, headers: agent.create_new_auth_token, as: :json
 

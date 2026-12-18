@@ -204,24 +204,24 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
 
   # Áudio e transcrição das ligações do WhatsApp: o caminho no ZIP vai na linha da ligação.
   def attach_call_files
-    rows = sections[:calls].index_by { |row| row[:id] if row[:provider] == 'whatsapp' }
+    rows = sections[:calls].index_by { |row| row[:call_number] }
     @records.captured_calls.each do |call|
       call.capture_states.each_key do |kind|
         path, reason = call_file(call, kind)
-        rows[call.id]&.store(kind.to_sym, path) if path
-        not_included << { kind: "call_#{kind}", id: call.id, created_at: call.created_at, reason: reason } if reason
+        rows[call.display_id]&.store(kind.to_sym, path) if path
+        not_included << { kind: "call_#{kind}", call_number: call.display_id, created_at: call.created_at, reason: reason } if reason
       end
     end
   end
 
   def call_file(call, kind)
     return [nil, 'not_downloaded'] unless call.capture_ready?(kind)
-    return add_blob(call.recording.blob, "#{t('files.calls')}/#{call.id}-#{t('files.recording')}.ogg") if kind == 'recording'
+    return add_blob(call.recording.blob, "#{t('files.calls')}/#{call.display_id}-#{t('files.recording')}.ogg") if kind == 'recording'
 
     text = call_transcript(call)
     return [nil, 'unavailable'] if text.nil?
 
-    path = "#{t('files.attachments')}/#{t('files.calls')}/#{call.id}-#{t('files.transcript')}.txt"
+    path = "#{t('files.attachments')}/#{t('files.calls')}/#{call.display_id}-#{t('files.transcript')}.txt"
     add_text(path, text)
     @files_count += 1
     [path, nil]
@@ -275,8 +275,8 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
   end
 
   def list_other_omissions
-    @records.recordings.each do |id, created_at|
-      not_included << { kind: 'call_recording', id: id, created_at: created_at, reason: 'at_provider' }
+    @records.recordings.each do |number, created_at|
+      not_included << { kind: 'call_recording', call_number: number, created_at: created_at, reason: 'at_provider' }
     end
     not_included << { kind: 'internal_notes', reason: 'not_requested' } unless include_internal?
   end

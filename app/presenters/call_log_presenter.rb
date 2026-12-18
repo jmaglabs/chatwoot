@@ -43,7 +43,8 @@ class CallLogPresenter
 
   def payload
     {
-      id: "#{@source}-#{@call.id}", call_id: @call.id, source: @source, direction: video? ? 'outbound' : @call.direction, situation: situation,
+      id: "#{@source}-#{@call.id}", call_id: @call.id, display_id: @call.display_id, source: @source,
+      direction: video? ? 'outbound' : @call.direction, situation: situation,
       contact: contact_payload, number: number, conversation_id: @call.conversation&.display_id,
       inbox: inbox && self.class.inbox_payload(inbox), agent: agent && self.class.agent_payload(agent),
       created_at: @call.created_at.to_i, duration_seconds: duration,

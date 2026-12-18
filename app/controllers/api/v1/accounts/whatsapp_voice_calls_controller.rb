@@ -104,7 +104,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
 
   def recording
     response.headers['Cache-Control'] = 'private, no-store'
-    send_data @call.recording.download, type: 'audio/ogg', disposition: 'inline', filename: "call-#{@call.id}.ogg"
+    send_data @call.recording.download, type: 'audio/ogg', disposition: 'inline', filename: "call-#{@call.display_id}.ogg"
   end
 
   def transcript

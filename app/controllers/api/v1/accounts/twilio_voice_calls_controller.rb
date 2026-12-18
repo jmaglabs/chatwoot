@@ -94,7 +94,7 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
   def recording
     data = TwilioVoice::RecordingFetcher.new(@call, part: params[:part].to_i).fetch
     response.headers['Cache-Control'] = 'private, no-store'
-    send_data data, type: 'audio/mpeg', disposition: 'inline', filename: "call-#{@call.id}.mp3"
+    send_data data, type: 'audio/mpeg', disposition: 'inline', filename: "call-#{@call.display_id}.mp3"
   rescue TwilioVoice::RecordingFetcher::Error => e
     Rails.logger.warn("[TWILIO_VOICE] recording unavailable call_id=#{@call.id}: #{e.message}")
     head(@call.recording_sid.present? ? :bad_gateway : :not_found)
