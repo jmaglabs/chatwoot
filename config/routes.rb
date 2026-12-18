@@ -118,6 +118,9 @@ Rails.application.routes.draw do
               end
             end
             resources :activities, only: [:index]
+            resources :goals, only: [:index, :create, :update, :destroy] do
+              get :progress, on: :collection
+            end
             resource :ai_evolution, only: [:show], controller: 'ai_evolution'
             resources :attendance, only: [:index], controller: 'attendance' do
               member do

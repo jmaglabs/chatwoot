@@ -33,7 +33,8 @@
         "CONVERSATION_DELETIONS": "Conversas (exclusões e exportações)",
         "MESSAGE_DELETIONS": "Exclusões de mensagens",
         "MCP_CALLS": "Chamadas MCP de robôs",
-        "AI_BUDGET": "Configurações da IA"
+        "AI_BUDGET": "Configurações da IA",
+        "CRM_GOALS": "Metas de vendas"
       },
       "SORT": {
         "NEWEST": "Mais recentes primeiro",
@@ -129,6 +130,11 @@
     "CRM_AI_SETTING": {
       "EDIT": "{agentName} alterou as configurações da IA (provedor, API key, modelo, limite mensal ou alerta)",
       "EDIT_BY_PLATFORM": "O administrador da plataforma alterou o orçamento mensal da IA ou o alerta de gasto"
+    },
+    "CRM_GOAL": {
+      "ADD": "{agentName} criou uma meta de vendas (#{id})",
+      "EDIT": "{agentName} alterou uma meta de vendas (#{id})",
+      "DELETE": "{agentName} excluiu uma meta de vendas (#{id})"
     }
   }
 }

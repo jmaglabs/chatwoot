@@ -189,6 +189,9 @@
         "PRIORITY_LABEL": "Prioridade",
         "DUE_LABEL": "Prazo",
         "ASSIGNEE_LABEL": "Responsável",
+        "VALUE_LABEL": "Valor (R$)",
+        "VALUE_PLACEHOLDER": "0,00",
+        "VALUE_INVALID": "Informe um valor válido, como 1500 ou 1.500,00.",
         "CONVERSATION_LABEL": "Conversa vinculada",
         "CONVERSATION_SEARCH": "Buscar por número, contato ou assunto",
         "CONVERSATION_EMPTY": "Nenhuma conversa encontrada.",
@@ -199,6 +202,7 @@
         "SUBMIT_SAVE": "Salvar alterações"
       },
       "DETAILS": {
+        "VALUE": "Valor",
         "STAGE": "Etapa",
         "PRIORITY": "Prioridade",
         "DUE": "Prazo",

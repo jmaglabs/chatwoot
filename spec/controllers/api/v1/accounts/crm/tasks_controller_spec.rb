@@ -182,6 +182,28 @@ RSpec.describe 'CRM funnel tasks API', type: :request do
       expect(task.reload).to have_attributes(title: 'Novo título', priority: nil, assignee_id: nil, due_at: nil)
     end
 
+    it 'saves, shows and clears the card value (Valor, R$)' do
+      headers = member.create_new_auth_token
+
+      patch "#{tasks_path}/#{task.id}", params: { value_cents: 1_250_050 }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('value_cents' => 1_250_050, 'currency' => 'BRL')
+
+      patch "#{tasks_path}/#{task.id}", params: { value_cents: '' }, headers: headers, as: :json
+      expect(task.reload.value_cents).to be_nil
+    end
+
+    it 'refuses a negative or broken value' do
+      headers = member.create_new_auth_token
+
+      [-1, '12,50', 1.5, CrmTask::MAX_VALUE_CENTS + 1].each do |value|
+        patch "#{tasks_path}/#{task.id}", params: { value_cents: value }, headers: headers, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to eq(I18n.t('crm_funnels.errors.invalid_value'))
+      end
+      expect(task.reload.value_cents).to be_nil
+    end
+
     it 'moves the card to the top of another stage and records who moved it' do
       add_task(second_stage)
 

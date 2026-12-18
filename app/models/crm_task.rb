@@ -4,6 +4,7 @@
 #
 #  id               :bigint           not null, primary key
 #  closed_at        :datetime
+#  currency         :string(3)        default("BRL"), not null
 #  description      :text
 #  due_at           :datetime
 #  position         :integer          default(0), not null
@@ -12,6 +13,7 @@
 #  title            :string(255)      not null
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
+#  value_cents      :bigint
 #  account_id       :bigint           not null
 #  assignee_id      :bigint
 #  contact_id       :bigint
@@ -24,6 +26,8 @@ class CrmTask < ApplicationRecord
   include CrmTaskEvents
 
   PER_PAGE = 50
+  # Optional sale value (Valor, R$) in cents: up to R$ 1 bilhão.
+  MAX_VALUE_CENTS = 100_000_000_000
 
   belongs_to :account
   belongs_to :funnel, class_name: 'CrmFunnel', inverse_of: :tasks
@@ -40,6 +44,9 @@ class CrmTask < ApplicationRecord
   validates :title, presence: { message: ->(*) { I18n.t('crm_funnels.errors.title_blank') } },
                     length: { maximum: 255, message: ->(*) { I18n.t('crm_funnels.errors.title_too_long') } }
   validates :description, length: { maximum: 10_000, message: ->(*) { I18n.t('crm_funnels.errors.description_too_long') } }
+  validates :value_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_VALUE_CENTS,
+                                          message: ->(*) { I18n.t('crm_funnels.errors.invalid_value') } },
+                          allow_nil: true
   validates :conversation_id, uniqueness: { scope: :funnel_id, message: ->(*) { I18n.t('crm_funnels.errors.conversation_taken') } },
                               allow_nil: true
   validate :stage_belongs_to_funnel
@@ -53,6 +60,8 @@ class CrmTask < ApplicationRecord
 
   scope :ordered, -> { order(:position, :id) }
   scope :open_tasks, -> { where(closed_at: nil) }
+  # Cards now in a won stage. A card that leaves the won stage stops counting.
+  scope :won, -> { joins(:stage).where(crm_funnel_stages: { kind: CrmFunnelStage.kinds[:won] }) }
 
   # Rewrites the positions of the given ids to 0..n-1, in the given order.
   def self.renumber!(ids)
@@ -91,7 +100,7 @@ class CrmTask < ApplicationRecord
   def push_event_data
     {
       id: id, funnel_id: funnel_id, stage_id: stage_id, title: title, description: description,
-      priority: priority, position: position, **time_data,
+      priority: priority, position: position, value_cents: value_cents, currency: currency, **time_data,
       assignee: user_data(assignee), created_by: user_data(created_by),
       conversation: conversation_data, contact: contact_data
     }

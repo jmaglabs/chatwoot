@@ -30,6 +30,7 @@ const ROUTES = {
   crm_lead_sources: ADMIN,
   crm_lead_rules: ADMIN,
   crm_reminders: EVERYONE,
+  crm_goals: EVERYONE,
   crm_ads: ADMIN,
   campaigns_whatsapp_index: ADMIN,
   campaigns_livechat_index: ADMIN,
@@ -202,6 +203,7 @@ describe('Sidebar sections', () => {
       'Contacts',
       'Leads',
       'CRM Reminders',
+      'CRM Goals',
       'See all crm',
     ]);
     expect(itemsOf(wrapper, 'marketing')).toEqual([
@@ -287,6 +289,7 @@ describe('Sidebar sections', () => {
       'Contacts',
       'Leads',
       'CRM Reminders',
+      'CRM Goals',
       'See all crm',
     ]);
     const items = wrapper

@@ -97,6 +97,7 @@ describe('TaskForm', () => {
       priority: 'high',
       due_at: new Date('2026-12-20T14:30').toISOString(),
       assignee_id: 8,
+      value_cents: null,
       conversation_display_id: 12,
     });
   });
@@ -114,6 +115,7 @@ describe('TaskForm', () => {
       priority: 'none',
       due_at: null,
       assignee_id: null,
+      value_cents: null,
     });
   });
 
@@ -157,6 +159,38 @@ describe('TaskForm', () => {
       .vm.$emit('update:modelValue', null);
     await wrapper.find('form').trigger('submit');
     expect(submittedPayload(wrapper, 1).conversation_display_id).toBeNull();
+  });
+
+  it('sends the value (Valor, R$) in cents', async () => {
+    const wrapper = mountForm({ initialStageId: 31 });
+
+    await wrapper.find('#crm-task-title').setValue('Venda do plano anual');
+    await wrapper.find('#crm-task-value').setValue('1.500,50');
+    await wrapper.find('form').trigger('submit');
+
+    expect(submittedPayload(wrapper).value_cents).toBe(150050);
+  });
+
+  it('shows the saved value and clears it when emptied', async () => {
+    const wrapper = mountForm({ task: buildTask({ value_cents: 250000 }) });
+    const input = wrapper.find('#crm-task-value');
+
+    expect(input.element.value).toBe('2500.00');
+    await input.setValue('');
+    await wrapper.find('form').trigger('submit');
+
+    expect(submittedPayload(wrapper).value_cents).toBeNull();
+  });
+
+  it('refuses a value that is not money', async () => {
+    const wrapper = mountForm({ initialStageId: 31 });
+
+    await wrapper.find('#crm-task-title').setValue('Venda');
+    await wrapper.find('#crm-task-value').setValue('mil reais');
+    await wrapper.find('form').trigger('submit');
+
+    expect(wrapper.emitted('submit')).toBeUndefined();
+    expect(wrapper.text()).toContain('CRM_FUNNELS.TASK.FORM.VALUE_INVALID');
   });
 
   it('cancels without saving', async () => {
