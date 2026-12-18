@@ -33,7 +33,10 @@ const searchQuery = ref(sanitizeVariableSearchKey(props.searchKey));
 const searchTerm = computed(() => searchQuery.value.trim().toLowerCase());
 
 const standardVariables = computed(() =>
-  MESSAGE_VARIABLES.map(({ key, label }) => ({ key, description: label }))
+  MESSAGE_VARIABLES.map(({ key, labelKey }) => ({
+    key,
+    description: t(labelKey),
+  }))
 );
 
 const CUSTOM_ATTRIBUTE_PREFIXES = {

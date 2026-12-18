@@ -113,19 +113,7 @@ const newResponse = computed(() => ({
 }));
 const uiFlags = computed(() => getters.getUIFlags.value);
 
-const deleteConfirmText = computed(
-  () =>
-    `${t('CANNED_MGMT.DELETE.CONFIRM.YES')} ${activeResponse.value.short_code}`
-);
-
-const deleteRejectText = computed(
-  () =>
-    `${t('CANNED_MGMT.DELETE.CONFIRM.NO')} ${activeResponse.value.short_code}`
-);
-
-const deleteMessage = computed(() => {
-  return ` ${activeResponse.value.short_code} ? `;
-});
+const deleteMessage = computed(() => ` ${activeResponse.value.short_code}?`);
 
 const toggleSort = () => {
   sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
@@ -240,11 +228,15 @@ usePageCommands(() => [
         feature-name="canned_responses"
       >
         <template #tabs>
-          <TabBar
-            :tabs="tabs"
-            :initial-active-tab="activeTabIndex"
-            @tab-changed="activeTab = $event.key"
-          />
+          <div
+            class="min-w-0 max-sm:overflow-x-auto max-sm:p-px max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs"
+          >
+            <TabBar
+              :tabs="tabs"
+              :initial-active-tab="activeTabIndex"
+              @tab-changed="activeTab = $event.key"
+            />
+          </div>
         </template>
         <template #actions>
           <Button
@@ -293,8 +285,10 @@ usePageCommands(() => [
             <template #default>
               <BaseTableCell class="max-w-0">
                 <div class="flex flex-col gap-2 min-w-0">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-heading-3 text-n-slate-12 truncate">
+                  <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <span
+                      class="min-w-0 text-heading-3 text-n-slate-12 break-words"
+                    >
                       {{ cannedItem.short_code }}
                     </span>
                     <Label
@@ -360,8 +354,8 @@ usePageCommands(() => [
       :title="$t('CANNED_MGMT.DELETE.CONFIRM.TITLE')"
       :message="$t('CANNED_MGMT.DELETE.CONFIRM.MESSAGE')"
       :message-value="deleteMessage"
-      :confirm-text="deleteConfirmText"
-      :reject-text="deleteRejectText"
+      :confirm-text="$t('CANNED_MGMT.DELETE.CONFIRM.YES')"
+      :reject-text="$t('CANNED_MGMT.DELETE.CONFIRM.NO')"
     />
   </SettingsLayout>
 </template>
