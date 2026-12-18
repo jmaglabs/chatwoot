@@ -284,6 +284,13 @@ RSpec.describe 'Call logs API', type: :request do
       expect(capture_states(call)).to eq([nil, 0, nil])
     end
 
+    it 'goes by what was asked for in the call, not by the switch of today' do
+      call = whatsapp_call(details: { 'captures_requested' => ['transcript'] })
+      whatsapp_channel.update_columns(provider_config: whatsapp_channel.provider_config.merge('record_voice_calls' => true)) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(capture_states(call)).to eq(['off', 0, 'none'])
+    end
+
     it 'offers the stored files, and finds the recorded calls' do
       recorded = whatsapp_call
       recorded.recording.attach(io: StringIO.new('ogg'), filename: 'call.ogg', content_type: 'audio/ogg')

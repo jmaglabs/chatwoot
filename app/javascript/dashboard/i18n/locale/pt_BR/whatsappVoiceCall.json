@@ -253,6 +253,7 @@
       "PLAY": "Ouvir gravação",
       "RECORDING_PENDING": "Preparando a gravação…",
       "RECORDING_FAILED": "Gravação indisponível.",
+      "RECORDING_MISSING": "Sem gravação: a Meta não enviou o arquivo. Isso pode acontecer em ligações muito curtas.",
       "RECORDING_ERROR": "Não foi possível abrir a gravação. Tente de novo.",
       "CANNOT_PLAY": "Este navegador não toca esta gravação.",
       "DOWNLOAD": "Baixar o áudio",
@@ -260,6 +261,8 @@
       "SHOW_TRANSCRIPT": "Ver transcrição",
       "TRANSCRIPT_PENDING": "Preparando a transcrição…",
       "TRANSCRIPT_FAILED": "Transcrição indisponível.",
+      "TRANSCRIPT_MISSING": "Sem transcrição: a Meta não enviou o arquivo. Isso pode acontecer em ligações muito curtas.",
+      "BOTH_MISSING": "Sem gravação nem transcrição: a Meta não enviou os arquivos. Isso pode acontecer em ligações muito curtas.",
       "TRANSCRIPT_ERROR": "Não foi possível abrir a transcrição. Tente de novo.",
       "TRANSCRIPT_EMPTY": "Sem texto: ninguém falou ou a Meta não transcreve este idioma.",
       "SPEAKER": {

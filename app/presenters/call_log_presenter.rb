@@ -4,13 +4,13 @@
 #   ready        the file can be played or read (recording_parts: one per agent of a transferred call)
 #   pending      being prepared
 #   failed       it was made, but could not be kept
-#   off          turned off in this inbox
-#   none         turned on, but this call has none
+#   off          not asked for in this call (turned off in the inbox)
+#   none         asked for, but this call has none
 #   unsupported  this kind of call has no such thing
 #   nil          there was no conversation to record
 class CallLogPresenter
   # How long after the call a missing file is still "being prepared" instead of "none".
-  PREPARING_WINDOW = 15.minutes
+  PREPARING_WINDOW = WhatsappVoiceCallCaptures::DELIVERY_WINDOW
   MODELS = { 'whatsapp' => WhatsappVoiceCall, 'twilio' => TwilioVoiceCall, 'video' => ConversationVideoCall }.freeze
   PEOPLE = { contact: { avatar_attachment: :blob } }.freeze
   INCLUDES = {
@@ -135,10 +135,16 @@ class CallLogPresenter
 
   def capture(kind, enabled:)
     status = @call.capture(kind)['status']
-    return missing(enabled: enabled) if status.blank?
+    return missing(enabled: asked_for?(kind, enabled)) if status.blank?
     return status if status != 'ready' || (@call.capture_ready?(kind) && @call.conversation)
 
     'failed'
+  end
+
+  # What was asked for in the call itself. Calls made before this was kept follow the switch of the inbox.
+  def asked_for?(kind, enabled)
+    asked = @call.captures_requested
+    asked.nil? ? enabled : asked.include?(kind)
   end
 
   def missing(enabled:)

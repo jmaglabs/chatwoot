@@ -253,6 +253,27 @@ describe('CallCaptures', () => {
     expect(byTestId('call-recording-toggle').exists()).toBe(false);
   });
 
+  it('says quietly what Meta did not send', () => {
+    render({ recording: 'missing', transcript: 'ready' });
+    expect(byTestId('call-recording-notice').text()).toBe(
+      'Sem gravação: a Meta não enviou o arquivo. Isso pode acontecer em ligações muito curtas.'
+    );
+    expect(byTestId('call-recording-notice').classes()).toContain(
+      'text-n-slate-11'
+    );
+    expect(byTestId('call-recording-toggle').exists()).toBe(false);
+    expect(byTestId('call-transcript-toggle').exists()).toBe(true);
+  });
+
+  it('says it once when both are missing', () => {
+    render({ recording: 'missing', transcript: 'missing' });
+    expect(byTestId('call-both-notice').text()).toContain(
+      'Sem gravação nem transcrição'
+    );
+    expect(byTestId('call-recording-notice').exists()).toBe(false);
+    expect(byTestId('call-transcript-notice').exists()).toBe(false);
+  });
+
   it('lets the person try again after an error', async () => {
     WhatsappVoiceCallsAPI.recording.mockRejectedValueOnce(new Error());
     WhatsappVoiceCallsAPI.transcript.mockRejectedValueOnce(new Error());

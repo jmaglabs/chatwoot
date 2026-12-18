@@ -21,7 +21,7 @@ const props = defineProps({
   callId: { type: [Number, String], required: true },
   // Number of the call in the account ("Ligação #12"). callId repeats between channels.
   number: { type: Number, default: null },
-  // pending (being prepared), ready, failed, or empty (not asked for).
+  // pending (being prepared), ready, failed, missing (Meta sent nothing), or empty (not asked for).
   recording: { type: String, default: '' },
   transcript: { type: String, default: '' },
   source: { type: String, default: 'whatsapp' }, // or 'twilio'
@@ -55,18 +55,25 @@ const isTextOpen = ref(false);
 
 const PENDING = { icon: 'i-lucide-clock', color: 'text-n-amber-11' };
 const FAILED = { icon: 'i-lucide-triangle-alert', color: 'text-n-ruby-11' };
+const MISSING = { icon: 'i-lucide-info', color: 'text-n-slate-11' };
+const NOTICES = { pending: PENDING, failed: FAILED, missing: MISSING };
 
-const notices = computed(() =>
-  ['recording', 'transcript']
-    .filter(kind => ['pending', 'failed'].includes(props[kind]))
-    .map(kind => ({
-      kind,
-      ...(props[kind] === 'failed' ? FAILED : PENDING),
-      text: t(
-        `WHATSAPP_VOICE_CALL.CAPTURES.${kind.toUpperCase()}_${props[kind].toUpperCase()}`
-      ),
-    }))
-);
+const noticeOf = (kind, state) => ({
+  kind,
+  ...NOTICES[state],
+  text: t(
+    `WHATSAPP_VOICE_CALL.CAPTURES.${kind.toUpperCase()}_${state.toUpperCase()}`
+  ),
+});
+const notices = computed(() => {
+  // Both missing for the same reason: one sentence is enough.
+  if (props.recording === 'missing' && props.transcript === 'missing') {
+    return [noticeOf('both', 'missing')];
+  }
+  return ['recording', 'transcript']
+    .filter(kind => props[kind] in NOTICES)
+    .map(kind => noticeOf(kind, props[kind]));
+});
 const isAudioReady = computed(() => props.recording === 'ready');
 const isTextReady = computed(() => props.transcript === 'ready');
 const hasAudio = computed(() => audioUrls.value.length > 0);

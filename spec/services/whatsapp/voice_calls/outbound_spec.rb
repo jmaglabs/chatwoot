@@ -196,6 +196,15 @@ describe Whatsapp::VoiceCalls::Outbound do
         .to have_been_made
     end
 
+    it 'keeps in the call what was asked for at that moment' do
+      channel.provider_config.merge!('record_voice_calls' => true, 'transcribe_voice_calls' => true)
+      channel.save!(validate: false)
+      stub_request(:post, calls_url).to_return(status: 200, body: { calls: [{ id: 'wacid.OUT' }] }.to_json,
+                                               headers: { 'Content-Type' => 'application/json' })
+
+      expect(outbound.dial!(sdp_offer).reload.captures_requested).to eq(%w[recording transcript])
+    end
+
     it 'removes the call when Meta refuses it' do
       stub_request(:post, calls_url).to_return(
         status: 400, headers: { 'Content-Type' => 'application/json' },

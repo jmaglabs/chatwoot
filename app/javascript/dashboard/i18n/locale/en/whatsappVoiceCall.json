@@ -253,6 +253,7 @@
       "PLAY": "Play recording",
       "RECORDING_PENDING": "Preparing the recording…",
       "RECORDING_FAILED": "Recording unavailable.",
+      "RECORDING_MISSING": "No recording: Meta did not send the file. This can happen in very short calls.",
       "RECORDING_ERROR": "Could not open the recording. Try again.",
       "CANNOT_PLAY": "This browser cannot play this recording.",
       "DOWNLOAD": "Download the audio",
@@ -260,6 +261,8 @@
       "SHOW_TRANSCRIPT": "Show transcript",
       "TRANSCRIPT_PENDING": "Preparing the transcript…",
       "TRANSCRIPT_FAILED": "Transcript unavailable.",
+      "TRANSCRIPT_MISSING": "No transcript: Meta did not send the file. This can happen in very short calls.",
+      "BOTH_MISSING": "No recording or transcript: Meta did not send the files. This can happen in very short calls.",
       "TRANSCRIPT_ERROR": "Could not open the transcript. Try again.",
       "TRANSCRIPT_EMPTY": "No text: nobody spoke, or Meta does not transcribe this language.",
       "SPEAKER": {
