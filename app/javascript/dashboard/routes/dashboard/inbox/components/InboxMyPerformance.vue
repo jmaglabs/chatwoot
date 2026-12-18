@@ -106,6 +106,24 @@ const hasMoreRatings = computed(() => allRatings.value.length < allCount.value);
 
 const shown = value => (data.value ? value : NO_VALUE);
 
+// Calls come only for who can use them (the server sends null otherwise).
+const callNumbers = computed(() => {
+  const calls = data.value?.calls;
+  if (!calls) return [];
+  return [
+    {
+      key: 'calls_answered',
+      label: t('INBOX.SUMMARY.MINE.CALLS_ANSWERED'),
+      value: calls.answered,
+    },
+    {
+      key: 'talk_time',
+      label: t('INBOX.SUMMARY.MINE.TALK_TIME'),
+      value: formatReportDuration(calls.talk_time, t),
+    },
+  ];
+});
+
 const numbers = computed(() => [
   {
     key: 'resolved',
@@ -127,7 +145,12 @@ const numbers = computed(() => [
     label: t('INBOX.SUMMARY.MINE.RESOLUTION'),
     value: shown(formatReportDuration(data.value?.avg_resolution_time, t)),
   },
+  ...callNumbers.value,
 ]);
+
+// Without ratings the list is one line in the CSAT card, and the numbers take
+// the room it left.
+const showRatings = computed(() => !data.value || hasRatings.value);
 
 const loadMoreRatings = async () => {
   isLoadingAll.value = true;
@@ -216,71 +239,90 @@ onMounted(fetchData);
     </div>
 
     <div
-      class="grid grid-cols-1 gap-1.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,2fr)] lg:items-start"
-      :class="{ 'opacity-60': isLoading && data }"
+      class="grid grid-cols-1 gap-1.5 lg:items-start"
+      :class="{
+        'lg:grid-cols-2': showRatings,
+        'opacity-60': isLoading && data,
+      }"
     >
       <div
-        class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 rounded-lg bg-n-solid-1 outline outline-1 outline-n-container"
-        data-my-csat
+        class="grid min-w-0 grid-cols-1 gap-1.5"
+        :class="{ 'md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]': !showRatings }"
       >
-        <span class="text-xs font-medium text-n-slate-11">
-          {{ $t('INBOX.SUMMARY.MINE.CSAT') }}
-        </span>
         <div
-          v-if="average"
-          class="flex items-baseline gap-1"
-          :aria-label="
-            $t('INBOX.SUMMARY.MINE.CSAT_AVERAGE', { value: average })
-          "
-          role="img"
-        >
-          <span class="text-2xl font-semibold leading-8 tabular-nums">
-            {{ average }}
-          </span>
-          <span class="text-sm text-n-slate-10">
-            {{ $t('INBOX.SUMMARY.MINE.OUT_OF') }}
-          </span>
-          <span class="text-xl leading-8" aria-hidden="true">
-            {{ averageEmoji(csat.average) }}
-          </span>
-        </div>
-        <span
-          v-else
-          class="text-2xl font-semibold leading-8 text-n-slate-10 tabular-nums"
-        >
-          {{ NO_VALUE }}
-        </span>
-        <span
-          v-if="hasRatings"
-          class="text-xs break-words text-n-slate-11"
-          data-my-satisfied
-        >
-          {{ satisfiedLine }}
-        </span>
-        <span v-else-if="data" class="text-xs break-words text-n-slate-10">
-          {{ ratingsCount }}
-        </span>
-      </div>
-
-      <div class="grid min-w-0 grid-cols-2 gap-1.5">
-        <div
-          v-for="number in numbers"
-          :key="number.key"
           class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 rounded-lg bg-n-solid-1 outline outline-1 outline-n-container"
-          :data-my-number="number.key"
+          data-my-csat
         >
-          <span class="text-xs font-medium break-words text-n-slate-11">
-            {{ number.label }}
+          <span class="text-xs font-medium text-n-slate-11">
+            {{ $t('INBOX.SUMMARY.MINE.CSAT') }}
+          </span>
+          <div
+            v-if="average"
+            class="flex items-baseline gap-1"
+            :aria-label="
+              $t('INBOX.SUMMARY.MINE.CSAT_AVERAGE', { value: average })
+            "
+            role="img"
+          >
+            <span class="text-2xl font-semibold leading-8 tabular-nums">
+              {{ average }}
+            </span>
+            <span class="text-sm text-n-slate-10">
+              {{ $t('INBOX.SUMMARY.MINE.OUT_OF') }}
+            </span>
+            <span class="text-xl leading-8" aria-hidden="true">
+              {{ averageEmoji(csat.average) }}
+            </span>
+          </div>
+          <span
+            v-else
+            class="text-2xl font-semibold leading-8 text-n-slate-10 tabular-nums"
+          >
+            {{ NO_VALUE }}
           </span>
           <span
-            class="text-base font-semibold break-words text-n-slate-12 tabular-nums"
+            v-if="hasRatings"
+            class="text-xs break-words text-n-slate-11"
+            data-my-satisfied
           >
-            {{ number.value }}
+            {{ satisfiedLine }}
           </span>
+          <span
+            v-else-if="data"
+            class="text-xs break-words text-n-slate-10"
+            data-my-empty
+          >
+            {{ $t('INBOX.SUMMARY.MINE.EMPTY') }}
+          </span>
+        </div>
+
+        <div
+          class="grid min-w-0 grid-cols-2 gap-1.5"
+          :class="{
+            'sm:grid-cols-3': numbers.length > 4,
+            'sm:grid-cols-4': numbers.length <= 4 && !showRatings,
+          }"
+        >
+          <div
+            v-for="number in numbers"
+            :key="number.key"
+            class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 rounded-lg bg-n-solid-1 outline outline-1 outline-n-container"
+            :data-my-number="number.key"
+          >
+            <span class="text-xs font-medium break-words text-n-slate-11">
+              {{ number.label }}
+            </span>
+            <span
+              class="text-base font-semibold break-words text-n-slate-12 tabular-nums"
+            >
+              {{ number.value }}
+            </span>
+          </div>
         </div>
       </div>
 
       <div
+        v-if="showRatings"
         class="flex flex-col min-w-0 gap-1 px-2.5 py-2 rounded-lg bg-n-solid-1 outline outline-1 outline-n-container"
         data-my-ratings
       >
@@ -300,14 +342,7 @@ onMounted(fetchData);
             {{ $t('INBOX.SUMMARY.MINE.SEE_ALL') }}
           </button>
         </div>
-        <p
-          v-if="data && !latest.length"
-          class="m-0 text-xs break-words text-n-slate-10"
-          data-my-empty
-        >
-          {{ $t('INBOX.SUMMARY.MINE.EMPTY') }}
-        </p>
-        <ul v-else class="flex flex-col gap-1 p-0 m-0 list-none">
+        <ul class="flex flex-col gap-1 p-0 m-0 list-none">
           <li
             v-for="rating in latest"
             :key="rating.id"
@@ -336,7 +371,7 @@ onMounted(fetchData);
                 <router-link
                   v-if="rating.route"
                   :to="rating.route"
-                  class="text-n-blue-11 hover:underline"
+                  class="text-xs text-n-blue-11 hover:underline"
                   :aria-label="
                     $t('INBOX.SUMMARY.MINE.OPEN_CONVERSATION', {
                       id: rating.conversation_id,
@@ -389,7 +424,7 @@ onMounted(fetchData);
               <router-link
                 v-if="rating.route"
                 :to="rating.route"
-                class="text-n-blue-11 hover:underline"
+                class="text-xs text-n-blue-11 hover:underline"
                 :aria-label="
                   $t('INBOX.SUMMARY.MINE.OPEN_CONVERSATION', {
                     id: rating.conversation_id,

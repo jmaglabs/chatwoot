@@ -1,4 +1,5 @@
-# Estimated cost of CRM AI calls, in account currency cents (BRL).
+# Estimated cost of CRM AI calls, in US dollar cents: the providers charge in dollars,
+# so there is no exchange rate anywhere.
 #
 # Prices are USD per 1M tokens [input, output], from the providers' public price
 # lists (same values as the RubyLLM registry, December 2026). A model id with a
@@ -8,11 +9,13 @@
 # so an estimate errs on the side of spending less than the budget.
 # There is no instance-wide AI setting: prices come only from this table.
 module Crm::Ai::Pricing
+  # Marks the rows saved in dollars (crm_ai_usages, crm_ai_runs and crm_ai_settings).
+  CURRENCY = 'USD'.freeze
   MODELS = {
     'openai' => {
       'gpt-6-luna' => [0.10, 0.50], 'gpt-6.1-terra' => [1.00, 5.00], 'gpt-6-sol' => [2.00, 10.00],
       'gpt-6.1-sol' => [2.00, 10.00], 'gpt-6-astra' => [10.00, 50.00], 'gpt-5.6-luna' => [0.20, 1.20],
-      'gpt-5.6-terra' => [2.00, 12.00], 'gpt-5.6-sol' => [4.00, 20.00], 'gpt-5.5' => [5.00, 30.00],
+      'gpt-5.6-terra' => [2.00, 12.00], 'gpt-5.6-sol' => [5.00, 30.00], 'gpt-5.5' => [5.00, 30.00],
       'gpt-5.4' => [2.50, 15.00], 'gpt-5.4-mini' => [0.75, 4.50], 'gpt-5.2' => [1.75, 14.00],
       'gpt-5.1' => [1.25, 10.00], 'gpt-5' => [1.25, 10.00], 'gpt-5-mini' => [0.25, 2.00],
       'gpt-4.1' => [2.00, 8.00], 'gpt-4.1-mini' => [0.40, 1.60], 'gpt-4o' => [2.50, 10.00], 'gpt-4o-mini' => [0.15, 0.60]
@@ -30,8 +33,6 @@ module Crm::Ai::Pricing
     }
   }.freeze
   UNKNOWN_MODEL_PRICE = [10.00, 50.00].freeze
-  # Conservative exchange rate (above the usual market rate) so estimates do not undercount.
-  USD_BRL = 6.0
   TOKENS_PER_UNIT = 1_000_000
 
   class << self
@@ -57,15 +58,11 @@ module Crm::Ai::Pricing
       MODELS.find { |_provider, models| models.key?(base) }&.first
     end
 
-    def usd_brl
-      USD_BRL.to_d
-    end
-
-    # Cost in account currency cents, 6 decimals.
+    # Cost in US dollar cents, 6 decimals.
     def cost_cents(model:, input_tokens:, output_tokens:)
       input_price, output_price = price_for(model)
       usd = ((input_tokens.to_i * input_price.to_d) + (output_tokens.to_i * output_price.to_d)) / TOKENS_PER_UNIT
-      (usd * usd_brl * 100).round(6)
+      (usd * 100).round(6)
     end
 
     private

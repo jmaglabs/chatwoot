@@ -5,6 +5,7 @@
 #  id              :bigint           not null, primary key
 #  conversation_id :bigint
 #  cost_cents      :decimal(14, 6)   default(0.0), not null
+#  cost_currency   :string(3)        default("BRL"), not null
 #  error_code      :string(60)
 #  feature         :string(40)       not null
 #  input_tokens    :integer          default(0), not null
@@ -18,7 +19,7 @@
 #  account_id      :bigint           not null
 #  source_id       :bigint
 #
-# One row per CRM AI call attempt: tokens, estimated cost (account currency
+# One row per CRM AI call attempt: tokens, estimated cost (US dollar
 # cents, 6 decimals) and outcome. Prompt and response text are never stored.
 class CrmAiUsage < ApplicationRecord
   # pending = budget reserved for a call still running (see Crm::Ai::Client).
@@ -27,6 +28,9 @@ class CrmAiUsage < ApplicationRecord
   # Features known today; later PRs may add more (same format).
   FEATURES = %w[agent router reply_suggestion classify_reply self_learning instruction_coach faq_answer conversation_classifier test].freeze
   FEATURE_FORMAT = /\A[a-z][a-z0-9_]{0,39}\z/
+
+  # 'BRL' only on a row saved by an image from before the dollar (see Crm::Ai::DollarConversion).
+  attribute :cost_currency, :string, default: Crm::Ai::Pricing::CURRENCY
 
   belongs_to :account
   # No foreign key: usage history outlives deleted conversations.

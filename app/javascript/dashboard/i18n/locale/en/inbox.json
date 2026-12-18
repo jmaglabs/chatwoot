@@ -128,6 +128,7 @@
       "RETRY": "Try again",
       "OPEN": "{label}: {count}, {hint}. Show in the list",
       "OPEN_ACTIVE": "{label}: {count}, {hint}. Filter in use, press again to show everything",
+      "OPEN_PAGE": "{label}: {count}, {hint}. Open the page",
       "SHOWING_ALL": "Showing everything",
       "SHOW_ALL": "Show everything",
       "TILES": {
@@ -138,18 +139,23 @@
         "WAITING": "Waiting for a reply",
         "ASSIGNED": "Assigned to me",
         "AI_ALERTS": "AI alerts",
-        "FOLLOWUPS": "Follow-ups today"
+        "FOLLOWUPS": "Follow-ups today",
+        "MISSED_CALLS": "Missed calls",
+        "AI_FAILURES": "AI failures"
       },
       "HINTS": {
         "UNREAD": "of every type",
         "CONVERSATIONS": "unread",
-        "EMAILS": "unread",
+        "EMAILS": "unread notifications",
+        "EMAILS_WEBMAIL": "unread in Webmail",
         "MENTIONS": "unread",
         "WAITING_OLDEST": "oldest: {time}",
         "WAITING_NONE": "nobody waiting",
         "ASSIGNED": "conversations",
-        "AI_ALERTS": "handed over by the AI",
-        "FOLLOWUPS": "due today"
+        "AI_ALERTS": "open",
+        "FOLLOWUPS": "due today",
+        "MISSED_CALLS": "not returned, 7 days",
+        "AI_FAILURES": "in replies, 7 days"
       },
       "CHARTS": {
         "VOLUME_TITLE": "Notifications received",
@@ -189,6 +195,8 @@
         "OPEN_NOW": "Open with me now",
         "FIRST_RESPONSE": "First response (avg.)",
         "RESOLUTION": "Resolution (avg.)",
+        "CALLS_ANSWERED": "Calls answered",
+        "TALK_TIME": "Talk time",
         "RATINGS_TITLE": "My ratings",
         "SEE_ALL": "See all",
         "EMPTY": "You have not received ratings in this period yet.",

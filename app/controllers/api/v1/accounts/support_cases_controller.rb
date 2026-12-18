@@ -74,13 +74,15 @@ class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseControl
   end
 
   def permitted_conversations
-    @permitted_conversations ||= Conversations::PermissionFilterService.new(
-      Current.account.conversations, current_user, Current.account
-    ).perform
+    alert_scope.conversations
   end
 
   def support_cases
-    SupportCase.where(conversation_id: permitted_conversations.select(:id))
+    alert_scope.cases
+  end
+
+  def alert_scope
+    @alert_scope ||= Crm::AiAlertScope.new(Current.account, current_user)
   end
 
   # status: open (new), acknowledged (taken), resolved; several may be sent.

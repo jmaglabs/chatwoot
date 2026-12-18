@@ -11,6 +11,8 @@
 # problem: why the AI could not do its job, or nil. What happened to the answer
 # afterwards is read from the outbound queue (Crm::AiAgents::RunDeliveries).
 #
+# cost_cents (also in the steps): US dollar cents.
+#
 # steps: the trail, only codes, ids, counts and the names an administrator gave
 # (agents, stages, follow-ups). Never prompt, customer or answer text.
 class CrmAiRun < ApplicationRecord
@@ -24,6 +26,9 @@ class CrmAiRun < ApplicationRecord
   # An answer that stayed in the queue for these reasons is how it should be:
   # a person took over, the customer is served already or the AI was turned off.
   EXPECTED_SKIPS = %w[human_took_over conversation_closed ai_turned_off].freeze
+
+  # 'BRL' only on a row saved by an image from before the dollar (see Crm::Ai::DollarConversion).
+  attribute :cost_currency, :string, default: Crm::Ai::Pricing::CURRENCY
 
   belongs_to :account
   belongs_to :conversation

@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils';
+import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import NotificationsAPI from 'dashboard/api/notifications';
 import MyPerformanceAPI from 'dashboard/api/myPerformance';
@@ -32,7 +32,7 @@ const SUMMARY = {
 const mountPanel = async (props = {}) => {
   const wrapper = mount(InboxSummaryPanel, {
     props,
-    global: { stubs: { Icon: true, Dialog: true } },
+    global: { stubs: { Icon: true, Dialog: true, RouterLink: RouterLinkStub } },
   });
   await flushPromises();
   return wrapper;
@@ -71,6 +71,55 @@ describe('InboxSummaryPanel', () => {
     ]);
   });
 
+  it('links the cards of other pages to the page already filtered', async () => {
+    NotificationsAPI.getSummary.mockResolvedValue({
+      data: { ...SUMMARY, missed_calls: 3, ai_failures: 0 },
+    });
+    const wrapper = await mountPanel();
+    const links = wrapper.findAllComponents(RouterLinkStub);
+
+    expect(links.map(link => link.props('to'))).toEqual([
+      { name: 'crm_alerts' },
+      { name: 'call_log', query: { situation: 'unreturned', period: 'week' } },
+      { name: 'crm_ai_runs', query: { failures: '1' } },
+    ]);
+    const missed = tile(wrapper, 'missed_calls');
+    expect(missed.text()).toContain('3');
+    expect(missed.attributes('aria-label')).toBe(
+      'Ligações perdidas: 3, sem retorno, 7 dias. Abrir a página'
+    );
+    expect(missed.attributes('aria-pressed')).toBeUndefined();
+    await missed.trigger('click');
+    expect(wrapper.emitted('select')).toBeUndefined();
+  });
+
+  it('leaves out the cards without a number', async () => {
+    NotificationsAPI.getSummary.mockResolvedValue({
+      data: {
+        ...SUMMARY,
+        ai_alerts: null,
+        missed_calls: null,
+        ai_failures: null,
+      },
+    });
+    const wrapper = await mountPanel();
+
+    ['ai_alerts', 'missed_calls', 'ai_failures'].forEach(key =>
+      expect(wrapper.find(`[data-summary-tile="${key}"]`).exists()).toBe(false)
+    );
+  });
+
+  it('shows the number of the Webmail for who has email accounts', async () => {
+    const wrapper = await mountPanel({ webmailUnread: 120 });
+    const emails = tile(wrapper, 'emails');
+
+    expect(emails.text()).toContain('120');
+    expect(emails.text()).toContain('não lidos no Webmail');
+    expect(wrapper.findAllComponents(RouterLinkStub)[0].props('to')).toEqual({
+      name: 'webmail_dashboard',
+    });
+  });
+
   it('says "não lidas" on the cards that count only unread', async () => {
     const wrapper = await mountPanel();
 
@@ -83,7 +132,7 @@ describe('InboxSummaryPanel', () => {
       );
     });
     expect(wrapper.get('[data-summary-hint="emails"]').text()).toBe(
-      'não lidos'
+      'avisos não lidos'
     );
     expect(tile(wrapper, 'unread').text()).toContain('Não lidas');
     expect(tile(wrapper, 'assigned').text()).not.toMatch(/não lid/i);
@@ -91,10 +140,10 @@ describe('InboxSummaryPanel', () => {
 
   it('marks the card of the filter in use', async () => {
     const wrapper = await mountPanel({
-      view: { tab: 'all', reasons: ['ai_handoff'], inboxId: null },
+      view: { tab: 'all', reasons: ['waiting'], inboxId: null },
     });
 
-    expect(tile(wrapper, 'ai_alerts').attributes('aria-pressed')).toBe('true');
+    expect(tile(wrapper, 'waiting').attributes('aria-pressed')).toBe('true');
     expect(tile(wrapper, 'unread').attributes('aria-pressed')).toBe('false');
   });
 
