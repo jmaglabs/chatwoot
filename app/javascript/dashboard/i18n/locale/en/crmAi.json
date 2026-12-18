@@ -1,12 +1,10 @@
 {
   "CRM_AI": {
-    "TITLE": "CRM AI",
-    "DESCRIPTION": "Follow the spending of the AI used by CRM features and, if you want, set a monthly limit. The cost is charged to this account's API key. Nothing is sent to customers from here.",
+    "TITLE": "Costs and usage",
+    "DESCRIPTION": "How much the AI spent this month, the latest calls and an optional monthly limit. The cost is charged to this account's API key.",
     "LOADING": "Loading settings...",
     "LOAD_ERROR": "Could not load the CRM AI settings.",
     "RETRY": "Try again",
-    "PROVIDER_MISSING": "Set up your API key. Until then no AI call is made.",
-    "PROVIDER_LINK": "Open Artificial intelligence",
     "SAVE": "Save",
     "SAVED": "CRM AI settings saved.",
     "SAVE_ERROR": "Could not save the settings.",
@@ -127,7 +125,7 @@
       "TITLE": "Artificial intelligence",
       "DESCRIPTION": "This account's own AI keys. Every AI feature (agents, suggestions, summaries, classifier and automations) uses only what is set here. Without a key, AI stays off.",
       "COSTS": "The optional monthly limit and the costs are in",
-      "COSTS_LINK": "AI agents › Costs and usage"
+      "COSTS_LINK": "AI agent › Costs and usage"
     },
     "OPENROUTER": {
       "TITLE": "OpenRouter key (optional)",

@@ -37,14 +37,17 @@ export const getters = {
 };
 
 export const actions = {
+  // Resolves to whether the list was loaded.
   get: async ({ commit }) => {
     commit(types.default.SET_INTEGRATIONS_UI_FLAG, { isFetching: true });
     try {
       const response = await IntegrationsAPI.get();
       commit(types.default.SET_INTEGRATIONS, response.data.payload);
       commit(types.default.SET_INTEGRATIONS_UI_FLAG, { isFetching: false });
+      return true;
     } catch (error) {
       commit(types.default.SET_INTEGRATIONS_UI_FLAG, { isFetching: false });
+      return false;
     }
   },
 

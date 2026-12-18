@@ -74,6 +74,11 @@ const ROUTE_META = {
   },
 };
 
+const AI_META = { featureFlag: 'ai_agents', permissions: ['administrator'] };
+['crm_ai_agents_index', 'crm_ai_knowledge', 'crm_ai_usage'].forEach(name => {
+  ROUTE_META[name] = AI_META;
+});
+
 const DEFAULT_META = { permissions: ['administrator', 'agent'] };
 
 const ROUTE_PATHS = {
@@ -153,6 +158,27 @@ describe('useGoToCommands', () => {
     const ids = goToCommands.value.map(cmd => cmd.id);
     expect(ids).not.toContain('goto_contacts_dashboard');
     expect(ids).toContain('open_account_settings');
+  });
+
+  it('should offer the three AI pages, each with its own icon', () => {
+    const aiCommands = () =>
+      useGoToCommands().goToCommands.value.filter(cmd =>
+        cmd.id.startsWith('goto_ai_')
+      );
+    const commands = aiCommands();
+
+    expect(commands.map(cmd => cmd.id)).toEqual([
+      'goto_ai_agents',
+      'goto_ai_knowledge',
+      'goto_ai_usage',
+    ]);
+    expect(new Set(commands.map(cmd => cmd.icon)).size).toBe(3);
+
+    disabledFeatures = ['ai_agents'];
+    expect(aiCommands()).toEqual([]);
+    disabledFeatures = [];
+    userPermissions = ['agent'];
+    expect(aiCommands()).toEqual([]);
   });
 
   it('should filter commands for non-admin users', () => {

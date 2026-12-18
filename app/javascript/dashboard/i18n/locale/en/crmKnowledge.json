@@ -1,5 +1,6 @@
 {
   "CRM_KNOWLEDGE": {
+    "PAGE_TITLE": "Knowledge base",
     "INTRO": "Articles that every AI agent and \"Suggest reply\" use as facts: prices, delivery, policies, opening hours. When the base gets long, the AI picks the articles closest to what the customer asked.",
     "COUNT": "{count} of {max} articles · {active} on",
     "SEARCH": "Search articles",
@@ -45,7 +46,7 @@
     "HINT": "Once a day the AI reads resolved conversations answered by your team and suggests articles and notes about the contact. It also reads the conversations an AI agent passed to a person and suggests what to add to that agent's instructions. Nothing enters the knowledge base, the contact's notes or the instructions until an administrator approves it. Uses the account AI budget.",
     "ON": "Learning from conversations is on. Suggestions arrive once a day.",
     "OFF": "Learning from conversations is off.",
-    "AI_BLOCKED": "On, but the CRM AI is paused, has no API key or reached its monthly limit: no suggestions arrive meanwhile. Set the API key and the limit in AI agents > Provider and Costs and usage.",
+    "AI_BLOCKED": "On, but the CRM AI is paused, has no API key or reached its monthly limit: no suggestions arrive meanwhile. Set the API key in Settings › Artificial intelligence and the limit in AI agent › Costs and usage.",
     "EMPTY_ON": "No suggestions waiting. New ones arrive once a day.",
     "EMPTY_OFF": "Turn it on to receive suggestions of articles, contact notes and AI agent instructions from conversations.",
     "FROM_CONVERSATION": "From conversation #{id}",

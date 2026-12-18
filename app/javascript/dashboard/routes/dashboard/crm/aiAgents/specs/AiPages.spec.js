@@ -1,0 +1,75 @@
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
+import { withFullI18n } from 'test-i18n';
+import CrmAiAPI from 'dashboard/api/crmAi';
+import AiKnowledgePage from '../pages/AiKnowledgePage.vue';
+import AiUsagePage from '../pages/AiUsagePage.vue';
+
+// Real messages: also proves the titles exist.
+withFullI18n();
+
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
+vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
+vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
+  default: {
+    props: ['title', 'description'],
+    template: '<header><h1>{{ title }}</h1><p>{{ description }}</p></header>',
+  },
+}));
+vi.mock('../../../settings/crmAi/Index.vue', () => ({
+  default: { template: '<section data-testid="costs-stub" />' },
+}));
+vi.mock('../components/CrmKnowledgeBase.vue', () => ({
+  default: { template: '<section data-testid="knowledge-stub" />' },
+}));
+
+const mountPage = async page => {
+  const wrapper = mount(page, {
+    global: { stubs: { RouterLink: RouterLinkStub, Icon: true } },
+  });
+  await flushPromises();
+  return wrapper;
+};
+
+describe.each([
+  ['Base de conhecimento', AiKnowledgePage, 'knowledge-stub', 'Knowledge base'],
+  ['Custos e uso', AiUsagePage, 'costs-stub', 'Costs and usage'],
+])('%s page', (_name, page, content, title) => {
+  beforeEach(() => {
+    CrmAiAPI.getSettings.mockResolvedValue({
+      data: {
+        settings: { enabled: true },
+        provider_status: { configured: true },
+      },
+    });
+  });
+
+  it('shows its own title and content, with no button of the agents page', async () => {
+    const wrapper = await mountPage(page);
+
+    expect(wrapper.get('h1').text()).toBe(title);
+    expect(wrapper.find(`[data-testid="${content}"]`).exists()).toBe(true);
+    expect(wrapper.find('nav').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="ai-agent-new"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('asks for the account API key once', async () => {
+    CrmAiAPI.getSettings.mockResolvedValue({
+      data: {
+        settings: { enabled: true },
+        provider_status: { configured: false },
+      },
+    });
+    const wrapper = await mountPage(page);
+
+    const warnings = wrapper.findAll('[role="status"]');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0].findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'settings_ai',
+    });
+  });
+});

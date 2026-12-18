@@ -3,7 +3,8 @@
 # acknowledge ("Assumir") attends an open alert and assigns the conversation to
 # the person when nobody has it yet; resolve gives a conversation back to the
 # AI: the handoff is released, the assignee removed and the conversation goes
-# back to pending.
+# back to pending. When nothing answers on its own in the inbox any more, the
+# alert is closed and the conversation stays open with whoever has it.
 class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
   LIMIT = 100
@@ -72,6 +73,8 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     conversation = @handoff.conversation
     conversation.with_lock do
       CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each { |handoff| handoff.release!(current_user) }
+      next unless conversation.inbox.active_bot?
+
       conversation.update!(assignee_id: nil)
       conversation.pending! if conversation.open?
     end

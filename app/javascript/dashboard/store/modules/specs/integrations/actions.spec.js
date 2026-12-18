@@ -12,7 +12,7 @@ describe('#actions', () => {
   describe('#get', () => {
     it('sends correct actions if API is success', async () => {
       axios.get.mockResolvedValue({ data: integrationsList });
-      await actions.get({ commit });
+      await expect(actions.get({ commit })).resolves.toBe(true);
       expect(commit.mock.calls).toEqual([
         [types.SET_INTEGRATIONS_UI_FLAG, { isFetching: true }],
         [types.SET_INTEGRATIONS, integrationsList.payload],
@@ -21,7 +21,7 @@ describe('#actions', () => {
     });
     it('sends correct actions if API is error', async () => {
       axios.get.mockRejectedValue(errorMessage);
-      await actions.get({ commit });
+      await expect(actions.get({ commit })).resolves.toBe(false);
       expect(commit.mock.calls).toEqual([
         [types.SET_INTEGRATIONS_UI_FLAG, { isFetching: true }],
         [types.SET_INTEGRATIONS_UI_FLAG, { isFetching: false }],

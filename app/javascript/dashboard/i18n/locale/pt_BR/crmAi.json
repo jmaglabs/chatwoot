@@ -1,12 +1,10 @@
 {
   "CRM_AI": {
-    "TITLE": "IA do CRM",
-    "DESCRIPTION": "Acompanhe o gasto da IA usada pelos recursos do CRM e, se quiser, defina um limite mensal. O custo é cobrado na API key desta conta. Nada é enviado ao cliente a partir daqui.",
+    "TITLE": "Custos e uso",
+    "DESCRIPTION": "Quanto a IA gastou neste mês, as últimas chamadas e um limite mensal opcional. O custo é cobrado na API key desta conta.",
     "LOADING": "Carregando configurações...",
     "LOAD_ERROR": "Não foi possível carregar as configurações da IA do CRM.",
     "RETRY": "Tentar de novo",
-    "PROVIDER_MISSING": "Configure a sua API key. Até lá nenhuma chamada de IA é feita.",
-    "PROVIDER_LINK": "Abrir Inteligência artificial",
     "SAVE": "Salvar",
     "SAVED": "Configurações da IA do CRM salvas.",
     "SAVE_ERROR": "Não foi possível salvar as configurações.",
@@ -127,7 +125,7 @@
       "TITLE": "Inteligência artificial",
       "DESCRIPTION": "As chaves de IA desta conta. Toda função de IA (agentes, sugestões, resumos, classificador e automações) usa só o que estiver aqui. Sem key, a IA fica desligada.",
       "COSTS": "O limite mensal (opcional) e os custos ficam em",
-      "COSTS_LINK": "Agentes de IA › Custos e uso"
+      "COSTS_LINK": "Agente de IA › Custos e uso"
     },
     "OPENROUTER": {
       "TITLE": "Key do OpenRouter (opcional)",

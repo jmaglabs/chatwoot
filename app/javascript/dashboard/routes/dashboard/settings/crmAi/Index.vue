@@ -2,12 +2,10 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import Input from 'dashboard/components-next/input/Input.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import { AI_SETTINGS_ROUTE } from '../../crm/aiAgents/helpers';
 import {
   aiErrorLabel,
   centsToInput,
@@ -17,13 +15,11 @@ import {
   usageLevel,
 } from './helpers';
 
-// Costs and usage of the account AI (tab of the AI agents page): spending, the
+// Costs and usage of the account AI (Agente de IA > Custos e uso): spending, the
 // optional monthly limit and alert (set by the account admin; the cost is on
 // the account's own API key, so no limit means no block), and recent calls.
 // The key itself is in Settings > Inteligência artificial.
-const emit = defineEmits(['saved']);
 const { t, locale } = useI18n();
-const { accountScopedRoute } = useAccount();
 // Literal keys (no dynamic i18n keys); unknown codes show as they come.
 const FEATURE_LABELS = {
   agent: () => t('CRM_AI.FEATURES.AGENT'),
@@ -61,7 +57,6 @@ const isSaving = ref(false);
 const saveError = ref('');
 const usage = ref({});
 const savedThreshold = ref(80);
-const providerStatus = ref({ configured: true, providers: [] });
 
 const form = reactive({
   budget: '',
@@ -74,10 +69,6 @@ const applySettings = data => {
   form.budget = centsToInput(settings.monthly_budget_cents, locale.value);
   form.threshold = String(settings.alert_threshold_percent ?? 80);
   usage.value = data?.usage || {};
-  providerStatus.value = data?.provider_status || {
-    configured: false,
-    providers: [],
-  };
 };
 
 // Empty limit = no limit (null). Zero or text that is not money is invalid.
@@ -138,7 +129,6 @@ const save = async () => {
     const { data } = await CrmAiAPI.updateSettings(payload());
     applySettings(data);
     useAlert(t('CRM_AI.SAVED'));
-    emit('saved');
   } catch (error) {
     saveError.value = error?.response?.data?.message || t('CRM_AI.SAVE_ERROR');
   } finally {
@@ -222,22 +212,6 @@ onMounted(() => {
       </div>
 
       <template v-else>
-        <p
-          v-if="!providerStatus.configured"
-          role="status"
-          class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0"
-          data-testid="ai-provider-missing"
-        >
-          {{ t('CRM_AI.PROVIDER_MISSING') }}
-          <router-link
-            :to="accountScopedRoute(AI_SETTINGS_ROUTE)"
-            class="font-medium underline"
-            data-testid="ai-provider-link"
-          >
-            {{ t('CRM_AI.PROVIDER_LINK') }}
-          </router-link>
-        </p>
-
         <section
           class="flex flex-col gap-3 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
           data-testid="ai-usage-card"

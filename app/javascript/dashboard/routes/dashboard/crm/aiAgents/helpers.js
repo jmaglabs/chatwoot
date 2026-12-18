@@ -2,22 +2,24 @@ export const ROUTES = {
   INDEX: 'crm_ai_agents_index',
   NEW: 'crm_ai_agents_new',
   EDIT: 'crm_ai_agents_edit',
+  KNOWLEDGE: 'crm_ai_knowledge',
+  USAGE: 'crm_ai_usage',
 };
 
-export const ROUTE_NAMES = Object.values(ROUTES);
+// Screens of the "Agentes de IA" menu item: the list and the agent form. The
+// knowledge base and the costs have their own items.
+export const AGENT_ROUTE_NAMES = [ROUTES.INDEX, ROUTES.NEW, ROUTES.EDIT];
 
-// Tabs of the AI agents page (?tab=). Old Settings pages land here.
-// The old "handoffs" tab moved to the Central de alertas (crm_alerts) and the
-// old "provider" tab to Settings > Inteligência artificial (settings_ai).
-export const TABS = {
-  AGENTS: 'agents',
-  KNOWLEDGE: 'knowledge',
-  COSTS: 'costs',
-};
-export const OLD_HANDOFFS_TAB = 'handoffs';
-export const OLD_PROVIDER_TAB = 'provider';
 export const AI_SETTINGS_ROUTE = 'settings_ai';
-export const TAB_LIST = Object.values(TABS);
+
+// The AI agents page used to have tabs (?tab=). Each one is a page now, and
+// the old addresses still open the right one.
+export const OLD_TAB_ROUTES = {
+  knowledge: ROUTES.KNOWLEDGE,
+  costs: ROUTES.USAGE,
+  handoffs: 'crm_alerts',
+  provider: AI_SETTINGS_ROUTE,
+};
 
 // triage answers first in an inbox and passes the conversation on.
 export const ROLES = ['triage', 'specialist'];
