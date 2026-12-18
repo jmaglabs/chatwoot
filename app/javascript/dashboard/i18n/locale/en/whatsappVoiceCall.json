@@ -238,6 +238,7 @@
     },
     "CAPTURES": {
       "RECORDING": "Call recording",
+      "RECORDING_PART": "Recording, part {part} of {total}",
       "PLAY": "Play recording",
       "RECORDING_PENDING": "Preparing the recording…",
       "RECORDING_FAILED": "Recording unavailable.",

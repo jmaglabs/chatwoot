@@ -8,6 +8,8 @@ module Api::V1::DataExportsHelper
 
   def public_export_options(export)
     options = export.export_options
+    # The marked contacts can be thousands of ids: the screen only needs how many.
+    return options.except('contact_ids').merge('contacts_count' => options['contact_ids'].size) if options.key?('contact_ids')
     return options unless export.data_type == 'conversations'
 
     # Rails drops nulls inside arrays on input. Return the same unset choice the API accepts.

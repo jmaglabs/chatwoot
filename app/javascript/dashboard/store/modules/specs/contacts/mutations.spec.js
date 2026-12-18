@@ -27,7 +27,7 @@ describe('#mutations', () => {
   });
 
   describe('#SET_CONTACT_ITEM', () => {
-    it('push contact data to the store', () => {
+    it('keeps the contact without adding it to the list of the page', () => {
       const state = {
         records: {
           1: { id: 1, name: 'contact1', email: 'contact1@chatwoot.com' },
@@ -43,11 +43,21 @@ describe('#mutations', () => {
         1: { id: 1, name: 'contact1', email: 'contact1@chatwoot.com' },
         2: { id: 2, name: 'contact2', email: 'contact2@chatwoot.com' },
       });
-      expect(state.sortOrder).toEqual([1, 2]);
+      expect(state.sortOrder).toEqual([1]);
     });
   });
 
   describe('#EDIT_CONTACT', () => {
+    it('keeps the labels and situation that only come with the list', () => {
+      const listed = {
+        labels: ['vip'],
+        situations: { online: 'online', offline: 'active' },
+      };
+      const state = { records: { 1: { id: 1, name: 'contact1', ...listed } } };
+      mutations[types.EDIT_CONTACT](state, { id: 1, name: 'contact2' });
+      expect(state.records[1]).toEqual({ id: 1, name: 'contact2', ...listed });
+    });
+
     it('keeps the lead mark, which only comes with the Leads list', () => {
       const leadMark = { origin: 'manual' };
       const state = {

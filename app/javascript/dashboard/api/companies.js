@@ -14,9 +14,11 @@ class CompanyAPI extends ApiClient {
   }
 
   get(params = {}) {
-    const { page = 1, sort = 'name' } = params;
-    const requestURL = `${this.url}?${buildParams({ page, sort })}`;
-    return axios.get(requestURL);
+    const { page = 1, sort = 'name', signal, ...filters } = params;
+    const query = new URLSearchParams(
+      Object.entries({ page, sort, ...filters }).filter(([, value]) => value)
+    );
+    return axios.get(`${this.url}?${query}`, ...(signal ? [{ signal }] : []));
   }
 
   search(query = '', page = 1, sort = 'name') {

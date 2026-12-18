@@ -238,6 +238,7 @@
     },
     "CAPTURES": {
       "RECORDING": "Gravação da ligação",
+      "RECORDING_PART": "Gravação, parte {part} de {total}",
       "PLAY": "Ouvir gravação",
       "RECORDING_PENDING": "Preparando a gravação…",
       "RECORDING_FAILED": "Gravação indisponível.",

@@ -64,6 +64,9 @@ Rails.application.routes.draw do
             resource :contact_merge, only: [:create]
           end
           resource :bulk_actions, only: [:create]
+          resources :bulk_operations, only: [:create, :show] do
+            post :selection, on: :collection
+          end
           resource :onboarding, only: [:update] do
             get :help_center_generation
           end
@@ -376,6 +379,7 @@ Rails.application.routes.draw do
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
           resources :whatsapp_flows, only: [:index]
+          resources :call_logs, only: [:index]
           resources :twilio_voice_calls, only: [:index, :show, :create] do
             collection do
               get :origins

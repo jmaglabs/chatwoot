@@ -1,0 +1,228 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { formatCallDuration } from 'dashboard/composables/useWhatsappVoiceCall';
+import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
+
+import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
+import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
+import CallCaptures from 'dashboard/components-next/message/bubbles/CallCaptures.vue';
+import ListingTable from 'dashboard/components-next/listing/ListingTable.vue';
+import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
+import { CALL_SITUATION_STYLES } from '../callSituation';
+import CallLogCaptures from './CallLogCaptures.vue';
+
+// Rows of the "Ligações" page. Order and loading are attributes of ListingTable
+// and go straight to it.
+defineProps({
+  calls: { type: Array, required: true },
+});
+
+const { t } = useI18n();
+const router = useRouter();
+const { accountScopedRoute } = useAccount();
+const exactTimestamp = useExactTimestamp();
+
+const columns = computed(() => [
+  {
+    key: 'contact',
+    label: t('CALL_LOG.COLUMNS.CONTACT'),
+    width: 'min-w-44',
+  },
+  { key: 'call', label: t('CALL_LOG.COLUMNS.CALL'), width: 'min-w-36' },
+  {
+    key: 'situation',
+    label: t('CALL_LOG.COLUMNS.SITUATION'),
+    width: 'min-w-32',
+  },
+  {
+    key: 'when',
+    label: t('CALL_LOG.COLUMNS.WHEN'),
+    sortKey: 'created_at',
+    sortDescendingFirst: true,
+    width: 'min-w-28',
+  },
+  {
+    key: 'duration',
+    label: t('CALL_LOG.COLUMNS.DURATION'),
+    sortKey: 'duration',
+    sortDescendingFirst: true,
+    showLabel: true,
+    isEmpty: ({ duration_seconds: seconds }) => seconds === null,
+  },
+  {
+    key: 'captures',
+    label: t('CALL_LOG.COLUMNS.CAPTURES'),
+    width: 'w-56',
+    isEmpty: ({ recording, transcript }) => !recording && !transcript,
+  },
+]);
+
+const nameOf = ({ contact, number }) =>
+  contact?.name || number || t('CALL_LOG.ROW.UNKNOWN');
+// The number is the one of the call; the contact may have another one today.
+const numberOf = call => {
+  const number = call.number || call.contact?.phone_number;
+  return number === nameOf(call) ? '' : number;
+};
+
+const conversationRoute = ({ conversation_id: id }) =>
+  id ? accountScopedRoute('inbox_conversation', { conversation_id: id }) : null;
+
+const kindOf = ({ source, direction }) =>
+  source === 'video' ? 'VIDEO' : direction.toUpperCase();
+const KIND_ICONS = {
+  VIDEO: 'i-lucide-video',
+  INBOUND: 'i-lucide-phone-incoming',
+  OUTBOUND: 'i-lucide-phone-outgoing',
+};
+
+// One call at a time: opening another one stops the audio that is playing.
+const opened = ref({ id: null, kind: '' });
+const isOpen = ({ id }) => id === opened.value.id;
+const openCaptures = ({ id }, kind) => {
+  opened.value = { id: kind ? id : null, kind };
+};
+
+const menuItems = call =>
+  [
+    call.conversation_id && {
+      key: 'conversation',
+      label: t('CALL_LOG.MENU.CONVERSATION'),
+      icon: 'i-lucide-message-circle',
+    },
+    call.contact && {
+      key: 'contact',
+      label: t('CALL_LOG.MENU.CONTACT'),
+      icon: 'i-lucide-user-round',
+    },
+  ].filter(Boolean);
+
+const onMenu = (key, call) =>
+  router.push(
+    key === 'contact'
+      ? accountScopedRoute('contacts_edit', { contactId: call.contact.id })
+      : conversationRoute(call)
+  );
+</script>
+
+<template>
+  <ListingTable
+    :columns="columns"
+    :rows="calls"
+    :row-name="nameOf"
+    :row-route="conversationRoute"
+    :caption="t('CALL_LOG.CAPTION')"
+    :is-selectable="false"
+    :has-details="isOpen"
+  >
+    <template #cell-contact="{ row }">
+      <div class="flex items-center gap-3">
+        <Avatar
+          :name="row.contact?.name || ''"
+          :src="row.contact?.thumbnail"
+          :size="32"
+          hide-offline-status
+          class="shrink-0"
+        />
+        <div class="flex flex-col min-w-0">
+          <router-link
+            v-if="row.conversation_id"
+            :to="conversationRoute(row)"
+            class="text-sm font-medium [overflow-wrap:anywhere] text-n-slate-12 hover:text-n-blue-11"
+          >
+            {{ nameOf(row) }}
+          </router-link>
+          <span
+            v-else
+            class="text-sm font-medium [overflow-wrap:anywhere] text-n-slate-12"
+          >
+            {{ nameOf(row) }}
+          </span>
+          <span
+            v-if="numberOf(row)"
+            class="text-xs tabular-nums text-n-slate-11"
+          >
+            {{ numberOf(row) }}
+          </span>
+        </div>
+      </div>
+    </template>
+    <template #cell-call="{ row }">
+      <div class="flex flex-col min-w-0 gap-0.5">
+        <span class="flex items-center gap-1.5 text-n-slate-12">
+          <Icon
+            :icon="KIND_ICONS[kindOf(row)]"
+            class="size-4 shrink-0 text-n-slate-11"
+          />
+          {{ t(`CALL_LOG.KINDS.${kindOf(row)}`) }}
+        </span>
+        <span v-if="row.inbox" class="flex items-center gap-1.5 text-xs">
+          <ChannelIcon :inbox="row.inbox" class="size-3.5 shrink-0" />
+          <span class="sr-only">
+            {{ t(`CALL_LOG.CHANNELS.${row.source.toUpperCase()}`) }}
+          </span>
+          <span class="min-w-0 [overflow-wrap:anywhere]">
+            {{ row.inbox.name }}
+          </span>
+        </span>
+      </div>
+    </template>
+    <template #cell-situation="{ row }">
+      <div class="flex flex-col items-start gap-1">
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap"
+          :class="CALL_SITUATION_STYLES[row.situation].badge"
+        >
+          <Icon
+            :icon="CALL_SITUATION_STYLES[row.situation].icon"
+            class="size-3 shrink-0"
+          />
+          {{ t(`CALL_LOG.SITUATIONS.${row.situation.toUpperCase()}`) }}
+        </span>
+        <span v-if="row.agent" class="text-xs [overflow-wrap:anywhere]">
+          {{ t('CALL_LOG.ROW.AGENT', { name: row.agent.name }) }}
+        </span>
+      </div>
+    </template>
+    <template #cell-when="{ row }">
+      <time :datetime="new Date(row.created_at * 1000).toISOString()">
+        {{ exactTimestamp(row.created_at) }}
+      </time>
+    </template>
+    <template #cell-duration="{ row }">
+      <span class="tabular-nums">
+        {{ formatCallDuration(row.duration_seconds) }}
+      </span>
+    </template>
+    <template #cell-captures="{ row }">
+      <CallLogCaptures
+        :call="row"
+        :is-open="isOpen(row)"
+        @open="openCaptures(row, $event)"
+      />
+    </template>
+    <template #details="{ row }">
+      <CallCaptures
+        :call-id="row.call_id"
+        :source="row.source"
+        :recording="row.recording"
+        :transcript="row.transcript"
+        :parts="row.recording_parts || 1"
+        :open="opened.kind"
+        class="max-w-2xl"
+      />
+    </template>
+    <template #menu="{ row }">
+      <RowMenu
+        v-if="menuItems(row).length"
+        :items="menuItems(row)"
+        :label="t('LISTING.ROW_MENU', { name: nameOf(row) })"
+        @select="onMenu($event, row)"
+      />
+    </template>
+  </ListingTable>
+</template>

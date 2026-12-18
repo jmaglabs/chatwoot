@@ -70,27 +70,60 @@ describe('#actions', () => {
     });
   });
 
-  describe('#active', () => {
-    it('sends correct mutations if API is success', async () => {
+  describe('#list', () => {
+    const query = { page: 2, sort: 'name', situation: 'active', q: 'ana' };
+
+    it('replaces the page and its total', async () => {
       axios.get.mockResolvedValue({
-        data: { payload: contactList, meta: { count: 100, current_page: 1 } },
+        data: { payload: contactList, meta: { count: 100, current_page: 2 } },
       });
-      await actions.active({ commit });
+      await expect(actions.list({ commit }, query)).resolves.toEqual(
+        contactList
+      );
+      expect(axios.get.mock.lastCall[1].params).toEqual({
+        include_contact_inboxes: false,
+        ...query,
+      });
       expect(commit.mock.calls).toEqual([
-        [types.SET_CONTACT_UI_FLAG, { isFetching: true }],
         [types.CLEAR_CONTACTS],
         [types.SET_CONTACTS, contactList],
-        [types.SET_CONTACT_META, { count: 100, current_page: 1 }],
-        [types.SET_CONTACT_UI_FLAG, { isFetching: false }],
+        [types.SET_CONTACT_META, { count: 100, current_page: 2 }],
       ]);
     });
-    it('sends correct mutations if API is error', async () => {
-      axios.get.mockRejectedValue({ message: 'Incorrect header' });
-      await actions.active({ commit });
+
+    it('sends advanced filters together with search and situation', async () => {
+      axios.post.mockResolvedValue({
+        data: { payload: [], meta: { count: 0, current_page: 2 } },
+      });
+      await actions.list(
+        { commit },
+        { ...query, queryPayload: filterQueryData }
+      );
+      const [url, body, { params }] = axios.post.mock.lastCall;
+      expect(url).toMatch(/\/contacts\/filter$/);
+      expect(body).toEqual(filterQueryData);
+      expect(params).toMatchObject(query);
+    });
+
+    it('leaves no old rows or total behind an error', async () => {
+      axios.get.mockRejectedValue({ response: { status: 500 } });
+      await expect(actions.list({ commit }, query)).rejects.toBeTruthy();
       expect(commit.mock.calls).toEqual([
-        [types.SET_CONTACT_UI_FLAG, { isFetching: true }],
-        [types.SET_CONTACT_UI_FLAG, { isFetching: false }],
+        [types.CLEAR_CONTACTS],
+        [types.SET_CONTACT_META, { count: 0, current_page: 2 }],
       ]);
+    });
+
+    it('ignores an answer that a newer request replaced', async () => {
+      const controller = new AbortController();
+      axios.get.mockImplementation(async () => {
+        controller.abort();
+        return { data: { payload: contactList, meta: { count: 1 } } };
+      });
+      await expect(
+        actions.list({ commit }, { ...query, signal: controller.signal })
+      ).resolves.toBeNull();
+      expect(commit).not.toHaveBeenCalled();
     });
   });
 

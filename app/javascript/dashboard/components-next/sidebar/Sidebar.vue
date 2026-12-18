@@ -56,6 +56,7 @@ import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.route
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
+import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
 
@@ -578,6 +579,15 @@ const sectionEntries = computed(() => ({
         activeOn: [TWILIO_DIALER_ROUTE],
       },
     ]),
+    ...onlyIf(isAdminOrAgent.value, [
+      {
+        name: 'Call Log',
+        label: t('CALL_LOG.SIDEBAR'),
+        icon: 'i-lucide-phone-call',
+        to: accountScopedRoute(CALL_LOG_ROUTE),
+        activeOn: [CALL_LOG_ROUTE],
+      },
+    ]),
     {
       // One entry: the mailbox switches between email accounts itself.
       name: 'Webmail',
@@ -624,12 +634,6 @@ const sectionEntries = computed(() => ({
             { page: 1, search: undefined }
           ),
           activeOn: ['contacts_dashboard_index', 'contacts_edit'],
-        },
-        {
-          name: 'Active',
-          label: t('SIDEBAR.ACTIVE'),
-          to: accountScopedRoute('contacts_dashboard_active'),
-          activeOn: ['contacts_dashboard_active'],
         },
         {
           // People and the companies they work for, side by side.
