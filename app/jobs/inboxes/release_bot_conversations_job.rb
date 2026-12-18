@@ -13,7 +13,7 @@ class Inboxes::ReleaseBotConversationsJob < ApplicationJob
 
   def perform(inbox_id)
     inbox = Inbox.find_by(id: inbox_id)
-    return if inbox.nil? || inbox.automation_mode
+    return if inbox.nil? || inbox.answers_automatically?
 
     # A pending conversation with a person assigned was left like that by the team.
     inbox.conversations.pending.where(assignee_id: nil).find_each { |conversation| release(conversation) }

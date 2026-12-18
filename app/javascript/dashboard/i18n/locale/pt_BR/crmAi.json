@@ -37,7 +37,8 @@
       "SELF_LEARNING": "Autoaprendizado",
       "INSTRUCTION_COACH": "Sugestões de instruções",
       "FAQ_ANSWER": "Resposta de FAQ",
-      "CONVERSATION_CLASSIFIER": "Sugestão de etiqueta e prioridade"
+      "CONVERSATION_CLASSIFIER": "Sugestão de etiqueta e prioridade",
+      "TEST": "Teste de agente"
     },
     "USAGE": {
       "TITLE": "Uso recente",

@@ -67,6 +67,26 @@ describe('AI agents of an inbox', () => {
     });
   });
 
+  it('marks the agents that are off: linked, but they do not answer', async () => {
+    CrmAiAgentsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          { ...agents[0], enabled: false },
+          { ...agents[1], enabled: true },
+        ],
+      },
+    });
+    const wrapper = await mountPanel();
+    const rows = wrapper.findAll('[data-testid="inbox-ai-agent"]');
+
+    expect(rows[0].find('[data-testid="inbox-ai-agent-off"]').exists()).toBe(
+      true
+    );
+    expect(rows[1].find('[data-testid="inbox-ai-agent-off"]').exists()).toBe(
+      false
+    );
+  });
+
   it('links and unlinks an agent right away, keeping its other inboxes', async () => {
     CrmAiAgentsAPI.update.mockResolvedValueOnce({
       data: { payload: { ...agents[1], inbox_ids: [7] } },

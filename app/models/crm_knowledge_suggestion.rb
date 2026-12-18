@@ -95,10 +95,14 @@ class CrmKnowledgeSuggestion < ApplicationRecord
     assign_attributes(title: title.presence || self.title, content: content.presence || self.content)
     raise ActiveRecord::RecordInvalid, self unless valid?
 
-    agent = crm_ai_agent.lock!
-    instructions = [agent.instructions.to_s.strip.presence, self.content].compact.join("\n\n")
-    instructions_full! if instructions.length > CrmAiAgent::MAX_INSTRUCTIONS
-    agent.update!(instructions: instructions)
+    agent = crm_ai_agent
+    versions = Crm::AiAgents::Versions.new(agent, user: user)
+    versions.change!('suggestion') do
+      instructions = [agent.instructions.to_s.strip.presence, self.content].compact.join("\n\n")
+      instructions_full! if instructions.length > CrmAiAgent::MAX_INSTRUCTIONS
+      agent.update!(instructions: instructions)
+    end
+    versions.add_to_draft!(self.content)
     update!(status: 'approved', reviewed_by: user, reviewed_at: Time.current)
     agent
   end

@@ -1,0 +1,116 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec::Matchers.define_negated_matcher :exclude, :include
+
+RSpec.describe Crm::AiAgents::TestRun do
+  let(:account) { create(:account) }
+  let(:inbox) { create(:inbox, account: account) }
+  let(:agent) { create(:crm_ai_agent, account: account, instructions: 'Publicadas', handoff_message: 'Vou chamar alguém.') }
+  let(:client) { instance_double(Crm::Ai::Client) }
+  let(:usage) { create(:crm_ai_usage, account: account, feature: 'test', input_tokens: 10, output_tokens: 5, cost_cents: 0.2, latency_ms: 900) }
+  let(:question) { [{ role: 'user', content: 'Qual o horário?' }] }
+
+  before do
+    CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: inbox)
+    allow(Crm::Ai::Client).to receive(:new).and_return(client)
+  end
+
+  def answer(content: 'Das 9h às 18h.', tool_calls: [])
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: content, tool_calls: tool_calls, usage: usage))
+  end
+
+  def run(**)
+    described_class.new(agent: agent, messages: question, **).perform
+  end
+
+  it 'answers with what is on the form, as a test, and changes nothing' do
+    answer
+    before = [Message, Conversation, CrmOutboundMessage, CrmAiHandoff, CrmTask, SupportCase, CrmAiActionEvent].map(&:count)
+
+    result = run(config: { 'instructions' => 'Do formulário' })
+
+    expect(result).to include(reply: 'Das 9h às 18h.', agent_id: agent.id, handoff: nil, actions: [], input_tokens: 10, output_tokens: 5,
+                              cost_cents: 0.2, latency_ms: 900)
+    expect(Crm::Ai::Client).to have_received(:new).with(hash_including(feature: 'test', source: agent))
+    expect(client).to have_received(:chat).with(hash_including(system: include('Do formulário').and(exclude('Publicadas'))))
+    expect(agent.reload.instructions).to eq('Publicadas')
+    expect([Message, Conversation, CrmOutboundMessage, CrmAiHandoff, CrmTask, SupportCase, CrmAiActionEvent].map(&:count)).to eq(before)
+  end
+
+  it 'describes the actions without doing them' do
+    funnel = create(:crm_funnel, account: account, name: 'Vendas')
+    stage = create(:crm_funnel_stage, funnel: funnel, name: 'Proposta')
+    CrmFunnelInbox.create!(funnel: funnel, inbox: inbox)
+    answer(tool_calls: [{ id: '1', name: 'move_card', arguments: { 'stage_id' => stage.id.to_s } },
+                        { id: '2', name: 'move_card', arguments: { 'stage_id' => '0' } },
+                        { id: '3', name: 'open_case', arguments: { 'title' => 'Defeito', 'details' => 'Não liga' } }])
+
+    result = run(config: { 'capabilities' => %w[move_card open_case] })
+
+    expect(result[:actions]).to eq([{ action: 'move_card', detail: 'Vendas > Proposta', valid: true },
+                                    { action: 'move_card', detail: nil, valid: false },
+                                    { action: 'open_case', detail: 'Defeito: Não liga', valid: true }])
+    expect([CrmTask.count, SupportCase.count]).to eq([0, 0])
+  end
+
+  it 'never reads a case or a follow-up of a real conversation' do
+    conversation = create(:conversation, account: account, inbox: inbox)
+    SupportCase.create!(conversation: conversation, title: 'Caso de outro cliente', details: 'Detalhes', waiting_on: SupportCase::WAITING_CUSTOMER)
+    answer
+
+    run(config: { 'capabilities' => %w[open_case] })
+
+    expect(client).to have_received(:chat).with(hash_including(system: exclude('Caso de outro cliente')))
+  end
+
+  it 'tells the handoff and what the customer would read' do
+    answer(tool_calls: [{ id: '1', name: 'handoff', arguments: { 'reason' => 'customer_asked', 'summary' => 'Quer uma pessoa' } }])
+
+    expect(run).to include(reply: nil, handoff: { reason: 'customer_asked', summary: 'Quer uma pessoa', message: 'Vou chamar alguém.' })
+  end
+
+  it 'passes to another agent, which answers with its published configuration' do
+    target = create(:crm_ai_agent, account: account, name: 'Financeiro', instructions: 'Só finanças')
+    off = create(:crm_ai_agent, account: account, name: 'Parado', enabled: false)
+    config = { 'route_agent_ids' => [target.id, off.id] }
+    answer(tool_calls: [{ id: '1', name: 'transfer_to_agent', arguments: { 'agent_id' => target.id.to_s, 'summary' => 'Boleto' } }])
+
+    expect(run(config: config)).to include(transfer: { agent_id: target.id, agent_name: 'Financeiro', summary: 'Boleto' })
+    expect(client).to have_received(:chat).with(hash_including(system: include('Financeiro').and(exclude('Parado'))))
+
+    answer(content: 'Segue o boleto.')
+    expect(run(config: config, answering_id: target.id, transfers: 1)).to include(agent_id: target.id, reply: 'Segue o boleto.')
+    expect(client).to have_received(:chat).with(hash_including(system: include('Só finanças')))
+  end
+
+  it 'ignores an agent that could not receive the conversation' do
+    other = create(:crm_ai_agent, account: account)
+    answer
+
+    expect(run(answering_id: other.id)).to include(agent_id: agent.id)
+  end
+
+  it 'says why there was no answer' do
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:provider_missing, usage: usage))
+    expect(run).to include(error: :provider_missing, handoff: include(reason: 'ai_unavailable'))
+
+    answer(content: '')
+    expect(run).to include(error: 'empty_reply', reply: nil)
+  end
+
+  it 'stops at the reply limit without calling the provider' do
+    allow(client).to receive(:chat)
+    messages = [{ role: 'user', content: 'Oi' }, { role: 'assistant', content: 'Olá' }, { role: 'user', content: 'Mais' }]
+
+    result = described_class.new(agent: agent, messages: messages, config: { 'max_replies_per_conversation' => 1 }).perform
+
+    expect(result[:handoff]).to include(reason: 'reply_limit')
+    expect(client).not_to have_received(:chat)
+  end
+
+  it 'needs a customer message at the end' do
+    expect { described_class.new(agent: agent, messages: [{ role: 'user', content: ' ' }]) }.to raise_error(described_class::InvalidConversation)
+  end
+end

@@ -1,13 +1,21 @@
 # AI agents of the account, the inboxes where they answer and the agents each
-# one may pass a conversation to (route_agent_ids). Agents have no on/off
-# switch: an agent acts where it is linked. Administrators only.
+# one may pass a conversation to (route_agent_ids). Administrators only.
+#
+#   PATCH  /ai_agents/:id          changes the published configuration right away
+#                                  (also the inboxes and `enabled`, on or off)
+#   PUT    /ai_agents/:id/draft    keeps changes aside; customers see nothing
+#   DELETE /ai_agents/:id/draft
+#   POST   /ai_agents/:id/publish  publishes the fields sent, or the saved draft
+#   POST   /ai_agents/:id/test     one answer for a made-up conversation; sends nothing
 class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseController
+  include CrmAiAgentErrors
+
   requires_account_module :ai_agents
   PERMITTED = %i[name role provider model routing_description instructions knowledge handoff_team_id handoff_assignee_id handoff_message
                  max_replies_per_conversation].freeze
+  LISTS = %i[capabilities route_agent_ids].freeze
 
-  rescue_from ActiveRecord::RecordInvalid, with: :render_agent_invalid
-  before_action :fetch_agent, only: %i[show update destroy]
+  before_action :fetch_agent, except: %i[index create]
 
   def index
     authorize CrmAiAgent, :index?
@@ -21,20 +29,51 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
   def create
     authorize CrmAiAgent, :create?
     @agent = CrmAiAgent.new(account: Current.account)
-    save_agent
-    render :show, status: :created
+    CrmAiAgent.transaction do
+      save_agent
+      versions.record('created')
+    end
+    render_agent(:created)
   end
 
   def update
     authorize @agent
-    save_agent
-    render :show
+    versions.change!('edited') { save_agent }
+    render_agent
   end
 
   def destroy
     authorize @agent
     @agent.destroy!
     head :no_content
+  end
+
+  def save_draft
+    authorize @agent, :update?
+    versions.save_draft!(config_params)
+    render_agent
+  end
+
+  def discard_draft
+    authorize @agent, :update?
+    versions.discard_draft!
+    render_agent
+  end
+
+  def publish
+    authorize @agent, :update?
+    versions.publish!(config_params)
+    render_agent
+  end
+
+  def test
+    authorize @agent, :update?
+    messages = params.permit(messages: %i[role content])[:messages]
+    run = Crm::AiAgents::TestRun.new(agent: @agent, messages: messages, config: config_params(params.fetch(:config, {})),
+                                     answering_id: params[:answering_id], transfers: params[:transfers])
+    render json: { payload: run.perform }
+  rescue Crm::AiAgents::TestRun::InvalidConversation
+    render json: { message: CrmAiAgent.error_text(:test_message_blank) }, status: :unprocessable_entity
   end
 
   private
@@ -47,48 +86,45 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
     @agent = agent_scope.find(params[:id])
   end
 
-  def save_agent
-    CrmAiAgent.transaction do
-      @agent.assign_attributes(agent_params)
-      @agent.save!
-      replace_inboxes if params.key?(:inbox_ids)
-      replace_routes if params.key?(:route_agent_ids)
-    end
-    @agent.reload
+  def versions
+    Crm::AiAgents::Versions.new(@agent, user: Current.user)
   end
 
-  def agent_params
-    attrs = params.permit(*PERMITTED).to_h
-    attrs[:capabilities] = Array(params[:capabilities]).map(&:to_s) if params.key?(:capabilities)
+  def render_agent(status = :ok)
+    fetch_agent_again
+    render :show, status: status
+  end
+
+  # The associations loaded before a change are old.
+  def fetch_agent_again
+    @agent = agent_scope.find(@agent.id)
+  end
+
+  def save_agent
+    @agent.enabled = ActiveModel::Type::Boolean.new.cast(params[:enabled]) != false if params.key?(:enabled)
+    Crm::AiAgents::Config.apply!(@agent, config_params)
+    replace_inboxes if params.key?(:inbox_ids)
+  end
+
+  # Fields of the configuration that came in the request.
+  def config_params(source = params)
+    attrs = source.permit(*PERMITTED).to_h
+    LISTS.each { |key| attrs[key] = Array(source[key]) if source.key?(key) }
+    attrs[:capabilities] = attrs[:capabilities].map(&:to_s) if attrs.key?(:capabilities)
     attrs
   end
 
   def replace_inboxes
     ids = id_list_param(:inbox_ids)
-    raise_invalid(:inbox_ids, 'invalid_inbox') if Current.account.inboxes.where(id: ids).count != ids.size
+    raise_invalid_inbox if Current.account.inboxes.where(id: ids).count != ids.size
 
     links = @agent.crm_ai_agent_inboxes
     links.where.not(inbox_id: ids).destroy_all
     (ids - links.pluck(:inbox_id)).each { |id| links.create!(inbox_id: id) }
   end
 
-  def replace_routes
-    ids = id_list_param(:route_agent_ids)
-    valid = CrmAiAgent.where(account_id: Current.account.id, id: ids).where.not(id: @agent.id).count == ids.size
-    raise_invalid(:route_agent_ids, 'route_invalid') unless valid
-
-    routes = @agent.routes
-    routes.where.not(target_agent_id: ids).destroy_all
-    (ids - routes.pluck(:target_agent_id)).each { |id| routes.create!(target_agent_id: id) }
-  end
-
-  def raise_invalid(attribute, key)
-    @agent.errors.add(attribute, I18n.t("crm_ai_agents.errors.#{key}"))
+  def raise_invalid_inbox
+    @agent.errors.add(:inbox_ids, CrmAiAgent.error_text(:invalid_inbox))
     raise ActiveRecord::RecordInvalid, @agent
-  end
-
-  def render_agent_invalid(exception)
-    errors = exception.record.errors
-    render json: { message: errors.map(&:message).uniq.join(' '), attributes: errors.attribute_names }, status: :unprocessable_entity
   end
 end

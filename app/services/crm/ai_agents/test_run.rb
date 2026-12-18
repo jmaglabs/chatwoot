@@ -1,0 +1,121 @@
+# One answer of an AI agent in the test screen. It builds the same request as a
+# real conversation and makes the same provider call, with the key and the
+# credits of the account (recorded as feature 'test'), but sends nothing and
+# writes nothing: it only says what would happen.
+#
+# config: what is on the form, saved or not. Without it, the published one.
+# answering_id: the agent the test conversation was passed to, when it was.
+# transfers: passes already made for the last customer message.
+class Crm::AiAgents::TestRun
+  class InvalidConversation < StandardError; end
+
+  MAX_MESSAGES = 30
+  MAX_CHARS = 2_000
+
+  def initialize(agent:, messages:, config: nil, answering_id: nil, transfers: 0)
+    @agent, full_config = Crm::AiAgents::Config.preview!(agent, config || {})
+    @route_ids = full_config[Crm::AiAgents::Config::ROUTES]
+    @messages = clean(messages)
+    @transfers = transfers.to_i
+    @answering = answering(answering_id)
+    raise InvalidConversation unless @messages.last&.fetch(:role) == 'user'
+  end
+
+  def perform
+    return report(handoff: handoff('reply_limit', nil, @answering.handoff_message)) if reply_limit_reached?
+
+    report(**outcome(client.chat(**prompt.request(@messages))))
+  end
+
+  private
+
+  def clean(messages)
+    Array(messages).filter_map do |message|
+      role = message[:role].to_s
+      content = message[:content].to_s.strip.truncate(MAX_CHARS)
+      { role: role, content: content } if %w[user assistant].include?(role) && content.present?
+    end.last(MAX_MESSAGES)
+  end
+
+  def answering(id)
+    return @agent if id.blank? || id.to_i == @agent.id || CrmAiAgent.with_targets(enabled_ids(@route_ids)).exclude?(id.to_i)
+
+    CrmAiAgent.find(id)
+  end
+
+  def enabled_ids(ids)
+    CrmAiAgent.where(account_id: @agent.account_id, id: ids, enabled: true).ids
+  end
+
+  def targets
+    return [] if @transfers >= Crm::AiAgents::Responder::MAX_TRANSFERS
+
+    @targets ||= CrmAiAgent.where(id: enabled_ids(@answering.id == @agent.id ? @route_ids : @answering.routes.pluck(:target_agent_id)))
+                           .order(:id).to_a
+  end
+
+  def reply_limit_reached?
+    @messages.count { |message| message[:role] == 'assistant' } >= @answering.max_replies_per_conversation
+  end
+
+  def client
+    Crm::Ai::Client.new(account: @agent.account, feature: 'test', source: @answering, agent: @answering)
+  end
+
+  def prompt
+    query = Crm::AiAgents::Prompt.recent_customer_text(@messages)
+    context = Crm::Ai::Context.new(conversation: Conversation.new(account: @agent.account), query: query)
+    Crm::AiAgents::Prompt.new(agent: @answering, actions: actions, context: context, targets: targets)
+  end
+
+  def actions
+    @actions ||= Crm::AiAgents::TestActions.new(agent: @answering, inbox_ids: @agent.inboxes.ids)
+  end
+
+  # In the order of Crm::AiAgents::Responder#handle_result.
+  def outcome(result)
+    details = { usage: result.usage, error: result.blocked_reason || result.error_code }
+    return details.merge(handoff: handoff('ai_unavailable', nil, nil)) unless result.ok?
+
+    details.merge(answer(result)).merge(actions: actions.proposals(result.tool_calls))
+  end
+
+  def answer(result)
+    call = call_arguments(result, Crm::AiAgents::HandoffTool)
+    if call
+      reason = Crm::AiAgents::HandoffTool.normalize_reason(call['reason'])
+      return { handoff: handoff(reason, call['summary'], @answering.handoff_message) }
+    end
+
+    call = call_arguments(result, Crm::AiAgents::TransferTool) if targets.any?
+    return transfer(call) if call
+    return { error: 'empty_reply', handoff: handoff('ai_unavailable', nil, nil) } if result.content.blank?
+
+    { reply: result.content.to_s.strip }
+  end
+
+  def call_arguments(result, tool)
+    call = result.tool_calls.find { |item| item[:name].to_s == tool.tool_name }
+    call && call[:arguments].to_h.stringify_keys
+  end
+
+  def transfer(arguments)
+    target = targets.find { |item| item.id == arguments['agent_id'].to_s.strip.to_i }
+    return { error: 'invalid_transfer', handoff: handoff('ai_unavailable', nil, nil) } if target.nil?
+
+    { transfer: { agent_id: target.id, agent_name: target.name, summary: arguments['summary'].to_s.strip.presence } }
+  end
+
+  def handoff(reason, summary, message)
+    { reason: reason, summary: summary.to_s.strip.presence, message: message.presence }
+  end
+
+  def report(usage: nil, **details)
+    {
+      agent_id: @answering.id, agent_name: @answering.name,
+      reply: nil, handoff: nil, transfer: nil, actions: [], error: nil,
+      model: usage&.model, input_tokens: usage&.input_tokens.to_i, output_tokens: usage&.output_tokens.to_i,
+      cost_cents: usage&.cost_cents.to_f, latency_ms: usage&.latency_ms
+    }.merge(details)
+  end
+end

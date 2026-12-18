@@ -116,7 +116,17 @@ Rails.application.routes.draw do
             end
             resources :ai_usages, only: [:index]
             resource :ai_reply_suggestion, only: [:show, :create]
-            resources :ai_agents, only: [:index, :show, :create, :update, :destroy]
+            resources :ai_agents, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                put :draft, action: :save_draft
+                delete :draft, action: :discard_draft
+                post :publish
+                post :test
+              end
+              resources :versions, only: [:index, :show], controller: 'ai_agent_versions' do
+                post :restore, on: :member
+              end
+            end
             resources :ai_handoffs, only: [:index] do
               get :summary, on: :collection
               member do
