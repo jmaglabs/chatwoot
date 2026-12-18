@@ -173,3 +173,15 @@ export const formatDate = (date, locale) =>
         timeStyle: 'short',
       }).format(new Date(date))
     : '';
+
+// Accesses that let an external AI configure the agents by MCP. Reading is
+// always allowed; testing spends the AI limit and publishing reaches customers,
+// so both start off.
+export const MCP_SECTION_ID = 'external-ai';
+export const MCP_DEFAULT_PERMISSIONS = {
+  can_save_drafts: true,
+  can_write_articles: true,
+  can_test: false,
+  can_publish: false,
+};
+export const MCP_PERMISSIONS = Object.keys(MCP_DEFAULT_PERMISSIONS);

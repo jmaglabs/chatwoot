@@ -8,6 +8,7 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
+import AiMcpAccess from '../components/AiMcpAccess.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { providerName } from '../../../settings/crmAi/helpers';
@@ -90,6 +91,11 @@ const routesText = agent =>
         names: agent.routes.map(item => item.name).join(', '),
       })
     : '';
+
+const draftLabel = agent =>
+  agent.draft_by_mcp
+    ? t('CRM_AI_AGENTS.MCP.DRAFT_BY', { name: agent.draft_by_mcp })
+    : t('CRM_AI_AGENTS.STATUS.DRAFT');
 
 const modelText = agent =>
   [providerName(agent.provider), agent.model].filter(Boolean).join(' · ') ||
@@ -199,9 +205,9 @@ onMounted(load);
                 <span
                   v-if="agent.has_draft"
                   data-testid="ai-agent-draft"
-                  class="px-2 py-0.5 text-xs rounded-full bg-n-amber-3 text-n-amber-11"
+                  class="min-w-0 px-2 py-0.5 text-xs break-words rounded-full bg-n-amber-3 text-n-amber-11"
                 >
-                  {{ t('CRM_AI_AGENTS.STATUS.DRAFT') }}
+                  {{ draftLabel(agent) }}
                 </span>
                 <span
                   v-if="!agent.provider_ready"
@@ -268,6 +274,7 @@ onMounted(load);
           </li>
         </ul>
       </section>
+      <AiMcpAccess />
     </template>
   </CrmPageLayout>
 </template>

@@ -22,7 +22,9 @@
     "NO_RESULTS": "No article matches the search.",
     "LOAD_ERROR": "Could not load the knowledge base.",
     "RETRY": "Try again",
-    "GENERIC_ERROR": "Could not save. Try again."
+    "GENERIC_ERROR": "Could not save. Try again.",
+    "BY_MCP": "Written by {name}, by MCP",
+    "REPLACES": "New version of \"{title}\". When you turn it on, it takes the place of the current article, which is turned off."
   },
   "CRM_CONTACT_MEMORY": {
     "TITLE": "AI memory",

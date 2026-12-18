@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, RouterLinkStub } from '@vue/test-utils';
 import McpConnectGuide from '../McpConnectGuide.vue';
 
 const copyTextToClipboard = vi.fn();
@@ -10,12 +10,17 @@ vi.mock('shared/helpers/clipboard', () => ({
 vi.mock('dashboard/composables', () => ({
   useAlert: (...args) => useAlert(...args),
 }));
+const isModuleOn = vi.fn(() => true);
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({ accountScopedRoute: name => ({ name }), isModuleOn }),
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 const mountGuide = () =>
   mount(McpConnectGuide, {
     global: {
       stubs: {
+        RouterLink: RouterLinkStub,
         Button: {
           template: '<button @click="$emit(\'click\')"><slot /></button>',
         },
@@ -47,6 +52,16 @@ describe('McpConnectGuide', () => {
     expect(codex).toContain('[mcp_servers.chatwoot]');
     expect(codex).toContain('url = "https://chat.example.com/mcp"');
     expect(codex).toContain('bearer_token_env_var = "CHATWOOT_MCP_TOKEN"');
+  });
+
+  it('links to the access that configures the AI agents, when the account has them', () => {
+    expect(mountGuide().findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'crm_ai_agents_index',
+      hash: '#external-ai',
+    });
+
+    isModuleOn.mockReturnValueOnce(false);
+    expect(mountGuide().findComponent(RouterLinkStub).exists()).toBe(false);
   });
 
   it('copies an example and confirms it', async () => {

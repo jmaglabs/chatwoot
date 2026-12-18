@@ -26,6 +26,9 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
     delete: vi.fn(),
   },
 }));
+vi.mock('../components/AiMcpAccess.vue', () => ({
+  default: { template: '<div data-testid="ai-mcp-access" />' },
+}));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
@@ -140,6 +143,25 @@ describe('AI agents list', () => {
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.STATUS.TURNED_OFF');
     expect(wrapper.find('[data-testid="ai-agent-off"]').exists()).toBe(true);
+  });
+
+  it('says which external AI left a draft, and has the block of their accesses', async () => {
+    CrmAiAgentsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          agent({ has_draft: true, draft_by_mcp: 'Claude' }),
+          agent({ id: 4, has_draft: true, draft_by_mcp: null }),
+        ],
+      },
+    });
+    const wrapper = await mountPage();
+
+    expect(
+      wrapper
+        .findAll('[data-testid="ai-agent-draft"]')
+        .map(badge => badge.text())
+    ).toEqual(['CRM_AI_AGENTS.MCP.DRAFT_BY', 'CRM_AI_AGENTS.STATUS.DRAFT']);
+    expect(wrapper.find('[data-testid="ai-mcp-access"]').exists()).toBe(true);
   });
 
   it('says why an agent was not turned on', async () => {

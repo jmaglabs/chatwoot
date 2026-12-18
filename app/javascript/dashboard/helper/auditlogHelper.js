@@ -67,6 +67,16 @@ const translationKeys = {
   'crmaiproviderkey:destroy': `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.DELETE`,
   'crmaisetting:create:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
   'crmaisetting:update:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
+  // External AI that configures the AI agents by MCP (Agentes de IA page).
+  'crmaimcpaccess:create': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.ADD`,
+  'crmaimcpaccess:update': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.EDIT`,
+  'crmaimcpaccess:update:revoked': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.REVOKE`,
+  'crmaimcpaccess:mcp_call': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL`,
+  'crmaimcpaccess:mcp_call:failed': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_FAILED`,
+  'crmaimcpaccess:mcp_call:agent': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_AGENT`,
+  'crmaimcpaccess:mcp_call:agent:failed': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_AGENT_FAILED`,
+  'crmaimcpaccess:mcp_call:article': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_ARTICLE`,
+  'crmaimcpaccess:mcp_call:article:failed': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_ARTICLE_FAILED`,
   // CRM > Metas: who created, changed or deleted a sales goal.
   'crmgoal:create': `AUDIT_LOGS.CRM_GOAL.ADD`,
   'crmgoal:update': `AUDIT_LOGS.CRM_GOAL.EDIT`,
@@ -206,6 +216,25 @@ const modulesSuffix = ({ enabled = [], disabled = [] }) => {
   return disabled.length ? ':modules:off' : ':modules:on';
 };
 
+// Access of an external AI: who created, changed or revoked it, and what the AI
+// did with it. The changes of an update have only what changed, so no name.
+const mcpAccessPayload = ({ auditable_id: id, audited_changes: changes }) => ({
+  accessName:
+    changes?.access_name || extractAttrChange(changes?.name) || `#${id}`,
+  tool: changes?.tool,
+  aiAgentName: changes?.agent_name,
+  articleId: changes?.article_id,
+});
+
+const mcpAccessSuffix = (action, changes) => {
+  if (action === 'update') return changes.revoked_at ? ':revoked' : '';
+  if (action !== 'mcp_call') return '';
+  let target = '';
+  if (changes.agent_name) target = ':agent';
+  else if (changes.article_id) target = ':article';
+  return `${target}${changes.ok === false ? ':failed' : ''}`;
+};
+
 export function generateTranslationPayload(
   auditLogItem,
   agentList,
@@ -246,6 +275,10 @@ export function generateTranslationPayload(
       changes.bot_name || `#${auditLogItem.auditable_id}`;
     translationPayload.tool = changes.tool;
     translationPayload.conversationId = changes.conversation_id;
+  }
+
+  if (auditableType === 'crmaimcpaccess') {
+    Object.assign(translationPayload, mcpAccessPayload(auditLogItem));
   }
 
   const changes = auditLogItem.audited_changes;
@@ -335,6 +368,10 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
     if (changes.ok === false) logActionKey += ':failed';
   }
 
+  if (auditableType === 'crmaimcpaccess') {
+    logActionKey += mcpAccessSuffix(action, auditLogItem.audited_changes || {});
+  }
+
   return translationKeys[logActionKey] || '';
 };
 
@@ -360,6 +397,7 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'AgentBot', key: 'MCP_CALLS' },
       { value: 'CrmAiSetting', key: 'AI_BUDGET' },
       { value: 'CrmAiProviderKey', key: 'AI_KEYS' },
+      { value: 'CrmAiMcpAccess', key: 'EXTERNAL_AI' },
       { value: 'CrmGoal', key: 'CRM_GOALS' },
     ],
   },

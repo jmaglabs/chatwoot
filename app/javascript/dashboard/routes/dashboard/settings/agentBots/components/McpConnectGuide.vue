@@ -4,10 +4,20 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { MCP_SECTION_ID, ROUTES } from '../../../crm/aiAgents/helpers';
 
 const { t } = useI18n();
+const { accountScopedRoute, isModuleOn } = useAccount();
+
+// Configuring the AI agents is another access, in the AI agents page.
+const agentsRoute = computed(() => ({
+  ...accountScopedRoute(ROUTES.INDEX),
+  hash: `#${MCP_SECTION_ID}`,
+}));
 
 const TOKEN_PLACEHOLDER = 'SEU_TOKEN_DO_ROBO';
 const TOKEN_ENV = 'CHATWOOT_MCP_TOKEN';
@@ -60,6 +70,16 @@ const copy = async code => {
     </summary>
     <div class="mt-3 flex flex-col gap-4 text-body-main text-n-slate-11">
       <p>{{ t('AGENT_BOTS.MCP.DESCRIPTION') }}</p>
+      <p data-testid="mcp-agents-hint">
+        {{ t('AGENT_BOTS.MCP.AGENTS_HINT') }}
+        <RouterLink
+          v-if="isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
+          :to="agentsRoute"
+          class="underline text-n-blue-11"
+        >
+          {{ t('AGENT_BOTS.MCP.AGENTS_LINK') }}
+        </RouterLink>
+      </p>
       <ol class="list-decimal ps-5 flex flex-col gap-1">
         <li>{{ t('AGENT_BOTS.MCP.STEP_CREATE') }}</li>
         <li>{{ t('AGENT_BOTS.MCP.STEP_TOKEN') }}</li>

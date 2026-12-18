@@ -22,7 +22,9 @@
     "NO_RESULTS": "Nenhum artigo encontrado na busca.",
     "LOAD_ERROR": "Não foi possível carregar a base de conhecimento.",
     "RETRY": "Tentar de novo",
-    "GENERIC_ERROR": "Não foi possível salvar. Tente de novo."
+    "GENERIC_ERROR": "Não foi possível salvar. Tente de novo.",
+    "BY_MCP": "Escrito por {name}, por MCP",
+    "REPLACES": "Nova versão de \"{title}\". Ao ligar, ela entra no lugar do artigo atual, que é desligado."
   },
   "CRM_CONTACT_MEMORY": {
     "TITLE": "Memória da IA",

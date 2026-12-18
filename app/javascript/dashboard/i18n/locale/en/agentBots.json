@@ -127,7 +127,9 @@
       "COPY": "Copy",
       "COPIED": "Copied to clipboard",
       "TOOLS": "Tools: list_inboxes, list_conversations, get_conversation, send_message, add_private_note, update_labels, list_handoff_targets, handoff_to_human, get_contact and update_contact. Replies to the customer only while the conversation is pending (the bot is in charge); after a handoff only private notes are allowed.",
-      "SECURITY": "Treat the token like a password and never put it in Git. Generating a new token in Edit revokes the old one. Every tool call is recorded in Settings > Audit logs."
+      "SECURITY": "Treat the token like a password and never put it in Git. Generating a new token in Edit revokes the old one. Every tool call is recorded in Settings > Audit logs.",
+      "AGENTS_HINT": "This access is to answer conversations.",
+      "AGENTS_LINK": "For an AI to configure the AI agents of the account, create another access in AI agents"
     },
     "PRIVATE_NOTES": {
       "TITLE": "External bots can read private notes",

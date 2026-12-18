@@ -172,6 +172,37 @@ describe('CrmKnowledgeBase', () => {
     ).toBe('false');
   });
 
+  it('marks what an external AI wrote and reloads when a new version takes over', async () => {
+    const written = item({
+      id: 3,
+      active: false,
+      source: 'mcp',
+      mcp_access_name: 'Claude',
+      replaces_title: 'Entrega',
+    });
+    CrmKnowledgeItemsAPI.get.mockResolvedValueOnce({
+      data: { payload: [item(), written] },
+    });
+    CrmKnowledgeItemsAPI.update.mockResolvedValue({
+      data: { payload: { ...written, active: true, replaces_title: null } },
+    });
+    const wrapper = await mountBase();
+
+    expect(wrapper.findAll('[data-testid="knowledge-by-mcp"]')).toHaveLength(1);
+    expect(wrapper.findAll('[data-testid="knowledge-replaces"]')).toHaveLength(
+      1
+    );
+
+    await wrapper
+      .findAll('[data-testid="knowledge-active"]')[1]
+      .trigger('click');
+    await flushPromises();
+    expect(CrmKnowledgeItemsAPI.update).toHaveBeenCalledWith(3, {
+      active: true,
+    });
+    expect(CrmKnowledgeItemsAPI.get).toHaveBeenCalledTimes(2);
+  });
+
   it('deletes only after confirmation', async () => {
     CrmKnowledgeItemsAPI.delete.mockResolvedValue({});
     const wrapper = await mountBase();

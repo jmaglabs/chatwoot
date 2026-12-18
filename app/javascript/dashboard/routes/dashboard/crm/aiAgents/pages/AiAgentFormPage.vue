@@ -9,6 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import AiAgentConfigFields from '../components/AiAgentConfigFields.vue';
+import AiAgentDraftChanges from '../components/AiAgentDraftChanges.vue';
 import AiAgentInboxes from '../components/AiAgentInboxes.vue';
 import AiAgentStatus from '../components/AiAgentStatus.vue';
 import AiAgentTest from '../components/AiAgentTest.vue';
@@ -58,6 +59,15 @@ const hasChanges = computed(
   () => isEditing.value && configText() !== savedConfig.value
 );
 const draft = computed(() => agent.value?.draft);
+// A draft is of a person, of an external AI (by MCP) or of nobody known.
+const draftInfo = computed(() => {
+  const date = formatDate(draft.value.saved_at, locale.value);
+  const { saved_by: person, saved_by_mcp: access } = draft.value;
+  if (access) return t('CRM_AI_AGENTS.MCP.DRAFT_INFO', { name: access, date });
+  return person
+    ? t('CRM_AI_AGENTS.DRAFT.INFO_BY', { name: person, date })
+    : t('CRM_AI_AGENTS.DRAFT.INFO', { date });
+});
 
 const tabs = computed(() => [
   { label: t('CRM_AI_AGENTS.TABS.CONFIG') },
@@ -266,20 +276,16 @@ watch(
           data-testid="ai-agent-draft-info"
           class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-12"
         >
-          {{
-            draft.saved_by
-              ? t('CRM_AI_AGENTS.DRAFT.INFO_BY', {
-                  date: formatDate(draft.saved_at, locale),
-                  name: draft.saved_by,
-                })
-              : t('CRM_AI_AGENTS.DRAFT.INFO', {
-                  date: formatDate(draft.saved_at, locale),
-                })
-          }}
+          {{ draftInfo }}
           <span v-if="draft.outdated" data-testid="ai-agent-draft-outdated">
             {{ t('CRM_AI_AGENTS.DRAFT.OUTDATED') }}
           </span>
         </p>
+        <AiAgentDraftChanges
+          v-if="draft"
+          :published="buildConfig(formFromAgent(agent))"
+          :draft="buildConfig(form)"
+        />
         <AiAgentInboxes
           v-if="isEditing"
           :ids="form.inbox_ids"

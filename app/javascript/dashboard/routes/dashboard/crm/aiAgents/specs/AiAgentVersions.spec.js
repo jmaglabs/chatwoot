@@ -89,6 +89,19 @@ describe('AI agent versions', () => {
     ).toHaveLength(1);
   });
 
+  it('says when an external AI published a version', async () => {
+    CrmAiAgentsAPI.getVersions.mockResolvedValue({
+      data: {
+        payload: [version({ user_name: null, mcp_access_name: 'Claude' })],
+      },
+    });
+    const wrapper = await mountVersions();
+
+    expect(find(wrapper, 'ai-agent-version-row').text()).toContain(
+      'CRM_AI_AGENTS.MCP.AUTHOR'
+    );
+  });
+
   it('restores an old version only after a confirmation, saying what was left blank', async () => {
     CrmAiAgentsAPI.restoreVersion.mockResolvedValue({
       data: { number: 3, missing_fields: ['handoff_team_id'] },

@@ -114,6 +114,8 @@ const toggleActive = async (item, active) => {
     items.value = items.value.map(row =>
       row.id === item.id ? data.payload : row
     );
+    // A new version turned the article it takes the place of off.
+    if (active && item.replaces_title) await load();
   } catch (error) {
     useAlert(apiErrorMessage(error, t('CRM_KNOWLEDGE.GENERIC_ERROR')));
   } finally {
@@ -273,6 +275,15 @@ onMounted(load);
               >
                 {{ item.content }}
               </span>
+              <span
+                v-if="!item.active && item.replaces_title"
+                data-testid="knowledge-replaces"
+                class="text-xs break-words text-n-amber-11"
+              >
+                {{
+                  t('CRM_KNOWLEDGE.REPLACES', { title: item.replaces_title })
+                }}
+              </span>
             </div>
             <Switch
               :model-value="item.active"
@@ -290,6 +301,13 @@ onMounted(load);
               class="px-2 py-0.5 text-xs rounded-full bg-n-alpha-2 text-n-slate-11"
             >
               {{ t('CRM_KNOWLEDGE.OFF') }}
+            </span>
+            <span
+              v-if="item.mcp_access_name"
+              data-testid="knowledge-by-mcp"
+              class="min-w-0 px-2 py-0.5 text-xs break-words rounded-full bg-n-amber-3 text-n-amber-11"
+            >
+              {{ t('CRM_KNOWLEDGE.BY_MCP', { name: item.mcp_access_name }) }}
             </span>
             <template v-if="confirmingId === item.id">
               <span class="text-xs text-n-ruby-11">
