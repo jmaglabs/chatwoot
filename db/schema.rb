@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_24_100100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_28_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2505,6 +2505,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_100100) do
     t.datetime "updated_at", null: false
     t.string "title"
     t.string "video_url"
+  end
+
+  create_table "platform_email_deliveries", force: :cascade do |t|
+    t.string "delivery_key", limit: 64, null: false
+    t.string "kind", limit: 40, null: false
+    t.integer "state", limit: 2, null: false
+    t.text "recipients", default: "", null: false
+    t.bigint "account_id"
+    t.string "reason", limit: 40
+    t.string "server_code", limit: 20
+    t.string "smtp_source", limit: 20
+    t.string "sender"
+    t.string "message_id"
+    t.integer "attempts", limit: 2, default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_platform_email_deliveries_on_created_at"
+    t.index ["delivery_key"], name: "index_platform_email_deliveries_on_delivery_key", unique: true
   end
 
   create_table "portals", force: :cascade do |t|

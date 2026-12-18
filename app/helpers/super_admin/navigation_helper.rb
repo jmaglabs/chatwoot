@@ -9,7 +9,7 @@ module SuperAdmin::NavigationHelper
   }.freeze
 
   # Routed resources that are reached from other pages instead of the navigation.
-  HIDDEN_RESOURCES = %w[dashboard access_tokens installation_configs webhook_audits].freeze
+  HIDDEN_RESOURCES = %w[dashboard access_tokens installation_configs webhook_audits email_audits].freeze
 
   # Always in the tab bar on small screens; on phones the others sit behind "More".
   PINNED_RESOURCES = %w[accounts users].freeze
@@ -33,7 +33,7 @@ module SuperAdmin::NavigationHelper
   end
 
   def monitor_open?
-    controller_name.in? %w[instance_statuses user_diagnostics webhook_audits]
+    controller_name.in? %w[instance_statuses user_diagnostics webhook_audits email_audits]
   end
 
   def settings_pages
@@ -96,6 +96,8 @@ module SuperAdmin::NavigationHelper
         active: controller_name == 'user_diagnostics' },
       { label: t('super_admin.webhook_audits.title'), url: super_admin_webhook_audits_path, icon: 'i-lucide-activity',
         active: controller_name == 'webhook_audits' },
+      { label: t('super_admin.email_audits.title'), url: super_admin_email_audits_path, icon: 'i-lucide-mail-check',
+        active: controller_name == 'email_audits' },
       { label: t('super_admin.navigation.sidekiq_dashboard'), url: sidekiq_web_path, icon: 'i-lucide-layers', external: true }
     ]
   end

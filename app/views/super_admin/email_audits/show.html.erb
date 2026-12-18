@@ -1,0 +1,36 @@
+<% scope = "super_admin.email_audits" %>
+<% content_for(:title) { t("#{scope}.detail.title", id: @email.id) } %>
+<%
+  facts = [
+    [t("#{scope}.date"), email_audit_time(@email.created_at)],
+    [t("#{scope}.kind"), t("#{scope}.kinds.#{@email.kind}", default: @email.kind)],
+    [t("#{scope}.recipient"), @email.recipients.presence || "—"],
+    [t("#{scope}.account"), email_audit_account(@email, @account_name)],
+    [t("#{scope}.smtp_source"), t("#{scope}.smtp_sources.#{@email.smtp_source}", default: "—")],
+    [t("#{scope}.sender"), @email.sender || "—"],
+    [t("#{scope}.message_id"), @email.message_id || "—"],
+    [t("#{scope}.attempts"), @email.attempts],
+    ([t("#{scope}.last_attempt"), email_audit_time(@email.updated_at)] if @email.attempts > 1),
+    ([t("#{scope}.server_code"), @email.server_code] if @email.server_code)
+  ].compact
+%>
+<%= render "section", title: t("#{scope}.detail.title", id: @email.id), description: t("#{scope}.detail.description"),
+           back: { url: super_admin_email_audits_path, label: t("#{scope}.detail.back") } do %>
+  <div class="rounded-xl border border-n-weak bg-n-solid-1 p-4">
+    <div class="mb-4 space-y-2">
+      <%= email_audit_state(@email) %>
+      <p class="max-w-2xl text-body-main text-n-slate-12"><%= email_audit_reason(@email) || t("#{scope}.detail.states.#{@email.state}") %></p>
+      <% if @email.failed? %>
+        <p class="max-w-2xl text-body-main text-n-slate-11"><%= t("#{scope}.detail.retries") %></p>
+      <% end %>
+    </div>
+    <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+      <% facts.each do |label, value| %>
+        <div class="min-w-0">
+          <dt class="text-n-slate-11"><%= label %></dt>
+          <dd class="break-words font-medium text-n-slate-12 [overflow-wrap:anywhere]"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+<% end %>

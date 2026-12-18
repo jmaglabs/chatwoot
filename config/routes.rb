@@ -880,6 +880,7 @@ Rails.application.routes.draw do
       resources :platform_banners
       resource :instance_status, only: [:show]
       resources :webhook_audits, only: [:index, :show]
+      resources :email_audits, only: [:index, :show]
 
       resources :search, only: [] do
         collection do

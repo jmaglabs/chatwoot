@@ -1,0 +1,80 @@
+<%# The emails sent by the platform itself. Neither this page nor the table has the body, the links or the subject. %>
+<% scope = "super_admin.email_audits" %>
+<% content_for(:title) { t("#{scope}.title") } %>
+<% all = { include_blank: t("super_admin.filters.all") } %>
+<% field_class = "flex min-w-0 flex-col gap-1.5 text-label text-n-slate-12" %>
+<%= render "section", title: t("#{scope}.title"), description: t("#{scope}.description") do %>
+  <p class="flex max-w-3xl items-start gap-2.5 rounded-xl border border-n-weak bg-n-solid-1 p-4 text-body-main text-n-slate-12">
+    <span class="i-lucide-info mt-0.5 size-4 shrink-0 text-n-slate-11"></span>
+    <span><%= t("#{scope}.sent_meaning") %></span>
+  </p>
+
+  <%= form_with url: super_admin_email_audits_path, method: :get,
+                class: "grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.5fr)_auto] lg:items-end" do |form| %>
+    <div class="<%= field_class %>">
+      <%= form.label :kind, t("#{scope}.kind") %>
+      <%= form.select :kind, options_for_select(PlatformEmails::Catalog::KINDS.map { |kind| [t("#{scope}.kinds.#{kind}"), kind] }, @filters[:kind]),
+                      all, class: ui(:select) %>
+    </div>
+    <div class="<%= field_class %>">
+      <%= form.label :state, t("#{scope}.state") %>
+      <%= form.select :state, options_for_select(PlatformEmailDelivery.states.keys.map { |state| [t("#{scope}.states.#{state}"), state] }, @filters[:state]),
+                      all, class: ui(:select) %>
+    </div>
+    <div class="<%= field_class %>">
+      <%= form.label :period, t("#{scope}.period") %>
+      <%= form.select :period, options_for_select(SuperAdmin::EmailAuditsController::PERIODS.keys.map { |days| [t("#{scope}.periods.days_#{days}"), days] }, @filters[:period]),
+                      { include_blank: t("#{scope}.periods.all") }, class: ui(:select) %>
+    </div>
+    <div class="<%= field_class %>">
+      <%= form.label :recipient, t("#{scope}.recipient") %>
+      <%= form.search_field :recipient, value: @filters[:recipient], maxlength: 255, placeholder: t("#{scope}.recipient_placeholder"),
+                                        autocapitalize: "none", autocomplete: "off", spellcheck: false, class: ui(:input) %>
+    </div>
+    <div class="flex items-center gap-3 sm:col-span-2 lg:col-span-1">
+      <%= form.submit t("#{scope}.filter"), name: nil, class: "h-10 cursor-pointer rounded-lg bg-n-blue-9 px-4 text-white touch:h-11" %>
+      <% if @filters.any? %>
+        <%= link_to t("#{scope}.clear"), super_admin_email_audits_path, class: "whitespace-nowrap text-body-main text-n-blue-11 hover:underline" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @emails.empty? %>
+    <div class="rounded-xl border border-n-weak bg-n-solid-1 px-4 py-10 text-center text-body-main text-n-slate-11">
+      <p class="font-medium text-n-slate-12"><%= t(@filters.any? ? "#{scope}.empty_filtered" : "#{scope}.empty") %></p>
+      <p class="mt-1"><%= t("#{scope}.empty_hint") %></p>
+    </div>
+  <% else %>
+    <div class="relative overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
+      <table class="w-full text-start text-sm">
+        <thead class="border-b border-n-weak text-n-slate-11">
+          <tr>
+            <% %w[date state kind recipient account].each do |column| %>
+              <th scope="col" class="whitespace-nowrap px-4 py-3 text-start"><%= t("#{scope}.#{column}") %></th>
+            <% end %>
+            <th scope="col" class="px-4 py-3 text-start"><span class="sr-only"><%= t("#{scope}.view") %></span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-n-weak">
+          <% @emails.each do |email| %>
+            <% detail_url = super_admin_email_audit_path(email) %>
+            <tr data-row-url="<%= detail_url %>" tabindex="0" class="cursor-pointer hover:bg-n-alpha-2">
+              <td class="min-w-28 px-4 py-3"><%= email_audit_time(email.created_at) %></td>
+              <td class="min-w-56 px-4 py-3">
+                <%= email_audit_state(email) %>
+                <% if email.reason %>
+                  <p class="mt-1 text-n-slate-11"><%= email_audit_reason(email) %></p>
+                <% end %>
+              </td>
+              <td class="min-w-32 px-4 py-3"><%= t("#{scope}.kinds.#{email.kind}", default: email.kind) %></td>
+              <td class="min-w-56 max-w-72 px-4 py-3 [overflow-wrap:anywhere]"><%= email.recipients.presence&.truncate(160) || "—" %></td>
+              <td class="min-w-32 px-4 py-3"><%= email_audit_account(email, @account_names[email.account_id]) %></td>
+              <td class="px-4 py-3"><%= link_to t("#{scope}.view"), detail_url, class: "text-n-blue-11 hover:underline" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= paginate @emails %>
+  <% end %>
+<% end %>
