@@ -64,6 +64,7 @@ export const channelName = channelType =>
 export const emptyAgent = () => ({
   name: '',
   role: 'specialist',
+  model: '',
   routing_description: '',
   route_agent_ids: [],
   instructions: '',
@@ -92,6 +93,7 @@ const idOrNull = value =>
 export const buildPayload = form => ({
   name: form.name.trim(),
   role: ROLES.includes(form.role) ? form.role : 'specialist',
+  model: (form.model || '').trim() || null,
   routing_description: (form.routing_description || '').trim(),
   instructions: form.instructions,
   knowledge: form.knowledge,

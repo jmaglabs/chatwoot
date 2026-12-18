@@ -51,6 +51,12 @@ module Crm::Ai::Pricing
       table_price(name).present?
     end
 
+    # Provider that offers this model, or nil when the model is not in the list.
+    def provider_of(model)
+      base = base_name(model.to_s)
+      MODELS.find { |_provider, models| models.key?(base) }&.first
+    end
+
     def usd_brl
       USD_BRL.to_d
     end
@@ -65,11 +71,14 @@ module Crm::Ai::Pricing
     private
 
     def table_price(name)
-      flat = MODELS.values.reduce(:merge)
-      return flat[name] if flat.key?(name)
+      MODELS.values.reduce(:merge)[base_name(name)]
+    end
 
-      base = flat.keys.select { |key| name.start_with?("#{key}-") && name.delete_prefix("#{key}-").match?(/\A\d{6,8}\z/) }.max_by(&:length)
-      flat[base] if base
+    def base_name(name)
+      keys = MODELS.values.flat_map(&:keys)
+      return name if keys.include?(name)
+
+      keys.select { |key| name.start_with?("#{key}-") && name.delete_prefix("#{key}-").match?(/\A\d{6,8}\z/) }.max_by(&:length)
     end
   end
 end

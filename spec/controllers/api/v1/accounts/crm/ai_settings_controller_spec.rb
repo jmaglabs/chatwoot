@@ -23,7 +23,8 @@ RSpec.describe 'CRM AI settings API', type: :request do
                                           'encryption_available' => true)
       expect(body['usage']).to include('budget_cents' => nil, 'spent_cents' => 0.0, 'percent_used' => nil,
                                        'calls_total' => 0, 'features' => [], 'timezone' => 'America/Sao_Paulo')
-      expect(body['provider_status']).to include('configured' => false, 'default_provider' => 'openai', 'effective_model' => nil)
+      expect(body['provider_status']).to include('configured' => false, 'default_provider' => 'openai', 'effective_model' => 'gpt-6-luna',
+                                                 'agents' => [])
       expect(body['provider_status']['providers'].pluck('id')).to eq(%w[openai anthropic gemini])
       expect(body['blocked_reason']).to eq('provider_missing')
       expect(CrmAiSetting.count).to eq(0)
@@ -104,6 +105,21 @@ RSpec.describe 'CRM AI settings API', type: :request do
                   headers: admin.create_new_auth_token, as: :json
       expect(response).to have_http_status(:ok)
       expect(setting.reload).to have_attributes(provider: 'gemini', api_key_hint: 'AbCd')
+    end
+
+    it 'lists the agents with a chosen model and resets the ones the new provider does not offer' do
+      create(:crm_ai_setting, :with_api_key, account: account, api_key: fixture_key)
+      agent = create(:crm_ai_agent, account: account, name: 'Luna', model: 'gpt-6-sol')
+      create(:crm_ai_agent, account: account, name: 'Sem modelo')
+
+      get path, headers: admin.create_new_auth_token
+      expect(response.parsed_body['provider_status']['agents'])
+        .to eq(['id' => agent.id, 'name' => 'Luna', 'model' => 'gpt-6-sol', 'provider' => 'openai'])
+
+      patch path, params: { crm_ai_setting: { provider: 'anthropic', api_key: 'fixture-anthropic-key-AbCd' } },
+                  headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body['provider_status']).to include('effective_model' => 'claude-haiku-4-5', 'agents' => [])
+      expect(agent.reload.model).to be_nil
     end
 
     it 'refuses to store a key when the server has no encryption keys' do
@@ -261,8 +277,8 @@ RSpec.describe 'CRM AI settings API', type: :request do
     end
 
     def stub_chat
-      allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args|
-        original.call(*args).tap { |provider| allow(provider).to receive(:chat).and_return(llm) }
+      allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args, **options|
+        original.call(*args, **options).tap { |provider| allow(provider).to receive(:chat).and_return(llm) }
       end
     end
 

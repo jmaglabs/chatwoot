@@ -1,7 +1,7 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// AI settings of the account (its own provider key, model, address, optional
+// AI settings of the account (its own provider key, address, optional
 // OpenRouter key and monthly limit) and usage history. The key is write-only: only its ending comes back.
 class CrmAiAPI extends ApiClient {
   constructor() {

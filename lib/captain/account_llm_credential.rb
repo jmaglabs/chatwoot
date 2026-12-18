@@ -22,11 +22,11 @@ module Captain::AccountLlmCredential
     account_provider.with_context(&)
   end
 
-  # With the account key, a model the administrator chose (or any non-OpenAI
-  # provider's model) replaces the feature default.
+  # With the account key, the model set for the account's own API address (or any
+  # non-OpenAI provider's model) replaces the feature default.
   def account_model(model)
     return model if llm_credential[:source] == :hook
-    return model if account_provider.provider == 'openai' && !account_provider.model_chosen?
+    return model if account_provider.provider == 'openai' && account_provider.address_model.nil?
 
     account_provider.model
   end

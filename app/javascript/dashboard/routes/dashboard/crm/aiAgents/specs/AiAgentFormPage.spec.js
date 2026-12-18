@@ -70,7 +70,15 @@ describe('AI agent form', () => {
     CrmAiAPI.getSettings.mockResolvedValue({
       data: {
         settings: { enabled: true, monthly_budget_cents: null },
-        provider_status: { configured: true },
+        provider_status: {
+          configured: true,
+          effective_provider: 'openai',
+          effective_model: 'gpt-6-luna',
+          providers: [
+            { id: 'openai', models: ['gpt-6-luna', 'gpt-6-sol'] },
+            { id: 'anthropic', models: ['claude-sonnet-5'] },
+          ],
+        },
       },
     });
     CrmAiAgentsAPI.create.mockResolvedValue({ data: { payload: { id: 1 } } });
@@ -99,6 +107,7 @@ describe('AI agent form', () => {
     await wrapper
       .get('[data-testid="ai-agent-routing-description"]')
       .setValue(' Recepção ');
+    await wrapper.get('[data-testid="ai-agent-model"]').setValue('gpt-6-sol');
     expect(wrapper.findAll('[data-testid="ai-agent-route"]')).toHaveLength(2);
     expect(wrapper.text()).toContain('Boletos');
     await routeCheckbox(wrapper, 1).setValue(true);
@@ -125,6 +134,7 @@ describe('AI agent form', () => {
     expect(CrmAiAgentsAPI.create).toHaveBeenCalledWith({
       name: 'Luna',
       role: 'triage',
+      model: 'gpt-6-sol',
       routing_description: 'Recepção',
       route_agent_ids: [4],
       instructions: 'Seja breve.',
@@ -193,6 +203,7 @@ describe('AI agent form', () => {
           id: 3,
           name: 'Luna',
           role: 'specialist',
+          model: null,
           routing_description: 'Vendas',
           route_agent_ids: [4],
           instructions: 'Oi',
@@ -239,6 +250,7 @@ describe('AI agent form', () => {
       expect.objectContaining({
         name: 'Luna',
         role: 'specialist',
+        model: null,
         routing_description: 'Vendas',
         route_agent_ids: [4],
         inbox_ids: [8],

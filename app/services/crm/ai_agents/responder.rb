@@ -180,7 +180,8 @@ class Crm::AiAgents::Responder
   end
 
   def client(agent)
-    Crm::Ai::Client.new(account: @conversation.account, feature: 'agent', source: agent, conversation: @conversation)
+    Crm::Ai::Client.new(account: @conversation.account, feature: 'agent', source: agent, conversation: @conversation,
+                        model: agent.model)
   end
 
   def tools(agent, transfers)
