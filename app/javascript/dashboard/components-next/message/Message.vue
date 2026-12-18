@@ -42,6 +42,7 @@ import LocationBubble from './bubbles/Location.vue';
 import CSATBubble from './bubbles/CSAT.vue';
 import FormBubble from './bubbles/Form.vue';
 import WhatsappFlowResponseBubble from './bubbles/WhatsappFlowResponse.vue';
+import PaymentRequestBubble from './bubbles/PaymentRequest.vue';
 
 import MessageError from './MessageError.vue';
 import ForwardEmailPanel from './forward/ForwardEmailPanel.vue';
@@ -319,6 +320,14 @@ const shouldShowAvatar = computed(() => {
 });
 
 const componentToRender = computed(() => {
+  if (
+    props.contentAttributes?.paymentRequest &&
+    !props.private &&
+    props.messageType === MESSAGE_TYPES.OUTGOING
+  ) {
+    return PaymentRequestBubble;
+  }
+
   if (props.isEmailInbox && !props.private) {
     const emailInboxTypes = [MESSAGE_TYPES.INCOMING, MESSAGE_TYPES.OUTGOING];
     if (emailInboxTypes.includes(props.messageType)) return EmailBubble;

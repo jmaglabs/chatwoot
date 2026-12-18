@@ -1062,6 +1062,32 @@ en:
     generic: 'Meta could not finish the request. Try again in a few minutes.'
     generic_with_code: 'Meta could not finish the request (code %{code}). Try again in a few minutes.'
     network: 'Could not reach Meta right now. Try again in a few minutes.'
+  payment_requests:
+    message:
+      title: 'Payment request'
+      amount: 'Amount'
+      due_date: 'Due date'
+      sentence: 'This payment request refers to: %{description}. If you need support or notice any discrepancy, please contact us before making the payment.'
+      pix: 'PIX copy and paste'
+      boleto: 'Boleto (digitable line)'
+      link: 'Payment link'
+      expiration: 'Due on %{date}'
+    errors:
+      outside_window: 'The 24-hour window is closed. Wait for the customer to reply before sending the payment request.'
+      account_paused: 'Sending is paused for this account (emergency pause in the sending brakes).'
+      outside_hours: 'Outside the sending hours of this inbox (sending brakes). Try again within the hours.'
+      amount_invalid: 'Enter an amount greater than zero.'
+      amount_too_high: 'The amount is too high. Check the number you typed.'
+      description_required: 'Describe what is being charged.'
+      description_too_long: 'The description can have up to %{max} characters.'
+      due_date_invalid: 'Enter a valid due date.'
+      due_date_past: 'The due date cannot be in the past.'
+      method_required: 'Enter at least one payment method: PIX, boleto or link.'
+      pix_invalid: 'The PIX copy and paste code looks incomplete or invalid. Copy the whole code again.'
+      pix_key_required: 'This PIX code does not include the key. Enter the PIX key: the official WhatsApp API requires it.'
+      pix_key_invalid: 'Invalid PIX key. Use CPF or CNPJ (digits only), email, phone with +55 or a random key.'
+      boleto_invalid: 'The boleto digitable line must have 47 or 48 digits.'
+      link_invalid: 'The payment link must start with https://.'
   whatsapp_flows:
     errors:
       not_cloud_inbox: 'WhatsApp Flows are only available for WhatsApp Cloud API (official API) inboxes.'
