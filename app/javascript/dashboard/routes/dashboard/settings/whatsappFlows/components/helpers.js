@@ -72,29 +72,6 @@ export const mappingPayload = form =>
     return payload;
   }, {});
 
-// Opens a blank tab right away (browsers block tabs opened after a request)
-// and sends it to the preview link once Meta returns it.
-export const openFlowPreview = async (fetchPreview, messages) => {
-  const tab = window.open('', '_blank');
-  try {
-    const { data } = await fetchPreview();
-    if (!data?.preview_url) {
-      tab?.close();
-      useAlert(messages.unavailable);
-      return;
-    }
-    if (tab) {
-      tab.opener = null;
-      tab.location.href = data.preview_url;
-    } else {
-      window.open(data.preview_url, '_blank', 'noopener,noreferrer');
-    }
-  } catch (error) {
-    tab?.close();
-    useAlert(error?.response?.data?.error || messages.failed);
-  }
-};
-
 // Categories Meta accepts when creating a Flow.
 export const FLOW_CATEGORIES = [
   'SIGN_UP',

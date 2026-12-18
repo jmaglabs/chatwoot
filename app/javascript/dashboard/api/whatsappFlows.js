@@ -25,10 +25,6 @@ class WhatsappFlowsAPI extends ApiClient {
     return axios.post(`${this.inboxUrl(inboxId)}/sync`);
   }
 
-  preview(inboxId, flowId) {
-    return axios.get(`${this.inboxUrl(inboxId)}/${flowId}/preview`);
-  }
-
   // Admin actions on Meta. Publish and deprecate cannot be undone there.
   create(inboxId, { name, categories, cloneFlowId }) {
     return axios.post(this.inboxUrl(inboxId), {

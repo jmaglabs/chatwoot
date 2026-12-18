@@ -1,7 +1,6 @@
 # Thin client for the Meta Flows API. The inbox access token stays on the server.
 #
 #   GET /<WABA_ID>/flows                                  list (cursor paging)
-#   GET /<FLOW_ID>?fields=preview.invalidate(false)       preview link (valid for 30 days)
 #   GET /<FLOW_ID>/assets                                 Flow JSON download link
 #   GET /<FLOW_ID>?fields=...                             one Flow
 #   POST /<WABA_ID>/flows                                 create (or clone with clone_flow_id)
@@ -80,11 +79,6 @@ class Whatsapp::Flows::ApiClient
 
   def delete_flow(flow_id)
     request(:delete, flow_id.to_s)
-  end
-
-  # { 'preview_url' => ..., 'expires_at' => ... } or nil
-  def preview(flow_id)
-    get_json(flow_id.to_s, fields: 'preview.invalidate(false)')['preview']
   end
 
   # Parsed Flow JSON, or nil when Meta does not return it.

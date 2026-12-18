@@ -13,9 +13,6 @@
       "EMPTY_BODY": "Clique em Novo Flow, ou crie no Flow Builder da Meta e clique em Sincronizar.",
       "BUILDER_LINK": "Abrir o Flow Builder da Meta",
       "BUILDER_HINT": "O editor visual fica no Gerenciador do WhatsApp (Ferramentas da conta › Flows). Flows criados lá aparecem aqui depois de Sincronizar.",
-      "PREVIEW": "Prévia",
-      "PREVIEW_ERROR": "Não foi possível abrir a prévia",
-      "PREVIEW_UNAVAILABLE": "A Meta não devolveu prévia para este Flow",
       "CONFIGURE": "Configurar",
       "ERRORS_COUNT": "{count} erro de validação na Meta | {count} erros de validação na Meta",
       "TABLE": {
@@ -244,8 +241,6 @@
         "ALL_CATEGORIES": "Todas as categorias"
       },
       "ROW": {
-        "PREVIEW": "Prévia",
-        "PREVIEW_OPEN": "Abrir a prévia de {name}",
         "MORE": "Ações de {name}",
         "EDIT_JSON": "Editar JSON",
         "CONFIGURE": "Configurar",

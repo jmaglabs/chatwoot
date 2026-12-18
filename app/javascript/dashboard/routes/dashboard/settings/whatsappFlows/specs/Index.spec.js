@@ -35,7 +35,6 @@ vi.mock('dashboard/api/whatsappFlows', () => ({
   default: {
     getAll: vi.fn(),
     sync: vi.fn(),
-    preview: vi.fn(),
     updateContactMapping: vi.fn(),
     create: vi.fn(),
     flowJson: vi.fn(),
@@ -129,9 +128,6 @@ const SIMPLE_FLOW_JSON = {
     },
   ],
 };
-
-const PREVIEW_URL =
-  'https://business.facebook.com/wa/manage/flows/998877/preview/?token=abc';
 
 // Native <dialog> is not in jsdom; this stand-in keeps open/close and confirm.
 const DialogStub = defineComponent({
@@ -234,9 +230,6 @@ describe('WhatsApp Flows screen', () => {
     route.query = {};
     WhatsappFlowsAPI.getAll.mockResolvedValue({
       data: { payload: [FLOW, DRAFT, OLD], inboxes: [SALES, SUPPORT] },
-    });
-    WhatsappFlowsAPI.preview.mockResolvedValue({
-      data: { preview_url: PREVIEW_URL },
     });
     WhatsappFlowsAPI.updateContactMapping.mockImplementation(
       (inboxId, flowId, mapping) =>
@@ -547,20 +540,38 @@ describe('WhatsApp Flows screen', () => {
     expect(rows(wrapper)).toHaveLength(1);
   });
 
-  it('opens the Meta preview of a row in a new tab', async () => {
-    const tab = { close: vi.fn(), location: {} };
-    const open = vi.spyOn(window, 'open').mockReturnValue(tab);
+  it('has no preview button in the row or its menu, in any status', async () => {
+    const statuses = [
+      'DRAFT',
+      'PUBLISHED',
+      'DEPRECATED',
+      'BLOCKED',
+      'THROTTLED',
+    ];
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: {
+        payload: statuses.map((status, index) => ({
+          ...FLOW,
+          id: 100 + index,
+          name: `Flow ${status}`,
+          status,
+        })),
+        inboxes: [SALES, SUPPORT],
+      },
+    });
     const wrapper = await mountPage();
 
-    await rowNamed(wrapper, 'Pesquisa')
-      .find('[data-test-id="flows-row-preview"]')
-      .trigger('click');
-    await flushPromises();
-
-    expect(WhatsappFlowsAPI.preview).toHaveBeenCalledWith(8, 5);
-    expect(tab.location.href).toBe(PREVIEW_URL);
-    expect(wrapper.findComponent(WhatsappFlowDetail).exists()).toBe(false);
-    open.mockRestore();
+    expect(rows(wrapper)).toHaveLength(statuses.length);
+    rows(wrapper).forEach(row => {
+      expect(row.findAll('button')).toHaveLength(1);
+      expect(row.find('[data-test-id="flows-row-more"]').exists()).toBe(true);
+    });
+    await statuses.reduce(async (previous, status) => {
+      await previous;
+      const menu = await openMenu(wrapper, `Flow ${status}`);
+      expect(menu.text()).toContain('Configure');
+      expect(menu.text()).not.toContain('Preview');
+    }, Promise.resolve());
   });
 
   it('opens a Flow in its own view and saves the contact mapping', async () => {
@@ -577,7 +588,6 @@ describe('WhatsApp Flows screen', () => {
     );
     await flushPromises();
     // No Meta preview page inside the screen and no call to Meta for it.
-    expect(WhatsappFlowsAPI.preview).not.toHaveBeenCalled();
     expect(WhatsappFlowsAPI.flowJson).not.toHaveBeenCalled();
     expect(detail.find('iframe').exists()).toBe(false);
     expect(detail.text()).not.toContain('Open in a new tab');
@@ -1066,7 +1076,6 @@ describe('WhatsApp Flows screen', () => {
     expect(WhatsappFlowsAPI.flowJson).toHaveBeenCalledWith(8, 5, {
       local: true,
     });
-    expect(WhatsappFlowsAPI.preview).not.toHaveBeenCalled();
     const preview = wrapper.find('[data-test-id="flow-pages-preview"]');
     expect(preview.text()).toContain('Preview of the pages saved in Chatwoot.');
     expect(
