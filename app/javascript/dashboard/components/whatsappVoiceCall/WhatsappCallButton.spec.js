@@ -87,6 +87,42 @@ describe('WhatsappCallButton', () => {
     expect(wrapper.vm.visible).toBe(false);
   });
 
+  it.each([
+    [{ record: true, transcribe: false }, 'RECORD'],
+    [{ record: false, transcribe: true }, 'TRANSCRIBE'],
+    [{ record: true, transcribe: true }, 'BOTH'],
+  ])('tells the agent what is captured: %o', async (capture, key) => {
+    WhatsappVoiceCallsAPI.outboundStatus.mockResolvedValue({
+      data: baseStatus({ capture }),
+    });
+    const wrapper = mountButton();
+    await openPanel(wrapper);
+    expect(wrapper.find('[data-test-id="whatsapp-call-capture"]').text()).toBe(
+      `WHATSAPP_VOICE_CALL.OUTBOUND.CAPTURE.${key}`
+    );
+  });
+
+  it.each([
+    ['both are off', { capture: { record: false, transcribe: false } }],
+    ['the server does not say', {}],
+    [
+      'the agent cannot call',
+      {
+        blocked_reason: 'sip_active',
+        capture: { record: true, transcribe: true },
+      },
+    ],
+  ])('says nothing about recording when %s', async (_, overrides) => {
+    WhatsappVoiceCallsAPI.outboundStatus.mockResolvedValue({
+      data: baseStatus(overrides),
+    });
+    const wrapper = mountButton();
+    await openPanel(wrapper);
+    expect(
+      wrapper.find('[data-test-id="whatsapp-call-capture"]').exists()
+    ).toBe(false);
+  });
+
   it('asks for permission when the customer has not allowed calls', async () => {
     WhatsappVoiceCallsAPI.outboundStatus.mockResolvedValue({
       data: baseStatus(),

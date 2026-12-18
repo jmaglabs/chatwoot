@@ -1,8 +1,15 @@
 class Api::V1::Accounts::Conversations::SuggestionsController < Api::V1::Accounts::Conversations::BaseController
   FEATURE = 'captain_classifier'.freeze
+  BLOCKED_ERRORS = { provider_missing: 'api_key_missing', disabled: 'disabled', over_budget: 'over_budget' }.freeze
 
   before_action :ensure_feature_enabled
-  before_action :ensure_ai_key
+  before_action :ensure_ai_available
+
+  rescue_from Captain::ConversationClassifierService::Error do |error|
+    next render_blocked(error.message.to_sym) if BLOCKED_ERRORS.key?(error.message.to_sym)
+
+    render json: { error: error.message }, status: :unprocessable_content
+  end
 
   def labels
     render json: { labels: classifier.labels }
@@ -18,11 +25,15 @@ class Api::V1::Accounts::Conversations::SuggestionsController < Api::V1::Account
     raise Pundit::NotAuthorizedError unless Current.account.feature_enabled?(FEATURE)
   end
 
-  # Without the account's OpenRouter key nothing is sent to AI.
-  def ensure_ai_key
-    return if Captain::JevClient.configured?(Current.account.id)
+  # Without the account's own key, with AI off or over the monthly limit, nothing is sent to AI.
+  def ensure_ai_available
+    reason = Captain::ConversationClassifierService.blocked_reason(Current.account)
+    render_blocked(reason) if reason
+  end
 
-    render json: { error: I18n.t('captain.api_key_missing'), error_code: 'api_key_missing' }, status: :unprocessable_content
+  def render_blocked(reason)
+    error_code = BLOCKED_ERRORS.fetch(reason)
+    render json: { error: I18n.t("captain.#{error_code}"), error_code: error_code }, status: :unprocessable_content
   end
 
   def classifier

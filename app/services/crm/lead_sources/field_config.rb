@@ -128,8 +128,7 @@ class Crm::LeadSources::FieldConfig
 
   # Custom keys cannot repeat nor take the name of a contact attribute.
   def key_errors(custom)
-    reserved = STANDARD_FIELDS + CustomAttributeDefinition::STANDARD_ATTRIBUTES[:contact] +
-               CustomAttributeDefinition::AUTOMATION_ATTRIBUTES
+    reserved = STANDARD_FIELDS + CustomAttributeDefinition::STANDARD_ATTRIBUTES[:contact]
     seen = Set.new
     custom.filter_map do |field|
       taken = reserved.include?(field['key']) || seen.include?(field['key'])

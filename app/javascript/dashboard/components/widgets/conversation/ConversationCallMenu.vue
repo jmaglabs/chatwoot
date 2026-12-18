@@ -25,6 +25,7 @@ const whatsappCall = ref(null);
 const phoneCall = ref(null);
 const videoCall = ref(null);
 const isOpen = ref(false);
+const menuButton = ref(null);
 
 const whatsappEnabled = computed(
   () =>
@@ -76,8 +77,18 @@ const close = () => {
   isOpen.value = false;
 };
 
+const focusButton = () => menuButton.value?.$el?.focus();
+
+const closeWithKeyboard = () => {
+  if (!isOpen.value) return;
+  close();
+  focusButton();
+};
+
 const startCall = ({ action }) => {
   close();
+  // The chosen option leaves the page: from the button, the dialog gives the focus back to it.
+  focusButton();
   const calls = { whatsapp: whatsappCall, phone: phoneCall, video: videoCall };
   calls[action].value?.open();
 };
@@ -87,13 +98,15 @@ const startCall = ({ action }) => {
   <div
     v-on-clickaway="close"
     class="relative flex items-center"
-    @keydown.esc="close"
+    @keydown.esc="closeWithKeyboard"
   >
     <NextButton
+      ref="menuButton"
       icon="i-ph-phone"
       color="slate"
       size="sm"
       variant="faded"
+      aria-haspopup="menu"
       :aria-expanded="isOpen"
       data-test-id="call-menu-button"
       @click="isOpen = !isOpen"

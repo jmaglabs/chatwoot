@@ -23,9 +23,8 @@
 #  account_id              :bigint           not null
 #
 # AI settings of one account (Configurações > Inteligência artificial). The
-# account administrator brings the AI provider key and, optionally, an
-# OpenRouter key (both encrypted; only the last characters are ever shown) and
-# may set a monthly budget with an alert. There is no instance-wide key: without
+# account administrator brings the AI provider key (encrypted; only the last
+# characters are ever shown) and may set a monthly budget with an alert. There is no instance-wide key: without
 # the account key, AI makes no calls; without a budget, calls are not limited
 # (the cost is on the account's own key).
 class CrmAiSetting < ApplicationRecord
@@ -45,6 +44,7 @@ class CrmAiSetting < ApplicationRecord
   belongs_to :account
 
   encrypts :api_key
+  # No longer used nor shown since the Captain features left; keys saved before stay encrypted.
   encrypts :openrouter_api_key
 
   # A first save that keeps the defaults (self-learning switch, etc.) is not logged.
@@ -118,11 +118,6 @@ class CrmAiSetting < ApplicationRecord
 
   def openrouter_api_key_present?
     openrouter_api_key.present?
-  end
-
-  def remove_openrouter_api_key
-    self.openrouter_api_key = nil
-    self
   end
 
   # Changing the budget or the alert lets the alert fire again this month.

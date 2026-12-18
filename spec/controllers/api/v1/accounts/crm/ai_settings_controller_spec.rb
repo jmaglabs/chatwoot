@@ -19,7 +19,6 @@ RSpec.describe 'CRM AI settings API', type: :request do
       expect(body['settings']).to include('id' => nil, 'enabled' => true, 'monthly_budget_cents' => nil,
                                           'provider' => nil, 'model' => nil, 'alert_threshold_percent' => 80,
                                           'api_key_present' => false, 'api_key_hint' => nil, 'api_base_url' => nil,
-                                          'openrouter_api_key_present' => false, 'openrouter_api_key_hint' => nil,
                                           'encryption_available' => true)
       expect(body['usage']).to include('budget_cents' => nil, 'spent_cents' => 0.0, 'percent_used' => nil,
                                        'calls_total' => 0, 'features' => [], 'timezone' => 'America/Sao_Paulo')
@@ -211,49 +210,15 @@ RSpec.describe 'CRM AI settings API', type: :request do
     end
   end
 
-  describe 'OpenRouter key' do
-    let(:openrouter_key) { 'fixture-openrouter-key-Rt7q' }
+  it 'ignores the retired OpenRouter key and keeps the one already saved' do
+    create(:crm_ai_setting, :with_openrouter_key, account: account)
 
-    it 'saves it encrypted, returns only its end and keeps it on a blank field' do
-      patch path, params: { crm_ai_setting: { openrouter_api_key: openrouter_key } }, headers: admin.create_new_auth_token, as: :json
+    patch path, params: { crm_ai_setting: { enabled: true, openrouter_api_key: 'fixture-other-router-key' } },
+                headers: admin.create_new_auth_token, as: :json
 
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['settings']).to include('openrouter_api_key_present' => true, 'openrouter_api_key_hint' => 'Rt7q')
-      expect(response.body).not_to include(openrouter_key)
-      expect(CrmAiSetting.sole.openrouter_api_key).to eq(openrouter_key)
-
-      patch path, params: { crm_ai_setting: { openrouter_api_key: '' } }, headers: admin.create_new_auth_token, as: :json
-      expect(CrmAiSetting.sole.openrouter_api_key).to eq(openrouter_key)
-    end
-
-    it 'logs only the end of the key' do
-      patch path, params: { crm_ai_setting: { openrouter_api_key: openrouter_key } }, headers: admin.create_new_auth_token, as: :json
-
-      audit = Audited::Audit.where(auditable_type: 'CrmAiSetting').sole
-      expect(audit).to have_attributes(user: admin, associated: account)
-      expect(audit.audited_changes).to include('openrouter_api_key_hint' => 'Rt7q')
-      expect(audit.audited_changes.to_json).not_to include(openrouter_key)
-    end
-
-    it 'removes it' do
-      create(:crm_ai_setting, :with_openrouter_key, account: account)
-
-      delete "#{path}/openrouter_api_key", headers: admin.create_new_auth_token, as: :json
-
-      expect(response).to have_http_status(:ok)
-      expect(CrmAiSetting.sole).to have_attributes(openrouter_api_key: nil, openrouter_api_key_hint: nil)
-      expect(response.parsed_body['settings']).to include('openrouter_api_key_present' => false)
-    end
-
-    it 'tests it with a free key check' do
-      create(:crm_ai_setting, :with_openrouter_key, account: account)
-      stub_request(:get, 'https://openrouter.ai/api/v1/key')
-        .with(headers: { 'Authorization' => 'Bearer fixture-openrouter-key' }).to_return(status: 401, body: '{}')
-
-      post "#{path}/test_openrouter", headers: admin.create_new_auth_token, as: :json
-
-      expect(response.parsed_body).to eq('ok' => false, 'error_code' => 'unauthorized')
-    end
+    expect(response).to have_http_status(:ok)
+    expect(response.body).not_to include('openrouter')
+    expect(CrmAiSetting.sole.openrouter_api_key).to eq('fixture-openrouter-key')
   end
 
   describe 'DELETE /crm/ai_settings/api_key' do
@@ -323,12 +288,6 @@ RSpec.describe 'CRM AI settings API', type: :request do
       expect(response).to have_http_status(status)
 
       delete "#{path}/api_key", headers: headers, as: :json
-      expect(response).to have_http_status(status)
-
-      post "#{path}/test_openrouter", headers: headers, as: :json
-      expect(response).to have_http_status(status)
-
-      delete "#{path}/openrouter_api_key", headers: headers, as: :json
       expect(response).to have_http_status(status)
     end
     expect(CrmAiSetting.count).to eq(0)
