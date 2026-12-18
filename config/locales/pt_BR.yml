@@ -31,6 +31,11 @@ pt_BR:
         user: 'Para quem'
         note: 'Anotação'
         cancel_on_reply: 'Cancelar se o cliente responder'
+      canned_response:
+        short_code: 'Atalho'
+        content: 'Mensagem'
+        files: 'Anexos'
+        visibility: 'Quem pode usar esta resposta'
   administrate:
     actions:
       confirm: 'Tem certeza?'
@@ -72,6 +77,12 @@ pt_BR:
       note_label: 'Anotação'
       no_note: 'Retomar esta conversa'
       action: 'Abrir conversa'
+    data_export:
+      subject: 'Sua exportação de %{type} está pronta'
+      types:
+        contacts: contatos
+        conversations: conversas
+        person: dados pessoais
   instagram:
     no_accounts: 'Nenhuma conta do Instagram foi compartilhada. Conecte-se novamente e selecione uma conta profissional do Instagram.'
     connection_expired: 'Esta conexão com o Instagram expirou. Por favor, inicie o processo novamente.'
@@ -150,6 +161,7 @@ pt_BR:
   errors:
     installation_config:
       invalid_dpa_signing_url: 'A URL para assinar o DPA deve ser um link HTTPS para %{host}.'
+      invalid_billing_help: 'A ajuda de cobrança deve ser um objeto JSON com o texto em markdown por idioma, ex.: {"pt_BR": "..."}.'
     bandwidth:
       token_request_failed: "Não foi possível acessar o serviço de autenticação da Bandwidth. Por favor, tente novamente mais tarde."
       invalid_configuration: 'Informe um ID de conta, um ID de aplicativo, um ID de cliente e um segredo de cliente válidos da Bandwidth.'
@@ -180,7 +192,7 @@ pt_BR:
       reporting_timezone:
         invalid: não é um fuso horário válido
       support_email:
-        invalid: is not a valid email address
+        invalid: não é um endereço de e-mail válido
     validations:
       presence: não pode ficar em branco
     webhook:
@@ -207,6 +219,7 @@ pt_BR:
       not_found: Política de atribuição não encontrada
     attachments:
       invalid: Anexo inválido
+      too_many: 'não podem passar de %{limit}'
     upload:
       missing_input: 'Nenhum arquivo ou URL fornecido'
       invalid_url: 'URL fornecida inválida'
@@ -237,6 +250,9 @@ pt_BR:
         invalid: Tipo de dado inválido
       csv:
         blank_format_marker: 'O registro %{row_number} tem um valor em branco em %{column}. Mantenha %{version} nessa coluna em todas as linhas. Importe novos contatos em um CSV separado, sem essa coluna.'
+    contact_identity:
+      signing_key:
+        limit_reached: 'Uma caixa de entrada pode ter no máximo %{limit} chaves de assinatura'
     contacts:
       import:
         failed: Arquivo vazio
@@ -280,6 +296,7 @@ pt_BR:
         verification_failed: 'Não foi possível verificar as credenciais do Cloudflare RealtimeKit no momento. Por favor, tente novamente.'
     slack:
       invalid_channel_id: 'Canal de slack inválido. Por favor, tente novamente'
+      invalid_oauth_state: 'Não foi possível verificar a tentativa de conexão com o Slack. Clique em Conectar para tentar novamente.'
     whatsapp:
       token_exchange_failed: 'Falha ao trocar o código por um token de acesso. Por favor, tente novamente.'
       invalid_token_permissions: 'O token de acesso não tem as permissões necessárias para o WhatsApp.'

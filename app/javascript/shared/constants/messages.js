@@ -100,56 +100,56 @@ export const AUDIO_FORMATS = {
 
 export const MESSAGE_VARIABLES = [
   {
-    label: 'Conversation Id',
     key: 'conversation.id',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.CONVERSATION_ID',
   },
   {
-    label: 'Contact Id',
     key: 'contact.id',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.CONTACT_ID',
   },
   {
-    label: 'Contact name',
     key: 'contact.name',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.CONTACT_NAME',
   },
   {
-    label: 'Contact first name',
     key: 'contact.first_name',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.CONTACT_FIRST_NAME',
   },
   {
-    label: 'Contact last name',
     key: 'contact.last_name',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.CONTACT_LAST_NAME',
   },
   {
-    label: 'Contact email',
     key: 'contact.email',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.CONTACT_EMAIL',
   },
   {
-    label: 'Contact phone',
     key: 'contact.phone',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.CONTACT_PHONE',
   },
   {
-    label: 'Agent name',
     key: 'agent.name',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.AGENT_NAME',
   },
   {
-    label: 'Agent first name',
     key: 'agent.first_name',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.AGENT_FIRST_NAME',
   },
   {
-    label: 'Agent last name',
     key: 'agent.last_name',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.AGENT_LAST_NAME',
   },
   {
-    label: 'Agent email',
     key: 'agent.email',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.AGENT_EMAIL',
   },
   {
     key: 'inbox.name',
-    label: 'Inbox name',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.INBOX_NAME',
   },
   {
-    label: 'Inbox id',
     key: 'inbox.id',
+    labelKey: 'CONVERSATION.PICKER.VARIABLE.LABELS.INBOX_ID',
   },
 ];
 
