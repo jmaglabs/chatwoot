@@ -106,6 +106,8 @@ export default class VideoCallPeer {
     if (payload?.media) this.onRemoteMedia(payload.media);
     if (this.isAgent) {
       this.restarts = 0;
+      // The contact may have joined after our hello: repeat the camera state.
+      this.send('media', this.media);
       this.makeOffer();
     } else {
       // The agent (re)joined: ask for a fresh offer.
@@ -147,6 +149,10 @@ export default class VideoCallPeer {
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     const pc = this.newConnection(id);
     try {
+      // Without a local camera the offer must still ask for the contact video.
+      if (!this.localStream?.getTracks().some(({ kind }) => kind === 'video')) {
+        pc.addTransceiver('video', { direction: 'recvonly' });
+      }
       const offer = await pc.createOffer();
       if (pc !== this.pc) return;
       await pc.setLocalDescription(offer);

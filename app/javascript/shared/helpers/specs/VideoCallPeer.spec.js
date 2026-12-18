@@ -9,6 +9,7 @@ class FakePeerConnection {
   constructor(config) {
     this.config = config;
     this.tracks = [];
+    this.transceivers = [];
     this.candidates = [];
     this.remoteDescription = null;
     this.signalingState = 'stable';
@@ -18,6 +19,10 @@ class FakePeerConnection {
 
   addTrack(track) {
     this.tracks.push(track);
+  }
+
+  addTransceiver(kind, options) {
+    this.transceivers.push({ kind, ...options });
   }
 
   async createOffer() {
@@ -53,7 +58,7 @@ const flush = () =>
     setTimeout(resolve, 0);
   });
 
-const buildPeer = role => {
+const buildPeer = (role, { withCamera = false } = {}) => {
   const sent = [];
   const subscription = {
     perform: vi.fn((action, data) => sent.push(data)),
@@ -84,7 +89,8 @@ const buildPeer = role => {
     onState: state => states.push(state),
   });
   const track = { kind: 'audio', enabled: true, stop: vi.fn() };
-  const stream = { getTracks: () => [track] };
+  const camera = { kind: 'video', enabled: true, stop: vi.fn() };
+  const stream = { getTracks: () => (withCamera ? [track, camera] : [track]) };
   peer.start(stream);
   return { peer, sent, subscription, consumer, connections, states, track };
 };
@@ -134,6 +140,45 @@ describe('VideoCallPeer', () => {
       type: 'answer',
       sdp: 'answer-sdp',
     });
+  });
+
+  it('agent repeats its camera state to a contact that joins after it', async () => {
+    const { peer, subscription, sent } = buildPeer('agent');
+    peer.media = { audio: true, video: false };
+    subscription.handlers.connected();
+    sent.length = 0;
+
+    subscription.handlers.received({ from: 'guest', kind: 'hello' });
+    await flush();
+
+    expect(sent.map(message => message.kind)).toEqual(['media', 'offer']);
+    expect(sent[0].payload).toEqual({ audio: true, video: false });
+  });
+
+  it('agent without a camera still asks for the contact video', async () => {
+    const { subscription, connections } = buildPeer('agent');
+
+    subscription.handlers.received({ from: 'guest', kind: 'hello' });
+    await flush();
+
+    expect(connections[0].transceivers).toEqual([
+      { kind: 'video', direction: 'recvonly' },
+    ]);
+  });
+
+  it('agent with a camera does not add a second video line', async () => {
+    const { subscription, connections } = buildPeer('agent', {
+      withCamera: true,
+    });
+
+    subscription.handlers.received({ from: 'guest', kind: 'hello' });
+    await flush();
+
+    expect(connections[0].tracks.map(track => track.kind)).toEqual([
+      'audio',
+      'video',
+    ]);
+    expect(connections[0].transceivers).toEqual([]);
   });
 
   it('contact answers offers, queues early candidates and asks for an offer on agent hello', async () => {
