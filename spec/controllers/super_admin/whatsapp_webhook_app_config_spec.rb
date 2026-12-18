@@ -57,7 +57,7 @@ RSpec.describe 'Super Admin WhatsApp single webhook settings', type: :request do
         message_step, notice_step = I18n.t('super_admin.whatsapp_webhook.steps', locale: locale).last(2)
 
         expect(message_step).to include(*Webhooks::WhatsappEventsJob::MESSAGING_ACCOUNT_FIELDS)
-        expect(notice_step.scan(/[a-z]+(?:_[a-z]+)+/)).to match_array(Webhooks::WhatsappAccountEventsJob::FIELDS)
+        expect(notice_step.scan(/[a-z]+(?:_[a-z]+)+|\bflows\b/)).to match_array(Webhooks::WhatsappAccountEventsJob::FIELDS)
       end
     end
 

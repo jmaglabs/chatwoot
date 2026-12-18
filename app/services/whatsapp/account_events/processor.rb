@@ -1,5 +1,5 @@
-# Handles one change of a WhatsApp webhook that is about the WhatsApp account, a number or a
-# template, not about a customer message. It never creates a contact, a conversation or a customer
+# Handles one change of a WhatsApp webhook that is about the WhatsApp account, a number, a
+# template or a Flow, not about a customer message. It never creates a contact, a conversation or a customer
 # message. Field reference:
 # https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview
 class Whatsapp::AccountEvents::Processor
@@ -10,7 +10,8 @@ class Whatsapp::AccountEvents::Processor
     'account_update' => 'Whatsapp::AccountEvents::AccountUpdate',
     'account_alerts' => 'Whatsapp::AccountEvents::AccountAlert',
     'phone_number_quality_update' => 'Whatsapp::AccountEvents::SendingLimit',
-    'business_capability_update' => 'Whatsapp::AccountEvents::SendingLimit'
+    'business_capability_update' => 'Whatsapp::AccountEvents::SendingLimit',
+    'flows' => 'Whatsapp::AccountEvents::FlowStatus'
   }.freeze
   FIELDS = HANDLERS.keys.freeze
 

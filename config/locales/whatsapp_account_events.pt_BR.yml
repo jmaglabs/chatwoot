@@ -99,3 +99,18 @@ pt_BR:
       sending_limit_changed:
         title: 'Seu limite de envio no WhatsApp mudou'
         body: 'Agora você pode iniciar conversas com %{limit} clientes a cada 24 horas%{before}.'
+      flow_blocked:
+        title: 'A Meta bloqueou o Flow %{name}'
+        body: 'O Flow %{name} não pode ser enviado nem aberto, nem pelos clientes que já receberam. A Meta libera sozinha quando o servidor que responde o Flow voltar a funcionar bem.'
+      flow_throttled:
+        title: 'A Meta limitou o Flow %{name}'
+        body: 'O Flow %{name} ainda funciona, mas só pode ser enviado 10 vezes por hora. A Meta tira o limite sozinha quando o servidor que responde o Flow voltar a funcionar bem.'
+      flow_deprecated:
+        title: 'O Flow %{name} foi desativado na Meta'
+        body: 'O Flow %{name} não pode mais ser enviado nem aberto, e isso não tem volta. Use outro Flow nas conversas e nos modelos.'
+      flow_released:
+        title: 'A Meta liberou o Flow %{name}'
+        body: 'O Flow %{name} pode ser enviado normalmente de novo.'
+      flow_status:
+        title: 'O Flow %{name} mudou de status'
+        body: 'O status do Flow %{name} mudou na Meta.'
