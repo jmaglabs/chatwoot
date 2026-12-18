@@ -25,6 +25,8 @@ const props = defineProps({
   activeSort: { type: String, default: '' },
   activeOrdering: { type: String, default: '' },
   isLoading: { type: Boolean, default: false },
+  // Off for a person who has no action for the marked rows.
+  isSelectable: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['toggleRow', 'togglePage', 'update:sort']);
@@ -87,6 +89,7 @@ const openRow = (event, row) => {
   >
     <div v-if="isCompact" data-testid="listing-compact">
       <label
+        v-if="isSelectable"
         class="sticky top-0 z-10 flex items-center gap-3 py-2.5 text-sm border-b cursor-pointer bg-n-surface-1 border-n-weak text-n-slate-11"
       >
         <Checkbox
@@ -105,7 +108,7 @@ const openRow = (event, row) => {
           :class="{ 'bg-n-slate-3 dark:bg-n-solid-3': isSelected(row.id) }"
           @click="openRow($event, row)"
         >
-          <label class="py-2 cursor-pointer pe-2 shrink-0">
+          <label v-if="isSelectable" class="py-2 cursor-pointer pe-2 shrink-0">
             <Checkbox
               :model-value="isSelected(row.id)"
               :label="t('LISTING.SELECT_ROW', { name: rowName(row) })"
@@ -156,6 +159,7 @@ const openRow = (event, row) => {
       <thead>
         <tr>
           <th
+            v-if="isSelectable"
             scope="col"
             class="sticky top-0 z-10 w-10 p-0 border-b bg-n-surface-1 border-n-weak"
           >
@@ -208,7 +212,7 @@ const openRow = (event, row) => {
           :data-testid="`listing-row-${row.id}`"
           @click="openRow($event, row)"
         >
-          <td class="p-0">
+          <td v-if="isSelectable" class="p-0">
             <label class="block p-3 cursor-pointer">
               <Checkbox
                 :model-value="isSelected(row.id)"

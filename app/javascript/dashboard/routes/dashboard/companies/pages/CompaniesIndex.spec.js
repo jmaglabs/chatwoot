@@ -113,11 +113,11 @@ describe('CompaniesIndex', () => {
     ]);
   });
 
-  it('offers no deletion to an agent', async () => {
+  it('offers no deletion and no marks to an agent', async () => {
     await visit('/companies', false);
-    await wrapper.get('thead input[type="checkbox"]').setValue(true);
 
-    expect(wrapper.text()).toContain('2 selected');
+    expect(wrapper.text()).toContain('Acme');
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
     expect(button('Delete')).toBeUndefined();
   });
 });

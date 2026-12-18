@@ -158,6 +158,7 @@ const createCompany = async company => {
       :is-loading="isReloading"
       :active-sort="sortState.sort"
       :active-ordering="sortState.order"
+      :is-selectable="isAdmin"
       :is-selected="selection.isSelected"
       :is-page-selected="selection.isPageSelected"
       :is-page-partly-selected="selection.isPagePartlySelected"
