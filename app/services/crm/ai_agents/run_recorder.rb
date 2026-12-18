@@ -48,7 +48,8 @@ class Crm::AiAgents::RunRecorder
 
   # What the agent read before answering.
   def context(history, ai_context)
-    step('context', messages: history.size, articles: ai_context.knowledge_items.size, notes: ai_context.memories.size)
+    step('context', messages: history.size, articles: ai_context.knowledge_items.size, files: ai_context.files_count,
+                    notes: ai_context.memories.size)
   end
 
   def model_call(agent, result)

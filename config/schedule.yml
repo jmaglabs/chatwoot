@@ -85,6 +85,13 @@ meta_capi_silence_check_job:
   class: 'MetaCapi::SilenceCheckJob'
   queue: low
 
+# executed every 5 minutes
+# reads the knowledge base files that lost their job or failed on our side
+crm_knowledge_read_files_job:
+  cron: '*/5 * * * *'
+  class: 'Crm::Knowledge::ReadFilesJob'
+  queue: low
+
 # every 3 hours: what the ads of each chosen ad account cost (CRM > Ads).
 # Reads nothing for accounts that did not choose one.
 crm_ad_spend_sync_job:

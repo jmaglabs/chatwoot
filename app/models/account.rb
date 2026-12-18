@@ -81,6 +81,8 @@ class Account < ApplicationRecord
   has_many :companies, dependent: :destroy_async
   has_many :conversations, dependent: :destroy_async
   has_many :csat_survey_responses, dependent: :destroy_async
+  # destroy, not async: the stored files must go before the rows do
+  has_many :crm_knowledge_files, dependent: :destroy
   has_many :custom_attribute_definitions, dependent: :destroy_async
   has_many :custom_filters, dependent: :destroy_async
   has_many :dashboard_apps, dependent: :destroy_async
