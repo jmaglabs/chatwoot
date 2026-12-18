@@ -1236,7 +1236,11 @@
         "TITLE": "Configuração do Webhook",
         "DESCRIPTION": "A URL do webhook é obrigatória para que sua conta do WhatsApp Business receba mensagens dos clientes",
         "ACTION_REQUIRED": "Webhook não configurado",
-        "REGISTER_BUTTON": "Cadastrar Webhook",
+        "GUIDANCE": {
+          "NOT_CONFIGURED": "Este número ainda não recebe mensagens. Cadastre a URL e o token de verificação no seu app da Meta. Os dois estão na aba Configuração desta caixa.",
+          "URL_MISMATCH": "A Meta está enviando as mensagens deste número para outro endereço. Troque a URL no seu app da Meta pela esperada. A URL e o token de verificação estão na aba Configuração desta caixa.",
+          "OWN_ADDRESS": "Este número tem um endereço próprio na Meta, que vale no lugar do endereço do app. Trocar só no app não resolve: peça a quem configurou para remover esse endereço ou trocá-lo pelo esperado."
+        },
         "REGISTER_SUCCESS": "Webhook cadastrado com sucesso",
         "REGISTER_ERROR": "Falha ao cadastrar webhook. Por favor, tente novamente.",
         "CONFIGURED_SUCCESS": "Webhook configurado com sucesso",

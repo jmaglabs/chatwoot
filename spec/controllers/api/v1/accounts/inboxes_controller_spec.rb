@@ -2278,5 +2278,18 @@ RSpec.describe 'Inboxes API', type: :request do
       expect(response).to have_http_status(:success)
       expect(webhook_service).to have_received(:perform)
     end
+
+    it 'does not register a whatsapp cloud webhook at Meta' do
+      whatsapp_channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                                   validate_provider_config: false)
+      allow(Whatsapp::WebhookSetupService).to receive(:new)
+
+      post "/api/v1/accounts/#{account.id}/inboxes/#{whatsapp_channel.inbox.id}/register_webhook",
+           headers: admin.create_new_auth_token,
+           as: :json
+
+      expect(response).to have_http_status(:bad_request)
+      expect(Whatsapp::WebhookSetupService).not_to have_received(:new)
+    end
   end
 end
