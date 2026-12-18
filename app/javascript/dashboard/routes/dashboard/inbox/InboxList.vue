@@ -21,7 +21,11 @@ import {
   listKeyAction,
 } from './helpers/inboxFilters';
 import { notificationTarget } from './helpers/notificationTarget';
-import { activeTileOf, shouldShowFilterChips } from './helpers/inboxSummary';
+import {
+  activeTileOf,
+  shouldShowFilterChips,
+  summaryTiles,
+} from './helpers/inboxSummary';
 
 import InboxCard from 'dashboard/components-next/Inbox/InboxCard.vue';
 import InboxListHeader from './components/InboxListHeader.vue';
@@ -139,7 +143,17 @@ const isSummaryCollapsed = computed(
   () => uiSettings.value.inbox_summary_collapsed === true
 );
 
-const activeTile = computed(() => activeTileOf(view.value));
+// Same number as the Webmail item of the sidebar; null without email accounts.
+const webmailUnreadCount = computed(() =>
+  (webmailAccounts.value || []).length ? webmailUnread.value || 0 : null
+);
+
+const activeTile = computed(() =>
+  activeTileOf(
+    view.value,
+    summaryTiles({ webmailUnread: webmailUnreadCount.value })
+  )
+);
 
 // The marked card lives inside the scrolling list. When it scrolls out (or
 // mostly out) of sight, the filter shows as chips above the list, which do
@@ -649,6 +663,7 @@ onUnmounted(() => {
           :collapsed="isSummaryCollapsed"
           :view="view"
           :refresh-key="meta.unreadCount || 0"
+          :webmail-unread="webmailUnreadCount"
           @select="applySummaryView"
           @toggle="toggleSummary"
         />

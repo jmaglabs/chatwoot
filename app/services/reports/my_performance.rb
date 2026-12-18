@@ -6,9 +6,14 @@
 #                  CSAT report) and how many ratings in the period
 #   latest         last ratings received, with contact and conversation
 #   resolved       conversations resolved by the user (reporting events)
-#   first_response average first response time, in seconds
+#   first_response average first response time, in seconds. Only conversations
+#                  where the customer wrote first: when the person starts the
+#                  conversation, the event is also recorded, with 0 seconds
 #   resolution     average resolution time, in seconds
 #   open_now       open conversations assigned to the user right now
+#   calls          calls the user answered or made that were answered, and how
+#                  long they talked, as in the Ligações report; nil when the
+#                  user has no inbox with calls
 class Reports::MyPerformance
   PERIODS = { '24h' => 24.hours, '7d' => 7.days, '30d' => 30.days }.freeze
   DEFAULT_PERIOD = '7d'.freeze
@@ -30,9 +35,10 @@ class Reports::MyPerformance
       csat: csat,
       latest_ratings: ratings.limit(LATEST_LIMIT).map { |response| rating_json(response) },
       resolved_count: events('conversation_resolved').count,
-      avg_first_response_time: average('first_response'),
-      avg_resolution_time: average('conversation_resolved'),
-      open_assigned_count: @account.conversations.open.where(assignee_id: @user.id).count
+      avg_first_response_time: average(first_responses),
+      avg_resolution_time: average(events('conversation_resolved')),
+      open_assigned_count: @account.conversations.open.where(assignee_id: @user.id).count,
+      calls: calls
     }
   end
 
@@ -79,8 +85,25 @@ class Reports::MyPerformance
     ReportingEvent.where(account_id: @account.id, user_id: @user.id, name: name, created_at: range)
   end
 
-  def average(name)
-    events(name).average(:value)&.to_f&.round
+  def first_responses
+    events('first_response').where(<<~SQL.squish, incoming: Message.message_types[:incoming])
+      EXISTS (SELECT 1 FROM messages
+              WHERE messages.conversation_id = reporting_events.conversation_id AND messages.account_id = reporting_events.account_id
+                AND messages.message_type = :incoming AND messages.created_at <= reporting_events.event_end_time)
+    SQL
+  end
+
+  def average(events)
+    events.average(:value)&.to_f&.round
+  end
+
+  def calls
+    return unless VoiceCallAccess.new(@account, @user).available?
+
+    answered = [WhatsappVoiceCall, TwilioVoiceCall].map do |model|
+      model.where(account_id: @account.id, agent_id: @user.id, created_at: range).where.not(answered_at: nil)
+    end
+    { answered: answered.sum(&:count), talk_time: answered.sum { |scope| scope.sum(:duration_seconds) } }
   end
 
   def rating_json(response)

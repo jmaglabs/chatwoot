@@ -100,6 +100,26 @@ describe('InboxMyPerformance', () => {
     ).toBe('true');
   });
 
+  it('shows the calls only for who can use them', async () => {
+    const wrapper = await mountBlock();
+    expect(wrapper.find('[data-my-number="calls_answered"]').exists()).toBe(
+      false
+    );
+
+    MyPerformanceAPI.get.mockResolvedValueOnce({
+      data: { ...SUMMARY, calls: { answered: 5, talk_time: 754 } },
+    });
+    await wrapper.get('[data-my-period="30d"]').trigger('click');
+    await flushPromises();
+
+    const answered = wrapper.get('[data-my-number="calls_answered"]');
+    expect(answered.text()).toContain('Ligações atendidas');
+    expect(answered.text()).toContain('5');
+    const talkTime = wrapper.get('[data-my-number="talk_time"]');
+    expect(talkTime.text()).toContain('Tempo falado');
+    expect(talkTime.text()).toContain('12 min');
+  });
+
   it('lists the latest ratings with comment, contact and conversation', async () => {
     const wrapper = await mountBlock();
     const items = wrapper.findAll('[data-my-rating]');
@@ -141,7 +161,10 @@ describe('InboxMyPerformance', () => {
     expect(wrapper.get('[data-my-empty]').exists()).toBe(true);
     expect(wrapper.find('[data-my-see-all]').exists()).toBe(false);
     expect(wrapper.find('[data-my-satisfied]').exists()).toBe(false);
-    expect(wrapper.get('[data-my-csat]').text()).toContain('0 avaliações');
+    expect(wrapper.get('[data-my-csat]').text()).toContain(
+      'Você ainda não recebeu avaliações neste período.'
+    );
+    expect(wrapper.find('[data-my-ratings]').exists()).toBe(false);
     expect(wrapper.get('[data-my-number="resolution"]').text()).not.toContain(
       'undefined'
     );

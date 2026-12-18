@@ -6,7 +6,7 @@ import { onClickOutside } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
-import { CALL_SITUATIONS } from '../callSituation';
+import { CALL_SITUATION_FILTERS } from '../callSituation';
 import {
   CUSTOM_PERIOD,
   DIRECTIONS,
@@ -95,7 +95,7 @@ const selects = computed(() => [
 ]);
 
 const situationOptions = computed(() =>
-  choices('SITUATIONS', ['', ...CALL_SITUATIONS])
+  choices('SITUATIONS', ['', ...CALL_SITUATION_FILTERS])
 );
 
 const sortOptions = computed(() =>

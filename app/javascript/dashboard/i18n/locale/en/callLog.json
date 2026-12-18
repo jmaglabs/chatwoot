@@ -48,6 +48,7 @@
       "ALL": "Any status",
       "ANSWERED": "Answered",
       "MISSED": "Missed",
+      "UNRETURNED": "Missed, not returned",
       "NO_ANSWER": "No answer",
       "REJECTED": "Declined",
       "FAILED": "Failed",
