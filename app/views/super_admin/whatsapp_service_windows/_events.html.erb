@@ -1,0 +1,53 @@
+<%# Meta's rule, the choice of the administrator and what the system does, one next to the other, for each event. %>
+<%
+  policy = Whatsapp::ServiceWindow::Policy
+  columns = "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)]"
+  caption = "text-label-small text-n-slate-11 lg:hidden"
+%>
+<%= render "card", title: window_text("cards.events") do %>
+  <p class="border-b border-n-weak px-5 py-4 text-body-main text-n-slate-11"><%= window_text("events_intro", date: l(policy::REVIEWED_ON.to_date)) %></p>
+  <div class="hidden gap-x-5 border-b border-n-weak bg-n-slate-2 px-5 py-2.5 text-xs font-medium uppercase tracking-wider text-n-slate-10 dark:bg-n-solid-3 lg:grid <%= columns %>" aria-hidden="true">
+    <% %w[event policy choice applied].each do |column| %>
+      <span><%= window_text("columns.#{column}") %></span>
+    <% end %>
+  </div>
+  <ul class="divide-y divide-n-weak">
+    <% policy::EVENTS.each_key do |type| %>
+      <% name = window_text("events.#{type}") %>
+      <% choice = (@typed.dig("events", type) unless policy.locked?(type)) || @settings.event_choice(type) %>
+      <% error = @errors["events.#{type}"] %>
+      <li class="grid gap-x-5 gap-y-3 px-5 py-4 text-body-main text-n-slate-12 <%= columns %>" data-window-event="<%= type %>">
+        <p class="min-w-0 break-words font-medium"><%= name %></p>
+        <div class="min-w-0 space-y-1">
+          <p class="<%= caption %>"><%= window_text("columns.policy") %></p>
+          <%= window_policy_badge(type) %>
+          <p class="text-label-small text-n-slate-11">
+            <%= window_text("policy_notes.#{type}") %>
+            <%= link_to window_text("source"), policy.source_url(type), target: "_blank", rel: "noopener noreferrer", class: "text-n-blue-11 hover:underline",
+                                                                       aria: { label: window_text("source_of", event: name) } %>
+          </p>
+        </div>
+        <div class="min-w-0">
+          <p class="mb-1 <%= caption %>"><%= window_text("columns.choice") %></p>
+          <% if policy.locked?(type) %>
+            <span class="inline-flex items-start gap-1.5 text-n-slate-11">
+              <span class="i-lucide-lock mt-0.5 size-4 shrink-0" aria-hidden="true"></span>
+              <span><%= window_text("choices.#{choice}") %> <span class="text-label-small">(<%= window_text("locked") %>)</span></span>
+            </span>
+          <% else %>
+            <%= select_tag "settings[events][#{type}]", options_for_select(window_choice_options, choice),
+                           id: "window_event_#{type}", class: ui(:select), aria: { label: window_text("choice_of", event: name) } %>
+          <% end %>
+          <% if error %>
+            <p class="mt-1.5 text-label-small text-n-ruby-11"><%= window_text("errors.#{error}") %></p>
+          <% end %>
+        </div>
+        <div class="min-w-0">
+          <p class="mb-1 <%= caption %>"><%= window_text("columns.applied") %></p>
+          <% effective = @settings.effective_choice(type) %>
+          <%= render "badge", label: window_text("choices.#{effective}"), tone: (effective == "none" ? :neutral : :success) %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

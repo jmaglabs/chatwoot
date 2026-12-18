@@ -1,0 +1,30 @@
+<p class="max-w-3xl text-body-main text-n-slate-11"><%= window_text("history.description") %></p>
+<% if @changes.empty? %>
+  <%= render "empty_state", icon: "i-lucide-history", title: window_text("history.empty.title"), description: window_text("history.empty.text") %>
+<% else %>
+  <ul class="space-y-3">
+    <% @changes.each do |audit| %>
+      <li class="rounded-xl border border-n-weak bg-n-solid-1 px-4 py-3" data-window-change="<%= audit.id %>">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-main">
+          <span class="min-w-0 break-words font-medium text-n-slate-12"><%= audit.audited_changes["super_admin"] || window_text("history.unknown") %></span>
+          <span class="text-label-small tabular-nums text-n-slate-11"><%= window_time(audit.created_at) %></span>
+          <% if audit.audited_changes["restored"] %>
+            <%= render "badge", label: window_text("history.restored"), tone: :info %>
+          <% end %>
+        </div>
+        <dl class="mt-2 space-y-1.5 text-body-main">
+          <% Array(audit.audited_changes["changes"]).each do |change| %>
+            <div class="min-w-0 break-words">
+              <dt class="inline text-n-slate-11"><%= window_setting_name(change["setting"]) %>:</dt>
+              <dd class="inline text-n-slate-12"><%= window_text("history.from_to", from: window_setting_value(change["setting"], change["from"]), to: window_setting_value(change["setting"], change["to"])) %></dd>
+            </div>
+          <% end %>
+        </dl>
+        <% if audit.comment.present? %>
+          <p class="mt-2 break-words text-label-small text-n-slate-11"><%= window_text("history.reason", reason: audit.comment) %></p>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <%= render "pagination", resources: @changes, param_name: :page %>
+<% end %>

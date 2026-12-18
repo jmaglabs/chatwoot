@@ -1,0 +1,7 @@
+<p class="max-w-3xl text-body-main text-n-slate-11"><%= window_text("calls.description") %></p>
+<% if @events.empty? %>
+  <%= render "empty_state", icon: "i-lucide-phone", title: window_text("calls.empty.title"), description: window_text("calls.empty.text") %>
+<% else %>
+  <%= render "super_admin/whatsapp_service_windows/event_table", events: @events %>
+  <%= render "pagination", resources: @events, param_name: :page %>
+<% end %>

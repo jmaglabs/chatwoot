@@ -1,0 +1,8 @@
+<%# locals: (name:, range:) -%>
+<%= render layout: "super_admin/whatsapp_service_windows/row", locals: { name: name } do |attrs| %>
+  <div class="flex items-center gap-2">
+    <%= number_field_tag "settings[#{name}]", @typed.fetch(name, @settings.values[name]), min: range.min, max: range.max, step: 1, required: true,
+                                                                                         inputmode: "numeric", class: ui(:input, "max-w-28"), **attrs %>
+    <span class="text-body-main text-n-slate-11"><%= window_text("hours_unit") %></span>
+  </div>
+<% end %>

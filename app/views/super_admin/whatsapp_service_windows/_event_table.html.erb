@@ -1,0 +1,39 @@
+<%# locals: (events:, conversation_link: true) -%>
+<div class="overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
+  <%= render layout: "table" do %>
+    <thead>
+      <tr>
+        <% columns = %w[occurred_at event direction status influence rule] %>
+        <% columns << "conversation" if conversation_link %>
+        <% columns.each do |column| %>
+          <th scope="col"><%= window_text("event_columns.#{column}") %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% events.each do |event| %>
+        <tr data-window-log="<%= event.id %>">
+          <td class="whitespace-nowrap"><%= window_time(event.occurred_at) %></td>
+          <td class="min-w-40"><%= window_text("events.#{event.event_type}") %></td>
+          <td class="whitespace-nowrap"><%= event.direction ? window_text("directions.#{event.direction}") : window_text("empty_value") %></td>
+          <td class="whitespace-nowrap"><%= event.status ? window_text("call_statuses.#{event.status}") : window_text("empty_value") %></td>
+          <td class="whitespace-nowrap"><%= window_effect_badge(event) %></td>
+          <td class="min-w-56">
+            <%= window_reason(event) %>
+            <%= link_to window_text("source"), Whatsapp::ServiceWindow::Policy.source_url(event.event_type), target: "_blank", rel: "noopener noreferrer" %>
+          </td>
+          <% if conversation_link %>
+            <td class="min-w-28">
+              <% if event.conversation %>
+                <%= link_to window_text("conversation_of", account: event.account_id, number: event.conversation.display_id),
+                            super_admin_whatsapp_service_window_path(view: "conversations", account: event.account_id, conversation: event.conversation.display_id) %>
+              <% else %>
+                <%= window_text("empty_value") %>
+              <% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  <% end %>
+</div>

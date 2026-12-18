@@ -1,0 +1,231 @@
+en:
+  super_admin:
+    whatsapp_service_windows:
+      menu: 'WhatsApp window'
+      title: 'WhatsApp Service Window Settings'
+      card: 'Time for free messages, events that open the window, ads and calls.'
+      description: 'Defines when the company can send free messages on WhatsApp. Valid for every account, at once, and never past the limits of Meta. WhatsApp through WAHA and other channels do not change.'
+      empty_value: 'No data'
+      hours_unit: 'hours'
+      hours:
+        one: '1 hour'
+        other: '%{count} hours'
+      switched_on: 'on'
+      switched_off: 'off'
+      answer_yes: 'Yes'
+      answer_no: 'No'
+      save: 'Save'
+      not_saved: 'Nothing was saved. Fix the marked fields.'
+      locked: 'cannot change'
+      source: 'See it at Meta'
+      source_of: 'See the rule at Meta: %{event}'
+      choice_of: 'Setting of: %{event}'
+      conversation_of: 'Account %{account}, conversation %{number}'
+      events_intro: 'The rule of Meta is the limit: here you can only choose inside it. Rules checked in the official documentation on %{date}.'
+      update:
+        saved: 'Settings saved. They are already valid.'
+        unchanged: 'Nothing changed: the settings were already these.'
+        restored: 'Default settings restored. The history was kept.'
+        already_default: 'The settings were already the default ones.'
+      restore:
+        button: 'Restore default settings'
+        confirm: 'Restore the default settings? What you changed on this page goes back to the default. The history stays.'
+      views:
+        settings: 'Rules'
+        calls: 'Calls'
+        conversations: 'Conversation'
+        history: 'History'
+      cards:
+        general: 'General'
+        events: 'Rules by event'
+        ads: 'Click to WhatsApp ads'
+        calls: 'Calls'
+        save: 'Save changes'
+      columns:
+        event: 'Event'
+        policy: 'Rule of Meta'
+        choice: 'Your setting'
+        applied: 'What the system does now'
+      policy:
+        required: 'Required'
+        allowed: 'Allowed'
+        not_allowed: 'Not allowed'
+        not_confirmed: 'Not confirmed'
+      choices:
+        opens_and_renews: 'Opens and renews'
+        opens: 'Only opens'
+        renews: 'Only renews'
+        none: 'Does not change'
+      missing_time:
+        use_received_time: 'Use the time the event arrived'
+        ignore_event: 'Ignore the event'
+      fields:
+        automatic_control:
+          label: 'Automatic control of the window'
+          hint: 'On, it follows the rules of this page. Off, it goes back to the old calculation: 24 hours from the last message of the customer.'
+        standard_hours:
+          label: 'Duration of the service window'
+          hint: 'From 1 to 24 hours. Meta gives 24: with more than that it would refuse the messages. Also valid for the windows already open.'
+        show_window_info:
+          label: 'Show the window in the conversation'
+          hint: 'Shows the agent the time left and when the window expires. Messages stay blocked after the deadline even when this is off.'
+        missing_time:
+          label: 'Event of Meta without a time'
+          hint: 'What to do when Meta sends an event without saying when it happened.'
+        free_entry_point_enabled:
+          label: 'Identify the ad window (Free Entry Point)'
+          hint: 'Shows the period without charge when Meta confirms that it started.'
+        free_entry_point_hours:
+          label: 'Special duration for ads'
+          hint: 'From 1 to 168 hours. Only used when Meta does not send the expiry.'
+        call_events_enabled:
+          label: 'Identify call events'
+          hint: 'Off, new calls do not change the window and do not enter the list of calls here. The call history of the conversation stays the same.'
+        reason:
+          label: 'Reason for the change (optional)'
+          hint: 'Kept in the history, with your name and the date.'
+      errors:
+        automatic_control_invalid: 'Choose on or off.'
+        standard_hours_invalid: 'Use a whole number from 1 to 24.'
+        show_window_info_invalid: 'Choose on or off.'
+        missing_time_invalid: 'Choose one of the options.'
+        free_entry_point_enabled_invalid: 'Choose on or off.'
+        free_entry_point_hours_invalid: 'Use a whole number from 1 to 168.'
+        call_events_enabled_invalid: 'Choose on or off.'
+        reason_too_long: 'Use up to 255 characters.'
+        event_blocked: 'Meta does not allow or does not confirm this choice.'
+      events:
+        customer_message: 'Message sent by the customer'
+        agent_message: 'Message sent by the agent'
+        automation_message: 'Message sent by automation'
+        template_sent: 'Template sent'
+        inbound_call_answered: 'Incoming call, answered'
+        inbound_call_unanswered: 'Incoming call, not answered'
+        outbound_call_answered: 'Outgoing call, answered'
+        outbound_call_unanswered: 'Outgoing call, not answered'
+        ad_interaction: 'Interaction that came from an ad'
+        free_entry_point: 'Eligible Free Entry Point'
+      policy_notes:
+        customer_message: 'The message of the customer opens the window or restarts the 24 hours.'
+        agent_message: 'Only the customer opens the window.'
+        automation_message: 'Only the customer opens the window, also with a bot or AI.'
+        template_sent: 'The template can be sent outside the window, but does not open another one.'
+        inbound_call_answered: 'The call of the customer opens the window or restarts the 24 hours.'
+        inbound_call_unanswered: 'Valid even when the company does not answer.'
+        outbound_call_answered: 'Valid when the customer answers the call of the company.'
+        outbound_call_unanswered: 'The page of Meta does not mention this case. That is why it does not change the window.'
+        ad_interaction: 'The click alone is not listed as an event that opens it. The message the customer sends after it does.'
+        free_entry_point: 'Only changes the charge. Free messages still need the 24 hour window open.'
+      ads:
+        intro: 'They are two different things: the service window says if a free message can go out. The ad window only says what Meta does not charge. It never allows a free message.'
+        facts:
+          identification:
+            label: 'How the ad is identified'
+            text: 'By the data of the ad that Meta sends with the message of the customer.'
+          eligibility:
+            label: 'When the conversation is eligible'
+            text: 'Only when Meta confirms it in the delivery notice. Coming from an ad is not enough: from WhatsApp on a computer, for example, it is not valid.'
+          start:
+            label: 'What starts the ad window'
+            text: 'The answer of the company inside the 24 hours of the message that came from the ad.'
+          expiry:
+            label: 'After it expires'
+            text: 'Meta charges as usual again. The service window keeps its own deadline.'
+          origin:
+            label: 'Record of the origin'
+            text: 'The number of the ad and the data Meta sent are kept in the conversation.'
+          lookup:
+            label: 'Conditions of each conversation'
+            text: 'In the Conversation tab.'
+      calls:
+        settings_note: 'What each type of call does is in Rules by event.'
+        open_list: 'See the identified calls'
+        description: 'Each WhatsApp call, what it did to the window and which rule decided. The time is the one that counts for the window.'
+        empty:
+          title: 'No calls yet'
+          text: 'The WhatsApp calls appear here when they happen.'
+      event_columns:
+        occurred_at: 'Date and time'
+        event: 'Event'
+        direction: 'Direction'
+        status: 'Status'
+        influence: 'Changed the window?'
+        rule: 'Rule that decided'
+        conversation: 'Conversation'
+      directions:
+        inbound: 'Incoming'
+        outbound: 'Outgoing'
+      effects:
+        opened: 'Opened'
+        renewed: 'Renewed'
+        none: 'No change'
+      reasons:
+        rule: 'Rule applied: %{event}.'
+        older_event: 'There was already a newer event of the customer.'
+        off_in_settings: 'Meta allows it, but it is off on this page.'
+        blocked_confirmed: 'Meta does not allow it.'
+        blocked_not_confirmed: 'The documentation of Meta does not confirm it. Not enabled to change the window.'
+        waiting_call: 'Waiting for the end of the call to know which rule is valid.'
+        without_time: 'Meta did not send the time, and the setting says to ignore it.'
+        billing_only: 'Only changes the charge, not the service window.'
+      window_statuses:
+        open: 'Open'
+        expired: 'Expired'
+        never_opened: 'The customer has not written yet'
+      free_entry_point_statuses:
+        none: 'No ad window'
+        waiting: 'Came from an ad, waiting for Meta to confirm'
+        active: 'Ad window active'
+        expired: 'Ad window expired'
+      lookup:
+        description: 'See the window of a conversation and which conditions were applied. Both numbers are in the address of the conversation: /app/accounts/ACCOUNT/conversations/CONVERSATION.'
+        account: 'Account number'
+        conversation: 'Conversation number'
+        button: 'Look up'
+        not_found:
+          title: 'Conversation not found'
+          text: 'Check the account number and the conversation number.'
+        without_window:
+          title: 'This channel has no window'
+          text: 'Only the official WhatsApp and WhatsApp through Twilio have a service window.'
+        service_window: 'Service window'
+        free_entry_point: 'Ad window (Free Entry Point)'
+        free_entry_point_note: 'Only changes what Meta charges. It does not allow free messages.'
+        previous_calculation: 'Last message of the customer (old calculation)'
+        from_meta: 'Sent by Meta'
+        from_settings: 'Calculated with the special duration for ads'
+        events: 'Events that counted'
+        no_events:
+          title: 'No events recorded'
+          text: 'The events appear here from the next message or call of the customer.'
+        fields:
+          status: 'Status'
+          last_activity_at: 'Last valid event of the customer'
+          last_activity_type: 'Type of the event'
+          expires_at: 'Expires at'
+        entry_fields:
+          from_ad: 'Last contact that came from an ad'
+          ad_ids: 'Number of the ad at Meta'
+          confirmed: 'Eligibility confirmed by Meta'
+          started_at: 'Started at'
+          expires_at: 'Expires at'
+          expiry_source: 'Where the expiry comes from'
+      history:
+        description: 'Who changed it, when, what it was, what it became and why. Restoring the default also stays here.'
+        empty:
+          title: 'No changes yet'
+          text: 'The default settings are valid.'
+        event: 'Rule of "%{event}"'
+        from_to: 'from %{from} to %{to}'
+        reason: 'Reason: %{reason}'
+        restored: 'Default restored'
+        unknown: 'Removed user'
+      call_statuses:
+        ringing: 'Ringing'
+        accepting: 'Accepting'
+        dialing: 'Dialing'
+        in_progress: 'In progress'
+        completed: 'Completed'
+        missed: 'Missed'
+        rejected: 'Rejected'
+        failed: 'Failed'
