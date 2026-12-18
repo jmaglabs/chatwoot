@@ -44,7 +44,6 @@ RSpec.describe Crm::AiAgents::Responder do
   end
 
   it 'answers the last customer message once, as the agent bot, with history and knowledge' do
-    agent.update!(model: 'gpt-6-sol')
     customer_says('Olá')
     message = customer_says('Que horas vocês abrem?')
     allow(client).to receive(:chat).and_return(success('Abrimos às 9h.'))
@@ -60,7 +59,7 @@ RSpec.describe Crm::AiAgents::Responder do
                      tools: [Crm::AiAgents::HandoffTool])
     )
     expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'agent', source: agent, conversation: conversation,
-                                                        model: 'gpt-6-sol')
+                                                        agent: agent)
     expect(conversation.reload).to be_pending
     expect(conversation.messages.where(sender: bot).last.send(:human_response?)).to be(false)
   end
@@ -119,6 +118,25 @@ RSpec.describe Crm::AiAgents::Responder do
 
     respond(customer_says('Alô?'))
     expect(client).to have_received(:chat).once
+  end
+
+  describe 'when the key of its provider is removed' do
+    include_context 'with CRM AI account key encryption'
+
+    it 'stops answering with AI and hands the conversation to a person, without trying another provider' do
+      create(:crm_ai_setting, :active, :with_api_key, account: account)
+      create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+      agent.update!(provider: 'openai', model: 'gpt-6-luna')
+      CrmAiProviderKey.for(account, 'openai').destroy!
+      allow(Crm::Ai::Client).to receive(:new).and_call_original
+
+      respond(customer_says('Oi'))
+
+      expect(bot_replies).to be_empty
+      expect(CrmAiHandoff.where(conversation: conversation).pluck(:reason, :summary)).to eq([%w[ai_unavailable provider_missing]])
+      expect(CrmAiUsage.sole).to have_attributes(status: 'blocked_provider', provider: nil)
+      expect(a_request(:any, /openai|anthropic/)).not_to have_been_made
+    end
   end
 
   it 'records one ai_unavailable handoff and says nothing to the customer when the AI is blocked' do

@@ -37,10 +37,10 @@ class Crm::Attendance
   end
 
   # Inboxes where a CRM AI agent answers first (an inbox with an external
-  # bot ignores its CRM agents, as CrmAiAgent.active_for does). While the AI
-  # cannot answer (turned off, no budget, no provider), none: people must.
+  # bot ignores its CRM agents, as CrmAiAgent.active_for does) and can answer:
+  # with AI turned off, no budget or no key of that agent's provider, people must.
   def ai_inbox_ids
-    ai_blocked? ? [] : linked_ai_inbox_ids
+    @ai_inbox_ids ||= ai_blocked? ? [] : linked_ai_inbox_ids.select { |id| ready_entry_agent?(id) }
   end
 
   private
@@ -48,7 +48,25 @@ class Crm::Attendance
   def ai_blocked?
     return @ai_blocked if defined?(@ai_blocked)
 
-    @ai_blocked = Crm::Ai::Client.new(account: @account, feature: 'agent').blocked_reason.present?
+    # The provider is checked per inbox, by its entry agent.
+    @ai_blocked = Crm::Ai::Client.account_blocked_reason(@account, provider_ready: true).present?
+  end
+
+  def ready_entry_agent?(inbox_id)
+    provider, model = entry_agents[inbox_id]
+    model.present? && ready_providers.include?(provider)
+  end
+
+  # inbox id => [provider, model] of the agent that answers first (CrmAiAgent.linked_to order).
+  def entry_agents
+    @entry_agents ||= CrmAiAgentInbox.joins(:crm_ai_agent).where(inbox_id: linked_ai_inbox_ids, crm_ai_agents: { account_id: @account.id })
+                                     .order(CrmAiAgent::ENTRY_ORDER, 'crm_ai_agents.id')
+                                     .pluck(:inbox_id, 'crm_ai_agents.provider', 'crm_ai_agents.model')
+                                     .each_with_object({}) { |(inbox_id, *choice), entries| entries[inbox_id] ||= choice }
+  end
+
+  def ready_providers
+    @ready_providers ||= Crm::Ai::AccountProvider.ready_providers(@account)
   end
 
   def linked_ai_inbox_ids
@@ -61,7 +79,7 @@ class Crm::Attendance
   # CRM AI inboxes keep new conversations pending for the AI; while it is
   # blocked those wait for a person.
   def blocked_ai_inbox_ids
-    ai_blocked? ? linked_ai_inbox_ids : []
+    linked_ai_inbox_ids - ai_inbox_ids
   end
 
   def paused_ids

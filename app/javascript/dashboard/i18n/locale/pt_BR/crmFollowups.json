@@ -145,7 +145,7 @@
         "DISABLED": "A IA da conta está desligada: enquanto isso, as respostas são lidas pelas palavras-chave.",
         "NO_BUDGET": "A IA estava sem orçamento: enquanto isso, as respostas foram lidas pelas palavras-chave.",
         "OVER_BUDGET": "O orçamento de IA do mês acabou: até renovar, as respostas são lidas pelas palavras-chave.",
-        "PROVIDER_MISSING": "A conta ainda não tem API key de IA: enquanto isso, as respostas são lidas pelas palavras-chave.",
+        "PROVIDER_MISSING": "A IA da conta está sem provedor ou sem key: enquanto isso, as respostas são lidas pelas palavras-chave.",
         "OTHER": "A IA da conta não está disponível agora: as respostas são lidas pelas palavras-chave."
       },
       "WAIT_UP_TO": "Esperar a resposta por até",

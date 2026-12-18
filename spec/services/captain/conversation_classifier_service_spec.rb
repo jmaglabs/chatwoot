@@ -75,9 +75,9 @@ RSpec.describe Captain::ConversationClassifierService do
 
   it 'never falls back to the OpenRouter key saved before' do
     CrmAiSetting.sole.update!(openrouter_api_key: 'fixture-openrouter-key')
-    CrmAiSetting.sole.remove_api_key.save!
+    CrmAiProviderKey.sole.destroy!
 
-    expect(described_class.blocked_reason(account)).to eq(:provider_missing)
+    expect(described_class.blocked_reason(conversation)).to eq(:provider_missing)
     expect { classifier.priority }.to raise_error(described_class::Error, 'provider_missing')
     expect(a_request(:any, /openrouter|openai/)).not_to have_been_made
   end

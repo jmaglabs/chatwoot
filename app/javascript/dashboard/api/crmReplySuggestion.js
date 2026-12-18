@@ -7,9 +7,10 @@ class CrmReplySuggestionAPI extends ApiClient {
     super('crm/ai_reply_suggestion', { accountScoped: true });
   }
 
-  // { available, reason }: whether a suggestion can be asked now.
-  getAvailability() {
-    return axios.get(this.url);
+  // { available, reason }: whether a suggestion can be asked now. It depends
+  // on the conversation, which uses the provider of its own AI agent.
+  getAvailability(conversationId) {
+    return axios.get(this.url, { params: { conversation_id: conversationId } });
   }
 
   // conversationId is the display id used in the dashboard URLs.

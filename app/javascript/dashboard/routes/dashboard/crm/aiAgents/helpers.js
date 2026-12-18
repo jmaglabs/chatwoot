@@ -64,6 +64,7 @@ export const channelName = channelType =>
 export const emptyAgent = () => ({
   name: '',
   role: 'specialist',
+  provider: '',
   model: '',
   routing_description: '',
   route_agent_ids: [],
@@ -93,6 +94,7 @@ const idOrNull = value =>
 export const buildPayload = form => ({
   name: form.name.trim(),
   role: ROLES.includes(form.role) ? form.role : 'specialist',
+  provider: form.provider || null,
   model: (form.model || '').trim() || null,
   routing_description: (form.routing_description || '').trim(),
   instructions: form.instructions,
@@ -113,6 +115,24 @@ export const validReplyLimit = value => {
   return (
     Number.isInteger(number) && number >= 1 && number <= LIMITS.MAX_REPLIES
   );
+};
+
+const providersWithKey = data =>
+  (data?.provider_status?.providers || [])
+    .filter(item => item.key_present)
+    .map(item => item.id);
+
+// What is missing in the provider and model of an agent: 'NO_KEY', 'PROVIDER',
+// 'MODEL' or null. Both are required, but an agent whose key was removed can
+// still save its other fields while that choice stays as it was.
+export const providerChoiceProblem = (form, saved, data) => {
+  const ready = providersWithKey(data);
+  const unchanged =
+    saved && form.provider === saved.provider && form.model === saved.model;
+  if (unchanged && !ready.includes(form.provider)) return null;
+  if (data && !ready.length) return 'NO_KEY';
+  if (!form.provider) return 'PROVIDER';
+  return (form.model || '').trim() ? null : 'MODEL';
 };
 
 // Why AI agents cannot answer yet, from the CRM AI settings endpoint, or null.
