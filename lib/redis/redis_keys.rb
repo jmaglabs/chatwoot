@@ -81,6 +81,8 @@ module Redis::RedisKeys
   OPENAI_CONVERSATION_KEY = 'OPEN_AI_CONVERSATION_KEY::V1::%<event_name>s::%<conversation_id>d::%<updated_at>d'.freeze
   # Bridges a WhatsApp call `terminate` that overtook its `connect` so the later connect can finalize it.
   WHATSAPP_CALL_TERMINATE_TOMBSTONE = 'WHATSAPP_CALL_TERMINATE_TOMBSTONE::%<call_id>s'.freeze
+  # Time of the last `calls` webhook of a WhatsApp Cloud inbox (shown on the Ligações tab).
+  WHATSAPP_CALLS_LAST_EVENT = 'WHATSAPP_CALLS_LAST_EVENT::%<channel_id>s'.freeze
   # Holds back re-checking a token that cannot send through a Messaging account.
   WHATSAPP_MESSAGING_ACCOUNT_DENIED = 'WHATSAPP_MESSAGING_ACCOUNT_DENIED::%<channel_id>s::%<access_digest>s'.freeze
 

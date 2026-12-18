@@ -1,5 +1,5 @@
-# Thin client for the Meta Calling API: POST /<PHONE_NUMBER_ID>/calls and
-# GET /<PHONE_NUMBER_ID>/call_permissions. The inbox access token stays on the server;
+# Thin client for the Meta Calling API: POST /<PHONE_NUMBER_ID>/calls,
+# GET /<PHONE_NUMBER_ID>/call_permissions and GET/POST /<PHONE_NUMBER_ID>/settings. The inbox access token stays on the server;
 # agents only talk to Chatwoot.
 class Whatsapp::VoiceCalls::ApiClient
   class Error < StandardError
@@ -54,7 +54,35 @@ class Whatsapp::VoiceCalls::ApiClient
     raise_error('call_permissions', response)
   end
 
+  # Calling settings of the number: GET /<PHONE_NUMBER_ID>/settings -> { 'calling' => { 'status' => 'ENABLED' } }.
+  def calling_settings
+    response = with_network_errors { HTTParty.get(settings_url, headers: headers, timeout: 10) }
+    return response.parsed_response if response.success? && response.parsed_response.is_a?(Hash)
+
+    raise_error('settings', response)
+  end
+
+  # Turns Calling on or off for the number: POST /<PHONE_NUMBER_ID>/settings {"calling":{"status":"ENABLED"}}.
+  def update_calling_status(enabled)
+    body = { calling: { status: enabled ? 'ENABLED' : 'DISABLED' } }
+    response = with_network_errors { HTTParty.post(settings_url, headers: headers, body: body.to_json, timeout: 15) }
+    return true if response.success? && response.parsed_response.is_a?(Hash) && response.parsed_response['success']
+
+    raise_error('update_settings', response)
+  end
+
   private
+
+  def with_network_errors
+    yield
+  rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, Errno::ECONNREFUSED, Errno::ECONNRESET, OpenSSL::SSL::SSLError => e
+    Rails.logger.warn("[WHATSAPP_VOICE_CALL] Meta unreachable channel_id=#{@channel.id}: #{e.class}")
+    raise Error.new('Meta unreachable', code: 'network')
+  end
+
+  def settings_url
+    "#{base_url}/settings"
+  end
 
   def recipient_params(identifier)
     identifier.to_s.match?(RegexHelper::WHATSAPP_BSUID_REGEX) ? { recipient: identifier } : { to: identifier }
