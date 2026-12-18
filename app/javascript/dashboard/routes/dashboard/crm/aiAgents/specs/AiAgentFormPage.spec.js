@@ -7,13 +7,14 @@ import AiAgentFormPage from '../pages/AiAgentFormPage.vue';
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   push: vi.fn(),
+  replace: vi.fn(),
   dispatch: vi.fn(),
   params: {},
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
   useRoute: () => ({ params: mocks.params }),
 }));
 vi.mock('vuex', () => ({ useStore: () => ({ dispatch: mocks.dispatch }) }));
@@ -36,7 +37,17 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 vi.mock('dashboard/api/crmAiAgents', () => ({
-  default: { get: vi.fn(), show: vi.fn(), create: vi.fn(), update: vi.fn() },
+  default: {
+    get: vi.fn(),
+    show: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    saveDraft: vi.fn(),
+    publish: vi.fn(),
+    discardDraft: vi.fn(),
+    test: vi.fn(),
+    getVersions: vi.fn(),
+  },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
@@ -62,6 +73,55 @@ const inboxCheckbox = (wrapper, index) =>
 
 const routeCheckbox = (wrapper, index) =>
   wrapper.findAll('[data-testid="ai-agent-route"]')[index].get('input');
+
+const luna = (overrides = {}) => ({
+  id: 3,
+  name: 'Luna',
+  role: 'specialist',
+  enabled: true,
+  published_version: 2,
+  has_draft: false,
+  draft: null,
+  model: null,
+  routing_description: 'Vendas',
+  route_agent_ids: [4],
+  instructions: 'Oi',
+  knowledge: '',
+  inbox_ids: [8],
+  capabilities: ['handoff'],
+  handoff_team_id: null,
+  handoff_assignee_id: null,
+  handoff_message: null,
+  max_replies_per_conversation: 20,
+  ...overrides,
+});
+
+const lunaConfig = {
+  name: 'Luna',
+  role: 'specialist',
+  model: null,
+  routing_description: 'Vendas',
+  route_agent_ids: [4],
+  instructions: 'Oi',
+  knowledge: '',
+  capabilities: ['handoff'],
+  handoff_team_id: null,
+  handoff_assignee_id: null,
+  handoff_message: '',
+  max_replies_per_conversation: 20,
+};
+
+const openAgent = async (overrides = {}) => {
+  mocks.params = { agentId: '3' };
+  CrmAiAgentsAPI.show.mockResolvedValue({
+    data: { payload: luna(overrides) },
+  });
+  return mountPage();
+};
+
+const find = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
+const isDisabled = (wrapper, id) =>
+  find(wrapper, id).attributes('disabled') !== undefined;
 
 describe('AI agent form', () => {
   beforeEach(() => {
@@ -131,7 +191,9 @@ describe('AI agent form', () => {
     await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
     await flushPromises();
 
+    // Born off: it is tested before any customer talks to it.
     expect(CrmAiAgentsAPI.create).toHaveBeenCalledWith({
+      enabled: false,
       name: 'Luna',
       role: 'triage',
       model: 'gpt-6-sol',
@@ -146,10 +208,10 @@ describe('AI agent form', () => {
       handoff_message: 'Um momento.',
       max_replies_per_conversation: 15,
     });
-    expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.FORM.SAVED');
-    expect(mocks.push).toHaveBeenCalledWith({
-      name: 'crm_ai_agents_index',
-      params: undefined,
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.FORM.CREATED');
+    expect(mocks.replace).toHaveBeenCalledWith({
+      name: 'crm_ai_agents_edit',
+      params: { agentId: 1 },
       query: undefined,
     });
   });
@@ -195,68 +257,159 @@ describe('AI agent form', () => {
     expect(CrmAiAgentsAPI.create).not.toHaveBeenCalled();
   });
 
-  it('loads and updates an existing agent, showing server errors', async () => {
-    mocks.params = { agentId: '3' };
-    CrmAiAgentsAPI.show.mockResolvedValue({
-      data: {
-        payload: {
-          id: 3,
-          name: 'Luna',
-          role: 'specialist',
-          model: null,
-          routing_description: 'Vendas',
-          route_agent_ids: [4],
-          instructions: 'Oi',
-          knowledge: '',
-          inbox_ids: [8],
-          capabilities: ['handoff'],
-          handoff_team_id: null,
-          handoff_assignee_id: null,
-          handoff_message: null,
-          max_replies_per_conversation: 20,
-        },
-      },
-    });
-    CrmAiAgentsAPI.update.mockRejectedValueOnce({
-      response: {
-        data: {
-          message: 'Uma das caixas de entrada já tem outro agente de IA.',
-        },
-      },
-    });
-    const wrapper = await mountPage();
+  it('opens what is published, with nothing to publish until something changes', async () => {
+    const wrapper = await openAgent();
 
     expect(CrmAiAgentsAPI.show).toHaveBeenCalledWith('3');
-    expect(wrapper.get('[data-testid="ai-agent-name"]').element.value).toBe(
-      'Luna'
-    );
+    expect(find(wrapper, 'ai-agent-name').element.value).toBe('Luna');
     // The agent itself is not offered as a route target.
     expect(wrapper.findAll('[data-testid="ai-agent-route"]')).toHaveLength(1);
     expect(routeCheckbox(wrapper, 0).element.checked).toBe(true);
     // Sorted by name: Site (8) comes first.
     expect(inboxCheckbox(wrapper, 0).element.checked).toBe(true);
     expect(inboxCheckbox(wrapper, 1).element.checked).toBe(false);
+    expect(isDisabled(wrapper, 'ai-agent-publish')).toBe(true);
+    expect(isDisabled(wrapper, 'ai-agent-save-draft')).toBe(true);
+    expect(find(wrapper, 'ai-agent-discard').exists()).toBe(false);
+    expect(find(wrapper, 'ai-agent-unsaved').exists()).toBe(false);
 
-    await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
+    await find(wrapper, 'ai-agent-instructions').setValue('Olá');
+    expect(isDisabled(wrapper, 'ai-agent-publish')).toBe(false);
+    expect(find(wrapper, 'ai-agent-unsaved').exists()).toBe(true);
+  });
+
+  it('publishes the form without its inboxes, showing server errors', async () => {
+    CrmAiAgentsAPI.publish.mockRejectedValueOnce({
+      response: { data: { message: 'O nome já está em uso.' } },
+    });
+    const wrapper = await openAgent();
+    await find(wrapper, 'ai-agent-instructions').setValue('Olá');
+
+    await find(wrapper, 'ai-agent-form').trigger('submit');
     await flushPromises();
-    expect(wrapper.get('[data-testid="ai-agent-error"]').text()).toBe(
-      'Uma das caixas de entrada já tem outro agente de IA.'
+    expect(find(wrapper, 'ai-agent-error').text()).toBe(
+      'O nome já está em uso.'
+    );
+    expect(find(wrapper, 'ai-agent-instructions').element.value).toBe('Olá');
+
+    CrmAiAgentsAPI.publish.mockResolvedValueOnce({
+      data: { payload: luna({ instructions: 'Olá', published_version: 3 }) },
+    });
+    await find(wrapper, 'ai-agent-form').trigger('submit');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.publish).toHaveBeenLastCalledWith('3', {
+      ...lunaConfig,
+      instructions: 'Olá',
+    });
+    expect(CrmAiAgentsAPI.update).not.toHaveBeenCalled();
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.DRAFT.PUBLISHED');
+    expect(find(wrapper, 'ai-agent-unsaved').exists()).toBe(false);
+  });
+
+  it('keeps a draft apart from what customers get, and discards it after a confirmation', async () => {
+    const wrapper = await openAgent();
+    const config = { ...lunaConfig, instructions: 'Rascunho' };
+    CrmAiAgentsAPI.saveDraft.mockResolvedValue({
+      data: {
+        payload: luna({
+          has_draft: true,
+          draft: {
+            config,
+            saved_at: '2026-12-18T12:00:00Z',
+            saved_by: 'Ana',
+            outdated: true,
+          },
+        }),
+      },
+    });
+    CrmAiAgentsAPI.discardDraft.mockResolvedValue({
+      data: { payload: luna() },
+    });
+
+    await find(wrapper, 'ai-agent-instructions').setValue('Rascunho');
+    await find(wrapper, 'ai-agent-save-draft').trigger('click');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.saveDraft).toHaveBeenCalledWith('3', config);
+    expect(find(wrapper, 'ai-agent-draft-info').text()).toContain(
+      'CRM_AI_AGENTS.DRAFT.INFO_BY'
+    );
+    expect(find(wrapper, 'ai-agent-draft-outdated').exists()).toBe(true);
+    expect(find(wrapper, 'ai-agent-instructions').element.value).toBe(
+      'Rascunho'
+    );
+    // A saved draft can be published as it is.
+    expect(isDisabled(wrapper, 'ai-agent-publish')).toBe(false);
+
+    await find(wrapper, 'ai-agent-discard').trigger('click');
+    expect(CrmAiAgentsAPI.discardDraft).not.toHaveBeenCalled();
+    await find(wrapper, 'ai-agent-confirm-discard').trigger('click');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.discardDraft).toHaveBeenCalledWith('3');
+    expect(find(wrapper, 'ai-agent-instructions').element.value).toBe('Oi');
+    expect(find(wrapper, 'ai-agent-draft-info').exists()).toBe(false);
+  });
+
+  it('turns the agent off and changes inboxes right away, keeping what was typed', async () => {
+    const wrapper = await openAgent();
+    await find(wrapper, 'ai-agent-instructions').setValue('Olá');
+
+    CrmAiAgentsAPI.update.mockResolvedValueOnce({
+      data: { payload: luna({ enabled: false }) },
+    });
+    await find(wrapper, 'ai-agent-enabled').trigger('click');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.update).toHaveBeenCalledWith('3', { enabled: false });
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.STATUS.TURNED_OFF');
+    expect(find(wrapper, 'ai-agent-status').text()).toContain(
+      'CRM_AI_AGENTS.STATUS.OFF_HELP'
     );
 
-    await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
+    CrmAiAgentsAPI.update.mockResolvedValueOnce({
+      data: { payload: luna({ enabled: false, inbox_ids: [8, 7] }) },
+    });
+    await inboxCheckbox(wrapper, 1).setValue(true);
     await flushPromises();
-    expect(CrmAiAgentsAPI.update).toHaveBeenLastCalledWith(
-      '3',
-      expect.objectContaining({
-        name: 'Luna',
-        role: 'specialist',
-        model: null,
-        routing_description: 'Vendas',
-        route_agent_ids: [4],
-        inbox_ids: [8],
-        handoff_message: '',
-      })
+    expect(CrmAiAgentsAPI.update).toHaveBeenLastCalledWith('3', {
+      inbox_ids: [8, 7],
+    });
+    expect(inboxCheckbox(wrapper, 1).element.checked).toBe(true);
+    expect(find(wrapper, 'ai-agent-instructions').element.value).toBe('Olá');
+    expect(find(wrapper, 'ai-agent-unsaved').exists()).toBe(true);
+  });
+
+  it('draws the inbox as it was when the change is refused', async () => {
+    CrmAiAgentsAPI.update.mockRejectedValueOnce({
+      response: { data: { message: 'Essa caixa já tem uma recepção.' } },
+    });
+    const wrapper = await openAgent();
+
+    await inboxCheckbox(wrapper, 1).setValue(true);
+    await flushPromises();
+    expect(find(wrapper, 'ai-agent-error').text()).toBe(
+      'Essa caixa já tem uma recepção.'
     );
-    expect(mocks.push).toHaveBeenCalled();
+    expect(inboxCheckbox(wrapper, 1).element.checked).toBe(false);
+  });
+
+  it('tests what is on the form and keeps the conversation between tabs', async () => {
+    const wrapper = await openAgent();
+    await find(wrapper, 'ai-agent-instructions').setValue('Olá');
+    const test = wrapper.getComponent({ name: 'AiAgentTest' });
+
+    expect(test.props('config').instructions).toBe('Olá');
+    expect(test.props('isPublished')).toBe(false);
+    expect(wrapper.findComponent({ name: 'AiAgentVersions' }).exists()).toBe(
+      false
+    );
+
+    CrmAiAgentsAPI.getVersions.mockResolvedValue({ data: { payload: [] } });
+    wrapper
+      .getComponent({ name: 'TabBar' })
+      .vm.$emit('tabChanged', { label: 'CRM_AI_AGENTS.TABS.VERSIONS' });
+    await flushPromises();
+    expect(
+      wrapper.getComponent({ name: 'AiAgentVersions' }).props('hasChanges')
+    ).toBe(true);
+    expect(wrapper.findComponent({ name: 'AiAgentTest' }).exists()).toBe(true);
   });
 });

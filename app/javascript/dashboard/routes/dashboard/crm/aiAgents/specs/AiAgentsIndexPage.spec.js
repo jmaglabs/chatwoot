@@ -22,6 +22,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
 vi.mock('dashboard/api/crmAiAgents', () => ({
   default: {
     get: vi.fn(),
+    update: vi.fn(),
     delete: vi.fn(),
   },
 }));
@@ -38,6 +39,8 @@ const agent = (overrides = {}) => ({
   id: 3,
   name: 'Luna',
   role: 'triage',
+  enabled: true,
+  has_draft: false,
   model: 'gpt-6-sol',
   effective_model: 'gpt-6-sol',
   inbox_ids: [7],
@@ -111,6 +114,41 @@ describe('AI agents list', () => {
     );
   });
 
+  it('turns an agent off in the list and marks it, with the drafts', async () => {
+    CrmAiAgentsAPI.get.mockResolvedValue({
+      data: { payload: [agent({ has_draft: true })] },
+    });
+    CrmAiAgentsAPI.update.mockResolvedValue({
+      data: { payload: agent({ enabled: false }) },
+    });
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="ai-agent-off"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="ai-agent-draft"]').exists()).toBe(true);
+
+    await wrapper.get('[data-testid="ai-agent-enabled"]').trigger('click');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.update).toHaveBeenCalledWith(3, { enabled: false });
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.STATUS.TURNED_OFF');
+    expect(wrapper.find('[data-testid="ai-agent-off"]').exists()).toBe(true);
+  });
+
+  it('says why an agent was not turned on', async () => {
+    CrmAiAgentsAPI.get.mockResolvedValue({
+      data: { payload: [agent({ enabled: false })] },
+    });
+    CrmAiAgentsAPI.update.mockRejectedValue({
+      response: { data: { message: 'Essa caixa já tem uma recepção.' } },
+    });
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="ai-agent-enabled"]').trigger('click');
+    await flushPromises();
+    expect(mocks.alert).toHaveBeenCalledWith('Essa caixa já tem uma recepção.');
+    expect(wrapper.find('[data-testid="ai-agent-off"]').exists()).toBe(true);
+  });
+
   it('has no tabs: the knowledge base and the costs are other pages', async () => {
     const wrapper = await mountPage();
 
@@ -174,7 +212,9 @@ describe('AI agents list', () => {
   it('opens the edit page and the new page', async () => {
     const wrapper = await mountPage();
 
-    await wrapper.get('[data-testid="ai-agent-row"] button').trigger('click');
+    await wrapper
+      .get('[data-testid="ai-agent-row"] button:not([role=switch])')
+      .trigger('click');
     expect(mocks.push).toHaveBeenCalledWith({
       name: 'crm_ai_agents_edit',
       params: { agentId: 3 },

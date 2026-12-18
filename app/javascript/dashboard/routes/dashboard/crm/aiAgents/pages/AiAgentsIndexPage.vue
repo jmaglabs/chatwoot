@@ -7,6 +7,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { ROUTES, apiErrorMessage, channelName } from '../helpers';
@@ -41,6 +42,25 @@ const load = async () => {
 
 const openAgent = agent =>
   router.push(accountScopedRoute(ROUTES.EDIT, { agentId: agent.id }));
+
+const toggleEnabled = async (agent, enabled) => {
+  busyId.value = agent.id;
+  try {
+    const { data } = await CrmAiAgentsAPI.update(agent.id, { enabled });
+    agents.value = agents.value.map(item =>
+      item.id === agent.id ? data.payload : item
+    );
+    useAlert(
+      enabled
+        ? t('CRM_AI_AGENTS.STATUS.TURNED_ON')
+        : t('CRM_AI_AGENTS.STATUS.TURNED_OFF')
+    );
+  } catch (error) {
+    useAlert(apiErrorMessage(error, t('CRM_AI_AGENTS.GENERIC_ERROR')));
+  } finally {
+    busyId.value = null;
+  }
+};
 
 const removeAgent = async agent => {
   busyId.value = agent.id;
@@ -138,6 +158,15 @@ onMounted(load);
             data-testid="ai-agent-row"
             class="flex flex-wrap items-center gap-3 px-4 py-3"
           >
+            <Switch
+              data-testid="ai-agent-enabled"
+              :model-value="agent.enabled"
+              :disabled="busyId === agent.id"
+              :aria-label="
+                t('CRM_AI_AGENTS.STATUS.SWITCH', { name: agent.name })
+              "
+              @update:model-value="enabled => toggleEnabled(agent, enabled)"
+            />
             <button
               type="button"
               class="flex flex-col flex-1 min-w-0 gap-1 text-start"
@@ -159,6 +188,20 @@ onMounted(load);
                   "
                 >
                   {{ roleLabel(agent) }}
+                </span>
+                <span
+                  v-if="!agent.enabled"
+                  data-testid="ai-agent-off"
+                  class="px-2 py-0.5 text-xs rounded-full bg-n-slate-3 text-n-slate-11"
+                >
+                  {{ t('CRM_AI_AGENTS.STATUS.OFF') }}
+                </span>
+                <span
+                  v-if="agent.has_draft"
+                  data-testid="ai-agent-draft"
+                  class="px-2 py-0.5 text-xs rounded-full bg-n-amber-3 text-n-amber-11"
+                >
+                  {{ t('CRM_AI_AGENTS.STATUS.DRAFT') }}
                 </span>
               </span>
               <span class="text-xs break-words text-n-slate-11">

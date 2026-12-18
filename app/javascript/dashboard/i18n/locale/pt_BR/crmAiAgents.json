@@ -71,7 +71,7 @@
       "KNOWLEDGE": "Conhecimento",
       "KNOWLEDGE_HELP": "Fatos que o agente pode usar: horários, preços, políticas, perguntas frequentes. Ele não inventa nada fora deste texto.",
       "INBOXES": "Caixas de entrada",
-      "INBOXES_HELP": "O agente atende mensagens novas nessas caixas (inclusive e-mail) enquanto nenhuma pessoa estiver atribuída. Não há botão de ligar: vinculou, está ativo.",
+      "INBOXES_HELP": "O agente ligado atende mensagens novas nessas caixas (inclusive e-mail) enquanto nenhuma pessoa estiver atribuída. Marcar ou desmarcar vale na hora.",
       "NO_INBOXES": "Nenhuma caixa de entrada nesta conta.",
       "ROUTES": "Pode passar a conversa para",
       "ROUTES_HELP": "Este agente escolhe um destes quando o assunto for dele. O agente escolhido continua a conversa, mesmo sem estar vinculado à caixa.",
@@ -88,8 +88,11 @@
       "REPLY_LIMIT": "Limite de respostas por conversa",
       "REPLY_LIMIT_HELP": "Depois desse número de respostas o agente passa a conversa para uma pessoa.",
       "REPLY_LIMIT_INVALID": "O limite de respostas precisa ser um número inteiro de 1 a 200.",
-      "SAVE": "Salvar",
-      "SAVED": "Agente de IA salvo."
+      "INBOXES_SAVED": "Caixas de entrada do agente atualizadas.",
+      "CREATE": "Criar agente",
+      "CREATE_HELP": "O agente começa desligado: depois de criar, teste e ligue.",
+      "CREATED": "Agente criado, ainda desligado. Teste e ligue quando estiver pronto.",
+      "ROUTE_OFF": "(desligado: não recebe conversas)"
     },
     "ROLES": {
       "TRIAGE": "Triagem",
@@ -132,6 +135,80 @@
           "DONE": "Pronto. Agora só a sua equipe atende nesta caixa.",
           "ERROR": "Não foi possível desligar. Tente de novo."
         }
+      }
+    },
+    "STATUS": {
+      "ON": "Ligado",
+      "OFF": "Desligado",
+      "SWITCH": "Ligar ou desligar {name}",
+      "ON_HELP": "Responde os clientes nas caixas de entrada marcadas, com a última versão publicada.",
+      "OFF_HELP": "Não responde ninguém. Teste na aba Testar e ligue quando estiver pronto.",
+      "TURNED_ON": "Agente ligado.",
+      "TURNED_OFF": "Agente desligado. As conversas que esperavam por ele passam para outro agente ligado da caixa ou para a sua equipe.",
+      "VERSION": "Versão {number}",
+      "UNSAVED": "Alterações não salvas",
+      "DRAFT": "Rascunho não publicado"
+    },
+    "TABS": {
+      "CONFIG": "Configuração",
+      "TEST": "Testar",
+      "VERSIONS": "Versões"
+    },
+    "DRAFT": {
+      "SAVE": "Salvar rascunho",
+      "SAVED": "Rascunho salvo. Os clientes continuam com a versão publicada.",
+      "PUBLISH": "Publicar",
+      "PUBLISHED": "Publicado. As próximas respostas já usam esta versão.",
+      "DISCARD": "Descartar rascunho",
+      "DISCARDED": "Rascunho descartado.",
+      "CONFIRM_DISCARD": "Descartar o rascunho e voltar ao que está publicado?",
+      "INFO": "Você está vendo o rascunho salvo em {date}. Os clientes continuam com a versão publicada.",
+      "INFO_BY": "Você está vendo o rascunho salvo em {date} por {name}. Os clientes continuam com a versão publicada.",
+      "OUTDATED": "Atenção: a versão publicada mudou depois que este rascunho começou. Publicar troca tudo pelo que está aqui."
+    },
+    "TEST": {
+      "NOTICE": "Converse como se fosse um cliente. Nada é enviado a ninguém e nenhuma ação acontece de verdade, mas o teste usa a API key desta conta e consome créditos do provedor.",
+      "USING_FORM": "O teste usa o que está na aba Configuração, mesmo sem publicar.",
+      "EMPTY": "Escreva a primeira mensagem do cliente para ver como o agente responde.",
+      "PLACEHOLDER": "Mensagem do cliente",
+      "SEND": "Testar",
+      "RESTART": "Recomeçar",
+      "WRITING": "O agente está escrevendo...",
+      "CUSTOMER": "Cliente (teste)",
+      "TRANSFER": "Passaria a conversa para {name}, que continua o teste.",
+      "HANDOFF": "Passaria a conversa para a equipe. Motivo: {reason}.",
+      "HANDOFF_MESSAGE": "Mensagem ao cliente: {text}",
+      "HANDOFF_SUMMARY": "Resumo para a equipe: {text}",
+      "ACTION": "Faria: {action} ({detail})",
+      "ACTION_INVALID": "Tentou: {action}, mas sem um destino válido. Na conversa real nada aconteceria.",
+      "USAGE": "{model} · {input} tokens de entrada e {output} de saída · {cost} · {seconds} s",
+      "TOTAL": "Custo estimado deste teste: {cost}",
+      "OVER": "O teste acabou aqui: numa conversa real, agora é com a equipe e a IA fica em silêncio.",
+      "ERROR_EMPTY": "A IA não devolveu nenhum texto.",
+      "ERROR_TRANSFER": "A IA tentou passar a conversa para um agente que não existe."
+    },
+    "VERSIONS": {
+      "DESCRIPTION": "Cada mudança publicada fica guardada aqui. Caixas de entrada e ligar ou desligar não fazem parte das versões.",
+      "LOAD_ERROR": "Não foi possível carregar as versões.",
+      "EMPTY": "O histórico começa na primeira mudança publicada.",
+      "CURRENT": "Em uso",
+      "CHANGED": "Mudou: {fields}",
+      "VIEW": "Ver",
+      "CLOSE": "Fechar",
+      "RESTORE": "Restaurar",
+      "CONFIRM": "Publicar de novo a versão {number}? Os clientes passam a falar com ela na hora.",
+      "CONFIRM_UNSAVED": "As alterações não salvas na aba Configuração serão perdidas.",
+      "RESTORED": "Versão {number} em uso de novo.",
+      "RESTORED_PARTLY": "Versão {number} em uso de novo. Confira o que não existe mais e ficou em branco: {fields}.",
+      "GONE": "(não existe mais)",
+      "BLANK": "Em branco",
+      "SOURCES": {
+        "INITIAL": "Como estava antes do histórico",
+        "CREATED": "Criação",
+        "PUBLISHED": "Publicação",
+        "EDITED": "Alteração direta",
+        "RESTORED": "Restauração",
+        "SUGGESTION": "Sugestão aprovada"
       }
     }
   },

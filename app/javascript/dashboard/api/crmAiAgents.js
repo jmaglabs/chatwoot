@@ -7,6 +7,37 @@ class CrmAiAgentsAPI extends ApiClient {
     super('crm/ai_agents', { accountScoped: true });
   }
 
+  // Configuration kept aside: customers see nothing until it is published.
+  saveDraft(id, config) {
+    return axios.put(`${this.url}/${id}/draft`, config);
+  }
+
+  discardDraft(id) {
+    return axios.delete(`${this.url}/${id}/draft`);
+  }
+
+  publish(id, config) {
+    return axios.post(`${this.url}/${id}/publish`, config);
+  }
+
+  // One answer for a made-up conversation. Sends nothing to customers, but
+  // uses the credits of the account's AI key.
+  test(id, data) {
+    return axios.post(`${this.url}/${id}/test`, data);
+  }
+
+  getVersions(id) {
+    return axios.get(`${this.url}/${id}/versions`);
+  }
+
+  getVersion(id, versionId) {
+    return axios.get(`${this.url}/${id}/versions/${versionId}`);
+  }
+
+  restoreVersion(id, versionId) {
+    return axios.post(`${this.url}/${id}/versions/${versionId}/restore`);
+  }
+
   getHandoffs(params = {}) {
     return axios.get(this.handoffsUrl, { params });
   }

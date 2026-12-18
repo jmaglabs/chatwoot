@@ -71,7 +71,7 @@
       "KNOWLEDGE": "Knowledge",
       "KNOWLEDGE_HELP": "Facts the agent may use: hours, prices, policies, FAQ. It does not invent anything outside this text.",
       "INBOXES": "Inboxes",
-      "INBOXES_HELP": "The agent answers new messages in these inboxes (email too) while no person is assigned. There is no on switch: once linked, it is active.",
+      "INBOXES_HELP": "When on, the agent answers new messages in these inboxes (email too) while no person is assigned. Checking or unchecking acts right away.",
       "NO_INBOXES": "No inboxes in this account.",
       "ROUTES": "Can pass the conversation to",
       "ROUTES_HELP": "This agent picks one of these when the subject is theirs. The chosen agent continues the conversation, even when it is not linked to the inbox.",
@@ -88,8 +88,11 @@
       "REPLY_LIMIT": "Reply limit per conversation",
       "REPLY_LIMIT_HELP": "After this many replies the agent passes the conversation to a person.",
       "REPLY_LIMIT_INVALID": "The reply limit must be a whole number from 1 to 200.",
-      "SAVE": "Save",
-      "SAVED": "AI agent saved."
+      "INBOXES_SAVED": "Agent inboxes updated.",
+      "CREATE": "Create agent",
+      "CREATE_HELP": "The agent starts off: after creating it, test it and turn it on.",
+      "CREATED": "Agent created, still off. Test it and turn it on when it is ready.",
+      "ROUTE_OFF": "(off: does not receive conversations)"
     },
     "ROLES": {
       "TRIAGE": "Triage",
@@ -132,6 +135,80 @@
           "DONE": "Done. Only your team answers in this inbox now.",
           "ERROR": "Could not turn it off. Try again."
         }
+      }
+    },
+    "STATUS": {
+      "ON": "On",
+      "OFF": "Off",
+      "SWITCH": "Turn {name} on or off",
+      "ON_HELP": "Answers customers in the checked inboxes, with the last published version.",
+      "OFF_HELP": "Answers nobody. Try it in the Test tab and turn it on when it is ready.",
+      "TURNED_ON": "Agent turned on.",
+      "TURNED_OFF": "Agent turned off. The conversations waiting for it go to another agent that is on in the inbox or to your team.",
+      "VERSION": "Version {number}",
+      "UNSAVED": "Unsaved changes",
+      "DRAFT": "Unpublished draft"
+    },
+    "TABS": {
+      "CONFIG": "Configuration",
+      "TEST": "Test",
+      "VERSIONS": "Versions"
+    },
+    "DRAFT": {
+      "SAVE": "Save draft",
+      "SAVED": "Draft saved. Customers stay with the published version.",
+      "PUBLISH": "Publish",
+      "PUBLISHED": "Published. The next answers already use this version.",
+      "DISCARD": "Discard draft",
+      "DISCARDED": "Draft discarded.",
+      "CONFIRM_DISCARD": "Discard the draft and go back to what is published?",
+      "INFO": "You are seeing the draft saved on {date}. Customers stay with the published version.",
+      "INFO_BY": "You are seeing the draft saved on {date} by {name}. Customers stay with the published version.",
+      "OUTDATED": "Careful: the published version changed after this draft was started. Publishing replaces everything with what is here."
+    },
+    "TEST": {
+      "NOTICE": "Talk as if you were a customer. Nothing is sent to anyone and no action really happens, but the test uses this account's API key and spends credits at the provider.",
+      "USING_FORM": "The test uses what is in the Configuration tab, even when it is not published.",
+      "EMPTY": "Write the customer's first message to see how the agent answers.",
+      "PLACEHOLDER": "Customer message",
+      "SEND": "Test",
+      "RESTART": "Start over",
+      "WRITING": "The agent is writing...",
+      "CUSTOMER": "Customer (test)",
+      "TRANSFER": "It would pass the conversation to {name}, who continues the test.",
+      "HANDOFF": "It would pass the conversation to the team. Reason: {reason}.",
+      "HANDOFF_MESSAGE": "Message to the customer: {text}",
+      "HANDOFF_SUMMARY": "Summary for the team: {text}",
+      "ACTION": "It would do: {action} ({detail})",
+      "ACTION_INVALID": "It tried: {action}, but with no valid target. In a real conversation nothing would happen.",
+      "USAGE": "{model} · {input} input and {output} output tokens · {cost} · {seconds} s",
+      "TOTAL": "Estimated cost of this test: {cost}",
+      "OVER": "The test ends here: in a real conversation it is now with the team and the AI stays quiet.",
+      "ERROR_EMPTY": "The AI returned no text.",
+      "ERROR_TRANSFER": "The AI tried to pass the conversation to an agent that does not exist."
+    },
+    "VERSIONS": {
+      "DESCRIPTION": "Every published change is kept here. The inboxes and the on/off switch are not part of the versions.",
+      "LOAD_ERROR": "Could not load the versions.",
+      "EMPTY": "The history starts with the first published change.",
+      "CURRENT": "In use",
+      "CHANGED": "Changed: {fields}",
+      "VIEW": "View",
+      "CLOSE": "Close",
+      "RESTORE": "Restore",
+      "CONFIRM": "Publish version {number} again? Customers start talking to it right away.",
+      "CONFIRM_UNSAVED": "The unsaved changes in the Configuration tab will be lost.",
+      "RESTORED": "Version {number} is in use again.",
+      "RESTORED_PARTLY": "Version {number} is in use again. Check what no longer exists and was left blank: {fields}.",
+      "GONE": "(no longer exists)",
+      "BLANK": "Blank",
+      "SOURCES": {
+        "INITIAL": "How it was before the history",
+        "CREATED": "Creation",
+        "PUBLISHED": "Publication",
+        "EDITED": "Direct change",
+        "RESTORED": "Restored",
+        "SUGGESTION": "Approved suggestion"
       }
     }
   },
