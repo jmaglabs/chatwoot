@@ -136,4 +136,13 @@ describe('AI agents of an inbox', () => {
     expect(CrmAiAgentsAPI.update).toHaveBeenCalledWith(3, { inbox_ids: [] });
     expect(wrapper.emitted('linkedCount').at(-1)).toEqual([0]);
   });
+
+  it('tells when the list is ready, apart from when it failed', async () => {
+    const wrapper = await mountPanel();
+    expect(wrapper.emitted('loaded')).toEqual([[true]]);
+
+    CrmAiAgentsAPI.get.mockRejectedValueOnce(new Error('offline'));
+    await wrapper.vm.reload();
+    expect(wrapper.emitted('loaded').at(-1)).toEqual([false]);
+  });
 });

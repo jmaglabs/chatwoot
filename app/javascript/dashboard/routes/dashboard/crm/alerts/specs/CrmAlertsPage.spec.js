@@ -422,6 +422,20 @@ describe('Central de alertas', () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
+  it('says the team keeps the conversation when the inbox has no AI', async () => {
+    CrmAiAgentsAPI.resolveHandoff.mockResolvedValue({
+      data: { payload: { id: 11, ai_active: false } },
+    });
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="crm-alert-give-back"]').trigger('click');
+    await flushPromises();
+
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'CRM_AI_AGENTS.HANDOFFS.NO_AI_IN_INBOX'
+    );
+  });
+
   it('keeps the alert and warns when attending fails', async () => {
     CrmAiAgentsAPI.acknowledgeHandoff.mockRejectedValue(new Error('offline'));
     const wrapper = await mountPage();

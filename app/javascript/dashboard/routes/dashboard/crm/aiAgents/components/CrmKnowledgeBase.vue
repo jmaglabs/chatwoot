@@ -11,8 +11,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmKnowledgeSuggestions from './CrmKnowledgeSuggestions.vue';
 import { apiErrorMessage } from '../helpers';
 
-// "Base de conhecimento" tab of the AI agents page: articles of the account
-// that every CRM AI agent and "Sugerir resposta" read as facts.
+// Content of the "Base de conhecimento" page: articles of the account that every CRM AI agent and "Sugerir resposta" read as facts.
 const { t } = useI18n();
 
 const DEFAULT_META = { max_title: 150, max_content: 4000, max_items: 300 };
@@ -142,7 +141,6 @@ onMounted(load);
 
 <template>
   <section class="flex flex-col gap-4" data-testid="crm-knowledge">
-    <p class="mb-0 text-sm text-n-slate-11">{{ t('CRM_KNOWLEDGE.INTRO') }}</p>
     <CrmKnowledgeSuggestions @approved="addApproved" />
 
     <div v-if="isLoading" class="flex justify-center py-10">

@@ -23,6 +23,8 @@ class AgentBotInbox < ApplicationRecord
   belongs_to :account
   enum :status, { active: 0, inactive: 1 }
 
+  after_destroy_commit -> { inbox&.release_bot_conversations_later }
+
   private
 
   def ensure_exclusive_bot_provider

@@ -5,11 +5,11 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import CrmAiProvider from './Provider.vue';
 import OpenRouterKey from './OpenRouterKey.vue';
-import { ROUTES, TABS } from '../../crm/aiAgents/helpers';
+import { ROUTES } from '../../crm/aiAgents/helpers';
 
 // Settings > Inteligência artificial (account admins only). Each account
-// brings its own keys; the optional monthly limit and the costs stay on the AI
-// agents page.
+// brings its own keys; the optional monthly limit and the costs stay in
+// Agente de IA > Custos e uso.
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 </script>
@@ -32,7 +32,7 @@ const { accountScopedRoute } = useAccount();
         >
           {{ t('CRM_AI.SETTINGS_PAGE.COSTS') }}
           <router-link
-            :to="accountScopedRoute(ROUTES.INDEX, {}, { tab: TABS.COSTS })"
+            :to="accountScopedRoute(ROUTES.USAGE)"
             class="font-medium underline"
             data-testid="ai-settings-costs-link"
           >

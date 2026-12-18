@@ -39,6 +39,12 @@ module InboxBotStatus
     CrmAiAgentInbox.exists?(inbox_id: id)
   end
 
+  # An agent or bot left this inbox: when nothing else answers here, the
+  # conversations that waited for it go to the team.
+  def release_bot_conversations_later
+    Inboxes::ReleaseBotConversationsJob.schedule(id) if automation_mode.nil?
+  end
+
   private
 
   # Bot links can outlive their bot until async cleanup runs.

@@ -1,5 +1,5 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
-import { reactive, ref } from 'vue';
+import { ref } from 'vue';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import AiAgentsIndexPage from '../pages/AiAgentsIndexPage.vue';
@@ -7,14 +7,11 @@ import AiAgentsIndexPage from '../pages/AiAgentsIndexPage.vue';
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   push: vi.fn(),
-  replace: vi.fn(),
-  route: null,
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('vue-router', () => ({
-  useRoute: () => mocks.route,
-  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
+  useRouter: () => ({ push: mocks.push }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -29,16 +26,6 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
   },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
-vi.mock('../../../settings/crmAi/Index.vue', () => ({
-  default: {
-    emits: ['saved'],
-    template:
-      '<section data-testid="costs-stub"><button data-testid="costs-save" @click="$emit(\'saved\')" /></section>',
-  },
-}));
-vi.mock('../components/CrmKnowledgeBase.vue', () => ({
-  default: { template: '<section data-testid="knowledge-stub" />' },
-}));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -62,11 +49,7 @@ const readySettings = {
   provider_status: { configured: true },
 };
 
-const mountPage = async (tab = undefined) => {
-  mocks.route = reactive({ name: 'crm_ai_agents_index', query: { tab } });
-  mocks.replace.mockImplementation(to => {
-    mocks.route.query = to.query;
-  });
+const mountPage = async () => {
   const wrapper = mount(AiAgentsIndexPage, {
     global: { stubs: { RouterLink: RouterLinkStub, Spinner: true } },
   });
@@ -118,44 +101,11 @@ describe('AI agents list', () => {
     );
   });
 
-  it('switches tabs through the URL and shows costs inside the same page', async () => {
+  it('has no tabs: the knowledge base and the costs are other pages', async () => {
     const wrapper = await mountPage();
 
-    await wrapper.get('[data-testid="ai-tab-costs"]').trigger('click');
-    expect(mocks.replace).toHaveBeenCalledWith(
-      expect.objectContaining({ query: { tab: 'costs' } })
-    );
-    await flushPromises();
-    expect(wrapper.find('[data-testid="costs-stub"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="ai-agent-row"]').exists()).toBe(false);
-    expect(
-      wrapper.get('[data-testid="ai-tab-costs"]').attributes()
-    ).toHaveProperty('aria-current', 'page');
-  });
-
-  it('shows the knowledge base tab between agents and costs, with no provider tab', async () => {
-    const wrapper = await mountPage('knowledge');
-
-    expect(
-      wrapper.findAll('nav button').map(item => item.attributes('data-testid'))
-    ).toEqual(['ai-tab-agents', 'ai-tab-knowledge', 'ai-tab-costs']);
-    expect(wrapper.get('[data-testid="ai-tab-knowledge"]').text()).toBe(
-      'CRM_AI_AGENTS.TABS.KNOWLEDGE'
-    );
-    expect(wrapper.find('[data-testid="knowledge-stub"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="ai-agent-row"]').exists()).toBe(false);
-  });
-
-  it('opens on the costs tab when the link asks for it', async () => {
-    const wrapper = await mountPage('costs');
-
-    expect(wrapper.find('[data-testid="costs-stub"]').exists()).toBe(true);
-  });
-
-  it('sends old links to the provider tab to Settings > Inteligência artificial', async () => {
-    await mountPage('provider');
-
-    expect(mocks.replace).toHaveBeenCalledWith({ name: 'settings_ai' });
+    expect(wrapper.find('nav').exists()).toBe(false);
+    expect(wrapper.findAll('[data-testid="ai-agent-new"]')).toHaveLength(1);
   });
 
   it('asks for the account API key and links to Settings > Inteligência artificial', async () => {
@@ -195,27 +145,6 @@ describe('AI agents list', () => {
     expect(warning.findComponent(RouterLinkStub).exists()).toBe(false);
   });
 
-  it('checks the setup again after the settings are saved', async () => {
-    CrmAiAPI.getSettings.mockResolvedValueOnce({
-      data: {
-        settings: { enabled: true },
-        provider_status: { configured: false },
-      },
-    });
-    CrmAiAPI.getSettings.mockResolvedValue({ data: readySettings });
-    const wrapper = await mountPage('costs');
-    expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
-      true
-    );
-
-    await wrapper.get('[data-testid="costs-save"]').trigger('click');
-    await flushPromises();
-
-    expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
-      false
-    );
-  });
-
   it('deletes an agent only after confirmation', async () => {
     CrmAiAgentsAPI.delete.mockResolvedValue({});
     const wrapper = await mountPage();
@@ -244,16 +173,6 @@ describe('AI agents list', () => {
     await wrapper.get('[data-testid="ai-agent-new"]').trigger('click');
     expect(mocks.push).toHaveBeenLastCalledWith({
       name: 'crm_ai_agents_new',
-      params: undefined,
-      query: undefined,
-    });
-  });
-
-  it('sends old links of the handoffs tab to the alerts center', async () => {
-    await mountPage('handoffs');
-
-    expect(mocks.replace).toHaveBeenCalledWith({
-      name: 'crm_alerts',
       params: undefined,
       query: undefined,
     });

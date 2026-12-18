@@ -1,5 +1,6 @@
 {
   "CRM_KNOWLEDGE": {
+    "PAGE_TITLE": "Base de conhecimento",
     "INTRO": "Artigos que todos os agentes de IA e o \"Sugerir resposta\" usam como fatos: preços, entrega, políticas, horários. Quando a base fica grande, a IA escolhe os artigos mais ligados ao que o cliente perguntou.",
     "COUNT": "{count} de {max} artigos · {active} ligados",
     "SEARCH": "Buscar artigos",
@@ -45,7 +46,7 @@
     "HINT": "Uma vez por dia a IA lê as conversas resolvidas que a sua equipe respondeu e sugere artigos e notas sobre o contato. Também lê as conversas que um agente de IA passou para uma pessoa e sugere o que acrescentar às instruções desse agente. Nada entra na base de conhecimento, nas notas do contato ou nas instruções sem a aprovação de um administrador. Usa o orçamento de IA da conta.",
     "ON": "Aprender com as conversas está ligado. As sugestões chegam uma vez por dia.",
     "OFF": "Aprender com as conversas está desligado.",
-    "AI_BLOCKED": "Ligado, mas a IA do CRM está pausada, sem API key ou no limite mensal: nenhuma sugestão chega enquanto isso. Configure a API key e o limite em Agentes de IA > Provedor e Custos e uso.",
+    "AI_BLOCKED": "Ligado, mas a IA do CRM está pausada, sem API key ou no limite mensal: nenhuma sugestão chega enquanto isso. Configure a API key em Configurações › Inteligência artificial e o limite em Agente de IA › Custos e uso.",
     "EMPTY_ON": "Nenhuma sugestão esperando. As novas chegam uma vez por dia.",
     "EMPTY_OFF": "Ligue para receber sugestões de artigos, notas do contato e instruções para os agentes de IA tiradas das conversas.",
     "FROM_CONVERSATION": "Da conversa #{id}",

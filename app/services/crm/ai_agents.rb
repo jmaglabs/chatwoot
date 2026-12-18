@@ -12,6 +12,7 @@ module Crm::AiAgents
   HANDOFF_SOURCE = 'ai_handoff'.freeze
   OUTBOUND_SOURCES = [OUTBOUND_SOURCE, HANDOFF_SOURCE].freeze
   HUMAN_TOOK_OVER = 'human_took_over'.freeze
+  TURNED_OFF = 'ai_turned_off'.freeze
 
   def self.active_for_inbox?(inbox)
     CrmAiAgent.active_for(inbox).present?
@@ -38,13 +39,13 @@ module Crm::AiAgents
   end
 
   # Why a queued AI answer must not go out any more, or nil: a person is
-  # assigned, the AI was paused (handoff or human reply) or the conversation
-  # was closed after the answer entered the queue.
+  # assigned, the AI was paused (handoff or human reply), the conversation was
+  # closed or the inbox has no AI agent any more since the answer was queued.
   def self.delivery_skip_reason(conversation)
     return HUMAN_TOOK_OVER if conversation.assignee_id.present? || CrmAiHandoff.paused_for?(conversation)
     return 'conversation_closed' if conversation.resolved? || conversation.snoozed?
 
-    nil
+    TURNED_OFF unless active_for_inbox?(conversation.inbox)
   end
 
   # Drops AI bubbles still waiting in the queue (a human took over or the

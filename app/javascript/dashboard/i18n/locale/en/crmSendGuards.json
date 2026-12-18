@@ -105,6 +105,7 @@
         "ACCOUNT_PAUSED": "Automated sends of the account were paused.",
         "HUMAN_TOOK_OVER": "A person took over the conversation before sending.",
         "CONVERSATION_CLOSED": "The conversation was resolved or snoozed before sending.",
+        "AI_TURNED_OFF": "The inbox had no AI agent any more before sending.",
         "MODULE_DISABLED": "The module that queued it was turned off for the account.",
         "OTHER": "Reason: {code}"
       }

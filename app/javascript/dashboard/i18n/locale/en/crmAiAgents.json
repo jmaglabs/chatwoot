@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "AI Agents",
     "TITLE": "AI Agents",
-    "DESCRIPTION": "Internal AI agents answer customers in the inboxes and emails they are linked to. An inbox can have several: one triage agent, which answers first and passes the conversation to the right specialist (e.g. finance), and as many specialists as you want. Each inbox uses internal agents or an external bot (Settings > Bots), never both.",
+    "DESCRIPTION": "Agents answer customers in the inboxes you choose. Each inbox uses these agents or an external bot, added in Settings › Bots (API and MCP), never both.",
     "LOAD_ERROR": "Could not load the AI agents.",
     "RETRY": "Try again",
     "CANCEL": "Cancel",
@@ -23,7 +23,8 @@
     },
     "HANDOFFS": {
       "GIVE_BACK": "Give back to AI",
-      "GIVEN_BACK": "The AI answers this conversation again."
+      "GIVEN_BACK": "The AI answers this conversation again.",
+      "NO_AI_IN_INBOX": "This inbox has no AI. The alert was closed and the conversation stays with the team."
     },
     "REASONS": {
       "REQUESTED_BY_AI": "The AI could not help",
@@ -82,11 +83,6 @@
       "SAVE": "Save",
       "SAVED": "AI agent saved."
     },
-    "TABS": {
-      "AGENTS": "Agents",
-      "KNOWLEDGE": "Knowledge base",
-      "COSTS": "Costs and usage"
-    },
     "ROLES": {
       "TRIAGE": "Triage",
       "SPECIALIST": "Specialist"
@@ -99,19 +95,35 @@
       "SAVED": "Inbox AI agents updated.",
       "UNLINKED": "Internal agents removed from this inbox.",
       "EXTERNAL_TITLE": "External bot",
-      "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in Settings > Bots.",
+      "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in Settings › Bots (API and MCP).",
       "MODE": {
         "TITLE": "Who answers automatically in this inbox",
-        "DESC": "Choose one mode. Both are never active at the same time.",
+        "DESC": "Choose one mode. Only one is active at a time.",
         "CRM_AI_AGENTS": "Internal AI agents",
         "CRM_AI_AGENTS_HELP": "The system AI agents answer here (several per inbox, with triage and specialists).",
         "EXTERNAL_BOT": "External bot",
         "EXTERNAL_BOT_HELP": "A bot of yours answers through webhook, API or MCP (Claude, Codex and others).",
+        "NONE": "None",
+        "NONE_HELP": "Nothing answers on its own here. Only your team does. Follow-ups, campaigns, automations, greeting and out-of-office messages that are on keep sending.",
         "ACTIVE": "In use",
         "BOT_IN_USE": "This inbox uses the external bot \"{name}\". Disconnect the bot to use internal agents.",
         "DIALOGFLOW_IN_USE": "This inbox uses Dialogflow. Turn it off for this inbox in Settings > Integrations > Dialogflow to use internal agents.",
         "AGENTS_IN_USE": "This inbox uses {count} internal AI agent(s). Remove them from this inbox to connect an external bot.",
-        "UNLINK_AGENTS": "Remove internal agents from this inbox"
+        "UNLINK_AGENTS": "Remove internal agents from this inbox",
+        "NOTHING_CHOSEN": "While nothing is connected, this inbox stays on \"None\".",
+        "LOAD_ERROR": "Could not check who answers in this inbox. Refresh the page and try again.",
+        "NONE_CONFIRM": {
+          "TITLE": "Leave this inbox without automatic answers?",
+          "DESC": "This will be turned off in this inbox:",
+          "AGENTS": "1 internal AI agent | {count} internal AI agents",
+          "BOT": "External bot \"{name}\"",
+          "DIALOGFLOW": "Dialogflow (to use it again, connect it in Settings > Integrations)",
+          "UNKNOWN": "Any AI agent or bot connected to it",
+          "KEEP": "Agents and bots are not deleted and stay in the other inboxes. Conversations that were waiting for them go to your team.",
+          "CONFIRM": "Turn off",
+          "DONE": "Done. Only your team answers in this inbox now.",
+          "ERROR": "Could not turn it off. Try again."
+        }
       }
     }
   },
