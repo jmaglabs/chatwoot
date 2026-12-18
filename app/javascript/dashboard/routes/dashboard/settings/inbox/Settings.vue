@@ -1612,8 +1612,6 @@ export default {
             :health-data="healthData"
             :health-error="healthError"
             :is-embedded-signup="isEmbeddedSignupWhatsApp"
-            :is-registering-webhook="isRegisteringWebhook"
-            @register-webhook="registerWebhook"
             @go-to-configuration="goToWhatsAppConfiguration"
           />
         </div>

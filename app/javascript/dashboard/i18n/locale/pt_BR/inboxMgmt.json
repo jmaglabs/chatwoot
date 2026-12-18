@@ -1236,11 +1236,11 @@
         "TITLE": "Configuração do Webhook",
         "DESCRIPTION": "A URL do webhook é obrigatória para que sua conta do WhatsApp Business receba mensagens dos clientes",
         "ACTION_REQUIRED": "Webhook não configurado",
-        "REGISTER_BUTTON": "Cadastrar Webhook",
-        "REGISTER_HINT": "Aponta este número para o Chatwoot na Meta. Use só se a Meta ainda não estiver enviando as mensagens para cá.",
-        "REGISTER_CONFIRM_TITLE": "Apontar este número para o Chatwoot?",
-        "REGISTER_CONFIRM_DESCRIPTION": "A Meta vai enviar as mensagens deste número para o Chatwoot. Este endereço vale acima do endereço geral do app da Meta. Se outro sistema recebe as mensagens deste número pelo mesmo app, ele deixa de receber.",
-        "REGISTER_CONFIRM_BUTTON": "Cadastrar",
+        "GUIDANCE": {
+          "NOT_CONFIGURED": "Este número ainda não recebe mensagens. Cadastre a URL e o token de verificação no seu app da Meta. Os dois estão na aba Configuração desta caixa.",
+          "URL_MISMATCH": "A Meta está enviando as mensagens deste número para outro endereço. Troque a URL no seu app da Meta pela esperada. A URL e o token de verificação estão na aba Configuração desta caixa.",
+          "OWN_ADDRESS": "Este número tem um endereço próprio na Meta, que vale no lugar do endereço do app. Trocar só no app não resolve: peça a quem configurou para remover esse endereço ou trocá-lo pelo esperado."
+        },
         "REGISTER_SUCCESS": "Webhook cadastrado com sucesso",
         "REGISTER_ERROR": "Falha ao cadastrar webhook. Por favor, tente novamente.",
         "CONFIGURED_SUCCESS": "Webhook configurado com sucesso",

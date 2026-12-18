@@ -154,61 +154,46 @@ describe('AccountHealth', () => {
       }
     );
 
-    describe('register button', () => {
-      const HINT = 'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.REGISTER_HINT';
-      const open = vi.fn();
-      const close = vi.fn();
-      const mountWithDialog = configured =>
-        shallowMount(AccountHealth, {
-          props: { healthData: health(configured) },
-          global: {
-            stubs: {
-              Dialog: {
-                name: 'Dialog',
-                emits: ['confirm', 'close'],
-                setup: (_, { expose }) => {
-                  expose({ open, close });
-                  return () => null;
-                },
-              },
-            },
-          },
+    describe('guidance', () => {
+      const GUIDANCE = 'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.GUIDANCE';
+      const other = 'https://other.example.test/hook';
+      const mountWith = webhookConfiguration =>
+        mountComponent({
+          ...health(undefined),
+          webhook_configuration: webhookConfiguration,
         });
-      const registerButton = wrapper => wrapper.findAllComponents(ButtonV4)[1];
 
-      beforeEach(() => {
-        open.mockClear();
-        close.mockClear();
-      });
+      it.each([
+        ['NOT_CONFIGURED', {}],
+        ['URL_MISMATCH', { application: other }],
+        ['OWN_ADDRESS', { phone_number: other, application: single }],
+        [
+          'OWN_ADDRESS',
+          { whatsapp_business_account: other, application: single },
+        ],
+      ])(
+        'shows %s and only leads to the configuration tab',
+        async (key, configuration) => {
+          const wrapper = mountWith(configuration);
+          expect(wrapper.text()).toContain(`${GUIDANCE}.${key}`);
 
-      it.each([undefined, 'https://other.example.test/hook'])(
-        'explains itself and asks before changing the destination (%s)',
-        async configured => {
-          const wrapper = mountWithDialog(configured);
-          expect(wrapper.text()).toContain(HINT);
+          const buttons = wrapper
+            .findAllComponents(ButtonV4)
+            .filter(button => !button.props('icon'));
+          expect(buttons).toHaveLength(2);
+          await buttons[1].trigger('click');
 
-          await registerButton(wrapper).trigger('click');
-
-          expect(open).toHaveBeenCalledOnce();
-          expect(wrapper.emitted('registerWebhook')).toBeUndefined();
-
-          await wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
-
-          expect(close).toHaveBeenCalledOnce();
-          expect(wrapper.emitted('registerWebhook')).toHaveLength(1);
+          expect(wrapper.emitted('goToConfiguration')).toHaveLength(1);
         }
       );
 
-      it('does not register when the dialog is closed', async () => {
-        const wrapper = mountWithDialog(undefined);
-        await registerButton(wrapper).trigger('click');
-        await wrapper.findComponent({ name: 'Dialog' }).vm.$emit('close');
+      it('shows nothing to do once the webhook is configured', () => {
+        const wrapper = mountWith({ application: single });
 
-        expect(wrapper.emitted('registerWebhook')).toBeUndefined();
-      });
-
-      it('shows no hint once the webhook is configured', () => {
-        expect(mountWithDialog(single).text()).not.toContain(HINT);
+        expect(wrapper.text()).not.toContain(GUIDANCE);
+        expect(wrapper.text()).not.toContain(
+          'INBOX_MGMT.ACCOUNT_HEALTH.ERRORS.GO_TO_CONFIGURATION'
+        );
       });
     });
   });
