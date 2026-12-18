@@ -1304,6 +1304,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_26_100000) do
     t.boolean "enabled", default: false, null: false
     t.string "sync_status", limit: 20, default: "pending", null: false
     t.string "sync_error", limit: 255
+    t.datetime "access_alerted_at"
     t.datetime "last_synced_at"
     t.datetime "retry_at"
     t.date "synced_through"

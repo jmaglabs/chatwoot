@@ -27,6 +27,7 @@ class CreateCrmAdSpend < ActiveRecord::Migration[8.0]
       t.boolean :enabled, null: false, default: false
       t.string :sync_status, limit: 20, null: false, default: 'pending'
       t.string :sync_error, limit: 255
+      t.datetime :access_alerted_at
       t.datetime :last_synced_at
       t.datetime :retry_at
       t.date :synced_through

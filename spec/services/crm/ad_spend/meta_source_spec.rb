@@ -52,6 +52,7 @@ RSpec.describe Crm::AdSpend::MetaSource, :meta_ads do
     'a missing permission' => [403, 200, nil, :access_lost],
     'an ad account the token cannot see' => [400, 100, 33, :access_lost],
     'too much data' => [400, 100, 1_487_534, :too_much_data],
+    'a request to reduce the data' => [500, 1, nil, :too_much_data],
     'the limit of the app' => [400, 4, 1_504_022, :limit],
     'the limit of the ad account' => [400, 80_000, 2_446_079, :limit],
     'an internal error' => [500, 2, nil, :unavailable]

@@ -3,6 +3,8 @@
 #   synced_through       last day covered by the latest complete reading
 #   history_start        first day of the initial import (90 days back)
 #   history_loaded_from  oldest day already imported
+#   access_alerted_at    the administrators know the access is lost; empty again
+#                        after a reading that worked
 # Turning it off stops the reading and keeps the numbers.
 class CrmAdAccount < ApplicationRecord
   PLATFORMS = %w[meta].freeze

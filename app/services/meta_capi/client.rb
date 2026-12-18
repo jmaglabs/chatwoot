@@ -14,6 +14,10 @@ class MetaCapi::Client
       status.nil?
     end
 
+    def read_timeout?
+      network_error? && error_message == 'Net::ReadTimeout'
+    end
+
     # 401, OAuthException 190 (expired or revoked token) or 102 (session).
     def token_refused?
       status == 401 || [190, 102].include?(error_code)

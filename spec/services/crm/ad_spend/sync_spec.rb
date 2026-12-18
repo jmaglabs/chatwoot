@@ -106,6 +106,22 @@ RSpec.describe Crm::AdSpend::Sync, :meta_ads do
     expect(CrmAdSpend.count).to eq(4)
   end
 
+  it 'asks for fewer days after code 1 or a timeout, and keeps the smaller size' do
+    loaded
+    ad_account.update!(synced_through: today - 10)
+    answers = [->(_) { { status: 500, body: meta_ads_error(1) } }, ->(_) { raise Net::ReadTimeout }]
+    stub_request(:get, insights).with(query: hash_including({})).to_return do |request|
+      answer = answers.shift
+      answer ? answer.call(request) : { body: meta_ads_body([]) }
+    end
+
+    expect(sync).to eq(:done)
+    periods = asked_periods('900')
+    expect(periods.map { |first, last| (last - first).to_i + 1 }.first(4)).to eq([8, 4, 2, 2])
+    expect(periods.drop(2).map { |first, last| (last - first).to_i + 1 }.max).to eq(4)
+    expect(periods.drop(2).flat_map { |first, last| (first..last).to_a }.uniq).to match_array(((today - 17)..today).to_a)
+  end
+
   it 'stops in time and asks to be called again' do
     stub_meta_spend('900') { travel(described_class::MAX_RUNTIME + 1.second) && [] }
 
@@ -120,7 +136,7 @@ RSpec.describe Crm::AdSpend::Sync, :meta_ads do
       stub_request(:get, insights).with(query: hash_including({})).to_return(status: 401, body: meta_ads_error(190, message: 'Expirou'))
 
       expect { expect(sync).to eq(:stopped) }.to have_enqueued_mail(AdministratorNotifications::MetaCapiMailer, :alert)
-        .with(params: { account: account }, args: ['ads_stopped', 'Conta de teste: Expirou'])
+        .with(params: { account: account }, args: %w[ads_stopped Expirou])
       expect { expect(sync).to eq(:stopped) }.not_to have_enqueued_mail(AdministratorNotifications::MetaCapiMailer, :alert)
 
       expect(a_request(:get, /graph\.facebook\.com/)).to have_been_made.once
@@ -141,6 +157,96 @@ RSpec.describe Crm::AdSpend::Sync, :meta_ads do
 
       expect(sync).to eq(:stopped)
       expect(connection.reload.token_status).to eq('ok')
+    end
+
+    describe 'the e-mail' do
+      let(:mailer) { AdministratorNotifications::MetaCapiMailer }
+
+      def answer_with(answer, external_id: '900')
+        stub_request(:get, "#{MetaAdsHelpers::GRAPH}/act_#{external_id}/insights").with(query: hash_including({})).to_return(answer)
+      end
+
+      def refuse(external_id: '900')
+        answer_with({ status: 403, body: meta_ads_error(200, message: 'Sem acesso') }, external_id: external_id)
+      end
+
+      before { loaded }
+
+      it 'is not repeated after a timeout or a limit in between' do
+        refuse
+        expect { sync }.to have_enqueued_mail(mailer, :alert).with(params: { account: account }, args: ['ads_stopped', 'Conta de teste: Sem acesso'])
+
+        stub_request(:get, insights).with(query: hash_including({})).to_timeout
+        expect(sync).to eq(:failed)
+        refuse
+        expect { expect(sync).to eq(:stopped) }.not_to have_enqueued_mail(mailer, :alert)
+
+        answer_with({ status: 400, body: meta_ads_error(17) })
+        expect(sync).to eq(:waiting)
+        travel 3.hours
+        refuse
+        expect { expect(sync).to eq(:stopped) }.not_to have_enqueued_mail(mailer, :alert)
+      end
+
+      it 'is sent again for a new loss after the access came back' do
+        refuse
+        sync
+        stub_meta_spend('900') { [] }
+        expect(sync).to eq(:done)
+
+        travel 1.day
+        refuse
+        expect { sync }.to have_enqueued_mail(mailer, :alert).once
+      end
+
+      it 'is sent for another ad account lost later, not for one lost together' do
+        together, later = %w[901 902].map { |id| create(:crm_ad_account, account: account, external_id: id, name: "Conta #{id}") }
+        %w[900 901 902].each { |id| refuse(external_id: id) }
+        expect do
+          sync
+          described_class.new(together).perform
+        end.to have_enqueued_mail(mailer, :alert).once
+
+        travel 2.weeks
+        expect { described_class.new(later).perform }.to have_enqueued_mail(mailer, :alert).once
+                                                     .with(params: { account: account }, args: ['ads_stopped', 'Conta 902: Sem acesso'])
+      end
+
+      it 'is one for all the ad accounts when the token is refused' do
+        other = create(:crm_ad_account, account: account, external_id: '901', retry_at: 1.day.from_now)
+        answer_with({ status: 401, body: meta_ads_error(190) })
+        expect { sync }.to have_enqueued_mail(mailer, :alert).once
+
+        travel 2.days
+        expect { expect(described_class.new(other.reload).perform).to eq(:stopped) }.not_to have_enqueued_mail(mailer, :alert)
+      end
+
+      it 'says that ads_read is missing, not what the Conversions API lacks' do
+        account.update!(locale: 'pt_BR')
+        reason = 'Falta a permissão ads_read no token. Gere um novo com ela.'
+
+        [{ token_status: 'missing_permission', token_error: 'whatsapp_business_management' },
+         { token_status: 'ok', token_error: nil }].each do |check|
+          ad_account.update!(access_alerted_at: nil)
+          connection.update!(ads_permission: 'missing', **check)
+          expect { expect(sync).to eq(:stopped) }.to have_enqueued_mail(mailer, :alert).with(params: { account: account },
+                                                                                             args: ['ads_stopped', reason])
+          expect(ad_account.reload.sync_error).to eq(reason)
+        end
+        expect(a_request(:get, /graph/)).not_to have_been_made
+      end
+    end
+
+    it 'does not blame a token replaced during the reading' do
+      loaded
+      stub_request(:get, insights).with(query: hash_including({})).to_return do
+        CrmMetaConnection.find(connection.id).tap { |saved| saved.token = 'EAAnovo' }.save!
+        { status: 401, body: meta_ads_error(190) }
+      end
+
+      expect { expect(sync).to eq(:more) }.not_to have_enqueued_mail
+      expect(connection.reload.token_status).to eq('unchecked')
+      expect(ad_account.reload).to have_attributes(sync_status: 'ok', access_alerted_at: nil)
     end
 
     it 'goes back to normal when Meta answers again' do

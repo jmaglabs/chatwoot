@@ -88,9 +88,16 @@ class Crm::AdSpend::MetaSource
   def reason_for(result, params)
     return :token_refused if result.token_refused?
     return :access_lost if result.permission_missing?
+    return :too_much_data if too_much?(result)
     return :unavailable unless result.error_code == 100
 
     SUBCODES[result.error_subcode] || (params.key?(:filtering) ? :filter_refused : :unavailable)
+  end
+
+  # Code 1 is how Meta also says "reduce the amount of data", and a big ad account
+  # may take too long. If it was something else, a single day fails too.
+  def too_much?(result)
+    result.read_timeout? || result.error_code == 1
   end
 
   def raise_limit

@@ -19,6 +19,8 @@ class Api::V1::Accounts::Crm::MetaAdAccountsController < Api::V1::Accounts::Base
   end
 
   def update
+    return render_message(CrmMetaConnection.error_text(:ad_accounts_required)) unless params[:ids].is_a?(Array)
+
     ids = Array(params.permit(ids: [])[:ids]).compact_blank
     return render_token_required if ids.any? && !@connection.token_configured?
 

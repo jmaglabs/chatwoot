@@ -24,6 +24,8 @@ pt_BR:
       retry_not_allowed: 'Só eventos com falha, ou pulados por uma configuração, com menos de 6 dias podem ser enviados de novo.'
       ad_account_unknown: 'O token não tem acesso a esta conta de anúncios: %{ids}.'
       ads_read_missing: 'O token não tem permissão para ler os anúncios (ads_read) ou não tem acesso à conta de anúncios.'
+      ads_permission_missing: 'Falta a permissão ads_read no token. Gere um novo com ela.'
+      ad_accounts_required: 'Informe as contas de anúncios (ids). Uma lista vazia desliga a leitura.'
       ads_limit: 'A Meta pediu para esperar um pouco. Tente de novo em alguns minutos.'
     alerts:
       link: 'Abrir as configurações da Meta'

@@ -55,6 +55,20 @@ RSpec.describe 'CRM Meta ad accounts', :meta_ads, type: :request do
       expect(CrmAdAccount.count).to eq(0)
     end
 
+    it 'does not take a missing list as an empty one' do
+      ad_account = create(:crm_ad_account, account: account)
+
+      [{}, { ids: nil }, { ids: '1' }].each do |params|
+        patch url, params: params, headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+      expect(ad_account.reload.enabled).to be(true)
+
+      choose
+      expect(response).to have_http_status(:ok)
+      expect(ad_account.reload.enabled).to be(false)
+    end
+
     it 'stops reading the ones left out, keeps their numbers and does not need Meta for it' do
       spend = create(:crm_ad_spend, ad_account: create(:crm_ad_account, account: account, external_id: '1'))
 
