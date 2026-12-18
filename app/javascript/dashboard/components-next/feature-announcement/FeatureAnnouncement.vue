@@ -1,11 +1,19 @@
 <script setup>
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { useI18n, I18nT } from 'vue-i18n';
 import { useScroll, useSwipe } from '@vueuse/core';
 import { differenceInDays } from 'date-fns';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useOpenDialogs } from 'dashboard/composables/useOpenDialogs';
 import { embeds } from 'dashboard/helper/markdownEmbeds';
 import MessageFormatter from 'shared/helpers/MessageFormatter';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -19,6 +27,7 @@ const MAX_PAGER_DOTS = 7;
 const NEW_ACCOUNT_DAYS = 3;
 
 const { t } = useI18n();
+const { registerDialog, unregisterDialog } = useOpenDialogs();
 const globalConfig = useMapGetter('globalConfig/get');
 const { currentAccount } = useAccount();
 const isRTL = useMapGetter('accounts/isRTL');
@@ -127,7 +136,12 @@ useSwipe(dialogRef, {
   },
 });
 
-watch(dialogRef, dialog => dialog?.showModal());
+watch(dialogRef, (dialog, previousDialog) => {
+  unregisterDialog(previousDialog);
+  dialog?.showModal();
+  registerDialog(dialog);
+});
+onBeforeUnmount(() => unregisterDialog(dialogRef.value));
 watch([contentRef, announcement], () => nextTick(measure));
 watch([stripRef, playlist], () => nextTick(measureStrip));
 watch(currentIndex, async () => {
