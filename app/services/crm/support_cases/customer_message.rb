@@ -16,32 +16,55 @@ class Crm::SupportCases::CustomerMessage
 
   def perform
     return unless @event.pending?
+    # The message that announces a person is written already: the AI does nothing.
+    return deliver if @event.escalation?
 
+    Crm::AiAgents::RunRecorder.record(conversation: @conversation, kind: CrmAiRun::CASE_REPLY, source_id: @event.id, agent: agent) do |run|
+      @run = run
+      deliver
+    end
+  end
+
+  private
+
+  def deliver
     reason = block_reason
     text = @event.customer_text.presence || (write_message unless reason)
     return unless claim(text, reason)
 
     Crm::Outbound.enqueue(conversation: @conversation, content: text, source_type: Crm::SupportCases::OUTBOUND_SOURCE,
                           source_id: @event.id, sender: agent&.agent_bot)
+    @run&.replied(agent)
     # Rows refused on the spot (account paused meanwhile) end here.
     Crm::SupportCases::DeliveryResult.new(@event).sync
   end
-
-  private
 
   # True for one caller only: whoever moves the step from pending to queued.
   # The bubbles are queued after the commit, so their jobs always find them.
   def claim(text, reason)
     @case.with_lock do
-      next false unless @event.reload.pending?
+      unless @event.reload.pending?
+        @run&.not_used('already_answered')
+        next false
+      end
 
       reason ||= block_reason || (Crm::SupportCases::AI_UNAVAILABLE if text.blank?)
       if reason
+        record_block(reason)
         Crm::SupportCases::DeliveryResult.new(@event).not_sent!(reason)
         next false
       end
       @event.update!(customer_text: text, delivery_status: 'queued')
     end
+  end
+
+  # Without an AI answer the run already knows why (the provider error), or
+  # the answer came empty.
+  def record_block(reason)
+    return if @run.nil?
+    return @run.not_used(reason) if CrmAiRun::EXPECTED_SKIPS.include?(reason)
+
+    @run.failed(reason == Crm::SupportCases::AI_UNAVAILABLE ? (@write_error || 'empty_reply') : reason)
   end
 
   # The message that announces a person ignores who has the conversation.
@@ -61,6 +84,8 @@ class Crm::SupportCases::CustomerMessage
                                  agent: agent)
                             .chat(messages: Crm::AiAgents::Transcript.call(@conversation), prompt: prompt, system: system_prompt,
                                   temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
+    @run&.model_call(agent, result)
+    @write_error = (result.blocked_reason || result.error_code)&.to_s
     result.content.to_s.strip if result.ok?
   end
 

@@ -75,6 +75,8 @@ export const aiErrorLabel = (t, code) => {
     configuration: () => t('CRM_AI.USAGE.ERROR_CODE.CONFIGURATION'),
     timeout: () => t('CRM_AI.USAGE.ERROR_CODE.TIMEOUT'),
     connection_failed: () => t('CRM_AI.USAGE.ERROR_CODE.CONNECTION_FAILED'),
+    provider_error: () => t('CRM_AI.USAGE.ERROR_CODE.PROVIDER_ERROR'),
+    internal: () => t('CRM_AI.USAGE.ERROR_CODE.INTERNAL'),
     provider_missing: () => t('CRM_AI.USAGE.ERROR_CODE.PROVIDER_MISSING'),
     disabled: () => t('CRM_AI.USAGE.ERROR_CODE.DISABLED'),
     endpoint_blocked: () => t('CRM_AI.USAGE.ERROR_CODE.ENDPOINT_BLOCKED'),

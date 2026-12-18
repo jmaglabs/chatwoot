@@ -40,6 +40,7 @@ const ROUTES = {
   call_log: EVERYONE,
   crm_ai_agents_index: ADMIN,
   crm_ai_knowledge: ADMIN,
+  crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
   crm_followups: ADMIN,
   settings_inbox_list: ADMIN,
@@ -70,6 +71,7 @@ const FLAGS = {
   twilio_dialer: 'channel_twilio',
   crm_ai_agents_index: 'ai_agents',
   crm_ai_knowledge: 'ai_agents',
+  crm_ai_runs: 'ai_agents',
   crm_ai_usage: 'ai_agents',
   settings_integrations_webhook: 'api_and_webhooks',
 };
@@ -221,6 +223,7 @@ describe('Sidebar sections', () => {
       'CRM Alerts',
       'CRM AI Agents',
       'CRM AI Knowledge',
+      'CRM AI Runs',
       'CRM AI Usage',
       'CRM Followups',
       'See all ai',
@@ -244,21 +247,26 @@ describe('Sidebar sections', () => {
 
   it('lights up the right AI item on each AI screen', async () => {
     const wrapper = await mountSidebar();
-    const ai = ['CRM AI Agents', 'CRM AI Knowledge', 'CRM AI Usage'].map(name =>
-      groupNamed(wrapper, name)
-    );
+    const ai = [
+      'CRM AI Agents',
+      'CRM AI Knowledge',
+      'CRM AI Runs',
+      'CRM AI Usage',
+    ].map(name => groupNamed(wrapper, name));
     expect(ai.map(item => item.props('activeOn'))).toEqual([
       ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
       ['crm_ai_knowledge'],
+      ['crm_ai_runs'],
       ['crm_ai_usage'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(3);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(4);
     const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
     expect(seeAll).not.toContain('crm_ai_knowledge');
+    expect(seeAll).not.toContain('crm_ai_runs');
     expect(seeAll).not.toContain('crm_ai_usage');
   });
 
-  it('hides the three AI items when the AI agents resource is off', async () => {
+  it('hides the four AI items when the AI agents resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM Alerts',

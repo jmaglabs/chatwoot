@@ -24,7 +24,20 @@ module Crm::Ai::Errors
     Faraday::Error, Timeout::Error, JSON::ParserError
   ].freeze
 
+  # An account without credit comes as a rate limit from OpenAI and as a bad
+  # request from Anthropic. Waiting does not solve it, so it has its own code.
+  NO_CREDIT = /insufficient_quota|credit balance is too low/i
+
   def self.code_for(error)
+    return 'payment_required' if no_credit?(error)
+
     CODES.find { |klass, _code| error.is_a?(klass) }&.last || 'provider_error'
+  end
+
+  def self.no_credit?(error)
+    return false unless error.is_a?(RubyLLM::Error)
+
+    body = error.response&.body
+    NO_CREDIT.match?("#{error.message} #{body.is_a?(String) ? body : body.to_json}")
   end
 end

@@ -1518,6 +1518,26 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
     t.index ["account_id", "provider"], name: "index_crm_ai_provider_keys_on_account_id_and_provider", unique: true
   end
 
+  create_table "crm_ai_runs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "crm_ai_agent_id"
+    t.string "kind", limit: 20, null: false
+    t.bigint "source_id", null: false
+    t.string "outcome", limit: 20, default: "running", null: false
+    t.string "problem", limit: 60
+    t.jsonb "steps", default: [], null: false
+    t.integer "input_tokens", default: 0, null: false
+    t.integer "output_tokens", default: 0, null: false
+    t.decimal "cost_cents", precision: 14, scale: 6, default: "0.0", null: false
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_crm_ai_runs_on_account_id_and_created_at"
+    t.index ["conversation_id"], name: "index_crm_ai_runs_on_conversation_id"
+    t.index ["crm_ai_agent_id"], name: "index_crm_ai_runs_on_crm_ai_agent_id"
+  end
+
   create_table "crm_ai_settings", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.boolean "enabled", default: true, null: false
@@ -3136,6 +3156,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_provider_keys", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_runs", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_runs", "conversations", on_delete: :cascade
+  add_foreign_key "crm_ai_runs", "crm_ai_agents", on_delete: :nullify
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "accounts", on_delete: :cascade
