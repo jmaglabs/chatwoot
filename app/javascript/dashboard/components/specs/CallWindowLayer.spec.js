@@ -72,6 +72,42 @@ describe('CallWindowLayer', () => {
     expect(answerHome().id).toBe('dock');
   });
 
+  it('reserves room in the window only while the call is there', async () => {
+    const sizes = { left: 40, right: 360, height: 130 };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(sizes);
+    const observers = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      vi.fn(callback => {
+        observers.push(callback);
+        return { observe: vi.fn(), disconnect: vi.fn() };
+      })
+    );
+    const showPopover = vi.fn();
+    HTMLElement.prototype.showPopover = showPopover;
+
+    mountLayer();
+    const dialog = mountDialog();
+    dialog.vm.open();
+    await nextTick();
+    await nextTick();
+    const element = answerHome();
+    observers.at(-1)();
+
+    expect(showPopover).toHaveBeenCalled();
+    expect(element.style.getPropertyValue('--call-space')).toBe('162px');
+    expect(element.style.overflowY).toBe('auto');
+
+    dialog.vm.close();
+    await nextTick();
+    expect(element.style.getPropertyValue('--call-space')).toBe('0px');
+    expect(element.style.overflowY).toBe('');
+
+    delete HTMLElement.prototype.showPopover;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it('survives a window that is removed while open', async () => {
     mountLayer();
     const dialog = mountDialog();
