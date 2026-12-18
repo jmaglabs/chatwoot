@@ -874,9 +874,8 @@ Rails.application.routes.draw do
 
       resources :access_tokens, only: [:index, :show]
       resources :installation_configs, only: [:index, :new, :create, :show, :edit, :update]
-      resources :agent_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
-        delete :avatar, on: :member, action: :destroy_avatar
-      end
+      # Bots belong to each account and are managed there; old links land on the dashboard.
+      get 'agent_bots(/*path)', to: redirect('/super_admin', status: 302)
       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
       resources :platform_banners
       resource :instance_status, only: [:show]
@@ -894,6 +893,10 @@ Rails.application.routes.draw do
       end
       # One page for every WhatsApp provider; each card opens that provider's app config page.
       get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
+      # SMTP server of the system emails; wins over the SMTP_* environment variables.
+      resource :smtp_settings, path: 'settings/smtp', only: [:show, :update, :destroy] do
+        post :send_test, on: :member
+      end
       # Which account resources (AccountModules) a new account starts with.
       resource :new_account_modules, path: 'settings/new_account_resources', only: [:show, :update]
 

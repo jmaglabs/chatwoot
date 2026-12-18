@@ -1336,6 +1336,116 @@ pt_BR:
         waha_enabled: 'Mostra a opção WAHA (QR Code) ao criar caixas de entrada do WhatsApp. Precisa da URL e da chave abaixo.'
         waha_api_url: 'Endereço do seu servidor WAHA, por exemplo https://waha.exemplo.com. O Chatwoot precisa alcançá-lo, e o WAHA precisa alcançar o Chatwoot.'
         waha_api_key: 'Valor de WAHA_API_KEY no seu servidor WAHA, enviado no cabeçalho X-Api-Key.'
+    smtp:
+      title: 'E-mail do sistema (SMTP)'
+      description: 'O servidor que envia convites, confirmações, redefinição de senha, notificações, relatórios e respostas das caixas sem SMTP próprio. Caixas com SMTP próprio não mudam.'
+      status:
+        title: 'Em uso agora'
+        super_admin:
+          badge: 'Super Admin'
+          text: 'Os e-mails do sistema saem pelo servidor salvo nesta página. O servidor da stack é ignorado.'
+        stack:
+          badge: 'Stack'
+          text: 'Nada está salvo nesta página, então os e-mails do sistema saem pelo servidor da stack (variáveis SMTP_*).'
+        none:
+          badge: 'Nenhum'
+          text: 'Não há servidor aqui nem na stack, então os e-mails do sistema não são enviados.'
+        server: 'Servidor'
+        sender: 'Remetente'
+        password_unreadable: 'Não é mais possível ler a senha salva, então os e-mails do sistema não estão saindo. Digite a senha de novo e salve.'
+      remove:
+        button: 'Remover e voltar para a stack'
+        confirm: 'Remover o servidor salvo aqui? Os e-mails do sistema voltam na hora para o servidor da stack.'
+        button_without_stack: 'Remover este servidor'
+        confirm_without_stack: 'Remover o servidor salvo aqui? A stack não tem servidor, então os e-mails do sistema param de sair.'
+      form:
+        title: 'Servidor'
+        advanced: 'Avançado'
+        choose: 'Escolha'
+        save: 'Salvar'
+        not_saved: 'Nada foi salvo. Confira os campos abaixo.'
+      fields:
+        address: 'Servidor'
+        port: 'Porta'
+        security: 'Segurança'
+        authentication: 'Autenticação'
+        username: 'Usuário'
+        password: 'Senha'
+        sender: 'Remetente'
+        domain: 'Domínio'
+        verify_certificate: 'Verificar o certificado do servidor'
+      hints:
+        address: 'Nome informado pelo seu provedor de e-mail, sem https:// e sem a porta.'
+        port: 'Em geral, 587 com STARTTLS ou 465 com SSL/TLS.'
+        security: 'Como a conexão é protegida. Use a que o provedor indica para essa porta.'
+        authentication: 'Como o servidor confere o login. Se o provedor não disser, use PLAIN.'
+        username: 'Muitas vezes é o e-mail completo.'
+        password: 'Guardada criptografada e nunca mostrada de novo. Alguns provedores pedem uma senha de app.'
+        sender: 'Endereço que as pessoas veem no e-mail. O servidor precisa permitir esse endereço.'
+        sender_from_stack: 'Endereço que as pessoas veem no e-mail. Deixe em branco para usar o da stack.'
+        domain: 'Nome com que esta instalação se apresenta ao servidor. Deixe em branco para usar o domínio do remetente.'
+        verify_certificate: 'Deixe ligado. Desligue só para um servidor interno com certificado próprio.'
+        retype_password: 'Por segurança, a senha não volta para a tela. Digite de novo.'
+      placeholders:
+        address: 'smtp.exemplo.com'
+        port: '587'
+        sender: 'Minha Empresa <nao-responda@exemplo.com>'
+        saved_password: 'Senha salva. Deixe em branco para manter.'
+      security_options:
+        starttls: 'STARTTLS'
+        ssl: 'SSL/TLS'
+        none: 'Nenhuma (sem proteção)'
+      authentication_options:
+        plain: 'PLAIN'
+        login: 'LOGIN'
+        cram_md5: 'CRAM-MD5'
+        none: 'Sem login'
+      update:
+        saved: 'Salvo. Já vale para os próximos e-mails, sem reiniciar.'
+      destroy:
+        removed_stack: 'Removido. Os e-mails do sistema voltaram a sair pela stack.'
+        removed_none: 'Removido. Os e-mails do sistema ficam parados até haver um servidor aqui ou na stack.'
+      test:
+        title: 'Teste'
+        description: 'Envia um e-mail de verdade com o que está na tela, mesmo antes de salvar.'
+        recipient: 'Enviar para'
+        button: 'Enviar teste'
+        button_stack: 'Testar o servidor da stack'
+        pending: 'Testando…'
+        failed_request: 'O teste não rodou. Recarregue a página e tente de novo.'
+        success: 'O servidor aceitou o e-mail para %{recipient}. Confira a caixa de entrada e o spam.'
+        server_reply: 'Resposta do servidor: %{reply}'
+        email_subject: 'E-mail de teste do %{brand_name}'
+        email_body: 'Este é um teste enviado pelo Super Admin. Se você está lendo, o %{brand_name} consegue enviar os e-mails do sistema.'
+        errors:
+          login_refused: 'O servidor recusou o login. Confira o usuário, a senha e a autenticação.'
+          server_not_found: 'Servidor não encontrado. Confira o nome do servidor.'
+          address_not_allowed: 'Este servidor fica em uma rede interna, o que não é permitido aqui.'
+          connection_refused: 'Não foi possível conectar. Confira o servidor e a porta.'
+          connection_dropped: 'O servidor fechou a conexão. Confira a porta e a segurança.'
+          timeout: 'O servidor demorou demais para responder. Confira o servidor, a porta e a segurança. A hospedagem também pode bloquear essa porta.'
+          wrong_security: 'A segurança não combina com essa porta. Tente STARTTLS na 587 ou SSL/TLS na 465.'
+          starttls_unsupported: 'O servidor não oferece STARTTLS nessa porta. Escolha outra segurança ou outra porta.'
+          certificate: 'O certificado do servidor não vale para esse nome. Confira o nome do servidor.'
+          message_refused: 'O servidor recusou o e-mail. Confira o remetente e o endereço do teste.'
+          invalid_settings: 'As configurações não combinam entre si. Confira a porta, a segurança e o login.'
+          unexpected: 'O teste falhou por um motivo inesperado. Confira os campos e tente de novo.'
+      errors:
+        address_required: 'Informe o servidor.'
+        address_invalid: 'Informe só o nome do servidor, sem https:// e sem a porta.'
+        port_invalid: 'Informe uma porta entre 1 e 65535.'
+        security_required: 'Escolha a segurança.'
+        authentication_required: 'Escolha a autenticação.'
+        username_required: 'Informe o usuário.'
+        password_required: 'Informe a senha.'
+        password_other_server: 'O servidor mudou, então digite a senha de novo.'
+        password_unreadable: 'Não é mais possível ler a senha salva. Digite de novo.'
+        encryption_missing: 'A senha não pode ser salva porque esta instalação não tem as chaves de criptografia (ACTIVE_RECORD_ENCRYPTION_*).'
+        domain_invalid: 'Informe só o domínio, como exemplo.com.'
+        sender_required: 'Informe o remetente. A stack não tem um.'
+        sender_invalid: 'Informe um endereço de e-mail, como Minha Empresa <nao-responda@exemplo.com>.'
+        recipient_invalid: 'Informe o e-mail que recebe o teste.'
+        stack_missing: 'A stack não tem servidor SMTP.'
     whatsapp_providers:
       title: 'WhatsApp'
       description: 'Escolha como as caixas de entrada do WhatsApp se conectam. Cada provedor tem as próprias configurações.'
@@ -1580,6 +1690,9 @@ pt_BR:
       branding:
         name: 'Marca personalizada'
         description: 'Nome, logos e links mostrados no painel, no widget, na central de ajuda e nos e-mails.'
+      smtp:
+        name: 'SMTP do sistema'
+        description: 'Servidor que envia convites, redefinição de senha, notificações e relatórios.'
       help_center:
         name: 'Central de ajuda'
         description: 'Permite que os agentes escrevam artigos de ajuda e os publiquem em um portal.'
@@ -1671,7 +1784,6 @@ pt_BR:
       resources:
         accounts: 'Contas'
         users: 'Usuários'
-        agent_bots: 'Robôs'
         platform_apps: 'Aplicativos da plataforma'
         platform_banners: 'Banners da plataforma'
       label: 'Super Administrador'
@@ -1695,7 +1807,6 @@ pt_BR:
       user_diagnostics: 'Diagnóstico do Usuário'
       sidekiq_dashboard: 'Painel do Sidekiq'
       tabs:
-        agent_bots: 'Robôs'
         platform_apps: 'Aplicativos'
         platform_banners: 'Banners'
       settings_groups:

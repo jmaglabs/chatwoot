@@ -41,8 +41,10 @@ module SuperAdmin::WhatsappProvidersHelper
   end
 
   # Where a settings card or link opens: this page for the configs it lists, else the config page itself.
+  # SMTP has a page of its own.
   def settings_page_url(config_key)
     return super_admin_whatsapp_providers_path if SuperAdmin::WhatsappProvidersHelper.hub_config?(config_key)
+    return super_admin_smtp_settings_path if config_key == 'smtp'
 
     super_admin_app_config_path(config: config_key)
   end
