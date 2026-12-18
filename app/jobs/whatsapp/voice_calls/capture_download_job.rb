@@ -31,8 +31,10 @@ class Whatsapp::VoiceCalls::CaptureDownloadJob < ApplicationJob
 
   private
 
+  # Meta's webhook example shows the hash in base64, but the real event (and GET /<MEDIA_ID>) brings it in hexadecimal.
   def check_integrity!(file, sha256)
-    return if sha256.blank? || Digest::SHA256.file(file.path).base64digest == sha256
+    digest = Digest::SHA256.file(file.path)
+    return if sha256.blank? || sha256 == digest.base64digest || sha256.casecmp?(digest.hexdigest)
 
     raise Whatsapp::VoiceCalls::ApiClient::Error.new('downloaded file does not match its sha256', code: 'integrity')
   end

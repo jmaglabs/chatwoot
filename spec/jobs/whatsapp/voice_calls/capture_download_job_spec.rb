@@ -4,7 +4,7 @@ RSpec.describe Whatsapp::VoiceCalls::CaptureDownloadJob do
   let(:channel) { create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
   let(:conversation) { create(:conversation, account: channel.account, inbox: channel.inbox) }
   let(:audio) { 'OggS audio fictício' }
-  let(:sha256) { Digest::SHA256.base64digest(audio) }
+  let(:sha256) { Digest::SHA256.hexdigest(audio) }
   let(:call) do
     WhatsappVoiceCall.create!(account: channel.account, inbox: channel.inbox, conversation: conversation, status: 'completed',
                               provider_call_id: 'wacid.FICTICIO',
@@ -30,6 +30,16 @@ RSpec.describe Whatsapp::VoiceCalls::CaptureDownloadJob do
     expect(call.message.content_attributes['whatsapp_voice_call']).to include('recording' => 'ready')
   end
 
+  context 'when the hash comes in base64, as in the example of the Meta docs' do
+    let(:sha256) { Digest::SHA256.base64digest(audio) }
+
+    it 'keeps the file' do
+      described_class.perform_now(call.id, 'recording')
+
+      expect(call.reload).to be_capture_ready('recording')
+    end
+  end
+
   it 'does not download again what is already here' do
     2.times { described_class.perform_now(call.id, 'recording') }
 
@@ -38,7 +48,7 @@ RSpec.describe Whatsapp::VoiceCalls::CaptureDownloadJob do
   end
 
   context 'when the file does not match its sha256' do
-    let(:sha256) { Digest::SHA256.base64digest('outro arquivo') }
+    let(:sha256) { Digest::SHA256.hexdigest('outro arquivo') }
 
     it 'keeps nothing and tries again later', :aggregate_failures do
       expect { described_class.perform_now(call.id, 'recording') }.to have_enqueued_job(described_class).with(call.id, 'recording')
