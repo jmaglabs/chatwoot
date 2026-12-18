@@ -6,6 +6,8 @@
 # SDP columns: inbound keeps Meta's offer in sdp_offer and the agent's answer in sdp_answer;
 # outbound keeps the agent's offer in sdp_offer and Meta's answer in sdp_answer.
 class WhatsappVoiceCall < ApplicationRecord
+  include WhatsappVoiceCallCaptures
+
   RING_WINDOW = 60.seconds
   DIAL_WINDOW = 90.seconds
   DIRECTIONS = %w[inbound outbound].freeze

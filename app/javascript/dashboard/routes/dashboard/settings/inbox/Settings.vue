@@ -693,6 +693,9 @@ export default {
         this.isLoadingHealth = false;
       }
     },
+    updateBusinessProfile(profile) {
+      this.healthData = { ...this.healthData, business_profile: profile };
+    },
     goToWhatsAppConfiguration() {
       const configurationTabIndex = this.tabs.findIndex(
         tab => tab.key === 'configuration'
@@ -1614,6 +1617,7 @@ export default {
             :health-error="healthError"
             :is-embedded-signup="isEmbeddedSignupWhatsApp"
             @go-to-configuration="goToWhatsAppConfiguration"
+            @business-profile-updated="updateBusinessProfile"
           />
         </div>
         <div v-if="selectedTabKey === 'twilio-health'">

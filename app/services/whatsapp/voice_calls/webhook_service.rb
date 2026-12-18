@@ -11,13 +11,23 @@
 #   terminate -> completed, not answered (missed), rejected or failed
 # Outbound calls are matched by Meta's call id or by our biz_opaque_callback_data.
 #
+# Both directions, after the call ends (see WhatsappVoiceCallCaptures), in any order:
+#   call_recording_available / call_transcription_available -> the file is downloaded in a job
+#
 # Contact resolution reuses the message identity rules (phone number, BSUID, parent BSUID),
 # since a call object carries the same `from`, `from_user_id` and `from_parent_user_id` keys.
 class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseService
   CALLBACK_PATTERN = /\Achatwoot-call-(\d+)\z/
 
+  # Event => [our name for the file, where Meta's media object is in the payload]
+  CAPTURE_EVENTS = {
+    'call_recording_available' => ['recording', [:call_recording, :audio]],
+    'call_transcription_available' => ['transcript', [:call_transcript, :document]]
+  }.freeze
+
   def perform
     return handle_call_statuses if call_statuses.present?
+    return capture_events.each { |call_payload| handle_capture(call_payload) } if capture_events.present?
 
     call_payload = calls_data.first
     return if call_payload.blank?
@@ -39,6 +49,22 @@ class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseServic
 
   def call_statuses
     Array(processed_params&.dig(:statuses)).select { |status| status[:type].to_s == 'call' }
+  end
+
+  def capture_events
+    @capture_events ||= calls_data.select { |call_payload| CAPTURE_EVENTS.key?(call_payload[:event].to_s) }
+  end
+
+  # Kept even when the switch is off by now: both sides heard the announcement of this call.
+  def handle_capture(call_payload)
+    kind, path = CAPTURE_EVENTS[call_payload[:event].to_s]
+    media = call_payload.dig(*path)
+    call = find_outbound_call(call_payload) || WhatsappVoiceCall.find_by(provider_call_id: call_payload[:id], inbox_id: inbox.id)
+    return Rails.logger.info("[WHATSAPP_VOICE_CALL] #{kind} of an unknown call inbox_id=#{inbox.id}") if call.blank?
+    return unless media.present? && call.expect_capture!(kind, media)
+
+    Whatsapp::VoiceCalls::Notifier.new(call).captures_updated!
+    Whatsapp::VoiceCalls::CaptureDownloadJob.perform_later(call.id, kind)
   end
 
   def business_initiated?(call_payload)

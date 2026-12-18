@@ -1,14 +1,16 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { useLocale } from 'shared/composables/useLocale';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 
 import ButtonV4 from 'next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAlert } from 'dashboard/composables';
 import WhatsappAccountNotices from './WhatsappAccountNotices.vue';
+import WhatsappBusinessProfileDialog from './WhatsappBusinessProfileDialog.vue';
 
 const props = defineProps({
   inboxId: {
@@ -29,10 +31,13 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['goToConfiguration']);
+const emit = defineEmits(['goToConfiguration', 'businessProfileUpdated']);
 
 const { t, te } = useI18n();
 const { resolvedLocale } = useLocale();
+const { isAdmin } = useAdmin();
+
+const profileDialogRef = ref(null);
 
 const QUALITY_COLORS = {
   GREEN: 'text-n-teal-11',
@@ -106,6 +111,14 @@ const formatDateTime = value => {
 const businessProfile = computed(
   () => props.healthData?.business_profile || null
 );
+
+const businessProfileVertical = computed(() => {
+  const { vertical } = businessProfile.value || {};
+  if (!vertical || vertical === 'OTHER') return '';
+
+  const key = `INBOX_MGMT.ACCOUNT_HEALTH.BUSINESS_PROFILE.VERTICALS.${vertical}`;
+  return te(key) ? t(key) : formatStatusDisplay(vertical);
+});
 
 const businessProfileName = computed(
   () =>
@@ -509,9 +522,31 @@ const handleCopyWebhookUrl = async url => {
 
       <div v-if="healthData && !errorState" class="space-y-6">
         <section v-if="businessProfile">
-          <h3 class="mb-3 text-heading-4 text-n-slate-12">
-            {{ t('INBOX_MGMT.ACCOUNT_HEALTH.SECTIONS.BUSINESS_PROFILE') }}
-          </h3>
+          <div class="flex gap-3 justify-between items-center mb-3">
+            <h3 class="text-heading-4 text-n-slate-12">
+              {{ t('INBOX_MGMT.ACCOUNT_HEALTH.SECTIONS.BUSINESS_PROFILE') }}
+            </h3>
+            <template v-if="isAdmin && inboxId">
+              <ButtonV4
+                sm
+                slate
+                faded
+                icon="i-lucide-pencil"
+                class="shrink-0"
+                :label="
+                  t('INBOX_MGMT.ACCOUNT_HEALTH.BUSINESS_PROFILE.EDIT_BUTTON')
+                "
+                @click="profileDialogRef.open()"
+              />
+              <WhatsappBusinessProfileDialog
+                ref="profileDialogRef"
+                :inbox-id="inboxId"
+                :profile="businessProfile"
+                :display-name="businessProfileName"
+                @updated="emit('businessProfileUpdated', $event)"
+              />
+            </template>
+          </div>
           <div class="space-y-4">
             <div
               class="flex items-center gap-4 p-4 rounded-lg border border-n-weak bg-n-solid-1"
@@ -543,13 +578,10 @@ const handleCopyWebhookUrl = async url => {
                 </p>
                 <div class="flex flex-wrap gap-2 items-center mt-2">
                   <span
-                    v-if="
-                      businessProfile.vertical &&
-                      businessProfile.vertical !== 'OTHER'
-                    "
+                    v-if="businessProfileVertical"
                     class="inline-flex items-center px-2 py-0.5 min-h-6 text-label-small rounded-md bg-n-alpha-2 text-n-slate-11"
                   >
-                    {{ formatStatusDisplay(businessProfile.vertical) }}
+                    {{ businessProfileVertical }}
                   </span>
                   <span
                     v-if="businessProfile.about"

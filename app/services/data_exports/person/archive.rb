@@ -36,6 +36,7 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
     @progress = progress
     Zip::OutputStream.open(path) do |zip|
       @zip = zip
+      attach_call_files
       Tempfile.create(['person', '.json']) do |json|
         write_json(json)
         add_entry(t('files.data'), json)
@@ -199,6 +200,40 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
     path, reason = add_blob(blob, "#{t('files.photo')}-#{safe_name(blob)}")
     not_included << { kind: 'photo', name: blob.filename.to_s, reason: reason } if reason
     path
+  end
+
+  # Áudio e transcrição das ligações do WhatsApp: o caminho no ZIP vai na linha da ligação.
+  def attach_call_files
+    rows = sections[:calls].index_by { |row| row[:id] if row[:provider] == 'whatsapp' }
+    @records.captured_calls.each do |call|
+      call.capture_states.each_key do |kind|
+        path, reason = call_file(call, kind)
+        rows[call.id]&.store(kind.to_sym, path) if path
+        not_included << { kind: "call_#{kind}", id: call.id, created_at: call.created_at, reason: reason } if reason
+      end
+    end
+  end
+
+  def call_file(call, kind)
+    return [nil, 'not_downloaded'] unless call.capture_ready?(kind)
+    return add_blob(call.recording.blob, "#{t('files.calls')}/#{call.id}-#{t('files.recording')}.ogg") if kind == 'recording'
+
+    text = call_transcript(call)
+    return [nil, 'unavailable'] if text.nil?
+
+    path = "#{t('files.attachments')}/#{t('files.calls')}/#{call.id}-#{t('files.transcript')}.txt"
+    add_text(path, text)
+    @files_count += 1
+    [path, nil]
+  end
+
+  # nil quando o arquivo não pôde ser lido do armazenamento.
+  def call_transcript(call)
+    names = { 'agent' => call.agent&.available_name.presence || t('authors.agent'), 'contact' => @contact.name.presence || t('authors.person') }
+    Whatsapp::VoiceCalls::Transcript.new(call).to_text(names).presence || t('summary.no_speech')
+  rescue StandardError => e
+    Rails.logger.warn("Person export #{@export.id}: transcript of call #{call.id} unavailable (#{e.class})")
+    nil
   end
 
   # Devolve [caminho no ZIP, nil] ou [nil, motivo]. Baixa antes de abrir a

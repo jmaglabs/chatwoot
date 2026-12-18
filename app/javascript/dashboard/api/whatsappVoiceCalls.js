@@ -51,6 +51,18 @@ class WhatsappVoiceCallsAPI extends ApiClient {
     });
   }
 
+  // Files of a finished call, kept in our storage and sent only to who can see
+  // the conversation.
+  recording(callId) {
+    return axios.get(`${this.url}/${callId}/recording`, {
+      responseType: 'blob',
+    });
+  }
+
+  transcript(callId) {
+    return axios.get(`${this.url}/${callId}/transcript`);
+  }
+
   settingsUrl(inboxId) {
     return `${this.baseUrl()}/inboxes/${inboxId}/whatsapp_voice_call_settings`;
   }
@@ -59,7 +71,8 @@ class WhatsappVoiceCallsAPI extends ApiClient {
     return axios.get(this.settingsUrl(inboxId));
   }
 
-  // `settings` is { enabled } and/or { outbound_enabled }.
+  // `settings` is { enabled }, { outbound_enabled } and/or
+  // { capture: { record, transcribe, purpose, language } }.
   updateSettings(inboxId, settings) {
     return axios.patch(this.settingsUrl(inboxId), settings);
   }

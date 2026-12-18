@@ -19,6 +19,11 @@ class Whatsapp::VoiceCalls::Notifier
     broadcast(UPDATED_EVENT)
   end
 
+  # The recording or the transcript changed: only the line in the conversation shows it.
+  def captures_updated!
+    sync_message!
+  end
+
   def log_text
     scope = @call.outbound? ? 'log_outbound' : 'log'
     I18n.with_locale(locale) { I18n.t("whatsapp_voice_calls.#{scope}.#{@call.status}", **log_params) }
@@ -41,7 +46,12 @@ class Whatsapp::VoiceCalls::Notifier
     User.where(id: member_ids).or(User.where(id: admin_ids)).pluck(:pubsub_token).compact
   end
 
+  # Locked: the recording and the transcript arrive at any moment, each in its own job, and write on the same line.
   def sync_message!
+    @call.with_lock { write_message! }
+  end
+
+  def write_message!
     return if @call.conversation.blank?
 
     message = @call.message
@@ -57,7 +67,8 @@ class Whatsapp::VoiceCalls::Notifier
   end
 
   def content_attributes
-    { 'whatsapp_voice_call' => { 'id' => @call.id, 'status' => @call.status, 'duration_seconds' => @call.duration_seconds } }
+    { 'whatsapp_voice_call' => { 'id' => @call.id, 'status' => @call.status, 'duration_seconds' => @call.duration_seconds,
+                                 **@call.capture_states } }
   end
 
   def log_params

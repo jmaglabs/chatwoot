@@ -1,10 +1,11 @@
-# "Receber ligações" and "Fazer ligações" switches of a WhatsApp Cloud API inbox, and the Calling
+# "Receber ligações", "Fazer ligações" and recording/transcription choices of a WhatsApp Cloud API inbox, and the Calling
 # status of the number at Meta (read and changed with the inbox token, never sent to the browser).
 # Administrators only.
 class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1::Accounts::BaseController
   requires_account_module :whatsapp_calls
   before_action :fetch_inbox
   before_action :check_outbound_requirements, only: :update
+  before_action :check_capture_requirements, only: :update
   before_action :check_sip_conflict, only: [:update, :meta_calling]
 
   # Meta: no app subscribed to the `calls` webhook field yet.
@@ -17,6 +18,7 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
   def update
     @channel.update_receive_voice_calls!(boolean_param(:enabled)) if params.key?(:enabled)
     @channel.update_make_voice_calls!(boolean_param(:outbound_enabled)) if params.key?(:outbound_enabled)
+    @channel.update_voice_call_capture!(**capture_params) if params.key?(:capture)
     render json: settings_payload
   end
 
@@ -71,6 +73,21 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
     render_settings_error('resource_off')
   end
 
+  # Meta refuses the call when the purpose or the language of the announcement is wrong, so they are checked here first.
+  def check_capture_requirements
+    return unless params.key?(:capture)
+
+    error = @channel.voice_call_capture_error(**capture_params)
+    render_settings_error(error) if error
+  end
+
+  def capture_params
+    capture = params.require(:capture).permit(:record, :transcribe, :purpose, :language)
+    cast = ActiveModel::Type::Boolean.new
+    { record: cast.cast(capture[:record]) == true, transcribe: cast.cast(capture[:transcribe]) == true,
+      purpose: capture[:purpose].to_s.squish, language: capture[:language].to_s }
+  end
+
   # With SIP on, the number only works in the other calling system, so nothing is turned on here.
   def check_sip_conflict
     return unless boolean_param(:enabled) || boolean_param(:outbound_enabled)
@@ -122,6 +139,8 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
     {
       enabled: @channel.receive_voice_calls?,
       outbound_enabled: @channel.make_voice_calls?,
+      capture: @channel.voice_call_capture_settings,
+      capture_languages: WhatsappVoiceCallCaptureSettings::LANGUAGES,
       embedded_signup: @channel.provider_config['source'] == 'embedded_signup',
       phone_number: @channel.phone_number,
       webhook_url: @channel.webhook_url,

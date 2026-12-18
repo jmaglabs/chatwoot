@@ -54,8 +54,6 @@
       "DECLINE": "Recusar"
     },
     "OUTBOUND": {
-      "BUTTON": "Ligar",
-      "TOOLTIP": "Ligar pelo telefone (Twilio)",
       "TITLE": "Ligar para o contato",
       "CALL_NOW": "Ligar agora",
       "ORIGIN": "Ligar do número",

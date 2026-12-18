@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
-import NextButton from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
@@ -11,14 +10,12 @@ import {
   useTwilioVoiceOrigins,
 } from 'dashboard/composables/useTwilioVoiceCall';
 
-// "Ligar" in the conversation header: calls the contact through a "Ligação (Twilio)" inbox.
+// Phone call of the header call menu (ConversationCallMenu): calls the contact through a "Ligação (Twilio)" inbox.
 // In a voice inbox conversation it calls from that inbox; elsewhere the agent picks the number.
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   inbox: { type: Object, default: () => ({}) },
   contact: { type: Object, default: null },
-  // Icon only, for narrow headers (phones): the label comes back as tooltip and aria-label.
-  compact: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -33,8 +30,6 @@ const originId = ref(null);
 const isVoiceInbox = computed(
   () => props.inbox?.channel_type === INBOX_TYPES.TWILIO_VOICE
 );
-
-const showLabel = computed(() => isVoiceInbox.value && !props.compact);
 
 const visible = computed(() => {
   if (!origins.value.length) return false;
@@ -110,96 +105,83 @@ const startCall = () => {
 };
 
 onMounted(loadOrigins);
+
+defineExpose({
+  visible,
+  busy: computed(() => !!callState.active),
+  open: openPanel,
+});
 </script>
 
 <template>
-  <template v-if="visible">
-    <NextButton
-      v-tooltip.top="showLabel ? '' : t('TWILIO_VOICE_CALL.OUTBOUND.TOOLTIP')"
-      icon="i-ph-phone-call"
-      :label="showLabel ? t('TWILIO_VOICE_CALL.OUTBOUND.BUTTON') : ''"
-      :aria-label="t('TWILIO_VOICE_CALL.OUTBOUND.TOOLTIP')"
-      color="slate"
-      size="sm"
-      variant="faded"
-      :disabled="!!callState.active"
-      data-test-id="twilio-call-button"
-      @click="openPanel"
-    />
-    <Dialog
-      ref="dialogRef"
-      :title="t('TWILIO_VOICE_CALL.OUTBOUND.TITLE')"
-      :confirm-button-label="t('TWILIO_VOICE_CALL.OUTBOUND.CALL_NOW')"
-      :disable-confirm-button="!canCall"
-      width="md"
-      @confirm="startCall"
-    >
-      <div class="flex flex-col gap-4 text-sm">
-        <div v-if="origins.length > 1" class="flex flex-col gap-1">
-          <label
-            for="twilio-call-origin"
-            class="text-xs font-medium text-n-slate-11"
-          >
-            {{ t('TWILIO_VOICE_CALL.OUTBOUND.ORIGIN') }}
-          </label>
-          <select
-            id="twilio-call-origin"
-            :value="originId"
-            class="!mb-0 text-sm"
-            data-test-id="twilio-call-origin"
-            @change="selectOrigin($event.target.value)"
-          >
-            <option
-              v-for="origin in origins"
-              :key="origin.id"
-              :value="origin.id"
-            >
-              {{ `${origin.name} (${origin.phone_number})` }}
-            </option>
-          </select>
-        </div>
-        <p
-          v-if="selectedOrigin"
-          class="text-n-slate-11 break-words"
-          data-test-id="twilio-call-from"
+  <Dialog
+    v-if="visible"
+    ref="dialogRef"
+    :title="t('TWILIO_VOICE_CALL.OUTBOUND.TITLE')"
+    :confirm-button-label="t('TWILIO_VOICE_CALL.OUTBOUND.CALL_NOW')"
+    :disable-confirm-button="!canCall"
+    width="md"
+    @confirm="startCall"
+  >
+    <div class="flex flex-col gap-4 text-sm">
+      <div v-if="origins.length > 1" class="flex flex-col gap-1">
+        <label
+          for="twilio-call-origin"
+          class="text-xs font-medium text-n-slate-11"
         >
-          {{
-            t('TWILIO_VOICE_CALL.OUTBOUND.FROM', {
-              name: selectedOrigin.name,
-              number: selectedOrigin.phone_number,
-            })
-          }}
-        </p>
-
-        <p v-if="loading" class="text-n-slate-11">
-          {{ t('TWILIO_VOICE_CALL.OUTBOUND.LOADING') }}
-        </p>
-        <template v-else-if="status">
-          <p
-            v-if="blockedText"
-            class="text-n-amber-11"
-            data-test-id="twilio-call-blocked"
-          >
-            {{ blockedText }}
-          </p>
-          <template v-else>
-            <p
-              class="font-medium text-n-slate-12 break-all"
-              data-test-id="twilio-call-number"
-            >
-              {{
-                t('TWILIO_VOICE_CALL.OUTBOUND.TO', { number: status.number })
-              }}
-            </p>
-            <p v-if="busy" class="text-n-amber-11">
-              {{ t('TWILIO_VOICE_CALL.OUTBOUND.CALL_IN_PROGRESS') }}
-            </p>
-          </template>
-        </template>
-        <p class="text-xs text-n-slate-11">
-          {{ t('TWILIO_VOICE_CALL.OUTBOUND.RULES') }}
-        </p>
+          {{ t('TWILIO_VOICE_CALL.OUTBOUND.ORIGIN') }}
+        </label>
+        <select
+          id="twilio-call-origin"
+          :value="originId"
+          class="!mb-0 text-sm"
+          data-test-id="twilio-call-origin"
+          @change="selectOrigin($event.target.value)"
+        >
+          <option v-for="origin in origins" :key="origin.id" :value="origin.id">
+            {{ `${origin.name} (${origin.phone_number})` }}
+          </option>
+        </select>
       </div>
-    </Dialog>
-  </template>
+      <p
+        v-if="selectedOrigin"
+        class="text-n-slate-11 break-words"
+        data-test-id="twilio-call-from"
+      >
+        {{
+          t('TWILIO_VOICE_CALL.OUTBOUND.FROM', {
+            name: selectedOrigin.name,
+            number: selectedOrigin.phone_number,
+          })
+        }}
+      </p>
+
+      <p v-if="loading" class="text-n-slate-11">
+        {{ t('TWILIO_VOICE_CALL.OUTBOUND.LOADING') }}
+      </p>
+      <template v-else-if="status">
+        <p
+          v-if="blockedText"
+          class="text-n-amber-11"
+          data-test-id="twilio-call-blocked"
+        >
+          {{ blockedText }}
+        </p>
+        <template v-else>
+          <p
+            class="font-medium text-n-slate-12 break-all"
+            data-test-id="twilio-call-number"
+          >
+            {{ t('TWILIO_VOICE_CALL.OUTBOUND.TO', { number: status.number }) }}
+          </p>
+          <p v-if="busy" class="text-n-amber-11">
+            {{ t('TWILIO_VOICE_CALL.OUTBOUND.CALL_IN_PROGRESS') }}
+          </p>
+        </template>
+      </template>
+      <p class="text-xs text-n-slate-11">
+        {{ t('TWILIO_VOICE_CALL.OUTBOUND.RULES') }}
+      </p>
+    </div>
+  </Dialog>
 </template>
