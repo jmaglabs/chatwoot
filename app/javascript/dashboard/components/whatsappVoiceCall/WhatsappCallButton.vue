@@ -131,6 +131,16 @@ const callHint = computed(() => {
   return '';
 });
 
+// The agent has to know before calling: Meta announces it to both sides when the call starts.
+const captureText = computed(() => {
+  const { record, transcribe } = status.value?.capture || {};
+  if (record && transcribe)
+    return t('WHATSAPP_VOICE_CALL.OUTBOUND.CAPTURE.BOTH');
+  if (record) return t('WHATSAPP_VOICE_CALL.OUTBOUND.CAPTURE.RECORD');
+  if (transcribe) return t('WHATSAPP_VOICE_CALL.OUTBOUND.CAPTURE.TRANSCRIBE');
+  return '';
+});
+
 let lastLoad = 0;
 
 // A silent load keeps what is on screen while it runs, and when it fails.
@@ -260,6 +270,13 @@ defineExpose({ visible, busy, open: openPanel });
             }}
           </p>
           <p v-if="callHint" class="text-n-amber-11">{{ callHint }}</p>
+          <p
+            v-if="captureText"
+            class="text-xs text-n-slate-12 rounded-lg bg-n-alpha-2 px-2.5 py-2 break-words"
+            data-test-id="whatsapp-call-capture"
+          >
+            {{ captureText }}
+          </p>
 
           <div
             v-if="status.permission?.status !== 'permanent'"
