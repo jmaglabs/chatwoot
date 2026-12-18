@@ -30,8 +30,8 @@ import {
 } from '../helpers';
 
 // Create or edit one AI agent: its role (triage or specialist), its AI
-// model, what it knows, where it answers, which agents it may pass the conversation to and
-// who takes over when it hands the conversation to a person.
+// model, what it knows, where it answers, which agents it may pass the
+// conversation to and who takes over when it hands it to a person.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -404,6 +404,7 @@ onMounted(() => {
             <select
               v-model="form.handoff_team_id"
               data-testid="ai-agent-team"
+              class="ltr:pr-6 rtl:pl-6"
               :class="fieldClass"
             >
               <option :value="null">
@@ -419,6 +420,7 @@ onMounted(() => {
             <select
               v-model="form.handoff_assignee_id"
               data-testid="ai-agent-assignee"
+              class="ltr:pr-6 rtl:pl-6"
               :class="fieldClass"
             >
               <option :value="null">

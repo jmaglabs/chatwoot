@@ -53,6 +53,7 @@ const models = computed(() => {
       v-else
       v-model="model"
       data-testid="ai-agent-model"
+      class="ltr:pr-6 rtl:pl-6"
       :class="fieldClass"
     >
       <option value="">{{ defaultLabel }}</option>
