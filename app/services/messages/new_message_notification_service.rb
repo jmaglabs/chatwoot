@@ -6,6 +6,7 @@ class Messages::NewMessageNotificationService
 
     notify_conversation_assignee
     notify_participating_users
+    notify_call_permission_requester
   end
 
   private
@@ -41,6 +42,22 @@ class Messages::NewMessageNotificationService
         secondary_actor: message
       ).perform
     end
+  end
+
+  # Who asked the customer for the permission waits for the answer, even without being the assignee.
+  def notify_call_permission_requester
+    return unless message.call_permission_reply?
+
+    requester = account.users.find_by(id: message.call_permission_attributes['requested_by_id'])
+    return if requester.blank? || already_notified?(requester)
+
+    NotificationBuilder.new(
+      notification_type: 'participating_conversation_new_message',
+      user: requester,
+      account: account,
+      primary_actor: message.conversation,
+      secondary_actor: message
+    ).perform
   end
 
   # The user could already have been notified via a mention or via assignment

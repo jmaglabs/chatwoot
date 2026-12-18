@@ -106,6 +106,7 @@ class Notification < ApplicationRecord
 
     i18n_key = notification_title_map[notification_type]
     return '' unless i18n_key
+    return call_permission_title if secondary_actor.try(:call_permission_reply?)
 
     if notification_type == 'conversation_creation'
       I18n.t(i18n_key, display_id: conversation.display_id, inbox_name: primary_actor.inbox.name)
@@ -138,6 +139,10 @@ class Notification < ApplicationRecord
   end
 
   private
+
+  def call_permission_title
+    I18n.t('whatsapp_voice_calls.permission.notification_title', display_id: conversation.display_id)
+  end
 
   # The AI passed the conversation to a person, or opened a case on it, and
   # nobody attended it yet: realtime cards need it to keep the badge and the

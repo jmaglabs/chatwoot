@@ -78,17 +78,18 @@ class Whatsapp::IncomingMessageBaseService
     log_error(message) && return if error_webhook_event?(message)
 
     process_in_reply_to(message)
-    return create_call_permission_reply(message) if Whatsapp::VoiceCalls::PermissionReply.reply?(message)
+    return create_call_permission_reply(message) if call_permission_reply?
 
     message_type == 'contacts' ? create_contact_messages(message) : create_regular_message(message)
   end
 
-  # Customer answered "Podemos ligar?" (JMAG Labs fork): readable text + request marked accepted/rejected.
+  # Customer answered "Podemos ligar?" (JMAG Labs fork): system notice + request marked accepted/rejected.
   def create_call_permission_reply(message)
-    create_message(message, source_id: message[:id])
-    @message.content = Whatsapp::VoiceCalls::PermissionReply.text(@inbox.account, message)
-    @message.save!
-    Whatsapp::VoiceCalls::PermissionReply.new(conversation: @conversation, message_payload: message).perform
+    @message = Whatsapp::VoiceCalls::PermissionReply.new(conversation: @conversation, message_payload: message).perform
+  end
+
+  def call_permission_reply?
+    Whatsapp::VoiceCalls::PermissionReply.reply?(messages_data&.first)
   end
 
   # WhatsApp delivers messages it cannot render (e.g. coexistence companion-device syncs that
@@ -143,6 +144,8 @@ class Whatsapp::IncomingMessageBaseService
                     else
                       conversations.where.not(status: :resolved).last
                     end
+    # A call permission notice is not a new conversation: it goes to the last one, which keeps its status.
+    @conversation ||= conversations.last if call_permission_reply?
     return if @conversation
 
     raise_conversation_requires_lock! if existing_conversation_only
