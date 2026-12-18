@@ -85,6 +85,16 @@ RSpec.describe Crm::Goals::ProgressService do
     expect(result[:team][:won_count]).to eq(1)
   end
 
+  it 'counts only the given funnels when limited to them' do
+    private_funnel = create(:crm_funnel, :with_stages, account: account)
+    won_card(assignee: other_seller, closed_at: Time.utc(2026, 12, 10, 15), value_cents: 5_000)
+    won_card(assignee: other_seller, closed_at: Time.utc(2026, 12, 10, 15), value_cents: 70_000, target_funnel: private_funnel)
+
+    expect(progress[:team]).to include(won_count: 2, won_value_cents: 75_000)
+    expect(progress(only_user: seller, funnel_ids: [funnel.id])[:team]).to include(won_count: 1, won_value_cents: 5_000)
+    expect(progress(funnel_ids: [])[:team]).to include(won_count: 0, won_value_cents: 0)
+  end
+
   it 'never counts cards of another account' do
     other_funnel = create(:crm_funnel, :with_stages, account: create(:account))
     won_card(assignee: nil, closed_at: Time.utc(2026, 12, 10, 15), target_funnel: other_funnel)

@@ -2,7 +2,7 @@
   "CRM_GOALS": {
     "TITLE": "Metas",
     "DESCRIPTION": "Metas do mês por vendedor e para a equipe. Conta os cards na etapa de ganho, pela data em que foram ganhos, no fuso da conta.",
-    "DESCRIPTION_AGENT": "Sua meta do mês e o total da equipe. Conta os cards na etapa de ganho, pela data em que foram ganhos.",
+    "DESCRIPTION_AGENT": "Sua meta do mês e o total da equipe nos funis de que você participa. Conta os cards na etapa de ganho, pela data em que foram ganhos.",
     "MONTH_LABEL": "Mês",
     "PREVIOUS_MONTH": "Mês anterior",
     "NEXT_MONTH": "Próximo mês",

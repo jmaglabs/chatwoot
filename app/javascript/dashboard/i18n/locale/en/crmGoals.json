@@ -2,7 +2,7 @@
   "CRM_GOALS": {
     "TITLE": "Goals",
     "DESCRIPTION": "Monthly goals per seller and for the team. Counts the cards in the won stage, by the date they were won, in the account timezone.",
-    "DESCRIPTION_AGENT": "Your goal for the month and the team total. Counts the cards in the won stage, by the date they were won.",
+    "DESCRIPTION_AGENT": "Your goal for the month and the team total in the funnels you are part of. Counts the cards in the won stage, by the date they were won.",
     "MONTH_LABEL": "Month",
     "PREVIOUS_MONTH": "Previous month",
     "NEXT_MONTH": "Next month",

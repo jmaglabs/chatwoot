@@ -150,7 +150,23 @@ RSpec.describe 'CRM goals API', type: :request do
       expect(body['sellers'].size).to eq(1)
       expect(body['sellers'].first).to include('won_count' => 1, 'won_value_cents' => 300_000)
       expect(body['sellers'].first['goals']['won_count']).to include('target' => 2, 'percent' => 50)
-      expect(body['team']['won_count']).to eq(2)
+      # Only the funnels the agent is a member of: the win in open_funnel stays out.
+      expect(body['team']['won_count']).to eq(1)
+    end
+
+    it 'limits the team total of an agent to the funnels they can see; administrators see all' do
+      private_funnel = create(:crm_funnel, :with_stages, account: account)
+      create(:crm_funnel_member, funnel: private_funnel, user: outsider)
+      won_card(assignee: outsider, value_cents: 900_000, on: private_funnel)
+
+      get "#{goals_path}/progress", params: { month: '2026-12' }, headers: member.create_new_auth_token
+      expect(response.parsed_body['team']).to include('won_count' => 1, 'won_value_cents' => 300_000)
+
+      get "#{goals_path}/progress", params: { month: '2026-12' }, headers: outsider.create_new_auth_token
+      expect(response.parsed_body['team']).to include('won_count' => 1, 'won_value_cents' => 900_000)
+
+      get "#{goals_path}/progress", params: { month: '2026-12' }, headers: admin.create_new_auth_token
+      expect(response.parsed_body['team']).to include('won_count' => 3, 'won_value_cents' => 1_300_000)
     end
 
     it 'hides a funnel the agent is not a member of' do

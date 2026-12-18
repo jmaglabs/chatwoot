@@ -4,10 +4,14 @@
 # card's assignee. Value sums `value_cents` (a card without value adds 0 to the
 # value and 1 to the count). A card moved out of the won stage stops counting.
 # `funnel` nil covers every funnel; `only_user` limits the seller rows to that
-# person (agents see their own row and the team total).
+# person (agents see their own row and the team total). `funnel_ids` limits the
+# wins to those funnels: an agent's "all funnels" means the funnels they can
+# see, so the team total never shows wins of a funnel they are not part of
+# (decision of 18/12/2026). Administrators pass nil and see everything.
 class Crm::Goals::ProgressService
-  def initialize(account:, month:, funnel: nil, only_user: nil)
+  def initialize(account:, month:, funnel: nil, only_user: nil, funnel_ids: nil)
     @account = account
+    @funnel_ids = funnel_ids
     @month = month.beginning_of_month
     @funnel = funnel
     @only_user = only_user
@@ -33,6 +37,7 @@ class Crm::Goals::ProgressService
 
   def won_tasks
     scope = CrmTask.where(account_id: @account.id).won.where(closed_at: period)
+    scope = scope.where(funnel_id: @funnel_ids) unless @funnel_ids.nil?
     @funnel ? scope.where(funnel_id: @funnel.id) : scope
   end
 

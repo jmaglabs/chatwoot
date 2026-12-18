@@ -23,7 +23,8 @@ class Api::V1::Accounts::Crm::GoalsController < Api::V1::Accounts::Crm::BaseCont
     authorize :crm_goal, :progress?
     render json: Crm::Goals::ProgressService.new(
       account: Current.account, month: month_param, funnel: funnel_param,
-      only_user: administrator? ? nil : current_user
+      only_user: administrator? ? nil : current_user,
+      funnel_ids: administrator? ? nil : visible_funnels.ids
     ).perform
   end
 
