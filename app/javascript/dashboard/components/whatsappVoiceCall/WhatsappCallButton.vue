@@ -8,7 +8,8 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import { useWhatsappVoiceCall } from 'dashboard/composables/useWhatsappVoiceCall';
 
-// "Ligar" in the conversation header of a WhatsApp Cloud API inbox with outbound calls on.
+// "Ligação de voz" of the header call menu (ConversationCallMenu), in a WhatsApp Cloud API
+// inbox with outbound calls on.
 // Shows the customer's call permission (Meta), lets the agent ask for it and starts the call.
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
@@ -16,8 +17,6 @@ const props = defineProps({
   contact: { type: Object, default: null },
   // Messages of the conversation: the customer's answer to the request arrives here.
   messages: { type: Array, default: () => [] },
-  // Icon only, for narrow headers (phones): the label comes back as tooltip and aria-label.
-  compact: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -216,100 +215,91 @@ const startCall = () => {
     inboxName: props.inbox?.name || '',
   });
 };
+
+const busy = computed(() => !!callState.active);
+
+defineExpose({ visible, busy, open: openPanel });
 </script>
 
 <template>
-  <template v-if="visible">
-    <NextButton
-      v-tooltip.top="compact ? t('WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON') : ''"
-      icon="i-ph-phone"
-      :label="compact ? '' : t('WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON')"
-      :aria-label="t('WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON')"
-      color="slate"
-      size="sm"
-      variant="faded"
-      :disabled="!!callState.active"
-      data-test-id="whatsapp-call-button"
-      @click="openPanel"
-    />
-    <Dialog
-      ref="dialogRef"
-      :title="t('WHATSAPP_VOICE_CALL.OUTBOUND.TITLE')"
-      :confirm-button-label="t('WHATSAPP_VOICE_CALL.OUTBOUND.CALL_NOW')"
-      :disable-confirm-button="!canCall"
-      width="md"
-      @close="isPanelOpen = false"
-      @confirm="startCall"
-    >
-      <div class="flex flex-col gap-4 text-sm">
-        <p v-if="loading" class="text-n-slate-11">
-          {{ t('WHATSAPP_VOICE_CALL.OUTBOUND.LOADING') }}
+  <Dialog
+    v-if="visible"
+    ref="dialogRef"
+    :title="t('WHATSAPP_VOICE_CALL.OUTBOUND.TITLE')"
+    :confirm-button-label="t('WHATSAPP_VOICE_CALL.OUTBOUND.CALL_NOW')"
+    :disable-confirm-button="!canCall"
+    width="md"
+    @close="isPanelOpen = false"
+    @confirm="startCall"
+  >
+    <div class="flex flex-col gap-4 text-sm">
+      <p v-if="loading" class="text-n-slate-11">
+        {{ t('WHATSAPP_VOICE_CALL.OUTBOUND.LOADING') }}
+      </p>
+      <template v-else-if="status">
+        <p
+          v-if="blockedText"
+          class="text-n-amber-11"
+          data-test-id="whatsapp-call-blocked"
+        >
+          {{ blockedText }}
         </p>
-        <template v-else-if="status">
+        <template v-else>
           <p
-            v-if="blockedText"
-            class="text-n-amber-11"
-            data-test-id="whatsapp-call-blocked"
+            :class="permissionTone"
+            class="font-medium"
+            data-test-id="whatsapp-call-permission"
           >
-            {{ blockedText }}
+            {{ permissionText }}
           </p>
-          <template v-else>
-            <p
-              :class="permissionTone"
-              class="font-medium"
-              data-test-id="whatsapp-call-permission"
-            >
-              {{ permissionText }}
-            </p>
-            <p v-if="status.meta_error" class="text-n-ruby-11">
-              {{
-                t('WHATSAPP_VOICE_CALL.OUTBOUND.META_ERROR', {
-                  message: status.meta_error,
-                })
-              }}
-            </p>
-            <p v-if="callHint" class="text-n-amber-11">{{ callHint }}</p>
+          <p v-if="status.meta_error" class="text-n-ruby-11">
+            {{
+              t('WHATSAPP_VOICE_CALL.OUTBOUND.META_ERROR', {
+                message: status.meta_error,
+              })
+            }}
+          </p>
+          <p v-if="callHint" class="text-n-amber-11">{{ callHint }}</p>
 
-            <div
-              v-if="status.permission?.status !== 'permanent'"
-              class="flex flex-col gap-2"
+          <div
+            v-if="status.permission?.status !== 'permanent'"
+            class="flex flex-col gap-2"
+          >
+            <label
+              for="whatsapp-call-request-text"
+              class="text-xs font-medium text-n-slate-11"
             >
-              <label
-                for="whatsapp-call-request-text"
-                class="text-xs font-medium text-n-slate-11"
-              >
-                {{ t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.LABEL') }}
-              </label>
-              <textarea
-                id="whatsapp-call-request-text"
-                v-model="requestText"
-                rows="3"
-                maxlength="1024"
-                class="!mb-0 text-sm"
-                :disabled="!canRequest"
-              />
-              <p v-if="requestHint" class="text-xs text-n-slate-11">
-                {{ requestHint }}
-              </p>
-              <NextButton
-                type="button"
-                icon="i-ph-paper-plane-tilt"
-                :label="t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.BUTTON')"
-                color="blue"
-                size="sm"
-                variant="faded"
-                :disabled="!canRequest || !requestText.trim()"
-                :is-loading="requesting"
-                data-test-id="whatsapp-call-request"
-                @click="requestPermission"
-              />
-            </div>
-          </template>
-          <p class="text-xs text-n-slate-11">
-            {{ t('WHATSAPP_VOICE_CALL.OUTBOUND.RULES') }}
-          </p>
+              {{ t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.LABEL') }}
+            </label>
+            <textarea
+              id="whatsapp-call-request-text"
+              v-model="requestText"
+              rows="3"
+              maxlength="1024"
+              class="!mb-0 text-sm"
+              :disabled="!canRequest"
+            />
+            <p v-if="requestHint" class="text-xs text-n-slate-11">
+              {{ requestHint }}
+            </p>
+            <NextButton
+              type="button"
+              icon="i-ph-paper-plane-tilt"
+              :label="t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.BUTTON')"
+              color="blue"
+              size="sm"
+              variant="faded"
+              :disabled="!canRequest || !requestText.trim()"
+              :is-loading="requesting"
+              data-test-id="whatsapp-call-request"
+              @click="requestPermission"
+            />
+          </div>
         </template>
-      </div>
-    </Dialog>
-  </template>
+        <p class="text-xs text-n-slate-11">
+          {{ t('WHATSAPP_VOICE_CALL.OUTBOUND.RULES') }}
+        </p>
+      </template>
+    </div>
+  </Dialog>
 </template>

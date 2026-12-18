@@ -192,7 +192,6 @@
       }
     },
     "OUTBOUND": {
-      "BUTTON": "Call",
       "TITLE": "Call on WhatsApp",
       "LOADING": "Checking the customer call permission at Meta…",
       "LOAD_ERROR": "Could not check the call permission",

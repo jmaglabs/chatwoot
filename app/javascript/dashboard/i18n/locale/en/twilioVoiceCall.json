@@ -54,8 +54,6 @@
       "DECLINE": "Decline"
     },
     "OUTBOUND": {
-      "BUTTON": "Call",
-      "TOOLTIP": "Call by phone (Twilio)",
       "TITLE": "Call the contact",
       "CALL_NOW": "Call now",
       "ORIGIN": "Call from number",

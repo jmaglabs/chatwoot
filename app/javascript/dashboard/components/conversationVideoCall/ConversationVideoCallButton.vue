@@ -3,11 +3,10 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
-import NextButton from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { useConversationVideoCall } from 'dashboard/composables/useConversationVideoCall';
 
-// Camera button in the conversation header: asks for confirmation, then opens the call
+// Video call of the header call menu (ConversationCallMenu): asks for confirmation, then opens the call
 // inside the conversation (floating panel) and sends the link to the contact.
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
@@ -58,7 +57,7 @@ const callContext = () => ({
   user: currentUser.value,
 });
 
-const onClick = async () => {
+const open = async () => {
   if (inThisConversation.value) {
     state.minimized = false;
     return;
@@ -95,19 +94,11 @@ const confirm = async () => {
     loading.value = false;
   }
 };
+
+defineExpose({ open });
 </script>
 
 <template>
-  <NextButton
-    v-tooltip.bottom="t('CONVERSATION_VIDEO_CALL.BUTTON')"
-    icon="i-ph-video-camera"
-    color="slate"
-    size="sm"
-    variant="faded"
-    :aria-label="t('CONVERSATION_VIDEO_CALL.BUTTON')"
-    data-test-id="conversation-video-call-button"
-    @click="onClick"
-  />
   <Dialog
     ref="dialogRef"
     :title="dialogTitle"

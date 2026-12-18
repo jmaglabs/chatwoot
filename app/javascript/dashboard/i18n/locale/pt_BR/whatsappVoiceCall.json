@@ -192,7 +192,6 @@
       }
     },
     "OUTBOUND": {
-      "BUTTON": "Ligar",
       "TITLE": "Ligar pelo WhatsApp",
       "LOADING": "Consultando a permissão do cliente na Meta…",
       "LOAD_ERROR": "Não foi possível consultar a permissão de ligação",
