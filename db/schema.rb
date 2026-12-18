@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_19_140000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_21_120100) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1670,6 +1670,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_140000) do
     t.index "account_id, lower((name)::text)", name: "index_crm_funnels_on_account_id_and_lower_name", unique: true
   end
 
+  create_table "crm_goals", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "funnel_id"
+    t.bigint "user_id"
+    t.bigint "created_by_id"
+    t.string "metric", limit: 20, null: false
+    t.date "period_start", null: false
+    t.bigint "target", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, period_start, metric, COALESCE(funnel_id, (0)::bigint), COALESCE(user_id, (0)::bigint)", name: "index_crm_goals_uniqueness", unique: true
+    t.index ["funnel_id"], name: "index_crm_goals_on_funnel_id"
+    t.index ["user_id"], name: "index_crm_goals_on_user_id"
+  end
+
   create_table "crm_knowledge_items", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "title", limit: 150, null: false
@@ -1922,6 +1937,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_140000) do
     t.datetime "closed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "value_cents"
+    t.string "currency", limit: 3, default: "BRL", null: false
     t.index ["account_id"], name: "index_crm_tasks_on_account_id"
     t.index ["assignee_id"], name: "index_crm_tasks_on_assignee_id"
     t.index ["contact_id"], name: "index_crm_tasks_on_contact_id"
@@ -2958,6 +2975,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_19_140000) do
   add_foreign_key "crm_funnel_stages", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_funnels", "accounts", on_delete: :cascade
   add_foreign_key "crm_funnels", "users", column: "last_assigned_user_id", on_delete: :nullify
+  add_foreign_key "crm_goals", "accounts", on_delete: :cascade
+  add_foreign_key "crm_goals", "crm_funnels", column: "funnel_id", on_delete: :cascade
+  add_foreign_key "crm_goals", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "crm_goals", "users", on_delete: :cascade
   add_foreign_key "crm_knowledge_items", "accounts", on_delete: :cascade
   add_foreign_key "crm_knowledge_items", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "updated_by_id", on_delete: :nullify

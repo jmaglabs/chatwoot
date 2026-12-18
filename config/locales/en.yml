@@ -1031,10 +1031,19 @@ en:
       assignee_not_allowed: 'This agent cannot be responsible for tasks in this funnel.'
       invalid_priority: 'Choose a valid priority.'
       invalid_due_at: 'Enter a valid due date.'
+      invalid_value: 'Enter a valid value, from R$ 0 up to R$ 1 billion.'
       stage_meaning_invalid: 'Choose one of the available meanings.'
       stage_ai_description_too_long: 'The description for the AI can have up to 500 characters.'
       route_event_invalid: 'Choose one of the available events.'
       route_stage_invalid: 'Each event must go to a stage of this funnel.'
+  crm_goals:
+    errors:
+      metric_invalid: 'Choose what the goal measures: number of wins or value won.'
+      month_invalid: 'Choose a valid month.'
+      target_invalid: 'Enter a goal greater than zero.'
+      goal_taken: 'There is already a goal for this seller, funnel and month.'
+      funnel_not_found: 'Funnel not found.'
+      user_not_in_account: 'This person is not part of the account.'
   crm_leads:
     errors:
       name_blank: 'Enter a name for the rule.'
