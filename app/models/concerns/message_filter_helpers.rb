@@ -14,7 +14,16 @@ module MessageFilterHelpers
   end
 
   def notifiable?
-    (incoming? || outgoing?) && !private?
+    ((incoming? || outgoing?) && !private?) || call_permission_reply?
+  end
+
+  # Notice with the customer's answer to a WhatsApp call permission request (Whatsapp::VoiceCalls::PermissionReply).
+  def call_permission_reply?
+    activity? && call_permission_attributes['type'] == 'reply'
+  end
+
+  def call_permission_attributes
+    content_attributes['whatsapp_call_permission'] || {}
   end
 
   def conversation_transcriptable?

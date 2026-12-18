@@ -4,8 +4,13 @@
 #     "call_permission_reply": { "response": "accept", "is_permanent": false,
 #                                "expiration_timestamp": "1735000000", "response_source": "user_action" } } }
 #
-# The reply becomes an incoming message with a readable text, and the request message in the
-# conversation is marked accepted/rejected so the "Ligar" panel shows the state.
+# The reply is not something the customer wrote: it becomes a system notice (activity message), so it
+# does not count as unread, does not trigger bots, AI agents or "message received" automations, does
+# not reopen the conversation and does not open the 24 hour window (Meta lists only messages and
+# calls from the customer, and calls the customer accepts). The assignee, the participants and who
+# asked for the permission get a notification (Messages::NewMessageNotificationService).
+#
+# The request message in the conversation is marked accepted/rejected so the "Ligar" panel shows the state.
 class Whatsapp::VoiceCalls::PermissionReply
   ATTRIBUTE = 'whatsapp_call_permission'.freeze
 
@@ -20,16 +25,20 @@ class Whatsapp::VoiceCalls::PermissionReply
            .order(created_at: :desc, id: :desc).first
   end
 
-  def self.text(account, message_payload)
+  def self.text(account, message_payload, contact)
     reply = message_payload.dig(:interactive, :call_permission_reply) || {}
-    key = if reply[:response] != 'accept' then 'rejected'
-          elsif reply[:is_permanent].to_s == 'true' then 'accepted_permanent'
-          else
-            'accepted_temporary'
-          end
     with_account_locale(account) do
-      I18n.t("whatsapp_voice_calls.permission.reply.#{key}", until: expiry_label(reply[:expiration_timestamp], account))
+      I18n.t("whatsapp_voice_calls.permission.reply.#{text_key(reply)}",
+             name: contact.name.presence || contact.phone_number.presence || I18n.t('whatsapp_voice_calls.permission.unnamed_contact'),
+             until: expiry_label(reply[:expiration_timestamp], account))
     end
+  end
+
+  # Meta also sends an automatic `reject` when it takes the permission back after unanswered calls.
+  def self.text_key(reply)
+    return reply[:response_source] == 'automatic' ? 'revoked' : 'rejected' if reply[:response] != 'accept'
+
+    reply[:is_permanent].to_s == 'true' ? 'accepted_permanent' : 'accepted_temporary'
   end
 
   def self.with_account_locale(account, &)
@@ -50,18 +59,35 @@ class Whatsapp::VoiceCalls::PermissionReply
     @payload = message_payload
   end
 
+  # Returns the notice. Its source_id is the reply's id: a webhook Meta sends again finds it and stops.
   def perform
     request = request_message
-    return if request.blank?
+    notice = create_notice!(request)
+    mark_request!(request) if request.present?
+    notice
+  end
 
+  private
+
+  def create_notice!(request)
+    attributes = reply_attributes.merge('type' => 'reply', 'request_message_id' => request&.id, 'requested_by_id' => requester_id(request))
+    @conversation.messages.create!(
+      account_id: @conversation.account_id, inbox_id: @conversation.inbox_id, message_type: :activity,
+      content: self.class.text(@conversation.account, @payload, @conversation.contact),
+      source_id: @payload[:id].to_s, content_attributes: { ATTRIBUTE => attributes.compact }
+    )
+  end
+
+  def requester_id(request)
+    request.sender_id if request&.sender_type == 'User'
+  end
+
+  def mark_request!(request)
     request.with_lock do
       data = request.content_attributes[ATTRIBUTE] || {}
       request.update!(content_attributes: request.content_attributes.merge(ATTRIBUTE => data.merge(reply_attributes)))
     end
-    request
   end
-
-  private
 
   def reply
     @reply ||= @payload.dig(:interactive, :call_permission_reply) || {}

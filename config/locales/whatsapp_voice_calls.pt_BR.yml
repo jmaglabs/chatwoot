@@ -17,7 +17,10 @@ pt_BR:
       failed: 'Ligação falhou (%{error}) · feita por %{agent}'
     permission:
       request_text: 'Podemos te ligar pelo WhatsApp? Toque no botão para permitir nossas ligações.'
+      notification_title: 'Resposta ao pedido de ligação na conversa (#%{display_id})'
+      unnamed_contact: 'O contato'
       reply:
-        accepted_temporary: '✅ Permitiu ligações da empresa até %{until}'
-        accepted_permanent: '✅ Permitiu ligações da empresa (sem prazo)'
-        rejected: '❌ Recusou ligações da empresa'
+        accepted_temporary: '%{name} permitiu ligações da empresa até %{until}'
+        accepted_permanent: '%{name} permitiu ligações da empresa (sem prazo)'
+        rejected: '%{name} recusou ligações da empresa'
+        revoked: 'O WhatsApp retirou a permissão da empresa para ligar para %{name}'
