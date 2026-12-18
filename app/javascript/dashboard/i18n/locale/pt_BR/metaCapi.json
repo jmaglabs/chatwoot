@@ -1,7 +1,7 @@
 {
   "META_CAPI": {
-    "TITLE": "Meta (API de Conversões)",
-    "DESCRIPTION": "Conte à Meta quais conversas de anúncio viraram lead ou venda. Tudo fica nesta página: token, caixas, teste e privacidade.",
+    "TITLE": "Meta",
+    "DESCRIPTION": "Dados da Meta nesta conta: token, quanto cada anúncio custou e os eventos de conversão (lead e venda) enviados a ela.",
     "LOADING": "Carregando…",
     "LOAD_ERROR": "Não deu para carregar as configurações da Meta.",
     "RETRY": "Tentar de novo",
@@ -40,7 +40,7 @@
       "CANCEL": "Cancelar",
       "REMOVE": "Remover token",
       "REMOVE_TITLE": "Remover o token?",
-      "REMOVE_DESCRIPTION": "O envio de eventos para a Meta será desligado nesta conta.",
+      "REMOVE_DESCRIPTION": "O envio de eventos para a Meta será desligado nesta conta e o gasto dos anúncios para de atualizar. Os números já salvos ficam.",
       "REMOVE_CONFIRM": "Remover",
       "REMOVED": "Token removido.",
       "CHECKED_AT": "Checado em {date}",
@@ -52,6 +52,32 @@
         "invalid": "Token recusado pela Meta (vencido ou revogado)",
         "missing_permission": "Faltam permissões",
         "error": "A Meta não respondeu. Tente checar de novo."
+      }
+    },
+    "ADS": {
+      "TITLE": "Gasto dos anúncios",
+      "DESCRIPTION": "Escolha as contas de anúncios da Meta que aparecem na página Anúncios. O sistema só lê o gasto: nunca cria, pausa ou muda um anúncio.",
+      "EMPTY": "Nenhuma conta de anúncios escolhida. Nada é buscado na Meta.",
+      "CHOOSE": "Escolher contas de anúncios",
+      "NONE_FOUND": "Este token não tem acesso a nenhuma conta de anúncios. Dê o acesso no Gerenciador de Negócios e tente de novo.",
+      "SAVE": "Salvar contas",
+      "SAVE_HELP": "Ao salvar, o sistema busca os últimos 90 dias e depois atualiza a cada 3 horas. Conta desmarcada para de atualizar e mantém os números já salvos.",
+      "GONE": "O token não vê mais esta conta.",
+      "NOT_ACTIVE": "Esta conta não está ativa na Meta.",
+      "LAST_SYNC": "Última atualização: {date}",
+      "NEVER_SYNCED": "Ainda sem atualização.",
+      "BLOCKERS": {
+        "NO_TOKEN": "Salve o token primeiro.",
+        "TOKEN_REFUSED": "A Meta recusou o token. Salve um novo para voltar a atualizar o gasto.",
+        "NO_PERMISSION": "O token não tem a permissão {permission}. Gere um token com ela e troque na seção Conexão."
+      },
+      "STATUSES": {
+        "pending": "Na fila para a primeira leitura.",
+        "ok": "Em dia.",
+        "loading_history": "Em dia. Buscando os últimos 90 dias.",
+        "waiting": "A Meta pediu para esperar. Continua em {date}.",
+        "access_lost": "A Meta não deixa mais ler esta conta. Confira o token e o acesso.",
+        "error": "A Meta não respondeu. O sistema tenta de novo em até 3 horas."
       }
     },
     "INBOXES": {

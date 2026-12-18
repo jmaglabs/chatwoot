@@ -254,8 +254,8 @@
         "DESCRIPTION": "Apps connected to this account."
       },
       "META_CAPI": {
-        "TITLE": "Meta (Conversions API)",
-        "DESCRIPTION": "Tell Meta which ad conversations became a lead or a sale."
+        "TITLE": "Meta",
+        "DESCRIPTION": "Meta token, ad costs and the conversion events sent to it."
       }
     },
     "SIDEBAR": {

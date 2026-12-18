@@ -1,0 +1,183 @@
+require 'rails_helper'
+
+RSpec.describe Crm::AdSpend::Sync, :meta_ads do
+  let(:account) { create(:account) }
+  let!(:connection) { create(:crm_meta_connection, :configured, account: account, ads_permission: 'ok') }
+  let(:ad_account) { create(:crm_ad_account, account: account, external_id: '900') }
+  let(:today) { Date.new(2026, 12, 18) }
+  let(:insights) { "#{MetaAdsHelpers::GRAPH}/act_900/insights" }
+
+  before { travel_to Time.utc(2026, 12, 18, 15) }
+
+  def sync
+    described_class.new(ad_account.reload).perform
+  end
+
+  def loaded
+    ad_account.update!(synced_through: today, history_start: today - 89, history_loaded_from: today - 89, last_synced_at: 3.hours.ago,
+                       sync_status: 'ok')
+  end
+
+  it 'imports 90 days the first time, newest first, one row per ad per day' do
+    stub_meta_spend('900') { |first, last| [first, last].uniq.map { |date| meta_ads_row(date_start: date.iso8601) } }
+
+    expect(sync).to eq(:done)
+
+    expect(asked_periods('900').first).to eq([today - 7, today])
+    expect(asked_periods('900').flat_map { |first, last| (first..last).to_a }).to match_array(((today - 89)..today).to_a)
+    expect(CrmAdSpend.minimum(:date)).to eq(today - 89)
+    expect(CrmAdSpend.find_by(date: today)).to have_attributes(account_id: account.id, ad_account_id: ad_account.id, platform: 'meta',
+                                                               external_ad_id: '6001', spend: BigDecimal('12.34'), currency: 'BRL')
+    expect(ad_account.reload).to have_attributes(sync_status: 'ok', synced_through: today, last_synced_at: Time.current, history_loaded?: true)
+  end
+
+  it 'reads only the last days afterwards and takes the value Meta corrected' do
+    loaded
+    create(:crm_ad_spend, ad_account: ad_account, external_ad_id: '6001', date: today - 2, spend: 10)
+    stub_meta_spend('900') { [meta_ads_row(date_start: (today - 2).iso8601, spend: '8.5')] }
+
+    expect(sync).to eq(:done)
+
+    expect(asked_periods('900')).to eq([[today - 7, today]])
+    expect(CrmAdSpend.sole.spend).to eq(BigDecimal('8.5'))
+  end
+
+  it 'keeps the cost of an ad Meta no longer lists' do
+    loaded
+    create(:crm_ad_spend, ad_account: ad_account, external_ad_id: '5', date: today - 1, spend: 10)
+    stub_meta_spend('900') { [] }
+
+    expect(sync).to eq(:done)
+    expect(CrmAdSpend.sole.spend).to eq(10)
+  end
+
+  it 'fills the days it missed while it was stopped' do
+    loaded
+    ad_account.update!(synced_through: today - 10)
+    stub_meta_spend('900') { [] }
+
+    sync
+
+    expect(asked_periods('900').flat_map { |first, last| (first..last).to_a }).to match_array(((today - 17)..today).to_a)
+  end
+
+  it 'uses the day of the ad account time zone' do
+    travel_to Time.utc(2026, 12, 18, 1)
+    loaded
+    stub_meta_spend('900') { [] }
+
+    sync
+
+    expect(asked_periods('900').first.last).to eq(Date.new(2026, 12, 17))
+  end
+
+  it 'continues the first import from where the limit stopped it' do
+    used = 10
+    stub_meta_spend('900') { [] }
+    stub_request(:get, insights).with(query: hash_including({})).to_return do
+      used += 35
+      { body: meta_ads_body([]), headers: { 'X-FB-Ads-Insights-Throttle' => { acc_id_util_pct: used }.to_json } }
+    end
+
+    expect(sync).to eq(:waiting)
+    expect(ad_account.reload).to have_attributes(sync_status: 'waiting', history_loaded_from: today - 15, last_synced_at: Time.current,
+                                                 retry_at: 30.minutes.from_now)
+    expect(sync).to eq(:skipped)
+
+    WebMock.reset!
+    travel 31.minutes
+    stub_meta_spend('900') { [] }
+    expect(sync).to eq(:done)
+    expect(asked_periods('900').second.last).to eq(today - 16)
+    expect(ad_account.reload).to have_attributes(sync_status: 'ok', retry_at: nil, history_loaded?: true)
+  end
+
+  it 'asks for fewer days when the answer is too big' do
+    loaded
+    stub_request(:get, insights).with(query: hash_including({})).to_return do |request|
+      range = JSON.parse(request.uri.query_values['time_range'])
+      days = (Date.iso8601(range['until']) - Date.iso8601(range['since'])).to_i + 1
+      next { status: 400, body: meta_ads_error(100, subcode: 1_487_534) } if days > 2
+
+      { body: meta_ads_body([meta_ads_row(date_start: range['since'])]) }
+    end
+
+    expect(sync).to eq(:done)
+    expect(CrmAdSpend.count).to eq(4)
+  end
+
+  it 'stops in time and asks to be called again' do
+    stub_meta_spend('900') { travel(described_class::MAX_RUNTIME + 1.second) && [] }
+
+    expect(sync).to eq(:more)
+    expect(ad_account.reload).to have_attributes(history_loaded_from: today - 7)
+  end
+
+  describe 'when the access is lost' do
+    it 'keeps the numbers, e-mails the administrators once and stops calling Meta with a refused token' do
+      loaded
+      create(:crm_ad_spend, ad_account: ad_account)
+      stub_request(:get, insights).with(query: hash_including({})).to_return(status: 401, body: meta_ads_error(190, message: 'Expirou'))
+
+      expect { expect(sync).to eq(:stopped) }.to have_enqueued_mail(AdministratorNotifications::MetaCapiMailer, :alert)
+        .with(params: { account: account }, args: ['ads_stopped', 'Conta de teste: Expirou'])
+      expect { expect(sync).to eq(:stopped) }.not_to have_enqueued_mail(AdministratorNotifications::MetaCapiMailer, :alert)
+
+      expect(a_request(:get, /graph\.facebook\.com/)).to have_been_made.once
+      expect(ad_account.reload).to have_attributes(sync_status: 'access_lost', sync_error: 'Expirou', last_synced_at: 3.hours.ago)
+      expect(CrmAdSpend.count).to eq(1)
+    end
+
+    it 'records a refused token, which the Conversions API also uses' do
+      stub_request(:get, insights).with(query: hash_including({})).to_return(status: 401, body: meta_ads_error(190))
+
+      sync
+
+      expect(connection.reload.token_status).to eq('invalid')
+    end
+
+    it 'does not touch the Conversions API token status when only the ad account is refused' do
+      stub_request(:get, insights).with(query: hash_including({})).to_return(status: 403, body: meta_ads_error(200))
+
+      expect(sync).to eq(:stopped)
+      expect(connection.reload.token_status).to eq('ok')
+    end
+
+    it 'goes back to normal when Meta answers again' do
+      loaded
+      ad_account.update!(sync_status: 'access_lost', sync_error: 'x')
+      stub_meta_spend('900') { [] }
+
+      expect(sync).to eq(:done)
+      expect(ad_account.reload).to have_attributes(sync_status: 'ok', sync_error: nil)
+    end
+  end
+
+  it 'records that Meta did not answer, without an e-mail' do
+    stub_request(:get, insights).with(query: hash_including({})).to_timeout
+
+    expect { expect(sync).to eq(:failed) }.not_to have_enqueued_mail
+    expect(ad_account.reload.sync_status).to eq('error')
+  end
+
+  it 'reads ads with a token that lacks only the Conversions API permissions' do
+    connection.update!(token_status: 'missing_permission')
+    stub_meta_spend('900') { [] }
+
+    expect(sync).to eq(:done)
+  end
+
+  it 'calls nobody when the ad account is off, the Ads module is off or there is no token' do
+    ad_account.update!(enabled: false)
+    expect(sync).to eq(:skipped)
+
+    ad_account.update!(enabled: true)
+    account.disable_features!('crm_ads')
+    expect(sync).to eq(:skipped)
+
+    account.enable_features!('crm_ads')
+    connection.update!(access_token: nil)
+    expect(sync).to eq(:skipped)
+    expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
+  end
+end

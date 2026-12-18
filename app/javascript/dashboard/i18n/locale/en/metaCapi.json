@@ -1,7 +1,7 @@
 {
   "META_CAPI": {
-    "TITLE": "Meta (Conversions API)",
-    "DESCRIPTION": "Tell Meta which ad conversations became a lead or a sale. Everything lives on this page: token, inboxes, test and privacy.",
+    "TITLE": "Meta",
+    "DESCRIPTION": "Meta data of this account: the token, what each ad cost and the conversion events (lead and sale) sent to it.",
     "LOADING": "Loading…",
     "LOAD_ERROR": "Could not load the Meta settings.",
     "RETRY": "Try again",
@@ -40,7 +40,7 @@
       "CANCEL": "Cancel",
       "REMOVE": "Remove token",
       "REMOVE_TITLE": "Remove the token?",
-      "REMOVE_DESCRIPTION": "Sending events to Meta will be turned off for this account.",
+      "REMOVE_DESCRIPTION": "Sending events to Meta will be turned off for this account and the ad costs stop updating. The numbers already saved stay.",
       "REMOVE_CONFIRM": "Remove",
       "REMOVED": "Token removed.",
       "CHECKED_AT": "Checked on {date}",
@@ -52,6 +52,32 @@
         "invalid": "Token refused by Meta (expired or revoked)",
         "missing_permission": "Missing permissions",
         "error": "Meta did not answer. Try checking again."
+      }
+    },
+    "ADS": {
+      "TITLE": "Ad costs",
+      "DESCRIPTION": "Choose the Meta ad accounts shown on the Ads page. The system only reads the cost: it never creates, pauses or changes an ad.",
+      "EMPTY": "No ad account chosen. Nothing is read from Meta.",
+      "CHOOSE": "Choose ad accounts",
+      "NONE_FOUND": "This token has no access to any ad account. Give it access in Business Manager and try again.",
+      "SAVE": "Save ad accounts",
+      "SAVE_HELP": "After saving, the system reads the last 90 days and then updates every 3 hours. An unchecked account stops updating and keeps the numbers already saved.",
+      "GONE": "The token no longer sees this ad account.",
+      "NOT_ACTIVE": "This ad account is not active in Meta.",
+      "LAST_SYNC": "Last update: {date}",
+      "NEVER_SYNCED": "No update yet.",
+      "BLOCKERS": {
+        "NO_TOKEN": "Save the token first.",
+        "TOKEN_REFUSED": "Meta refused the token. Save a new one to update the costs again.",
+        "NO_PERMISSION": "The token does not have the {permission} permission. Create a token with it and replace it in the Connection section."
+      },
+      "STATUSES": {
+        "pending": "In line for the first reading.",
+        "ok": "Up to date.",
+        "loading_history": "Up to date. Reading the last 90 days.",
+        "waiting": "Meta asked to wait. It continues on {date}.",
+        "access_lost": "Meta no longer lets us read this ad account. Check the token and the access.",
+        "error": "Meta did not answer. The system tries again within 3 hours."
       }
     },
     "INBOXES": {

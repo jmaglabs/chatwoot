@@ -1,4 +1,4 @@
-# Thin Graph API client for the Conversions API. The account token goes only
+# Thin Graph API client for the Conversions API and the ad spend. The account token goes only
 # in the Authorization header: it is never put in a URL, a log line or an
 # error message. Every call returns a Result; network errors do not raise.
 class MetaCapi::Client
@@ -9,7 +9,7 @@ class MetaCapi::Client
   NETWORK_ERRORS = [Net::OpenTimeout, Net::ReadTimeout, SocketError, Errno::ECONNREFUSED, Errno::ECONNRESET,
                     Errno::EHOSTUNREACH, OpenSSL::SSL::SSLError, HTTParty::Error].freeze
 
-  Result = Struct.new(:ok, :status, :body, :error_code, :error_subcode, :error_message, :fbtrace_id, keyword_init: true) do
+  Result = Struct.new(:ok, :status, :body, :error_code, :error_subcode, :error_message, :fbtrace_id, :headers, keyword_init: true) do
     def network_error?
       status.nil?
     end
@@ -30,8 +30,9 @@ class MetaCapi::Client
     end
   end
 
-  def initialize(access_token)
+  def initialize(access_token, read_timeout: READ_TIMEOUT)
     @access_token = access_token.to_s
+    @read_timeout = read_timeout
   end
 
   def get(path, query = {})
@@ -52,7 +53,7 @@ class MetaCapi::Client
   private
 
   def request(method, path, **)
-    response = HTTParty.public_send(method, "#{BASE_URL}#{path}", headers: headers, open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT, **)
+    response = HTTParty.public_send(method, "#{BASE_URL}#{path}", headers: headers, open_timeout: OPEN_TIMEOUT, read_timeout: @read_timeout, **)
     result_from(response)
   rescue *NETWORK_ERRORS => e
     Result.new(ok: false, status: nil, body: {}, error_message: e.class.name)
@@ -69,7 +70,7 @@ class MetaCapi::Client
       ok: response.success? && error.blank?, status: response.code, body: body,
       error_code: error['code'], error_subcode: error['error_subcode'],
       error_message: scrub(error['error_user_msg'].presence || error['message']),
-      fbtrace_id: error['fbtrace_id'].presence || body['fbtrace_id']
+      fbtrace_id: error['fbtrace_id'].presence || body['fbtrace_id'], headers: response.headers.to_h
     )
   end
 
