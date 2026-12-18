@@ -43,6 +43,16 @@
       "MEDIA_URL_LABEL": "Digite a URL {type}",
       "DOCUMENT_NAME_PLACEHOLDER": "Informe o nome do arquivo do documento (ex.: Comprovante_2025.pdf)",
       "BUTTON_PARAMETER": "Insira o parâmetro do botão"
+    },
+    "MESSAGE": {
+      "BADGE": "Template: {name}",
+      "IMAGE": "Imagem",
+      "VIDEO": "Vídeo",
+      "DOCUMENT": "Documento",
+      "LOCATION": "Localização",
+      "BUTTON": "Botão",
+      "CUSTOMER_ONLY": "Só o cliente pode usar este botão",
+      "CODE_COPIED": "Código copiado"
     }
   }
 }

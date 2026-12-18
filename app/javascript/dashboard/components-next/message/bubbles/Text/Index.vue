@@ -4,6 +4,9 @@ import { usePreferredReducedMotion } from '@vueuse/core';
 import { useMapGetter } from 'dashboard/composables/store';
 import BaseBubble from 'next/message/bubbles/Base.vue';
 import FormattedContent from './FormattedContent.vue';
+import TemplateHeader from './TemplateHeader.vue';
+import TemplateFooter from './TemplateFooter.vue';
+import { whatsappBold } from './templateHelper';
 import AttachmentChips from 'next/message/chips/AttachmentChips.vue';
 import TranslationToggle from 'dashboard/components-next/message/TranslationToggle.vue';
 import { MESSAGE_TYPES } from '../../constants';
@@ -28,6 +31,7 @@ const {
   status,
   showingOriginal,
   isCaptainMessage,
+  templatePreview,
 } = useMessageContext();
 
 const { hasTranslations, translationContent } = useTranslations(
@@ -42,16 +46,21 @@ const isTranslating = computed(() => translationState.value(id.value).pending);
 const contentWrapper = ref(null);
 let heightBeforeChange = 0;
 
+// A WhatsApp template shows the text the customer received, already filled.
+const originalContent = computed(
+  () => whatsappBold(templatePreview?.value?.body) || content.value
+);
+
 const renderContent = computed(() => {
   if (showingOriginal.value) {
-    return content.value;
+    return originalContent.value;
   }
 
   if (hasTranslations.value) {
     return translationContent.value;
   }
 
-  return content.value;
+  return originalContent.value;
 });
 
 const isTemplate = computed(() => {
@@ -67,8 +76,14 @@ const contactInfoRequestState = computed(() => {
 // A WhatsApp Flow sent from Chatwoot (interactive message or template button).
 const whatsappFlow = computed(() => contentAttributes.value?.whatsappFlow);
 
+const templateHasFlowButton = computed(() =>
+  templatePreview?.value?.buttons?.some(button => button.type === 'flow')
+);
+
 const isEmpty = computed(() => {
-  return !content.value && !attachments.value?.length;
+  return (
+    !content.value && !attachments.value?.length && !templatePreview?.value
+  );
 });
 
 const handleSeeOriginal = () => {
@@ -92,7 +107,11 @@ const morphHeight = () => {
 
 <template>
   <BaseBubble class="px-4 py-3" data-bubble-name="text">
-    <div class="gap-3 flex flex-col">
+    <div
+      class="gap-3 flex flex-col"
+      :class="{ 'min-w-0 max-w-[22rem]': templatePreview }"
+    >
+      <TemplateHeader v-if="templatePreview" :preview="templatePreview" />
       <span v-if="isEmpty" class="text-n-slate-11">
         {{ $t('CONVERSATION.NO_CONTENT') }}
       </span>
@@ -124,6 +143,7 @@ const morphHeight = () => {
           </div>
         </Transition>
       </div>
+      <TemplateFooter v-if="templatePreview" :preview="templatePreview" />
       <span
         v-if="contactInfoRequestState === 'pending'"
         class="text-xs font-medium text-n-slate-11"
@@ -147,7 +167,10 @@ const morphHeight = () => {
         class="flex flex-col gap-0.5 px-3 py-2 rounded-lg bg-n-alpha-2 text-xs"
         data-whatsapp-flow
       >
-        <span class="flex items-center gap-1.5 font-medium text-n-slate-12">
+        <span
+          v-if="!templateHasFlowButton"
+          class="flex items-center gap-1.5 font-medium text-n-slate-12"
+        >
           <span class="i-lucide-clipboard-list size-3.5 shrink-0" />
           {{ whatsappFlow.cta || $t('WHATSAPP_FLOWS.MESSAGE.FLOW') }}
         </span>

@@ -72,6 +72,7 @@ en:
         kind: 'Type'
         provider_id: 'Provider ID'
         template: 'Template'
+        template_button: 'Button'
         url: 'Link'
         image_unavailable: '[Image unavailable]'
         deleted: 'Message deleted'
