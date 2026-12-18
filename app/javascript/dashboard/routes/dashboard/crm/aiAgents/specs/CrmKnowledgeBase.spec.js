@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
+import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeBase from '../components/CrmKnowledgeBase.vue';
 
 const mocks = vi.hoisted(() => ({ alert: vi.fn() }));
@@ -12,6 +13,10 @@ vi.mock('dashboard/api/crmKnowledgeItems', () => ({
     update: vi.fn(),
     delete: vi.fn(),
   },
+}));
+
+vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
+  default: { get: vi.fn() },
 }));
 
 vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
@@ -33,7 +38,7 @@ const item = (overrides = {}) => ({
 
 const mountBase = async () => {
   const wrapper = mount(CrmKnowledgeBase, {
-    global: { stubs: { Spinner: true } },
+    global: { stubs: { Spinner: true, KnowledgeFileTextDialog: true } },
   });
   await flushPromises();
   return wrapper;
@@ -44,6 +49,7 @@ const rows = wrapper => wrapper.findAll('[data-testid="knowledge-row"]');
 describe('CrmKnowledgeBase', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    CrmKnowledgeFilesAPI.get.mockResolvedValue({ data: { payload: [] } });
     CrmKnowledgeItemsAPI.get.mockResolvedValue({
       data: {
         payload: [
