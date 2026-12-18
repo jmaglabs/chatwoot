@@ -399,6 +399,7 @@
       }
     },
     "SLACK": {
+      "CONNECTION_ERROR": "Não foi possível conectar o Slack. Tente novamente.",
       "HEADER": "Slack",
       "DELETE": "Excluir",
       "DELETE_CONFIRMATION": {

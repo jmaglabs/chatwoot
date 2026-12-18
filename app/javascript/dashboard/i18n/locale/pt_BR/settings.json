@@ -355,7 +355,7 @@
     "INBOXES": "Caixas de Entrada",
     "WHATSAPP_TEMPLATES": "Modelos",
     "NOTIFICATIONS": "Notificações",
-    "CANNED_RESPONSES": "Respostas Prontas",
+    "CANNED_RESPONSES": "Respostas rápidas",
     "INTEGRATIONS": "Integrações",
     "DATA": "Dados",
     "PROFILE_SETTINGS": "Configurações do Perfil",
@@ -633,7 +633,10 @@
     "RETRY_UNAVAILABLE": "Esta exportação não pode mais ser tentada de novo.",
     "EXPIRES": "Disponível até {date}.",
     "CONTACT_COUNT": "{done} de {total} contatos",
-    "CONVERSATION_COUNT": "{done} de {total} conversas"
+    "CONVERSATION_COUNT": "{done} de {total} conversas",
+    "CANCEL": "Cancelar",
+    "MOVE_UP": "Mover {column} para cima",
+    "MOVE_DOWN": "Mover {column} para baixo"
   },
   "CAPTAIN_SETTINGS": {
     "TITLE": "Configurações do Captain",
@@ -792,6 +795,9 @@
       "TITLE": "Gerencie sua assinatura",
       "DESCRIPTION": "Veja suas faturas anteriores, edite seus detalhes de cobrança, ou cancele sua assinatura.",
       "BUTTON_TXT": "Ir para o portal de cobrança"
+    },
+    "HELP": {
+      "TITLE": "Suporte dedicado"
     },
     "LEGAL_COMPLIANCE": {
       "TITLE": "Jurídico e Conformidade",

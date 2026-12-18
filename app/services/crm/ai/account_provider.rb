@@ -12,6 +12,7 @@ class Crm::Ai::AccountProvider
   # The model suggested on the screens and used to test a key (OpenAI: the app default in config/llm.yml).
   DEFAULT_MODELS = { 'anthropic' => 'claude-haiku-4-5', 'gemini' => 'gemini-3.5-flash-lite' }.freeze
   CONNECTION_TEST_PROMPT = 'Reply with OK.'.freeze
+  CONNECTION_TEST_TOKENS = 16
 
   # Raised before a call when the saved API address now points to an internal network.
   class EndpointBlocked < RubyLLM::ConfigurationError; end
@@ -78,7 +79,15 @@ class Crm::Ai::AccountProvider
   end
 
   def chat
-    with_context { |context| context.chat(model: model, provider: provider.to_sym, assume_model_exists: true) }
+    with_context do |context|
+      llm = context.chat(model: model, provider: provider.to_sym, assume_model_exists: true, **{ protocol: options.protocol }.compact)
+      options.apply_to(llm)
+    end
+  end
+
+  # What the chosen model accepts in a call.
+  def options
+    @options ||= Crm::Ai::ModelOptions.new(provider: provider, model: model, standard_openai: standard_openai?)
   end
 
   # Yields a RubyLLM context set up with the account key, or returns nil when
@@ -97,11 +106,11 @@ class Crm::Ai::AccountProvider
     llm = chat
     return 'provider_missing' if llm.nil?
 
-    llm.with_max_output_tokens(16)
+    llm.with_max_output_tokens(options.output_limit(CONNECTION_TEST_TOKENS))
     llm.ask(CONNECTION_TEST_PROMPT)
     nil
   rescue *Crm::Ai::Errors::PROVIDER => e
-    Rails.logger.warn("CRM AI connection test failed for account #{@account.id}: #{e.class}")
+    Rails.logger.warn("CRM AI connection test failed for account #{@account.id}: #{Crm::Ai::Errors.log_detail(e)}")
     e.is_a?(EndpointBlocked) ? 'endpoint_blocked' : Crm::Ai::Errors.code_for(e)
   end
 

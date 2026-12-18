@@ -60,6 +60,7 @@ module DataExports::Person::Coverage
     'crm_ai_usages' => METRICS,
     'crm_ai_action_events' => METRICS,
     'message_status_events' => 'Histórico de entrega: o estado final já sai na mensagem.',
+    'whatsapp_service_window_events' => 'Histórico da janela de 24 h do WhatsApp: a mensagem, a ligação e o anúncio de cada evento já saem aqui.',
     'automation_rule_pending_executions' => CONTROL,
     'action_mailbox_inbound_emails' => 'E-mail bruto em processamento (message_id é o do e-mail): o conteúdo vira mensagem.',
     'crm_ai_conversation_agents' => CONTROL,
