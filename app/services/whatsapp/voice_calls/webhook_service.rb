@@ -12,16 +12,18 @@
 # Outbound calls are matched by Meta's call id or by our biz_opaque_callback_data.
 #
 # Both directions, after the call ends (see WhatsappVoiceCallCaptures), in any order:
-#   call_recording_available / call_transcription_available -> the file is downloaded in a job
+#   call_recording_available / call_transcript_available -> the file is downloaded in a job
 #
 # Contact resolution reuses the message identity rules (phone number, BSUID, parent BSUID),
 # since a call object carries the same `from`, `from_user_id` and `from_parent_user_id` keys.
 class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseService
   CALLBACK_PATTERN = /\Achatwoot-call-(\d+)\z/
 
-  # Event => [our name for the file, where Meta's media object is in the payload]
+  # Event => [our name for the file, where Meta's media object is in the payload].
+  # Meta's page names the transcript event `call_transcription_available`, but the real one is `call_transcript_available`.
   CAPTURE_EVENTS = {
     'call_recording_available' => ['recording', [:call_recording, :audio]],
+    'call_transcript_available' => ['transcript', [:call_transcript, :document]],
     'call_transcription_available' => ['transcript', [:call_transcript, :document]]
   }.freeze
 
