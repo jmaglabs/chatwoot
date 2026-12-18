@@ -4,7 +4,8 @@
 class ContactListFinder
   SEARCH_SQL = <<~SQL.squish.freeze
     contacts.name ILIKE :search OR contacts.email ILIKE :search OR
-    contacts.phone_number ILIKE :search OR contacts.identifier LIKE :search
+    contacts.phone_number ILIKE :search OR contacts.identifier LIKE :search OR
+    contacts.phone_number IN (:phones)
   SQL
 
   def initialize(account, user, params)
@@ -16,7 +17,7 @@ class ContactListFinder
   def perform
     contacts = @params[:payload].present? ? filtered_contacts : base_contacts
     contacts = contacts.tagged_with(@params[:labels], any: true) if @params[:labels].present?
-    contacts = contacts.where(SEARCH_SQL, search: "%#{search}%") if search.present?
+    contacts = contacts.where(SEARCH_SQL, search: "%#{search}%", phones: searched_phones) if search.present?
     contacts = contacts.in_situation(situation, online_ids: online_ids) if situation.present?
     contacts
   end
@@ -41,6 +42,11 @@ class ContactListFinder
 
   def search
     @search ||= @params[:q].to_s.strip
+  end
+
+  # A Brazilian phone finds the contact with and without the ninth digit.
+  def searched_phones
+    Contacts::PhoneLookupService.new(account: @account, phone_number: search).phone_numbers
   end
 
   def situation

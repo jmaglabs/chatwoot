@@ -12,29 +12,48 @@
     "UPDATED": "{count} item na lista | {count} itens na lista",
     "SITUATION": {
       "LABEL": "Situação",
-      "ALL": "Todos",
+      "ALL": {
+        "CONTACT": "Todos",
+        "COMPANY": "Todas"
+      },
       "FILTER_LABEL": "Filtrar por situação",
       "ONLINE": {
-        "LABEL": "Online agora",
-        "FILTER": "Online agora",
-        "CONTACT_HINT": "Está com o chat do site aberto neste momento. Quem fala só por WhatsApp não aparece como online."
+        "CONTACT": {
+          "LABEL": "Online agora",
+          "FILTER": "Online agora",
+          "HINT": "Está com o chat do site aberto neste momento. Quem fala só por WhatsApp não aparece como online."
+        }
       },
       "ACTIVE": {
-        "LABEL": "Ativo",
-        "FILTER": "Ativos",
-        "CONTACT_HINT": "Mandou mensagem nos últimos 30 dias.",
-        "COMPANY_HINT": "Algum contato da empresa mandou mensagem nos últimos 30 dias."
+        "CONTACT": {
+          "LABEL": "Ativo",
+          "FILTER": "Ativos",
+          "HINT": "Mandou mensagem nos últimos 30 dias."
+        },
+        "COMPANY": {
+          "LABEL": "Ativa",
+          "FILTER": "Ativas",
+          "HINT": "Algum contato da empresa mandou mensagem nos últimos 30 dias."
+        }
       },
       "INACTIVE": {
-        "LABEL": "Inativo",
-        "FILTER": "Inativos",
-        "CONTACT_HINT": "Não manda mensagem há 30 dias ou mais, ou nunca mandou.",
-        "COMPANY_HINT": "Nenhum contato da empresa manda mensagem há 30 dias ou mais."
+        "CONTACT": {
+          "LABEL": "Inativo",
+          "FILTER": "Inativos",
+          "HINT": "Não manda mensagem há 30 dias ou mais, ou nunca mandou."
+        },
+        "COMPANY": {
+          "LABEL": "Inativa",
+          "FILTER": "Inativas",
+          "HINT": "Nenhum contato da empresa manda mensagem há 30 dias ou mais."
+        }
       },
       "BLOCKED": {
-        "LABEL": "Bloqueado",
-        "FILTER": "Bloqueados",
-        "CONTACT_HINT": "Foi bloqueado pela equipe. As conversas novas já entram resolvidas e ninguém é avisado."
+        "CONTACT": {
+          "LABEL": "Bloqueado",
+          "FILTER": "Bloqueados",
+          "HINT": "Foi bloqueado pela equipe. As conversas novas já entram resolvidas e ninguém é avisado."
+        }
       }
     },
     "CONTACTS": {
@@ -173,6 +192,7 @@
           "LOSS_NONE": "Nenhum contato está ligado a ela."
         }
       }
-    }
+    },
+    "MORE_LABELS": "Mais etiquetas: {labels}"
   }
 }

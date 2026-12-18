@@ -10,9 +10,10 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 // The one list of the CRM: contacts, leads and companies. A table where it fits and a
 // compact list where it does not, with the same cells in both.
 const props = defineProps({
-  // [{ key, label, sortKey, sortDescendingFirst, class, isEmpty(row), showLabel }]
-  // The first column is the title of the row. `isEmpty` hides the cell and `showLabel`
-  // shows its name in the compact list.
+  // [{ key, label, sortKey, sortDescendingFirst, width, foldBelow, isEmpty(row), showLabel }]
+  // The first column is the title of the row. `width` is the class with the smallest width.
+  // Where the table is narrower than `foldBelow`, the column goes under the title.
+  // `isEmpty` hides the cell and `showLabel` shows its name in the compact list.
   columns: { type: Array, required: true },
   rows: { type: Array, required: true },
   caption: { type: String, required: true },
@@ -56,6 +57,10 @@ const sortIcon = column => {
     ? 'i-lucide-arrow-down'
     : 'i-lucide-arrow-up';
 };
+const isFolded = column => width.value > 0 && width.value < column.foldBelow;
+const tableColumns = computed(() => props.columns.filter(c => !isFolded(c)));
+const foldedDetails = row => visibleDetails(row).filter(isFolded);
+
 const sortBy = column => {
   const firstOrder = column.sortDescendingFirst ? '-' : '';
   const flipped = props.activeOrdering === '-' ? '' : '-';
@@ -156,17 +161,16 @@ const openRow = (event, row) => {
             </label>
           </th>
           <th
-            v-for="column in columns"
+            v-for="column in tableColumns"
             :key="column.key"
             scope="col"
             :aria-sort="ariaSort(column)"
-            class="sticky top-0 z-10 px-3 py-2 font-medium border-b text-start whitespace-nowrap bg-n-surface-1 border-n-weak text-n-slate-11"
-            :class="column.class"
+            class="sticky top-0 z-10 px-2 py-2 font-medium border-b text-start bg-n-surface-1 border-n-weak text-n-slate-11"
           >
             <button
               v-if="column.sortKey"
               type="button"
-              class="inline-flex items-center gap-1 p-0 font-medium hover:text-n-slate-12"
+              class="inline-flex items-center gap-1 p-0 font-medium text-start hover:text-n-slate-12"
               :class="{ 'text-n-slate-12': isSorted(column) }"
               @click="sortBy(column)"
             >
@@ -206,19 +210,33 @@ const openRow = (event, row) => {
             </label>
           </td>
           <td
-            v-for="column in columns"
+            v-for="column in tableColumns"
             :key="column.key"
-            class="px-3 py-2 align-middle text-n-slate-11"
-            :class="column.class"
+            class="px-2 py-2 align-middle text-n-slate-11"
           >
-            <slot
-              v-if="!column.isEmpty?.(row)"
-              :name="`cell-${column.key}`"
-              :row="row"
-            />
-            <span v-else class="text-n-slate-9" aria-hidden="true">
-              {{ t('LISTING.NO_VALUE') }}
-            </span>
+            <div :class="column.width">
+              <slot
+                v-if="!column.isEmpty?.(row)"
+                :name="`cell-${column.key}`"
+                :row="row"
+              />
+              <span v-else class="text-n-slate-9" aria-hidden="true">
+                {{ t('LISTING.NO_VALUE') }}
+              </span>
+              <dl
+                v-if="column === titleColumn && foldedDetails(row).length"
+                class="m-0 mt-0.5 text-xs ps-11"
+              >
+                <div v-for="folded in foldedDetails(row)" :key="folded.key">
+                  <dt class="sr-only">
+                    {{ t('LISTING.FIELD', { name: folded.label }) }}
+                  </dt>
+                  <dd class="m-0">
+                    <slot :name="`cell-${folded.key}`" :row="row" />
+                  </dd>
+                </div>
+              </dl>
+            </div>
           </td>
           <td class="px-2 py-1 text-end" data-keep-row>
             <slot name="menu" :row="row" />

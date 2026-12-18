@@ -12,29 +12,48 @@
     "UPDATED": "{count} item in the list | {count} items in the list",
     "SITUATION": {
       "LABEL": "Status",
-      "ALL": "All",
+      "ALL": {
+        "CONTACT": "All",
+        "COMPANY": "All"
+      },
       "FILTER_LABEL": "Filter by status",
       "ONLINE": {
-        "LABEL": "Online now",
-        "FILTER": "Online now",
-        "CONTACT_HINT": "Has the website chat open right now. People who only use WhatsApp do not show as online."
+        "CONTACT": {
+          "LABEL": "Online now",
+          "FILTER": "Online now",
+          "HINT": "Has the website chat open right now. People who only use WhatsApp do not show as online."
+        }
       },
       "ACTIVE": {
-        "LABEL": "Active",
-        "FILTER": "Active",
-        "CONTACT_HINT": "Sent a message in the last 30 days.",
-        "COMPANY_HINT": "A contact of this company sent a message in the last 30 days."
+        "CONTACT": {
+          "LABEL": "Active",
+          "FILTER": "Active",
+          "HINT": "Sent a message in the last 30 days."
+        },
+        "COMPANY": {
+          "LABEL": "Active",
+          "FILTER": "Active",
+          "HINT": "A contact of this company sent a message in the last 30 days."
+        }
       },
       "INACTIVE": {
-        "LABEL": "Inactive",
-        "FILTER": "Inactive",
-        "CONTACT_HINT": "Has not sent a message for 30 days or more, or never did.",
-        "COMPANY_HINT": "No contact of this company has sent a message for 30 days or more."
+        "CONTACT": {
+          "LABEL": "Inactive",
+          "FILTER": "Inactive",
+          "HINT": "Has not sent a message for 30 days or more, or never did."
+        },
+        "COMPANY": {
+          "LABEL": "Inactive",
+          "FILTER": "Inactive",
+          "HINT": "No contact of this company has sent a message for 30 days or more."
+        }
       },
       "BLOCKED": {
-        "LABEL": "Blocked",
-        "FILTER": "Blocked",
-        "CONTACT_HINT": "Blocked by the team. New conversations arrive resolved and nobody is notified."
+        "CONTACT": {
+          "LABEL": "Blocked",
+          "FILTER": "Blocked",
+          "HINT": "Blocked by the team. New conversations arrive resolved and nobody is notified."
+        }
       }
     },
     "CONTACTS": {
@@ -173,6 +192,7 @@
           "LOSS_NONE": "No contact is linked to it."
         }
       }
-    }
+    },
+    "MORE_LABELS": "More labels: {labels}"
   }
 }

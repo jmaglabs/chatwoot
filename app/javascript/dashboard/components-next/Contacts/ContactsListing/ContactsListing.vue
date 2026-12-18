@@ -2,16 +2,16 @@
 import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { useMapGetter } from 'dashboard/composables/store';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useLocale } from 'shared/composables/useLocale';
 import countries from 'shared/constants/countries';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
-import Label from 'dashboard/components-next/label/Label.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import LastActivity from 'dashboard/components-next/listing/LastActivity.vue';
 import ListingTable from 'dashboard/components-next/listing/ListingTable.vue';
+import RowLabels from 'dashboard/components-next/listing/RowLabels.vue';
 import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
 import SituationBadge from 'dashboard/components-next/listing/SituationBadge.vue';
 import LeadMarkInfo from 'dashboard/components-next/Contacts/ContactsCard/LeadMarkInfo.vue';
@@ -35,10 +35,10 @@ const DETAIL_ROUTES = {
 };
 
 const { t } = useI18n();
+const { resolvedLocale } = useLocale();
 const route = useRoute();
 const router = useRouter();
 const { checkPermissions } = usePolicy();
-const accountLabels = useMapGetter('labels/getLabels');
 
 const editDialogRef = ref(null);
 const messagedId = ref(null);
@@ -48,7 +48,7 @@ const columns = computed(() => [
     key: 'name',
     label: t('LISTING.CONTACTS.COLUMNS.NAME'),
     sortKey: 'name',
-    class: 'min-w-48',
+    width: 'min-w-40',
   },
   { key: 'situation', label: t('LISTING.SITUATION.LABEL') },
   ...(props.isLeadsView
@@ -58,6 +58,7 @@ const columns = computed(() => [
           label: t('LISTING.CONTACTS.COLUMNS.LEAD_MARK'),
           sortKey: 'lead_marked_at',
           sortDescendingFirst: true,
+          width: 'min-w-32',
           isEmpty: ({ leadMark }) => !leadMark,
         },
       ]
@@ -72,17 +73,21 @@ const columns = computed(() => [
     key: 'email',
     label: t('LISTING.CONTACTS.COLUMNS.EMAIL'),
     sortKey: 'email',
+    width: 'min-w-36',
     isEmpty: ({ email }) => !email,
   },
   {
     key: 'company',
     label: t('LISTING.CONTACTS.COLUMNS.COMPANY'),
     sortKey: 'company_name',
+    width: 'min-w-24',
+    foldBelow: props.isLeadsView ? 1160 : 1000,
     isEmpty: ({ additionalAttributes }) => !additionalAttributes?.companyName,
   },
   {
     key: 'labels',
     label: t('LISTING.CONTACTS.COLUMNS.LABELS'),
+    width: 'min-w-28',
     isEmpty: ({ labels }) => !labels?.length,
   },
   {
@@ -143,13 +148,16 @@ const countryOf = ({ additionalAttributes }) => {
   const { country, countryCode } = additionalAttributes || {};
   return COUNTRIES[country] || COUNTRIES[countryCode];
 };
+const countryNames = computed(
+  () => new Intl.DisplayNames([resolvedLocale.value], { type: 'region' })
+);
 const locationOf = contact =>
-  [contact.additionalAttributes?.city, countryOf(contact)?.name]
+  [
+    contact.additionalAttributes?.city,
+    countryNames.value.of(countryOf(contact).id),
+  ]
     .filter(Boolean)
     .join(', ');
-
-const labelOf = title =>
-  accountLabels.value.find(label => label.title === title) || { title };
 
 const openComposer = async ({ el }) => {
   await nextTick();
@@ -223,14 +231,7 @@ const onMenu = (key, contact) => {
         </span>
       </template>
       <template #cell-labels="{ row }">
-        <span class="flex flex-wrap gap-1">
-          <Label
-            v-for="title in row.labels"
-            :key="title"
-            :label="labelOf(title)"
-            compact
-          />
-        </span>
+        <RowLabels :titles="row.labels" />
       </template>
       <template #cell-lastActivity="{ row }">
         <LastActivity :time="row.lastActivityAt" />

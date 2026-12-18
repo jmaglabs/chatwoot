@@ -27,6 +27,14 @@ RSpec.describe ContactListFinder do
     expect(names(situation: 'blocked')).to contain_exactly('Ana Bloqueada')
   end
 
+  it 'finds a Brazilian phone with and without the ninth digit' do
+    contact('Com nono', phone_number: '+5511990000001')
+    contact('Sem nono', phone_number: '+551130000002')
+
+    expect(names(q: '+551190000001')).to contain_exactly('Com nono')
+    expect(names(q: '30000002')).to contain_exactly('Sem nono')
+  end
+
   it 'joins the advanced filters with search and situation' do
     payload = [{ attribute_key: 'name', filter_operator: 'contains', values: ['Ana'], query_operator: nil }]
 

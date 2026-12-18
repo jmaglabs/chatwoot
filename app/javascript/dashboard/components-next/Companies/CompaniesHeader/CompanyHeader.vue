@@ -15,8 +15,10 @@ const emit = defineEmits(['search', 'update:sort', 'create']);
 
 <template>
   <header class="px-4 sm:px-6">
-    <div class="flex items-center justify-between w-full py-4 gap-4">
-      <span class="text-xl font-medium shrink-0 text-n-slate-12">
+    <div
+      class="flex flex-col sm:flex-row sm:items-center justify-between w-full py-4 gap-3 sm:gap-4"
+    >
+      <span class="min-w-0 text-xl font-medium break-words text-n-slate-12">
         {{ headerTitle }}
       </span>
       <div class="flex items-center min-w-0 gap-2 sm:gap-4">

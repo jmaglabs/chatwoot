@@ -78,7 +78,7 @@ const { t } = useI18n();
         :current-page-info="pageInfo"
         :total-items="total"
         :items-per-page="itemsPerPage"
-        class="!px-4 sm:!px-6"
+        class="!px-4 sm:!px-6 !pb-20 md:!pb-3"
       />
     </footer>
     <p class="sr-only" aria-live="polite">

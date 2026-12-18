@@ -13,10 +13,9 @@ const props = defineProps({
 const { t } = useI18n();
 
 const style = computed(() => SITUATION_STYLES[props.situation]);
-const name = computed(() => props.situation.toUpperCase());
-const hint = computed(() =>
-  t(`LISTING.SITUATION.${name.value}.${props.type}_HINT`)
-);
+const textOf = part =>
+  t(`LISTING.SITUATION.${props.situation.toUpperCase()}.${props.type}.${part}`);
+const hint = computed(() => textOf('HINT'));
 </script>
 
 <template>
@@ -28,6 +27,6 @@ const hint = computed(() =>
     :class="style.badge"
   >
     <Icon :icon="style.icon" class="size-3 shrink-0" />
-    {{ t(`LISTING.SITUATION.${name}.LABEL`) }}
+    {{ textOf('LABEL') }}
   </span>
 </template>

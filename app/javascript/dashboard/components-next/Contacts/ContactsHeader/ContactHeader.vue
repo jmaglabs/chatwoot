@@ -34,12 +34,14 @@ const emit = defineEmits([
 <template>
   <header class="px-4 sm:px-6">
     <div
-      class="flex items-start sm:items-center justify-between w-full py-4 gap-2"
+      class="flex flex-col sm:flex-row sm:items-center justify-between w-full py-4 gap-3 sm:gap-2"
     >
       <span class="min-w-0 text-xl font-medium break-words text-n-slate-12">
         {{ headerTitle }}
       </span>
-      <div class="flex items-center flex-col sm:flex-row flex-shrink-0 gap-4">
+      <div
+        class="flex items-center flex-col sm:flex-row flex-shrink-0 gap-3 sm:gap-4"
+      >
         <div class="flex items-center gap-2 w-full">
           <Input
             :model-value="searchValue"
@@ -59,7 +61,9 @@ const emit = defineEmits([
             </template>
           </Input>
         </div>
-        <div class="flex items-center flex-shrink-0 gap-4">
+        <div
+          class="flex items-center justify-between sm:justify-start flex-shrink-0 w-full sm:w-auto gap-4"
+        >
           <div class="flex items-center gap-2">
             <div v-if="!isLabelView" class="relative">
               <Button

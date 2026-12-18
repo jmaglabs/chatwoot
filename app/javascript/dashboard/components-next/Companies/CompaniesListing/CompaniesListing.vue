@@ -32,13 +32,14 @@ const columns = computed(() => [
     key: 'name',
     label: t('LISTING.COMPANIES.COLUMNS.NAME'),
     sortKey: 'name',
-    class: 'min-w-64',
+    width: 'min-w-64',
   },
   { key: 'situation', label: t('LISTING.SITUATION.LABEL') },
   {
     key: 'domain',
     label: t('LISTING.COMPANIES.COLUMNS.DOMAIN'),
     sortKey: 'domain',
+    width: 'min-w-40',
     isEmpty: ({ domain }) => !domain,
   },
   {

@@ -13,13 +13,13 @@ const active = defineModel({ type: String, default: '' });
 const { t } = useI18n();
 
 const tabs = computed(() => [
-  { value: '', label: t('LISTING.SITUATION.ALL') },
+  { value: '', label: t(`LISTING.SITUATION.ALL.${props.type}`) },
   ...props.situations.map(situation => {
-    const name = situation.toUpperCase();
+    const scope = `LISTING.SITUATION.${situation.toUpperCase()}.${props.type}`;
     return {
       value: situation,
-      label: t(`LISTING.SITUATION.${name}.FILTER`),
-      hint: t(`LISTING.SITUATION.${name}.${props.type}_HINT`),
+      label: t(`${scope}.FILTER`),
+      hint: t(`${scope}.HINT`),
     };
   }),
 ]);
