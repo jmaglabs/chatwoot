@@ -4,6 +4,8 @@ import BulkOperationsAPI from 'dashboard/api/bulkOperations';
 
 const FIRST_CHECK = 500;
 const LONGEST_WAIT = 3000;
+// About a minute without an answer.
+const MOST_LOST_ANSWERS = 20;
 
 /**
  * A bulk action that runs on the server, in two steps: `prepare` freezes the items and
@@ -44,25 +46,31 @@ export function useBulkOperation() {
     return selection.value;
   };
 
-  const follow = (id, onFinish, wait = FIRST_CHECK) => {
+  // The action goes on without this screen, so one lost answer is not the end. It gives
+  // up when the server no longer knows the action, or after too many lost answers.
+  const follow = (id, handlers, wait = FIRST_CHECK, lost = 0) => {
     const current = attempt;
     timer = setTimeout(async () => {
-      let latest = operation.value;
+      let latest = null;
+      let isGone = false;
       try {
         const { data } = await BulkOperationsAPI.show(id);
         latest = camelcaseKeys(data, { deep: true });
-      } catch {
-        // The action goes on without this screen, so one lost answer is not the end.
+      } catch (error) {
+        isGone = error?.response?.status === 404;
       }
       if (current !== attempt) return;
-      operation.value = latest;
-      if (operation.value?.finished) onFinish(operation.value);
-      else follow(id, onFinish, Math.min(wait * 1.5, LONGEST_WAIT));
+      if (latest) operation.value = latest;
+      const lostNow = latest ? 0 : lost + 1;
+      if (latest?.finished) handlers.onFinish();
+      else if (isGone || lostNow >= MOST_LOST_ANSWERS) handlers.onLost();
+      else follow(id, handlers, Math.min(wait * 1.5, LONGEST_WAIT), lostNow);
     }, wait);
   };
 
-  // Resolves as soon as the server accepts the action; `onFinish` gets the result.
-  const run = async ({ action, labels, confirmCount, onFinish }) => {
+  // Resolves as soon as the server accepts the action. Then calls `onFinish` with the
+  // result in `operation`, or `onLost` when the result cannot be known anymore.
+  const run = async ({ action, labels, confirmCount, onFinish, onLost }) => {
     const { data } = await BulkOperationsAPI.create({
       selection_id: selection.value.id,
       action_name: action,
@@ -72,8 +80,8 @@ export function useBulkOperation() {
     if (!data?.id) return null;
 
     operation.value = camelcaseKeys(data, { deep: true });
-    if (operation.value.finished) onFinish(operation.value);
-    else follow(data.id, onFinish);
+    if (operation.value.finished) onFinish();
+    else follow(data.id, { onFinish, onLost });
     return operation.value;
   };
 

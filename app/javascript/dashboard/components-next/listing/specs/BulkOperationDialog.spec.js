@@ -91,6 +91,26 @@ describe('BulkOperationDialog', () => {
     expect(wrapper.emitted('accepted')).toHaveLength(1);
   });
 
+  it.each([
+    ['the server no longer knows the action', { response: { status: 404 } }, 1],
+    ['no answer arrives for a long time', new Error('offline'), 20],
+  ])('gives up and refreshes the list when %s', async (_, error, calls) => {
+    selectionOf(2);
+    vi.spyOn(BulkOperationsAPI, 'create').mockResolvedValue(operation());
+    const show = vi.spyOn(BulkOperationsAPI, 'show').mockRejectedValue(error);
+    await wrapper.vm.start({ action: 'delete', ids: [1, 2] });
+    await flushPromises();
+    await wrapper.get('form').trigger('submit');
+    await vi.advanceTimersByTimeAsync(120000);
+
+    expect(show).toHaveBeenCalledTimes(calls);
+    expect(wrapper.vm.isBusy).toBe(false);
+    expect(wrapper.emitted('finished')).toHaveLength(1);
+    expect(useAlert).toHaveBeenCalledWith(
+      expect.stringContaining('Check the list')
+    );
+  });
+
   it('follows the action and explains what was not deleted and why', async () => {
     selectionOf(3);
     vi.spyOn(BulkOperationsAPI, 'create').mockResolvedValue(
