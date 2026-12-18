@@ -291,15 +291,15 @@ RSpec.describe DataExports::PersonJob do
     document = { transcript: { segments: [{ speaker: 'Business', start: 3, text: 'Bom dia' }, { speaker: 'Customer', start: 61, text: 'Oi' }] } }
     calls.first.recording.attach(io: StringIO.new('OggS'), filename: 'call.ogg', content_type: 'audio/ogg', identify: false)
     calls.first.transcript.attach(io: StringIO.new(document.to_json), filename: 'call.json', content_type: 'application/json', identify: false)
-    audio, text = %w[gravacao.ogg transcricao.txt].map { |name| "anexos/ligacoes/#{calls.first.id}-#{name}" }
+    audio, text = %w[gravacao.ogg transcricao.txt].map { |name| "anexos/ligacoes/#{calls.first.display_id}-#{name}" }
 
     expect(entries[audio]).to eq('OggS')
     expect(entries[text].force_encoding('UTF-8')).to eq("0:03 Bia Teste: Bom dia\n1:01 Ana Fictícia: Oi")
-    expect(data['calls'].find { |row| row['id'] == calls.first.id }).to include('recording' => audio, 'transcript' => text)
-    expect(data['calls'].find { |row| row['id'] == calls.last.id }.keys).not_to include('recording', 'transcript')
-    expect(data['not_included'].select { |row| row['reason'] == 'not_downloaded' }.pluck('kind', 'id'))
-      .to eq([['call_recording', calls.last.id], ['call_transcript', calls.last.id]])
-    expect(summary).to include('Transcrição de ligação')
+    expect(data['calls'].find { |row| row['call_number'] == calls.first.display_id }).to include('recording' => audio, 'transcript' => text)
+    expect(data['calls'].find { |row| row['call_number'] == calls.last.display_id }.keys).not_to include('recording', 'transcript')
+    expect(data['not_included'].select { |row| row['reason'] == 'not_downloaded' }.pluck('kind', 'call_number'))
+      .to eq([['call_recording', calls.last.display_id], ['call_transcript', calls.last.display_id]])
+    expect(summary).to include('Transcrição de ligação', 'Número da ligação')
     expect(summary.downcase).not_to include('translation missing')
   end
 end

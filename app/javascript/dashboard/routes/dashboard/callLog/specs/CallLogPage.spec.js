@@ -16,6 +16,7 @@ vi.mock('dashboard/composables/usePolicy');
 const call = (attributes = {}) => ({
   id: 'whatsapp-1',
   call_id: 1,
+  display_id: 12,
   source: 'whatsapp',
   direction: 'inbound',
   situation: 'answered',
@@ -38,6 +39,7 @@ const call = (attributes = {}) => ({
 });
 const missed = call({
   id: 'twilio-1',
+  display_id: 11,
   source: 'twilio',
   situation: 'missed',
   contact: null,
@@ -50,6 +52,7 @@ const missed = call({
 });
 const video = call({
   id: 'video-1',
+  display_id: 10,
   source: 'video',
   direction: 'outbound',
   recording: 'unsupported',
@@ -162,6 +165,14 @@ describe('CallLogPage', () => {
     expect(whatsapp).toContain('Ana Lima');
     expect(whatsapp).toContain('1:15');
     expect(whatsapp).toContain('Ouvir');
+    expect([whatsapp, twilio, videoCall]).toEqual([
+      expect.stringContaining('#12'),
+      expect.stringContaining('#11'),
+      expect.stringContaining('#10'),
+    ]);
+    expect(byTestId('call-log-open-recording').attributes('aria-label')).toBe(
+      'Ouvir gravação da ligação #12'
+    );
     expect(whatsapp).toContain('Transcrição desligada nesta caixa.');
     // Without a contact the number is the title, once.
     expect(twilio.split('+5521900002222')).toHaveLength(2);

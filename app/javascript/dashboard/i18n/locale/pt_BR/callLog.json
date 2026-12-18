@@ -3,7 +3,7 @@
     "SIDEBAR": "Ligações",
     "TITLE": "Ligações",
     "CAPTION": "Lista de ligações",
-    "SEARCH": "Buscar nome ou número",
+    "SEARCH": "Buscar nome, telefone ou #12",
     "REFRESH": "Atualizar a lista",
     "OPEN_REPORT": "Ver o relatório de ligações",
     "OPEN_LIST": "Ver todas as ligações",
@@ -28,6 +28,7 @@
       "CAPTURES": "Gravação e transcrição"
     },
     "ROW": {
+      "NUMBER": "#{number}",
       "UNKNOWN": "Sem identificação",
       "AGENT": "Atendente: {name}"
     },

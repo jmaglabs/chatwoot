@@ -195,6 +195,17 @@ RSpec.describe 'Call logs API', type: :request do
       expect(list(q: '41977778888')['payload'][0]['number']).to eq('+5541977778888')
     end
 
+    it 'finds one call by its number in the account, whatever the kind' do
+      expect(list['payload'].pluck('id', 'display_id')).to eq([received, video, made].map { |call| [key(call), call.display_id] })
+      expect(ids(q: "##{video.display_id}")).to eq([key(video)])
+      expect(ids(q: " # #{received.display_id} ")).to eq([key(received)])
+      expect(ids(q: '#99999999999999999999')).to be_empty
+    end
+
+    it 'does not break with an absurd page' do
+      expect(list(page: '99999999999999999999')['payload']).to be_empty
+    end
+
     it 'does not show an id of Meta as if it were a number' do
       whatsapp_call(details: { 'from' => 'BR.1234567890' })
 
@@ -271,6 +282,13 @@ RSpec.describe 'Call logs API', type: :request do
 
       call.update!(status: 'missed', answered_at: nil)
       expect(capture_states(call)).to eq([nil, 0, nil])
+    end
+
+    it 'goes by what was asked for in the call, not by the switch of today' do
+      call = whatsapp_call(details: { 'captures_requested' => ['transcript'] })
+      whatsapp_channel.update_columns(provider_config: whatsapp_channel.provider_config.merge('record_voice_calls' => true)) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(capture_states(call)).to eq(['off', 0, 'none'])
     end
 
     it 'offers the stored files, and finds the recorded calls' do

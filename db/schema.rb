@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_31_220000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_01_100100) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1139,7 +1139,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_220000) do
     t.boolean "link_sent", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "display_id"
+    t.bigint "message_id"
     t.index ["account_id", "created_at"], name: "index_conversation_video_calls_on_account_id_and_created_at"
+    t.index ["account_id", "display_id"], name: "index_conversation_video_calls_on_account_id_and_display_id", unique: true
     t.index ["conversation_id", "status"], name: "index_conversation_video_calls_on_conversation_id_and_status"
     t.index ["token"], name: "index_conversation_video_calls_on_token", unique: true
   end
@@ -2906,7 +2909,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_220000) do
     t.jsonb "details", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "display_id"
     t.index ["account_id", "created_at"], name: "index_twilio_voice_calls_on_account_id_and_created_at"
+    t.index ["account_id", "display_id"], name: "index_twilio_voice_calls_on_account_id_and_display_id", unique: true
     t.index ["agent_id"], name: "index_twilio_voice_calls_on_agent_id"
     t.index ["contact_id"], name: "index_twilio_voice_calls_on_contact_id"
     t.index ["conversation_id"], name: "index_twilio_voice_calls_on_conversation_id"
@@ -3065,7 +3070,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_220000) do
     t.jsonb "details", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "display_id"
     t.index ["account_id", "created_at"], name: "index_whatsapp_voice_calls_on_account_id_and_created_at"
+    t.index ["account_id", "display_id"], name: "index_whatsapp_voice_calls_on_account_id_and_display_id", unique: true
     t.index ["account_id"], name: "index_whatsapp_voice_calls_on_account_id"
     t.index ["agent_id"], name: "index_whatsapp_voice_calls_on_agent_id"
     t.index ["contact_id"], name: "index_whatsapp_voice_calls_on_contact_id"
@@ -3341,6 +3348,35 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_220000) do
       before(:insert).
       for_each(:row) do
     "NEW.display_id := nextval('camp_dpid_seq_' || NEW.account_id);"
+  end
+
+  create_trigger("call_dpid_before_insert", :generated => true, :compatibility => 1).
+      on("accounts").
+      name("call_dpid_before_insert").
+      after(:insert).
+      for_each(:row) do
+    "execute format('create sequence IF NOT EXISTS call_dpid_seq_%s', NEW.id);"
+  end
+
+  create_trigger("whatsapp_voice_calls_before_insert_row_tr", :generated => true, :compatibility => 1).
+      on("whatsapp_voice_calls").
+      before(:insert).
+      for_each(:row) do
+    "NEW.display_id := nextval('call_dpid_seq_' || NEW.account_id);"
+  end
+
+  create_trigger("twilio_voice_calls_before_insert_row_tr", :generated => true, :compatibility => 1).
+      on("twilio_voice_calls").
+      before(:insert).
+      for_each(:row) do
+    "NEW.display_id := nextval('call_dpid_seq_' || NEW.account_id);"
+  end
+
+  create_trigger("conversation_video_calls_before_insert_row_tr", :generated => true, :compatibility => 1).
+      on("conversation_video_calls").
+      before(:insert).
+      for_each(:row) do
+    "NEW.display_id := nextval('call_dpid_seq_' || NEW.account_id);"
   end
 
 end

@@ -160,6 +160,9 @@ const onMenu = (key, call) =>
           />
           {{ t(`CALL_LOG.KINDS.${kindOf(row)}`) }}
         </span>
+        <span class="text-xs font-medium tabular-nums text-n-slate-12">
+          {{ t('CALL_LOG.ROW.NUMBER', { number: row.display_id }) }}
+        </span>
         <span v-if="row.inbox" class="flex items-center gap-1.5 text-xs">
           <ChannelIcon :inbox="row.inbox" class="size-3.5 shrink-0" />
           <span class="sr-only">
@@ -208,6 +211,7 @@ const onMenu = (key, call) =>
     <template #details="{ row }">
       <CallCaptures
         :call-id="row.call_id"
+        :number="row.display_id"
         :source="row.source"
         :recording="row.recording"
         :transcript="row.transcript"

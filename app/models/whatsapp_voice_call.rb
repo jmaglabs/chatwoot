@@ -6,6 +6,7 @@
 # SDP columns: inbound keeps Meta's offer in sdp_offer and the agent's answer in sdp_answer;
 # outbound keeps the agent's offer in sdp_offer and Meta's answer in sdp_answer.
 class WhatsappVoiceCall < ApplicationRecord
+  include NumberedCall
   include WhatsappVoiceCallCaptures
 
   RING_WINDOW = 60.seconds
@@ -63,6 +64,7 @@ class WhatsappVoiceCall < ApplicationRecord
   def push_payload
     {
       id: id,
+      display_id: display_id,
       account_id: account_id,
       inbox_id: inbox_id,
       inbox_name: inbox&.name,

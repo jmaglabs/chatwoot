@@ -40,7 +40,7 @@ class DataExports::Person::Records
 
   # Gravações da Twilio ficam no provedor da ligação; o Chatwoot só guarda o número dela.
   def recordings
-    linked(TwilioVoiceCall).where.not(recording_sid: [nil, '']).order(:id).pluck(:id, :created_at)
+    linked(TwilioVoiceCall).where.not(recording_sid: [nil, '']).order(:id).pluck(:display_id, :created_at)
   end
 
   # Ligações do WhatsApp com gravação ou transcrição, guardadas no Chatwoot.
@@ -132,20 +132,20 @@ class DataExports::Person::Records
       call_row(call, 'twilio').merge(from_number: call.from_number, to_number: call.to_number, recorded: call.recording_sid.present?)
     end
     whatsapp = linked(WhatsappVoiceCall).includes(:agent, :conversation).map do |call|
-      { id: call.id, **call_row(call, 'whatsapp') }
+      call_row(call, 'whatsapp')
     end
     (twilio + whatsapp).sort_by { |row| row[:created_at] }
   end
 
   def call_row(call, provider)
-    { provider: provider, direction: call.direction, status: call.status, conversation: call.conversation&.display_id,
+    { call_number: call.display_id, provider: provider, direction: call.direction, status: call.status, conversation: call.conversation&.display_id,
       created_at: call.created_at, answered_at: call.answered_at, ended_at: call.ended_at, duration_seconds: call.duration_seconds,
       agent: call.agent&.available_name }
   end
 
   def video_calls
     in_conversations(ConversationVideoCall).includes(:conversation, :created_by).map do |call|
-      { conversation: call.conversation.display_id, created_at: call.created_at, status: call.status,
+      { call_number: call.display_id, conversation: call.conversation.display_id, created_at: call.created_at, status: call.status,
         person_joined_at: call.guest_joined_at, ended_at: call.ended_at, agent: call.created_by&.available_name }
     end
   end
