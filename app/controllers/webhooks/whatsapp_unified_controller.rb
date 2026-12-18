@@ -8,8 +8,8 @@
 #   360dialog inboxes are acknowledged with 200 and only logged, so Meta keeps the webhook on.
 #   A change is processed only when X-Hub-Signature-256 matches its inbox's app secret
 #   (or the installation one); when no change matches, the answer is 401.
-# - Template, account and limit events (Whatsapp::AccountEvents) name only the WhatsApp account and can
-#   reach several inboxes, so they always need a signature: an inbox without an app secret ignores them.
+# - Template, account, limit and marketing choice events (Webhooks::WhatsappAccountEventsJob) always need a
+#   signature: an inbox without an app secret ignores them.
 class Webhooks::WhatsappUnifiedController < ActionController::API
   include MetaTokenVerifyConcern
 
@@ -67,10 +67,10 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
     'inactive account' unless channel.account&.active?
   end
 
-  # An inbox that lost the connection still gets the account events: a block or a disconnection is
-  # often the reason.
+  # An inbox that lost the connection still gets these events: a block is often the reason, and Meta does
+  # not send a customer's "stop" again.
   def connection_ignore_reason(part)
-    if Whatsapp::AccountEvents::Processor::FIELDS.include?(part.field)
+    if Webhooks::WhatsappAccountEventsJob::FIELDS.include?(part.field)
       'app secret missing' if app_secret_missing?(part.channel) && !signature_valid?(part.channel)
     elsif embedded_signup_reauthorization?(part.channel)
       'reauthorization required'

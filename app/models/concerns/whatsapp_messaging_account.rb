@@ -5,19 +5,15 @@ module WhatsappMessagingAccount
   included do
     before_save :forget_messaging_account, if: :messaging_credentials_changing?
 
-    # Inboxes of a WhatsApp account (WABA), in any Chatwoot account, by the id saved on the inbox or the
-    # one its messages arrive through.
+    # Inboxes of a WhatsApp account (WABA), in any Chatwoot account. Only by business_account_id, which Meta
+    # confirmed with the token of the inbox: webhook_messaging_account_id is not proven (the inbox API and a
+    # webhook signed with the inbox's own secret can set it), so it must never give access to account events.
     scope :for_business_account, lambda { |business_account_id|
       id = business_account_id.to_s
       next none if id.blank?
 
-      where(provider: 'whatsapp_cloud')
-        .where("provider_config->>'business_account_id' = :id OR provider_config->>'webhook_messaging_account_id' = :id", id: id)
+      where(provider: 'whatsapp_cloud').where("provider_config->>'business_account_id' = ?", id)
     }
-  end
-
-  def business_account_ids
-    provider_config.to_h.values_at('business_account_id', 'webhook_messaging_account_id').compact_blank.map(&:to_s).uniq
   end
 
   # A number can have several Messaging accounts, and sends must name the one to charge.

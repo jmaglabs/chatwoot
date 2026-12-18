@@ -183,6 +183,14 @@ RSpec.describe Whatsapp::AccountEvents::Processor do
                                                                  data: { 'limit' => '2000', 'previous_limit' => '250' })
     end
 
+    it 'keeps the notice open when the other webhook of the same change is saved meanwhile' do
+      notifier = instance_double(Whatsapp::AccountEvents::Notifier, record: true)
+      allow(notifier).to receive(:current_state).and_return('250', '2000')
+      Whatsapp::AccountEvents::SendingLimit.new(channel: channel, value: { current_limit: 'TIER_2K' }, notifier: notifier).perform
+
+      expect(notifier).to have_received(:record).with(hash_including(active: true, data: { limit: '2000', previous_limit: '250' }))
+    end
+
     it 'tells when the limit went down, also from unlimited', :aggregate_failures do
       process('business_capability_update', { max_daily_conversations_per_business: -1 })
       expect { process('business_capability_update', { max_daily_conversations_per_business: 10_000 }, at: now + 1.minute) }

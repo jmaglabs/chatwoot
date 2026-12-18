@@ -42,7 +42,7 @@ class WhatsappAccountNotice < ApplicationRecord
   }
 
   def self.for_channel(channel)
-    where(account_id: channel.account_id, business_account_id: channel.business_account_ids,
+    where(account_id: channel.account_id, business_account_id: channel.provider_config['business_account_id'].to_s,
           phone_number_id: ['', channel.provider_config['phone_number_id'].to_s])
   end
 
