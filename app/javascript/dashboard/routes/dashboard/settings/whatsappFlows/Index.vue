@@ -23,7 +23,6 @@ import { useFlowActions } from './components/useFlowActions';
 import {
   FLOW_CATEGORIES,
   alertFlowError,
-  flowBuilderUrl,
   inboxConfigurationRoute,
 } from './components/helpers';
 
@@ -225,15 +224,6 @@ const lastSyncText = computed(() => {
   return t('WHATSAPP_FLOWS.PAGE.LAST_SYNC', { date });
 });
 
-// The Meta Flow Builder opens on the WhatsApp account (WABA) of the number;
-// with several accounts it opens on the Flows home of Meta.
-const builderUrl = computed(() => {
-  const accounts = [
-    ...new Set(scopedInboxes.value.map(inbox => inbox.business_account_id)),
-  ].filter(Boolean);
-  return flowBuilderUrl(accounts.length === 1 ? accounts[0] : '');
-});
-
 // Numbers whose access token Meta refused: nothing works on Meta for them
 // until a new token is pasted in the inbox Configuration.
 const tokenRejectedInboxes = computed(() =>
@@ -364,19 +354,8 @@ onActivated(load);
         "
       >
         <template v-if="inboxes.length" #meta>
-          <span
-            class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-n-slate-10"
-          >
-            <span data-test-id="flows-last-sync">{{ lastSyncText }}</span>
-            <a
-              :href="builderUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-medium text-n-blue-11 hover:underline"
-              data-test-id="flows-builder-link"
-            >
-              {{ t('WHATSAPP_FLOWS.PAGE.BUILDER_LINK') }}
-            </a>
+          <span class="text-xs text-n-slate-10" data-test-id="flows-last-sync">
+            {{ lastSyncText }}
           </span>
         </template>
         <template #tabs>

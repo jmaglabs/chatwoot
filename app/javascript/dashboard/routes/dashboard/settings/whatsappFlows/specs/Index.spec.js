@@ -51,14 +51,12 @@ const SALES = {
   id: 3,
   name: 'Vendas',
   phone_number: '+5511999990001',
-  business_account_id: '555',
   synced_at: 1700000000,
 };
 const SUPPORT = {
   id: 8,
   name: 'Suporte',
   phone_number: '+5511999990002',
-  business_account_id: '777',
   synced_at: null,
 };
 
@@ -261,6 +259,16 @@ describe('WhatsApp Flows screen', () => {
     expect(rowNamed(wrapper, 'Antigo').text()).toContain('Deprecated');
   });
 
+  it('does not send the user to the Meta Flow Builder', async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.text()).toContain('Last sync');
+    expect(wrapper.find('[data-test-id="flows-sync"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('Flow Builder');
+    expect(wrapper.find('a[href*="business.facebook.com"]').exists()).toBe(
+      false
+    );
+  });
+
   it('filters by number, status, category and search', async () => {
     const wrapper = await mountPage();
 
@@ -269,9 +277,6 @@ describe('WhatsApp Flows screen', () => {
       expect.stringContaining('Pesquisa'),
     ]);
     expect(wrapper.find('[data-test-id="flows-count"]').text()).toBe('1 flow');
-    expect(
-      wrapper.find('[data-test-id="flows-builder-link"]').attributes('href')
-    ).toBe('https://business.facebook.com/wa/manage/flows/?waba_id=777');
 
     await chooseFilter(wrapper, 'inbox', 'All inboxes');
     await chooseFilter(wrapper, 'status', 'Deprecated');

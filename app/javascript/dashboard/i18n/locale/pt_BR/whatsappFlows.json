@@ -1,26 +1,8 @@
 {
   "WHATSAPP_FLOWS": {
     "SETTINGS": {
-      "TITLE": "WhatsApp Flows",
-      "DESCRIPTION": "Formulários que abrem dentro do WhatsApp. Crie aqui ou no Flow Builder da Meta, publique e envie pelas conversas.",
-      "SYNC": "Sincronizar",
-      "SYNC_SUCCESS": "Flows sincronizados com a Meta",
-      "SYNC_ERROR": "Não foi possível sincronizar os Flows",
-      "LOAD_ERROR": "Não foi possível carregar os Flows",
-      "LAST_SYNC": "Última sincronização: {time}",
       "NEVER_SYNCED": "Ainda não sincronizado",
-      "EMPTY_TITLE": "Nenhum Flow ainda",
-      "EMPTY_BODY": "Clique em Novo Flow, ou crie no Flow Builder da Meta e clique em Sincronizar.",
-      "BUILDER_LINK": "Abrir o Flow Builder da Meta",
-      "BUILDER_HINT": "O editor visual fica no Gerenciador do WhatsApp (Ferramentas da conta › Flows). Flows criados lá aparecem aqui depois de Sincronizar.",
-      "CONFIGURE": "Configurar",
       "ERRORS_COUNT": "{count} erro de validação na Meta | {count} erros de validação na Meta",
-      "TABLE": {
-        "NAME": "Nome",
-        "STATUS": "Status",
-        "CATEGORIES": "Categorias",
-        "ACTIONS": "Ações"
-      },
       "NEW_FLOW": "Novo Flow"
     },
     "STATUS": {
@@ -221,10 +203,10 @@
     },
     "PAGE": {
       "TITLE": "Flows do WhatsApp",
-      "DESCRIPTION": "Formulários que abrem dentro do WhatsApp, de todos os números da API oficial da conta. Crie aqui ou no Flow Builder da Meta, publique e envie pelas conversas.",
+      "DESCRIPTION": "Formulários que abrem dentro do WhatsApp, de todos os números da API oficial da conta. Crie aqui, publique e envie pelas conversas.",
       "COUNT": "{n} flow | {n} flows",
       "LOADING": "Carregando Flows do WhatsApp...",
-      "EMPTY": "Nenhum Flow do WhatsApp ainda. Clique em Novo Flow, ou crie no Flow Builder da Meta e clique em Sincronizar flows.",
+      "EMPTY": "Nenhum Flow do WhatsApp ainda. Clique em Novo Flow para criar. Se já houver Flows na Meta, clique em Sincronizar flows.",
       "NO_INBOXES": "Esta conta não tem número da API oficial do WhatsApp (Cloud). Conecte um em Caixas de Entrada para usar Flows.",
       "NO_RESULTS": "Nenhum Flow corresponde aos seus filtros.",
       "SEARCH_PLACEHOLDER": "Pesquisar por nome ou categoria...",
@@ -234,7 +216,6 @@
       "SYNC_ERROR": "Não foi possível sincronizar os Flows",
       "LOAD_ERROR": "Não foi possível carregar os Flows",
       "LAST_SYNC": "Última sincronização em {date}",
-      "BUILDER_LINK": "Abrir o Flow Builder da Meta",
       "FILTERS": {
         "ALL_INBOXES": "Todas as caixas de entrada",
         "ALL_STATUSES": "Todos os status",
