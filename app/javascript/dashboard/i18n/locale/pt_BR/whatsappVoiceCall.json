@@ -200,6 +200,11 @@
       "CALL_LIMIT": "A Meta não libera nova ligação para este cliente agora (limite de ligações). Tente mais tarde.",
       "META_ERROR": "A Meta respondeu com erro: {message}",
       "RULES": "Regras da Meta: a permissão vale 7 dias (ou para sempre, se o cliente escolher). No máximo 1 pedido por dia e 2 por semana; 4 ligações seguidas sem resposta cancelam a permissão. Ligação feita pela empresa é cobrada por minuto (Brasil: R$ 0,0556/min).",
+      "CAPTURE": {
+        "RECORD": "A ligação será gravada. Os dois lados ouvem um aviso no começo.",
+        "TRANSCRIBE": "A ligação será transcrita. Os dois lados ouvem um aviso no começo.",
+        "BOTH": "A ligação será gravada e transcrita. Os dois lados ouvem um aviso no começo."
+      },
       "PERMISSION": {
         "NONE": "O cliente ainda não permitiu ligações.",
         "REQUESTED": "Permissão pedida em {date}. Aguardando resposta do cliente.",
