@@ -12,6 +12,7 @@ import { isUpgradePageBypassRoute } from 'dashboard/helper/routeHelpers';
 
 const SECTION_GENERAL = 'COMMAND_BAR.SECTIONS.GENERAL';
 const SECTION_HELP_CENTER = 'SIDEBAR.HELP_CENTER.TITLE';
+const SECTION_AI = 'NAV_HUB.AI.TITLE';
 const SECTION_REPORTS = 'COMMAND_BAR.SECTIONS.REPORTS';
 const SECTION_SETTINGS = 'COMMAND_BAR.SECTIONS.SETTINGS';
 const SECTION_CREATE = 'COMMAND_BAR.SECTIONS.CREATE';
@@ -127,6 +128,27 @@ const GO_TO_COMMANDS = [
     icon: 'i-lucide-library',
     routeName: 'portals_index',
     params: { navigationPath: 'portals_settings_index' },
+  },
+  {
+    id: 'goto_ai_agents',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_AGENTS',
+    section: SECTION_AI,
+    icon: 'i-lucide-bot',
+    routeName: 'crm_ai_agents_index',
+  },
+  {
+    id: 'goto_ai_knowledge',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_KNOWLEDGE',
+    section: SECTION_AI,
+    icon: 'i-lucide-book-open',
+    routeName: 'crm_ai_knowledge',
+  },
+  {
+    id: 'goto_ai_usage',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_USAGE',
+    section: SECTION_AI,
+    icon: 'i-lucide-gauge',
+    routeName: 'crm_ai_usage',
   },
   {
     id: 'open_agent_settings',

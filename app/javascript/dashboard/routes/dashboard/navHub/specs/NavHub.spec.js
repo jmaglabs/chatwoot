@@ -33,6 +33,8 @@ const buildRouter = () =>
       },
       ...[
         ['crm_ai_agents_index', 'ai-agents', adminOnly],
+        ['crm_ai_knowledge', 'ai-knowledge', adminOnly],
+        ['crm_ai_usage', 'ai-usage', adminOnly],
         ['crm_followups', 'followups', adminOnly],
         ['crm_alerts', 'alerts', { permissions: ['administrator', 'agent'] }],
         ['crm_send_stop_settings', 'send-stop', adminOnly],
@@ -86,11 +88,12 @@ describe('NavHub', () => {
     expect(sections).toEqual(['AI_BUILD', 'AI_WATCH']);
   });
 
-  it('links each card to its account route, keeping the query', async () => {
+  it('links each card to its account route', async () => {
     const wrapper = await mountHub();
     const hrefs = wrapper.findAll('a').map(a => a.attributes('href'));
     expect(hrefs).toContain('/app/accounts/7/ai-agents');
-    expect(hrefs).toContain('/app/accounts/7/ai-agents?tab=costs');
+    expect(hrefs).toContain('/app/accounts/7/ai-knowledge');
+    expect(hrefs).toContain('/app/accounts/7/ai-usage');
     expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.ALERTS.DESCRIPTION);
     expect(wrapper.text()).not.toContain('NAV_HUB.ITEMS.CASES');
   });

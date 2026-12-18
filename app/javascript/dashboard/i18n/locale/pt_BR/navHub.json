@@ -106,8 +106,12 @@
         "DESCRIPTION": "Campos extras que o seu negócio precisa em contatos e conversas."
       },
       "AI_AGENTS": {
-        "TITLE": "Agentes",
+        "TITLE": "Agentes de IA",
         "DESCRIPTION": "Quem atende por você: instruções, modelo, ferramentas e as caixas em que atua."
+      },
+      "AI_KNOWLEDGE": {
+        "TITLE": "Base de conhecimento",
+        "DESCRIPTION": "Artigos com os fatos que todos os agentes usam: preços, entrega, políticas e horários."
       },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",
@@ -130,7 +134,7 @@
         "DESCRIPTION": "Pare follow-ups, campanhas e agentes de IA de mandar mensagens aos clientes."
       },
       "AI_USAGE": {
-        "TITLE": "Uso e orçamento",
+        "TITLE": "Custos e uso",
         "DESCRIPTION": "Quanto a IA consumiu e qual é o teto de gasto do mês."
       },
       "AI_EVOLUTION": {

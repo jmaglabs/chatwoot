@@ -1,9 +1,16 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import { ROUTES } from './helpers';
+import { OLD_TAB_ROUTES, ROUTES } from './helpers';
 
 const administrators = {
   permissions: ['administrator'],
   featureFlag: FEATURE_FLAGS.AI_AGENTS,
+};
+
+// Old links to a tab of the AI agents page (?tab=) go to the page it became.
+export const redirectOldTab = to => {
+  const name = OLD_TAB_ROUTES[to.query?.tab];
+  if (!name) return true;
+  return { name, params: { accountId: to.params.accountId }, replace: true };
 };
 
 export const routes = [
@@ -11,6 +18,7 @@ export const routes = [
     path: 'ai-agents',
     name: ROUTES.INDEX,
     meta: administrators,
+    beforeEnter: redirectOldTab,
     component: () => import('./pages/AiAgentsIndexPage.vue'),
   },
   {
@@ -24,5 +32,17 @@ export const routes = [
     name: ROUTES.EDIT,
     meta: administrators,
     component: () => import('./pages/AiAgentFormPage.vue'),
+  },
+  {
+    path: 'ai-knowledge',
+    name: ROUTES.KNOWLEDGE,
+    meta: administrators,
+    component: () => import('./pages/AiKnowledgePage.vue'),
+  },
+  {
+    path: 'ai-usage',
+    name: ROUTES.USAGE,
+    meta: administrators,
+    component: () => import('./pages/AiUsagePage.vue'),
   },
 ];

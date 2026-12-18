@@ -129,11 +129,7 @@ describe('CrmAiEvolutionPage', () => {
     const history = wrapper
       .findAllComponents(RouterLinkStub)
       .find(link => link.text() === 'Ver histórico de chamadas da IA');
-    expect(history.props('to')).toEqual({
-      name: 'crm_ai_agents_index',
-      params: {},
-      query: { tab: 'costs' },
-    });
+    expect(history.props('to')).toMatchObject({ name: 'crm_ai_usage' });
   });
 
   it('shows each agent with the change against the previous period', async () => {

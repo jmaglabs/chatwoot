@@ -106,8 +106,12 @@
         "DESCRIPTION": "Extra fields your business needs on contacts and conversations."
       },
       "AI_AGENTS": {
-        "TITLE": "Agents",
+        "TITLE": "AI agents",
         "DESCRIPTION": "Who answers for you: instructions, model, tools and the inboxes they serve."
+      },
+      "AI_KNOWLEDGE": {
+        "TITLE": "Knowledge base",
+        "DESCRIPTION": "Articles with the facts every agent uses: prices, delivery, policies and opening hours."
       },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",
@@ -130,7 +134,7 @@
         "DESCRIPTION": "Stop follow-ups, campaigns and AI agents from messaging customers."
       },
       "AI_USAGE": {
-        "TITLE": "Usage and budget",
+        "TITLE": "Costs and usage",
         "DESCRIPTION": "How much the AI spent and the monthly spending cap."
       },
       "AI_EVOLUTION": {

@@ -6,7 +6,7 @@
     "ERRORS": {
       "DISABLED": "A IA do CRM está desligada nesta conta.",
       "NO_BUDGET": "A IA do CRM está sem orçamento, então a sugestão de resposta não funciona.",
-      "PROVIDER_MISSING": "Configure a sua API key em Agentes de IA > Provedor para usar a sugestão de resposta.",
+      "PROVIDER_MISSING": "Configure a sua API key em Configurações › Inteligência artificial para usar a sugestão de resposta.",
       "OVER_BUDGET": "O orçamento deste mês da IA do CRM acabou.",
       "EMPTY_CONVERSATION": "Ainda não há mensagens para basear uma resposta.",
       "FAILED": "Não foi possível sugerir uma resposta agora. Tente de novo."

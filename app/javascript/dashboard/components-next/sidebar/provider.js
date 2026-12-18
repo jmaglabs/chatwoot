@@ -5,7 +5,9 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 
 const SidebarControl = Symbol('SidebarControl');
 
-const DEFAULT_WIDTH = 200;
+const DEFAULT_WIDTH = 220;
+// Old default, saved for whoever expanded the menu. It cuts the longest labels.
+const OLD_DEFAULT_WIDTH = 200;
 const MIN_WIDTH = 56;
 const COLLAPSED_THRESHOLD = 160;
 const MAX_WIDTH = 320;
@@ -17,7 +19,10 @@ let globalCloseTimeout = null;
 export function useSidebarResize() {
   const { uiSettings, updateUISettings } = useUISettings();
 
-  const sidebarWidth = ref(uiSettings.value.sidebar_width || DEFAULT_WIDTH);
+  const savedWidth = uiSettings.value.sidebar_width;
+  const sidebarWidth = ref(
+    !savedWidth || savedWidth === OLD_DEFAULT_WIDTH ? DEFAULT_WIDTH : savedWidth
+  );
   const isCollapsed = computed(() => sidebarWidth.value < COLLAPSED_THRESHOLD);
 
   const setSidebarWidth = width => {

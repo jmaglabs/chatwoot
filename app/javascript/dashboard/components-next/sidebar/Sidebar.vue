@@ -47,7 +47,10 @@ import {
   FUNNEL_ROUTE_NAMES,
   ROUTES as FUNNEL_ROUTES,
 } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
-import { ROUTE_NAMES as AI_AGENT_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
+import {
+  AGENT_ROUTE_NAMES as AI_AGENT_ROUTE_NAMES,
+  ROUTES as AI_ROUTES,
+} from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
@@ -836,8 +839,22 @@ const sectionEntries = computed(() => ({
         name: 'CRM AI Agents',
         label: t('CRM_AI_AGENTS.SIDEBAR'),
         icon: 'i-lucide-bot',
-        to: accountScopedRoute('crm_ai_agents_index'),
+        to: accountScopedRoute(AI_ROUTES.INDEX),
         activeOn: AI_AGENT_ROUTE_NAMES,
+      },
+      {
+        name: 'CRM AI Knowledge',
+        label: t('CRM_KNOWLEDGE.PAGE_TITLE'),
+        icon: 'i-lucide-book-open',
+        to: accountScopedRoute(AI_ROUTES.KNOWLEDGE),
+        activeOn: [AI_ROUTES.KNOWLEDGE],
+      },
+      {
+        name: 'CRM AI Usage',
+        label: t('CRM_AI.TITLE'),
+        icon: 'i-lucide-gauge',
+        to: accountScopedRoute(AI_ROUTES.USAGE),
+        activeOn: [AI_ROUTES.USAGE],
       },
       // Follow-up flows are set up by administrators only.
       {
@@ -1071,7 +1088,7 @@ const toggleSection = name => {
         ],
       },
     ]"
-    class="bg-n-background flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[200px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-n-weak"
+    class="bg-n-background flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-60 md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-n-weak"
     :class="[
       {
         'shadow-lg md:shadow-none': isMobileSidebarOpen,
