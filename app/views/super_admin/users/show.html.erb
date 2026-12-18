@@ -31,7 +31,7 @@
            facts: [
              { label: t("super_admin.users.accounts"), value: number_with_delimiter(accounts_count), icon: "i-lucide-building-2 text-n-blue-10" },
              { label: t("super_admin.users.mfa"), value: mfa_status, icon: "i-lucide-shield-check text-n-teal-10" },
-             { label: t("super_admin.record.created"), value: l(user.created_at.to_date, format: "%b %-d, %Y"), icon: "i-lucide-calendar text-n-iris-10" },
+             { label: t("super_admin.record.created"), value: l(user.created_at.to_date, format: t("super_admin.record.date_format")), icon: "i-lucide-calendar text-n-iris-10" },
              { label: t("super_admin.record.last_updated"), value: t("super_admin.record.time_ago", time: time_ago_in_words(user.updated_at)).upcase_first, icon: "i-lucide-history text-n-amber-11" }
            ] do %>
   <%= render("button", label: t("administrate.actions.edit"), url: [:edit, namespace, user.becomes(User)]) if authorized_action? user, :edit %>
@@ -54,7 +54,11 @@
 
 <div role="tabpanel" id="panel-accounts" aria-labelledby="tab-accounts" data-tab-panel="accounts" <%= "hidden" unless active == "accounts" %>>
   <div class="space-y-6 pt-6">
-    <%= render_field fields["account_users"], page: page %>
+    <% if accounts_count.zero? %>
+      <%= render "empty_state", icon: "i-lucide-building-2", title: t("super_admin.users.no_accounts.title"), description: t("super_admin.users.no_accounts.description") %>
+    <% else %>
+      <%= render_field fields["account_users"], page: page %>
+    <% end %>
     <%= render "super_admin/shared/account_user_form", page: page, resource_type: "user" %>
   </div>
 </div>

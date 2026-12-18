@@ -1604,7 +1604,7 @@ en:
       custom_attributes: 'Custom attributes'
       manually_managed_features: 'Manually managed features'
       captain_models: 'Captain models'
-      add_user: 'Add a user to this account'
+      add_user: 'Link an existing user'
       seed_data: 'Generate seed data'
       reset_cache: 'Reset frontend cache'
       reset_cache_description: 'This will clear the IndexedDB cache keys from redis. The next load will fetch the data from backend.'

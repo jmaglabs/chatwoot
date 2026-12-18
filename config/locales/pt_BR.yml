@@ -1606,7 +1606,7 @@ pt_BR:
       custom_attributes: 'Atributos personalizados'
       manually_managed_features: 'Recursos gerenciados manualmente'
       captain_models: 'Modelos do Captain'
-      add_user: 'Adicionar um usuário a esta conta'
+      add_user: 'Vincular usuário existente'
       seed_data: 'Gerar dados iniciais'
       reset_cache: 'Limpar cache do frontend'
       reset_cache_description: 'Isso limpará do Redis as chaves de cache do IndexedDB. No próximo carregamento, os dados serão buscados no backend.'

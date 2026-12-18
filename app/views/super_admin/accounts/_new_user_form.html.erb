@@ -1,0 +1,64 @@
+<%# Creates a person already linked to this account. After a failed submit the typed values come back, except the password. %>
+<%# locals: (account:) -%>
+<%
+  attempt = failed_submit(:new_account_user, :account_id, account)
+  errors = Array(attempt[:errors]).map(&:to_s)
+  existing_user = User.find_by(id: attempt[:existing_user_id]) if attempt[:existing_user_id]
+  already_linked = existing_user && account.account_users.exists?(user_id: existing_user.id)
+  role = AccountUser.roles.key?(attempt[:role]) ? attempt[:role] : "agent"
+  text = ->(key, **values) { t("super_admin.accounts.new_user.#{key}", **values) }
+  invalid = ->(prefix) { errors.any? { |error| error.start_with?(prefix) } || nil }
+%>
+<%= render "card", title: text.(:title) do %>
+  <div class="space-y-4 p-4">
+    <p class="text-body-main text-n-slate-11"><%= text.(:hint) %></p>
+
+    <% if existing_user %>
+      <%= render "super_admin/shared/form_error" do %>
+        <p><%= text.(already_linked ? :already_linked : :already_exists, name: existing_user.name, email: existing_user.email) %></p>
+        <% unless already_linked %>
+          <%= render "button", label: text.(:link_existing, role: select_option_label(:role, role)), icon: "i-lucide-link size-4",
+                               post_to: super_admin_account_users_path, variant: :secondary, extra: "mt-3",
+                               params: { account_user: { account_id: account.id, user_id: existing_user.id, role: role } } %>
+        <% end %>
+      <% end %>
+    <% elsif errors.any? %>
+      <%= render "super_admin/shared/form_error" do %>
+        <ul class="space-y-1">
+          <% errors.each do |error| %>
+            <li><%= text.("errors.#{error}") %></li>
+          <% end %>
+        </ul>
+      <% end %>
+    <% end %>
+
+    <%= form_with url: create_user_super_admin_account_path(account), scope: :new_user, class: "grid grid-cols-1 gap-4" do |f| %>
+      <div class="space-y-1.5">
+        <%= f.label :name, text.(:name), class: "text-label" %>
+        <%= f.text_field :name, value: attempt[:name], required: true, maxlength: 255, autocomplete: "off", class: ui(:input), aria: { invalid: invalid.("name") } %>
+      </div>
+      <div class="space-y-1.5">
+        <%= f.label :email, text.(:email), class: "text-label" %>
+        <%= f.email_field :email, value: attempt[:email], required: true, maxlength: 255, autocomplete: "off", class: ui(:input), aria: { invalid: invalid.("email") } %>
+      </div>
+      <div class="space-y-1.5">
+        <%= f.label :password, text.(:password), class: "text-label" %>
+        <div class="relative">
+          <%= f.password_field :password, required: true, maxlength: 128, autocomplete: "new-password", class: ui(:input, "pe-10"),
+                                          aria: { invalid: invalid.("password"), describedby: "new_user_password_hint" } %>
+          <%= render "icon_button", extra: "absolute end-1 top-1/2 -translate-y-1/2",
+                                    aria: { label: t("super_admin.actions.toggle_secret") }, data: { reveal: "new_user_password" } do %>
+            <span class="i-lucide-eye size-4"></span>
+            <span class="i-lucide-eye-off hidden size-4"></span>
+          <% end %>
+        </div>
+        <p id="new_user_password_hint" class="text-label-small text-n-slate-11"><%= text.(:password_hint) %></p>
+      </div>
+      <div class="space-y-1.5">
+        <%= f.label :role, t("helpers.label.account_user.role"), class: "text-label" %>
+        <%= f.select :role, role_options(role), {}, class: ui(:select) %>
+      </div>
+      <%= render "button", submit: f, label: text.(:submit), extra: "w-full sm:w-auto sm:justify-self-start" %>
+    <% end %>
+  </div>
+<% end %>

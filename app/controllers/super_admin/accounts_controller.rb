@@ -79,6 +79,19 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
     redirect_modules(notice: t('.saved'))
   end
 
+  # Creates a person already linked to this account. Someone who already exists is not changed: the page offers to link them.
+  def create_user
+    typed = new_user_params
+    service = SuperAdmin::CreateAccountUserService.new(account: requested_resource, **typed)
+    if service.perform
+      # Notices are rendered as HTML.
+      flash[:notice] = t('.success', name: ERB::Util.html_escape(service.user.name), email: ERB::Util.html_escape(service.user.email))
+    else
+      flash[:new_account_user] = failed_new_user(typed, service)
+    end
+    redirect_back(fallback_location: [namespace, requested_resource])
+  end
+
   # See https://administrate-prototype.herokuapp.com/customizing_controller_actions
   # for more information
 
@@ -106,6 +119,23 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
   end
 
   private
+
+  def new_user_params
+    typed = params.expect(new_user: [:name, :email, :password, :role])
+    {
+      name: typed[:name].to_s.strip,
+      email: typed[:email].to_s.strip.downcase,
+      password: typed[:password].to_s,
+      role: typed[:role].to_s
+    }
+  end
+
+  # What the form shows after the redirect. The password is never kept.
+  def failed_new_user(typed, service)
+    typed.except(:password).transform_values { |value| value.first(255) }.merge(
+      account_id: requested_resource.id, errors: service.errors, existing_user_id: service.existing_user&.id
+    )
+  end
 
   # Checked boxes of the Modules card; names that are not modules are ignored.
   def requested_modules
