@@ -130,6 +130,29 @@ RSpec.describe ConversationExports::GenerateJob do
     expect(text).to include('Nenhuma mensagem', empty.content_sha256)
   end
 
+  it 'prints the title, footer and buttons of a WhatsApp template' do
+    channel = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false, message_templates: [
+                       { 'name' => 'aviso_exemplo', 'language' => 'pt_BR', 'status' => 'APPROVED', 'components' => [
+                         { 'type' => 'HEADER', 'format' => 'DOCUMENT' }, { 'type' => 'BODY', 'text' => 'Segue o arquivo.' },
+                         { 'type' => 'FOOTER', 'text' => 'Rodape Exemplo' },
+                         { 'type' => 'BUTTONS', 'buttons' => [{ 'type' => 'URL', 'text' => 'Ver pedido', 'url' => 'https://loja.example.com/p' }] }
+                       ] }
+                     ])
+    other = create(:conversation, account: account, inbox: channel.inbox, contact: contact)
+    header = { 'media_url' => 'https://arquivos.example.com/a.pdf', 'media_type' => 'document', 'media_name' => 'exemplo.pdf' }
+    create(:message, account: account, inbox: channel.inbox, conversation: other, message_type: :outgoing, sender: agent, content: 'Segue o arquivo.',
+                     additional_attributes: { 'template_params' => { 'name' => 'aviso_exemplo', 'language' => 'pt_BR',
+                                                                     'processed_params' => { 'header' => header } } })
+    record = other.exports.create!(account: account, user: agent,
+                                   options: { 'include_private' => false, 'time_zone' => 'America/Sao_Paulo', 'locale' => 'pt_BR' })
+    described_class.perform_now(record.id)
+
+    text = pdf_text(record.reload)
+    expect(text).to include('Modelo: aviso_exemplo · pt_BR', 'Documento: exemplo.pdf', 'Segue o arquivo.', 'Rodape Exemplo')
+    expect(text).to include('Botão: Ver pedido · https://loja.example.com/p')
+    expect(text).not_to include('arquivos.example.com')
+  end
+
   it 'does not print permanent storage links of the attachments' do
     described_class.perform_now(export.id)
 

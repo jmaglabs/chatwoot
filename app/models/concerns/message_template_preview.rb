@@ -1,0 +1,79 @@
+# Keeps, on each message sent by a WhatsApp template, a copy of the title, body, footer and
+# buttons the customer received, so the conversation stays right after the template is edited or
+# deleted at Meta. Include it after Liquidable: the copy needs the rendered variables.
+module MessageTemplatePreview
+  extend ActiveSupport::Concern
+
+  KEY = 'template_preview'.freeze
+  CHANNELS = %w[Channel::Whatsapp Channel::TwilioSms].freeze
+
+  included do
+    before_create :store_template_preview
+  end
+
+  # nil when the message is not a template. Messages from before the copy existed are rebuilt from the
+  # inbox templates, and get only the template name when it is gone or its text is another one now.
+  def template_preview
+    return unless template_message?
+
+    additional_attributes[KEY].presence || legacy_template_preview
+  end
+
+  # For the message payloads: the key is only there when there is something to show.
+  def template_preview_data
+    { template_preview: template_preview }.compact
+  end
+
+  private
+
+  # Always server built: a copy that came with the request is discarded.
+  def store_template_preview
+    return unless additional_attributes.is_a?(Hash)
+
+    preview = template_preview_service.perform if template_message? && whatsapp_template_inbox?
+    self.additional_attributes = additional_attributes.except(KEY).merge({ KEY => preview }.compact_blank)
+  rescue StandardError => e
+    # The copy is only for display: it must never stop the message.
+    Rails.logger.warn("[TEMPLATE PREVIEW] Inbox #{inbox_id}: copy not stored (#{e.class})")
+  end
+
+  def legacy_template_preview
+    return template_preview_service.badge unless whatsapp_template_inbox?
+
+    preview = template_preview_service.perform
+    preview && same_template_text?(preview['body']) ? preview : template_preview_service.badge
+  rescue StandardError => e
+    Rails.logger.warn("[TEMPLATE PREVIEW] Message #{id}: not rebuilt (#{e.class})")
+    { 'name' => additional_attributes.dig('template_params', 'name').to_s }
+  end
+
+  # The params come first: they cost nothing, and most messages stop there.
+  def template_message?
+    params = additional_attributes.is_a?(Hash) ? additional_attributes['template_params'] : nil
+    return false unless params.is_a?(Hash) && params['name'].present?
+
+    visible_to_customer? && CHANNELS.include?(template_inbox&.channel_type)
+  end
+
+  def visible_to_customer?
+    (outgoing? || template?) && !private? && !content_attributes&.dig('deleted')
+  end
+
+  # Lists load one of the two beforehand: use the one that is there, so each message does not query it again.
+  def template_inbox
+    association(:inbox).loaded? ? inbox : conversation&.inbox
+  end
+
+  def whatsapp_template_inbox?
+    template_inbox.channel_type == 'Channel::Whatsapp'
+  end
+
+  def template_preview_service
+    Whatsapp::TemplatePreviewService.new(channel: template_inbox.channel, template_params: additional_attributes['template_params'])
+  end
+
+  # Sending drops some characters and extra spaces from the variables, so the comparison ignores them.
+  def same_template_text?(body)
+    [body, content].map { |text| text.to_s.gsub(/[<>"'\s]/, '') }.uniq.one?
+  end
+end

@@ -46,6 +46,7 @@ class Message < ApplicationRecord
   include MessageAdLink
   include MessageAdThumbnail
   include MessageStatusTracking
+  include MessageTemplatePreview
   NUMBER_OF_PERMITTED_ATTACHMENTS = 15
   BOT_SENDER_TYPES = %w[AgentBot Captain::Assistant].freeze
 
@@ -183,6 +184,7 @@ class Message < ApplicationRecord
     )
     data[:echo_id] = echo_id if echo_id.present?
     data[:attachments] = attachments.map(&:push_event_data) if attachments.present?
+    data.merge!(template_preview_data)
     merge_sender_attributes(data)
   end
 
