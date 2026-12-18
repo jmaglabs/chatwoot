@@ -13,9 +13,10 @@ class Whatsapp::AccountEvents::FlowStatus < Whatsapp::AccountEvents::BaseHandler
 
   def perform
     return unless status_change? && AccountModules.enabled?(channel.account, MODULE_NAME)
-    return if flow&.removed? || !record
+    return if flow&.removed?
 
-    flow ? save_status : copy_flow
+    recorded = record { save_status }
+    copy_flow if recorded && copy_missing?
   end
 
   private
@@ -24,8 +25,10 @@ class Whatsapp::AccountEvents::FlowStatus < Whatsapp::AccountEvents::BaseHandler
     value[:event] == EVENT && flow_id.present? && WhatsappFlow::STATUSES.include?(status)
   end
 
+  # Straight in the database: the copy read before the lock can be old.
   def save_status
-    flow.update_columns(status: status, updated_at: Time.current) if flow.status != status # rubocop:disable Rails/SkipsModelValidations
+    WhatsappFlow.visible.where(inbox_id: channel.inbox.id, flow_id: flow_id).where.not(status: status)
+                .update_all(status: status, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def copy_flow
@@ -41,14 +44,30 @@ class Whatsapp::AccountEvents::FlowStatus < Whatsapp::AccountEvents::BaseHandler
   end
 
   def flow
-    @flow ||= WhatsappFlow.find_by(inbox_id: channel.inbox.id, flow_id: flow_id)
+    @flow ||= copies.find { |copy| copy.inbox_id == channel.inbox.id }
+  end
+
+  # The copies of this Flow in the account: each inbox on the same WhatsApp account has its own.
+  def copies
+    @copies ||= WhatsappFlow.where(account_id: channel.account_id, flow_id: flow_id).to_a
+  end
+
+  # "Apagar" on the Flow screen hides only the copy of that inbox; the others must not bring the Flow
+  # back or warn about it.
+  def removed_in_account?
+    copies.any?(&:removed?)
+  end
+
+  def copy_missing?
+    flow.nil? && !removed_in_account?
   end
 
   # Publishing is only news when Meta had limited or blocked the Flow. Who deprecated it on the Flow
-  # screen already knows, so that one is not e-mailed.
-  def record
-    notifier.record(subject: "flow:#{flow_id}:status", kind: kind, state: status, active: kind != 'flow_status',
-                    email: !(status == 'DEPRECATED' && flow&.status == 'DEPRECATED'), data: { name: name })
+  # screen of any inbox already knows, so that one is not e-mailed.
+  def record(&)
+    known = status == 'DEPRECATED' && copies.any? { |copy| copy.status == 'DEPRECATED' }
+    notifier.record(subject: "flow:#{flow_id}:status", kind: kind, state: status, email: !known, data: { name: name },
+                    active: kind != 'flow_status' && !removed_in_account?, &)
   end
 
   def kind
@@ -59,6 +78,6 @@ class Whatsapp::AccountEvents::FlowStatus < Whatsapp::AccountEvents::BaseHandler
 
   # Another inbox of the same account can have the copy that this one does not.
   def name
-    (flow || WhatsappFlow.find_by(account_id: channel.account_id, flow_id: flow_id))&.name.to_s.truncate(120).presence || flow_id
+    (flow || copies.first)&.name.to_s.truncate(120).presence || flow_id
   end
 end

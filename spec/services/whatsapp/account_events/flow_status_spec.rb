@@ -88,11 +88,51 @@ RSpec.describe Whatsapp::AccountEvents::FlowStatus do
     expect(other.reload.status).to eq('PUBLISHED')
   end
 
-  it 'updates both inboxes of the same WhatsApp account with one e-mail', :aggregate_failures do
-    sibling = create(:channel_whatsapp, account: channel.account, provider: 'whatsapp_cloud', phone_number: '+5511900000077',
-                                        sync_templates: false, validate_provider_config: false)
-    copy = create(:whatsapp_flow, inbox: sibling.inbox, flow_id: '900')
-    expect { [channel, sibling].each { |item| receive_status('PUBLISHED', 'BLOCKED', to: item) } }.to mail.once
-    expect([flow.reload.status, copy.reload.status]).to all(eq('BLOCKED'))
+  it 'saves the newest status even when the Flow was read before an older event was saved' do
+    allow(WhatsappAccountNotice).to receive(:create_or_find_by!).and_wrap_original do |original, *args, &block|
+      flow.update_columns(status: 'BLOCKED') # rubocop:disable Rails/SkipsModelValidations
+      original.call(*args, &block)
+    end
+    receive_status('BLOCKED', 'PUBLISHED')
+
+    expect(flow.reload.status).to eq('PUBLISHED')
+  end
+
+  describe 'with two inboxes on the same WhatsApp account' do
+    let(:sibling) do
+      create(:channel_whatsapp, account: channel.account, provider: 'whatsapp_cloud', phone_number: '+5511900000077',
+                                sync_templates: false, validate_provider_config: false)
+    end
+    let(:copy_job) { have_enqueued_job(Whatsapp::Flows::CopyJob) }
+
+    def receive_on_both(old_status, new_status)
+      [sibling, channel].each { |item| receive_status(old_status, new_status, to: item) }
+    end
+
+    it 'updates both with one e-mail', :aggregate_failures do
+      copy = create(:whatsapp_flow, inbox: sibling.inbox, flow_id: '900')
+      expect { receive_on_both('PUBLISHED', 'BLOCKED') }.to mail.once
+      expect([flow.reload.status, copy.reload.status]).to all(eq('BLOCKED'))
+    end
+
+    it 'neither warns about nor copies a Flow deleted in the other inbox', :aggregate_failures do
+      flow.update!(status: 'DEPRECATED', removed_at: 1.second.ago)
+      expect { expect { receive_on_both('PUBLISHED', 'DEPRECATED') }.not_to mail }.not_to copy_job
+      expect(WhatsappAccountNotice.visible).to be_empty
+    end
+
+    it 'updates the copy of an inbox quietly when the Flow was deleted in the other one', :aggregate_failures do
+      copy = create(:whatsapp_flow, inbox: sibling.inbox, flow_id: '900')
+      flow.update!(status: 'DEPRECATED', removed_at: 1.second.ago)
+      expect { receive_on_both('PUBLISHED', 'DEPRECATED') }.not_to mail
+      expect(copy.reload.status).to eq('DEPRECATED')
+      expect(WhatsappAccountNotice.visible).to be_empty
+    end
+
+    it 'does not e-mail who deprecated it on the screen of the other inbox' do
+      create(:whatsapp_flow, inbox: sibling.inbox, flow_id: '900')
+      flow.update!(status: 'DEPRECATED')
+      expect { receive_on_both('PUBLISHED', 'DEPRECATED') }.not_to mail
+    end
   end
 end

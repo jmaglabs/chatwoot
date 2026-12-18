@@ -10,7 +10,8 @@ class Whatsapp::AccountEvents::Notifier
 
   # subject: what it is about; kind: the text; state: what makes it a new notice.
   # options: active (false closes the notice), email, number_only, expires_at, repeat_after.
-  # Returns false when a newer event of the same subject was already handled.
+  # Returns false when a newer event of the same subject was already handled. The block runs only for the
+  # newest event, under the same lock, so what it saves never loses to an older one.
   def record(subject:, kind:, state:, data: {}, **options)
     options = { active: true, email: true }.merge(options)
     notice = find_or_start(subject, kind, options[:number_only])
@@ -19,6 +20,7 @@ class Whatsapp::AccountEvents::Notifier
 
       changed = new_state?(notice, state, options[:repeat_after])
       notice.update!(kind: kind, state: state, data: data, active: options[:active], occurred_at: @occurred_at, expires_at: options[:expires_at])
+      yield if block_given?
       deliver(notice) if changed && options[:active] && options[:email]
       true
     end

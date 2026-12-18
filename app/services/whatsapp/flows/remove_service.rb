@@ -34,10 +34,14 @@ class Whatsapp::Flows::RemoveService
 
   # The status here can be old: a Flow already deprecated on Meta (there, or by
   # a call whose answer was lost) is refused again, but is what we wanted.
+  # Saved at once, so Meta's webhook about it finds that the administrator did it.
   def deprecate
-    @client.deprecate(@flow.flow_id)
-  rescue Whatsapp::Flows::ApiClient::Error
-    raise unless deprecated_on_meta?
+    begin
+      @client.deprecate(@flow.flow_id)
+    rescue Whatsapp::Flows::ApiClient::Error
+      raise unless deprecated_on_meta?
+    end
+    @flow.update_columns(status: 'DEPRECATED') # rubocop:disable Rails/SkipsModelValidations
   end
 
   def deprecated_on_meta?

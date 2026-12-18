@@ -1,10 +1,13 @@
-# Copies from Meta a Flow that a webhook named and the inbox does not have yet.
+# Copies from Meta a Flow that a webhook named and the inbox does not have yet. A Flow deleted on the
+# Flow screen of another inbox of the account stays deleted.
 class Whatsapp::Flows::CopyJob < ApplicationJob
   queue_as :low
 
   def perform(inbox, meta_flow_id)
     return if inbox.channel.try(:provider) != 'whatsapp_cloud'
-    return if WhatsappFlow.exists?(inbox_id: inbox.id, flow_id: meta_flow_id)
+
+    copies = WhatsappFlow.where(account_id: inbox.account_id, flow_id: meta_flow_id)
+    return if copies.removed.or(copies.where(inbox_id: inbox.id)).exists?
 
     Whatsapp::Flows::SyncService.new(inbox).refresh(meta_flow_id)
   rescue Whatsapp::Flows::ApiClient::Error, ActiveRecord::RecordNotUnique => e
