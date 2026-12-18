@@ -193,14 +193,20 @@ class CrmAiSetting < ApplicationRecord
   # address). When one of them changes, agents whose model the new provider does not
   # offer go back to its default, so no agent keeps failing. The screen says so first.
   def reset_agent_models
-    default = Crm::Ai::AccountProvider::DEFAULT_PROVIDER
-    current = provider || default
-    provider_changed = (provider_before_last_save || default) != current
     address_removed = saved_change_to_api_base_url? && api_base_url.nil?
-    return unless provider_changed || address_removed
+    return unless provider_switched? || address_removed
 
     chosen = CrmAiAgent.where(account_id: account_id).where.not(model: nil).pluck(:id, :model)
-    ids = chosen.filter_map { |id, name| id if Crm::Ai::Pricing.provider_of(name) != current }
+    ids = chosen.filter_map { |id, name| id if Crm::Ai::Pricing.provider_of(name) != effective_provider(provider) }
     CrmAiAgent.where(id: ids).update_all(model: nil, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  def provider_switched?
+    effective_provider(provider_before_last_save) != effective_provider(provider)
+  end
+
+  # A blank provider is the default one.
+  def effective_provider(slug)
+    slug.presence || Crm::Ai::AccountProvider::DEFAULT_PROVIDER
   end
 end

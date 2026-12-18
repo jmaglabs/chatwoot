@@ -2,6 +2,7 @@
 # agent changes how it answers; the others stay blank and use the provider's default, as before.
 # crm_ai_settings.model stays: accounts with their own API address still use it.
 class AddModelToCrmAiAgents < ActiveRecord::Migration[8.0]
+  # rubocop:disable Style/OneClassPerFile
   class Setting < ActiveRecord::Base
     self.table_name = 'crm_ai_settings'
   end
@@ -9,6 +10,7 @@ class AddModelToCrmAiAgents < ActiveRecord::Migration[8.0]
   class Agent < ActiveRecord::Base
     self.table_name = 'crm_ai_agents'
   end
+  # rubocop:enable Style/OneClassPerFile
 
   def up
     add_column :crm_ai_agents, :model, :string, limit: 120
