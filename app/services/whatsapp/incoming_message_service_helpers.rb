@@ -107,4 +107,20 @@ module Whatsapp::IncomingMessageServiceHelpers
 
     Whatsapp::MessageDedupLock.new(messages_data.first[:id]).acquire!
   end
+
+  # Opens or renews the 24 hours with the time Meta gives. The answer to "Podemos ligar?" is not a message.
+  def record_service_window
+    return if outgoing_echo || call_permission_reply? || !@message&.persisted?
+
+    message = messages_data.first
+    Whatsapp::ServiceWindow::Recorder.new(@conversation).customer_message(
+      key: message[:id], occurred_at: epoch(message[:timestamp]), message: @message, referral: referral_attributes(message)
+    )
+  end
+
+  def epoch(value)
+    return if value.blank?
+
+    Time.zone.at(value.to_i)
+  end
 end

@@ -31,6 +31,8 @@ class WhatsappVoiceCall < ApplicationRecord
   scope :inbound, -> { where(direction: 'inbound') }
   scope :outbound, -> { where(direction: 'outbound') }
 
+  after_save :record_service_window, if: -> { saved_change_to_id? || saved_change_to_status? || saved_change_to_answered_at? }
+
   STATUSES.each do |value|
     define_method("#{value}?") { status == value }
   end
@@ -82,6 +84,11 @@ class WhatsappVoiceCall < ApplicationRecord
   end
 
   private
+
+  # A call moves the 24 hour window like a message does (see Whatsapp::ServiceWindow::Policy).
+  def record_service_window
+    Whatsapp::ServiceWindow::Recorder.new(conversation).call(self) if conversation.present?
+  end
 
   def timestamps_payload
     {

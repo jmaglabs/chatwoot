@@ -32,6 +32,8 @@ class ContactInbox < ApplicationRecord
   belongs_to :inbox
 
   has_many :conversations, dependent: :destroy_async
+  # Deleted by the database together with the contact inbox.
+  has_one :whatsapp_service_window # rubocop:disable Rails/HasManyOrHasOneDependent
 
   # contact_inboxes that are not associated with any conversation
   scope :stale_without_conversations, lambda { |time_period|

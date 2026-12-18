@@ -49,6 +49,7 @@ class Whatsapp::IncomingMessageBaseService
     ActiveRecord::Base.transaction do
       set_conversation
       create_messages
+      record_service_window
     end
   end
 
@@ -58,6 +59,7 @@ class Whatsapp::IncomingMessageBaseService
 
     update_whatsapp_identifiers_from_status(status)
     update_message_with_status(@message, status)
+    Whatsapp::ServiceWindow::StatusWebhook.new(@message.conversation, status).perform
   rescue ArgumentError => e
     Rails.logger.error "Error while processing whatsapp status update #{e.message}"
   end

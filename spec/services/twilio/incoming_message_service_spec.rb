@@ -40,6 +40,7 @@ describe Twilio::IncomingMessageService do
         ).perform
 
         message = conversation.messages.find_by!(source_id: 'SMreply')
+        expect(contact_inbox.reload.whatsapp_service_window.last_customer_window_activity_at).to be_within(1.minute).of(Time.current)
         expect(message.content_attributes).to include(
           'in_reply_to_external_id' => original_message.source_id,
           'in_reply_to' => original_message.id
