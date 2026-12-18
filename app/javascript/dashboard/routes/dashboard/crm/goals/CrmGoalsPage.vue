@@ -198,7 +198,7 @@ onMounted(() => {
         <span class="text-sm font-medium text-n-slate-12">
           {{ t('CRM_GOALS.MONTH_LABEL') }}
         </span>
-        <div class="flex items-center gap-1">
+        <div class="flex items-center h-10 gap-1">
           <Button
             data-testid="crm-goal-prev-month"
             icon="i-lucide-chevron-left"
@@ -212,7 +212,7 @@ onMounted(() => {
           />
           <span
             data-testid="crm-goal-month"
-            class="px-2 text-sm font-medium text-center capitalize min-w-[9rem] text-n-slate-12"
+            class="px-2 text-sm font-medium text-center first-letter:uppercase min-w-[9rem] text-n-slate-12"
           >
             {{ currentMonthLabel }}
           </span>
@@ -229,7 +229,7 @@ onMounted(() => {
           />
         </div>
       </div>
-      <label class="flex flex-col flex-1 min-w-0 gap-1 sm:flex-none sm:w-64">
+      <label class="flex flex-col w-full gap-1 sm:w-64">
         <span class="text-sm font-medium text-n-slate-12">
           {{ t('CRM_GOALS.FUNNEL_LABEL') }}
         </span>
