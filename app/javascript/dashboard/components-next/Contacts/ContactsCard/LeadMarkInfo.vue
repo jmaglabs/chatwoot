@@ -7,6 +7,8 @@ import { formatDateTime } from 'dashboard/routes/dashboard/crm/funnels/helpers/t
 // Since when the contact is a lead and where the mark came from.
 const props = defineProps({
   leadMark: { type: Object, required: true },
+  // In a table the column already says "Lead since": only the day and the origin, stacked.
+  stacked: { type: Boolean, default: false },
 });
 
 const { t, locale } = useI18n();
@@ -17,6 +19,11 @@ const markedAt = computed(() =>
     date: formatDateTime(locale.value, props.leadMark.markedAt),
   })
 );
+const day = computed(() =>
+  new Intl.DateTimeFormat(locale.value.replace('_', '-'), {
+    dateStyle: 'medium',
+  }).format(new Date(props.leadMark.markedAt))
+);
 const origin = computed(() =>
   originText(props.leadMark.origin, props.leadMark.originName)
 );
@@ -24,6 +31,15 @@ const origin = computed(() =>
 
 <template>
   <div
+    v-if="stacked"
+    class="flex flex-col text-sm text-n-slate-11"
+    data-testid="lead-mark-info"
+  >
+    <span>{{ day }}</span>
+    <span class="text-xs break-words">{{ origin }}</span>
+  </div>
+  <div
+    v-else
     class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-n-slate-11"
     data-testid="lead-mark-info"
   >

@@ -216,8 +216,8 @@ const onMenu = (key, contact) => {
       <template #cell-situation="{ row }">
         <SituationBadge :situation="situationOf(row)" />
       </template>
-      <template #cell-leadMark="{ row }">
-        <LeadMarkInfo :lead-mark="row.leadMark" />
+      <template #cell-leadMark="{ row, isCompact }">
+        <LeadMarkInfo :lead-mark="row.leadMark" :stacked="!isCompact" />
       </template>
       <template #cell-phone="{ row }">
         <span class="whitespace-nowrap">{{ row.phoneNumber }}</span>

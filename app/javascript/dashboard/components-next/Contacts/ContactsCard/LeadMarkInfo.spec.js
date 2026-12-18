@@ -22,4 +22,15 @@ describe('LeadMarkInfo', () => {
     expect(wrapper.text()).toContain('Lead since ');
     expect(wrapper.text()).toContain(text);
   });
+
+  it('shows only the day and the origin in a table', () => {
+    const leadMark = {
+      origin: 'manual',
+      originName: 'Ana',
+      markedAt: '2026-12-16T12:00:00Z',
+    };
+    const wrapper = mount(LeadMarkInfo, { props: { leadMark, stacked: true } });
+
+    expect(wrapper.text()).toBe('Dec 16, 2026Marked by Ana');
+  });
 });
