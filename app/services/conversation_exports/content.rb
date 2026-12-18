@@ -229,7 +229,7 @@ class ConversationExports::Content # rubocop:disable Metrics/ClassLength
       message_type: message.message_type, kind: entry.kind, private: message.private,
       author_role: entry.author_role, author_name: entry.author_name, content: message.content, status: message.status,
       template: template_name(message), attachments: entry.attachments.map { |a| a.to_h.except(:thumbnail) }
-    }.merge(canonical_flags(message.content_attributes || {}))
+    }.merge(message.template_preview_data, canonical_flags(message.content_attributes || {}))
   end
 
   def canonical_flags(attrs)

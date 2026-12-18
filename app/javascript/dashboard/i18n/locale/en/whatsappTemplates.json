@@ -43,6 +43,16 @@
       "MEDIA_URL_LABEL": "Enter {type} URL",
       "DOCUMENT_NAME_PLACEHOLDER": "Enter document filename (e.g., Invoice_2025.pdf)",
       "BUTTON_PARAMETER": "Enter button parameter"
+    },
+    "MESSAGE": {
+      "BADGE": "Template: {name}",
+      "IMAGE": "Image",
+      "VIDEO": "Video",
+      "DOCUMENT": "Document",
+      "LOCATION": "Location",
+      "BUTTON": "Button",
+      "CUSTOMER_ONLY": "Only the customer can use this button",
+      "CODE_COPIED": "Code copied"
     }
   }
 }
