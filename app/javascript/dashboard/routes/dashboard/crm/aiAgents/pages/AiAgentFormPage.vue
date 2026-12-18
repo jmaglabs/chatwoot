@@ -299,8 +299,10 @@ watch(
           @toggle="toggleInbox"
         />
 
+        <!-- Reaches the edge of the screen, past the padding of the page, and on
+             phones leaves the corner to the floating menu button. -->
         <div
-          class="sticky bottom-0 z-10 flex flex-col gap-2 py-3 border-t border-n-weak bg-n-surface-1"
+          class="sticky z-10 flex flex-col gap-2 py-3 -bottom-24 md:-bottom-8 ps-16 md:ps-0 border-t border-n-weak bg-n-surface-1"
         >
           <p
             v-if="errorMessage"
