@@ -70,6 +70,23 @@ RSpec.describe 'Super Admin new user of an account', type: :request do
       expect(form_error.css('form')).to be_empty
     end
 
+    [ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique].each do |error|
+      it "offers the link when the same email is created at the same moment (#{error.name.demodulize})" do
+        existing = create(:user, name: 'Ana', email: 'dora@example.com')
+        allow(User).to receive(:from_email).and_return(nil, existing)
+        new_user = User.new
+        allow(new_user).to receive_messages(valid?: true)
+        allow(new_user).to receive(:save!).and_raise(error)
+        allow(User).to receive(:new).and_return(new_user)
+
+        expect { create_user(typed) }.not_to change(AccountUser, :count)
+        expect(response).to have_http_status(:found)
+
+        follow_redirect!
+        expect(form_error.text).to include('Ana already', 'dora@example.com')
+      end
+    end
+
     it 'explains a weak password and keeps what was typed, except the password' do
       expect { create_user(typed.merge(password: 'weakpass')) }.not_to change(User, :count)
 
