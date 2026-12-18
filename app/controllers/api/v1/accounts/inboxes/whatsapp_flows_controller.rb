@@ -69,7 +69,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
   end
 
   # Read again first, so the check uses the newest errors from Meta (the JSON may
-  # have been changed in the Flow Builder); the saved copy is used when that fails.
+  # have been changed at Meta); the saved copy is used when that fails.
   def publish
     return render_error('flow_not_draft') unless @flow.draft?
     return render_error('flow_pages_pending') if @flow.pages_pending?
@@ -224,8 +224,7 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     ActiveRecord::Associations::Preloader.new(records: records, associations: :lead_rules).call
     {
       payload: records.map { |flow| flow_payload(flow) },
-      synced_at: records.filter_map(&:synced_at).max&.to_i,
-      business_account_id: @channel.provider_config['business_account_id']
+      synced_at: records.filter_map(&:synced_at).max&.to_i
     }
   end
 end

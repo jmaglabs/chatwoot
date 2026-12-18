@@ -33,8 +33,8 @@
 #  fk_rails_...  (inbox_id => inboxes.id) ON DELETE => cascade
 #
 # A WhatsApp Flow of a WhatsApp Cloud API inbox, copied from the Meta Flows API
-# (GET /<WABA_ID>/flows). Flows are built in the Meta Flow Builder; Chatwoot only
-# lists them, sends them and reads the answers (nfm_reply).
+# (GET /<WABA_ID>/flows). Chatwoot creates, edits, publishes and
+# sends them, and reads the answers (nfm_reply).
 #
 #   screens         [{ "id" => "WELCOME", "title" => "Boas-vindas" }], from the Flow JSON
 #   field_labels    { "field_name" => "Label shown in the Flow" }, from the Flow JSON

@@ -4,7 +4,6 @@ import {
   alertFlowError,
   errorLocation,
   errorPaths,
-  flowBuilderUrl,
   inboxConfigurationRoute,
   localJsonError,
   mappingFormFromFlow,
@@ -16,15 +15,6 @@ import {
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 describe('WhatsApp Flows settings helpers', () => {
-  it('links to the Flows of the WhatsApp Business Account', () => {
-    expect(flowBuilderUrl('123')).toBe(
-      'https://business.facebook.com/wa/manage/flows/?waba_id=123'
-    );
-    expect(flowBuilderUrl('')).toBe(
-      'https://business.facebook.com/wa/manage/flows/'
-    );
-  });
-
   it('starts every Flow field without a choice unless one was saved', () => {
     expect(
       mappingFormFromFlow({
