@@ -1,11 +1,12 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { useLocale } from 'shared/composables/useLocale';
 
 import ButtonV4 from 'next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAlert } from 'dashboard/composables';
 
@@ -448,7 +449,11 @@ const webhookUrlMismatch = computed(() => {
   return webhookUrl.value !== props.healthData?.expected_webhook_url;
 });
 
+const registerDialog = ref(null);
+
+// Registering changes where Meta delivers the messages of this number, so it is confirmed first.
 const handleRegisterWebhook = () => {
+  registerDialog.value?.close();
   emit('registerWebhook');
 };
 
@@ -648,7 +653,7 @@ const handleCopyWebhookUrl = async url => {
               class="flex-shrink-0 w-4 h-4 cursor-help text-n-slate-9"
             />
           </div>
-          <div class="flex items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <span
               v-if="webhookConfigured && !webhookUrlMismatch"
               class="inline-flex items-center gap-1.5 px-2 py-0.5 min-h-6 text-label-small rounded-md bg-n-alpha-2 text-n-teal-11"
@@ -675,19 +680,24 @@ const handleCopyWebhookUrl = async url => {
               :loading="isRegisteringWebhook"
               :disabled="isRegisteringWebhook"
               class="flex-shrink-0"
-              @click="handleRegisterWebhook"
+              @click="registerDialog?.open()"
             >
               {{ t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.REGISTER_BUTTON') }}
             </ButtonV4>
           </div>
+          <p
+            v-if="!webhookConfigured || webhookUrlMismatch"
+            class="max-w-3xl text-label-small text-n-slate-10"
+          >
+            {{ t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.REGISTER_HINT') }}
+          </p>
           <div v-if="webhookConfigured" class="pt-1 space-y-2">
             <div class="flex items-center gap-3 min-w-0">
               <span class="flex-shrink-0 text-label-small text-n-slate-10">
                 {{ t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.CONFIGURED_URL') }}
               </span>
               <span
-                v-tooltip.top="webhookUrl"
-                class="flex-1 min-w-0 font-mono text-label-small truncate text-n-slate-12"
+                class="flex-1 min-w-0 font-mono text-label-small break-all text-n-slate-12"
               >
                 {{ webhookUrl }}
               </span>
@@ -711,8 +721,7 @@ const handleCopyWebhookUrl = async url => {
                 {{ t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.EXPECTED_URL') }}
               </span>
               <span
-                v-tooltip.top="healthData.expected_webhook_url"
-                class="flex-1 min-w-0 font-mono text-label-small truncate text-n-slate-12"
+                class="flex-1 min-w-0 font-mono text-label-small break-all text-n-slate-12"
               >
                 {{ healthData.expected_webhook_url }}
               </span>
@@ -777,5 +786,17 @@ const handleCopyWebhookUrl = async url => {
         </div>
       </div>
     </div>
+
+    <Dialog
+      ref="registerDialog"
+      :title="t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.REGISTER_CONFIRM_TITLE')"
+      :description="
+        t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.REGISTER_CONFIRM_DESCRIPTION')
+      "
+      :confirm-button-label="
+        t('INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.REGISTER_CONFIRM_BUTTON')
+      "
+      @confirm="handleRegisterWebhook"
+    />
   </div>
 </template>

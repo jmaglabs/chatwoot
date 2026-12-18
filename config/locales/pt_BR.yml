@@ -1372,7 +1372,7 @@ pt_BR:
         - 'Gere o token de verificação abaixo (ou digite um seu, com pelo menos 16 caracteres e sem espaços) e clique em Salvar alterações.'
         - 'No app da Meta, abra WhatsApp › Configuração › Webhook e clique em Editar.'
         - 'Cole a URL de retorno e o token de verificação e clique em Verificar e salvar.'
-        - 'Em Campos do webhook, assine messages e os outros campos que você usa (por exemplo calls e message_template_status_update).'
+        - 'Em Campos do webhook, assine messages (obrigatório). Assine calls se for usar ligações, e smb_message_echoes só se o mesmo número também é usado no aplicativo WhatsApp Business. O Chatwoot não usa os outros campos.'
       fields:
         whatsapp_webhook_verify_token: 'Token de verificação do webhook'
       hints:

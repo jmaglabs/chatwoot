@@ -153,5 +153,63 @@ describe('AccountHealth', () => {
         expect(wrapper.text()).toContain(single);
       }
     );
+
+    describe('register button', () => {
+      const HINT = 'INBOX_MGMT.ACCOUNT_HEALTH.WEBHOOK.REGISTER_HINT';
+      const open = vi.fn();
+      const close = vi.fn();
+      const mountWithDialog = configured =>
+        shallowMount(AccountHealth, {
+          props: { healthData: health(configured) },
+          global: {
+            stubs: {
+              Dialog: {
+                name: 'Dialog',
+                emits: ['confirm', 'close'],
+                setup: (_, { expose }) => {
+                  expose({ open, close });
+                  return () => null;
+                },
+              },
+            },
+          },
+        });
+      const registerButton = wrapper => wrapper.findAllComponents(ButtonV4)[1];
+
+      beforeEach(() => {
+        open.mockClear();
+        close.mockClear();
+      });
+
+      it.each([undefined, 'https://other.example.test/hook'])(
+        'explains itself and asks before changing the destination (%s)',
+        async configured => {
+          const wrapper = mountWithDialog(configured);
+          expect(wrapper.text()).toContain(HINT);
+
+          await registerButton(wrapper).trigger('click');
+
+          expect(open).toHaveBeenCalledOnce();
+          expect(wrapper.emitted('registerWebhook')).toBeUndefined();
+
+          await wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+
+          expect(close).toHaveBeenCalledOnce();
+          expect(wrapper.emitted('registerWebhook')).toHaveLength(1);
+        }
+      );
+
+      it('does not register when the dialog is closed', async () => {
+        const wrapper = mountWithDialog(undefined);
+        await registerButton(wrapper).trigger('click');
+        await wrapper.findComponent({ name: 'Dialog' }).vm.$emit('close');
+
+        expect(wrapper.emitted('registerWebhook')).toBeUndefined();
+      });
+
+      it('shows no hint once the webhook is configured', () => {
+        expect(mountWithDialog(single).text()).not.toContain(HINT);
+      });
+    });
   });
 });

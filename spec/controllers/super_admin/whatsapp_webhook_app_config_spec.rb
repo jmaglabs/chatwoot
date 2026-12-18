@@ -52,6 +52,15 @@ RSpec.describe 'Super Admin WhatsApp single webhook settings', type: :request do
       expect(page.css('a, h1, h2, h3').map(&:text).join(' ')).not_to include('WhatsApp Embedded')
     end
 
+    it 'names exactly the webhook fields Chatwoot handles, in both languages' do
+      %i[en pt_BR].each do |locale|
+        step = I18n.t('super_admin.whatsapp_webhook.steps', locale: locale).last
+
+        expect(step).to include(*Webhooks::WhatsappEventsJob::MESSAGING_ACCOUNT_FIELDS)
+        expect(step).not_to include('message_template_status_update')
+      end
+    end
+
     it 'offers to reset a saved token and warns that Meta must be reconfigured' do
       create(:installation_config, name: token_key, value: 'fake-global-verify-token-0001', locked: false)
 
