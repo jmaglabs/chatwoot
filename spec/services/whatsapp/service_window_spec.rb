@@ -16,11 +16,19 @@ describe Whatsapp::ServiceWindow do
   let(:window) { WhatsappServiceWindow.last }
   let(:events) { WhatsappServiceWindowEvent }
 
-  before { travel_to(now) }
+  before do
+    release_message_locks
+    travel_to(now)
+  end
 
   after do
-    Redis::Alfred.scan_each(match: 'MESSAGE_SOURCE_KEY::*') { |key| Redis::Alfred.delete(key) }
+    release_message_locks
     GlobalConfig.clear_cache
+  end
+
+  # By their exact id: a search of the keys in Redis (SCAN) can leave one behind, and the next example loses its message.
+  def release_message_locks
+    (0..3).each { |number| Whatsapp::MessageDedupLock.new("wamid.#{number}").release! }
   end
 
   def configure(values)
