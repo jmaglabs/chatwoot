@@ -58,17 +58,6 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
     expect(channel).not_to be_meta_token_rejected
   end
 
-  it 'returns the preview link' do
-    stub_request(:get, %r{graph.facebook.com/v\d+\.\d+/501\?fields=preview})
-      .to_return(status: 200, headers: { 'Content-Type' => 'application/json' },
-                 body: { preview: { preview_url: 'https://business.facebook.com/wa/manage/flows/501/preview/?token=x',
-                                    expires_at: '2027-01-16T10:00:00+0000' }, id: '501' }.to_json)
-
-    get "#{url}/#{flow.id}/preview", headers: admin.create_new_auth_token, as: :json
-
-    expect(response.parsed_body['preview_url']).to start_with('https://business.facebook.com/')
-  end
-
   it 'saves where each answer is copied' do
     patch "#{url}/#{flow.id}", params: { contact_mapping: { full_name: 'name', email: '', plan: 'email' } },
                                headers: admin.create_new_auth_token, as: :json

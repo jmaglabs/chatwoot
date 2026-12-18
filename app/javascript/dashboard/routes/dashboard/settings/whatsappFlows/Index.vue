@@ -25,7 +25,6 @@ import {
   alertFlowError,
   flowBuilderUrl,
   inboxConfigurationRoute,
-  openFlowPreview,
 } from './components/helpers';
 
 // "Flows do WhatsApp": the Flows of every official API (Cloud) number of the
@@ -49,7 +48,6 @@ const flows = ref([]);
 const inboxes = ref([]);
 const isLoading = ref(false);
 const isSyncing = ref(false);
-const previewLoadingId = ref(null);
 const searchQuery = ref('');
 const selectedInboxId = ref(String(route.query.inbox_id || 'all'));
 const selectedStatus = ref('all');
@@ -300,21 +298,6 @@ const sync = async () => {
   isSyncing.value = false;
 };
 
-const preview = async flow => {
-  previewLoadingId.value = flow.id;
-  try {
-    await openFlowPreview(
-      () => WhatsappFlowsAPI.preview(flow.inbox_id, flow.id),
-      {
-        unavailable: t('WHATSAPP_FLOWS.SETTINGS.PREVIEW_UNAVAILABLE'),
-        failed: t('WHATSAPP_FLOWS.SETTINGS.PREVIEW_ERROR'),
-      }
-    );
-  } finally {
-    previewLoadingId.value = null;
-  }
-};
-
 const inboxNameOf = inboxId => inboxById.value[inboxId]?.name || '';
 
 // Answers of the inbox routes do not carry the inbox name.
@@ -528,10 +511,8 @@ onActivated(load);
           :key="flow.id"
           :flow="flow"
           :inbox="rowInbox(flow)"
-          :is-preview-loading="previewLoadingId === flow.id"
           @open="selectedFlowId = flow.id"
           @edit="editingFlowId = flow.id"
-          @preview="preview(flow)"
           @action="action => askAction(action, flow)"
         />
       </div>

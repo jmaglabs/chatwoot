@@ -403,7 +403,6 @@ Rails.application.routes.draw do
             resource :whatsapp_secret, only: [:show], controller: 'inboxes/whatsapp_secrets'
             resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do
               post :sync, on: :collection
-              get :preview, on: :member
               get :flow_json, on: :member
               post :upload_json, on: :member
               post :publish, on: :member
