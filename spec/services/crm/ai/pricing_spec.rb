@@ -21,6 +21,13 @@ RSpec.describe Crm::Ai::Pricing do
     expect(described_class.known?('claude-haiku-4-5-20251001')).to be(true)
   end
 
+  it 'tells the provider of a model, also for dated ids, and nil when it is not in the list' do
+    expect(described_class.provider_of('gpt-6-sol')).to eq('openai')
+    expect(described_class.provider_of('claude-haiku-4-5-20251001')).to eq('anthropic')
+    expect(described_class.provider_of('gemini-3.5-flash-lite')).to eq('gemini')
+    expect([described_class.provider_of('fixture-model'), described_class.provider_of(nil)]).to eq([nil, nil])
+  end
+
   it 'prices unknown models at the conservative default' do
     expect(described_class.known?('fixture-model')).to be(false)
     expect(described_class.price_for('fixture-model')).to eq(described_class::UNKNOWN_MODEL_PRICE)

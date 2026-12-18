@@ -1,9 +1,9 @@
 # AI provider of one account: the provider, API key and optional API address
 # the account administrator saved in Configurações > Inteligência artificial,
 # with the model of the AI agent that is answering. AI without an agent (reply
-# suggestions, follow-ups, self-learning...) uses the provider's default model. There is no platform (Super Admin) key and no environment
-# fallback: without the account key, AI makes no calls. The key never leaves
-# this class.
+# suggestions, follow-ups, self-learning...) uses the provider's default model.
+# There is no platform (Super Admin) key and no environment fallback: without
+# the account key, AI makes no calls. The key never leaves this class.
 class Crm::Ai::AccountProvider
   PROVIDERS = %w[openai anthropic gemini].freeze
   DEFAULT_PROVIDER = 'openai'.freeze

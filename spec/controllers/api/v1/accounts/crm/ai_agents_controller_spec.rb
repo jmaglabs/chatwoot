@@ -33,6 +33,22 @@ RSpec.describe 'CRM AI agents API', type: :request do
                                                                                 open_case schedule_followup])
   end
 
+  it 'saves the model of the agent and returns the default when it has none' do
+    post path, params: { name: 'Luna' }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']).to include('model' => nil, 'effective_model' => 'gpt-6-luna')
+    agent_path = "#{path}/#{response.parsed_body['payload']['id']}"
+
+    patch agent_path, params: { model: 'gpt-6-sol' }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']).to include('model' => 'gpt-6-sol', 'effective_model' => 'gpt-6-sol')
+
+    patch agent_path, params: { model: 'claude-sonnet-5' }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.model_of_other_provider'))
+
+    patch agent_path, params: { model: nil }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']).to include('model' => nil, 'effective_model' => 'gpt-6-luna')
+  end
+
   it 'updates the inboxes and deletes the agent' do
     agent = create(:crm_ai_agent, account: account)
     agent.crm_ai_agent_inboxes.create!(inbox: inbox)

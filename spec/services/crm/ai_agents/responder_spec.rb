@@ -44,6 +44,7 @@ RSpec.describe Crm::AiAgents::Responder do
   end
 
   it 'answers the last customer message once, as the agent bot, with history and knowledge' do
+    agent.update!(model: 'gpt-6-sol')
     customer_says('Olá')
     message = customer_says('Que horas vocês abrem?')
     allow(client).to receive(:chat).and_return(success('Abrimos às 9h.'))
@@ -58,7 +59,8 @@ RSpec.describe Crm::AiAgents::Responder do
                      system: a_string_including('Seja cordial.', 'Abrimos das 9h às 18h.'),
                      tools: [Crm::AiAgents::HandoffTool])
     )
-    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'agent', source: agent, conversation: conversation)
+    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'agent', source: agent, conversation: conversation,
+                                                        model: 'gpt-6-sol')
     expect(conversation.reload).to be_pending
     expect(conversation.messages.where(sender: bot).last.send(:human_response?)).to be(false)
   end
