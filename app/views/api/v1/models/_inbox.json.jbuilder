@@ -160,6 +160,8 @@ json.bot_name resource.channel.try(:bot_name) if resource.telegram?
 if resource.whatsapp?
   message_templates = resource.channel.try(:message_templates)
   json.message_templates message_templates.is_a?(Array) ? message_templates : []
+  # Flows deleted in Chatwoot: their templates (Flow button) leave the template pickers.
+  json.removed_whatsapp_flow_ids WhatsappFlow.removed.where(inbox_id: resource.id).pluck(:flow_id) if resource.channel.try(:provider) == 'whatsapp_cloud'
   # JMAG Labs fork: agents of this inbox may call customers (no secret, visible to agents).
   json.whatsapp_outbound_calls resource.channel.try(:make_voice_calls?) == true
   if Current.account_user&.administrator?

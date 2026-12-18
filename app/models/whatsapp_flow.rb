@@ -11,6 +11,7 @@
 #  flow_json_pending :boolean          default(FALSE), not null
 #  json_version      :string
 #  name              :string           not null
+#  removed_at        :datetime
 #  screens           :jsonb            not null
 #  status            :string           default("DRAFT"), not null
 #  synced_at         :datetime
@@ -42,6 +43,8 @@
 #   contact_mapping { "field_name" => "name" | "email" | "phone" | "custom_attribute:<key>" }
 #   flow_json       Flow JSON last saved or read through Chatwoot (phone preview of the Flow screen)
 #   flow_json_pending true while Meta has not accepted that copy yet (publishing waits)
+#   removed_at      set when an administrator deleted here a Flow that Meta does not delete
+#                   (Whatsapp::Flows::RemoveService); only late answers still use the record
 class WhatsappFlow < ApplicationRecord
   STATUSES = %w[DRAFT PUBLISHED DEPRECATED BLOCKED THROTTLED].freeze
   SENDABLE_STATUSES = %w[PUBLISHED THROTTLED].freeze
@@ -61,7 +64,9 @@ class WhatsappFlow < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validate :contact_mapping_allowed
 
-  scope :sendable, -> { where(status: SENDABLE_STATUSES) }
+  scope :visible, -> { where(removed_at: nil) }
+  scope :removed, -> { where.not(removed_at: nil) }
+  scope :sendable, -> { visible.where(status: SENDABLE_STATUSES) }
   scope :ordered, -> { order(Arel.sql('lower(name)'), :id) }
 
   # Sent with the message and returned by Meta in the answer, so the answer can be
@@ -75,8 +80,20 @@ class WhatsappFlow < ApplicationRecord
     meta_flow_id if prefix == TOKEN_PREFIX && meta_flow_id.present?
   end
 
+  # What "Apagar" does on Meta for a status; the confirmation shown to the
+  # administrator depends on it.
+  def self.removal_effect(status)
+    return :delete if status == 'DRAFT'
+
+    DEPRECATABLE_STATUSES.include?(status) ? :deprecate : :none
+  end
+
+  def removed?
+    removed_at.present?
+  end
+
   def sendable?
-    SENDABLE_STATUSES.include?(status)
+    !removed? && SENDABLE_STATUSES.include?(status)
   end
 
   def draft?
@@ -129,7 +146,7 @@ class WhatsappFlow < ApplicationRecord
   end
 
   # Payload of the administrator screens: the lead rules are shown before a
-  # draft is deleted (they are turned off). Preload :lead_rules for lists.
+  # Flow is deleted (they are turned off). Preload :lead_rules for lists.
   def admin_payload
     push_payload.merge(lead_rules: lead_rules.sort_by(&:id).map { |rule| { id: rule.id, name: rule.name, active: rule.active } })
   end

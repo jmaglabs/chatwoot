@@ -1,7 +1,8 @@
 # Copies the Flows of the inbox WABA from Meta: name, status, categories and,
 # from each Flow JSON, the screens, field labels and option titles used to show
 # the answers. Flows Meta no longer lists are removed; the administrator
-# settings (contact_mapping) of the others are kept.
+# settings (contact_mapping) of the others are kept. Flows deleted in Chatwoot
+# that Meta still lists (removed_at) stay hidden as they are.
 class Whatsapp::Flows::SyncService
   ERROR_KEYS = %w[error error_type message line_start line_end column_start column_end].freeze
   POINTER_KEYS = %w[line_start line_end column_start column_end path].freeze
@@ -15,9 +16,12 @@ class Whatsapp::Flows::SyncService
   def perform
     now = Time.current
     remote = @client.list_flows
-    seen = remote.filter_map { |data| save_flow(data, now)&.flow_id }
-    WhatsappFlow.where(inbox_id: @inbox.id).where.not(flow_id: seen).destroy_all
-    WhatsappFlow.where(inbox_id: @inbox.id).ordered
+    hidden = inbox_flows.removed
+    hidden_ids = hidden.pluck(:flow_id)
+    seen = remote.reject { |data| hidden_ids.include?(data['id'].to_s) }.filter_map { |data| save_flow(data, now)&.flow_id }
+    inbox_flows.visible.where.not(flow_id: seen).destroy_all
+    hidden.update_all(synced_at: now) # rubocop:disable Rails/SkipsModelValidations
+    inbox_flows.visible.ordered
   end
 
   # Copies one Flow again, after an action done from Chatwoot (create,
@@ -38,6 +42,10 @@ class Whatsapp::Flows::SyncService
   end
 
   private
+
+  def inbox_flows
+    WhatsappFlow.where(inbox_id: @inbox.id)
+  end
 
   def save_flow(data, now)
     return if data['id'].blank?

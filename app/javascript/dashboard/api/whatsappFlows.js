@@ -55,8 +55,12 @@ class WhatsappFlowsAPI extends ApiClient {
     return axios.post(`${this.inboxUrl(inboxId)}/${flowId}/deprecate`);
   }
 
-  deleteDraft(inboxId, flowId) {
-    return axios.delete(`${this.inboxUrl(inboxId)}/${flowId}`);
+  // `status` is the one the confirmation was about; when the Flow changed
+  // meanwhile, the server refuses instead of doing something else on Meta.
+  deleteFlow(inboxId, flowId, status) {
+    return axios.delete(`${this.inboxUrl(inboxId)}/${flowId}`, {
+      params: { status },
+    });
   }
 
   updateContactMapping(inboxId, flowId, contactMapping) {

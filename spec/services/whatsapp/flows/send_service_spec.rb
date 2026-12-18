@@ -63,6 +63,15 @@ RSpec.describe Whatsapp::Flows::SendService do
     expect(message.reload).to have_attributes(status: 'failed')
   end
 
+  it 'never sends a Flow deleted in Chatwoot, even if a late sync says it is published' do
+    message = service.perform
+    flow.update!(removed_at: Time.current)
+
+    expect { service.perform }.to raise_error(described_class::Error, I18n.t('whatsapp_flows.errors.flow_not_found'))
+    expect(channel.send_message('5511999990000', message)).to be_nil
+    expect(message.reload).to have_attributes(status: 'failed')
+  end
+
   it 'refuses outside the 24 hour window' do
     Message.where(conversation: conversation).update_all(created_at: 2.days.ago) # rubocop:disable Rails/SkipsModelValidations
 

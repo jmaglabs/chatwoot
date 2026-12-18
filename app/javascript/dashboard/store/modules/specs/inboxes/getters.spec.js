@@ -141,6 +141,44 @@ describe('#getters', () => {
       expect(getters.getFilteredWhatsAppTemplates(state)(1)).toEqual([]);
     });
 
+    it('hides templates that open a WhatsApp Flow deleted in Chatwoot', () => {
+      const template = (name, flowId) => ({
+        name,
+        status: 'approved',
+        category: 'UTILITY',
+        components: [
+          { type: 'BODY', text: 'Oi' },
+          ...(flowId
+            ? [
+                {
+                  type: 'BUTTONS',
+                  buttons: [{ type: 'FLOW', flow_id: flowId }],
+                },
+              ]
+            : []),
+        ],
+      });
+      const inbox = {
+        id: 1,
+        channel_type: 'Channel::Whatsapp',
+        message_templates: [
+          template('apagado', 501),
+          template('ativo', '502'),
+          template('simples'),
+        ],
+      };
+      const names = record =>
+        getters
+          .getFilteredWhatsAppTemplates({ records: [record] })(1)
+          .map(({ name }) => name);
+
+      expect(names(inbox)).toEqual(['apagado', 'ativo', 'simples']);
+      expect(names({ ...inbox, removed_whatsapp_flow_ids: ['501'] })).toEqual([
+        'ativo',
+        'simples',
+      ]);
+    });
+
     it('filters out templates without required properties', () => {
       const invalidTemplates = [
         { name: 'incomplete_template' }, // missing status and components

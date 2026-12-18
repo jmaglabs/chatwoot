@@ -72,7 +72,7 @@ class Whatsapp::Flows::SendService
   def flow
     return @flow if defined?(@flow)
 
-    @flow = WhatsappFlow.find_by(inbox_id: @conversation.inbox_id, id: @params[:whatsapp_flow_id])
+    @flow = WhatsappFlow.visible.find_by(inbox_id: @conversation.inbox_id, id: @params[:whatsapp_flow_id])
   end
 
   def cloud_inbox?

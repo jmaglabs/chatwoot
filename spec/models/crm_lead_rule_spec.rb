@@ -41,6 +41,16 @@ RSpec.describe CrmLeadRule do
     expect(build(:crm_lead_rule, account: account, funnel: other)).not_to be_valid
   end
 
+  it 'does not accept a WhatsApp Flow deleted in Chatwoot' do
+    flow = create(:whatsapp_flow)
+    rule = build(:crm_lead_rule, account: flow.account, condition_type: 'whatsapp_flow', whatsapp_flow: flow)
+    expect(rule).to be_valid
+
+    flow.update!(removed_at: Time.current)
+
+    expect(rule).not_to be_valid
+  end
+
   it 'becomes incomplete when its target is deleted, and can still be turned off but not on' do
     label = create(:label, account: account)
     rule = create(:crm_lead_rule, account: account, condition_type: 'label', label: label)

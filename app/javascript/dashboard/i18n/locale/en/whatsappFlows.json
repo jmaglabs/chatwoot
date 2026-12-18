@@ -174,13 +174,26 @@
       "DEPRECATE_BODY": "Deprecating cannot be undone: the Flow can no longer be sent and cannot be reactivated on Meta.",
       "DEPRECATE_CONFIRM": "Deprecate for good",
       "DEPRECATE_SUCCESS": "Flow deprecated",
-      "DELETE": "Delete draft",
-      "DELETE_TITLE": "Delete this draft?",
-      "DELETE_BODY": "The draft is deleted on Meta and here.",
+      "DELETE": "Delete",
+      "DELETE_TITLE": "Delete the Flow \"{name}\"?",
+      "DELETE_META": {
+        "DRAFT": "On Meta: the draft is deleted. This cannot be undone.",
+        "ACTIVE": "On Meta: the Flow will be deprecated, because Meta only deletes drafts. This cannot be undone: it can no longer be sent or opened by customers.",
+        "DEPRECATED": "On Meta: nothing changes. The Flow stays there as deprecated, because Meta only deletes drafts."
+      },
+      "DELETE_HERE": {
+        "DRAFT": "In Chatwoot: it leaves the list.",
+        "ACTIVE": "In Chatwoot: it leaves the list and does not come back when you sync. The answers already received stay in the conversations and contacts.",
+        "DEPRECATED": "In Chatwoot: it leaves the list and does not come back when you sync. The answers already received stay in the conversations and contacts."
+      },
       "DELETE_RULES": "These lead rules use this Flow and will be turned off: {names}.",
-      "DELETE_CONFIRM": "Delete draft",
-      "DELETE_SUCCESS": "Draft deleted",
-      "DELETE_SUCCESS_RULES": "Draft deleted. Lead rules turned off: {names}",
+      "DELETE_CONFIRM": {
+        "DRAFT": "Delete",
+        "ACTIVE": "Deprecate and delete",
+        "DEPRECATED": "Delete"
+      },
+      "DELETE_SUCCESS": "Flow deleted",
+      "DELETE_SUCCESS_RULES": "Flow deleted. Lead rules turned off: {names}",
       "ERROR": "Meta refused the action",
       "PUBLISHED_HINT": "Published Flows no longer change. To change it, create a new Flow copying this one.",
       "PUBLISH_PENDING": "Send the pages to Meta before publishing."

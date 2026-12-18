@@ -1125,6 +1125,7 @@ pt_BR:
       flow_not_draft: 'Só dá para fazer isso com um Flow em rascunho. Flows publicados não mudam mais na Meta.'
       flow_has_errors: 'Corrija os %{count} erro(s) de validação antes de publicar.'
       flow_pages_pending: 'As páginas deste Flow ainda não foram enviadas para a Meta. Reconecte a caixa e clique em Salvar de novo antes de publicar.'
+      flow_status_changed: 'Este Flow mudou de status e nada foi apagado. Confira o novo status na lista e tente de novo.'
       flow_not_deprecatable: 'Só dá para descontinuar um Flow publicado.'
       flow_json_required: 'Cole ou envie o Flow JSON.'
       flow_json_too_large: 'O Flow JSON pode ter até 1 MB.'
