@@ -11,7 +11,8 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import AiAgentModelField from '../components/AiAgentModelField.vue';
+import AiProviderModelFields from '../components/AiProviderModelFields.vue';
+import AiSetupNotice from '../components/AiSetupNotice.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import {
@@ -25,12 +26,14 @@ import {
   channelName,
   emptyAgent,
   formFromAgent,
+  providerChoiceProblem,
+  setupProblem,
   toggledIds,
   validReplyLimit,
 } from '../helpers';
 
 // Create or edit one AI agent: its role (triage or specialist), its AI
-// model, what it knows, where it answers, which agents it may pass the
+// provider and model, what it knows, where it answers, which agents it may pass the
 // conversation to and who takes over when it hands it to a person.
 const { t } = useI18n();
 const route = useRoute();
@@ -46,6 +49,8 @@ const agentId = computed(() => route.params.agentId);
 const isEditing = computed(() => Boolean(agentId.value));
 
 const form = ref(emptyAgent());
+// Provider and model as they are saved, when editing.
+const savedChoice = ref(null);
 const aiSettings = ref(null);
 const otherAgents = ref([]);
 const isLoading = ref(false);
@@ -113,6 +118,8 @@ const load = async () => {
   try {
     const { data } = await CrmAiAgentsAPI.show(agentId.value);
     form.value = formFromAgent(data.payload);
+    const { provider, model } = form.value;
+    savedChoice.value = { provider, model };
   } catch (error) {
     hasError.value = true;
   } finally {
@@ -120,8 +127,34 @@ const load = async () => {
   }
 };
 
+const providers = computed(
+  () => aiSettings.value?.provider_status?.providers || null
+);
+const hasNoKey = computed(() => setupProblem(aiSettings.value) === 'NO_KEY');
+const isProviderWithoutKey = computed(() =>
+  Boolean(
+    providers.value &&
+      form.value.provider &&
+      !providers.value.some(
+        item => item.id === form.value.provider && item.key_present
+      )
+  )
+);
+
+const CHOICE_ERRORS = {
+  NO_KEY: () => t('CRM_AI_AGENTS.SETUP.NO_KEY'),
+  PROVIDER: () => t('CRM_AI_AGENTS.FORM.PROVIDER_REQUIRED'),
+  MODEL: () => t('CRM_AI_AGENTS.FORM.MODEL_REQUIRED'),
+};
+
 const validate = () => {
   if (!form.value.name.trim()) return t('CRM_AI_AGENTS.FORM.NAME_REQUIRED');
+  const choice = providerChoiceProblem(
+    form.value,
+    savedChoice.value,
+    aiSettings.value
+  );
+  if (choice) return CHOICE_ERRORS[choice]();
   if (!validReplyLimit(form.value.max_replies_per_conversation)) {
     return t('CRM_AI_AGENTS.FORM.REPLY_LIMIT_INVALID');
   }
@@ -170,7 +203,7 @@ onMounted(() => {
     :back-url="accountScopedRoute(ROUTES.INDEX)"
     :back-label="t('CRM_AI_AGENTS.TITLE')"
   >
-    <AiSetupWarning @loaded="aiSettings = $event" />
+    <AiSetupWarning skip-no-key @loaded="aiSettings = $event" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
@@ -238,11 +271,23 @@ onMounted(() => {
             :class="fieldClass"
           />
         </label>
-        <AiAgentModelField
-          v-model="form.model"
-          :ai-settings="aiSettings"
-          :field-class="fieldClass"
-        />
+        <AiSetupNotice v-if="hasNoKey" problem="NO_KEY" />
+        <template v-else>
+          <AiProviderModelFields
+            v-model:provider="form.provider"
+            v-model:model="form.model"
+            :providers="providers"
+            :field-class="fieldClass"
+          />
+          <p
+            v-if="isProviderWithoutKey"
+            role="status"
+            data-testid="ai-agent-provider-without-key"
+            class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-12"
+          >
+            {{ t('CRM_AI_AGENTS.FORM.PROVIDER_WITHOUT_KEY') }}
+          </p>
+        </template>
       </section>
 
       <section class="flex flex-col gap-4">

@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe Crm::Ai::SelfLearning do
   let(:account) { create(:account) }
   let(:now) { Time.zone.parse('2026-12-17 07:10:00') }
-  let(:client) { instance_double(Crm::Ai::Client, blocked_reason: nil) }
+  let(:client) { instance_double(Crm::Ai::Client) }
   let!(:setting) { create(:crm_ai_setting, :active, account: account, self_learning_enabled: true) }
 
   def answer(*items, memories: [])
@@ -22,7 +22,7 @@ RSpec.describe Crm::Ai::SelfLearning do
   end
 
   before do
-    allow(Crm::Ai::Client).to receive(:new).and_return(client)
+    allow(Crm::Ai::Client).to receive_messages(new: client, account_blocked_reason: nil)
   end
 
   it 'turns what an agent taught into pending suggestions, never into knowledge' do
@@ -82,6 +82,27 @@ RSpec.describe Crm::Ai::SelfLearning do
 
     expect(described_class.new(account, now: now).perform).to eq(1)
     expect(setting.reload.self_learning_checked_until).to be < blocked_at
+  end
+
+  it 'skips a conversation whose provider has no key and goes on with the others' do
+    resolved_conversation(at: now - 3.hours)
+    ready = resolved_conversation(at: now - 1.hour)
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:provider_missing, usage: nil),
+                                               answer({ title: 'Trocas', content: 'Até 30 dias.' }))
+
+    expect(described_class.new(account, now: now).perform).to eq(1)
+    expect(CrmKnowledgeSuggestion.last.source_conversation).to eq(ready)
+    expect(setting.reload.self_learning_checked_until).to eq(now)
+  end
+
+  it 'does nothing while no AI of the account can run' do
+    resolved_conversation
+    allow(Crm::Ai::Client).to receive(:account_blocked_reason).with(account).and_return(:provider_missing)
+    allow(client).to receive(:chat)
+
+    expect(described_class.new(account, now: now).perform).to eq(0)
+    expect(client).not_to have_received(:chat)
+    expect(setting.reload.self_learning_checked_until).to be_nil
   end
 
   it 'stops at a full queue without skipping the conversation' do

@@ -388,6 +388,27 @@ describe('Helper functions', () => {
     });
   });
 
+  it.each([
+    ['create', 'ADD'],
+    ['update', 'EDIT'],
+    ['destroy', 'DELETE'],
+  ])('says the key of an AI provider changed: %s', (action, key) => {
+    const item = {
+      auditable_type: 'CrmAiProviderKey',
+      auditable_id: 4,
+      action,
+      user_id: 1,
+      audited_changes: { provider: 'openai', api_key_hint: 'f4k3' },
+    };
+
+    expect(generateLogActionKey(item, agentList)).toBe(
+      `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.${key}`
+    );
+    expect(
+      auditLogFiltersFromQuery({ type: 'CrmAiProviderKey' }).types
+    ).toEqual(['CrmAiProviderKey']);
+  });
+
   describe('account modules switched in Super Admin', () => {
     const modulesChange = (before, after, enabled, disabled) => ({
       auditable_type: 'Account',

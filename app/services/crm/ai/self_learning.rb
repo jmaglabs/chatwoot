@@ -12,7 +12,8 @@
 # Off unless the account turned self-learning on. Calls go through
 # Crm::Ai::Client (feature 'self_learning'), so the AI switch, budget and
 # provider checks apply; a blocked call stops the run and the next one
-# continues from the same conversation.
+# continues from the same conversation. Each conversation uses the provider of
+# its AI agent, or "Funções sem agente": one without a key is skipped.
 class Crm::Ai::SelfLearning
   FEATURE = 'self_learning'.freeze
   MAX_CONVERSATIONS = 10
@@ -50,9 +51,9 @@ class Crm::Ai::SelfLearning
     created = 0
     cursor = @now
     candidates.each do |conversation|
-      # A full queue or a blocked call stops here; the next run resumes from this conversation.
+      # A full queue or a blocked account stops here; the next run resumes from this conversation.
       result = CrmKnowledgeSuggestion.queue_full?(@account) ? nil : analyze(conversation)
-      if result.nil? || result.blocked?
+      if result.nil? || result.account_blocked?
         cursor = conversation.updated_at - 1.second
         break
       end
@@ -70,7 +71,7 @@ class Crm::Ai::SelfLearning
 
   def enabled?
     settings.persisted? && settings.self_learning_enabled? &&
-      Crm::Ai::Client.new(account: @account, feature: FEATURE).blocked_reason.nil?
+      Crm::Ai::Client.account_blocked_reason(@account).nil?
   end
 
   # Resolved conversations with at least one public reply written by a

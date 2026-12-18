@@ -1,6 +1,6 @@
-ai_provider = Crm::Ai::AccountProvider.new(CrmAiSetting.for(Current.account))
+ready_providers = Crm::Ai::AccountProvider.ready_providers(Current.account)
 json.payload @agents do |agent|
-  json.partial! 'api/v1/accounts/crm/ai_agents/agent', agent: agent, ai_provider: ai_provider
+  json.partial! 'api/v1/accounts/crm/ai_agents/agent', agent: agent, ready_providers: ready_providers
 end
 json.meta do
   json.capabilities CrmAiAgent::CAPABILITIES

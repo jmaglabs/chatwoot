@@ -12,16 +12,26 @@ FactoryBot.define do
       monthly_budget_cents { 10_000 }
     end
 
+    # The account has an OpenAI key and uses it for AI without an agent too.
     # Needs the 'with CRM AI account key encryption' shared context.
     trait :with_api_key do
-      provider { 'openai' }
-      api_key { 'fixture-provider-key' }
+      after(:create) do |setting|
+        create(:crm_ai_provider_key, account: setting.account)
+        setting.reload.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
+      end
     end
 
     # Needs the 'with CRM AI account key encryption' shared context.
     trait :with_openrouter_key do
       openrouter_api_key { 'fixture-openrouter-key' }
     end
+  end
+
+  # Needs the 'with CRM AI account key encryption' shared context.
+  factory :crm_ai_provider_key do
+    account
+    provider { 'openai' }
+    api_key { 'fixture-provider-key' }
   end
 
   factory :crm_ai_usage do

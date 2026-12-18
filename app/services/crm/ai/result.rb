@@ -37,6 +37,11 @@ class Crm::Ai::Result
     @status == :blocked
   end
 
+  # Blocked for every call of the account (AI off, budget), not only for a provider without a key.
+  def account_blocked?
+    blocked? && blocked_reason != :provider_missing
+  end
+
   def error?
     @status == :error
   end

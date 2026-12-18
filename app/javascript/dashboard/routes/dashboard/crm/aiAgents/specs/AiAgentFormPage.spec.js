@@ -47,6 +47,23 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   },
 }));
 
+const provider = (id, models, keyPresent = true) => ({
+  id,
+  models,
+  key_present: keyPresent,
+  api_base_url: null,
+});
+const withProviders = providers =>
+  CrmAiAPI.getSettings.mockResolvedValue({
+    data: {
+      settings: { enabled: true, monthly_budget_cents: null },
+      provider_status: {
+        configured: providers.some(item => item.key_present),
+        providers,
+      },
+    },
+  });
+
 const mountPage = async () => {
   const wrapper = mount(AiAgentFormPage, {
     global: {
@@ -67,20 +84,11 @@ describe('AI agent form', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.params = {};
-    CrmAiAPI.getSettings.mockResolvedValue({
-      data: {
-        settings: { enabled: true, monthly_budget_cents: null },
-        provider_status: {
-          configured: true,
-          effective_provider: 'openai',
-          effective_model: 'gpt-6-luna',
-          providers: [
-            { id: 'openai', models: ['gpt-6-luna', 'gpt-6-sol'] },
-            { id: 'anthropic', models: ['claude-sonnet-5'] },
-          ],
-        },
-      },
-    });
+    withProviders([
+      provider('openai', ['gpt-6-luna', 'gpt-6-sol']),
+      provider('anthropic', ['claude-sonnet-5']),
+      provider('gemini', ['gemini-3.5-flash'], false),
+    ]);
     CrmAiAgentsAPI.create.mockResolvedValue({ data: { payload: { id: 1 } } });
     CrmAiAgentsAPI.update.mockResolvedValue({ data: { payload: { id: 3 } } });
     CrmAiAgentsAPI.get.mockResolvedValue({
@@ -107,6 +115,7 @@ describe('AI agent form', () => {
     await wrapper
       .get('[data-testid="ai-agent-routing-description"]')
       .setValue(' Recepção ');
+    await wrapper.get('[data-testid="ai-agent-provider"]').setValue('openai');
     await wrapper.get('[data-testid="ai-agent-model"]').setValue('gpt-6-sol');
     expect(wrapper.findAll('[data-testid="ai-agent-route"]')).toHaveLength(2);
     expect(wrapper.text()).toContain('Boletos');
@@ -134,6 +143,7 @@ describe('AI agent form', () => {
     expect(CrmAiAgentsAPI.create).toHaveBeenCalledWith({
       name: 'Luna',
       role: 'triage',
+      provider: 'openai',
       model: 'gpt-6-sol',
       routing_description: 'Recepção',
       route_agent_ids: [4],
@@ -178,7 +188,7 @@ describe('AI agent form', () => {
     );
   });
 
-  it('checks the name and reply limit before saving', async () => {
+  it('checks the name, provider, model and reply limit before saving', async () => {
     const wrapper = await mountPage();
 
     await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
@@ -187,12 +197,83 @@ describe('AI agent form', () => {
     );
 
     await wrapper.get('[data-testid="ai-agent-name"]').setValue('Luna');
+    await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
+    expect(wrapper.get('[data-testid="ai-agent-error"]').text()).toBe(
+      'CRM_AI_AGENTS.FORM.PROVIDER_REQUIRED'
+    );
+
+    await wrapper
+      .get('[data-testid="ai-agent-provider"]')
+      .setValue('anthropic');
+    await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
+    expect(wrapper.get('[data-testid="ai-agent-error"]').text()).toBe(
+      'CRM_AI_AGENTS.FORM.MODEL_REQUIRED'
+    );
+
+    await wrapper
+      .get('[data-testid="ai-agent-model"]')
+      .setValue('claude-sonnet-5');
     await wrapper.get('[data-testid="ai-agent-reply-limit"]').setValue('0');
     await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
     expect(wrapper.get('[data-testid="ai-agent-error"]').text()).toBe(
       'CRM_AI_AGENTS.FORM.REPLY_LIMIT_INVALID'
     );
     expect(CrmAiAgentsAPI.create).not.toHaveBeenCalled();
+  });
+
+  it('asks for a key in the place of the fields when the account has none', async () => {
+    withProviders([provider('openai', ['gpt-6-luna'], false)]);
+    const wrapper = await mountPage();
+
+    const notices = wrapper.findAll('[data-testid="ai-setup-warning"]');
+    expect(notices).toHaveLength(1);
+    expect(notices[0].text()).toContain('CRM_AI_AGENTS.SETUP.NO_KEY');
+    expect(notices[0].findComponent(RouterLinkStub).props('to')).toMatchObject({
+      name: 'settings_ai',
+    });
+    expect(wrapper.find('[data-testid="ai-agent-provider"]').exists()).toBe(
+      false
+    );
+
+    await wrapper.get('[data-testid="ai-agent-name"]').setValue('Luna');
+    await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
+    expect(wrapper.get('[data-testid="ai-agent-error"]').text()).toBe(
+      'CRM_AI_AGENTS.SETUP.NO_KEY'
+    );
+    expect(CrmAiAgentsAPI.create).not.toHaveBeenCalled();
+  });
+
+  it('says the provider has no key, and still saves the other fields', async () => {
+    mocks.params = { agentId: '3' };
+    CrmAiAgentsAPI.show.mockResolvedValue({
+      data: {
+        payload: {
+          id: 3,
+          name: 'Luna',
+          role: 'specialist',
+          provider: 'gemini',
+          model: 'gemini-3.5-flash',
+          max_replies_per_conversation: 20,
+        },
+      },
+    });
+    const wrapper = await mountPage();
+
+    expect(
+      wrapper.get('[data-testid="ai-agent-provider-without-key"]').text()
+    ).toBe('CRM_AI_AGENTS.FORM.PROVIDER_WITHOUT_KEY');
+    await wrapper.get('[data-testid="ai-agent-name"]').setValue('Lua');
+    await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
+    await flushPromises();
+
+    expect(CrmAiAgentsAPI.update).toHaveBeenCalledWith(
+      '3',
+      expect.objectContaining({
+        name: 'Lua',
+        provider: 'gemini',
+        model: 'gemini-3.5-flash',
+      })
+    );
   });
 
   it('loads and updates an existing agent, showing server errors', async () => {
@@ -203,7 +284,8 @@ describe('AI agent form', () => {
           id: 3,
           name: 'Luna',
           role: 'specialist',
-          model: null,
+          provider: 'openai',
+          model: 'gpt-6-luna',
           routing_description: 'Vendas',
           route_agent_ids: [4],
           instructions: 'Oi',
@@ -250,7 +332,8 @@ describe('AI agent form', () => {
       expect.objectContaining({
         name: 'Luna',
         role: 'specialist',
-        model: null,
+        provider: 'openai',
+        model: 'gpt-6-luna',
         routing_description: 'Vendas',
         route_agent_ids: [4],
         inbox_ids: [8],

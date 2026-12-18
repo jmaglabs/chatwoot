@@ -20,8 +20,8 @@ class Captain::ConversationClassifierService
 
   pattr_initialize [:conversation!]
 
-  def self.blocked_reason(account)
-    Crm::Ai::Client.new(account: account, feature: FEATURE).blocked_reason
+  def self.blocked_reason(conversation)
+    Crm::Ai::Client.new(account: conversation.account, feature: FEATURE, conversation: conversation).blocked_reason
   end
 
   def labels
