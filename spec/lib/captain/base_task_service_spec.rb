@@ -25,8 +25,8 @@ RSpec.describe Captain::BaseTaskService do
 
   # The account key stays inside Crm::Ai::AccountProvider: stub the context it yields.
   def stub_account_context(context = nil, error: nil)
-    allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args|
-      original.call(*args).tap do |provider|
+    allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args, **options|
+      original.call(*args, **options).tap do |provider|
         error ? allow(provider).to(receive(:with_context).and_raise(error)) : allow(provider).to(receive(:with_context).and_yield(context))
       end
     end
@@ -178,14 +178,13 @@ RSpec.describe Captain::BaseTaskService do
       end
     end
 
-    context 'when the account chose its own model' do
+    context 'when the account still has the model it chose before each agent had its own' do
       before { ai_setting.update!(model: 'gpt-account-model') }
 
-      it 'uses the account model with the OpenAI provider' do
-        expect(mock_context).to receive(:chat).with(model: 'gpt-account-model', provider: :openai, assume_model_exists: true)
-                                              .and_return(mock_chat)
+      it 'ignores it and keeps the model of the feature' do
+        expect(mock_context).to receive(:chat).with(hash_including(model: 'gpt-5.2')).and_return(mock_chat)
 
-        service.send(:make_api_call, feature: 'editor', messages: messages)
+        service.send(:make_api_call, model: model, messages: messages)
       end
     end
 
@@ -211,6 +210,14 @@ RSpec.describe Captain::BaseTaskService do
                                               .and_return(mock_chat)
 
         service.send(:make_api_call, model: model, messages: messages)
+      end
+
+      it 'uses the model the account set for that address' do
+        ai_setting.update!(model: 'gpt-account-model')
+        expect(mock_context).to receive(:chat).with(model: 'gpt-account-model', provider: :openai, assume_model_exists: true)
+                                              .and_return(mock_chat)
+
+        service.send(:make_api_call, feature: 'editor', messages: messages)
       end
     end
 

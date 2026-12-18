@@ -11,6 +11,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import AiAgentModelField from '../components/AiAgentModelField.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import {
@@ -28,9 +29,9 @@ import {
   validReplyLimit,
 } from '../helpers';
 
-// Create or edit one AI agent: its role (triage or specialist), what it
-// knows, where it answers, which agents it may pass the conversation to and
-// who takes over when it hands the conversation to a person.
+// Create or edit one AI agent: its role (triage or specialist), its AI
+// model, what it knows, where it answers, which agents it may pass the
+// conversation to and who takes over when it hands it to a person.
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -45,6 +46,7 @@ const agentId = computed(() => route.params.agentId);
 const isEditing = computed(() => Boolean(agentId.value));
 
 const form = ref(emptyAgent());
+const aiSettings = ref(null);
 const otherAgents = ref([]);
 const isLoading = ref(false);
 const hasError = ref(false);
@@ -168,7 +170,7 @@ onMounted(() => {
     :back-url="accountScopedRoute(ROUTES.INDEX)"
     :back-label="t('CRM_AI_AGENTS.TITLE')"
   >
-    <AiSetupWarning />
+    <AiSetupWarning @loaded="aiSettings = $event" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
@@ -236,6 +238,11 @@ onMounted(() => {
             :class="fieldClass"
           />
         </label>
+        <AiAgentModelField
+          v-model="form.model"
+          :ai-settings="aiSettings"
+          :field-class="fieldClass"
+        />
       </section>
 
       <section class="flex flex-col gap-4">
@@ -397,6 +404,7 @@ onMounted(() => {
             <select
               v-model="form.handoff_team_id"
               data-testid="ai-agent-team"
+              class="ltr:pr-6 rtl:pl-6"
               :class="fieldClass"
             >
               <option :value="null">
@@ -412,6 +420,7 @@ onMounted(() => {
             <select
               v-model="form.handoff_assignee_id"
               data-testid="ai-agent-assignee"
+              class="ltr:pr-6 rtl:pl-6"
               :class="fieldClass"
             >
               <option :value="null">

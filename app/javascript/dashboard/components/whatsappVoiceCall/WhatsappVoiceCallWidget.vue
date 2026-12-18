@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
 import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -63,16 +64,25 @@ const conversationLink = call => {
 };
 
 const handleRinging = call => onRinging(call, { canRing: canRing.value });
+const restore = () => restoreRinging({ canRing: canRing.value });
 
 onMounted(() => {
   emitter.on(WHATSAPP_VOICE_CALL_EVENTS.RINGING, handleRinging);
   emitter.on(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, onUpdated);
-  restoreRinging({ canRing: canRing.value });
+  // A call that started while the connection was down is still ringing.
+  emitter.on(BUS_EVENTS.WEBSOCKET_RECONNECT, restore);
+  restore();
 });
 
 onBeforeUnmount(() => {
   emitter.off(WHATSAPP_VOICE_CALL_EVENTS.RINGING, handleRinging);
   emitter.off(WHATSAPP_VOICE_CALL_EVENTS.UPDATED, onUpdated);
+  emitter.off(BUS_EVENTS.WEBSOCKET_RECONNECT, restore);
+});
+
+// The agent came online (or the account finished loading) while a call is ringing.
+watch(canRing, isOnline => {
+  if (isOnline) restore();
 });
 
 watch(
@@ -176,7 +186,7 @@ watch(
         />
         <div class="min-w-0 flex-1">
           <p
-            class="text-sm font-medium text-n-slate-12 truncate"
+            class="text-sm font-medium text-n-slate-12 break-words"
             data-test-id="whatsapp-call-caller"
           >
             {{ callerName(incomingCall) }}
@@ -189,11 +199,18 @@ watch(
           >
             {{ incomingCall.contact.phone_number }}
           </p>
-          <p class="text-xs text-n-slate-11 truncate">
-            {{ incomingCall.inbox_name }}
-          </p>
         </div>
       </div>
+      <p
+        v-if="incomingCall.inbox_name"
+        class="text-xs text-n-slate-11 rounded-lg bg-n-alpha-2 px-2.5 py-2 break-words"
+        data-test-id="whatsapp-call-inbox"
+      >
+        {{ t('WHATSAPP_VOICE_CALL.RECEIVING_ON') }}
+        <span class="font-medium text-n-slate-12">
+          {{ incomingCall.inbox_name }}
+        </span>
+      </p>
       <p v-if="queuedCount" class="text-xs text-n-slate-11">
         {{ t('WHATSAPP_VOICE_CALL.MORE_WAITING', { count: queuedCount }) }}
       </p>

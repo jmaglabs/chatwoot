@@ -1,6 +1,9 @@
 json.id agent.id
 json.name agent.name
 json.role agent.role
+# Model chosen for this agent (null = the provider's default) and the one it uses.
+json.model agent.model
+json.effective_model agent.model || ai_provider.model
 json.routing_description agent.routing_description
 json.instructions agent.instructions
 json.knowledge agent.knowledge

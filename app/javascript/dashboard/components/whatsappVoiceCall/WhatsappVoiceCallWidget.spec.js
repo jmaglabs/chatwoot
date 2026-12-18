@@ -1,5 +1,7 @@
-import { mount } from '@vue/test-utils';
-import { computed, reactive, ref } from 'vue';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { computed, nextTick, reactive, ref } from 'vue';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import WhatsappVoiceCallWidget from './WhatsappVoiceCallWidget.vue';
 
 const mockAvailability = ref('online');
@@ -58,6 +60,9 @@ const mountWidget = () =>
     },
   });
 
+// Widgets listen to the shared emitter: one left mounted would also react in the next test.
+enableAutoUnmount(afterEach);
+
 describe('WhatsappVoiceCallWidget', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -81,7 +86,9 @@ describe('WhatsappVoiceCallWidget', () => {
       'Maria Cliente'
     );
     expect(wrapper.text()).toContain('+5511999990000');
-    expect(wrapper.text()).toContain('WhatsApp Oficial');
+    expect(
+      wrapper.find('[data-test-id="whatsapp-call-inbox"]').text()
+    ).toContain('WhatsApp Oficial');
     expect(wrapper.text()).toContain('WHATSAPP_VOICE_CALL.MORE_WAITING');
 
     await wrapper
@@ -99,6 +106,23 @@ describe('WhatsappVoiceCallWidget', () => {
     mockAvailability.value = 'busy';
     mountWidget();
     expect(mockApi.restoreRinging).toHaveBeenCalledWith({ canRing: false });
+  });
+
+  it('looks for ringing calls again when the agent comes online or reconnects', async () => {
+    mockAvailability.value = undefined;
+    const wrapper = mountWidget();
+    expect(mockApi.restoreRinging).toHaveBeenLastCalledWith({ canRing: false });
+
+    mockAvailability.value = 'online';
+    await nextTick();
+    expect(mockApi.restoreRinging).toHaveBeenLastCalledWith({ canRing: true });
+
+    emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
+    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(3);
+
+    wrapper.unmount();
+    emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
+    expect(mockApi.restoreRinging).toHaveBeenCalledTimes(3);
   });
 
   it('shows the in-call bar with timer, mute and end', async () => {

@@ -19,7 +19,9 @@
       "DELETE": "Delete",
       "CONFIRM_DELETE": "Delete this agent?",
       "DELETED": "AI agent deleted.",
-      "ROUTES": "Passes to: {names}"
+      "ROUTES": "Passes to: {names}",
+      "MODEL": "Model: {model}",
+      "MODEL_DEFAULT": "Model: {model} (default)"
     },
     "HANDOFFS": {
       "GIVE_BACK": "Give back to AI",
@@ -58,6 +60,11 @@
       "ROUTING_DESCRIPTION": "When to call this agent",
       "ROUTING_DESCRIPTION_PLACEHOLDER": "e.g. invoices, payments and refunds",
       "ROUTING_DESCRIPTION_HELP": "Other agents read this text to decide to pass the conversation to this one.",
+      "MODEL": "AI model",
+      "MODEL_DEFAULT": "Default ({model})",
+      "MODEL_DEFAULT_UNKNOWN": "Provider's default",
+      "MODEL_HELP": "Larger models usually answer better and cost more. The provider and the key are in Settings › Artificial intelligence.",
+      "MODEL_ADDRESS_HELP": "This account uses its own API address: type the model name as it appears there. Blank uses the default.",
       "INSTRUCTIONS": "Instructions",
       "INSTRUCTIONS_PLACEHOLDER": "How the agent should talk and what it should not do.",
       "KNOWLEDGE": "Knowledge",
