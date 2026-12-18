@@ -1231,7 +1231,61 @@
         }
       },
       "BUSINESS_PROFILE": {
-        "PREVIEW_LABEL": "Perfil comercial do WhatsApp"
+        "PREVIEW_LABEL": "Perfil comercial do WhatsApp",
+        "EDIT_BUTTON": "Editar perfil",
+        "EDIT": {
+          "TITLE": "Editar perfil do WhatsApp",
+          "DESCRIPTION": "O que você salvar aqui é o que seus clientes veem no WhatsApp. Só vão os campos que você mudar.",
+          "CHANGE_PICTURE": "Trocar foto",
+          "UNDO_PICTURE": "Desfazer",
+          "PICTURE_HELP": "JPG ou PNG, até {size} MB.",
+          "PICTURE_PREVIEW": "Esta é só a prévia. A foto muda quando você salvar.",
+          "PICTURE_TYPE_ERROR": "A foto precisa ser um arquivo JPG ou PNG.",
+          "PICTURE_SIZE_ERROR": "A foto é grande demais. Use um arquivo de até {size} MB.",
+          "FIELDS": {
+            "PICTURE": "Foto",
+            "ABOUT": "Recado",
+            "DESCRIPTION": "Descrição",
+            "ADDRESS": "Endereço",
+            "EMAIL": "E-mail",
+            "WEBSITES": "Sites",
+            "VERTICAL": "Categoria"
+          },
+          "WEBSITES_PLACEHOLDER": "https://exemplo.com.br",
+          "WEBSITES_HELP": "Um site por linha, começando com https://.",
+          "VERTICAL_PLACEHOLDER": "Escolha uma categoria",
+          "WILL_BE_CLEARED": "Este campo vai ficar vazio no WhatsApp.",
+          "DISPLAY_NAME_NOTE": "O nome exibido não pode ser trocado por aqui.",
+          "SAVE": "Salvar",
+          "SAVED": "Salvo:",
+          "NOT_SAVED": "Não salvo:",
+          "SUCCESS": "Perfil salvo no WhatsApp.",
+          "SUCCESS_NOT_READ": "Salvo, mas a Meta não devolveu o perfil agora. Atualize a página para conferir.",
+          "REQUEST_ERROR": "Não deu para confirmar se foi salvo. Atualize a página e confira antes de tentar de novo."
+        },
+        "VERTICALS": {
+          "AUTO": "Automóveis",
+          "BEAUTY": "Beleza, spa e salão",
+          "APPAREL": "Roupas",
+          "EDU": "Educação",
+          "ENTERTAIN": "Entretenimento",
+          "EVENT_PLAN": "Organização de eventos",
+          "FINANCE": "Finanças",
+          "GROCERY": "Mercado",
+          "GOVT": "Governo",
+          "HOTEL": "Hotel e hospedagem",
+          "HEALTH": "Saúde",
+          "NONPROFIT": "Organização sem fins lucrativos",
+          "PROF_SERVICES": "Serviços profissionais",
+          "RETAIL": "Varejo",
+          "TRAVEL": "Viagem e transporte",
+          "RESTAURANT": "Restaurante",
+          "ALCOHOL": "Bebidas alcoólicas",
+          "ONLINE_GAMBLING": "Apostas on-line",
+          "PHYSICAL_GAMBLING": "Apostas presenciais",
+          "OTC_DRUGS": "Remédios sem receita",
+          "OTHER": "Outra"
+        }
       },
       "WEBHOOK": {
         "TITLE": "Configuração do Webhook",
