@@ -30,6 +30,7 @@ class CreateCrmAiAgentVersions < ActiveRecord::Migration[7.1]
   end
 
   def turn_every_agent_on
-    execute 'UPDATE crm_ai_agents SET enabled = TRUE WHERE enabled = FALSE'
+    CrmAiAgent.reset_column_information
+    CrmAiAgent.where(enabled: false).update_all(enabled: true) # rubocop:disable Rails/SkipsModelValidations
   end
 end

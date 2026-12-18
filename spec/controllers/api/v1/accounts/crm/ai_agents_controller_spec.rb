@@ -186,6 +186,16 @@ RSpec.describe 'CRM AI agents API', type: :request do
       expect(payload).to include('enabled' => true, 'published_version' => 1)
     end
 
+    it 'releases the waiting conversations when the screen turns the agent off, and only then' do
+      job = Crm::AiAgents::TurnedOffJob
+      expect { patch agent_path, params: { enabled: false }, headers: headers, as: :json }.to have_enqueued_job(job).with(agent).once
+      expect(payload).to include('enabled' => false)
+
+      expect { patch agent_path, params: { enabled: false, instructions: 'Novas' }, headers: headers, as: :json }.not_to have_enqueued_job(job)
+      expect { patch agent_path, params: { enabled: true }, headers: headers, as: :json }.not_to have_enqueued_job(job)
+      expect { patch agent_path, params: { instructions: 'Outras' }, headers: headers, as: :json }.not_to have_enqueued_job(job)
+    end
+
     it 'saves, discards and publishes a draft' do
       put "#{agent_path}/draft", params: { instructions: 'Novas' }, headers: headers, as: :json
       expect(payload).to include('instructions' => 'Antigas', 'has_draft' => true)

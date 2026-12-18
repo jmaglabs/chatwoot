@@ -59,7 +59,9 @@ class Crm::AiAgents::Versions
   end
 
   def record(source)
-    config = Crm::AiAgents::Config.of(@agent.reload)
+    # A fresh copy: reloading @agent would drop its saved changes, and the model
+    # needs them after the commit to know that it was turned off.
+    config = Crm::AiAgents::Config.of(CrmAiAgent.find(@agent.id))
     last = @agent.versions.newest_first.first
     return if last && Crm::AiAgents::Config.changed_fields(last.config, config).empty?
 
