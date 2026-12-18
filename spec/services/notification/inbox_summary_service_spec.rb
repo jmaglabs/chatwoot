@@ -47,12 +47,10 @@ RSpec.describe Notification::InboxSummaryService do
     expect(summary[:waiting]).to include(count: 0, oldest_since: nil)
   end
 
-  it 'counts open AI alerts and follow-ups due today' do
-    CrmAiHandoff.create!(account: account, conversation: email_conversation, reason: 'requested_by_ai')
+  it 'counts follow-ups due today' do
     flow = create(:crm_followup_flow, account: account)
     create(:crm_followup_run, flow: flow, conversation: chat_conversation, status: :waiting, wake_at: 2.hours.from_now)
 
-    expect(summary[:ai_alerts]).to eq(1)
     expect(summary[:followups_today]).to eq(1)
   end
 
@@ -61,7 +59,6 @@ RSpec.describe Notification::InboxSummaryService do
     other_conversation = create(:conversation, account: account, inbox: chat_inbox, assignee: other_user)
     create(:notification, account: account, user: other_user, primary_actor: other_conversation,
                           notification_type: :conversation_mention)
-    CrmAiHandoff.create!(account: account, conversation: other_conversation, reason: 'requested_by_ai')
     other_account = create(:account)
     foreign_conversation = create(:conversation, account: other_account, assignee: user)
     create(:notification, account: other_account, user: user, primary_actor: foreign_conversation,
@@ -71,7 +68,6 @@ RSpec.describe Notification::InboxSummaryService do
     expect(summary[:unread]).to eq(total: 2, conversations: 1, emails: 1, mentions: 1)
     expect(summary[:assigned_to_me]).to eq(1)
     expect(summary[:waiting][:count]).to eq(2)
-    expect(summary[:ai_alerts]).to eq(0)
   end
 
   it 'returns the volume per hour of the last 24 hours and per day of the last 7 days' do

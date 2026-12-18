@@ -8,11 +8,11 @@ RSpec.describe Crm::Ai::Pricing do
     expect(described_class.models_for('custom')).to eq([])
   end
 
-  it 'converts tokens into BRL cents with six decimals' do
-    # gpt-6-luna: USD 0.10 in / 0.50 out per 1M tokens, USD 1 = BRL 6.
+  it 'converts tokens into US dollar cents with six decimals' do
+    # gpt-6-luna: USD 0.10 in / 0.50 out per 1M tokens.
     cost = described_class.cost_cents(model: 'gpt-6-luna', input_tokens: 1_200, output_tokens: 300)
 
-    expect(cost).to eq(BigDecimal('0.162'))
+    expect(cost).to eq(BigDecimal('0.027'))
     expect(described_class.cost_cents(model: 'gpt-6-luna', input_tokens: 0, output_tokens: 0)).to eq(0)
   end
 
@@ -43,9 +43,8 @@ RSpec.describe Crm::Ai::Pricing do
   end
 
   it 'ignores the old instance price setting: prices come only from the table' do
-    create(:installation_config, name: 'CRM_AI_PRICING', value: { usd_brl: 5, models: { 'gpt-6-luna' => { input: 0, output: 0 } } }.to_json)
+    create(:installation_config, name: 'CRM_AI_PRICING', value: { models: { 'gpt-6-luna' => { input: 0, output: 0 } } }.to_json)
 
-    expect(described_class.usd_brl).to eq(described_class::USD_BRL)
     expect(described_class.price_for('gpt-6-luna')).to eq([0.10, 0.50])
   end
 end

@@ -2,6 +2,7 @@
 # user in one account. Every number uses the same NotificationFinder filter
 # that the list applies when its card is clicked, so the card and the
 # filtered list always agree. Snoozed notifications stay out, as in the list.
+# The cards that open another page are in Notification::InboxSummaryCards.
 class Notification::InboxSummaryService
   WAITING_BUCKETS = [
     ['under_1h', 0, 1.hour],
@@ -21,9 +22,9 @@ class Notification::InboxSummaryService
       unread: unread_summary,
       assigned_to_me: conversation_count(assigned_to_me: true),
       waiting: waiting_summary,
-      ai_alerts: conversation_count(reasons: ['ai_handoff']),
       followups_today: conversation_count(reasons: ['followup_today']),
-      volume: { last_24h: volume(:hour, 24.hours), last_7d: volume(:day, 7.days) }
+      volume: { last_24h: volume(:hour, 24.hours), last_7d: volume(:day, 7.days) },
+      **Notification::InboxSummaryCards.new(user, account, time_zone).perform
     }
   end
 

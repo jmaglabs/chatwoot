@@ -9,9 +9,9 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import {
   aiErrorLabel,
   centsToInput,
-  formatCents,
+  formatUsd,
   localeTag,
-  parseMoneyToCents,
+  parseUsdToCents,
   usageLevel,
 } from './helpers';
 
@@ -72,7 +72,7 @@ const applySettings = data => {
 };
 
 // Empty limit = no limit (null). Zero or text that is not money is invalid.
-const budgetCents = computed(() => parseMoneyToCents(form.budget));
+const budgetCents = computed(() => parseUsdToCents(form.budget));
 const thresholdValue = computed(() => Number(form.threshold));
 
 const validationError = computed(() => {
@@ -101,7 +101,7 @@ const barWidth = computed(() => `${Math.min(percent.value || 0, 100)}%`);
 const hasBudget = computed(
   () => usage.value.budget_cents !== null && usage.value.budget_cents > 0
 );
-const money = (cents, options) => formatCents(cents, locale.value, options);
+const money = cents => formatUsd(cents, locale.value);
 const featureLabel = feature => FEATURE_LABELS[feature]?.() || feature;
 
 const loadSettings = async () => {
@@ -476,7 +476,7 @@ onMounted(() => {
                   }}
                 </td>
                 <td class="px-3 py-2 text-n-slate-11 whitespace-nowrap">
-                  {{ money(row.cost_cents, { maxDigits: 4 }) }}
+                  {{ money(row.cost_cents) }}
                 </td>
                 <td class="px-3 py-2 text-n-slate-12 whitespace-nowrap">
                   <template v-if="row.conversation_id">

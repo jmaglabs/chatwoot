@@ -99,12 +99,13 @@ RSpec.describe CrmAiSetting do
     expect { account.destroy! }.to change(described_class, :count).by(-1)
   end
 
-  it 'reads the budget typed in reais as cents' do
-    { '150' => 15_000, '150,5' => 15_050, '150.00' => 15_000, '1.234,56' => 123_456, '1234.56' => 123_456,
-      'R$ 1.500,00' => 150_000, '1.500' => :invalid, "R$\u00a0150,00" => 15_000, '1.234.567' => 123_456_700, '' => nil, '  ' => nil, nil => nil,
-      'abc' => :invalid, '10,999' => :invalid, '-5' => :invalid, '1,234,56' => :invalid }.each do |text, cents|
-      expect(described_class.cents_from_input(text)).to eq(cents), "#{text.inspect} -> #{cents.inspect}"
-    end
+  it 'marks the limit as dollars, also over one saved in reais by the previous image' do
+    setting = create(:crm_ai_setting, monthly_budget_cents: 15_000)
+    expect(setting.reload.budget_currency).to eq('USD')
+    setting.update_columns(budget_currency: 'BRL') # rubocop:disable Rails/SkipsModelValidations
+
+    expect(setting.assign_budget(15_000, 90).budget_currency).to eq('BRL')
+    expect(setting.assign_budget(2_500, 90).budget_currency).to eq('USD')
   end
 
   it 'lets the alert fire again this month only when the budget or the alert changes' do

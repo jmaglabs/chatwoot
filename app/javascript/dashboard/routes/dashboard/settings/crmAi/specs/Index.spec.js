@@ -139,6 +139,16 @@ describe('CRM AI costs and usage', () => {
     });
   });
 
+  it('shows the cost of each call in dollars with the fractions of a cent', async () => {
+    CrmAiAPI.getUsages.mockResolvedValue(
+      usagesResponse([usageRow({ cost_cents: 0.88 })])
+    );
+    const wrapper = await mountPage();
+
+    expect(wrapper.text()).toContain('$0.0088');
+    expect(wrapper.text()).not.toContain('R$');
+  });
+
   it('clears the limit when the field is emptied', async () => {
     CrmAiAPI.getSettings.mockResolvedValue(
       settingsResponse({ settings: { monthly_budget_cents: 10000 } })
@@ -156,7 +166,8 @@ describe('CRM AI costs and usage', () => {
 
   it.each([
     ['ai-budget', '0', 'CRM_AI.VALIDATION.BUDGET'],
-    ['ai-budget', 'cem reais', 'CRM_AI.VALIDATION.BUDGET'],
+    ['ai-budget', 'cem', 'CRM_AI.VALIDATION.BUDGET'],
+    ['ai-budget', 'R$ 150,00', 'CRM_AI.VALIDATION.BUDGET'],
     ['ai-threshold', '101', 'CRM_AI.VALIDATION.THRESHOLD'],
     ['ai-threshold', '0', 'CRM_AI.VALIDATION.THRESHOLD'],
   ])('rejects %s = %s without calling the server', async (id, value, text) => {
