@@ -284,6 +284,7 @@ en:
       message_outside_messaging_window: 'Message not sent because the WhatsApp 24-hour customer service window is closed and no template parameters were provided. Send an approved template message instead.'
       authentication_template_requires_phone: 'Authentication templates require a WhatsApp phone number and cannot be sent to a BSUID-only contact.'
       template_category_required_for_bsuid: 'Template category could not be verified for this BSUID-only contact.'
+      webhook_verify_token_missing: 'Set the webhook verify token in Super Admin (WhatsApp › Official) before registering the webhook with Meta.'
       waha:
         not_configured: 'WAHA is not configured. Ask your Super Admin to set it up in Settings > WhatsApp > WAHA.'
         templates_unsupported: 'WAHA inboxes do not support WhatsApp templates. Send a regular message instead.'
@@ -1323,9 +1324,9 @@ en:
       url_label: 'Callback URL'
       copy: 'Copy'
       copied: 'Copied'
-      generate: 'Generate new'
-      generated: 'New token generated. Save the changes to use it.'
-      legacy_note: 'The old URL with the number keeps working.'
+      generate: 'Generate token'
+      reset: 'Reset token'
+      generated: 'New token generated. Save the changes, then reconfigure Meta: paste the new token in the Meta app (WhatsApp › Configuration › Webhook) and click Verify and save. The inboxes show the new token on their Configuration tab.'
       not_configured: 'No verify token yet: Meta cannot verify the single URL until you generate one and save.'
       steps_title: 'How to set it up in Meta'
       steps:
@@ -1336,7 +1337,7 @@ en:
       fields:
         whatsapp_webhook_verify_token: 'Webhook verify token'
       hints:
-        whatsapp_webhook_verify_token: 'The same for every WhatsApp Cloud number. If you change it, update it in the Meta app too.'
+        whatsapp_webhook_verify_token: 'The same for every WhatsApp Cloud number. Account administrators copy it on the inbox Configuration tab. Reset it only if you need a new one: Meta must then be reconfigured.'
       errors:
         invalid_token: 'The webhook verify token needs at least 16 characters and no spaces.'
     triage_provider:

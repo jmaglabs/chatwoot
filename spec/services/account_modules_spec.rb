@@ -102,7 +102,7 @@ RSpec.describe AccountModules do
   describe 'new accounts' do
     it 'get every module but meta_capi from ACCOUNT_LEVEL_FEATURE_DEFAULTS, also when the defaults predate the modules' do
       old_defaults = Featurable::FEATURE_LIST.reject { |feature| described_class::NAMES.include?(feature['name']) }
-      InstallationConfig.create!(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS', value: old_defaults, locked: true)
+      InstallationConfig.find_or_initialize_by(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS').update!(value: old_defaults, locked: true)
 
       ConfigLoader.new.process({ reconcile_only_new: true })
 

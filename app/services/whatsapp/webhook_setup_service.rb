@@ -42,6 +42,9 @@ class Whatsapp::WebhookSetupService
     raise ArgumentError, 'WABA ID is required' if @waba_id.blank?
     raise ArgumentError, 'Access token is required' if @access_token.blank?
     raise ArgumentError, 'Phone number ID is required' if @channel.provider_config['phone_number_id'].blank?
+
+    # Raises Channel::Whatsapp::WebhookVerifyTokenMissing before any call to Meta.
+    @channel.webhook_registration
   end
 
   def register_phone_number

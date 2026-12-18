@@ -152,7 +152,7 @@ RSpec.describe 'Account resources (Super Admin > Recursos) on the account API', 
       resources_list = %w[channel_whatsapp_cloud channel_whatsapp_waha channel_whatsapp_embedded webmail channel_telegram channel_line
                           channel_sms channel_api channel_twilio whatsapp_outbound_calls crm_campaigns inbox_hub external_contact_lookup]
       old_defaults = Featurable::FEATURE_LIST.reject { |feature| resources_list.include?(feature['name']) }
-      InstallationConfig.create!(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS', value: old_defaults, locked: true)
+      InstallationConfig.find_or_initialize_by(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS').update!(value: old_defaults, locked: true)
       ConfigLoader.new.process({ reconcile_only_new: true })
 
       fresh = Account.create!(name: 'Conta nova')

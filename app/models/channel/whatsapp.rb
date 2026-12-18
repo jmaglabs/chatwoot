@@ -38,9 +38,13 @@ class Channel::Whatsapp < ApplicationRecord
   PROVIDERS = %w[default whatsapp_cloud waha].freeze
   # Super Admin setting: the verify token of the single webhook URL, the same for every number.
   GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG = 'WHATSAPP_WEBHOOK_VERIFY_TOKEN'.freeze
-  before_validation :ensure_webhook_verify_token
+  # Raised when Meta would be given the single URL while Super Admin has no verify token for it.
+  class WebhookVerifyTokenMissing < StandardError; end
+  # Secrets the inbox API does not send to the browser (see keep_saved_secrets).
+  KEPT_SECRETS = %w[api_key app_secret].freeze
+
   before_validation :ensure_webhook_token
-  before_validation :keep_saved_api_key, on: :update
+  before_validation :keep_saved_secrets, on: :update
 
   validates :provider, inclusion: { in: PROVIDERS }
   validates :phone_number, presence: true, uniqueness: true
@@ -89,31 +93,29 @@ class Channel::Whatsapp < ApplicationRecord
     "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/whatsapp"
   end
 
-  # Callback URL to give Meta: the single one for WhatsApp Cloud; 360dialog keeps the per-number one.
+  # Callback URL to give Meta: the single one for WhatsApp Cloud; 360dialog keeps the per-number one,
+  # the only use left for /webhooks/whatsapp/:phone_number.
   def webhook_url
-    provider == 'whatsapp_cloud' ? self.class.unified_webhook_url : legacy_webhook_url
-  end
+    return self.class.unified_webhook_url if provider == 'whatsapp_cloud'
 
-  # The per-number URL keeps working, so a number still pointing to it is configured too.
-  def legacy_webhook_url
     "#{ENV.fetch('FRONTEND_URL', nil)}/webhooks/whatsapp/#{phone_number}"
   end
 
   def accepted_webhook_urls
-    [webhook_url, legacy_webhook_url].uniq
+    [webhook_url]
   end
 
   def self.global_webhook_verify_token
     GlobalConfig.get_value(GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG).to_s.strip.presence
   end
 
-  # The callback URL and verify token to register with Meta. The single URL only answers Meta's check
-  # with the Super Admin token, so until that token is set the per-number URL and the inbox token are used.
+  # The callback URL and verify token to register with Meta: always the single URL and the Super Admin
+  # token, the only one the single URL accepts. Without that token Meta's check would fail, so stop here.
   def webhook_registration
     global_token = self.class.global_webhook_verify_token
-    return [webhook_url, global_token] if global_token && webhook_url == self.class.unified_webhook_url
+    raise WebhookVerifyTokenMissing, I18n.t('errors.whatsapp.webhook_verify_token_missing') if global_token.blank?
 
-    [legacy_webhook_url, provider_config['webhook_verify_token']]
+    [self.class.unified_webhook_url, global_token]
   end
 
   # Last characters of the access token, to show it masked: the full token never goes to the browser.
@@ -146,6 +148,9 @@ class Channel::Whatsapp < ApplicationRecord
 
   def setup_webhooks(is_coexistence: nil)
     perform_webhook_setup(is_coexistence: is_coexistence)
+  rescue WebhookVerifyTokenMissing
+    # An installation setting, not the inbox's Meta access: no reauthorization prompt.
+    Rails.logger.error "[WHATSAPP] Webhook setup skipped: no webhook verify token in Super Admin (channel #{id})"
   rescue StandardError => e
     Rails.logger.error "[WHATSAPP] Webhook setup failed: #{e.message}"
     prompt_reauthorization!
@@ -153,18 +158,14 @@ class Channel::Whatsapp < ApplicationRecord
 
   private
 
-  def ensure_webhook_verify_token
-    provider_config['webhook_verify_token'] ||= SecureRandom.hex(16) if provider == 'whatsapp_cloud'
-  end
-
-  # The inbox API does not send the access token to the browser, so the settings forms send
-  # provider_config back without it: keep the saved one unless a new one comes in.
-  def keep_saved_api_key
+  # The inbox API does not send the access token or the app secret to the browser, so the settings forms send
+  # provider_config back without them: keep the saved ones unless new ones come in.
+  def keep_saved_secrets
     return if waha? || !will_save_change_to_provider_config?
-    return if provider_config.to_h['api_key'].present?
 
-    saved_api_key = provider_config_in_database.to_h['api_key']
-    self.provider_config = provider_config.to_h.merge('api_key' => saved_api_key) if saved_api_key.present?
+    saved = provider_config_in_database.to_h.slice(*KEPT_SECRETS).compact_blank
+    missing = saved.reject { |key, _| provider_config.to_h[key].present? }
+    self.provider_config = provider_config.to_h.merge(missing) if missing.any?
   end
 
   def ensure_webhook_token

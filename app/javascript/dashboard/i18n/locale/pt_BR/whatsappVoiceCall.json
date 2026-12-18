@@ -49,8 +49,7 @@
           "BODY": "No app da Meta, abra WhatsApp › Configuração › Campos do webhook e assine \"calls\" (mantenha \"messages\"). A URL de retorno é a mesma das mensagens:",
           "AUTOMATIC": "Esta caixa foi conectada pelo cadastro incorporado: o Chatwoot assina \"calls\" sozinho quando você liga esta opção.",
           "COPY": "Copiar URL",
-          "COPIED": "URL do webhook copiada",
-          "LEGACY_NOTE": "A URL antiga com o número continua funcionando."
+          "COPIED": "URL do webhook copiada"
         },
         "ENABLE": {
           "TITLE": "Ative as ligações no número.",

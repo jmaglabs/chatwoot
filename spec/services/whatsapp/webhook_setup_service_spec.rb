@@ -469,14 +469,15 @@ describe Whatsapp::WebhookSetupService do
       allow(api_client).to receive(:subscribe_phone_number_webhook).and_return({ 'success' => true })
     end
 
-    it 'registers the per-number URL with the inbox token, which Meta can still verify' do
+    it 'stops before any call to Meta and never falls back to the per-number URL' do
+      allow(api_client).to receive(:register_phone_number)
+
       with_modified_env FRONTEND_URL: 'https://app.chatwoot.com' do
-        service.perform
+        expect { service.perform }.to raise_error(Channel::Whatsapp::WebhookVerifyTokenMissing, /Super Admin/)
       end
 
-      expect(api_client).to have_received(:subscribe_phone_number_webhook)
-        .with(waba_id, '123456789', 'https://app.chatwoot.com/webhooks/whatsapp/+1234567890', 'test_verify_token',
-              subscribed_fields: %w[messages smb_message_echoes])
+      expect(api_client).not_to have_received(:subscribe_phone_number_webhook)
+      expect(api_client).not_to have_received(:register_phone_number)
     end
   end
 end
