@@ -42,11 +42,14 @@ RSpec.describe 'Webhooks::WhatsappUnifiedController account events', type: :requ
     expect_sent_to(channel_a, channel_b)
   end
 
-  it 'finds the account its messages arrive through' do
-    alias_channel = cloud_channel('+5511900000004', '4004', waba: 'old', webhook_messaging_account_id: 'waba-3', app_secret: secret)
-    post_event('message_template_status_update', { event: 'PAUSED' }, entry_id: 'waba-3')
+  it 'never reaches an inbox of another Chatwoot account that only claims the WhatsApp account', :aggregate_failures do
+    create(:installation_config, name: 'WHATSAPP_APP_SECRET', value: 'installation-secret')
+    GlobalConfig.clear_cache
+    intruder = cloud_channel('+5511900000004', '4004', waba: 'waba-2', webhook_messaging_account_id: 'waba-1')
+    expect(intruder.account_id).not_to eq(channel_a.account_id)
 
-    expect_sent_to(alias_channel)
+    post_event('message_template_status_update', { event: 'PAUSED' }, with: 'installation-secret')
+    expect_sent_to(channel_a, channel_b)
   end
 
   it 'reaches only the named number' do
@@ -103,5 +106,26 @@ RSpec.describe 'Webhooks::WhatsappUnifiedController account events', type: :requ
     post_event('user_preferences', { metadata: metadata, user_preferences: [] })
 
     expect_sent_to(channel_a)
+  end
+
+  describe 'marketing choice of a customer' do
+    let(:choice) { { metadata: { display_phone_number: '5511900000006', phone_number_id: '6006' }, user_preferences: [] } }
+
+    it 'is never accepted without a valid signature, even when the inbox has no app secret', :aggregate_failures do
+      cloud_channel('+5511900000006', '6006', waba: 'waba-6', source: 'manual', app_secret: nil)
+
+      [nil, 'wrong'].each do |signed_with|
+        post_event('user_preferences', choice, entry_id: 'waba-6', with: signed_with)
+        expect_sent_to
+      end
+    end
+
+    it 'is kept when the inbox must be connected again' do
+      channel = cloud_channel('+5511900000006', '6006', waba: 'waba-6', source: 'embedded_signup', app_secret: secret)
+      channel.prompt_reauthorization!
+      post_event('user_preferences', choice, entry_id: 'waba-6')
+
+      expect_sent_to(channel)
+    end
   end
 end

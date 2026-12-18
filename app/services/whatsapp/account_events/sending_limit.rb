@@ -28,7 +28,7 @@ class Whatsapp::AccountEvents::SendingLimit < Whatsapp::AccountEvents::BaseHandl
 
   # The second webhook of the same change must not replace the notice ("from 250 to 250").
   def notifiable?
-    notifier.current_state(SUBJECT) != limit
+    known_limit != limit
   end
 
   def limit
@@ -36,8 +36,15 @@ class Whatsapp::AccountEvents::SendingLimit < Whatsapp::AccountEvents::BaseHandl
   end
 
   def previous_limit
-    @previous_limit ||= self.class.normalize(value[:old_limit]) || notifier.current_state(SUBJECT) ||
+    @previous_limit ||= self.class.normalize(value[:old_limit]) || known_limit ||
                         self.class.normalize(channel.phone_number_health.to_h['messaging_limit_tier'])
+  end
+
+  # Read once: the other webhook of the same change can save its notice in the meantime.
+  def known_limit
+    return @known_limit if defined?(@known_limit)
+
+    @known_limit = notifier.current_state(SUBJECT)
   end
 
   def lowered?
