@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_02_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_03_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1533,6 +1533,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_02_100000) do
     t.datetime "finished_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "cost_currency", limit: 3, default: "BRL", null: false
     t.index ["account_id", "created_at"], name: "index_crm_ai_runs_on_account_id_and_created_at"
     t.index ["conversation_id"], name: "index_crm_ai_runs_on_conversation_id"
     t.index ["crm_ai_agent_id"], name: "index_crm_ai_runs_on_crm_ai_agent_id"
@@ -1559,6 +1560,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_02_100000) do
     t.datetime "openrouter_api_key_updated_at"
     t.string "agentless_provider", limit: 20
     t.string "agentless_model", limit: 120
+    t.string "budget_currency", limit: 3, default: "BRL", null: false
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
@@ -1577,6 +1579,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_02_100000) do
     t.string "error_code", limit: 60
     t.integer "latency_ms"
     t.datetime "created_at", null: false
+    t.string "cost_currency", limit: 3, default: "BRL", null: false
     t.index ["account_id", "created_at"], name: "index_crm_ai_usages_on_account_id_and_created_at"
     t.index ["account_id", "feature", "created_at"], name: "index_crm_ai_usages_on_account_id_and_feature_and_created_at"
     t.index ["source_type", "source_id"], name: "index_crm_ai_usages_on_source_type_and_source_id"

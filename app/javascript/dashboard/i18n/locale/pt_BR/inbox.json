@@ -128,6 +128,7 @@
       "RETRY": "Tentar de novo",
       "OPEN": "{label}: {count}, {hint}. Mostrar na lista",
       "OPEN_ACTIVE": "{label}: {count}, {hint}. Filtro em uso, ative de novo para mostrar tudo",
+      "OPEN_PAGE": "{label}: {count}, {hint}. Abrir a página",
       "SHOWING_ALL": "Mostrando tudo",
       "SHOW_ALL": "Mostrar tudo",
       "TILES": {
@@ -138,18 +139,23 @@
         "WAITING": "Aguardando resposta",
         "ASSIGNED": "Atribuídas a mim",
         "AI_ALERTS": "Alertas da IA",
-        "FOLLOWUPS": "Follow-ups hoje"
+        "FOLLOWUPS": "Follow-ups hoje",
+        "MISSED_CALLS": "Ligações perdidas",
+        "AI_FAILURES": "Falhas da IA"
       },
       "HINTS": {
         "UNREAD": "de todos os tipos",
         "CONVERSATIONS": "não lidas",
-        "EMAILS": "não lidos",
+        "EMAILS": "avisos não lidos",
+        "EMAILS_WEBMAIL": "não lidos no Webmail",
         "MENTIONS": "não lidas",
         "WAITING_OLDEST": "mais antiga: {time}",
         "WAITING_NONE": "ninguém esperando",
         "ASSIGNED": "conversas",
-        "AI_ALERTS": "passadas pela IA",
-        "FOLLOWUPS": "vencem hoje"
+        "AI_ALERTS": "em aberto",
+        "FOLLOWUPS": "vencem hoje",
+        "MISSED_CALLS": "sem retorno, 7 dias",
+        "AI_FAILURES": "em respostas, 7 dias"
       },
       "CHARTS": {
         "VOLUME_TITLE": "Avisos recebidos",
@@ -189,6 +195,8 @@
         "OPEN_NOW": "Abertas comigo agora",
         "FIRST_RESPONSE": "1ª resposta (média)",
         "RESOLUTION": "Resolução (média)",
+        "CALLS_ANSWERED": "Ligações atendidas",
+        "TALK_TIME": "Tempo falado",
         "RATINGS_TITLE": "Minhas avaliações",
         "SEE_ALL": "Ver todas",
         "EMPTY": "Você ainda não recebeu avaliações neste período.",

@@ -227,6 +227,66 @@ RSpec.describe 'Call logs API', type: :request do
     end
   end
 
+  describe 'missed calls without a return' do
+    let(:missed) { { status: 'missed', answered_at: nil, duration_seconds: nil } }
+    let!(:call) { whatsapp_call(created_at: 2.days.ago, **missed) }
+
+    def unreturned(**)
+      ids(situation: 'unreturned', **)
+    end
+
+    it 'finds only calls nobody answered, with the totals of the filter' do
+      whatsapp_call(contact: joao, created_at: 1.day.ago)
+      whatsapp_call(contact: joao, created_at: 1.day.ago, direction: 'outbound', **missed)
+
+      expect(unreturned).to eq([key(call)])
+      expect(list(situation: 'unreturned')['meta']['totals']).to include('total' => 1, 'missed' => 1)
+      expect(unreturned(since: 1.day.ago.to_i)).to be_empty
+    end
+
+    it 'leaves out a customer somebody called back, even from another inbox and with no answer' do
+      twilio_call(contact: maria, created_at: 1.day.ago, direction: 'outbound', from_number: '+551140001000',
+                  to_number: maria.phone_number, **missed)
+
+      expect(unreturned(since: 3.days.ago.to_i)).to be_empty
+      expect(ids(situation: 'missed')).to eq([key(call)])
+    end
+
+    it 'leaves out a customer who called again and was answered' do
+      whatsapp_call(created_at: 1.day.ago)
+
+      expect(unreturned).to be_empty
+    end
+
+    it 'matches by number a call without the same contact' do
+      unknown = twilio_call(contact: joao, created_at: 2.days.ago, **missed)
+      unknown.update!(contact: nil, from_number: '+5541977778888')
+      expect(unreturned).to contain_exactly(key(call), key(unknown))
+
+      whatsapp_call(contact: create(:contact, account: account, phone_number: '+5541977778888'), created_at: 1.day.ago,
+                    direction: 'outbound', details: { 'to' => '5541977778888' })
+      expect(unreturned).to eq([key(call)])
+    end
+
+    it 'still counts after a call made before it, another missed call or the calls of another customer' do
+      whatsapp_call(created_at: 3.days.ago, direction: 'outbound')
+      again = whatsapp_call(created_at: 1.day.ago, **missed)
+      whatsapp_call(contact: joao, created_at: 1.day.ago, direction: 'outbound', details: { 'to' => '5521933334444' })
+
+      expect(unreturned).to eq([key(again), key(call)])
+    end
+
+    it 'shows an agent only the calls they can open, knowing the return of a colleague' do
+      other = twilio_call(created_at: 2.days.ago, **missed)
+      create(:inbox_member, inbox: whatsapp_inbox, user: agent)
+      expect(unreturned(user: agent)).to eq([key(call)])
+
+      twilio_call(contact: maria, created_at: 1.day.ago, direction: 'outbound', to_number: maria.phone_number)
+      expect(unreturned(user: agent)).to be_empty
+      expect(unreturned).to eq([key(other)])
+    end
+  end
+
   it 'pages on the server, without repeating or skipping calls, and counts them all' do
     conversation = conversation_in(whatsapp_inbox, maria)
     stub_const('CallLogFinder::PER_PAGE', 2)

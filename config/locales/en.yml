@@ -984,7 +984,7 @@ en:
       failed: 'Could not do the action %{action}.'
   crm_ai_settings:
     errors:
-      budget_invalid: 'The monthly budget must be greater than zero (up to R$ 1,000,000), or left empty.'
+      budget_invalid: 'The monthly budget must be greater than zero (up to US$ 1,000,000), or left empty.'
       threshold_invalid: 'The alert threshold must be between 1% and 100%.'
       provider_invalid: 'Choose OpenAI, Anthropic or Gemini.'
       model_invalid: 'Enter a valid model identifier without spaces.'

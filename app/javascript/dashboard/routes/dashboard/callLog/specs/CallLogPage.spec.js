@@ -296,6 +296,16 @@ describe('CallLogPage', () => {
     expect(lastRequest()).toMatchObject({ recorded: true, source: 'video' });
   });
 
+  it('opens on the missed calls nobody returned, as the Visão geral links', async () => {
+    await visit('/calls?situation=unreturned&period=week');
+
+    expect(lastRequest()).toMatchObject({
+      situation: 'unreturned',
+      since: new Date('2026-12-12T00:00:00').getTime() / 1000,
+    });
+    expect(wrapper.text()).toContain('Perdida sem retorno');
+  });
+
   it('shows the numbers of the filter and clears everything at once', async () => {
     CallLogsAPI.get.mockResolvedValue(answer([], { avg_duration: null }));
     await visit('/calls?search=nada&situation=failed&direction=outbound');

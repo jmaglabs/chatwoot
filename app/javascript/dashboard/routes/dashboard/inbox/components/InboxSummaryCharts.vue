@@ -57,11 +57,18 @@ const waitingChart = computed(() =>
   })
 );
 
+// A chart without data is one line: next to a drawn one it would stretch into
+// an empty box, so they share a row only when both are alike.
+const sideBySide = computed(() => !volumeChart.value === !waitingChart.value);
+
 const openWaiting = () => emit('select', WAITING_VIEW);
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-1.5 pt-1.5 md:grid-cols-2">
+  <div
+    class="grid grid-cols-1 gap-1.5 pt-1.5"
+    :class="{ 'md:grid-cols-2': sideBySide }"
+  >
     <section
       class="flex flex-col min-w-0 gap-1 px-2.5 py-2 rounded-lg bg-n-solid-2 outline outline-1 outline-n-container"
       data-summary-chart="volume"
@@ -110,7 +117,7 @@ const openWaiting = () => emit('select', WAITING_VIEW);
       </div>
       <p
         v-else
-        class="flex items-center h-36 m-0 text-xs break-words text-n-slate-10"
+        class="m-0 text-xs break-words text-n-slate-10"
         data-summary-chart-empty
       >
         {{ $t('INBOX.SUMMARY.CHARTS.VOLUME_EMPTY') }}
@@ -148,7 +155,7 @@ const openWaiting = () => emit('select', WAITING_VIEW);
       </div>
       <p
         v-else
-        class="flex items-center h-36 m-0 text-xs break-words text-n-slate-10"
+        class="m-0 text-xs break-words text-n-slate-10"
         data-summary-chart-empty
       >
         {{ $t('INBOX.SUMMARY.CHARTS.WAITING_EMPTY') }}

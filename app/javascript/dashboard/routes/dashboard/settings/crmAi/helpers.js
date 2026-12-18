@@ -6,7 +6,8 @@ const PROVIDER_NAMES = {
 
 export const providerName = id => PROVIDER_NAMES[id] || id || '';
 
-// Money helpers for the CRM AI settings. The API speaks cents (BRL).
+// Money helpers. The funnels and goals screens use the ones in reais; the cost and
+// the limit of the AI are in US dollars (formatUsd, parseUsdToCents). The API speaks cents.
 
 // "150", "150,5", "1.234,56" or "1234.56" -> cents. Empty -> null; invalid -> NaN.
 export const parseMoneyToCents = value => {
@@ -42,13 +43,30 @@ export const centsToInput = (cents, locale) => {
     .replace('.', decimalSeparator(localeTag(locale)));
 };
 
-export const formatCents = (cents, locale, { maxDigits = 2 } = {}) =>
+export const formatCents = (cents, locale) =>
   new Intl.NumberFormat(localeTag(locale), {
     style: 'currency',
     currency: 'BRL',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: maxDigits,
   }).format(Number(cents || 0) / 100);
+
+// "US$ 25" or "$25.00" -> 2500. An amount in reais is invalid here (NaN).
+export const parseUsdToCents = value => {
+  const text = String(value ?? '');
+  if (/R\$/i.test(text)) return NaN;
+  return parseMoneyToCents(text.replace(/US\$|\$/gi, ''));
+};
+
+// 1.59 cents -> "US$ 0,0159" (pt-BR). AI calls cost fractions of a cent, so amounts
+// below one dollar show up to 4 decimals.
+export const formatUsd = (cents, locale) => {
+  const amount = Number(cents || 0) / 100;
+  return new Intl.NumberFormat(localeTag(locale), {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: amount < 1 ? 4 : 2,
+  }).format(amount);
+};
 
 // Progress bar colour: amber from the alert threshold, red at 100%.
 export const usageLevel = (percent, threshold) => {

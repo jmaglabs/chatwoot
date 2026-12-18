@@ -99,6 +99,12 @@ crm_ai_self_learning_job:
   class: 'Crm::Ai::SelfLearningJob'
   queue: scheduled_jobs
 
+# Custos da IA em dólar: converte o que a imagem antiga gravou em real durante uma publicação.
+crm_ai_dollar_conversion_job:
+  cron: '17 * * * *'
+  class: 'Crm::Ai::DollarConversionJob'
+  queue: scheduled_jobs
+
 # executed At every minute..
 trigger_imap_email_inboxes_job:
   cron: '*/1 * * * *'

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import NotificationsAPI from 'dashboard/api/notifications';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -10,16 +11,17 @@ import {
 } from 'dashboard/routes/dashboard/settings/reports/helpers/reportDurations';
 import {
   ALL_VIEW,
-  SUMMARY_TILES,
   isAllView,
   isTileActive,
+  summaryTiles,
   tileClickView,
 } from '../helpers/inboxSummary';
 import InboxSummaryCharts from './InboxSummaryCharts.vue';
 import InboxMyPerformance from './InboxMyPerformance.vue';
 
 // Panel at the top of the Caixa de Entrada: numbers of what needs attention.
-// A card only opens the list with its filter; nothing is answered here.
+// A card only opens the list with its filter, or the page its number comes
+// from; nothing is answered here.
 // The cards are the only filter row: a click on the marked card goes back to
 // "Tudo", and the header says when nothing is filtered.
 const props = defineProps({
@@ -28,6 +30,8 @@ const props = defineProps({
   view: { type: Object, default: () => ({}) },
   // Changes when notifications arrive or are read: the panel reloads.
   refreshKey: { type: [Number, String], default: 0 },
+  // Unread emails of the Webmail, as in the sidebar. null: no email account.
+  webmailUnread: { type: Number, default: null },
 });
 
 const emit = defineEmits(['select', 'toggle']);
@@ -77,14 +81,24 @@ const tileHint = key => {
   });
 };
 
+const tileAriaLabel = (tile, active, params) => {
+  if (tile.page) return t('INBOX.SUMMARY.OPEN_PAGE', params);
+  return active
+    ? t('INBOX.SUMMARY.OPEN_ACTIVE', params)
+    : t('INBOX.SUMMARY.OPEN', params);
+};
+
 const tiles = computed(() =>
-  SUMMARY_TILES.map(tile => {
+  summaryTiles({
+    summary: summary.value,
+    webmailUnread: props.webmailUnread,
+  }).map(tile => {
     const count = tile.count(summary.value);
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     const label = t(`INBOX.SUMMARY.TILES.${tile.key.toUpperCase()}`);
     const shown = typeof count === 'number' ? count : '–';
     const active = isTileActive(tile, props.view);
-    const hint = tileHint(tile.key);
+    const hint = tileHint(tile.hint || tile.key);
     // The hint goes in the spoken name too: "não lidas" tells that the
     // number is only part of the list the card opens.
     const params = { label, count: shown, hint };
@@ -95,12 +109,28 @@ const tiles = computed(() =>
       hint,
       active,
       highlight: typeof count === 'number' && count > 0,
-      ariaLabel: active
-        ? t('INBOX.SUMMARY.OPEN_ACTIVE', params)
-        : t('INBOX.SUMMARY.OPEN', params),
+      ariaLabel: tileAriaLabel(tile, active, params),
+      // A card of another page is a link; the others filter the list.
+      attrs: tile.page
+        ? { to: tile.page }
+        : { type: 'button', 'aria-pressed': active },
     };
   })
 );
+
+// Columns of a wide screen by number of cards, so no row ends with a hole:
+// one row up to 9 cards, two rows of 5 with 10.
+const WIDE_COLUMNS = {
+  7: 'xl:grid-cols-7',
+  8: '2xl:grid-cols-8',
+  9: 'lg:grid-cols-5 2xl:grid-cols-9',
+  10: 'lg:grid-cols-5',
+};
+const gridClass = computed(() => WIDE_COLUMNS[tiles.value.length]);
+
+const onTileClick = tile => {
+  if (!tile.page) emit('select', tileClickView(tile, props.view));
+};
 
 const isAll = computed(() => isAllView(props.view));
 const hasActiveTile = computed(() => tiles.value.some(tile => tile.active));
@@ -197,22 +227,23 @@ onUnmounted(() => clearTimeout(refreshTimer));
       </div>
       <!-- The cards stay even without numbers: they are the filter row. -->
       <div
-        class="grid grid-cols-2 gap-1.5 pt-1.5 sm:grid-cols-4 2xl:grid-cols-8"
+        class="grid grid-cols-2 gap-1.5 pt-1.5 sm:grid-cols-4"
+        :class="gridClass"
       >
-        <button
+        <component
+          :is="tile.page ? RouterLink : 'button'"
           v-for="tile in tiles"
           :key="tile.key"
-          type="button"
+          v-bind="tile.attrs"
           :data-summary-tile="tile.key"
-          :aria-pressed="tile.active"
           :aria-label="tile.ariaLabel"
-          class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 transition-colors rounded-lg outline outline-1 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
+          class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 transition-colors rounded-lg outline outline-1 text-start last:odd:col-span-2 sm:last:odd:col-span-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
           :class="
             tile.active
               ? 'bg-n-solid-active outline-n-brand shadow-sm'
               : 'bg-n-solid-2 outline-n-container hover:bg-n-alpha-2'
           "
-          @click="emit('select', tileClickView(tile, view))"
+          @click="onTileClick(tile)"
         >
           <span
             class="flex items-center min-w-0 gap-1.5 text-xs font-medium text-n-slate-11"
@@ -236,7 +267,7 @@ onUnmounted(() => clearTimeout(refreshTimer));
           >
             {{ tile.hint }}
           </span>
-        </button>
+        </component>
       </div>
       <InboxSummaryCharts
         v-if="summary"
