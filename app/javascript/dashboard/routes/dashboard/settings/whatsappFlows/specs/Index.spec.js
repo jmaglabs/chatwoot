@@ -575,11 +575,15 @@ describe('WhatsApp Flows screen', () => {
     expect(detail.find('[data-test-id="flow-detail-inbox"]').text()).toBe(
       'Number: Vendas'
     );
-    expect(WhatsappFlowsAPI.preview).toHaveBeenCalledWith(3, 4);
     await flushPromises();
-    expect(
-      detail.find('[data-test-id="flow-preview-frame"]').attributes()
-    ).toMatchObject({ src: PREVIEW_URL, width: '430', height: '800' });
+    // No Meta preview page inside the screen and no call to Meta for it.
+    expect(WhatsappFlowsAPI.preview).not.toHaveBeenCalled();
+    expect(WhatsappFlowsAPI.flowJson).not.toHaveBeenCalled();
+    expect(detail.find('iframe').exists()).toBe(false);
+    expect(detail.text()).not.toContain('Open in a new tab');
+    expect(detail.find('[data-test-id="flow-preview-empty"]').text()).toContain(
+      'This flow has no pages saved in Chatwoot yet.'
+    );
 
     const select = detail.find('[data-test-id="flow-mapping-row"] select');
     expect(select.element.value).toBe('');
@@ -754,13 +758,21 @@ describe('WhatsApp Flows screen', () => {
       ],
     };
     WhatsappFlowsAPI.uploadJson.mockResolvedValue({
-      data: { ...DRAFT, validation_errors: [metaError] },
+      data: {
+        ...DRAFT,
+        has_local_pages: true,
+        validation_errors: [metaError],
+      },
+    });
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON), pending: false },
     });
     const wrapper = await mountPage();
     const menu = await openMenu(wrapper, 'Pesquisa');
     await menuButton(menu, 'Configure').trigger('click');
     await flushPromises();
     const detail = wrapper.findComponent(WhatsappFlowDetail);
+    expect(WhatsappFlowsAPI.flowJson).not.toHaveBeenCalled();
     const textarea = detail.find('[data-test-id="flow-json-text"]');
 
     await textarea.setValue('{\n  "version": "7.3",\n  screens\n}');
@@ -791,6 +803,13 @@ describe('WhatsApp Flows screen', () => {
     expect(technical.text()).toContain('Line 5, column 9');
     expect(technical.text()).toContain('Valor inválido');
     expect(technical.text()).toContain('screens[0].layout.children[1].label');
+    // The preview draws the copy that was just saved.
+    expect(WhatsappFlowsAPI.flowJson).toHaveBeenCalledWith(8, 5, {
+      local: true,
+    });
+    expect(
+      detail.find('[data-test-id="flow-phone-preview-title"]').text()
+    ).toBe('Boas-vindas');
   });
 
   it('starts a new Flow from a ready template and asks before replacing edits', async () => {
@@ -1028,6 +1047,280 @@ describe('WhatsApp Flows screen', () => {
       name: 'settings_inbox_show',
       params: { inboxId: 3, tab: 'configuration' },
     });
+  });
+
+  it('shows the pages saved in Chatwoot on the phone preview, read-only', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: {
+        payload: [{ ...DRAFT, validation_errors: [], has_local_pages: true }],
+        inboxes: [SALES, SUPPORT],
+      },
+    });
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON), pending: false },
+    });
+    const wrapper = await mountPage();
+    await rowNamed(wrapper, 'Pesquisa').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.flowJson).toHaveBeenCalledWith(8, 5, {
+      local: true,
+    });
+    expect(WhatsappFlowsAPI.preview).not.toHaveBeenCalled();
+    const preview = wrapper.find('[data-test-id="flow-pages-preview"]');
+    expect(preview.text()).toContain('Preview of the pages saved in Chatwoot.');
+    expect(
+      preview.find('[data-test-id="flow-phone-preview-title"]').text()
+    ).toBe('Boas-vindas');
+    expect(preview.find('input, textarea, select').exists()).toBe(false);
+    expect(preview.find('[data-test-id="flow-preview-stale"]').exists()).toBe(
+      false
+    );
+    expect(
+      wrapper.find('[data-test-id="flow-publish"]').attributes('disabled')
+    ).toBeUndefined();
+  });
+
+  it('warns when the pages on Meta differ from the saved copy', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            ...DRAFT,
+            has_local_pages: true,
+            screens: [{ id: 'WELCOME_SCREEN', title: 'Welcome' }],
+          },
+        ],
+        inboxes: [SALES, SUPPORT],
+      },
+    });
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON), pending: false },
+    });
+    const wrapper = await mountPage();
+    await rowNamed(wrapper, 'Pesquisa').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-test-id="flow-preview-stale"]').text()).toBe(
+      'The pages on Meta may differ from this preview. Open "Edit flow" to update it.'
+    );
+  });
+
+  it('offers the editor when a draft has no pages saved in Chatwoot', async () => {
+    const wrapper = await mountPage();
+    await rowNamed(wrapper, 'Pesquisa').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.flowJson).not.toHaveBeenCalled();
+    const empty = wrapper.find('[data-test-id="flow-preview-empty"]');
+    expect(empty.text()).toContain(
+      'Open the editor to build or review the pages.'
+    );
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON) },
+    });
+    await empty.find('[data-test-id="flow-preview-edit"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-test-id="flow-builder"]').exists()).toBe(true);
+    expect(WhatsappFlowsAPI.flowJson).toHaveBeenCalledWith(8, 5);
+  });
+
+  it('fetches the pages of a published Flow from Meta only on request', async () => {
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON), pending: false },
+    });
+    const wrapper = await mountPage();
+    await rowNamed(wrapper, 'Cadastro').trigger('click');
+    await flushPromises();
+    expect(WhatsappFlowsAPI.flowJson).not.toHaveBeenCalled();
+
+    await wrapper.find('[data-test-id="flow-preview-fetch"]').trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.flowJson).toHaveBeenCalledWith(3, 4, {
+      local: false,
+    });
+    expect(
+      wrapper.find('[data-test-id="flow-phone-preview-title"]').text()
+    ).toBe('Boas-vindas');
+    expect(
+      wrapper.findComponent(WhatsappFlowDetail).props('flow')
+    ).toMatchObject({ id: 4, has_local_pages: true, inbox_name: 'Vendas' });
+  });
+
+  it('warns and holds the publish while the pages were not sent to Meta', async () => {
+    WhatsappFlowsAPI.getAll.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            ...DRAFT,
+            validation_errors: [],
+            has_local_pages: true,
+            pages_pending: true,
+          },
+        ],
+        inboxes: [SALES, SUPPORT],
+      },
+    });
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON), pending: true },
+    });
+    const wrapper = await mountPage();
+    await rowNamed(wrapper, 'Pesquisa').trigger('click');
+    await flushPromises();
+
+    const warning = wrapper.find('[data-test-id="flow-pages-pending"]');
+    expect(warning.text()).toContain(
+      'The pages have not been sent to Meta yet. Reconnect the inbox and click Save again.'
+    );
+    const publish = wrapper.find('[data-test-id="flow-publish"]');
+    expect(publish.attributes('disabled')).toBeDefined();
+    expect(publish.attributes('title')).toBe(
+      'Send the pages to Meta before publishing.'
+    );
+    // Our preview shows what is saved here, not Meta's default page.
+    expect(
+      wrapper.find('[data-test-id="flow-phone-preview-title"]').text()
+    ).toBe('Boas-vindas');
+
+    await warning
+      .find('[data-test-id="flow-pages-pending-inbox"]')
+      .trigger('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'settings_inbox_show',
+      params: { inboxId: 8, tab: 'configuration' },
+    });
+
+    // The editor opens the saved pages and says they were not sent.
+    await warning
+      .find('[data-test-id="flow-pages-pending-edit"]')
+      .trigger('click');
+    await flushPromises();
+    expect(
+      wrapper.find('[data-test-id="flow-edit-pages-pending"]').text()
+    ).toContain('The pages have not been sent to Meta yet.');
+  });
+
+  it('keeps the warning when Meta refuses the token while saving in the editor', async () => {
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON) },
+    });
+    WhatsappFlowsAPI.uploadJson.mockRejectedValue({
+      response: {
+        data: {
+          error: 'A conexão com a Meta expirou na caixa Suporte.',
+          error_kind: 'token',
+          inbox_id: 8,
+          flow: {
+            ...DRAFT,
+            validation_errors: [],
+            has_local_pages: true,
+            pages_pending: true,
+          },
+        },
+      },
+    });
+    const wrapper = await mountPage();
+    const menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Edit flow').trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-test-id="flow-edit-save"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-test-id="flow-edit-error"]').exists()).toBe(
+      true
+    );
+
+    await wrapper.find('[data-test-id="flow-edit-back"]').trigger('click');
+    await rowNamed(wrapper, 'Pesquisa').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-test-id="flow-pages-pending"]').exists()).toBe(
+      true
+    );
+    expect(
+      wrapper.find('[data-test-id="flow-publish"]').attributes('disabled')
+    ).toBeDefined();
+  });
+
+  it('says the draft was created but its pages were not sent when the token fails after create', async () => {
+    const created = {
+      ...DRAFT,
+      id: 11,
+      inbox_id: 3,
+      inbox_name: undefined,
+      name: 'Cadastro de Clientes',
+      validation_errors: [],
+      screens: [{ id: 'WELCOME_SCREEN', title: 'Welcome' }],
+    };
+    WhatsappFlowsAPI.create.mockResolvedValue({ data: created });
+    WhatsappFlowsAPI.uploadJson.mockRejectedValue({
+      response: {
+        data: {
+          error: 'A conexão com a Meta expirou na caixa Vendas.',
+          error_kind: 'token',
+          inbox_id: 3,
+          flow: { ...created, has_local_pages: true, pages_pending: true },
+        },
+      },
+    });
+    WhatsappFlowsAPI.flowJson.mockResolvedValue({
+      data: { flow_json: JSON.stringify(SIMPLE_FLOW_JSON), pending: true },
+    });
+    const wrapper = await mountPage();
+    await wrapper.find('[data-test-id="flows-new"]').trigger('click');
+    await wrapper.find('[data-test-id="flow-create-inbox"] select').setValue(3);
+    await wrapper
+      .find('[data-test-id="flow-template-SIGN_UP"]')
+      .trigger('click');
+    await wrapper.find('[data-test-id="flow-create-submit"]').trigger('click');
+    await flushPromises();
+
+    // The alert keeps "draft created, pages not sent" and links to the inbox.
+    expect(alert).toHaveBeenCalledWith(
+      'The draft was created, but its pages have not been sent to Meta yet. Reconnect the inbox and click Save again.',
+      expect.objectContaining({
+        type: 'link',
+        to: {
+          name: 'settings_inbox_show',
+          params: { inboxId: 3, tab: 'configuration' },
+        },
+      })
+    );
+    const detail = wrapper.findComponent(WhatsappFlowDetail);
+    expect(detail.props('flow')).toMatchObject({
+      id: 11,
+      pages_pending: true,
+      inbox_name: 'Vendas',
+    });
+    expect(detail.find('[data-test-id="flow-pages-pending"]').exists()).toBe(
+      true
+    );
+    expect(
+      detail.find('[data-test-id="flow-publish"]').attributes('disabled')
+    ).toBeDefined();
+    // No stale warning while the pages wait to be sent.
+    expect(detail.find('[data-test-id="flow-preview-stale"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('keeps the old text when saving the pages after create fails for another reason', async () => {
+    const created = { ...DRAFT, id: 12, inbox_id: 3, validation_errors: [] };
+    WhatsappFlowsAPI.create.mockResolvedValue({ data: created });
+    WhatsappFlowsAPI.uploadJson.mockRejectedValue({
+      response: { data: { error: 'O Flow JSON pode ter até 1 MB.' } },
+    });
+    const wrapper = await mountPage();
+    await wrapper.find('[data-test-id="flows-new"]').trigger('click');
+    await wrapper.find('[data-test-id="flow-create-inbox"] select').setValue(3);
+    await wrapper
+      .find('[data-test-id="flow-template-SIGN_UP"]')
+      .trigger('click');
+    await wrapper.find('[data-test-id="flow-create-submit"]').trigger('click');
+    await flushPromises();
+
+    expect(alert).toHaveBeenCalledWith(
+      'The draft was created, but its pages were not saved. Open the flow and use "Edit flow" to try again.'
+    );
   });
 
   it('keeps the JSON editor of a draft in the collapsed advanced mode', async () => {

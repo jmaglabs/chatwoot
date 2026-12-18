@@ -22,11 +22,9 @@ export const tokenInboxId = error => {
   return data.error_kind === 'token' && data.inbox_id ? data.inbox_id : null;
 };
 
-// Alert with the API text (already in the user's language), else the fallback.
-// When Meta refused the inbox access token, the alert links to the inbox
-// Configuration so the user can paste a new token.
-export const alertFlowError = (error, fallback, linkLabel) => {
-  const message = error?.response?.data?.error || fallback;
+// Alert with the given text. When Meta refused the inbox access token, the
+// alert links to the inbox Configuration so the user can paste a new token.
+export const alertWithTokenLink = (message, error, linkLabel) => {
   const inboxId = tokenInboxId(error);
   if (inboxId) {
     useAlert(message, {
@@ -39,6 +37,14 @@ export const alertFlowError = (error, fallback, linkLabel) => {
   }
   useAlert(message);
 };
+
+// Alert with the API text (already in the user's language), else the fallback.
+export const alertFlowError = (error, fallback, linkLabel) =>
+  alertWithTokenLink(
+    error?.response?.data?.error || fallback,
+    error,
+    linkLabel
+  );
 
 // Value saved in the contact mapping for each choice of the select.
 export const CUSTOM_ATTRIBUTE_PREFIX = 'custom_attribute:';
@@ -144,16 +150,3 @@ export const errorLocation = error => {
 
 export const errorPaths = error =>
   (error?.pointers || []).map(pointer => pointer.path).filter(Boolean);
-
-// Only Meta preview links go into the iframe.
-export const safePreviewUrl = url => {
-  try {
-    const parsed = new URL(url);
-    const isMeta =
-      parsed.hostname === 'facebook.com' ||
-      parsed.hostname.endsWith('.facebook.com');
-    return parsed.protocol === 'https:' && isMeta ? parsed.toString() : null;
-  } catch {
-    return null;
-  }
-};

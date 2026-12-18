@@ -68,10 +68,8 @@
       "LOCATION": "Linha {line}, coluna {column}",
       "LOCATION_LINE": "Linha {line}",
       "PREVIEW_TITLE": "Prévia",
-      "PREVIEW_HINT": "Prévia gerada pela Meta. No celular a aparência pode mudar um pouco.",
-      "PREVIEW_OPEN": "Abrir em nova aba",
+      "PREVIEW_HINT": "Prévia das páginas salvas no Chatwoot. No celular a aparência pode mudar um pouco.",
       "PREVIEW_LOADING": "Carregando a prévia…",
-      "PREVIEW_RELOAD": "Recarregar",
       "META": {
         "PAGE": "Página {page}",
         "PAGE_TITLED": "Página {page} ({pageTitle})",
@@ -107,7 +105,15 @@
         "TEMPLATE_TITLE": "Por template com botão (primeiro contato ou depois de 24 h)",
         "TEMPLATE_BODY": "Crie no WhatsApp Manager um template de mensagem com botão de Flow e escolha este Flow. Depois que a Meta aprovar, envie o template pela conversa ou em campanhas.",
         "TEMPLATE_LINK": "Abrir templates no WhatsApp Manager"
-      }
+      },
+      "PREVIEW_EMPTY": "Este flow ainda não tem páginas salvas no Chatwoot.",
+      "PREVIEW_EMPTY_DRAFT": "Abra o editor para montar ou revisar as páginas.",
+      "PREVIEW_EMPTY_PUBLISHED": "Busque as páginas na Meta uma vez para ver a prévia aqui.",
+      "PREVIEW_FETCH": "Buscar páginas na Meta",
+      "PREVIEW_LOAD_ERROR": "Não foi possível carregar as páginas salvas.",
+      "PREVIEW_UNSUPPORTED": "Este flow usa recursos que a prévia não mostra.",
+      "PREVIEW_STALE": "As páginas na Meta podem estar diferentes desta prévia. Abra \"Editar flow\" para atualizar.",
+      "PAGES_PENDING": "As páginas ainda não foram enviadas para a Meta. Reconecte a caixa e clique em Salvar de novo."
     },
     "SEND": {
       "BUTTON": "Enviar Flow",
@@ -197,7 +203,8 @@
       "DELETE_SUCCESS": "Rascunho apagado",
       "DELETE_SUCCESS_RULES": "Rascunho apagado. Regras de Lead desativadas: {names}",
       "ERROR": "A Meta recusou a ação",
-      "PUBLISHED_HINT": "Flows publicados não mudam mais. Para alterar, crie um novo Flow copiando este."
+      "PUBLISHED_HINT": "Flows publicados não mudam mais. Para alterar, crie um novo Flow copiando este.",
+      "PUBLISH_PENDING": "Envie as páginas para a Meta antes de publicar."
     },
     "JSON": {
       "TITLE": "Flow JSON",
@@ -465,7 +472,8 @@
           "OPT_IN": "Aceito ser contatado pela equipe."
         }
       },
-      "MAPPING_SAVE_ERROR": "Flow salvo, mas não deu para salvar onde as respostas vão no contato. Tente salvar de novo."
+      "MAPPING_SAVE_ERROR": "Flow salvo, mas não deu para salvar onde as respostas vão no contato. Tente salvar de novo.",
+      "SAVE_AFTER_CREATE_PENDING": "O rascunho foi criado, mas as páginas ainda não foram enviadas para a Meta. Reconecte a caixa e clique em Salvar de novo."
     }
   }
 }
