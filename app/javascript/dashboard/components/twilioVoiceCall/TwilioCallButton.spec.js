@@ -62,7 +62,7 @@ const mountButton = (props = {}) =>
   });
 
 const openPanel = async wrapper => {
-  await wrapper.find('[data-test-id="twilio-call-button"]').trigger('click');
+  wrapper.vm.open();
   await flushPromises();
 };
 
@@ -83,9 +83,7 @@ describe('TwilioCallButton', () => {
     mockOrigins.value = [];
     const wrapper = mountButton();
     expect(mockLoadOrigins).toHaveBeenCalled();
-    expect(wrapper.find('[data-test-id="twilio-call-button"]').exists()).toBe(
-      false
-    );
+    expect(wrapper.vm.visible).toBe(false);
   });
 
   it('is hidden in other inboxes when the contact has no phone', () => {
@@ -93,21 +91,7 @@ describe('TwilioCallButton', () => {
       inbox: whatsappInbox,
       contact: { id: 5, name: 'Sem telefone' },
     });
-    expect(wrapper.find('[data-test-id="twilio-call-button"]').exists()).toBe(
-      false
-    );
-  });
-
-  it('shows "Ligar" in a voice inbox and only the icon in compact mode', () => {
-    const selector = '[data-test-id="twilio-call-button"]';
-    expect(mountButton().find(selector).attributes('label')).toBe(
-      'TWILIO_VOICE_CALL.OUTBOUND.BUTTON'
-    );
-    const compact = mountButton({ compact: true }).find(selector);
-    expect(compact.attributes('label')).toBe('');
-    expect(compact.attributes('aria-label')).toBe(
-      'TWILIO_VOICE_CALL.OUTBOUND.TOOLTIP'
-    );
+    expect(wrapper.vm.visible).toBe(false);
   });
 
   it('checks the call from the conversation inbox and dials', async () => {

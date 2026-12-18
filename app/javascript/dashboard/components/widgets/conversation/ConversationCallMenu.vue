@@ -1,0 +1,132 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import NextButton from 'dashboard/components-next/button/Button.vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import WhatsappCallButton from 'dashboard/components/whatsappVoiceCall/WhatsappCallButton.vue';
+import TwilioCallButton from 'dashboard/components/twilioVoiceCall/TwilioCallButton.vue';
+import ConversationVideoCallButton from 'dashboard/components/conversationVideoCall/ConversationVideoCallButton.vue';
+
+// The only call button of the conversation header: the agent picks voice or video in the
+// menu. Each kind of call keeps its own dialog; this component only opens the chosen one.
+const props = defineProps({
+  conversation: { type: Object, required: true },
+  inbox: { type: Object, default: () => ({}) },
+  contact: { type: Object, default: () => ({}) },
+});
+
+const { t } = useI18n();
+const { isModuleOn } = useAccountModules();
+
+const whatsappCall = ref(null);
+const phoneCall = ref(null);
+const videoCall = ref(null);
+const isOpen = ref(false);
+
+const whatsappEnabled = computed(
+  () =>
+    isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS) &&
+    isModuleOn(FEATURE_FLAGS.WHATSAPP_OUTBOUND_CALLS)
+);
+
+const isVoiceInbox = computed(
+  () => props.inbox?.channel_type === INBOX_TYPES.TWILIO_VOICE
+);
+
+const menuItems = computed(() => {
+  const hasWhatsapp = !!whatsappCall.value?.visible;
+  const hasPhone = !!phoneCall.value?.visible;
+  const items = [];
+  if (hasWhatsapp) {
+    items.push({
+      action: 'whatsapp',
+      value: 'whatsapp',
+      icon: 'i-ph-phone',
+      label: hasPhone
+        ? t('CONVERSATION.HEADER.CALL_MENU.VOICE_WHATSAPP')
+        : t('CONVERSATION.HEADER.CALL_MENU.VOICE'),
+      disabled: whatsappCall.value.busy,
+    });
+  }
+  if (hasPhone) {
+    items.push({
+      action: 'phone',
+      value: 'phone',
+      icon: 'i-ph-phone-call',
+      // Outside a voice inbox the call leaves by another number, so it says so.
+      label: isVoiceInbox.value
+        ? t('CONVERSATION.HEADER.CALL_MENU.VOICE')
+        : t('CONVERSATION.HEADER.CALL_MENU.VOICE_PHONE'),
+      disabled: phoneCall.value.busy,
+    });
+  }
+  items.push({
+    action: 'video',
+    value: 'video',
+    icon: 'i-ph-video-camera',
+    label: t('CONVERSATION.HEADER.CALL_MENU.VIDEO'),
+  });
+  return items;
+});
+
+const close = () => {
+  isOpen.value = false;
+};
+
+const startCall = ({ action }) => {
+  close();
+  const calls = { whatsapp: whatsappCall, phone: phoneCall, video: videoCall };
+  calls[action].value?.open();
+};
+</script>
+
+<template>
+  <div
+    v-on-clickaway="close"
+    class="relative flex items-center"
+    @keydown.esc="close"
+  >
+    <NextButton
+      icon="i-ph-phone"
+      color="slate"
+      size="sm"
+      variant="faded"
+      :aria-expanded="isOpen"
+      data-test-id="call-menu-button"
+      @click="isOpen = !isOpen"
+    >
+      <span>{{ t('CONVERSATION.HEADER.CALL_MENU.BUTTON') }}</span>
+      <span class="i-lucide-chevron-down size-3.5 shrink-0" />
+    </NextButton>
+    <DropdownMenu
+      v-if="isOpen"
+      :menu-items="menuItems"
+      class="mt-1 top-full w-max ltr:left-0 rtl:right-0 xl:ltr:left-auto xl:rtl:right-auto xl:ltr:right-0 xl:rtl:left-0"
+      data-test-id="call-menu"
+      @action="startCall"
+    />
+    <WhatsappCallButton
+      v-if="whatsappEnabled"
+      ref="whatsappCall"
+      :conversation-id="conversation.id"
+      :inbox="inbox"
+      :contact="contact"
+      :messages="conversation.messages"
+    />
+    <TwilioCallButton
+      ref="phoneCall"
+      :conversation-id="conversation.id"
+      :inbox="inbox"
+      :contact="contact"
+    />
+    <ConversationVideoCallButton
+      ref="videoCall"
+      :conversation-id="conversation.id"
+      :contact-name="contact?.name || ''"
+      :can-reply="conversation.can_reply !== false"
+    />
+  </div>
+</template>

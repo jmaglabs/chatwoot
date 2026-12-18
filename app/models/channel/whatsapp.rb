@@ -28,6 +28,7 @@ class Channel::Whatsapp < ApplicationRecord
   include WhatsappMessagingAccount
   include WhatsappWahaSession
   include WhatsappVoiceCallSettings
+  include WhatsappVoiceCallCaptureSettings
   include WhatsappMetaTokenStatus
 
   self.table_name = 'channel_whatsapp'

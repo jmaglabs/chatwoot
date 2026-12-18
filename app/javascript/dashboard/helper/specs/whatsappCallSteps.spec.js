@@ -98,4 +98,26 @@ describe('buildCallSteps', () => {
     });
     expect(result.isWorking).toBe(true);
   });
+
+  // Recording and transcription: optional, so they never hold the setup back.
+  it.each([
+    // metaStatus, sipOn, receiveOn, captureOn, state, blockedBy
+    ['ENABLED', false, true, false, 'optional', undefined],
+    ['ENABLED', false, true, true, 'done', undefined],
+    ['ENABLED', false, false, true, 'blocked', 2],
+    ['DISABLED', false, true, false, 'blocked', 1],
+    ['DISABLED', false, true, true, 'problem', undefined],
+    ['ENABLED', true, true, true, 'problem', undefined],
+    ['ERROR', false, true, true, 'done', undefined],
+  ])(
+    'capture: Meta %s, SIP %s, receive %s, capture %s',
+    (metaStatus, sipOn, receiveOn, captureOn, state, blockedBy) => {
+      const result = build({ metaStatus, sipOn, receiveOn, captureOn });
+      expect(result.steps.CAPTURE).toEqual(
+        blockedBy ? { state, blockedBy } : { state }
+      );
+      expect(result.total).toBe(3);
+      expect(result.current).not.toBe('CAPTURE');
+    }
+  );
 });
