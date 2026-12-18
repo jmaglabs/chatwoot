@@ -98,4 +98,22 @@ describe('MessageList', () => {
     });
     expect(interceptClick).not.toHaveBeenCalled();
   });
+
+  it('shows an old video call once, with how it ended', () => {
+    const line = (id, call) => ({
+      id,
+      message_type: MESSAGE_TYPES.ACTIVITY,
+      created_at: id,
+      content_attributes: call,
+    });
+    const wrapper = mountList([
+      line(1, { conversation_video_call: { id: 5, display_id: 3 } }),
+      line(2, {}),
+      line(3, { conversation_video_call: { id: 5, display_id: 3 } }),
+      line(4, { whatsapp_voice_call: { id: 5, display_id: 4 } }),
+      line(5, { conversation_video_call: { id: 6, display_id: 5 } }),
+    ]);
+    const shown = wrapper.findAllComponents(MessageStub);
+    expect(shown.map(message => message.props('id'))).toEqual([2, 3, 4, 5]);
+  });
 });

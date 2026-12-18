@@ -20,6 +20,7 @@
       "NO_AVERAGE": "—"
     },
     "COLUMNS": {
+      "NUMBER": "Nº",
       "CONTACT": "Contato",
       "CALL": "Ligação",
       "SITUATION": "Situação e atendente",

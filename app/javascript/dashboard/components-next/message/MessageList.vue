@@ -4,6 +4,7 @@ import Message from './Message.vue';
 import CampaignMessage from './CampaignMessage.vue';
 import UnverifiedLinkPrompt from 'dashboard/components-next/Conversation/UnverifiedLinkPrompt.vue';
 import { MESSAGE_TYPES } from './constants.js';
+import { oneLinePerCall } from './helpers/callOfMessage';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import MessageApi from 'dashboard/api/inbox/message.js';
@@ -66,7 +67,7 @@ const currentChat = useMapGetter('getSelectedChat');
 const unverifiedLinkPrompt = ref(null);
 
 const timeline = computed(() => {
-  const messages = allMessages.value.map(message => ({
+  const messages = oneLinePerCall(allMessages.value).map(message => ({
     key: `message-${message.id}`,
     createdAt: message.createdAt,
     message,
