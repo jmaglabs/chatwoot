@@ -274,4 +274,12 @@ RSpec.describe Crm::AiAgents::RunRecorder do
       expect(client).not_to have_received(:chat)
     end
   end
+
+  it 'has a text on the runs screen for everything an action can report' do
+    results = I18n.t('crm_ai_agents.actions', locale: :en).keys.map(&:to_s) - ['note']
+    %w[en pt_BR].each do |locale|
+      file = Rails.root.join("app/javascript/dashboard/i18n/locale/#{locale}/crmAiRuns.json")
+      expect(JSON.parse(file.read).dig('CRM_AI_RUNS', 'ACTIONS').keys.map(&:downcase)).to match_array(results)
+    end
+  end
 end

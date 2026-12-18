@@ -223,6 +223,7 @@ describe('Sidebar sections', () => {
       'CRM Alerts',
       'CRM AI Agents',
       'CRM AI Knowledge',
+      'CRM AI Runs',
       'CRM AI Usage',
       'CRM Followups',
       'See all ai',
@@ -265,7 +266,7 @@ describe('Sidebar sections', () => {
     expect(seeAll).not.toContain('crm_ai_usage');
   });
 
-  it('hides the three AI items when the AI agents resource is off', async () => {
+  it('hides the four AI items when the AI agents resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM Alerts',

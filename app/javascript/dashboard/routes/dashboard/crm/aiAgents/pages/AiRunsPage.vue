@@ -22,7 +22,7 @@ const router = useRouter();
 const PERIODS = [1, 7, 30, 90];
 const DEFAULT_PERIOD = 7;
 const SELECT_CLASS =
-  'w-full h-9 px-3 py-0 mb-0 text-sm border rounded-lg bg-n-alpha-black2 border-n-weak text-n-slate-12';
+  'w-full h-9 py-0 mb-0 text-sm border rounded-lg ltr:pr-6 rtl:pl-6 bg-n-alpha-black2 border-n-weak text-n-slate-12';
 
 const runs = ref([]);
 const agents = ref([]);
