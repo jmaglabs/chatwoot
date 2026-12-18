@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_24_100100) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_26_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1294,6 +1294,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_100100) do
     t.index ["status"], name: "index_copilot_tool_calls_running", where: "((status)::text = 'running'::text)"
   end
 
+  create_table "crm_ad_accounts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "platform", limit: 20, null: false
+    t.string "external_id", limit: 64, null: false
+    t.string "name", limit: 255
+    t.string "currency", limit: 3
+    t.string "time_zone", limit: 64
+    t.boolean "enabled", default: false, null: false
+    t.string "sync_status", limit: 20, default: "pending", null: false
+    t.string "sync_error", limit: 255
+    t.datetime "access_alerted_at"
+    t.datetime "last_synced_at"
+    t.datetime "retry_at"
+    t.date "synced_through"
+    t.date "history_start"
+    t.date "history_loaded_from"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "platform", "external_id"], name: "index_crm_ad_accounts_on_account_platform_external", unique: true
+  end
+
   create_table "crm_ad_clicks", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "ad_id", null: false
@@ -1310,6 +1331,27 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_100100) do
     t.index ["contact_id"], name: "index_crm_ad_clicks_on_contact_id"
     t.index ["conversation_id"], name: "index_crm_ad_clicks_on_conversation_id"
     t.index ["message_id"], name: "index_crm_ad_clicks_on_message_id", unique: true
+  end
+
+  create_table "crm_ad_spends", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "ad_account_id", null: false
+    t.string "platform", limit: 20, null: false
+    t.date "date", null: false
+    t.string "external_campaign_id", limit: 64
+    t.string "campaign_name", limit: 255
+    t.string "external_adset_id", limit: 64
+    t.string "adset_name", limit: 255
+    t.string "external_ad_id", limit: 64, null: false
+    t.string "ad_name", limit: 255
+    t.decimal "spend", precision: 15, scale: 4, default: "0.0", null: false
+    t.bigint "impressions", default: 0, null: false
+    t.bigint "clicks", default: 0, null: false
+    t.string "currency", limit: 3, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "date"], name: "index_crm_ad_spends_on_account_id_and_date"
+    t.index ["ad_account_id", "external_ad_id", "date"], name: "index_crm_ad_spends_on_ad_account_ad_and_date", unique: true
   end
 
   create_table "crm_ads", force: :cascade do |t|
@@ -1831,6 +1873,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_100100) do
     t.string "alert_kind", limit: 30
     t.string "alert_message", limit: 255
     t.datetime "alerted_at"
+    t.string "ads_permission", limit: 20, default: "unchecked", null: false
     t.index ["account_id"], name: "index_crm_meta_connections_on_account_id", unique: true
   end
 
@@ -2937,12 +2980,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_24_100100) do
   add_foreign_key "conversation_video_calls", "conversations", on_delete: :cascade
   add_foreign_key "conversation_video_calls", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "conversation_video_calls", "users", column: "ended_by_id", on_delete: :nullify
+  add_foreign_key "crm_ad_accounts", "accounts", on_delete: :cascade
   add_foreign_key "crm_ad_clicks", "accounts", on_delete: :cascade
   add_foreign_key "crm_ad_clicks", "contacts", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "conversations", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "crm_ads", column: "ad_id", on_delete: :cascade
   add_foreign_key "crm_ad_clicks", "inboxes", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "messages", on_delete: :nullify
+  add_foreign_key "crm_ad_spends", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ad_spends", "crm_ad_accounts", column: "ad_account_id", on_delete: :cascade
   add_foreign_key "crm_ads", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_action_events", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agent_inboxes", "crm_ai_agents", on_delete: :cascade
