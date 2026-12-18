@@ -313,8 +313,9 @@ const saveSettings = async (payload, successKey) => {
       payload
     );
     applySettings(data);
-    // The "Ligar" button reads the flag from the inbox list.
-    store.dispatch('inboxes/get').catch(() => {});
+    // The "Ligar" button reads the flag from the store. Reload only this inbox:
+    // `inboxes/get` makes the settings page unmount this tab while it loads.
+    store.dispatch('inboxes/getItem', props.inbox.id).catch(() => {});
     useAlert(t(`WHATSAPP_VOICE_CALL.SETTINGS.${successKey}`));
   } catch {
     useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.SAVE_ERROR'));
@@ -551,6 +552,9 @@ onMounted(load);
             </p>
             <p class="m-0">
               {{ t('WHATSAPP_VOICE_CALL.SETTINGS.RECEIVE.MISSED') }}
+            </p>
+            <p class="m-0" data-test-id="whatsapp-calls-payment">
+              {{ t('WHATSAPP_VOICE_CALL.SETTINGS.RECEIVE.PAYMENT') }}
             </p>
             <Button
               v-if="isAdmin && steps.RECEIVE.state === 'now'"

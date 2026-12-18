@@ -90,6 +90,7 @@
         "TITLE": "Receber ligações",
         "BODY": "Quando um cliente liga, toca para os agentes desta caixa que estiverem Online. Eles atendem no navegador; permita o microfone quando o navegador pedir.",
         "MISSED": "Sem resposta em 60 segundos, a ligação fica registrada como perdida.",
+        "PAYMENT": "Receber é grátis, mas a Meta exige uma forma de pagamento válida na conta. Sem ela, as ligações dos clientes falham.",
         "TURN_ON": "Ligar \"Receber ligações\"",
         "PROBLEM": "Está ligado aqui, mas o número está desativado na Meta. Termine o passo 1.",
         "ENABLED": "Ligações ativadas nesta caixa",
@@ -115,7 +116,7 @@
       },
       "COSTS": {
         "TITLE": "Ver custos e limites",
-        "RECEIVED": "Ligações recebidas são gratuitas.",
+        "RECEIVED": "Ligações recebidas são gratuitas, mas a conta precisa de uma forma de pagamento válida na Meta.",
         "MADE": "Ligações feitas: a Meta cobra por minuto (Brasil: R$ 0,0556/min até 50 mil minutos no mês, contados em blocos de 6 segundos).",
         "PERMISSION": "O pedido de permissão é cobrado como mensagem. Até 1 pedido por dia e 2 por semana para cada cliente.",
         "ALLOWED": "Só dá para ligar para quem permitiu (por 7 dias ou sem prazo).",

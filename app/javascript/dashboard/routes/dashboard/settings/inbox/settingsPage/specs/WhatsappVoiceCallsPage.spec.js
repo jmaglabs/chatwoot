@@ -6,15 +6,15 @@ import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import ptBR from 'dashboard/i18n/locale/pt_BR/whatsappVoiceCall.json';
 import en from 'dashboard/i18n/locale/en/whatsappVoiceCall.json';
 
-const { alert, isAdmin, offModules, openDialog, closeDialog } = vi.hoisted(
-  () => ({
+const { alert, dispatch, isAdmin, offModules, openDialog, closeDialog } =
+  vi.hoisted(() => ({
     alert: vi.fn(),
+    dispatch: vi.fn(() => Promise.resolve()),
     isAdmin: { value: true },
     offModules: { value: [] },
     openDialog: vi.fn(),
     closeDialog: vi.fn(),
-  })
-);
+  }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
 vi.mock('dashboard/composables/useAdmin', () => ({
@@ -26,7 +26,7 @@ vi.mock('dashboard/composables/useAccountModules', () => ({
   }),
 }));
 vi.mock('vuex', () => ({
-  useStore: () => ({ dispatch: vi.fn(() => Promise.resolve()) }),
+  useStore: () => ({ dispatch }),
 }));
 vi.mock('dashboard/api/whatsappVoiceCalls', () => ({
   default: {
@@ -255,6 +255,35 @@ describe('WhatsappVoiceCallsPage', () => {
       expect(closeDialog).toHaveBeenCalled();
       expect(stepStatus('receive')).toBe('Faça agora');
       expect(stepStatus('outbound')).toBe('Bloqueado: termine o passo 2');
+    });
+
+    it('reloads only this inbox after saving, so the tab stays on screen with the focus', async () => {
+      given(EVENT, 'ENABLED');
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValue({
+        data: settings({ ...EVENT, outbound_enabled: true }),
+      });
+      await mountPage();
+      await header('number').trigger('click');
+      const outbound = byTestId('whatsapp-outbound-calls-switch');
+      outbound.element.focus();
+      await outbound.trigger('click');
+      await flushPromises();
+
+      expect(dispatch.mock.calls).toEqual([['inboxes/getItem', 6]]);
+      expect(document.activeElement).toBe(outbound.element);
+      expect(openSteps()).toEqual(['number']);
+      expect(WhatsappVoiceCallsAPI.getMetaStatus).toHaveBeenCalledTimes(1);
+    });
+
+    it('says a payment method is needed even to only receive', async () => {
+      await mountPage();
+      await header('receive').trigger('click');
+      expect(byTestId('whatsapp-calls-payment').text()).toContain(
+        'forma de pagamento válida'
+      );
+      expect(wrapper.text()).toContain(
+        ptBR.WHATSAPP_VOICE_CALL.SETTINGS.COSTS.RECEIVED
+      );
     });
 
     it('turns off "Receber" at once when "Fazer" is off', async () => {
