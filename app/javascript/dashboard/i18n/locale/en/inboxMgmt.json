@@ -295,7 +295,7 @@
           "WHATSAPP_CLOUD_MANUAL_SETUP_DESC": "Manual setup with Cloud API credentials",
           "TWILIO_DESC": "Connect via Twilio credentials",
           "360_DIALOG": "360Dialog",
-          "WAHA": "WAHA (QR Code)",
+          "WAHA": "WAHA API",
           "WAHA_DESC": "Connect a WhatsApp number by scanning a QR code"
         },
         "PICKER": {
@@ -1070,6 +1070,7 @@
       "TITLE": "Manage your WhatsApp account",
       "DESCRIPTION": "Review your WhatsApp phone number health, messaging capacity, and linked Meta business details.",
       "GO_TO_SETTINGS": "Go to Meta Business Manager",
+      "NOTICES_TITLE": "Notices from Meta",
       "NO_DATA": "Health data is not available",
       "ERRORS": {
         "AUTHORIZATION": {

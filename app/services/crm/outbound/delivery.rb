@@ -5,8 +5,8 @@
 # - skips (status skipped + error_code) when the account is paused, the module
 #   that queued it is off for the account (error_code `module_disabled`: see
 #   AccountModules::OUTBOUND_SOURCES; turning the module back on does not resend
-#   it), the contact opted out, the conversation is gone, the inbox cannot send to it
-#   any more, (AI answers) a person took the conversation or (campaigns) the
+#   it), the contact opted out (campaigns: also of marketing only), the
+#   conversation is gone, the inbox cannot send to it any more, (AI answers) a person took the conversation or (campaigns) the
 #   campaign was cancelled (a skipped bubble is never sent later);
 # - waits for older queued bubbles of the same conversation, so they keep order;
 # - checks the guard again: outside the window or over a cap it reschedules,
@@ -76,7 +76,10 @@ class Crm::Outbound::Delivery
     conversation = @outbound.conversation
     return 'conversation_missing' if conversation.nil?
     return 'inbox_changed' if conversation.inbox_id != @outbound.inbox_id
-    return Crm::SendStop::CONTACT_OPTED_OUT if CrmContactOptOut.opted_out?(conversation.contact_id)
+
+    marketing = Crm::SendStop.marketing?(@outbound.source_type, @outbound.source_id)
+    stop_reason = Crm::SendStop.blocked_reason(conversation, marketing: marketing)
+    return stop_reason if stop_reason
 
     inbox_skip_reason(conversation) || source_skip_reason(conversation) || ai_skip_reason(conversation)
   end

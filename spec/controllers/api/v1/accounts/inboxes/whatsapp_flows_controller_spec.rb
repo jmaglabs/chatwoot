@@ -293,6 +293,19 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
       expect(flow.reload.status).to eq('DEPRECATED')
     end
 
+    it 'already knows the Flow is deprecated while it reads it again from Meta' do
+      status_then = nil
+      stub_meta(:post, '501/deprecate')
+      allow(Whatsapp::Flows::SyncService).to receive(:new).and_wrap_original do |original, *args|
+        status_then = flow.reload.status
+        original.call(*args)
+      end
+      stub_details('501', status: 'DEPRECATED')
+      post "#{url}/#{flow.id}/deprecate", headers: auth, as: :json
+
+      expect(status_then).to eq('DEPRECATED')
+    end
+
     it 'does not deprecate a draft' do
       post "#{url}/#{draft.id}/deprecate", headers: auth, as: :json
 

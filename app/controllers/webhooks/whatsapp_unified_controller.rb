@@ -8,6 +8,8 @@
 #   360dialog inboxes are acknowledged with 200 and only logged, so Meta keeps the webhook on.
 #   A change is processed only when X-Hub-Signature-256 matches its inbox's app secret
 #   (or the installation one); when no change matches, the answer is 401.
+# - Template, account, limit and marketing choice events (Webhooks::WhatsappAccountEventsJob) always need a
+#   signature: an inbox without an app secret ignores them.
 class Webhooks::WhatsappUnifiedController < ActionController::API
   include MetaTokenVerifyConcern
 
@@ -51,7 +53,7 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
 
   def routable_parts
     Whatsapp::UnifiedWebhookRouter.new(meta_payload).parts.select do |part|
-      reason = ignore_reason(part.channel)
+      reason = ignore_reason(part.channel) || connection_ignore_reason(part)
       log_part("ignored: #{reason}", part) if reason
       reason.nil?
     end
@@ -61,15 +63,31 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
     return 'unknown number' if channel.blank?
     return 'not a WhatsApp Cloud inbox' unless channel.provider == 'whatsapp_cloud'
     return 'inactive number' if inactive_number?(channel.phone_number)
-    return 'inactive account' unless channel.account&.active?
 
-    'reauthorization required' if embedded_signup_reauthorization?(channel)
+    'inactive account' unless channel.account&.active?
+  end
+
+  # An inbox that lost the connection still gets these events: a block is often the reason, and Meta does
+  # not send a customer's "stop" again.
+  def connection_ignore_reason(part)
+    if Webhooks::WhatsappAccountEventsJob::FIELDS.include?(part.field)
+      'app secret missing' if app_secret_missing?(part.channel) && !signature_valid?(part.channel)
+    elsif embedded_signup_reauthorization?(part.channel)
+      'reauthorization required'
+    end
+  end
+
+  def app_secret_missing?(channel)
+    channel.app_secret_pending? && channel_meta_app_secrets(channel).blank?
+  end
+
+  def signature_valid?(channel)
+    meta_signature_matches?([*channel_meta_app_secrets(channel), installation_app_secret])
   end
 
   def signature_accepted?(channel)
-    secrets = channel_meta_app_secrets(channel)
-    return true if meta_signature_matches?([*secrets, installation_app_secret])
-    return false unless channel.app_secret_pending? && secrets.blank?
+    return true if signature_valid?(channel)
+    return false unless app_secret_missing?(channel)
 
     # Same rule as the per-number route: manual inboxes without an app secret keep receiving.
     Rails.logger.warn("[WHATSAPP_APP_SECRET_PENDING] unverified webhook accepted account_id=#{channel.account_id} " \
@@ -78,6 +96,10 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
   end
 
   def enqueue(part)
+    if Webhooks::WhatsappAccountEventsJob::FIELDS.include?(part.field)
+      return Webhooks::WhatsappAccountEventsJob.perform_later(part.channel.id, part.payload.to_h)
+    end
+
     Webhooks::WhatsappEventsJob.perform_later(part.payload.merge(phone_number: part.channel.phone_number))
   end
 

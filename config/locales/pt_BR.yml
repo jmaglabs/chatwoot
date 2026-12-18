@@ -1333,7 +1333,7 @@ pt_BR:
         waha_api_url: 'URL do servidor WAHA'
         waha_api_key: 'Chave de API do WAHA'
       hints:
-        waha_enabled: 'Mostra a opção WAHA (QR Code) ao criar caixas de entrada do WhatsApp. Precisa da URL e da chave abaixo.'
+        waha_enabled: 'Mostra a opção WAHA API ao criar caixas de entrada do WhatsApp. Precisa da URL e da chave abaixo.'
         waha_api_url: 'Endereço do seu servidor WAHA, por exemplo https://waha.exemplo.com. O Chatwoot precisa alcançá-lo, e o WAHA precisa alcançar o Chatwoot.'
         waha_api_key: 'Valor de WAHA_API_KEY no seu servidor WAHA, enviado no cabeçalho X-Api-Key.'
     smtp:
@@ -1483,7 +1483,8 @@ pt_BR:
         - 'Gere o token de verificação abaixo (ou digite um seu, com pelo menos 16 caracteres e sem espaços) e clique em Salvar alterações.'
         - 'No app da Meta, abra WhatsApp › Configuração › Webhook e clique em Editar.'
         - 'Cole a URL de retorno e o token de verificação e clique em Verificar e salvar.'
-        - 'Em Campos do webhook, assine messages (obrigatório). Assine calls se for usar ligações, e smb_message_echoes só se o mesmo número também é usado no aplicativo WhatsApp Business. O Chatwoot não usa os outros campos.'
+        - 'Em Campos do webhook, assine messages (obrigatório). Assine calls se for usar ligações, e smb_message_echoes só se o mesmo número também é usado no aplicativo WhatsApp Business.'
+        - 'Assine também os campos de aviso: user_preferences (o cliente para ou volta a receber marketing), message_template_status_update, message_template_quality_update, template_category_update, account_update, account_alerts, phone_number_quality_update, business_capability_update e flows (um Flow foi limitado ou bloqueado). A Meta sempre manda esses avisos para o endereço do app, nunca para o endereço de um número só. O Chatwoot não usa os outros campos.'
       fields:
         whatsapp_webhook_verify_token: 'Token de verificação do webhook'
       hints:

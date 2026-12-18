@@ -101,6 +101,7 @@
         "MESSAGING_WINDOW_CLOSED": "The channel's reply window is closed.",
         "MESSAGE_INVALID": "The message could not be created.",
         "CONTACT_OPTED_OUT": "The customer asked not to get automated messages.",
+        "MARKETING_OPTED_OUT": "The customer asked on WhatsApp to stop marketing messages.",
         "ACCOUNT_PAUSED": "Automated sends of the account were paused.",
         "HUMAN_TOOK_OVER": "A person took over the conversation before sending.",
         "CONVERSATION_CLOSED": "The conversation was resolved or snoozed before sending.",

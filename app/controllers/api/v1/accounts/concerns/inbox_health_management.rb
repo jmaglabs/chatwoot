@@ -49,6 +49,11 @@ module Api::V1::Accounts::Concerns::InboxHealthManagement
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
+  # What Meta warned about this WhatsApp account, number or templates (Whatsapp::AccountEvents).
+  def whatsapp_account_notices
+    render json: { payload: whatsapp_cloud_channel? ? WhatsappAccountNotice.cards_for(@inbox.channel) : [] }
+  end
+
   def register_webhook
     register_channel_webhook
 
