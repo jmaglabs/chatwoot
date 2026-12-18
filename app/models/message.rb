@@ -43,6 +43,7 @@ class Message < ApplicationRecord
 
   include MessageFilterHelpers
   include Liquidable
+  include MessageAdLink
   include MessageAdThumbnail
   include MessageStatusTracking
   NUMBER_OF_PERMITTED_ATTACHMENTS = 15

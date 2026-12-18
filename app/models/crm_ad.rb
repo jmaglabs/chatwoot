@@ -2,31 +2,33 @@
 #
 # Table name: crm_ads
 #
-#  id            :bigint           not null, primary key
-#  body          :text
-#  clicks_count  :integer          default(0), not null
-#  first_seen_at :datetime         not null
-#  headline      :string(255)
-#  image_url     :text
-#  last_seen_at  :datetime         not null
-#  media_type    :string(20)
-#  platform      :string(20)
-#  source_type   :string(20)
-#  source_url    :text
-#  thumbnail_url :text
-#  created_at    :datetime         not null
-#  updated_at    :datetime         not null
-#  account_id    :bigint           not null
-#  source_id     :string(255)      not null
+#  id                   :bigint           not null, primary key
+#  body                 :text
+#  clicks_count         :integer          default(0), not null
+#  external_campaign_id :string(64)
+#  first_seen_at        :datetime         not null
+#  headline             :string(255)
+#  image_url            :text
+#  last_seen_at         :datetime         not null
+#  media_type           :string(20)
+#  platform             :string(20)
+#  source_type          :string(20)
+#  source_url           :text
+#  thumbnail_url        :text
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  account_id           :bigint           not null
+#  source_id            :string(255)      not null
 #
 # Indexes
 #
 #  index_crm_ads_on_account_id_and_last_seen_at  (account_id,last_seen_at)
 #  index_crm_ads_on_account_id_and_source_id     (account_id,source_id) UNIQUE
 #
-# An ad (or post) of Meta that brought conversations to the account, by its id
-# (`source_id` of the referral). Rows are created by Crm::Ads::Tracker when a
-# message with a referral arrives; nobody creates them by hand.
+# An ad (or post) of Meta, or an ad of Google with a tracked link (CrmAdLink),
+# that brought conversations to the account, by its id (`source_id` of the
+# referral). Rows are created by Crm::Ads::Tracker when a message with a
+# referral arrives; nobody creates them by hand.
 class CrmAd < ApplicationRecord
   PLATFORM_HOSTS = {
     'instagram' => %w[instagram.com instagr.am ig.me],

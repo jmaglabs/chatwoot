@@ -86,10 +86,15 @@ class DataExports::Person::Records
   end
 
   def ad_clicks
-    linked(CrmAdClick).includes(:ad).map do |click|
+    linked(CrmAdClick).includes(:ad, :message).map do |click|
       { clicked_at: click.clicked_at, headline: click.ad&.headline, platform: click.ad&.platform, source_url: click.ad&.source_url,
-        click_id: click.ctwa_clid }
+        click_id: click.ctwa_clid || google_click_id(click.message) }
     end
+  end
+
+  # Kept only in the message (Crm::Ads::LinkAttribution).
+  def google_click_id(message)
+    message&.ad_referral&.values_at(*CrmAdLinkClick::CLICK_IDS)&.compact&.first
   end
 
   # Eventos enviados à Meta: mostra com quem o dado foi compartilhado.

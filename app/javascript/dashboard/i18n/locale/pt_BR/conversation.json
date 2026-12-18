@@ -102,7 +102,8 @@
       "REPLIED_POST_ON": "Respondeu a uma publicação no {platform}",
       "PLATFORMS": {
         "FACEBOOK": "Facebook",
-        "INSTAGRAM": "Instagram"
+        "INSTAGRAM": "Instagram",
+        "GOOGLE": "Google"
       },
       "MEDIA_UNAVAILABLE": "Mídia do anúncio indisponível",
       "OPEN": "Abrir o anúncio"

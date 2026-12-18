@@ -1,0 +1,18 @@
+en:
+  crm_ad_links:
+    errors:
+      name_blank: 'Give the link a name.'
+      name_long: 'The name can have up to %{max} characters.'
+      title_blank: 'Write the title of the page.'
+      title_long: 'The title can have up to %{max} characters.'
+      description_long: 'The text of the page can have up to %{max} characters.'
+      message_blank: 'Write the message that the person will send.'
+      message_long: 'The message can have up to %{max} characters.'
+      inbox_invalid: 'Choose a WhatsApp inbox of this account that has a number.'
+      too_many: 'This account already has %{max} links. Delete one to create another.'
+    page:
+      phone: 'WhatsApp: %{phone}'
+      button: 'Chat on WhatsApp'
+      note: 'The message is already written, with a short code at the end. It only tells which ad you came from.'
+      missing_title: 'Page not found'
+      missing_text: 'This link does not exist anymore.'

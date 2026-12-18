@@ -43,6 +43,7 @@
     "PLATFORMS": {
       "FACEBOOK": "Facebook",
       "INSTAGRAM": "Instagram",
+      "GOOGLE": "Google",
       "UNKNOWN": "Meta"
     },
     "NO_TITLE": "Anúncio sem título",
@@ -62,7 +63,7 @@
     "UNKNOWN_CONTACT": "Contato removido",
     "META_NOTE": "Aqui aparece o que aconteceu depois que a pessoa chamou. O gasto e o retorno ficam em Gasto e retorno, na página Anúncios, quando há uma conta de anúncios ligada em Configurações › Meta ou Google Ads.",
     "EMPTY": "Nenhum anúncio por aqui ainda",
-    "EMPTY_HINT": "Quando alguém chamar no WhatsApp por um anúncio do Facebook ou do Instagram, o anúncio aparece nesta lista sozinho.",
+    "EMPTY_HINT": "Quando alguém chamar no WhatsApp por um anúncio do Facebook ou do Instagram, ou por um link do Google Ads, o anúncio aparece nesta lista sozinho.",
     "EMPTY_PERIOD": "Nenhum anúncio trouxe conversa nesse período.",
     "ERROR": "Não foi possível carregar os anúncios.",
     "RETRY": "Tentar de novo",

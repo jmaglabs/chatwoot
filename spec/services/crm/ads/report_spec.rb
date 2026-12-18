@@ -200,6 +200,22 @@ RSpec.describe Crm::Ads::Report do
     expect(report(days: 7).perform[:campaigns].sole).to include(name: 'Campanha de teste', spend: 0.0, conversations: 1, return: nil)
   end
 
+  it 'counts for the campaign a tracked link that has no spend of its own ad' do
+    google = create(:crm_ad_account, account: account, platform: 'google', name: 'Conta G')
+    create(:crm_ad_spend, ad_account: google, external_ad_id: '600100', spend: 10, date: Date.new(2026, 12, 17))
+    click('campaign-7001')
+    click('600999')
+    CrmAd.where(account: account).find_each { |ad| ad.update!(external_campaign_id: '7001', platform: 'google') }
+
+    result = report.perform
+
+    expect(result[:unlinked]).to be_nil
+    expect(result[:totals]).to include(spend: 10.0, conversations: 2)
+    campaign = result[:campaigns].sole
+    expect(campaign).to include(id: '7001', name: 'Campanha de teste', conversations: 2)
+    expect(campaign[:adsets].flat_map { |adset| adset[:ads] }.pluck(:id)).to eq(['600100'])
+  end
+
   it 'gives every day of the period, in the time zone of the account' do
     spend('101', 10)
     click('101', at: 10.days.ago)

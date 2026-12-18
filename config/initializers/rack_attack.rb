@@ -175,6 +175,12 @@ class Rack::Attack
     req.remote_ip if req.path.start_with?('/video-call/')
   end
 
+  # Botão da página do link de anúncio: cada toque grava um clique. Folga larga,
+  # porque muitos celulares da mesma operadora saem pelo mesmo IP.
+  throttle('ad_link_page/ip', limit: 60, period: 1.minute) do |req|
+    req.remote_ip if req.post? && req.path.start_with?('/l/')
+  end
+
   ###-----------------------------------------------###
   ###-----Authentication Related Throttling---------###
   ###-----------------------------------------------###

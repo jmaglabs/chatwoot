@@ -1,7 +1,7 @@
 {
   "GOOGLE_ADS": {
     "TITLE": "Google Ads",
-    "DESCRIPTION": "Google login of this account, only to read what each ad cost.",
+    "DESCRIPTION": "See what each Google ad cost and which one each conversation came from.",
     "LOADING": "Loading…",
     "LOAD_ERROR": "Could not load the Google Ads settings.",
     "RETRY": "Try again",
@@ -54,6 +54,47 @@
         "waiting": "Google asked to wait. It continues on {date}.",
         "access_lost": "Google no longer lets us read this ad account. Check the login and the access.",
         "error": "The last reading did not work. The system tries again within 3 hours."
+      }
+    },
+    "LINKS": {
+      "TITLE": "Ad links",
+      "DESCRIPTION": "WhatsApp does not tell which Google ad a person came from. With this link, the ad opens a page of your business, the button goes to WhatsApp and the conversation arrives with the ad.",
+      "LOAD_ERROR": "Could not load the links.",
+      "NO_INBOX": "No WhatsApp inbox with a number in this account. Connect one to create links.",
+      "EMPTY": "No links yet.",
+      "NEW": "Create link",
+      "OPENS": "Opens the WhatsApp of the inbox {inbox}",
+      "CLICKS": "{count} button click | {count} button clicks",
+      "CONVERSATIONS": "{count} conversation | {count} conversations",
+      "COPY_URL": "Copy link",
+      "COPY_SUFFIX": "Copy suffix",
+      "COPIED": "Copied.",
+      "COPY_ERROR": "Could not copy. Select the text and copy it.",
+      "EDIT": "Edit",
+      "DELETE": "Delete",
+      "DELETED": "Link deleted.",
+      "DELETE_TITLE": "Delete the link {name}?",
+      "DELETE_DESCRIPTION": "Ads that use this link will open a notice page. The conversations that already arrived keep their ad.",
+      "HOW": {
+        "TITLE": "How to use it in Google Ads",
+        "URL": "In the ad, paste the link in \"Final URL\".",
+        "SUFFIX": "In \"URL options\", paste this text in \"Final URL suffix\":",
+        "TAGGING": "In the account settings, keep auto-tagging on.",
+        "LIMITS": "The person can delete the code before sending. Then the conversation arrives without the ad. Ads that open WhatsApp directly, without this link, also arrive without it."
+      },
+      "FORM": {
+        "NAME": "Link name",
+        "NAME_HELP": "Only your team sees it. E.g.: Winter campaign.",
+        "INBOX": "WhatsApp inbox",
+        "PAGE_TITLE": "Page title",
+        "PAGE_TITLE_HELP": "The name of your business or the offer. Google wants to see who is advertising.",
+        "PAGE_TEXT": "Page text (optional)",
+        "PAGE_TEXT_HELP": "Say in a few lines what the person will find. Google can refuse an empty page.",
+        "MESSAGE": "Ready message",
+        "MESSAGE_HELP": "What the person sends on WhatsApp. The code goes at the end by itself.",
+        "MESSAGE_DEFAULT": "Hi! I saw the ad and want to know more.",
+        "SAVE": "Save link",
+        "CANCEL": "Cancel"
       }
     }
   }

@@ -33,6 +33,11 @@ export const adPlatform = value => {
   );
 };
 
+// The tracked links of the Google ads say the platform themselves
+// (Crm::Ads::LinkAttribution). Everything else comes from Meta.
+export const referralPlatform = referral =>
+  referral?.platform === 'google' ? 'GOOGLE' : adPlatform(referral?.sourceUrl);
+
 // 'AD' or 'POST'. Without a source type, only ads carry a click id (ctwa_clid).
 export const referralKind = referral => {
   const sourceType = String(referral?.sourceType || '').toLowerCase();

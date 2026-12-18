@@ -25,6 +25,9 @@ vi.mock('../../SettingsLayout.vue', () => ({
 vi.mock('../../components/BaseSettingsHeader.vue', () => ({
   default: { props: ['title'], template: '<h1>{{ title }}</h1>' },
 }));
+vi.mock('../components/AdLinks.vue', () => ({
+  default: { name: 'AdLinks', template: '<section />' },
+}));
 vi.mock('../../metaCapi/components/AdAccounts.vue', () => ({
   default: {
     name: 'AdAccounts',

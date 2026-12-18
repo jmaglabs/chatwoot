@@ -47,7 +47,8 @@ module MessageAdThumbnail
 
   def ad_referral_identity
     referral = ad_referral
-    return if referral.nil?
+    # The code of a tracked link counts once (MessageAdLink).
+    return if referral.nil? || referral['link_code'].present?
 
     clid = referral['ctwa_clid'].presence
     clid ? ['ctwa_clid', clid.to_s] : ['source_id', referral['source_id'].presence&.to_s]
