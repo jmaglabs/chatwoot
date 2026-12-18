@@ -61,6 +61,8 @@ class Whatsapp::VoiceCalls::Outbound
       provider_call_id = api_client.connect(identifier, sdp_offer, callback_data: call.callback_data)
     rescue Whatsapp::VoiceCalls::ApiClient::Error
       call.destroy!
+      raise Blocked, 'sip_active' if sip_active?
+
       raise
     end
     start_call!(call, provider_call_id)
@@ -114,6 +116,11 @@ class Whatsapp::VoiceCalls::Outbound
     @api_client ||= Whatsapp::VoiceCalls::ApiClient.new(channel)
   end
 
+  # Asked only after Meta refused something: the number may be tied to another calling system again.
+  def sip_active?
+    Whatsapp::VoiceCalls::SipStatus.active_at_meta?(channel)
+  end
+
   def ensure_allowed!
     reason = blocked_reason
     raise Blocked, reason if reason
@@ -163,7 +170,10 @@ class Whatsapp::VoiceCalls::Outbound
       limits: actions.to_h { |action| [action['action_name'], Array(action['limits'])] }
     }
   rescue Whatsapp::VoiceCalls::ApiClient::Error => e
-    { permission: nil, can_start_call: false, can_request_permission: false, meta_error: e.message, meta_error_code: e.code }
+    denied = { permission: nil, can_start_call: false, can_request_permission: false }
+    return denied.merge(blocked_reason: 'sip_active') if sip_active?
+
+    denied.merge(meta_error: e.message, meta_error_code: e.code)
   end
 
   def action_allowed?(actions, name)

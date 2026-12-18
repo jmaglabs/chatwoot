@@ -5,6 +5,7 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
   requires_account_module :whatsapp_calls
   before_action :fetch_inbox
   before_action :check_outbound_requirements, only: :update
+  before_action :check_sip_conflict, only: [:update, :meta_calling]
 
   # Meta: no app subscribed to the `calls` webhook field yet.
   CALLS_FIELD_MISSING = '138018'.freeze
@@ -22,6 +23,19 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
   # Calling status of the number at Meta (GET /<PHONE_NUMBER_ID>/settings), read with the inbox token.
   def meta_status
     render json: read_meta_status
+  end
+
+  # Frees the number from the other calling system (SIP). Only right when Meta, read again, shows SIP off.
+  def meta_sip_off
+    api_client.disable_sip
+    Rails.logger.info("[WHATSAPP_VOICE_CALL] SIP turned off channel_id=#{@channel.id} user_id=#{Current.user.id}")
+    meta = read_meta_status
+    return render json: meta if meta[:sip] && !meta[:sip][:enabled]
+
+    code = meta[:sip] ? 'sip_still_active' : 'sip_unconfirmed'
+    render json: meta.merge(error: { code: code, message: nil }), status: :unprocessable_entity
+  rescue Whatsapp::VoiceCalls::ApiClient::Error => e
+    render json: meta_error_payload(e), status: :unprocessable_entity
   end
 
   # Turns Calling on or off for the number at Meta with the inbox token, then reads the status again.
@@ -51,13 +65,20 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
     return unless boolean_param(:outbound_enabled)
 
     receive_on = params.key?(:enabled) ? boolean_param(:enabled) : @channel.receive_voice_calls?
-    return render_outbound_error('receive_calls_off') unless receive_on
+    return render_settings_error('receive_calls_off') unless receive_on
     return if AccountModules.enabled?(Current.account, 'whatsapp_outbound_calls')
 
-    render_outbound_error('resource_off')
+    render_settings_error('resource_off')
   end
 
-  def render_outbound_error(code)
+  # With SIP on, the number only works in the other calling system, so nothing is turned on here.
+  def check_sip_conflict
+    return unless boolean_param(:enabled) || boolean_param(:outbound_enabled)
+
+    render_settings_error('sip_active') if Whatsapp::VoiceCalls::SipStatus.active_at_meta?(@channel)
+  end
+
+  def render_settings_error(code)
     render json: { error: code }, status: :unprocessable_entity
   end
 
@@ -68,8 +89,9 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
   def read_meta_status
     return meta_error_payload(Whatsapp::VoiceCalls::ApiClient::Error.new('Missing credentials', code: 'missing_credentials')) unless meta_credentials?
 
-    status = api_client.calling_settings.dig('calling', 'status').to_s.upcase
-    { status: status.presence || 'UNKNOWN', error: nil }
+    settings = api_client.calling_settings
+    status = settings.dig('calling', 'status').to_s.upcase
+    { status: status.presence || 'UNKNOWN', error: nil, sip: Whatsapp::VoiceCalls::SipStatus.new(settings).payload }
   rescue Whatsapp::VoiceCalls::ApiClient::Error => e
     meta_error_payload(e)
   end

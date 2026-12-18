@@ -73,6 +73,11 @@ class WhatsappVoiceCallsAPI extends ApiClient {
   setMetaCalling(inboxId, enabled) {
     return axios.post(`${this.settingsUrl(inboxId)}/meta_calling`, { enabled });
   }
+
+  // Frees the number from another calling system that uses SIP (administrators only).
+  turnMetaSipOff(inboxId) {
+    return axios.post(`${this.settingsUrl(inboxId)}/meta_sip_off`);
+  }
 }
 
 export default new WhatsappVoiceCallsAPI();

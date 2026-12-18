@@ -28,7 +28,8 @@
       "OUTSIDE_HOURS": "Fora do horário de envio desta caixa. Ligue dentro do horário configurado.",
       "NOT_MEMBER": "Só agentes desta caixa podem ligar.",
       "NO_ANSWER": "O cliente não atendeu.",
-      "DECLINED": "O cliente recusou a ligação."
+      "DECLINED": "O cliente recusou a ligação.",
+      "SIP_ACTIVE": "Este número está ligado a outro sistema de ligações, por isso a ligação não sai daqui. Avise um administrador da conta."
     },
     "SETTINGS": {
       "TAB": "Ligações",
@@ -50,7 +51,8 @@
           "EVENTS": "Próximo passo: confirmar que as ligações chegam ao Chatwoot."
         },
         "NUMBER_OFF": "Os clientes não conseguem ligar: o número está desativado na Meta. Ative no passo 1.",
-        "NUMBER_ERROR": "Não deu para confirmar o número na Meta. Veja o que fazer no passo 1."
+        "NUMBER_ERROR": "Não deu para confirmar o número na Meta. Veja o que fazer no passo 1.",
+        "SIP_ON": "As ligações não chegam aqui: o número ainda está ligado a outro sistema. Resolva no passo 1."
       },
       "STATUS": {
         "DONE": "Pronto",
@@ -83,8 +85,21 @@
           "CALLS_FIELD": "A Meta não ativou: falta assinar o campo \"calls\" no app da Meta. Assine (veja o passo 3) e tente de novo.",
           "LOW_QUALITY": "A Meta desativou as ligações deste número por um tempo, por baixa qualidade. Espere a restrição acabar e tente de novo.",
           "NO_STATUS": "A Meta não informou se as ligações estão ativadas. Se você ainda não ativou, clique no botão.",
-          "GENERIC": "A Meta recusou o pedido. Tente de novo em instantes; se continuar, confira o número no Gerenciador do WhatsApp. Resposta da Meta: {message}"
+          "GENERIC": "A Meta recusou o pedido. Tente de novo em instantes; se continuar, confira o número no Gerenciador do WhatsApp. Resposta da Meta: {message}",
+          "SIP_STILL_ON": "A Meta recebeu o pedido, mas ainda mostra o número ligado ao outro sistema. Espere um pouco e clique em \"Verificar de novo\". Se continuar, desligue o SIP no sistema antigo.",
+          "SIP_UNCONFIRMED": "A Meta recebeu o pedido, mas não deu para confirmar. Clique em \"Verificar de novo\" em instantes."
         }
+      },
+      "SIP": {
+        "NOTICE": "Este número ainda está ligado a outro sistema de ligações. Enquanto isso, as ligações não chegam aqui.",
+        "NOTICE_SERVER": "Este número ainda está ligado a outro sistema de ligações (servidor {servers}). Enquanto isso, as ligações não chegam aqui.",
+        "HELP": "Se você não usa mais o sistema antigo, desligue por aqui. Se ainda usa, deixe como está: o número só funciona em um lugar por vez.",
+        "HELP_AGENT": "Peça a um administrador da conta para desligar o sistema antigo.",
+        "TURN_OFF": "Desligar no sistema antigo e usar aqui",
+        "STEP_PROBLEM": "Está ligado aqui, mas o número ainda está ligado a outro sistema. Termine o passo 1.",
+        "REFUSED": "O número está ligado a outro sistema de ligações. Resolva no passo 1.",
+        "OFF_OK": "Número desligado do sistema antigo",
+        "OFF_ERROR": "Não foi possível desligar o número do sistema antigo. Veja o motivo no passo 1."
       },
       "RECEIVE": {
         "TITLE": "Receber ligações",
@@ -134,6 +149,11 @@
           "DESCRIPTION": "Os clientes deixam de conseguir ligar para o número {phone} pelo WhatsApp, e os agentes não conseguem mais ligar.",
           "CONFIRM": "Desativar"
         },
+        "SIP_OFF": {
+          "TITLE": "Desligar no sistema antigo e usar aqui?",
+          "DESCRIPTION": "As ligações do número {phone} param de chegar no outro sistema. Depois, termine os passos desta tela para usar as ligações aqui. Nenhuma ligação é feita agora.",
+          "CONFIRM": "Desligar"
+        },
         "RECEIVE_OFF": {
           "TITLE": "Desligar \"Receber ligações\"?",
           "DESCRIPTION": "\"Fazer ligações\" depende deste passo e desliga junto. Para voltar a ligar para clientes, será preciso ligar os dois de novo.",
@@ -178,7 +198,8 @@
         "outside_hours": "Fora do horário de envio desta caixa. Ligue dentro do horário configurado.",
         "call_in_progress": "Já existe uma ligação em andamento com este cliente.",
         "outside_messaging_window": "Para pedir permissão, o cliente precisa ter mandado mensagem nas últimas 24 horas.",
-        "invalid_offer": "O navegador não conseguiu preparar a ligação. Tente de novo."
+        "invalid_offer": "O navegador não conseguiu preparar a ligação. Tente de novo.",
+        "sip_active": "Este número está ligado a outro sistema de ligações, por isso não dá para ligar por aqui. Avise um administrador da conta."
       }
     }
   }

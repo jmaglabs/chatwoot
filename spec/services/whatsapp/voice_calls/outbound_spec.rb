@@ -17,6 +17,7 @@ describe Whatsapp::VoiceCalls::Outbound do
   let(:phone_id) { channel.provider_config['phone_number_id'] }
   let(:calls_url) { "https://graph.facebook.com/v23.0/#{phone_id}/calls" }
   let(:permissions_url) { "https://graph.facebook.com/v23.0/#{phone_id}/call_permissions" }
+  let(:settings_url) { "https://graph.facebook.com/v23.0/#{phone_id}/settings" }
   let(:sdp_offer) { "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n" }
 
   def stub_permissions(status: 'temporary', can_call: true, can_request: true)
@@ -35,11 +36,20 @@ describe Whatsapp::VoiceCalls::Outbound do
     )
   end
 
+  # Settings of the number, read again once when Meta refuses something.
+  def stub_sip(status)
+    calling = { status: 'ENABLED', sip: { status: status, servers: [{ hostname: 'sip.example.com' }] } }
+    stub_request(:get, settings_url).to_return(status: 200, body: { calling: calling }.to_json, headers: { 'Content-Type' => 'application/json' })
+  end
+
   def open_messaging_window
     create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming, sender: contact)
   end
 
-  before { create(:inbox_member, inbox: inbox, user: agent) }
+  before do
+    create(:inbox_member, inbox: inbox, user: agent)
+    stub_sip('DISABLED')
+  end
 
   describe '#blocked_reason' do
     it 'is nil when the agent can call' do
@@ -118,6 +128,12 @@ describe Whatsapp::VoiceCalls::Outbound do
                                          .to_return(status: 400, body: { error: { message: 'Calling not enabled', code: 138_000 } }.to_json,
                                                     headers: { 'Content-Type' => 'application/json' })
       expect(outbound.status).to include(can_start_call: false, meta_error_code: 138_000)
+
+      settings_stub = stub_sip('ENABLED')
+      status = described_class.new(conversation: conversation, user: agent).status
+      expect(status).to include(blocked_reason: 'sip_active', can_start_call: false)
+      expect(status).not_to include(:meta_error)
+      expect(settings_stub).to have_been_requested.twice # once per refused read
     end
 
     it 'shows the last permission request of the contact' do
@@ -174,6 +190,24 @@ describe Whatsapp::VoiceCalls::Outbound do
 
       expect { outbound.dial!(sdp_offer) }.to raise_error(Whatsapp::VoiceCalls::ApiClient::Error) { |e| expect(e.code).to eq(138_006) }
       expect(WhatsappVoiceCall.count).to eq(0)
+    end
+
+    it 'explains a refused call when the number is tied to another calling system (SIP)' do
+      stub_request(:post, calls_url).to_return(status: 400, headers: { 'Content-Type' => 'application/json' },
+                                               body: { error: { message: 'Refused', code: 100 } }.to_json)
+      settings_stub = stub_sip('ENABLED')
+
+      expect { outbound.dial!(sdp_offer) }.to raise_error(described_class::Blocked, 'sip_active')
+      expect(settings_stub).to have_been_requested.once
+      expect(WhatsappVoiceCall.count).to eq(0)
+    end
+
+    it 'keeps the Meta error when the settings cannot be read' do
+      stub_request(:post, calls_url).to_return(status: 400, headers: { 'Content-Type' => 'application/json' },
+                                               body: { error: { message: 'Refused', code: 100 } }.to_json)
+      stub_request(:get, settings_url).to_timeout
+
+      expect { outbound.dial!(sdp_offer) }.to raise_error(Whatsapp::VoiceCalls::ApiClient::Error, 'Refused')
     end
 
     it 'refuses a second live call to the same contact' do
