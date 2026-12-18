@@ -1104,7 +1104,7 @@ en:
       waba_missing: 'This inbox has no WhatsApp Business Account ID. Add it in the inbox settings.'
       outside_window: 'The 24-hour window is closed. Send an approved template with a Flow button instead.'
       flow_not_found: 'Choose one of the Flows of this inbox.'
-      flow_not_published: 'This Flow is not published. Publish it in the Meta Flow Builder and sync again.'
+      flow_not_published: 'This Flow is not published. Publish it and try again.'
       body_required: 'Enter the message text.'
       cta_required: 'Enter the button text.'
       header_too_long: 'The header can have up to %{max} characters.'

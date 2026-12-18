@@ -42,8 +42,7 @@ RSpec.describe 'Account WhatsApp Flows API', type: :request do
       [%w[Agendamento Suporte DRAFT], %w[Cadastro Vendas PUBLISHED], %w[Pesquisa Suporte DEPRECATED]]
     )
     expect(body['inboxes'].pluck('id', 'name')).to eq([[support.id, 'Suporte'], [sales.id, 'Vendas']])
-    expect(body['inboxes'].last).to include('phone_number' => sales.channel.phone_number,
-                                            'business_account_id' => '123456789', 'synced_at' => 1_700_000_000)
+    expect(body['inboxes'].last).to include('phone_number' => sales.channel.phone_number, 'synced_at' => 1_700_000_000)
   end
 
   it 'leaves out inboxes that are not WhatsApp Cloud API' do

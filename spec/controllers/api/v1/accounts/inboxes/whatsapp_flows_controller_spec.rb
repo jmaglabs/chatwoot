@@ -18,7 +18,7 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['payload'].pluck('name')).to eq(['Cadastro'])
-    expect(response.parsed_body).to include('business_account_id' => '123456789', 'synced_at' => flow.synced_at.to_i)
+    expect(response.parsed_body).to include('synced_at' => flow.synced_at.to_i)
   end
 
   it 'syncs from Meta' do

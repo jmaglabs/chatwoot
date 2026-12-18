@@ -1,13 +1,5 @@
 import { useAlert } from 'dashboard/composables';
 
-// WhatsApp Manager page that lists the Flows of the WhatsApp Business Account.
-export const flowBuilderUrl = businessAccountId => {
-  const base = 'https://business.facebook.com/wa/manage/flows/';
-  return businessAccountId
-    ? `${base}?waba_id=${encodeURIComponent(businessAccountId)}`
-    : base;
-};
-
 // Settings › Inboxes › <inbox> › Configuration, where a new access token is
 // pasted. The account id comes from the current route (Vue Router keeps the
 // required params the target does not set).

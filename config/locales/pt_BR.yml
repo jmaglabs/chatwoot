@@ -1107,7 +1107,7 @@ pt_BR:
       waba_missing: 'Esta caixa de entrada não tem o ID da conta do WhatsApp Business. Informe nas configurações da caixa.'
       outside_window: 'A janela de 24 horas está fechada. Envie um modelo aprovado com botão de Flow.'
       flow_not_found: 'Escolha um dos Flows desta caixa de entrada.'
-      flow_not_published: 'Este Flow não está publicado. Publique no Flow Builder da Meta e sincronize de novo.'
+      flow_not_published: 'Este Flow não está publicado. Publique e tente de novo.'
       body_required: 'Escreva o texto da mensagem.'
       cta_required: 'Escreva o texto do botão.'
       header_too_long: 'O cabeçalho pode ter até %{max} caracteres.'

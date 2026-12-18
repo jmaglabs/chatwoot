@@ -33,7 +33,7 @@ const isEmpty = computed(
 );
 
 // Meta's list of pages (from the last sync) differs from the saved copy: the
-// Flow was changed elsewhere (Flow Builder) after it was saved here.
+// Flow was changed elsewhere (at Meta) after it was saved here.
 const isStale = computed(() => {
   if (!model.value || props.flow.pages_pending) return false;
   const metaIds = (props.flow.screens || []).map(screen => screen.id).sort();

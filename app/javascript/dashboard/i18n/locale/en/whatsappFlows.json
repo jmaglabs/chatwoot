@@ -1,26 +1,8 @@
 {
   "WHATSAPP_FLOWS": {
     "SETTINGS": {
-      "TITLE": "WhatsApp Flows",
-      "DESCRIPTION": "Forms that open inside WhatsApp. Create them here or in the Meta Flow Builder, publish and send them from conversations.",
-      "SYNC": "Sync",
-      "SYNC_SUCCESS": "Flows synced with Meta",
-      "SYNC_ERROR": "Could not sync the Flows",
-      "LOAD_ERROR": "Could not load the Flows",
-      "LAST_SYNC": "Last sync: {time}",
       "NEVER_SYNCED": "Not synced yet",
-      "EMPTY_TITLE": "No Flows yet",
-      "EMPTY_BODY": "Click New Flow, or create one in the Meta Flow Builder and click Sync.",
-      "BUILDER_LINK": "Open the Meta Flow Builder",
-      "BUILDER_HINT": "The visual editor is in WhatsApp Manager (Account tools › Flows). Flows created there show up here after Sync.",
-      "CONFIGURE": "Configure",
       "ERRORS_COUNT": "{count} validation error at Meta | {count} validation errors at Meta",
-      "TABLE": {
-        "NAME": "Name",
-        "STATUS": "Status",
-        "CATEGORIES": "Categories",
-        "ACTIONS": "Actions"
-      },
       "NEW_FLOW": "New Flow"
     },
     "STATUS": {
@@ -221,10 +203,10 @@
     },
     "PAGE": {
       "TITLE": "WhatsApp Flows",
-      "DESCRIPTION": "Forms that open inside WhatsApp, from every official API number of the account. Create them here or in the Meta Flow Builder, publish and send them from conversations.",
+      "DESCRIPTION": "Forms that open inside WhatsApp, from every official API number of the account. Create them here, publish and send them from conversations.",
       "COUNT": "{n} flow | {n} flows",
       "LOADING": "Loading WhatsApp Flows...",
-      "EMPTY": "No WhatsApp Flows yet. Click New Flow, or create one in the Meta Flow Builder and click Sync flows.",
+      "EMPTY": "No WhatsApp Flows yet. Click New Flow to create one. If you already have Flows at Meta, click Sync flows.",
       "NO_INBOXES": "This account has no official WhatsApp API (Cloud) number. Connect one in Inboxes to use Flows.",
       "NO_RESULTS": "No Flow matches your filters.",
       "SEARCH_PLACEHOLDER": "Search by name or category...",
@@ -234,7 +216,6 @@
       "SYNC_ERROR": "Could not sync the Flows",
       "LOAD_ERROR": "Could not load the Flows",
       "LAST_SYNC": "Last sync on {date}",
-      "BUILDER_LINK": "Open the Meta Flow Builder",
       "FILTERS": {
         "ALL_INBOXES": "All inboxes",
         "ALL_STATUSES": "All statuses",

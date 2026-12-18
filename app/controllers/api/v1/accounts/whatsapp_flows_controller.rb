@@ -28,7 +28,6 @@ class Api::V1::Accounts::WhatsappFlowsController < Api::V1::Accounts::BaseContro
       id: inbox.id,
       name: inbox.name,
       phone_number: inbox.channel.phone_number,
-      business_account_id: inbox.channel.provider_config['business_account_id'],
       meta_token_rejected: inbox.channel.meta_token_rejected?,
       synced_at: flows.select { |flow| flow.inbox_id == inbox.id }.filter_map(&:synced_at).max&.to_i
     }
