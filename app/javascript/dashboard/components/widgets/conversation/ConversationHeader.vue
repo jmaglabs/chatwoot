@@ -193,6 +193,7 @@ const copyConversationId = async () => {
         :conversation-id="currentChat.id"
         :inbox="inbox"
         :contact="currentContact"
+        :messages="currentChat.messages"
         :compact="compactActions"
       />
       <TwilioCallButton

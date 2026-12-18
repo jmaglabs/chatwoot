@@ -2,14 +2,17 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { reactive } from 'vue';
 import WhatsappCallButton from './WhatsappCallButton.vue';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
+import { useAlert } from 'dashboard/composables';
 
 const mockState = reactive({ active: null });
 const mockDial = vi.fn();
+const renderError = vi.fn();
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key, params) => (params ? `${key} ${JSON.stringify(params)}` : key),
-    locale: { value: 'pt-BR' },
+    // Same format as in the app; Intl only accepts `pt-BR`.
+    locale: { value: 'pt_BR' },
   }),
 }));
 
@@ -49,11 +52,22 @@ const baseStatus = (overrides = {}) => ({
   ...overrides,
 });
 
-const mountButton = (props = {}) =>
+const mountButton = (props = {}, stubs = { Dialog: DialogStub }) =>
   mount(WhatsappCallButton, {
     props: { conversationId: 42, inbox, contact, ...props },
-    global: { stubs: { Dialog: DialogStub }, directives: { tooltip: {} } },
+    global: {
+      stubs,
+      directives: { tooltip: {} },
+      // Same as a production build: a render error is logged and the part is left blank.
+      config: { errorHandler: renderError },
+    },
   });
+
+const permissionMessage = (id, data, status = 'sent') => ({
+  id,
+  status,
+  content_attributes: { whatsapp_call_permission: data },
+});
 
 const openPanel = async wrapper => {
   await wrapper.find('[data-test-id="whatsapp-call-button"]').trigger('click');
@@ -173,5 +187,99 @@ describe('WhatsappCallButton', () => {
     expect(wrapper.find('[data-test-id="whatsapp-call-blocked"]').text()).toBe(
       'WHATSAPP_VOICE_CALL.OUTBOUND.BLOCKED.not_inbox_member'
     );
+  });
+
+  describe('dates in the panel', () => {
+    it.each([
+      [
+        'a request waiting for the answer',
+        { request: { state: 'pending', requested_at: 1767225600 } },
+      ],
+      [
+        'a refused request',
+        { request: { state: 'rejected', responded_at: 1767225600 } },
+      ],
+      [
+        'a temporary permission',
+        { permission: { status: 'temporary', expires_at: 1767225600 } },
+      ],
+    ])('shows the dialog with %s', async (_, overrides) => {
+      HTMLDialogElement.prototype.showModal = vi.fn();
+      WhatsappVoiceCallsAPI.outboundStatus.mockResolvedValue({
+        data: baseStatus(overrides),
+      });
+      const wrapper = mountButton(
+        {},
+        { TeleportWithDirection: { template: '<div><slot /></div>' } }
+      );
+      await openPanel(wrapper);
+
+      const dialog = wrapper.find('dialog');
+      expect(renderError).not.toHaveBeenCalled();
+      expect(dialog.find('h3').text()).toBe(
+        'WHATSAPP_VOICE_CALL.OUTBOUND.TITLE'
+      );
+      expect(dialog.find('button[type="submit"]').exists()).toBe(true);
+      expect(
+        dialog.find('[data-test-id="whatsapp-call-permission"]').text()
+      ).toMatch(/\d{2}\/\d{2},? \d{2}:\d{2}/);
+    });
+  });
+
+  describe("when the customer's answer arrives", () => {
+    const request = permissionMessage(1, { type: 'request', state: 'pending' });
+    const reply = permissionMessage(2, { type: 'reply', state: 'accepted' });
+    const granted = baseStatus({
+      permission: { status: 'permanent', expires_at: null },
+      can_start_call: true,
+    });
+
+    beforeEach(() => {
+      WhatsappVoiceCallsAPI.outboundStatus.mockResolvedValue({
+        data: baseStatus({ request: { state: 'pending' } }),
+      });
+    });
+
+    it('updates the open panel and lets the agent call', async () => {
+      const wrapper = mountButton({ messages: [request] });
+      await openPanel(wrapper);
+      WhatsappVoiceCallsAPI.outboundStatus.mockResolvedValue({ data: granted });
+      await wrapper.setProps({ messages: [request, reply] });
+      await flushPromises();
+
+      expect(
+        wrapper.find('[data-test-id="whatsapp-call-permission"]').text()
+      ).toBe('WHATSAPP_VOICE_CALL.OUTBOUND.PERMISSION.PERMANENT');
+      expect(
+        wrapper.find('[data-test-id="confirm"]').attributes('disabled')
+      ).toBeUndefined();
+    });
+
+    it('keeps the panel as it is when the update fails', async () => {
+      const wrapper = mountButton({ messages: [request] });
+      await openPanel(wrapper);
+      WhatsappVoiceCallsAPI.outboundStatus.mockRejectedValue(new Error('x'));
+      await wrapper.setProps({ messages: [request, reply] });
+      await flushPromises();
+
+      expect(
+        wrapper.find('[data-test-id="whatsapp-call-permission"]').text()
+      ).toContain('WHATSAPP_VOICE_CALL.OUTBOUND.PERMISSION.REQUESTED');
+      expect(useAlert).not.toHaveBeenCalled();
+    });
+
+    it('asks Meta nothing with the panel closed or for other messages', async () => {
+      const wrapper = mountButton({ messages: [request] });
+      await wrapper.setProps({ messages: [request, reply] });
+      await flushPromises();
+      expect(WhatsappVoiceCallsAPI.outboundStatus).not.toHaveBeenCalled();
+
+      await openPanel(wrapper);
+      await wrapper.setProps({
+        messages: [request, reply, { id: 3, content: 'Oi' }],
+      });
+      await flushPromises();
+      expect(WhatsappVoiceCallsAPI.outboundStatus).toHaveBeenCalledTimes(1);
+    });
   });
 });

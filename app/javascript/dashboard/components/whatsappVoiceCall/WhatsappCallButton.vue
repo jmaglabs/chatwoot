@@ -1,7 +1,8 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useLocale } from 'shared/composables/useLocale';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
@@ -13,14 +14,20 @@ const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   inbox: { type: Object, default: () => ({}) },
   contact: { type: Object, default: null },
+  // Messages of the conversation: the customer's answer to the request arrives here.
+  messages: { type: Array, default: () => [] },
   // Icon only, for narrow headers (phones): the label comes back as tooltip and aria-label.
   compact: { type: Boolean, default: false },
 });
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+// Dates need `pt-BR`: the raw locale is `pt_BR`, which Intl rejects with an error that
+// blanks the whole dialog.
+const { resolvedLocale } = useLocale();
 const { state: callState, dial } = useWhatsappVoiceCall();
 
 const dialogRef = ref(null);
+const isPanelOpen = ref(false);
 const loading = ref(false);
 const requesting = ref(false);
 const status = ref(null);
@@ -30,7 +37,7 @@ const visible = computed(() => props.inbox?.whatsapp_outbound_calls === true);
 
 const formatDate = timestamp => {
   if (!timestamp) return '';
-  return new Date(timestamp * 1000).toLocaleString(locale.value, {
+  return new Date(timestamp * 1000).toLocaleString(resolvedLocale.value, {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -125,14 +132,20 @@ const callHint = computed(() => {
   return '';
 });
 
-const loadStatus = async () => {
-  loading.value = true;
+let lastLoad = 0;
+
+// A silent load keeps what is on screen while it runs, and when it fails.
+const loadStatus = async ({ silent = false } = {}) => {
+  lastLoad += 1;
+  const load = lastLoad;
+  if (!silent) loading.value = true;
   try {
     const { data } = await WhatsappVoiceCallsAPI.outboundStatus(
       props.conversationId
     );
-    status.value = data;
+    if (load === lastLoad) status.value = data;
   } catch (error) {
+    if (load !== lastLoad || (silent && status.value)) return;
     if (error?.response?.status === 403) {
       status.value = { blocked_reason: 'not_inbox_member' };
     } else {
@@ -140,11 +153,32 @@ const loadStatus = async () => {
       useAlert(t('WHATSAPP_VOICE_CALL.OUTBOUND.LOAD_ERROR'));
     }
   } finally {
-    loading.value = false;
+    if (load === lastLoad) loading.value = false;
   }
 };
 
+// Changes when the customer answers a permission request, or when the request fails.
+const permissionAnswers = computed(() =>
+  props.messages
+    .filter(message => {
+      const data = message.content_attributes?.whatsapp_call_permission;
+      if (!data) return false;
+      return (
+        data.type === 'reply' ||
+        data.state !== 'pending' ||
+        message.status === 'failed'
+      );
+    })
+    .map(message => message.id)
+    .join()
+);
+
+watch(permissionAnswers, () => {
+  if (isPanelOpen.value) loadStatus({ silent: true });
+});
+
 const openPanel = () => {
+  isPanelOpen.value = true;
   status.value = null;
   requestText.value = t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.DEFAULT_TEXT');
   dialogRef.value?.open();
@@ -204,6 +238,7 @@ const startCall = () => {
       :confirm-button-label="t('WHATSAPP_VOICE_CALL.OUTBOUND.CALL_NOW')"
       :disable-confirm-button="!canCall"
       width="md"
+      @close="isPanelOpen = false"
       @confirm="startCall"
     >
       <div class="flex flex-col gap-4 text-sm">
