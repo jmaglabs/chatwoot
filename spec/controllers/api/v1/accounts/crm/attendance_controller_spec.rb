@@ -113,6 +113,15 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(response.parsed_body['payload'].pluck('id')).to include(with_ai.display_id)
     end
 
+    it 'leaves to people what an agent turned off would answer, even with its key saved' do
+      jobs = [Crm::AiAgents::TurnedOffJob, Inboxes::ReleaseBotConversationsJob]
+      perform_enqueued_jobs(only: jobs) { ai_agent.update!(enabled: false) }
+
+      get path, params: { tab: 'automatic' }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body['payload'].pluck('id')).to contain_exactly(with_bot.display_id)
+    end
+
     it 'shows the seller who owns each contact' do
       create(:crm_contact_owner, account: account, contact: waiting.contact, user: colleague)
       create(:crm_contact_owner, account: account, contact: handed_off.contact, user: outsider)

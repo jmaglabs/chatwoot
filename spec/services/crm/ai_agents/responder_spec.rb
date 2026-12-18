@@ -94,6 +94,9 @@ RSpec.describe Crm::AiAgents::Responder do
     conversation.update!(assignee: human)
     respond(message)
     conversation.update!(assignee: nil)
+    agent.update!(enabled: false)
+    respond(message)
+    agent.update!(enabled: true)
     agent.crm_ai_agent_inboxes.destroy_all
     respond(message)
 
@@ -344,6 +347,31 @@ RSpec.describe Crm::AiAgents::Responder do
       expect(CrmAiHandoff.find_by!(conversation: conversation)).to have_attributes(reason: 'ai_unavailable', summary: 'invalid_transfer')
       expect(CrmAiConversationAgent.where(conversation: conversation)).to be_empty
       expect(conversation.messages.outgoing.where(private: false)).to be_empty
+    end
+
+    it 'never offers nor keeps an agent that is turned off' do
+      target = agent.route_targets.first
+      agent.route_targets.each { |item| item.update!(enabled: false) }
+      CrmAiConversationAgent.assign!(conversation, target, from: agent)
+      allow(client).to receive(:chat).and_return(success('Respondo eu.'))
+
+      respond(customer_says('Oi'))
+
+      expect(bot_replies.pluck(:content)).to eq(['Respondo eu.'])
+      expect(client).to have_received(:chat).once.with(hash_including(tools: [Crm::AiAgents::HandoffTool]))
+    end
+
+    it 'lets another agent of the inbox answer when it is turned off during the AI call' do
+      other = create(:crm_ai_agent, account: account, name: 'Nina')
+      other.crm_ai_agent_inboxes.create!(inbox: inbox)
+      allow(client).to receive(:chat) do
+        agent.update!(enabled: false)
+        success('Pronto.')
+      end
+
+      respond(customer_says('Oi'))
+
+      expect(conversation.messages.outgoing.where(private: false).map(&:sender)).to eq([other.agent_bot])
     end
 
     it 'stops passing after the transfer limit and answers with the last agent' do

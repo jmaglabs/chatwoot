@@ -88,10 +88,16 @@ export const formFromAgent = agent => ({
   capabilities: [...(agent.capabilities || ['handoff'])],
 });
 
+// The form opens with the draft when there is one, else with what is published.
+export const formToEdit = agent =>
+  formFromAgent({ ...agent, ...(agent.draft?.config || {}) });
+
 const idOrNull = value =>
   value === '' || value === null || value === undefined ? null : Number(value);
 
-export const buildPayload = form => ({
+// What a draft, a version and a test hold. The inboxes and the on/off switch
+// are not part of it: they change right away.
+export const buildConfig = form => ({
   name: form.name.trim(),
   role: ROLES.includes(form.role) ? form.role : 'specialist',
   provider: form.provider || null,
@@ -99,7 +105,6 @@ export const buildPayload = form => ({
   routing_description: (form.routing_description || '').trim(),
   instructions: form.instructions,
   knowledge: form.knowledge,
-  inbox_ids: [...form.inbox_ids],
   route_agent_ids: [...form.route_agent_ids],
   capabilities: form.capabilities.filter(item =>
     ACTIVE_CAPABILITIES.includes(item)
@@ -108,6 +113,11 @@ export const buildPayload = form => ({
   handoff_assignee_id: idOrNull(form.handoff_assignee_id),
   handoff_message: form.handoff_message.trim(),
   max_replies_per_conversation: Number(form.max_replies_per_conversation),
+});
+
+export const buildPayload = form => ({
+  ...buildConfig(form),
+  inbox_ids: [...form.inbox_ids],
 });
 
 export const validReplyLimit = value => {
@@ -153,3 +163,12 @@ export const toggledIds = (ids, id, checked) =>
 
 export const apiErrorMessage = (error, fallback) =>
   error?.response?.data?.message || fallback;
+
+// Versions and tests of an agent.
+export const formatDate = (date, locale) =>
+  date
+    ? new Intl.DateTimeFormat(locale.replace('_', '-'), {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      }).format(new Date(date))
+    : '';
