@@ -70,7 +70,7 @@ const permissionMessage = (id, data, status = 'sent') => ({
 });
 
 const openPanel = async wrapper => {
-  await wrapper.find('[data-test-id="whatsapp-call-button"]').trigger('click');
+  wrapper.vm.open();
   await flushPromises();
 };
 
@@ -84,23 +84,7 @@ describe('WhatsappCallButton', () => {
     const wrapper = mountButton({
       inbox: { ...inbox, whatsapp_outbound_calls: false },
     });
-    expect(wrapper.find('[data-test-id="whatsapp-call-button"]').exists()).toBe(
-      false
-    );
-  });
-
-  it('drops the label in compact mode but keeps the accessible name', () => {
-    const full = mountButton().find('[data-test-id="whatsapp-call-button"]');
-    expect(full.attributes('label')).toBe(
-      'WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON'
-    );
-    const compact = mountButton({ compact: true }).find(
-      '[data-test-id="whatsapp-call-button"]'
-    );
-    expect(compact.attributes('label')).toBe('');
-    expect(compact.attributes('aria-label')).toBe(
-      'WHATSAPP_VOICE_CALL.OUTBOUND.BUTTON'
-    );
+    expect(wrapper.vm.visible).toBe(false);
   });
 
   it('asks for permission when the customer has not allowed calls', async () => {

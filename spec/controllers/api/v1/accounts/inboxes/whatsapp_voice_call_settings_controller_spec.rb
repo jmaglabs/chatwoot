@@ -404,4 +404,66 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
     get "/api/v1/accounts/#{account.id}/inboxes/#{api_inbox.id}/whatsapp_voice_call_settings", headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
   end
+
+  describe '"Gravar ligações" and "Transcrever ligações"' do
+    let(:choices) { { record: true, transcribe: false, purpose: '  melhorar o   atendimento ', language: 'pt' } }
+
+    def save(changes = {})
+      patch url, params: { capture: choices.merge(changes) }, headers: admin.create_new_auth_token, as: :json
+    end
+
+    before { channel.update_receive_voice_calls!(true) }
+
+    it 'starts with both off and the announcement in Portuguese', :aggregate_failures do
+      get url, headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body['capture']).to eq('record' => false, 'transcribe' => false, 'purpose' => '', 'language' => 'pt')
+      expect(response.parsed_body['capture_languages']).to include('pt', 'en_US', 'es_ES')
+    end
+
+    it 'saves each one on its own and keeps the purpose when both go off', :aggregate_failures do
+      save
+      expect(response.parsed_body['capture'])
+        .to eq('record' => true, 'transcribe' => false, 'purpose' => 'melhorar o atendimento', 'language' => 'pt')
+      save(record: false, transcribe: true, language: 'es')
+      expect(response.parsed_body['capture']).to include('record' => false, 'transcribe' => true, 'language' => 'es')
+      save(record: false, transcribe: false)
+      expect(channel.reload.voice_call_capture_params).to eq({})
+      expect(channel.voice_call_capture_settings).to include(purpose: 'melhorar o atendimento')
+    end
+
+    it 'goes off with "Receber ligações" and does not come back on by itself', :aggregate_failures do
+      save(transcribe: true)
+      [false, true].each { |value| patch url, params: { enabled: value }, headers: admin.create_new_auth_token, as: :json }
+
+      expect(response.parsed_body['enabled']).to be(true)
+      expect(response.parsed_body['capture'])
+        .to eq('record' => false, 'transcribe' => false, 'purpose' => 'melhorar o atendimento', 'language' => 'pt')
+    end
+
+    it 'refuses what Meta would refuse in the call', :aggregate_failures do
+      { { purpose: ' ' } => 'purpose_required', { purpose: 'a' * 251 } => 'purpose_too_long',
+        { language: 'ja' } => 'language_invalid' }.each do |changes, code|
+        save(changes)
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to include(code)
+      end
+      expect(channel.reload.record_voice_calls?).to be(false)
+    end
+
+    it 'needs "Receber ligações" to turn on, never to turn off', :aggregate_failures do
+      save
+      channel.reload.update_receive_voice_calls!(false)
+      save
+      expect(response.body).to include('receive_calls_off')
+      save(record: false)
+      expect(response).to have_http_status(:ok)
+      expect(channel.reload.record_voice_calls?).to be(false)
+    end
+
+    it 'is only for administrators' do
+      create(:inbox_member, inbox: channel.inbox, user: agent)
+      patch url, params: { capture: choices }, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
 end

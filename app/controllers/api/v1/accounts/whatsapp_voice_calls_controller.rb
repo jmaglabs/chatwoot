@@ -10,11 +10,14 @@
 #   request_permission: sends the "Podemos ligar?" button message
 #   create:             sends the browser's SDP offer (action connect); Meta's answer comes by webhook
 #                       and the agent's browser reads it with #show
+# After the call, for who can see the conversation (also with the calls resource off: the data is already here):
+#   recording / transcript: stored file of the call; Meta's link and the inbox token never reach the browser
 class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseController
-  requires_account_module :whatsapp_calls
+  requires_account_module :whatsapp_calls, except: [:recording, :transcript]
   requires_account_module :whatsapp_outbound_calls, only: [:create, :outbound_status, :request_permission]
   before_action :ensure_agent
-  before_action :fetch_call, except: [:index, :create, :outbound_status, :request_permission]
+  before_action :fetch_call, except: [:index, :create, :outbound_status, :request_permission, :recording, :transcript]
+  before_action :fetch_captured_call, only: [:recording, :transcript]
   before_action :fetch_conversation, only: [:create, :outbound_status, :request_permission]
   before_action :ensure_inbox_member, only: [:create, :outbound_status, :request_permission]
 
@@ -99,6 +102,16 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
     render json: @call.push_payload
   end
 
+  def recording
+    response.headers['Cache-Control'] = 'private, no-store'
+    send_data @call.recording.download, type: 'audio/ogg', disposition: 'inline', filename: "call-#{@call.id}.ogg"
+  end
+
+  def transcript
+    response.headers['Cache-Control'] = 'private, no-store'
+    render json: Whatsapp::VoiceCalls::Transcript.new(@call).payload
+  end
+
   private
 
   def ensure_agent
@@ -108,6 +121,12 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   def fetch_call
     @call = WhatsappVoiceCall.where(account_id: Current.account.id).find(params[:id])
     raise Pundit::NotAuthorizedError unless Current.user.assigned_inboxes.exists?(id: @call.inbox_id)
+  end
+
+  def fetch_captured_call
+    @call = WhatsappVoiceCall.where(account_id: Current.account.id).where.not(conversation_id: nil).find(params[:id])
+    authorize @call.conversation, :show?
+    head :not_found unless @call.capture_ready?(action_name)
   end
 
   def fetch_conversation

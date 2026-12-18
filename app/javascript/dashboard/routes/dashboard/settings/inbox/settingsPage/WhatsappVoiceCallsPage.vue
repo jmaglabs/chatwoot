@@ -14,10 +14,11 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import SetupStepCard from './components/SetupStepCard.vue';
+import VoiceCallCaptureForm from './components/VoiceCallCaptureForm.vue';
 
 // Step-by-step setup of calls of a WhatsApp Cloud API inbox: turn Calling on for
 // the number at Meta, receive calls, confirm that calls arrive and (optional)
-// make calls. The rules of each step are in helper/whatsappCallSteps.js. Meta is
+// make calls and record or transcribe them. The rules of each step are in helper/whatsappCallSteps.js. Meta is
 // read and changed on the server with the inbox token, which never reaches the browser.
 const props = defineProps({
   inbox: {
@@ -80,6 +81,8 @@ const outboundResourceOn = computed(() =>
   isModuleOn(FEATURE_FLAGS.WHATSAPP_OUTBOUND_CALLS)
 );
 
+const capture = computed(() => settings.value.capture || {});
+
 const sipOn = computed(() => !!meta.value.sip?.enabled);
 
 const progress = computed(() =>
@@ -89,6 +92,7 @@ const progress = computed(() =>
     receiveOn: enabled.value,
     outboundOn: outboundEnabled.value,
     resourceOn: outboundResourceOn.value,
+    captureOn: !!(capture.value.record || capture.value.transcribe),
     embeddedSignup: !!settings.value.embedded_signup,
     hasCallsEvent: !!settings.value.last_calls_event_at,
   })
@@ -115,6 +119,13 @@ const statusText = key => {
     return t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.RESOURCE_OFF');
   if (key === 'OUTBOUND' && state === 'optional') {
     return t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.STATUS_OPTIONAL');
+  }
+  if (key === 'CAPTURE' && state === 'done') {
+    const { record, transcribe } = capture.value;
+    const kind = record ? 'RECORDING' : 'TRANSCRIBING';
+    return t(
+      `WHATSAPP_VOICE_CALL.SETTINGS.CAPTURE.STATUS.${record && transcribe ? 'BOTH' : kind}`
+    );
   }
   return t(`WHATSAPP_VOICE_CALL.SETTINGS.STATUS.${state.toUpperCase()}`, {
     step: blockedBy,
@@ -286,13 +297,18 @@ const focusSummary = async () => {
 };
 
 // Controls are disabled while saving and may leave the page when the step
-// changes: give the focus back, or move it to the summary with the next step.
+// changes: give the focus back, or move it to the title of the same step (a save
+// button stays disabled after saving) or to the summary with the next step.
 const keepFocus = async action => {
   const trigger = document.activeElement;
+  const stepHeader = trigger
+    ?.closest('[data-state]')
+    ?.querySelector('[data-test-id="setup-step-header"]');
   await action();
   await nextTick();
   if (!trigger || trigger === document.body) return;
-  if (trigger.isConnected) trigger.focus();
+  if (trigger.isConnected && !trigger.disabled) trigger.focus();
+  else if (trigger.isConnected) stepHeader?.focus();
   else focusSummary();
 };
 
@@ -375,13 +391,16 @@ const saveSettings = async (payload, successKey) => {
   }
 };
 
-// The server turns "Fazer ligações" off together with "Receber ligações".
+// The server turns the other choices (make, record and transcribe calls) off
+// together with "Receber ligações".
 const saveReceive = value =>
   saveSettings({ enabled: value }, `RECEIVE.${value ? 'ENABLED' : 'DISABLED'}`);
 
 const toggleReceive = value => {
-  if (!value && outboundEnabled.value) ask('RECEIVE_OFF');
-  else keepFocus(() => saveReceive(value));
+  const { record, transcribe } = capture.value;
+  if (!value && (outboundEnabled.value || record || transcribe)) {
+    ask('RECEIVE_OFF');
+  } else keepFocus(() => saveReceive(value));
 };
 
 // Calls made by agents cost per minute at Meta, so they have their own switch.
@@ -390,6 +409,14 @@ const toggleOutbound = value =>
     saveSettings(
       { outbound_enabled: value },
       `OUTBOUND.${value ? 'ENABLED' : 'DISABLED'}`
+    )
+  );
+
+const saveCapture = value =>
+  keepFocus(() =>
+    saveSettings(
+      { capture: value },
+      `CAPTURE.${value.record || value.transcribe ? 'SAVED' : 'TURNED_OFF'}`
     )
   );
 
@@ -694,7 +721,7 @@ onMounted(load);
             </div>
           </template>
 
-          <template v-else>
+          <template v-else-if="key === 'OUTBOUND'">
             <p
               v-if="steps.OUTBOUND.state === 'problem'"
               class="m-0 text-n-ruby-11"
@@ -708,6 +735,23 @@ onMounted(load);
             <p class="m-0">
               {{ t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.REQUIREMENT') }}
             </p>
+          </template>
+
+          <template v-else>
+            <p
+              v-if="steps.CAPTURE.state === 'problem'"
+              class="m-0 text-n-ruby-11"
+              data-test-id="whatsapp-calls-capture-problem"
+            >
+              {{ problemText('CAPTURE') }}
+            </p>
+            <VoiceCallCaptureForm
+              :capture="capture"
+              :languages="settings.capture_languages"
+              :is-saving="isSaving"
+              :disabled="!isAdmin"
+              @save="saveCapture"
+            />
           </template>
         </SetupStepCard>
       </ol>

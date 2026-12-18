@@ -1,0 +1,113 @@
+import { mount } from '@vue/test-utils';
+import { nextTick, ref } from 'vue';
+import ConversationCallMenu from '../ConversationCallMenu.vue';
+
+const mockModules = ref(true);
+const mockWhatsapp = { visible: true, busy: false, open: vi.fn() };
+const mockPhone = { visible: false, busy: false, open: vi.fn() };
+const mockVideo = { open: vi.fn() };
+
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+
+vi.mock('dashboard/composables/useAccountModules', () => ({
+  useAccountModules: () => ({ isModuleOn: () => mockModules.value }),
+}));
+
+const callStub = call => ({
+  template: '<i />',
+  setup(_, { expose }) {
+    expose({ ...call });
+  },
+});
+
+const MENU = 'CONVERSATION.HEADER.CALL_MENU';
+
+const mountMenu = async (inbox = { id: 1 }) => {
+  const wrapper = mount(ConversationCallMenu, {
+    props: {
+      conversation: { id: 42, messages: [], can_reply: true },
+      inbox,
+      contact: { id: 5, name: 'Maria Cliente' },
+    },
+    global: {
+      stubs: {
+        WhatsappCallButton: callStub(mockWhatsapp),
+        TwilioCallButton: callStub(mockPhone),
+        ConversationVideoCallButton: callStub(mockVideo),
+      },
+      directives: { 'on-clickaway': {}, tooltip: {} },
+    },
+  });
+  await nextTick();
+  return wrapper;
+};
+
+const openMenu = async wrapper => {
+  await wrapper.find('[data-test-id="call-menu-button"]').trigger('click');
+  return wrapper.findAll('[data-test-id="call-menu"] button');
+};
+
+describe('ConversationCallMenu', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockModules.value = true;
+    Object.assign(mockWhatsapp, { visible: true, busy: false });
+    Object.assign(mockPhone, { visible: false, busy: false });
+  });
+
+  it('is one button that opens the choice between voice and video', async () => {
+    const wrapper = await mountMenu();
+    expect(wrapper.findAll('button')).toHaveLength(1);
+
+    const options = await openMenu(wrapper);
+    expect(options.map(option => option.text())).toEqual([
+      `${MENU}.VOICE`,
+      `${MENU}.VIDEO`,
+    ]);
+  });
+
+  it('opens the chosen call and closes the menu', async () => {
+    const wrapper = await mountMenu();
+    await (await openMenu(wrapper))[0].trigger('click');
+    expect(mockWhatsapp.open).toHaveBeenCalledTimes(1);
+    expect(mockVideo.open).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-test-id="call-menu"]').exists()).toBe(false);
+
+    await (await openMenu(wrapper))[1].trigger('click');
+    expect(mockVideo.open).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells WhatsApp and phone calls apart when both are available', async () => {
+    mockPhone.visible = true;
+    const options = await openMenu(await mountMenu());
+    expect(options.map(option => option.text())).toEqual([
+      `${MENU}.VOICE_WHATSAPP`,
+      `${MENU}.VOICE_PHONE`,
+      `${MENU}.VIDEO`,
+    ]);
+
+    await options[1].trigger('click');
+    expect(mockPhone.open).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls it just a voice call in a voice inbox', async () => {
+    mockWhatsapp.visible = false;
+    mockPhone.visible = true;
+    const options = await openMenu(
+      await mountMenu({ id: 3, channel_type: 'Channel::TwilioVoice' })
+    );
+    expect(options[0].text()).toBe(`${MENU}.VOICE`);
+  });
+
+  it('keeps only video when the inbox or the account has no voice calls', async () => {
+    mockModules.value = false;
+    const options = await openMenu(await mountMenu());
+    expect(options.map(option => option.text())).toEqual([`${MENU}.VIDEO`]);
+  });
+
+  it('blocks a second voice call while one is active', async () => {
+    mockWhatsapp.busy = true;
+    const options = await openMenu(await mountMenu());
+    expect(options[0].attributes('disabled')).toBeDefined();
+  });
+});

@@ -2,8 +2,16 @@ import { shallowMount } from '@vue/test-utils';
 import ButtonV4 from 'next/button/Button.vue';
 import AccountHealth from '../AccountHealth.vue';
 import WhatsappAccountNotices from '../WhatsappAccountNotices.vue';
+import WhatsappBusinessProfileDialog from '../WhatsappBusinessProfileDialog.vue';
 
-const { locale } = vi.hoisted(() => ({ locale: { value: 'en' } }));
+const { locale, isAdmin } = vi.hoisted(() => ({
+  locale: { value: 'en' },
+  isAdmin: { __v_isRef: true, value: true },
+}));
+
+vi.mock('dashboard/composables/useAdmin', () => ({
+  useAdmin: () => ({ isAdmin }),
+}));
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -21,6 +29,7 @@ describe('AccountHealth', () => {
 
   beforeEach(() => {
     locale.value = 'en';
+    isAdmin.value = true;
     vi.spyOn(window, 'open').mockImplementation(() => {});
   });
 
@@ -95,6 +104,43 @@ describe('AccountHealth', () => {
       .find(element => element.text() === expectedWebsites);
 
     expect(websites).toBeDefined();
+  });
+
+  it('lets only an administrator edit a business profile that was loaded', async () => {
+    const profile = { about: 'Hello' };
+    const wrapper = mountComponent(
+      { business_profile: profile, verified_name: 'Example Shop' },
+      { inboxId: 7 }
+    );
+
+    const dialog = wrapper.findComponent(WhatsappBusinessProfileDialog);
+    expect(dialog.props()).toEqual({
+      inboxId: 7,
+      profile,
+      displayName: 'Example Shop',
+    });
+    dialog.vm.$emit('updated', { about: 'New' });
+    expect(wrapper.emitted('businessProfileUpdated')).toEqual([
+      [{ about: 'New' }],
+    ]);
+
+    isAdmin.value = false;
+    const asAgent = mountComponent(
+      { business_profile: profile },
+      { inboxId: 7 }
+    );
+    expect(asAgent.findComponent(WhatsappBusinessProfileDialog).exists()).toBe(
+      false
+    );
+
+    isAdmin.value = true;
+    const notLoaded = mountComponent(
+      { business_profile: null },
+      { inboxId: 7 }
+    );
+    expect(
+      notLoaded.findComponent(WhatsappBusinessProfileDialog).exists()
+    ).toBe(false);
   });
 
   it('shows specific guidance for an expired display name status', () => {

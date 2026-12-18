@@ -248,7 +248,7 @@ describe('WhatsappVoiceCallsPage', () => {
       expect(openDialog).toHaveBeenCalled();
       expect(WhatsappVoiceCallsAPI.updateSettings).not.toHaveBeenCalled();
       expect(wrapper.findComponent(DialogStub).props('description')).toContain(
-        'desliga junto'
+        'desligam junto'
       );
 
       await confirmDialog();
@@ -637,5 +637,173 @@ describe('WhatsappVoiceCallsPage', () => {
     await mountPage('en');
     expect(summary()).toContain('Calls are working');
     expect(stepStatus('receive')).toBe('Ready');
+  });
+
+  describe('recording and transcription', () => {
+    const LANGUAGES = ['pt', 'en_US', 'es'];
+    const OFF = {
+      record: false,
+      transcribe: false,
+      purpose: '',
+      language: 'pt',
+    };
+    const ON = { ...OFF, record: true, purpose: 'melhorar o atendimento' };
+    const captureInbox = (capture, overrides = {}) => ({
+      ...EVENT,
+      capture,
+      capture_languages: LANGUAGES,
+      ...overrides,
+    });
+    const openCapture = async (capture, overrides) => {
+      given(captureInbox(capture, overrides), 'ENABLED');
+      await mountPage();
+      await header('capture').trigger('click');
+    };
+    const purposeField = () =>
+      step('capture').find('[data-test-id="whatsapp-calls-capture"] textarea');
+    const announcement = () =>
+      byTestId('whatsapp-calls-capture-announcement').text();
+    const submit = async () => {
+      await byTestId('whatsapp-calls-capture').trigger('submit');
+      await flushPromises();
+    };
+
+    it('is optional and starts with both off', async () => {
+      await openCapture(OFF);
+
+      expect(summary()).toContain('Ligações funcionando');
+      expect(stepStatus('capture')).toBe('Opcional');
+      expect(
+        byTestId('whatsapp-calls-capture-record').attributes('aria-checked')
+      ).toBe('false');
+      expect(
+        byTestId('whatsapp-calls-capture-transcribe').attributes('aria-checked')
+      ).toBe('false');
+      expect(purposeField().exists()).toBe(false);
+      expect(byTestId('whatsapp-calls-capture-save').exists()).toBe(false);
+    });
+
+    it('asks for the purpose before saving', async () => {
+      await openCapture(OFF);
+      await byTestId('whatsapp-calls-capture-record').trigger('click');
+      expect(byTestId('whatsapp-calls-capture-unsaved').exists()).toBe(true);
+      expect(purposeField().attributes('maxlength')).toBe('250');
+
+      await submit();
+      expect(byTestId('whatsapp-calls-capture-error').text()).toContain(
+        'Escreva o motivo'
+      );
+      expect(WhatsappVoiceCallsAPI.updateSettings).not.toHaveBeenCalled();
+    });
+
+    it('saves both with one purpose and one language and shows the announcement', async () => {
+      await openCapture(OFF);
+      await byTestId('whatsapp-calls-capture-record').trigger('click');
+      expect(announcement()).toContain('Esta ligação será gravada para: …');
+      await byTestId('whatsapp-calls-capture-transcribe').trigger('click');
+      await purposeField().setValue('  melhorar o atendimento ');
+      expect(announcement()).toContain(
+        'Esta ligação será gravada e transcrita para: melhorar o atendimento'
+      );
+      await byTestId('whatsapp-calls-capture-language')
+        .find('select')
+        .setValue('en_US');
+      expect(announcement()).toContain(
+        'This call will be recorded and transcribed for:'
+      );
+
+      const saved = {
+        record: true,
+        transcribe: true,
+        purpose: 'melhorar o atendimento',
+        language: 'en_US',
+      };
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValue({
+        data: settings(captureInbox(saved)),
+      });
+      await submit();
+
+      expect(WhatsappVoiceCallsAPI.updateSettings).toHaveBeenCalledWith(6, {
+        capture: saved,
+      });
+      expect(stepStatus('capture')).toBe('Gravando e transcrevendo');
+      expect(byTestId('whatsapp-calls-capture-unsaved').exists()).toBe(false);
+    });
+
+    it('turns off without asking for anything', async () => {
+      await openCapture(ON);
+      expect(stepStatus('capture')).toBe('Gravando');
+      await byTestId('whatsapp-calls-capture-record').trigger('click');
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValue({
+        data: settings(captureInbox({ ...ON, record: false })),
+      });
+      await submit();
+
+      expect(
+        WhatsappVoiceCallsAPI.updateSettings.mock.calls[0][1].capture
+      ).toMatchObject({ record: false, transcribe: false });
+      expect(alert).toHaveBeenCalledWith('Gravação e transcrição desligadas');
+      expect(stepStatus('capture')).toBe('Opcional');
+    });
+
+    it('keeps what was typed when another step is saved or the save fails', async () => {
+      await openCapture(OFF);
+      await byTestId('whatsapp-calls-capture-record').trigger('click');
+      await purposeField().setValue('auditoria');
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValueOnce({
+        data: settings(captureInbox(OFF, { outbound_enabled: true })),
+      });
+      await byTestId('whatsapp-outbound-calls-switch').trigger('click');
+      await flushPromises();
+      expect(purposeField().element.value).toBe('auditoria');
+
+      WhatsappVoiceCallsAPI.updateSettings.mockRejectedValueOnce(new Error());
+      await submit();
+      expect(purposeField().element.value).toBe('auditoria');
+      expect(stepStatus('capture')).toBe('Opcional');
+    });
+
+    it('does not count extra spaces in the purpose as a change', async () => {
+      await openCapture(ON);
+      await purposeField().setValue(' melhorar  o atendimento ');
+      expect(byTestId('whatsapp-calls-capture-unsaved').exists()).toBe(false);
+      await purposeField().setValue('melhorar a venda');
+      expect(byTestId('whatsapp-calls-capture-unsaved').exists()).toBe(true);
+    });
+
+    it('moves the focus to the step after saving', async () => {
+      await openCapture(ON);
+      await purposeField().setValue('auditoria');
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValue({
+        data: settings(captureInbox({ ...ON, purpose: 'auditoria' })),
+      });
+      byTestId('whatsapp-calls-capture-save').element.focus();
+      await submit();
+      expect(document.activeElement).toBe(header('capture').element);
+    });
+
+    it('asks before "Receber ligações" turns them off too', async () => {
+      await openCapture(ON);
+      await byTestId('whatsapp-calls-switch').trigger('click');
+      expect(openDialog).toHaveBeenCalled();
+      expect(WhatsappVoiceCallsAPI.updateSettings).not.toHaveBeenCalled();
+    });
+
+    it('is locked while "Receber ligações" is off', async () => {
+      given(captureInbox(ON, { enabled: false }), 'ENABLED');
+      await mountPage();
+      expect(stepStatus('capture')).toBe('Bloqueado: termine o passo 2');
+      expect(byTestId('whatsapp-calls-capture').exists()).toBe(false);
+    });
+
+    it('agents only see the choices', async () => {
+      isAdmin.value = false;
+      await openCapture(ON);
+      expect(
+        byTestId('whatsapp-calls-capture-record').attributes('disabled')
+      ).toBeDefined();
+      expect(purposeField().attributes('disabled')).toBeDefined();
+      expect(byTestId('whatsapp-calls-capture-save').exists()).toBe(false);
+    });
   });
 });

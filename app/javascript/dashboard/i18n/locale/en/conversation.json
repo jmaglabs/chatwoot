@@ -203,6 +203,13 @@
       "VOICE_CALL_FAILED": "Could not start the call.",
       "WHATSAPP_CALL_PERMISSION_REQUESTED": "Sent a call permission request to the contact. Try again once they accept.",
       "WHATSAPP_CALL_PERMISSION_PENDING": "Call permission request already sent recently. Try again once the contact accepts.",
+      "CALL_MENU": {
+        "BUTTON": "Call",
+        "VOICE": "Voice call",
+        "VOICE_WHATSAPP": "Voice call on WhatsApp",
+        "VOICE_PHONE": "Voice call by phone",
+        "VIDEO": "Video call"
+      },
       "AUTO_TRANSLATE": {
         "TURN_OFF": "Turn off auto-translate",
         "TURN_ON": "Turn on auto-translate",

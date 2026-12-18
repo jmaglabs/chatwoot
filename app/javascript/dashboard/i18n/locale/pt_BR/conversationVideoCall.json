@@ -1,6 +1,5 @@
 {
   "CONVERSATION_VIDEO_CALL": {
-    "BUTTON": "Chamada de vídeo",
     "CONFIRM": {
       "TITLE": "Iniciar chamada de vídeo?",
       "DESCRIPTION": "A chamada abre aqui mesmo na conversa e enviamos o link para {name}.",
