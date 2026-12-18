@@ -19,6 +19,7 @@ const emit = defineEmits(['apply']);
 const { t } = useI18n();
 const labels = useMapGetter('labels/getLabels');
 
+const buttonRef = ref(null);
 const searchRef = ref(null);
 const search = ref('');
 const picked = ref([]);
@@ -35,6 +36,12 @@ const onShow = async () => {
   searchRef.value?.focus();
 };
 
+// Otherwise the focus would go to the top of the page with the closed form.
+const close = hide => {
+  hide();
+  buttonRef.value?.$el?.focus();
+};
+
 const toggle = (title, checked) => {
   picked.value = checked
     ? [...picked.value, title]
@@ -43,7 +50,7 @@ const toggle = (title, checked) => {
 
 const apply = hide => {
   const chosen = picked.value;
-  hide();
+  close(hide);
   emit('apply', chosen);
 };
 </script>
@@ -52,6 +59,7 @@ const apply = hide => {
   <Popover disable-mobile-view align="start" @show="onShow">
     <template #default="{ isOpen }">
       <Button
+        ref="buttonRef"
         :label="props.label"
         :icon="icon"
         variant="ghost"
@@ -69,6 +77,7 @@ const apply = hide => {
         :aria-label="props.label"
         class="flex flex-col w-64 gap-2 p-3"
         @submit.prevent="picked.length && apply(hide)"
+        @keydown.esc.stop="close(hide)"
       >
         <input
           ref="searchRef"

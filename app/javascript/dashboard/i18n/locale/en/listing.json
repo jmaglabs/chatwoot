@@ -135,6 +135,7 @@
         "LABELS_MISSING": "These labels no longer exist.",
         "FORBIDDEN": "You do not have permission to do this.",
         "EXPORT_BUSY": "There are exports in progress. Wait for one to finish.",
+        "RESULT_LOST": "We could not find out the result. Check the list before you try again.",
         "UNKNOWN": "Could not finish. Try again."
       },
       "CONTACT": {
