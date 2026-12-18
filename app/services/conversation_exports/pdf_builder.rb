@@ -276,7 +276,7 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
     blocks = [header_block(entry)]
     tags = entry_tags(message)
     blocks.push(space(5), tags_block(tags)) if tags.any?
-    blocks.concat(body_blocks(message))
+    blocks.concat(template_header_blocks(message), body_blocks(message), template_footer_blocks(message))
     blocks.concat(referral_blocks(message.content_attributes&.dig('referral')))
     entry.attachments.each { |info| blocks.push(space(6), attachment_card(info)) }
     blocks.push(space(6), meta_block(entry))
@@ -310,6 +310,37 @@ class ConversationExports::PdfBuilder # rubocop:disable Metrics/ClassLength
     return unless params.is_a?(Hash)
 
     [params['name'], params['language']].compact_blank.join(' · ').presence || '—'
+  end
+
+  # Título do modelo do WhatsApp: texto, arquivo ou local que o cliente viu acima do corpo.
+  def template_header_blocks(message)
+    header = message.template_preview&.dig('header')
+    return [] if header.blank?
+
+    if header['type'] == 'text'
+      text = header['text']
+    else
+      details = header.values_at('name', 'address', 'latitude', 'longitude').compact_blank.join(' · ')
+      kind = header['type'] == 'document' ? 'file' : header['type']
+      text = [t("attachment_kinds.#{kind}"), details.presence].compact.join(': ')
+    end
+    [space(5), text_block([frag(text, size: 9.5, bold: true)], leading: 2, split: true)]
+  end
+
+  # Rodapé e botões do modelo, um botão por linha.
+  def template_footer_blocks(message)
+    preview = message.template_preview
+    return [] if preview.blank?
+
+    blocks = []
+    blocks.push(space(5), text_block([frag(preview['footer'], size: 8, color: palette(:muted))], split: true)) if preview['footer'].present?
+    Array(preview['buttons']).each do |button|
+      target = button.values_at('url', 'code', 'phone').compact_blank.first
+      frags = [frag("#{t('labels.template_button')}: ", size: 8, color: palette(:muted)), frag(button['text'].to_s, size: 8, bold: true)]
+      frags << frag(" · #{target}", size: 8, color: palette(:muted)) if target
+      blocks.push(space(4), text_block(frags, split: true))
+    end
+    blocks
   end
 
   def body_blocks(message)

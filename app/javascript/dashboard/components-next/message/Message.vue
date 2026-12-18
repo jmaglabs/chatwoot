@@ -141,6 +141,7 @@ const props = defineProps({
   senderId: { type: Number, default: null },
   senderType: { type: String, default: null },
   sourceId: { type: String, default: '' }, // eslint-disable-line vue/no-unused-properties
+  templatePreview: { type: Object, default: null },
 });
 
 const emit = defineEmits(['retry']);
@@ -476,6 +477,7 @@ const shouldRenderMessage = computed(() => {
     isAnIntegrationMessage ||
     hasWhatsappFlowResponse ||
     hasAdReferral ||
+    !!props.templatePreview ||
     isFailedMessage ||
     hasExternalError
   );

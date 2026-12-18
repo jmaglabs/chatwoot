@@ -72,6 +72,7 @@ pt_BR:
         kind: 'Tipo'
         provider_id: 'ID no provedor'
         template: 'Modelo'
+        template_button: 'Botão'
         url: 'Link'
         image_unavailable: '[Imagem indisponível]'
         deleted: 'Mensagem apagada'
