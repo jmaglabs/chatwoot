@@ -25,9 +25,12 @@ const SEGMENTS = [
 let wrapper;
 const render = props => {
   wrapper = mount(CallCaptures, {
-    props: { callId: 9, ...props },
+    props: { callId: 9, number: 12, ...props },
     attachTo: document.body,
     global: {
+      directives: {
+        tooltip: (el, { value }) => el.setAttribute('data-tip', value),
+      },
       plugins: [
         createI18n({
           legacy: false,
@@ -66,6 +69,65 @@ describe('CallCaptures', () => {
     play.mockRestore();
   });
 
+  it('says which call each action, audio and text belong to', async () => {
+    render({ recording: 'ready', transcript: 'ready' });
+    const about = id => {
+      const button = byTestId(id);
+      expect(button.attributes('data-tip')).toBe(
+        button.attributes('aria-label')
+      );
+      return [button.text(), button.attributes('aria-label')];
+    };
+    expect(about('call-recording-toggle')).toEqual([
+      'Gravação',
+      'Ouvir gravação da ligação #12',
+    ]);
+    expect(about('call-transcript-toggle')).toEqual([
+      'Transcrição',
+      'Ver transcrição da ligação #12',
+    ]);
+
+    await click('call-recording-toggle');
+    await click('call-transcript-toggle');
+    expect(about('call-recording-toggle')[1]).toBe(
+      'Fechar gravação da ligação #12'
+    );
+    expect(byTestId('call-recording-audio').attributes('aria-label')).toBe(
+      'Gravação da ligação #12'
+    );
+    expect(byTestId('call-transcript').text()).toContain(
+      'Transcrição da ligação #12'
+    );
+  });
+
+  it('does not show the id of the table as the number of the call', () => {
+    render({ recording: 'ready', number: null });
+    expect(byTestId('call-recording-toggle').attributes('aria-label')).toBe(
+      'Ouvir gravação da ligação'
+    );
+  });
+
+  it('takes the width of the text while closed and opens on demand', async () => {
+    const pause = vi
+      .spyOn(window.HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => {});
+    render({ recording: 'ready', transcript: 'ready' });
+    expect(wrapper.classes()).toContain('w-fit');
+
+    await click('call-recording-toggle');
+    expect(wrapper.classes()).toContain('w-full');
+    expect(byTestId('call-recording').isVisible()).toBe(true);
+
+    await click('call-recording-toggle');
+    expect(pause).toHaveBeenCalled();
+    expect(byTestId('call-recording').isVisible()).toBe(false);
+    expect(wrapper.classes()).toContain('w-fit');
+
+    await click('call-recording-toggle');
+    expect(WhatsappVoiceCallsAPI.recording).toHaveBeenCalledTimes(1);
+    pause.mockRestore();
+  });
+
   it('downloads nothing until the person asks', () => {
     render({ recording: 'ready', transcript: 'ready' });
     expect(WhatsappVoiceCallsAPI.recording).not.toHaveBeenCalled();
@@ -88,13 +150,12 @@ describe('CallCaptures', () => {
 
   it('plays the recording from memory and frees it at the end', async () => {
     render({ recording: 'ready' });
-    await click('call-recording-play');
+    await click('call-recording-toggle');
     const audio = byTestId('call-recording-audio');
     expect(WhatsappVoiceCallsAPI.recording).toHaveBeenCalledWith(9, 0);
     expect(audio.attributes('src')).toBe('blob:call');
     await audio.trigger('loadedmetadata');
     expect(play).toHaveBeenCalled();
-    expect(byTestId('call-recording-play').exists()).toBe(false);
 
     wrapper.unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:call');
@@ -102,11 +163,11 @@ describe('CallCaptures', () => {
 
   it('offers the file when the browser cannot play it', async () => {
     render({ recording: 'ready' });
-    await click('call-recording-play');
+    await click('call-recording-toggle');
     await byTestId('call-recording-audio').trigger('error');
     const link = byTestId('call-recording-download');
     expect(link.attributes('href')).toBe('blob:call');
-    expect(link.attributes('download')).toBe('ligacao-9.ogg');
+    expect(link.attributes('download')).toBe('ligacao-12.ogg');
   });
 
   it('brings one audio per agent of a transferred phone call', async () => {
@@ -115,7 +176,7 @@ describe('CallCaptures', () => {
       Promise.resolve({ data: { part } })
     );
     render({ source: 'twilio', recording: 'ready', parts: 2 });
-    await click('call-recording-play');
+    await click('call-recording-toggle');
 
     expect(TwilioVoiceCallsAPI.recording.mock.calls).toEqual([
       [9, 0],
@@ -132,8 +193,8 @@ describe('CallCaptures', () => {
     await audios[1].trigger('error');
     const links = wrapper.findAll('[data-test-id="call-recording-download"]');
     expect(links.map(link => link.attributes('download'))).toEqual([
-      'ligacao-9-1.mp3',
-      'ligacao-9-2.mp3',
+      'ligacao-12-1.mp3',
+      'ligacao-12-2.mp3',
     ]);
     wrapper.unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
@@ -189,19 +250,40 @@ describe('CallCaptures', () => {
     expect(byTestId('call-transcript-notice').classes()).toContain(
       'text-n-ruby-11'
     );
-    expect(byTestId('call-recording-play').exists()).toBe(false);
+    expect(byTestId('call-recording-toggle').exists()).toBe(false);
+  });
+
+  it('says quietly what Meta did not send', () => {
+    render({ recording: 'missing', transcript: 'ready' });
+    expect(byTestId('call-recording-notice').text()).toBe(
+      'Sem gravação: a Meta não enviou o arquivo. Isso pode acontecer em ligações muito curtas.'
+    );
+    expect(byTestId('call-recording-notice').classes()).toContain(
+      'text-n-slate-11'
+    );
+    expect(byTestId('call-recording-toggle').exists()).toBe(false);
+    expect(byTestId('call-transcript-toggle').exists()).toBe(true);
+  });
+
+  it('says it once when both are missing', () => {
+    render({ recording: 'missing', transcript: 'missing' });
+    expect(byTestId('call-both-notice').text()).toContain(
+      'Sem gravação nem transcrição'
+    );
+    expect(byTestId('call-recording-notice').exists()).toBe(false);
+    expect(byTestId('call-transcript-notice').exists()).toBe(false);
   });
 
   it('lets the person try again after an error', async () => {
     WhatsappVoiceCallsAPI.recording.mockRejectedValueOnce(new Error());
     WhatsappVoiceCallsAPI.transcript.mockRejectedValueOnce(new Error());
     render({ recording: 'ready', transcript: 'ready' });
-    await click('call-recording-play');
+    await click('call-recording-toggle');
     await click('call-transcript-toggle');
     expect(byTestId('call-recording-error').exists()).toBe(true);
     expect(byTestId('call-transcript-error').exists()).toBe(true);
 
-    await click('call-recording-play');
+    await click('call-recording-toggle');
     await click('call-transcript-toggle');
     expect(byTestId('call-recording-error').exists()).toBe(false);
     expect(byTestId('call-recording-audio').exists()).toBe(true);

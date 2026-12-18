@@ -38,18 +38,22 @@ const reasons = computed(() => {
 
 const actions = computed(() => {
   const ready = [
-    ['recording', 'PLAY', 'i-lucide-play'],
-    ['transcript', 'SHOW_TRANSCRIPT', 'i-lucide-file-text'],
+    ['recording', 'PLAY', 'OPEN_RECORDING', 'i-lucide-play'],
+    ['transcript', 'SHOW_TRANSCRIPT', 'OPEN_TRANSCRIPT', 'i-lucide-file-text'],
   ].filter(([kind]) => props.call[kind] === READY);
   if (props.isOpen && ready.length) {
     return [
       { kind: '', label: t('CALL_LOG.CAPTURES.CLOSE'), icon: 'i-lucide-x' },
     ];
   }
-  return ready.map(([kind, key, icon]) => ({
+  const call = t('WHATSAPP_VOICE_CALL.CAPTURES.NUMBERED_CALL', {
+    number: props.call.display_id,
+  });
+  return ready.map(([kind, key, name, icon]) => ({
     kind,
     icon,
     label: t(`WHATSAPP_VOICE_CALL.CAPTURES.${key}`),
+    name: t(`WHATSAPP_VOICE_CALL.CAPTURES.${name}`, { call }),
   }));
 });
 </script>
@@ -66,6 +70,7 @@ const actions = computed(() => {
         slate
         :icon="action.icon"
         :label="action.label"
+        :aria-label="action.name"
         :aria-expanded="isOpen"
         :data-testid="`call-log-open-${action.kind || 'nothing'}`"
         @click="emit('open', action.kind)"

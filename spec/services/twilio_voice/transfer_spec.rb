@@ -257,6 +257,7 @@ RSpec.describe TwilioVoice::Transfer do
   end
 
   it 'keeps the recordings of both agents' do
+    call.update!(conversation: create(:conversation, account: account, inbox: inbox))
     sids = Array.new(2) { "RE#{SecureRandom.hex(16)}" }
     (sids + [sids.last]).each do |sid|
       TwilioVoice::StatusUpdate.new(TwilioVoiceCall.find(call.id), { 'RecordingStatus' => 'completed', 'RecordingSid' => sid,
@@ -265,5 +266,8 @@ RSpec.describe TwilioVoice::Transfer do
 
     expect(call.reload).to have_attributes(recording_sid: sids.first, recording_sids: sids, recording_duration: 60)
     expect(call.push_payload[:recordings_count]).to eq(2)
+    expect(call.message.content_attributes['twilio_voice_call']).to include(
+      'display_id' => call.display_id, 'has_recording' => true, 'recording_parts' => 2
+    )
   end
 end

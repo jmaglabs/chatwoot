@@ -5,7 +5,7 @@
 #              (WhatsApp 24h window, Instagram 7 days...). With the window closed nothing is sent:
 #              the agent copies the link or uses an approved template.
 #   send_link! sends the link again (same rules).
-#   finish!    closes the room, writes "Chamada de vídeo encerrada..." and tells both browsers.
+#   finish!    closes the room, changes that line to "Chamada de vídeo encerrada..." and tells both browsers.
 class ConversationVideoCalls::RoomService
   pattr_initialize [:conversation!, :user]
 
@@ -15,7 +15,7 @@ class ConversationVideoCalls::RoomService
 
     call = conversation_calls.create!(account: conversation.account, created_by: user,
                                       expires_at: ConversationVideoCall.link_ttl.from_now)
-    activity! { I18n.t('conversation_video_calls.activity.started', agent: agent_name) }
+    write_line!(call) { I18n.t('conversation_video_calls.activity.started', agent: agent_name) }
     ConversationVideoCalls::ExpireJob.set(wait_until: call.expires_at).perform_later(call.id)
     send_link!(call)
     [call, true]
@@ -44,7 +44,7 @@ class ConversationVideoCalls::RoomService
     end
     return call unless closed
 
-    activity! { finish_text(call, reason) }
+    write_line!(call) { finish_text(call, reason) }
     ActionCable.server.broadcast(VideoCallChannel.stream_name(call), { from: 'server', kind: 'ended' })
     call
   end
@@ -65,10 +65,15 @@ class ConversationVideoCalls::RoomService
     I18n.t("conversation_video_calls.activity.#{key}", agent: agent_name, detail: detail)
   end
 
-  def activity!(&)
+  # One line per call, as in the WhatsApp and phone calls.
+  def write_line!(call, &)
+    attributes = { 'conversation_video_call' => { 'id' => call.id, 'display_id' => call.display_id, 'status' => call.status } }
     content = with_account_locale(&)
-    conversation.messages.create!(account_id: conversation.account_id, inbox_id: conversation.inbox_id,
-                                  message_type: :activity, content: content)
+    return call.message.update!(content: content, content_attributes: call.message.content_attributes.merge(attributes)) if call.message
+
+    message = conversation.messages.create!(account_id: conversation.account_id, inbox_id: conversation.inbox_id,
+                                            message_type: :activity, content: content, content_attributes: attributes)
+    call.update!(message: message)
   end
 
   def agent_name

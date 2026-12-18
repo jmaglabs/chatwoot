@@ -72,7 +72,8 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
     return render_conflict unless @call.accepting? && @call.agent_id == Current.user.id
 
     api_client.accept(@call.provider_call_id, @call.sdp_answer, callback_data: "chatwoot-call-#{@call.id}")
-    @call.update!(status: 'in_progress', answered_at: Time.zone.now, sdp_offer: nil)
+    @call.update!(status: 'in_progress', answered_at: Time.zone.now, sdp_offer: nil,
+                  details: @call.details.merge('captures_requested' => @call.inbox.channel.voice_call_captures))
     notify_and_render
   rescue Whatsapp::VoiceCalls::ApiClient::Error => e
     close_call('failed', error: e)
@@ -104,7 +105,7 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
 
   def recording
     response.headers['Cache-Control'] = 'private, no-store'
-    send_data @call.recording.download, type: 'audio/ogg', disposition: 'inline', filename: "call-#{@call.id}.ogg"
+    send_data @call.recording.download, type: 'audio/ogg', disposition: 'inline', filename: "call-#{@call.display_id}.ogg"
   end
 
   def transcript

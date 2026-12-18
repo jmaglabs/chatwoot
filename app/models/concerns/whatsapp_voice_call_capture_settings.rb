@@ -34,6 +34,11 @@ module WhatsappVoiceCallCaptureSettings
     { recording: (announced if settings[:record]), transcription: (announced if settings[:transcribe]) }.compact
   end
 
+  # The same choices with our names for the files, kept in each call (WhatsappVoiceCallCaptures#captures_requested).
+  def voice_call_captures
+    [('recording' if record_voice_calls?), ('transcript' if transcribe_voice_calls?)].compact
+  end
+
   # Why these choices cannot be saved, or nil. Turning both off is always allowed.
   def voice_call_capture_error(record:, transcribe:, purpose:, language:)
     return unless record || transcribe

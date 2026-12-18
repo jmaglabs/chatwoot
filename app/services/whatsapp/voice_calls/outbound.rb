@@ -145,7 +145,7 @@ class Whatsapp::VoiceCalls::Outbound
     WhatsappVoiceCall.create!(
       account_id: conversation.account_id, inbox: inbox, contact_id: conversation.contact_id, conversation: conversation,
       agent: user, direction: 'outbound', status: 'dialing', sdp_offer: sdp_offer,
-      provider_call_id: "pending-#{SecureRandom.uuid}", details: { 'to' => identifier }
+      provider_call_id: "pending-#{SecureRandom.uuid}", details: { 'to' => identifier, 'captures_requested' => channel.voice_call_captures }
     )
   end
 

@@ -67,8 +67,9 @@ class Whatsapp::VoiceCalls::Notifier
   end
 
   def content_attributes
-    { 'whatsapp_voice_call' => { 'id' => @call.id, 'status' => @call.status, 'duration_seconds' => @call.duration_seconds,
-                                 **@call.capture_states } }
+    { 'whatsapp_voice_call' => { 'id' => @call.id, 'display_id' => @call.display_id, 'status' => @call.status,
+                                 'direction' => @call.direction, 'duration_seconds' => @call.duration_seconds,
+                                 **@call.missing_captures, **@call.capture_states } }
   end
 
   def log_params

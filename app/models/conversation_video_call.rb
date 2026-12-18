@@ -3,6 +3,7 @@
 # Table name: conversation_video_calls
 #
 #  id              :bigint           not null, primary key
+#  display_id      :integer
 #  end_reason      :string(20)
 #  ended_at        :datetime
 #  expires_at      :datetime         not null
@@ -16,9 +17,11 @@
 #  conversation_id :bigint           not null
 #  created_by_id   :bigint
 #  ended_by_id     :bigint
+#  message_id      :bigint
 #
 # Indexes
 #
+#  index_conversation_video_calls_on_account_id_and_display_id  (account_id,display_id) UNIQUE
 #  index_conversation_video_calls_on_account_id_and_created_at   (account_id,created_at)
 #  index_conversation_video_calls_on_conversation_id_and_status  (conversation_id,status)
 #  index_conversation_video_calls_on_token                       (token) UNIQUE
@@ -29,6 +32,8 @@
 # The contact joins through the public link /video-call/:token, which is a random 256-bit token,
 # works only for this room and dies when the call ends or expires.
 class ConversationVideoCall < ApplicationRecord
+  include NumberedCall
+
   TOKEN_FORMAT = /\A[a-f0-9]{64}\z/
   DEFAULT_ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }].freeze
   # Once the contact is in, the room stays open up to this long (the agent normally hangs up first).
@@ -36,6 +41,7 @@ class ConversationVideoCall < ApplicationRecord
 
   belongs_to :account
   belongs_to :conversation
+  belongs_to :message, optional: true
   belongs_to :created_by, class_name: 'User', optional: true
   belongs_to :ended_by, class_name: 'User', optional: true
 
@@ -98,6 +104,7 @@ class ConversationVideoCall < ApplicationRecord
   def payload
     {
       id: id,
+      display_id: display_id,
       conversation_id: conversation.display_id,
       status: status,
       usable: usable?,

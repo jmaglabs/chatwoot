@@ -66,6 +66,7 @@ en:
       not_included: "What is not in this file"
     fields:
       id: "ID"
+      call_number: "Call number"
       name: "Name"
       middle_name: "Middle name"
       last_name: "Last name"

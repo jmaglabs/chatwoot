@@ -128,6 +128,18 @@ RSpec.describe 'WhatsApp voice calls API', type: :request do
       expect(call.sdp_offer).to be_nil
     end
 
+    it 'keeps in the call what was asked for at that moment', :aggregate_failures do
+      stub_meta('accept')
+      channel.provider_config.merge!('record_voice_calls' => true, 'transcribe_voice_calls' => false)
+      channel.save!(validate: false)
+
+      post "#{base_url}/#{call.id}/accept", headers: agent.create_new_auth_token, as: :json
+      channel.provider_config.merge!('record_voice_calls' => false, 'transcribe_voice_calls' => true)
+      channel.save!(validate: false)
+
+      expect(call.reload.captures_requested).to eq(['recording'])
+    end
+
     it 'only lets the agent who pre-accepted finish the accept' do
       post "#{base_url}/#{call.id}/accept", headers: other_agent.create_new_auth_token, as: :json
       expect(response).to have_http_status(:conflict)
