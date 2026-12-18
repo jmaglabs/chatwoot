@@ -14,6 +14,15 @@ class CrmAdsAPI extends ApiClient {
   find(adId, params, signal) {
     return axios.get(`${this.url}/${adId}`, { params, signal });
   }
+
+  // Spend and return of a period (administrators only).
+  report(params, signal) {
+    return axios.get(`${this.baseUrl()}/crm/ad_report`, { params, signal });
+  }
+
+  reportCsv(params) {
+    return axios.get(`${this.baseUrl()}/crm/ad_report.csv`, { params });
+  }
 }
 
 export default new CrmAdsAPI();

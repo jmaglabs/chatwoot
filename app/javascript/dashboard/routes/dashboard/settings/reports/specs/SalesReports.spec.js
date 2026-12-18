@@ -182,7 +182,9 @@ describe('Sales report', () => {
     const ads = wrapper.find('[data-testid="sales-ads"]');
     expect(ads.find('[data-testid="stat-ads_clicks"]').text()).toContain('9');
     expect(ads.find('[data-testid="stat-ads_won"]').text()).toContain('1');
-    expect(ads.text()).toContain('Sem gasto nem impressões');
+    expect(ads.text()).toContain(
+      'O gasto e o retorno ficam na página Anúncios'
+    );
   });
 
   it('points to the funnels when the account has none', async () => {
@@ -245,5 +247,26 @@ describe('Sales report', () => {
       false
     );
     expect(wrapper.find('[data-testid="stat-created"]').exists()).toBe(true);
+  });
+
+  it('shows spend and return per currency when the API sends them', async () => {
+    SalesReportsAPI.get.mockResolvedValueOnce({
+      data: report({
+        ad_spend: [
+          { currency: 'BRL', spend: 200, revenue: 500, return: 2.5, sales: 3 },
+          { currency: 'USD', spend: 0, revenue: 0, return: null, sales: 0 },
+        ],
+      }),
+    });
+    const wrapper = mount(SalesReports, {
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    });
+    await flushPromises();
+    const rows = wrapper.findAll('[data-testid="sales-ad-spend"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].text()).toContain('200,00');
+    expect(rows[0].text()).toContain('2,5x');
+    expect(wrapper.text()).toContain('último anúncio clicado');
+    wrapper.unmount();
   });
 });

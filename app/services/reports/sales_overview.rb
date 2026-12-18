@@ -10,6 +10,8 @@
 #             by rule and by lead source, and how many have a card / a won card
 #   ads       totals of Crm::Ads::Metrics for the period; nil when the account
 #             never received a click from an ad
+#   ad_spend  spend, sold value and return of the ads per currency, for
+#             administrators only (`with_money`); [] without ad accounts
 #   daily     leads, cards created and cards won per day
 class Reports::SalesOverview
   PERIODS = Crm::Funnels::MetricsService::ALLOWED_DAYS
@@ -22,11 +24,12 @@ class Reports::SalesOverview
     PERIODS.include?(days) ? days : DEFAULT_PERIOD
   end
 
-  def initialize(account:, days: DEFAULT_PERIOD, time_zone: nil)
+  def initialize(account:, days: DEFAULT_PERIOD, time_zone: nil, with_money: false)
     @account = account
     @days = self.class.period(days)
     @zone = ActiveSupport::TimeZone[time_zone.to_s] || ActiveSupport::TimeZone['UTC']
     @since = @days.days.ago
+    @with_money = with_money
   end
 
   def perform
@@ -38,6 +41,7 @@ class Reports::SalesOverview
       funnels: funnel_rows,
       leads: leads,
       ads: ads,
+      ad_spend: @with_money ? Crm::Ads::Report.money_summaries(@account, days: @days) : [],
       daily: daily
     }
   end
