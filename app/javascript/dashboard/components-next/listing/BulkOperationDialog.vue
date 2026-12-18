@@ -139,6 +139,15 @@ const finish = () => {
   closeDialog();
 };
 
+// The action was accepted, but nobody can say how it ended: the list shows what changed.
+const lose = () => {
+  clearTimeout(quietTimer);
+  emit('finished', operation.value);
+  phase.value = 'idle';
+  closeDialog();
+  useAlert(t('LISTING.OPERATION.ERRORS.RESULT_LOST'));
+};
+
 const giveUp = error => {
   phase.value = 'idle';
   closeDialog();
@@ -153,6 +162,7 @@ const send = async () => {
       labels: request.value.labels,
       confirmCount: isDelete.value ? count.value : undefined,
       onFinish: finish,
+      onLost: lose,
     });
     emit('accepted');
     if (!started) {
