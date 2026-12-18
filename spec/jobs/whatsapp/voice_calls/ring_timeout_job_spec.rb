@@ -33,6 +33,13 @@ RSpec.describe Whatsapp::VoiceCalls::RingTimeoutJob do
                                 status: 'dialing', sdp_offer: 'v=0', sdp_answer: 'v=0 answer')
     end
     let(:meta_url) { "https://graph.facebook.com/v23.0/#{channel.provider_config['phone_number_id']}/calls" }
+    let(:settings_url) { meta_url.sub(%r{/calls\z}, '/settings') }
+    let(:sip_on) { { calling: { status: 'ENABLED', sip: { status: 'ENABLED', servers: [{ hostname: 'sip.example.com' }] } } } }
+
+    before do
+      stub_request(:get, settings_url).to_return(status: 200, body: '{"calling":{"status":"ENABLED"}}',
+                                                 headers: { 'Content-Type' => 'application/json' })
+    end
 
     it 'gives up on an unanswered call and hangs up at Meta' do
       stub = stub_request(:post, meta_url).with(body: hash_including('call_id' => 'wacid.out', 'action' => 'terminate'))
@@ -49,6 +56,27 @@ RSpec.describe Whatsapp::VoiceCalls::RingTimeoutJob do
       stub_request(:post, meta_url).to_return(status: 400, body: '{"error":{"message":"gone"}}', headers: { 'Content-Type' => 'application/json' })
       described_class.perform_now(outbound_call.id)
       expect(outbound_call.reload).to be_missed
+    end
+
+    context 'when the number is tied to another calling system (SIP)' do
+      before do
+        stub_request(:post, meta_url).to_return(status: 200, body: '{"success":true}', headers: { 'Content-Type' => 'application/json' })
+        stub_request(:get, settings_url).to_return(status: 200, body: sip_on.to_json, headers: { 'Content-Type' => 'application/json' })
+      end
+
+      it 'keeps that as the reason of a call Meta never sent an event about' do
+        described_class.perform_now(outbound_call.id)
+        expect(outbound_call.reload).to be_missed
+        expect(outbound_call.push_payload).to include(problem: 'sip_active')
+      end
+
+      it 'does not ask when the customer phone rang' do
+        outbound_call.update!(meta_status: 'RINGING')
+        described_class.perform_now(outbound_call.id)
+        expect(outbound_call.reload).to be_missed
+        expect(outbound_call.push_payload).to include(problem: nil)
+        expect(a_request(:get, settings_url)).not_to have_been_made
+      end
     end
   end
 end

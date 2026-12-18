@@ -34,6 +34,7 @@ vi.mock('dashboard/api/whatsappVoiceCalls', () => ({
     updateSettings: vi.fn(),
     getMetaStatus: vi.fn(),
     setMetaCalling: vi.fn(),
+    turnMetaSipOff: vi.fn(),
   },
 }));
 
@@ -56,14 +57,16 @@ const DialogStub = {
   methods: { open: openDialog, close: closeDialog },
 };
 
-const given = (inbox, status, error = null) => {
+const given = (inbox, status, error = null, sip = undefined) => {
   WhatsappVoiceCallsAPI.getSettings.mockResolvedValue({
     data: settings(inbox),
   });
   WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
-    data: { status, error },
+    data: { status, error, sip },
   });
 };
+const SIP_ON = { enabled: true, servers: ['sip.example.com'] };
+const SIP_OFF = { enabled: false, servers: ['sip.example.com'] };
 
 const render = (locale = 'pt_BR') =>
   mount(WhatsappVoiceCallsPage, {
@@ -443,6 +446,134 @@ describe('WhatsappVoiceCallsPage', () => {
       expect(WhatsappVoiceCallsAPI.getMetaStatus).toHaveBeenCalledTimes(2);
       expect(byTestId('whatsapp-calls-meta-status').text()).toContain(
         'desativadas na Meta'
+      );
+    });
+  });
+
+  describe('number still tied to another calling system (SIP)', () => {
+    it('warns on the number step and locks the next ones, even with Calling on', async () => {
+      given({ ...EVENT, enabled: false }, 'ENABLED', null, SIP_ON);
+      await mountPage();
+
+      expect(summary()).toContain('ainda está ligado a outro sistema');
+      expect(summary()).toContain('0 de 3 passos prontos');
+      expect(openSteps()).toEqual(['number']);
+      expect(stepStatus('number')).toBe('Com problema');
+      ['receive', 'events', 'outbound'].forEach(key =>
+        expect(stepStatus(key)).toBe('Bloqueado: termine o passo 1')
+      );
+      expect(byTestId('whatsapp-calls-sip-notice').text()).toContain(
+        'servidor sip.example.com'
+      );
+      expect(byTestId('whatsapp-calls-meta-status').exists()).toBe(false);
+      expect(byTestId('whatsapp-calls-meta-enable').exists()).toBe(false);
+      expect(byTestId('whatsapp-calls-meta-disable').exists()).toBe(false);
+    });
+
+    it('also warns an inbox that was working, and lets it be turned off', async () => {
+      given({ ...EVENT, outbound_enabled: true }, 'ENABLED', null, {
+        enabled: true,
+        servers: [],
+      });
+      await mountPage();
+
+      expect(byTestId('whatsapp-calls-sip-notice').text()).toBe(
+        ptBR.WHATSAPP_VOICE_CALL.SETTINGS.SIP.NOTICE
+      );
+      expect(stepStatus('receive')).toBe('Com problema');
+      expect(byTestId('whatsapp-calls-needs-meta').text()).toContain(
+        'ligado a outro sistema'
+      );
+      expect(byTestId('whatsapp-outbound-calls-warning').text()).toContain(
+        'ligado a outro sistema'
+      );
+      expect(byTestId('whatsapp-calls-switch').element.disabled).toBe(false);
+    });
+
+    it('shows no conflict when only the stored servers are left', async () => {
+      given(EVENT, 'ENABLED', null, SIP_OFF);
+      await mountPage();
+
+      expect(byTestId('whatsapp-calls-sip-notice').exists()).toBe(false);
+      expect(summary()).toContain('Ligações funcionando');
+    });
+
+    it('turns it off after confirmation and goes on to the next step', async () => {
+      given({ enabled: false }, 'ENABLED', null, SIP_ON);
+      WhatsappVoiceCallsAPI.turnMetaSipOff.mockResolvedValue({
+        data: { status: 'DISABLED', error: null, sip: SIP_OFF },
+      });
+      await mountPage();
+      await byTestId('whatsapp-calls-sip-off').trigger('click');
+
+      expect(openDialog).toHaveBeenCalled();
+      expect(WhatsappVoiceCallsAPI.turnMetaSipOff).not.toHaveBeenCalled();
+      expect(wrapper.findComponent(DialogStub).props('description')).toContain(
+        'param de chegar no outro sistema'
+      );
+      await confirmDialog();
+
+      expect(WhatsappVoiceCallsAPI.turnMetaSipOff).toHaveBeenCalledWith(6);
+      expect(alert).toHaveBeenCalledWith('Número desligado do sistema antigo');
+      expect(byTestId('whatsapp-calls-sip-notice').exists()).toBe(false);
+      // Calling came off: the same step now asks to turn it on.
+      expect(stepStatus('number')).toBe('Faça agora');
+      expect(byTestId('whatsapp-calls-meta-enable').exists()).toBe(true);
+    });
+
+    it.each([
+      ['sip_still_active', 'ainda mostra o número ligado ao outro sistema'],
+      ['sip_unconfirmed', 'não deu para confirmar'],
+      ['190', 'A conexão com a Meta expirou'],
+    ])('keeps the notice when it did not work (%s)', async (code, text) => {
+      given({ enabled: false }, 'ENABLED', null, SIP_ON);
+      WhatsappVoiceCallsAPI.turnMetaSipOff.mockRejectedValue({
+        response: { data: { status: 'ERROR', error: { code } } },
+      });
+      await mountPage();
+      await byTestId('whatsapp-calls-sip-off').trigger('click');
+      await confirmDialog();
+
+      expect(byTestId('whatsapp-calls-meta-error').text()).toContain(text);
+      expect(byTestId('whatsapp-calls-sip-notice').exists()).toBe(true);
+      expect(alert).not.toHaveBeenCalledWith(
+        'Número desligado do sistema antigo'
+      );
+    });
+
+    it('shows the notice when the server refuses because SIP came back', async () => {
+      given({ enabled: false }, 'ENABLED');
+      const refused = { response: { data: { error: 'sip_active' } } };
+      WhatsappVoiceCallsAPI.updateSettings.mockRejectedValue(refused);
+      await mountPage();
+      given({ enabled: false }, 'ENABLED', null, SIP_ON);
+      await byTestId('whatsapp-calls-turn-on').trigger('click');
+      await flushPromises();
+
+      expect(byTestId('whatsapp-calls-sip-notice').exists()).toBe(true);
+      expect(alert).toHaveBeenCalledWith(
+        ptBR.WHATSAPP_VOICE_CALL.SETTINGS.SIP.REFUSED
+      );
+      wrapper.unmount();
+
+      given({ enabled: false }, 'DISABLED');
+      WhatsappVoiceCallsAPI.setMetaCalling.mockRejectedValue(refused);
+      await mountPage();
+      given({ enabled: false }, 'ENABLED', null, SIP_ON);
+      await byTestId('whatsapp-calls-meta-enable').trigger('click');
+      await confirmDialog();
+      expect(byTestId('whatsapp-calls-sip-notice').exists()).toBe(true);
+      expect(byTestId('whatsapp-calls-meta-error').exists()).toBe(false);
+    });
+
+    it('has no button for who is not an administrator', async () => {
+      isAdmin.value = false;
+      given({ enabled: false }, 'ENABLED', null, SIP_ON);
+      await mountPage();
+
+      expect(byTestId('whatsapp-calls-sip-off').exists()).toBe(false);
+      expect(byTestId('whatsapp-calls-sip-help').text()).toContain(
+        'Peça a um administrador'
       );
     });
   });

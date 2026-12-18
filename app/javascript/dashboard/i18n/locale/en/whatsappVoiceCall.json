@@ -28,7 +28,8 @@
       "OUTSIDE_HOURS": "Outside the sending hours of this inbox. Call within the configured hours.",
       "NOT_MEMBER": "Only agents of this inbox can call.",
       "NO_ANSWER": "The customer did not answer.",
-      "DECLINED": "The customer declined the call."
+      "DECLINED": "The customer declined the call.",
+      "SIP_ACTIVE": "This number is connected to another calling system, so the call cannot go out from here. Tell an account administrator."
     },
     "SETTINGS": {
       "TAB": "Calls",
@@ -50,7 +51,8 @@
           "EVENTS": "Next step: confirm that calls reach Chatwoot."
         },
         "NUMBER_OFF": "Customers cannot call: the number is turned off at Meta. Turn it on in step 1.",
-        "NUMBER_ERROR": "Could not confirm the number at Meta. See what to do in step 1."
+        "NUMBER_ERROR": "Could not confirm the number at Meta. See what to do in step 1.",
+        "SIP_ON": "Calls do not arrive here: the number is still connected to another system. Fix it in step 1."
       },
       "STATUS": {
         "DONE": "Ready",
@@ -83,8 +85,21 @@
           "CALLS_FIELD": "Meta did not turn it on: the \"calls\" field is not subscribed in the Meta app. Subscribe it (see step 3) and try again.",
           "LOW_QUALITY": "Meta turned calling off for this number for a while because of low quality. Wait for the restriction to end and try again.",
           "NO_STATUS": "Meta did not say whether calling is on. If you have not turned it on yet, click the button.",
-          "GENERIC": "Meta refused the request. Try again in a moment; if it continues, check the number in WhatsApp Manager. Meta's answer: {message}"
+          "GENERIC": "Meta refused the request. Try again in a moment; if it continues, check the number in WhatsApp Manager. Meta's answer: {message}",
+          "SIP_STILL_ON": "Meta took the request but still shows the number connected to the other system. Wait a little and click \"Check again\". If it continues, turn SIP off in the old system.",
+          "SIP_UNCONFIRMED": "Meta took the request, but it could not be confirmed. Click \"Check again\" in a moment."
         }
+      },
+      "SIP": {
+        "NOTICE": "This number is still connected to another calling system. Meanwhile, calls do not arrive here.",
+        "NOTICE_SERVER": "This number is still connected to another calling system (server {servers}). Meanwhile, calls do not arrive here.",
+        "HELP": "If you no longer use the old system, turn it off here. If you still use it, leave it as it is: the number only works in one place at a time.",
+        "HELP_AGENT": "Ask an account administrator to turn off the old system.",
+        "TURN_OFF": "Turn off in the old system and use here",
+        "STEP_PROBLEM": "It is on here, but the number is still connected to another system. Finish step 1.",
+        "REFUSED": "The number is connected to another calling system. Fix it in step 1.",
+        "OFF_OK": "Number disconnected from the old system",
+        "OFF_ERROR": "Could not disconnect the number from the old system. See why in step 1."
       },
       "RECEIVE": {
         "TITLE": "Receive calls",
@@ -134,6 +149,11 @@
           "DESCRIPTION": "Customers can no longer call {phone} on WhatsApp, and agents can no longer call them.",
           "CONFIRM": "Turn off"
         },
+        "SIP_OFF": {
+          "TITLE": "Turn off in the old system and use here?",
+          "DESCRIPTION": "Calls to {phone} stop arriving at the other system. Then finish the steps on this screen to use calls here. No call is made now.",
+          "CONFIRM": "Turn off"
+        },
         "RECEIVE_OFF": {
           "TITLE": "Turn off \"Receive calls\"?",
           "DESCRIPTION": "\"Make calls\" depends on this step and turns off with it. To call customers again, you will need to turn both on again.",
@@ -178,7 +198,8 @@
         "outside_hours": "Outside the sending hours of this inbox. Call within the configured hours.",
         "call_in_progress": "There is already a call in progress with this customer.",
         "outside_messaging_window": "To ask for permission, the customer must have messaged you in the last 24 hours.",
-        "invalid_offer": "The browser could not prepare the call. Try again."
+        "invalid_offer": "The browser could not prepare the call. Try again.",
+        "sip_active": "This number is connected to another calling system, so you cannot call from here. Tell an account administrator."
       }
     }
   }

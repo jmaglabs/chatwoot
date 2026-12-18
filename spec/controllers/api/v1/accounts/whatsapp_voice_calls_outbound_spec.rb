@@ -115,6 +115,8 @@ RSpec.describe 'WhatsApp outbound calls API', type: :request do
     end
 
     it 'returns the Meta error code' do
+      stub_request(:get, calls_url.sub(%r{/calls\z}, '/settings'))
+        .to_return(status: 200, body: { calling: { status: 'ENABLED' } }.to_json, headers: { 'Content-Type' => 'application/json' })
       stub_request(:post, calls_url).to_return(status: 400, body: { error: { message: 'No permission', code: 138_006 } }.to_json,
                                                headers: { 'Content-Type' => 'application/json' })
 
