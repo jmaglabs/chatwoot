@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
 import { useAlert } from 'dashboard/composables';
@@ -54,6 +54,7 @@ const PICTURE_MAX_MEGABYTES = 5;
 
 const dialogRef = ref(null);
 const fileInputRef = ref(null);
+const resultRef = ref(null);
 const form = reactive({});
 // What is at Meta now. Only the fields that differ from it are sent.
 const current = reactive({});
@@ -219,7 +220,11 @@ const save = async () => {
   if (saved.value.includes('picture')) removePicture();
   isSaving.value = false;
 
-  if (failed.value.length) return;
+  if (failed.value.length) {
+    await nextTick();
+    resultRef.value?.scrollIntoView?.({ block: 'center' });
+    return;
+  }
   useAlert(t(`${BASE_KEY}.${profile ? 'SUCCESS' : 'SUCCESS_NOT_READ'}`));
   dialogRef.value.close();
 };
@@ -249,7 +254,7 @@ defineExpose({ open });
           :name="displayName"
           :size="72"
           rounded-full
-          class="shrink-0"
+          class="shrink-0 [&_img]:size-full [&_img]:object-cover"
         />
         <div class="flex flex-col gap-2 min-w-0">
           <div class="flex flex-wrap gap-2">
@@ -356,6 +361,7 @@ defineExpose({ open });
 
     <div
       v-if="failed.length && !isSaving"
+      ref="resultRef"
       role="alert"
       class="flex flex-col gap-2 p-3 text-sm rounded-lg border border-n-ruby-6 bg-n-ruby-3 text-n-slate-12"
     >

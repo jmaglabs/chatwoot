@@ -1238,7 +1238,7 @@
           "DESCRIPTION": "What you save here is what your customers see on WhatsApp. Only the fields you change are sent.",
           "CHANGE_PICTURE": "Change photo",
           "UNDO_PICTURE": "Undo",
-          "PICTURE_HELP": "JPG or PNG, up to {size} MB.",
+          "PICTURE_HELP": "JPG or PNG, up to {size} MB. A square photo works best.",
           "PICTURE_PREVIEW": "This is a preview. The photo only changes when you save.",
           "PICTURE_TYPE_ERROR": "The photo must be a JPG or PNG file.",
           "PICTURE_SIZE_ERROR": "The photo is too large. Use a file of up to {size} MB.",

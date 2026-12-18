@@ -1238,7 +1238,7 @@
           "DESCRIPTION": "O que você salvar aqui é o que seus clientes veem no WhatsApp. Só vão os campos que você mudar.",
           "CHANGE_PICTURE": "Trocar foto",
           "UNDO_PICTURE": "Desfazer",
-          "PICTURE_HELP": "JPG ou PNG, até {size} MB.",
+          "PICTURE_HELP": "JPG ou PNG, até {size} MB. Prefira uma foto quadrada.",
           "PICTURE_PREVIEW": "Esta é só a prévia. A foto muda quando você salvar.",
           "PICTURE_TYPE_ERROR": "A foto precisa ser um arquivo JPG ou PNG.",
           "PICTURE_SIZE_ERROR": "A foto é grande demais. Use um arquivo de até {size} MB.",
