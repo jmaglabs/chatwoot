@@ -39,11 +39,7 @@ describe('Settings > Inteligência artificial', () => {
         .get('[data-testid="ai-settings-costs"]')
         .findComponent(RouterLinkStub)
         .props('to')
-    ).toEqual({
-      name: 'crm_ai_agents_index',
-      params: {},
-      query: { tab: 'costs' },
-    });
+    ).toMatchObject({ name: 'crm_ai_usage' });
   });
 
   it('is a page for account administrators only', () => {

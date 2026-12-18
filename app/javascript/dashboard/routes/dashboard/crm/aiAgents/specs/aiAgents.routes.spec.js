@@ -1,0 +1,63 @@
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { routes } from '../aiAgents.routes';
+import crmAiRoutes from '../../../settings/crmAi/crmAi.routes';
+
+vi.mock('../../../settings/SettingsWrapper.vue', () => ({ default: {} }));
+vi.mock('../../../settings/crmAi/AiSettingsPage.vue', () => ({ default: {} }));
+
+const page = { template: '<div />' };
+const base = '/app/accounts/7';
+
+const buildRouter = () =>
+  createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: page },
+      ...routes.map(route => ({
+        ...route,
+        path: `/app/accounts/:accountId/${route.path}`,
+        component: page,
+      })),
+      { path: `${base}/alerts`, name: 'crm_alerts', component: page },
+      { path: `${base}/settings/ai`, name: 'settings_ai', component: page },
+      crmAiRoutes.routes.find(route => route.name === 'crm_ai_settings_index'),
+    ],
+  });
+
+const open = async path => {
+  const router = buildRouter();
+  await router.push(`${base}/${path}`);
+  return router.currentRoute.value;
+};
+
+describe('AI agent routes', () => {
+  it.each([
+    ['ai-agents', 'crm_ai_agents_index'],
+    ['ai-agents/new', 'crm_ai_agents_new'],
+    ['ai-agents/3', 'crm_ai_agents_edit'],
+    ['ai-knowledge', 'crm_ai_knowledge'],
+    ['ai-usage', 'crm_ai_usage'],
+  ])('opens %s with its own address', async (path, name) => {
+    const route = await open(path);
+
+    expect(route.name).toBe(name);
+    expect(route.meta).toEqual({
+      permissions: ['administrator'],
+      featureFlag: 'ai_agents',
+    });
+  });
+
+  it.each([
+    ['ai-agents?tab=agents', 'crm_ai_agents_index', '/ai-agents?tab=agents'],
+    ['ai-agents?tab=knowledge', 'crm_ai_knowledge', '/ai-knowledge'],
+    ['ai-agents?tab=costs', 'crm_ai_usage', '/ai-usage'],
+    ['ai-agents?tab=handoffs', 'crm_alerts', '/alerts'],
+    ['ai-agents?tab=provider', 'settings_ai', '/settings/ai'],
+    ['settings/crm-ai', 'crm_ai_usage', '/ai-usage'],
+  ])('keeps the old address %s working', async (path, name, address) => {
+    const route = await open(path);
+
+    expect(route.name).toBe(name);
+    expect(route.fullPath).toBe(`${base}${address}`);
+  });
+});

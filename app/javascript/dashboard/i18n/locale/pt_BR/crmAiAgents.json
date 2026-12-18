@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "Agentes de IA",
     "TITLE": "Agentes de IA",
-    "DESCRIPTION": "Agentes de IA internos respondem clientes nas caixas de entrada e e-mails onde estão vinculados. Uma caixa pode ter vários: um de triagem, que atende primeiro e passa a conversa para o especialista certo (ex.: financeiro), e quantos especialistas quiser. Cada caixa usa agentes internos ou um robô externo (Configurações > Robôs), nunca os dois.",
+    "DESCRIPTION": "Os agentes respondem os clientes nas caixas de entrada que você escolher. Uma caixa pode ter um agente de triagem, que atende primeiro, e vários especialistas. Cada caixa usa agentes internos ou um robô externo, cadastrado em Configurações › Robôs (API e MCP), nunca os dois.",
     "LOAD_ERROR": "Não foi possível carregar os agentes de IA.",
     "RETRY": "Tentar de novo",
     "CANCEL": "Cancelar",
@@ -82,11 +82,6 @@
       "SAVE": "Salvar",
       "SAVED": "Agente de IA salvo."
     },
-    "TABS": {
-      "AGENTS": "Agentes",
-      "KNOWLEDGE": "Base de conhecimento",
-      "COSTS": "Custos e uso"
-    },
     "ROLES": {
       "TRIAGE": "Triagem",
       "SPECIALIST": "Especialista"
@@ -99,7 +94,7 @@
       "SAVED": "Agentes de IA da caixa atualizados.",
       "UNLINKED": "Agentes internos removidos desta caixa.",
       "EXTERNAL_TITLE": "Robô externo",
-      "EXTERNAL_DESC": "Um robô seu (webhook, API ou MCP: Claude, Codex e outros) que atende as conversas desta caixa. Cadastre e veja como conectar em Configurações > Robôs.",
+      "EXTERNAL_DESC": "Um robô seu (webhook, API ou MCP: Claude, Codex e outros) que atende as conversas desta caixa. Cadastre e veja como conectar em Configurações › Robôs (API e MCP).",
       "MODE": {
         "TITLE": "Quem atende automaticamente nesta caixa",
         "DESC": "Escolha um modo. Os dois nunca ficam ativos ao mesmo tempo.",

@@ -8,10 +8,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
-import {
-  ROUTES as AI_AGENT_ROUTES,
-  TABS as AI_AGENT_TABS,
-} from '../aiAgents/helpers';
+import { ROUTES as AI_AGENT_ROUTES } from '../aiAgents/helpers';
 
 // Evolução da IA (administrators): per agent, this period against the one
 // before, and the list of places where the AI failed. Read only: every
@@ -47,9 +44,7 @@ const isEmpty = computed(
     !agents.value.length && !failures.value.length && !errorsByCode.value.length
 );
 
-const historyRoute = computed(() =>
-  accountScopedRoute(AI_AGENT_ROUTES.INDEX, {}, { tab: AI_AGENT_TABS.COSTS })
-);
+const historyRoute = computed(() => accountScopedRoute(AI_AGENT_ROUTES.USAGE));
 
 const dateFormat = computed(
   () =>

@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "AI Agents",
     "TITLE": "AI Agents",
-    "DESCRIPTION": "Internal AI agents answer customers in the inboxes and emails they are linked to. An inbox can have several: one triage agent, which answers first and passes the conversation to the right specialist (e.g. finance), and as many specialists as you want. Each inbox uses internal agents or an external bot (Settings > Bots), never both.",
+    "DESCRIPTION": "Agents answer customers in the inboxes you choose. An inbox can have one triage agent, which answers first, and several specialists. Each inbox uses internal agents or an external bot, added in Settings › Bots (API and MCP), never both.",
     "LOAD_ERROR": "Could not load the AI agents.",
     "RETRY": "Try again",
     "CANCEL": "Cancel",
@@ -82,11 +82,6 @@
       "SAVE": "Save",
       "SAVED": "AI agent saved."
     },
-    "TABS": {
-      "AGENTS": "Agents",
-      "KNOWLEDGE": "Knowledge base",
-      "COSTS": "Costs and usage"
-    },
     "ROLES": {
       "TRIAGE": "Triage",
       "SPECIALIST": "Specialist"
@@ -99,7 +94,7 @@
       "SAVED": "Inbox AI agents updated.",
       "UNLINKED": "Internal agents removed from this inbox.",
       "EXTERNAL_TITLE": "External bot",
-      "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in Settings > Bots.",
+      "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in Settings › Bots (API and MCP).",
       "MODE": {
         "TITLE": "Who answers automatically in this inbox",
         "DESC": "Choose one mode. Both are never active at the same time.",

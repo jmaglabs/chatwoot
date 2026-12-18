@@ -175,6 +175,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_BUILD',
+    key: 'AI_KNOWLEDGE',
+    icon: 'i-lucide-book-open',
+    route: 'crm_ai_knowledge',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
     key: 'FOLLOWUPS',
     icon: 'i-lucide-workflow',
     route: 'crm_followups',
@@ -214,8 +221,7 @@ export const NAV_HUB_ITEMS = [
     section: 'AI_WATCH',
     key: 'AI_USAGE',
     icon: 'i-lucide-gauge',
-    route: 'crm_ai_agents_index',
-    query: { tab: 'costs' },
+    route: 'crm_ai_usage',
   },
   {
     // Administrators only (the route says so): where the agents failed.

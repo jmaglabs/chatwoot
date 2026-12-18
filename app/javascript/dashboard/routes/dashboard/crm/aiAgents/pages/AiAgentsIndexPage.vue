@@ -1,35 +1,22 @@
 <script setup>
-import { computed, onBeforeMount, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
-import CrmKnowledgeBase from '../components/CrmKnowledgeBase.vue';
-import CrmAiCosts from '../../../settings/crmAi/Index.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
-import { ALERTS_ROUTE } from '../../alerts/alerts.routes';
-import {
-  AI_SETTINGS_ROUTE,
-  OLD_HANDOFFS_TAB,
-  OLD_PROVIDER_TAB,
-  ROUTES,
-  TABS,
-  TAB_LIST,
-  apiErrorMessage,
-  channelName,
-} from '../helpers';
+import { ROUTES, apiErrorMessage, channelName } from '../helpers';
 
-// Internal AI agents (triage and specialists), the knowledge base they all
-// read and the AI costs and optional limit (the account's own AI key is in
-// Settings > Inteligência artificial). The conversations they passed to
+// Internal AI agents (triage and specialists). The knowledge base they all
+// read and the costs are pages of their own, the account's AI key is in
+// Settings > Inteligência artificial and the conversations they passed to
 // people are in the Central de alertas. External bots (webhook, API or MCP)
 // stay in Settings > Bots; each inbox uses one or the other.
 const { t } = useI18n();
-const route = useRoute();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
 
@@ -38,27 +25,6 @@ const isLoading = ref(true);
 const hasError = ref(false);
 const confirmingId = ref(null);
 const busyId = ref(null);
-
-const TAB_LABELS = {
-  [TABS.AGENTS]: () => t('CRM_AI_AGENTS.TABS.AGENTS'),
-  [TABS.KNOWLEDGE]: () => t('CRM_AI_AGENTS.TABS.KNOWLEDGE'),
-  [TABS.COSTS]: () => t('CRM_AI_AGENTS.TABS.COSTS'),
-};
-
-const activeTab = computed(() =>
-  TAB_LIST.includes(route.query?.tab) ? route.query.tab : TABS.AGENTS
-);
-
-const selectTab = tab =>
-  router.replace({ ...route, query: { ...route.query, tab } });
-
-const tabLabel = tab => TAB_LABELS[tab]();
-
-// The setup warning reads the settings once: reload it after a save.
-const settingsVersion = ref(0);
-const settingsChanged = () => {
-  settingsVersion.value += 1;
-};
 
 const load = async () => {
   isLoading.value = true;
@@ -109,16 +75,6 @@ const roleLabel = agent =>
     ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
     : t('CRM_AI_AGENTS.ROLES.SPECIALIST');
 
-// Old links to the handoffs tab open the Central de alertas; to the provider
-// tab, Settings > Inteligência artificial.
-onBeforeMount(() => {
-  if (route.query?.tab === OLD_HANDOFFS_TAB) {
-    router.replace(accountScopedRoute(ALERTS_ROUTE));
-  } else if (route.query?.tab === OLD_PROVIDER_TAB) {
-    router.replace(accountScopedRoute(AI_SETTINGS_ROUTE));
-  }
-});
-
 onMounted(load);
 </script>
 
@@ -138,33 +94,9 @@ onMounted(load);
       />
     </template>
 
-    <AiSetupWarning :key="settingsVersion" />
+    <AiSetupWarning />
 
-    <nav
-      class="flex flex-wrap gap-1 border-b border-n-weak"
-      :aria-label="t('CRM_AI_AGENTS.TITLE')"
-    >
-      <button
-        v-for="tab in TAB_LIST"
-        :key="tab"
-        type="button"
-        :data-testid="`ai-tab-${tab}`"
-        :aria-current="activeTab === tab ? 'page' : undefined"
-        class="px-3 py-2 -mb-px text-sm border-b-2"
-        :class="
-          activeTab === tab
-            ? 'border-n-brand text-n-slate-12 font-medium'
-            : 'border-transparent text-n-slate-11 hover:text-n-slate-12'
-        "
-        @click="selectTab(tab)"
-      >
-        {{ tabLabel(tab) }}
-      </button>
-    </nav>
-
-    <CrmAiCosts v-if="activeTab === TABS.COSTS" @saved="settingsChanged" />
-    <CrmKnowledgeBase v-else-if="activeTab === TABS.KNOWLEDGE" />
-    <div v-else-if="isLoading" class="flex justify-center py-10">
+    <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
     </div>
     <div
@@ -206,8 +138,10 @@ onMounted(load);
               class="flex flex-col flex-1 min-w-0 gap-1 text-start"
               @click="openAgent(agent)"
             >
-              <span class="flex items-center gap-2">
-                <span class="text-sm font-medium truncate text-n-slate-12">
+              <span class="flex flex-wrap items-center gap-2">
+                <span
+                  class="min-w-0 text-sm font-medium break-words text-n-slate-12"
+                >
                   {{ agent.name }}
                 </span>
                 <span
@@ -222,13 +156,13 @@ onMounted(load);
                   {{ roleLabel(agent) }}
                 </span>
               </span>
-              <span class="text-xs truncate text-n-slate-11">
+              <span class="text-xs break-words text-n-slate-11">
                 {{ inboxesText(agent) }}
               </span>
               <span
                 v-if="routesText(agent)"
                 data-testid="ai-agent-routes"
-                class="text-xs truncate text-n-slate-11"
+                class="text-xs break-words text-n-slate-11"
               >
                 {{ routesText(agent) }}
               </span>
