@@ -49,10 +49,18 @@ json.provider_status do
   json.configured @provider.configured?
   json.default_provider Crm::Ai::AccountProvider::DEFAULT_PROVIDER
   json.effective_provider @provider.provider
-  json.effective_model(@provider.configured? ? @provider.model : nil)
+  # Model of AI without an agent and of agents that keep the default.
+  json.effective_model @provider.model
   json.providers Crm::Ai::AccountProvider::PROVIDERS do |slug|
     json.id slug
     json.default_model @provider.default_model_for(slug)
     json.models Crm::Ai::Pricing.models_for(slug)
+  end
+  # Agents with a chosen model: the screen warns before a provider change resets it.
+  json.agents CrmAiAgent.where(account_id: @setting.account_id).where.not(model: nil).order(:name, :id) do |agent|
+    json.id agent.id
+    json.name agent.name
+    json.model agent.model
+    json.provider Crm::Ai::Pricing.provider_of(agent.model)
   end
 end

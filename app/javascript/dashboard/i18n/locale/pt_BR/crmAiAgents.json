@@ -19,7 +19,9 @@
       "DELETE": "Excluir",
       "CONFIRM_DELETE": "Excluir este agente?",
       "DELETED": "Agente de IA excluído.",
-      "ROUTES": "Passa para: {names}"
+      "ROUTES": "Passa para: {names}",
+      "MODEL": "Modelo: {model}",
+      "MODEL_DEFAULT": "Modelo: {model} (padrão)"
     },
     "HANDOFFS": {
       "GIVE_BACK": "Devolver à IA",
@@ -58,6 +60,11 @@
       "ROUTING_DESCRIPTION": "Quando chamar este agente",
       "ROUTING_DESCRIPTION_PLACEHOLDER": "ex.: boletos, segunda via, pagamentos e reembolsos",
       "ROUTING_DESCRIPTION_HELP": "Os outros agentes leem este texto para decidir passar a conversa para este.",
+      "MODEL": "Modelo de IA",
+      "MODEL_DEFAULT": "Padrão ({model})",
+      "MODEL_DEFAULT_UNKNOWN": "Padrão do provedor",
+      "MODEL_HELP": "Modelos maiores costumam responder melhor e custar mais. O provedor e a key ficam em Configurações › Inteligência artificial.",
+      "MODEL_ADDRESS_HELP": "Esta conta usa um endereço próprio de API: escreva o nome do modelo como ele aparece lá. Vazio usa o padrão.",
       "INSTRUCTIONS": "Instruções",
       "INSTRUCTIONS_PLACEHOLDER": "Como o agente deve falar e o que não deve fazer.",
       "KNOWLEDGE": "Conhecimento",

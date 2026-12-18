@@ -24,8 +24,8 @@ RSpec.describe Crm::Ai::Client do
   end
 
   def stub_provider_chat
-    allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args|
-      original.call(*args).tap { |provider| allow(provider).to receive(:chat).and_return(llm) }
+    allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args, **options|
+      original.call(*args, **options).tap { |provider| allow(provider).to receive(:chat).and_return(llm) }
     end
   end
 
@@ -283,14 +283,58 @@ RSpec.describe Crm::Ai::Client do
     end
 
     it 'records a configuration failure when the provider cannot build a chat' do
-      allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args|
-        original.call(*args).tap { |provider| allow(provider).to receive(:chat).and_return(nil) }
+      allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args, **options|
+        original.call(*args, **options).tap { |provider| allow(provider).to receive(:chat).and_return(nil) }
       end
 
       result = client.chat(prompt: 'Oi')
 
       expect(result.error_code).to eq('configuration')
       expect(result.usage.status).to eq('error')
+    end
+  end
+
+  describe 'model of the AI agent' do
+    let(:client) { described_class.new(account: account, feature: 'agent', conversation: conversation, model: 'gpt-6-sol') }
+
+    before do
+      register_provider_key(model: nil)
+      stub_provider_chat
+      stub_llm_reply
+    end
+
+    it 'is the model used in the call, the cost and the usage record' do
+      usage = client.chat(prompt: 'Oi').usage
+
+      expect(client.provider.model).to eq('gpt-6-sol')
+      expect(usage).to have_attributes(status: 'ok', provider: 'openai', model: 'gpt-6-sol')
+      expect(usage.cost_cents).to eq(Crm::Ai::Pricing.cost_cents(model: 'gpt-6-sol', input_tokens: 1_200, output_tokens: 300))
+      expect(usage.cost_cents).to be > Crm::Ai::Pricing.cost_cents(model: 'gpt-6-luna', input_tokens: 1_200, output_tokens: 300)
+    end
+
+    it 'counts in the budget: the estimate uses the price of that model' do
+      # 0.5 cent left: enough for the default model, not for the one of the agent.
+      create(:crm_ai_usage, account: account, cost_cents: 9_999.5)
+
+      expect(client.chat(prompt: 'Oi').blocked_reason).to eq(:over_budget)
+      expect(described_class.new(account: account, feature: 'agent').chat(prompt: 'Oi')).to be_ok
+    end
+  end
+
+  describe 'model without an agent' do
+    let(:provider) { described_class.new(account: account, feature: 'reply_suggestion').provider }
+
+    it 'is the default of the provider, even when the account still has an old model saved' do
+      setting.update!(model: 'gpt-6-sol')
+
+      expect(provider.model).to eq('gpt-6-luna')
+    end
+
+    it 'is the one the account set for its own API address' do
+      allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
+      setting.update!(api_base_url: 'https://llm.example.com/v1', model: 'llama-fixture')
+
+      expect(provider.model).to eq('llama-fixture')
     end
   end
 

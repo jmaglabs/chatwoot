@@ -40,6 +40,31 @@ RSpec.describe CrmAiAgent do
     expect(agent).to be_valid
   end
 
+  describe 'model' do
+    it 'is optional, trimmed and must look like a model name' do
+      expect(create(:crm_ai_agent, account: account, model: ' ').model).to be_nil
+      expect(create(:crm_ai_agent, account: account, model: ' gpt-6-sol ').model).to eq('gpt-6-sol')
+      expect(build(:crm_ai_agent, account: account, model: 'bad model!')).not_to be_valid
+    end
+
+    it 'cannot belong to another provider' do
+      create(:crm_ai_setting, account: account, provider: 'anthropic')
+      agent = build(:crm_ai_agent, account: account, model: 'gpt-6-sol')
+
+      expect(agent).not_to be_valid
+      expect(agent.errors[:model]).to eq([I18n.t('crm_ai_agents.errors.model_of_other_provider')])
+      agent.model = 'claude-sonnet-5'
+      expect(agent).to be_valid
+    end
+
+    it 'is free when the account uses its own API address' do
+      allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
+      create(:crm_ai_setting, account: account, provider: 'openai', api_base_url: 'https://llm.example.com/v1')
+
+      expect(build(:crm_ai_agent, account: account, model: 'claude-sonnet-5')).to be_valid
+    end
+  end
+
   it 'creates a hidden sender bot named after the agent and keeps the name in sync' do
     agent = create(:crm_ai_agent, account: account, name: 'Luna')
     bot = agent.agent_bot

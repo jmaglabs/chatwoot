@@ -38,6 +38,8 @@ const agent = (overrides = {}) => ({
   id: 3,
   name: 'Luna',
   role: 'triage',
+  model: 'gpt-6-sol',
+  effective_model: 'gpt-6-sol',
   inbox_ids: [7],
   routes: [{ id: 4, name: 'Sol' }],
   inboxes: [{ id: 7, name: 'Site', channel_type: 'Channel::WebWidget' }],
@@ -68,6 +70,8 @@ describe('AI agents list', () => {
             id: 4,
             name: 'Sol',
             role: 'specialist',
+            model: null,
+            effective_model: 'gpt-6-luna',
             inboxes: [],
             routes: [],
           }),
@@ -88,6 +92,12 @@ describe('AI agents list', () => {
       'CRM_AI_AGENTS.ROLES.TRIAGE'
     );
     expect(rows[0].get('[data-testid="ai-agent-routes"]').exists()).toBe(true);
+    expect(rows[0].get('[data-testid="ai-agent-model"]').text()).toBe(
+      'CRM_AI_AGENTS.LIST.MODEL'
+    );
+    expect(rows[1].get('[data-testid="ai-agent-model"]').text()).toBe(
+      'CRM_AI_AGENTS.LIST.MODEL_DEFAULT'
+    );
     expect(rows[1].get('[data-testid="ai-agent-role"]').text()).toBe(
       'CRM_AI_AGENTS.ROLES.SPECIALIST'
     );

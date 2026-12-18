@@ -45,6 +45,11 @@ RSpec.describe 'WhatsApp voice calls API', type: :request do
       expect(payload.first['contact']['name']).to eq('Maria Cliente')
     end
 
+    it 'lists the ringing calls for an administrator outside the inbox' do
+      get base_url, headers: admin.create_new_auth_token, as: :json
+      expect(response.parsed_body['payload'].pluck('id')).to eq([call.id])
+    end
+
     it 'hides calls of inboxes the agent is not a member of' do
       get base_url, headers: outsider.create_new_auth_token, as: :json
       expect(response.parsed_body['payload']).to eq([])

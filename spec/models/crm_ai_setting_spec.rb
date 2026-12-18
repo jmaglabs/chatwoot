@@ -56,6 +56,37 @@ RSpec.describe CrmAiSetting do
     expect(build(:crm_ai_setting, model: 'bad model!')).not_to be_valid
   end
 
+  describe 'models of the agents when the provider changes' do
+    let(:setting) { create(:crm_ai_setting, account: account, provider: 'openai', model: 'gpt-6-sol') }
+    let!(:agent) { create(:crm_ai_agent, account: account, model: 'gpt-6-sol') }
+    let!(:other_account_agent) { create(:crm_ai_agent, model: 'gpt-6-sol') }
+
+    it 'goes back to the default only in the agents the new provider cannot serve' do
+      setting.update!(self_learning_enabled: true)
+      expect(agent.reload.model).to eq('gpt-6-sol')
+
+      setting.update!(provider: 'anthropic')
+      expect([agent.reload.model, setting.model]).to eq([nil, nil])
+      expect(other_account_agent.reload.model).to eq('gpt-6-sol')
+    end
+
+    it 'keeps the models when the account only saves the default provider by name' do
+      setting.update!(provider: nil)
+      setting.update!(provider: 'openai')
+
+      expect(agent.reload.model).to eq('gpt-6-sol')
+    end
+
+    it 'drops the models of its own API address when the address is removed' do
+      allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
+      setting.update!(api_base_url: 'https://llm.example.com/v1')
+      local = create(:crm_ai_agent, account: account, model: 'llama-fixture')
+
+      setting.update!(api_base_url: nil)
+      expect([agent.reload.model, local.reload.model]).to eq(['gpt-6-sol', nil])
+    end
+  end
+
   it 'is removed with its account' do
     create(:crm_ai_setting, account: account)
 
