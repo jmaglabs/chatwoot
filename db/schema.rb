@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_29_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_29_100100) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1334,6 +1334,38 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_29_100000) do
     t.index ["message_id"], name: "index_crm_ad_clicks_on_message_id", unique: true
   end
 
+  create_table "crm_ad_link_clicks", force: :cascade do |t|
+    t.bigint "ad_link_id", null: false
+    t.string "code", limit: 8, null: false
+    t.string "campaign_id", limit: 20
+    t.string "ad_group_id", limit: 20
+    t.string "creative_id", limit: 20
+    t.string "gclid", limit: 255
+    t.string "gbraid", limit: 255
+    t.string "wbraid", limit: 255
+    t.datetime "created_at", null: false
+    t.index ["ad_link_id"], name: "index_crm_ad_link_clicks_on_ad_link_id"
+    t.index ["code"], name: "index_crm_ad_link_clicks_on_code", unique: true
+    t.index ["created_at"], name: "index_crm_ad_link_clicks_on_created_at"
+  end
+
+  create_table "crm_ad_links", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.string "slug", limit: 16, null: false
+    t.string "name", limit: 100, null: false
+    t.string "title", limit: 100, null: false
+    t.text "description"
+    t.text "message", null: false
+    t.integer "clicks_count", default: 0, null: false
+    t.integer "conversations_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_ad_links_on_account_id"
+    t.index ["inbox_id"], name: "index_crm_ad_links_on_inbox_id"
+    t.index ["slug"], name: "index_crm_ad_links_on_slug", unique: true
+  end
+
   create_table "crm_ad_spends", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "ad_account_id", null: false
@@ -1371,6 +1403,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_29_100000) do
     t.datetime "last_seen_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "external_campaign_id", limit: 64
     t.index ["account_id", "last_seen_at"], name: "index_crm_ads_on_account_id_and_last_seen_at"
     t.index ["account_id", "source_id"], name: "index_crm_ads_on_account_id_and_source_id", unique: true
   end
@@ -3019,6 +3052,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_29_100000) do
   add_foreign_key "crm_ad_clicks", "crm_ads", column: "ad_id", on_delete: :cascade
   add_foreign_key "crm_ad_clicks", "inboxes", on_delete: :nullify
   add_foreign_key "crm_ad_clicks", "messages", on_delete: :nullify
+  add_foreign_key "crm_ad_link_clicks", "crm_ad_links", column: "ad_link_id", on_delete: :cascade
+  add_foreign_key "crm_ad_links", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ad_links", "inboxes", on_delete: :cascade
   add_foreign_key "crm_ad_spends", "accounts", on_delete: :cascade
   add_foreign_key "crm_ad_spends", "crm_ad_accounts", column: "ad_account_id", on_delete: :cascade
   add_foreign_key "crm_ads", "accounts", on_delete: :cascade

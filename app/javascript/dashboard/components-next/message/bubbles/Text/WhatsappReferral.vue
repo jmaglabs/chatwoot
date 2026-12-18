@@ -2,12 +2,16 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'next/icon/Icon.vue';
-import { adPlatform, referralKind, safeAdUrl } from './whatsappReferral.js';
+import {
+  referralKind,
+  referralPlatform,
+  safeAdUrl,
+} from './whatsappReferral.js';
 
 // Card of the Click to WhatsApp ad (or post) the customer answered, shown at
 // the top of the bubble of the message of the click. The data is the
 // `referral` that the WhatsApp Cloud API, Twilio and WAHA put in the message
-// content attributes. There is no player: the card opens the ad.
+// content attributes, or the tracked link of a Google ad. There is no player: the card opens the ad.
 const props = defineProps({
   referral: { type: Object, required: true },
 });
@@ -16,8 +20,29 @@ const { t } = useI18n();
 const hasMediaError = ref(false);
 
 const sourceUrl = computed(() => safeAdUrl(props.referral.sourceUrl));
-const platform = computed(() => adPlatform(props.referral.sourceUrl));
-const isInstagram = computed(() => platform.value === 'INSTAGRAM');
+const platform = computed(() => referralPlatform(props.referral));
+
+const FACEBOOK_LOOK = {
+  icon: 'i-ri-facebook-circle-fill',
+  card: 'border-l-n-blue-9 bg-n-blue-2',
+  hover: 'hover:bg-n-blue-3',
+  title: 'text-n-blue-11',
+};
+const LOOKS = {
+  INSTAGRAM: {
+    icon: 'i-ri-instagram-fill',
+    card: 'border-l-n-ruby-9 bg-n-ruby-2',
+    hover: 'hover:bg-n-ruby-3',
+    title: 'text-n-ruby-11',
+  },
+  GOOGLE: {
+    icon: 'i-ri-google-fill',
+    card: 'border-l-n-teal-9 bg-n-teal-2',
+    hover: 'hover:bg-n-teal-3',
+    title: 'text-n-teal-11',
+  },
+};
+const look = computed(() => LOOKS[platform.value] || FACEBOOK_LOOK);
 const isVideo = computed(
   () =>
     props.referral.mediaType === 'video' ||
@@ -40,6 +65,9 @@ const platformName = computed(() => {
   }
   if (platform.value === 'FACEBOOK') {
     return t('CONVERSATION.WHATSAPP_REFERRAL.PLATFORMS.FACEBOOK');
+  }
+  if (platform.value === 'GOOGLE') {
+    return t('CONVERSATION.WHATSAPP_REFERRAL.PLATFORMS.GOOGLE');
   }
   return '';
 });
@@ -71,30 +99,17 @@ watch(
     :rel="sourceUrl ? 'noopener noreferrer' : undefined"
     :title="sourceUrl ? t('CONVERSATION.WHATSAPP_REFERRAL.OPEN') : undefined"
     class="block mb-2 overflow-hidden no-underline border-l-[3px] rounded-lg w-80 max-w-full text-n-slate-12 hover:no-underline"
-    :class="[
-      isInstagram
-        ? 'border-l-n-ruby-9 bg-n-ruby-2'
-        : 'border-l-n-blue-9 bg-n-blue-2',
-      sourceUrl &&
-        (isInstagram
-          ? 'cursor-pointer hover:bg-n-ruby-3'
-          : 'cursor-pointer hover:bg-n-blue-3'),
-    ]"
+    :class="[look.card, sourceUrl && ['cursor-pointer', look.hover]]"
     data-testid="whatsapp-referral"
     @click.stop
   >
     <div class="flex flex-col gap-2 p-2.5">
       <div
         class="flex items-start gap-1.5 text-xs font-semibold leading-4 tracking-wide uppercase"
-        :class="isInstagram ? 'text-n-ruby-11' : 'text-n-blue-11'"
+        :class="look.title"
         data-testid="whatsapp-referral-title"
       >
-        <Icon
-          :icon="
-            isInstagram ? 'i-ri-instagram-fill' : 'i-ri-facebook-circle-fill'
-          "
-          class="size-4 shrink-0"
-        />
+        <Icon :icon="look.icon" class="size-4 shrink-0" />
         <span class="min-w-0 break-words">{{ title }}</span>
       </div>
       <div v-if="imageUrl" class="relative overflow-hidden rounded-md">

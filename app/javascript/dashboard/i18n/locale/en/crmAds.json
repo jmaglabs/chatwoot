@@ -43,6 +43,7 @@
     "PLATFORMS": {
       "FACEBOOK": "Facebook",
       "INSTAGRAM": "Instagram",
+      "GOOGLE": "Google",
       "UNKNOWN": "Meta"
     },
     "NO_TITLE": "Untitled ad",
@@ -62,7 +63,7 @@
     "UNKNOWN_CONTACT": "Removed contact",
     "META_NOTE": "This shows what happened after the person wrote. Spend and return are under Spend and return, on the Ads page, once an ad account is connected in Settings › Meta or Google Ads.",
     "EMPTY": "No ads here yet",
-    "EMPTY_HINT": "When someone writes on WhatsApp from a Facebook or Instagram ad, the ad shows up in this list by itself.",
+    "EMPTY_HINT": "When someone writes on WhatsApp from a Facebook or Instagram ad, or from a Google Ads link, the ad shows up in this list by itself.",
     "EMPTY_PERIOD": "No ad brought a conversation in this period.",
     "ERROR": "Could not load the ads.",
     "RETRY": "Try again",

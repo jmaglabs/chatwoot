@@ -2,7 +2,8 @@
 # first time its id (`source_id` of the referral) shows up, keeps its texts
 # and picture up to date, and adds one click. A message is counted once, and a
 # click repeated in the same conversation (same ctwa_clid or, without it, the
-# same ad) is not counted again.
+# same ad) is not counted again. A tracked link of Google brings a new code for
+# each click.
 class Crm::Ads::Tracker
   def self.store_thumbnail(message)
     url = message.ad_referral&.dig('stored_thumbnail_url')
@@ -66,8 +67,14 @@ class Crm::Ads::Tracker
     {
       source_type: text('source_type', 20), headline: text('headline', 255), body: @referral['body'].presence,
       source_url: link('source_url'), media_type: text('media_type', 20),
-      image_url: link('image_url') || link('thumbnail_url'), platform: CrmAd.platform_for(@referral['source_url'])
+      image_url: link('image_url') || link('thumbnail_url'), platform: platform,
+      external_campaign_id: text('campaign_id', 64)
     }.compact
+  end
+
+  # Only the tracked links of Google (Crm::Ads::LinkAttribution) say it.
+  def platform
+    @referral['platform'] == 'google' ? 'google' : CrmAd.platform_for(@referral['source_url'])
   end
 
   def text(key, limit)
@@ -82,6 +89,7 @@ class Crm::Ads::Tracker
 
   def counted?(crm_ad)
     return true if CrmAdClick.exists?(message_id: @message.id)
+    return false if @referral['link_code'].present? # one code, one click
 
     crm_ad.clicks.where(conversation_id: @message.conversation_id).exists?(ctwa_clid: ctwa_clid)
   end

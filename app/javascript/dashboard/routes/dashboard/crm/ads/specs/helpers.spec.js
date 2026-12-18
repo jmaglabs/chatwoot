@@ -14,6 +14,7 @@ describe('ads helpers', () => {
   it('picks the network icon', () => {
     expect(platformIcon('instagram')).toBe('i-ri-instagram-fill');
     expect(platformIcon('facebook')).toBe('i-ri-facebook-circle-fill');
+    expect(platformIcon('google')).toBe('i-ri-google-fill');
     expect(platformIcon(null)).toBe('i-ri-facebook-circle-fill');
   });
 

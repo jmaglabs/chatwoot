@@ -10,6 +10,7 @@ export function useAdLabels() {
   const platformLabel = platform => {
     if (platform === 'instagram') return t('CRM_ADS.PLATFORMS.INSTAGRAM');
     if (platform === 'facebook') return t('CRM_ADS.PLATFORMS.FACEBOOK');
+    if (platform === 'google') return t('CRM_ADS.PLATFORMS.GOOGLE');
     return t('CRM_ADS.PLATFORMS.UNKNOWN');
   };
 

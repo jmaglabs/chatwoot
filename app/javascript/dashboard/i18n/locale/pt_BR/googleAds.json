@@ -1,7 +1,7 @@
 {
   "GOOGLE_ADS": {
     "TITLE": "Google Ads",
-    "DESCRIPTION": "Login do Google desta conta, só para ler quanto cada anúncio custou.",
+    "DESCRIPTION": "Veja quanto cada anúncio do Google custou e de qual deles cada conversa veio.",
     "LOADING": "Carregando…",
     "LOAD_ERROR": "Não deu para carregar as configurações do Google Ads.",
     "RETRY": "Tentar de novo",
@@ -54,6 +54,47 @@
         "waiting": "O Google pediu para esperar. Continua em {date}.",
         "access_lost": "O Google não deixa mais ler esta conta. Confira o login e o acesso.",
         "error": "A última leitura não funcionou. O sistema tenta de novo em até 3 horas."
+      }
+    },
+    "LINKS": {
+      "TITLE": "Links dos anúncios",
+      "DESCRIPTION": "O WhatsApp não conta de qual anúncio do Google a pessoa veio. Com este link, o anúncio abre uma página da sua empresa, o botão leva ao WhatsApp e a conversa chega marcada com o anúncio.",
+      "LOAD_ERROR": "Não deu para carregar os links.",
+      "NO_INBOX": "Nenhuma caixa do WhatsApp com número nesta conta. Conecte uma para criar links.",
+      "EMPTY": "Nenhum link criado.",
+      "NEW": "Criar link",
+      "OPENS": "Abre o WhatsApp da caixa {inbox}",
+      "CLICKS": "{count} clique no botão | {count} cliques no botão",
+      "CONVERSATIONS": "{count} conversa | {count} conversas",
+      "COPY_URL": "Copiar link",
+      "COPY_SUFFIX": "Copiar sufixo",
+      "COPIED": "Copiado.",
+      "COPY_ERROR": "Não deu para copiar. Selecione o texto e copie.",
+      "EDIT": "Editar",
+      "DELETE": "Apagar",
+      "DELETED": "Link apagado.",
+      "DELETE_TITLE": "Apagar o link {name}?",
+      "DELETE_DESCRIPTION": "Anúncios que usam este link passam a abrir uma página de aviso. As conversas que já chegaram continuam marcadas.",
+      "HOW": {
+        "TITLE": "Como usar no Google Ads",
+        "URL": "No anúncio, cole o link em \"URL final\".",
+        "SUFFIX": "Em \"Opções de URL\", cole este texto em \"Sufixo do URL final\":",
+        "TAGGING": "Nas configurações da conta, deixe a codificação automática ligada.",
+        "LIMITS": "A pessoa pode apagar o código antes de enviar. Aí a conversa chega sem o anúncio. Anúncios que abrem o WhatsApp direto, sem este link, também chegam sem ele."
+      },
+      "FORM": {
+        "NAME": "Nome do link",
+        "NAME_HELP": "Só a sua equipe vê. Ex.: Campanha de inverno.",
+        "INBOX": "Caixa do WhatsApp",
+        "PAGE_TITLE": "Título da página",
+        "PAGE_TITLE_HELP": "O nome da sua empresa ou a oferta. O Google quer ver quem está anunciando.",
+        "PAGE_TEXT": "Texto da página (opcional)",
+        "PAGE_TEXT_HELP": "Conte em poucas linhas o que a pessoa encontra. Página vazia pode ser recusada pelo Google.",
+        "MESSAGE": "Mensagem pronta",
+        "MESSAGE_HELP": "O que a pessoa envia no WhatsApp. O código entra sozinho no fim.",
+        "MESSAGE_DEFAULT": "Olá! Vi o anúncio e quero saber mais.",
+        "SAVE": "Salvar link",
+        "CANCEL": "Cancelar"
       }
     }
   }

@@ -8,8 +8,6 @@
 # accounts nobody chose) go to `unlinked`, outside the totals, so the cost per
 # conversation is never diluted by them.
 class Crm::Ads::Report
-  AD_COLUMNS = %i[external_ad_id ad_name external_adset_id adset_name external_campaign_id campaign_name ad_account_id platform].freeze
-
   def self.money_summaries(account, days:)
     period = Crm::Ads::ReportPeriod.new(account, days: days)
     Crm::Ads::ReportAccounts.new(account).currencies.map { |currency| new(account: account, period: period, currency: currency).money_summary }
@@ -52,8 +50,8 @@ class Crm::Ads::Report
   def rows
     @rows ||= begin
       external_ids = crm_ads.keys | spend.keys
-      names = catalog(external_ids)
-      external_ids.map { |external_id| build_row(external_id, crm_ads[external_id], names[external_id]) }
+      places = Crm::Ads::ReportCatalog.new(@account, external_ids, crm_ads).perform
+      external_ids.map { |external_id| build_row(external_id, crm_ads[external_id], places[external_id]) }
     end
   end
 
@@ -95,14 +93,6 @@ class Crm::Ads::Report
                           .to_h { |id, *values| [id, values] }
   end
 
-  # Where each ad lives (campaign and ad set) and its names, from its latest
-  # day with spend, whatever the period.
-  def catalog(external_ids)
-    CrmAdSpend.where(account_id: @account.id, external_ad_id: external_ids)
-              .select('DISTINCT ON (external_ad_id) *').order(:external_ad_id, date: :desc, id: :desc)
-              .to_h { |row| [row.external_ad_id, row.slice(*AD_COLUMNS).symbolize_keys] }
-  end
-
   def clicks
     CrmAdClick.where(account_id: @account.id, clicked_at: @period.times)
   end
@@ -124,15 +114,10 @@ class Crm::Ads::Report
 
   def campaigns
     grouped(linked, :external_campaign_id, :campaign_name) do |campaign_rows|
-      whole, by_adset = campaign_rows.partition { |row| row[:external_id] == whole_campaign_id(row) }
+      whole, by_adset = campaign_rows.partition { |row| Crm::Ads::ReportCatalog.whole_campaign?(row[:place]) }
       adsets = grouped(by_adset, :external_adset_id, :adset_name) { |adset_rows| { ads: sorted(adset_rows).map { |row| ad_data(row) } } }
       { platform: campaign_rows.first[:place][:platform], crm_ad_id: whole.first&.dig(:crm_ad)&.id, adsets: adsets }
     end
-  end
-
-  # Google gives some campaigns only as a whole (Crm::AdSpend::GoogleSource).
-  def whole_campaign_id(row)
-    Crm::AdSpend::GoogleSource.campaign_ad_id(row[:place][:external_campaign_id])
   end
 
   def grouped(list, id_key, name_key)

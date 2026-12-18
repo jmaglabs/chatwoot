@@ -1,6 +1,6 @@
 <script setup>
 // Configurações > Google Ads: the login that reads what the Google ads cost,
-// and the ad accounts of the ads report.
+// the ad accounts of the ads report and the tracked links of the ads.
 import { computed, onDeactivated, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -11,6 +11,7 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import AdAccounts from '../metaCapi/components/AdAccounts.vue';
+import AdLinks from './components/AdLinks.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 
 const RESULTS = ['connected', 'denied', 'incomplete', 'failed', 'not_allowed'];
@@ -250,6 +251,8 @@ onDeactivated(() => {
             @saved="settings = $event"
           />
         </template>
+
+        <AdLinks />
       </div>
 
       <Dialog

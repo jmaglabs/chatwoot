@@ -116,7 +116,8 @@
       "REPLIED_POST_ON": "Replied to a post on {platform}",
       "PLATFORMS": {
         "FACEBOOK": "Facebook",
-        "INSTAGRAM": "Instagram"
+        "INSTAGRAM": "Instagram",
+        "GOOGLE": "Google"
       },
       "MEDIA_UNAVAILABLE": "Ad media unavailable",
       "OPEN": "Open the ad"
