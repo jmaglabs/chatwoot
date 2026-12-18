@@ -99,8 +99,8 @@ RSpec.describe Crm::Ai::Client do
     context 'when the call would go over the budget' do
       before do
         register_provider_key
-        # 0.2 cent left; the call is estimated at ~0.3 cents (1000 output tokens of gpt-6-luna).
-        create(:crm_ai_usage, account: account, cost_cents: 9_999.8)
+        # 0.03 cent left; the call is estimated at ~0.05 cent (1000 output tokens of gpt-6-luna).
+        create(:crm_ai_usage, account: account, cost_cents: 9_999.97)
       end
 
       it_behaves_like 'a blocked call', :over_budget, 'blocked_budget'
@@ -124,7 +124,7 @@ RSpec.describe Crm::Ai::Client do
     end
 
     it 'counts calls still running as spent' do
-      create(:crm_ai_usage, account: account, status: 'pending', cost_cents: 9_999.8)
+      create(:crm_ai_usage, account: account, status: 'pending', cost_cents: 9_999.97)
 
       result = client.chat(prompt: 'Oi')
 
@@ -147,7 +147,7 @@ RSpec.describe Crm::Ai::Client do
       expect(seen.size).to eq(1)
       expect(seen.first.first).to eq('pending')
       expect(seen.first.last).to be_positive
-      expect(result.usage.reload).to have_attributes(status: 'ok', cost_cents: BigDecimal('0.162'))
+      expect(result.usage.reload).to have_attributes(status: 'ok', cost_cents: BigDecimal('0.027'))
     end
 
     it 'lets the second of two concurrent calls see the first reservation' do
@@ -184,7 +184,7 @@ RSpec.describe Crm::Ai::Client do
       expect(result).to have_attributes(ok?: true, content: 'Olá! Posso ajudar?', tool_calls: [])
       expect(result.usage).to have_attributes(
         status: 'ok', feature: 'agent', provider: 'openai', model: 'gpt-6-luna', input_tokens: 1_200, output_tokens: 300,
-        cost_cents: BigDecimal('0.162'), error_code: nil, source_type: 'CrmAiSetting', source_id: setting.id,
+        cost_cents: BigDecimal('0.027'), error_code: nil, source_type: 'CrmAiSetting', source_id: setting.id,
         conversation_id: conversation.id, account_id: account.id
       )
       expect(result.usage.latency_ms).to be >= 0
@@ -238,13 +238,13 @@ RSpec.describe Crm::Ai::Client do
 
       result = client.chat(prompt: 'Oi')
 
-      # claude-haiku-4-5: USD 1 + 5 per 1M tokens -> USD 0.006 -> 3.6 BRL cents.
-      expect(result.usage).to have_attributes(provider: 'anthropic', model: 'claude-haiku-4-5', cost_cents: BigDecimal('3.6'))
+      # claude-haiku-4-5: USD 1 + 5 per 1M tokens -> USD 0.006 -> 0.6 cent.
+      expect(result.usage).to have_attributes(provider: 'anthropic', model: 'claude-haiku-4-5', cost_cents: BigDecimal('0.6'))
     end
 
     it 'alerts once when the spending crosses the threshold' do
       allow(Rails.configuration.dispatcher).to receive(:dispatch)
-      create(:crm_ai_usage, account: account, cost_cents: 7_999.9)
+      create(:crm_ai_usage, account: account, cost_cents: 7_999.99)
       stub_llm_reply
 
       2.times { described_class.new(account: account, feature: 'agent').chat(prompt: 'Oi') }
