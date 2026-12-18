@@ -61,6 +61,25 @@ describe Whatsapp::VoiceCalls::WebhookService do
       expect(call.sdp_offer).to eq(sdp_offer)
     end
 
+    it 'rings the administrators even when the inbox has no agents, and nobody else' do
+      admin = create(:user, account: channel.account, role: :administrator)
+      create(:user, account: channel.account, role: :agent)
+      create(:user, account: create(:account), role: :administrator)
+      inbox.inbox_members.destroy_all
+
+      expect { perform(connect_payload) }
+        .to have_enqueued_job(ActionCableBroadcastJob).with([admin.pubsub_token], 'whatsapp_voice_call.ringing', anything).once
+    end
+
+    it 'rings an administrator who is also an agent of the inbox only once' do
+      admin = create(:user, account: channel.account, role: :administrator)
+      create(:inbox_member, inbox: inbox, user: admin)
+
+      expect { perform(connect_payload) }
+        .to have_enqueued_job(ActionCableBroadcastJob)
+        .with(contain_exactly(agent.pubsub_token, admin.pubsub_token), 'whatsapp_voice_call.ringing', anything).once
+    end
+
     it 'creates the contact, the conversation and the activity line' do
       perform(connect_payload)
 
