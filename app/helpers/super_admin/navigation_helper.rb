@@ -4,7 +4,6 @@ module SuperAdmin::NavigationHelper
   NAV_ICONS = {
     'accounts' => 'i-lucide-building-2',
     'users' => 'i-lucide-users',
-    'agent_bots' => 'i-lucide-bot',
     'platform_apps' => 'i-lucide-blocks',
     'platform_banners' => 'i-lucide-megaphone'
   }.freeze
@@ -17,7 +16,6 @@ module SuperAdmin::NavigationHelper
 
   # Names short enough to sit under an icon in that tab bar.
   TAB_LABELS = {
-    'agent_bots' => 'super_admin.navigation.tabs.agent_bots',
     'platform_apps' => 'super_admin.navigation.tabs.platform_apps',
     'platform_banners' => 'super_admin.navigation.tabs.platform_banners'
   }.freeze

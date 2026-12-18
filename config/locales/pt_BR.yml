@@ -1784,7 +1784,6 @@ pt_BR:
       resources:
         accounts: 'Contas'
         users: 'Usuários'
-        agent_bots: 'Robôs'
         platform_apps: 'Aplicativos da plataforma'
         platform_banners: 'Banners da plataforma'
       label: 'Super Administrador'
@@ -1808,7 +1807,6 @@ pt_BR:
       user_diagnostics: 'Diagnóstico do Usuário'
       sidekiq_dashboard: 'Painel do Sidekiq'
       tabs:
-        agent_bots: 'Robôs'
         platform_apps: 'Aplicativos'
         platform_banners: 'Banners'
       settings_groups:
