@@ -30,6 +30,17 @@ RSpec.describe MetaCapi::TokenCheckJob do
     expect(a_request(:any, /graph\.facebook\.com/)).not_to have_been_made
   end
 
+  it 'checks also an account that only reads ads, with the Conversions API module off' do
+    reads_ads = create(:crm_meta_connection, :configured)
+    create(:crm_ad_account, account: reads_ads.account)
+    allow(MetaCapi::Gate).to receive(:module_on?).and_call_original
+    stub_request(:get, 'https://graph.facebook.com/v27.0/me/permissions')
+      .to_return(body: { data: [{ permission: 'ads_read', status: 'granted' }] }.to_json)
+
+    expect { described_class.perform_now }.not_to have_enqueued_mail
+    expect(reads_ads.reload.ads_permission).to eq('ok')
+  end
+
   it 'goes on to the next account when one check fails' do
     first = create(:crm_meta_connection, :configured)
     second = create(:crm_meta_connection, :configured)

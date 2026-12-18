@@ -4,6 +4,7 @@
 #
 #  id                   :bigint           not null, primary key
 #  access_token         :text
+#  ads_permission       :string(20)       default("unchecked"), not null
 #  currency             :string(3)        default("BRL"), not null
 #  enabled              :boolean          default(FALSE), not null
 #  last_test_at         :datetime
@@ -41,6 +42,8 @@ class CrmMetaConnection < ApplicationRecord
   # the account has to accept the new text before sending again.
   TERMS_VERSION = '2026-12-18'.freeze
   TOKEN_STATUSES = %w[missing unchecked ok invalid missing_permission error].freeze
+  # Whether the token can read ads (`ads_read`), apart from the CAPI permissions.
+  ADS_PERMISSIONS = %w[unchecked ok missing].freeze
   TEST_STATUSES = %w[ok failed].freeze
   MAX_TOKEN_LENGTH = 1024
   CURRENCY_FORMAT = /\A[A-Z]{3}\z/
@@ -56,6 +59,7 @@ class CrmMetaConnection < ApplicationRecord
 
   validates :account_id, uniqueness: true
   validates :token_status, inclusion: { in: TOKEN_STATUSES }
+  validates :ads_permission, inclusion: { in: ADS_PERMISSIONS }
   validates :last_test_status, inclusion: { in: TEST_STATUSES }, allow_nil: true
   validates :currency, format: { with: CURRENCY_FORMAT, message: ->(*) { error_text(:currency) } }
   validates :access_token, length: { maximum: MAX_TOKEN_LENGTH, message: ->(*) { error_text(:token_too_long) } }
@@ -84,6 +88,7 @@ class CrmMetaConnection < ApplicationRecord
     self.token_status = value.present? ? 'unchecked' : 'missing'
     self.token_error = nil
     self.token_checked_at = nil
+    self.ads_permission = 'unchecked'
   end
 
   def terms_accepted?
@@ -101,6 +106,12 @@ class CrmMetaConnection < ApplicationRecord
   def ready?
     MetaCapi::Gate.module_on?(account) && enabled? && token_configured? &&
       %w[invalid missing_permission].exclude?(token_status) && terms_accepted?
+  end
+
+  # True when the token can be used to read the ad spend. Does not depend on the
+  # Conversions API: neither its module, its switch nor its permissions.
+  def readable_for_ads?
+    token_configured? && token_status != 'invalid' && ads_permission != 'missing'
   end
 
   # Test events carry the account's test code (Meta > Events Manager > Test events).

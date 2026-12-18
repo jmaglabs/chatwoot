@@ -22,6 +22,11 @@ en:
       meta_unreachable: 'Meta did not answer. Try again in a few minutes.'
       module_off: 'The Meta Conversions API is turned off for this account.'
       retry_not_allowed: 'Only failed events, or events skipped for a setting, younger than 6 days can be sent again.'
+      ad_account_unknown: 'The token has no access to this ad account: %{ids}.'
+      ads_read_missing: 'The token has no permission to read ads (ads_read) or no access to the ad account.'
+      ads_permission_missing: 'The token does not have the ads_read permission. Generate a new one with it.'
+      ad_accounts_required: 'Choose the ad accounts (ids). An empty list turns the reading off.'
+      ads_limit: 'Meta asked to wait a little. Try again in a few minutes.'
     alerts:
       link: 'Open the Meta settings'
       token_invalid:
@@ -36,3 +41,6 @@ en:
         details:
           one: '1 event did not reach Meta.'
           other: '%{count} events did not reach Meta.'
+      ads_stopped:
+        subject: 'The cost of your ads stopped updating'
+        body: 'Meta no longer lets us read the cost of the ads of your account. The numbers already saved stay in the report. Check the token and the access to the ad account on the Meta settings page.'

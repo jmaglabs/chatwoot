@@ -99,6 +99,16 @@ describe ContactMergeAction do
       end
     end
 
+    it 'moves the ad clicks and the deals to the base contact' do
+      ad = CrmAd.create!(account: account, source_id: '101', first_seen_at: 1.day.ago, last_seen_at: 1.day.ago)
+      click = ad.clicks.create!(account: account, contact: mergee_contact, clicked_at: 1.day.ago)
+      deal = create(:crm_task, funnel: create(:crm_funnel, account: account), contact: mergee_contact)
+
+      contact_merge
+
+      expect([click.reload.contact_id, deal.reload.contact_id]).to eq([base_contact.id, base_contact.id])
+    end
+
     context 'when mergee contact has a higher contact type' do
       let(:mergee_contact) { create(:contact, account: account, email: 'new@new.com', contact_type: :customer) }
 
