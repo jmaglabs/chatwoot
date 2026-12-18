@@ -1,4 +1,5 @@
 import { frontendURL } from 'dashboard/helper/URLHelper';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import InboxListView from './InboxList.vue';
 import {
   ROLES,
@@ -13,6 +14,7 @@ export const routes = [
     name: 'inbox_view',
     component: InboxListView,
     meta: {
+      featureFlag: FEATURE_FLAGS.INBOX_HUB,
       permissions: [...ROLES, ...CONVERSATION_PERMISSIONS],
     },
   },

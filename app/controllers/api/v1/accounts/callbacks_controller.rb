@@ -2,6 +2,8 @@ class Api::V1::Accounts::CallbacksController < Api::V1::Accounts::BaseController
   class PageTokenMismatch < StandardError; end
 
   before_action :check_admin_authorization?
+  # New Messenger pages only; reauthorizing an existing page keeps working.
+  requires_account_module :channel_facebook, only: [:register_facebook_page]
   before_action :inbox, only: [:reauthorize_page]
 
   def register_facebook_page

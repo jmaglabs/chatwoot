@@ -36,15 +36,105 @@ en:
     meta_capi:
       name: 'Meta CAPI'
       description: 'Sends conversion events to the Meta Conversions API. Each account still turns sending on in its own Meta page.'
+    channel_whatsapp_cloud:
+      name: 'WhatsApp official API (Cloud)'
+      description: 'New WhatsApp inboxes on the Meta official API with manual setup (token and number).'
+    channel_whatsapp_embedded:
+      name: 'WhatsApp embedded signup'
+      description: 'New WhatsApp inboxes through the Meta login (Embedded Signup).'
+    channel_whatsapp_waha:
+      name: 'WhatsApp unofficial (WAHA)'
+      description: 'New unofficial WhatsApp inboxes connected with a QR code (WAHA).'
+    channel_twilio:
+      name: 'Twilio'
+      description: 'New Twilio SMS, WhatsApp and voice inboxes.'
+    channel_email:
+      name: 'Email'
+      description: 'New email inboxes (IMAP/SMTP, Google and Microsoft).'
+    webmail:
+      name: 'Webmail'
+      description: 'Webmail screen to read and answer emails like a mailbox.'
+    channel_instagram:
+      name: 'Instagram'
+      description: 'New Instagram inboxes.'
+    channel_facebook:
+      name: 'Messenger'
+      description: 'New Facebook Messenger inboxes.'
+    channel_tiktok:
+      name: 'TikTok'
+      description: 'New TikTok inboxes.'
+    channel_telegram:
+      name: 'Telegram'
+      description: 'New Telegram inboxes.'
+    channel_line:
+      name: 'LINE'
+      description: 'New LINE inboxes.'
+    channel_sms:
+      name: 'SMS'
+      description: 'New Bandwidth SMS inboxes.'
+    channel_website:
+      name: 'Website widget'
+      description: 'New website chat inboxes (widget).'
+    channel_api:
+      name: 'API channel'
+      description: 'New API inboxes for in-house systems.'
+    whatsapp_outbound_calls:
+      name: 'Outbound WhatsApp calls'
+      description: 'The "Call" button in a conversation and the call permission request.'
+    crm_campaigns:
+      name: 'CRM campaigns'
+      description: 'Funnel campaigns sent to leads.'
+    campaigns:
+      name: 'Chatwoot campaigns'
+      description: 'Website campaigns and Chatwoot bulk sends.'
+    inbox_hub:
+      name: 'Inbox'
+      description: 'The Inbox at the top of the menu, with conversation and email notices.'
+    external_contact_lookup:
+      name: 'External contact lookup'
+      description: 'Asks the account''s own system who a contact is.'
+    api_and_webhooks:
+      name: 'Webhooks'
+      description: 'Account webhooks that notify external systems.'
+    integrations:
+      name: 'Integrations'
+      description: 'Account apps and integrations (Slack, Dialogflow and others).'
+    reports:
+      name: 'Reports'
+      description: 'Conversation, agent, inbox, label and team reports.'
+    help_center:
+      name: 'Help center'
+      description: 'Help center portals and articles.'
+    automations:
+      name: 'Automations'
+      description: 'Account automation rules.'
+    macros:
+      name: 'Macros'
+      description: 'Macros in the account settings.'
+    data_import:
+      name: 'Data import'
+      description: 'Import contacts and data from other systems.'
+    companies:
+      name: 'Companies'
+      description: 'Company list and records.'
   errors:
     account_modules:
       disabled: 'The %{module} module is not enabled for this account.'
   super_admin:
     accounts:
       modules:
-        title: 'Modules'
+        title: 'Resources'
         count: '%{on} of %{total} on'
-        description: 'Checked modules are on for this account. Turning a module off hides it and stops its automations; no data is deleted, and turning it back on restores everything.'
-        save: 'Save modules'
-        saved: 'Account modules updated.'
-        unchanged: 'No module changed.'
+        description: 'Checked resources are on for this account. Turning a resource off hides it from the menu and the creation screens, and the API refuses it with 403; no data is deleted, and turning it back on restores everything.'
+        channels_note: 'Inboxes that already exist keep working with their channel off; they only show a notice to administrators.'
+        group_count: '%{on} of %{total}'
+        save: 'Save resources'
+        saved: 'Account resources updated.'
+        unchanged: 'No resource changed.'
+        groups:
+          channels: 'Channels'
+          calls: 'Calls'
+          crm: 'Service and CRM'
+          ai: 'AI and bots'
+          integrations: 'Integrations'
+          reports: 'Reports and more'

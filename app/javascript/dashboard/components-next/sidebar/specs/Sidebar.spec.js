@@ -59,6 +59,13 @@ const ROUTES = {
   csat_reports: REPORTS,
 };
 
+// Account resources (Super Admin > Recursos) gating a route.
+const FLAGS = {
+  inbox_view: 'inbox_hub',
+  webmail_dashboard: 'webmail',
+  settings_integrations_webhook: 'api_and_webhooks',
+};
+
 const page = { template: '<div />' };
 const buildRouter = () =>
   createRouter({
@@ -79,7 +86,7 @@ const buildRouter = () =>
       ...Object.entries(ROUTES).map(([name, permissions]) => ({
         path: `/app/accounts/:accountId/${name}`,
         name,
-        meta: { permissions },
+        meta: { permissions, featureFlag: FLAGS[name] },
         component: page,
       })),
     ],
@@ -125,10 +132,15 @@ const SidebarGroupStub = {
 };
 
 let updateUISettings;
-const mountSidebar = async ({ role = 'administrator', folded = [] } = {}) => {
+const mountSidebar = async ({
+  role = 'administrator',
+  folded = [],
+  offFlags = [],
+} = {}) => {
   usePolicy.mockReturnValue({
-    shouldShow: (_flag, permissions) =>
-      !permissions.length || permissions.includes(role),
+    shouldShow: (flag, permissions) =>
+      !offFlags.includes(flag) &&
+      (!permissions.length || permissions.includes(role)),
   });
   updateUISettings = vi.fn();
   useUISettings.mockReturnValue({
@@ -233,6 +245,12 @@ describe('Sidebar sections', () => {
       'inbox_view',
       'inbox_view_conversation',
     ]);
+  });
+
+  it('hides the Caixa de Entrada when the inbox hub resource is off', async () => {
+    const wrapper = await mountSidebar({ offFlags: ['inbox_hub'] });
+    expect(groupNamed(wrapper, 'Inbox')).toBeUndefined();
+    expect(groupNamed(wrapper, 'Settings')).toBeDefined();
   });
 
   it('keeps settings out of the sections, in the footer', async () => {

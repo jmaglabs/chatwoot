@@ -2,6 +2,7 @@ class Api::V1::Accounts::Webmail::BaseController < Api::V1::Accounts::BaseContro
   PER_PAGE = 25
 
   before_action :require_staff!
+  requires_account_module :webmail
 
   private
 

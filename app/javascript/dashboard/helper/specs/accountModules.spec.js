@@ -1,9 +1,14 @@
 import { ACCOUNT_MODULE_FLAGS, FEATURE_FLAGS } from 'dashboard/featureFlags';
 import {
+  inboxChannelModule,
   isAccountModuleFlag,
   isAccountModuleOff,
+  isChannelCardOn,
+  offInboxChannelModule,
   unavailableRouteModule,
+  whatsappProviderModule,
 } from '../accountModules';
+import featureList from '../../../../../config/features.yml';
 import { routes as aiAgentRoutes } from '../../routes/dashboard/crm/aiAgents/aiAgents.routes';
 import { routes as alertRoutes } from '../../routes/dashboard/crm/alerts/alerts.routes';
 import { routes as aiEvolutionRoutes } from '../../routes/dashboard/crm/aiEvolution/aiEvolution.routes';
@@ -18,22 +23,16 @@ const account = features => ({ id: 1, features });
 
 describe('accountModules', () => {
   it('knows the module flags of features.yml', () => {
-    expect(ACCOUNT_MODULE_FLAGS).toEqual([
-      'agent_bots',
-      'ai_agents',
-      'crm_funnels',
-      'crm_leads',
-      'crm_ads',
-      'whatsapp_calls',
-      'whatsapp_flows',
-      'conversation_pdf_export',
-      'support_cases',
-      'crm_followups',
-      'new_reports',
-      'meta_capi',
-    ]);
+    const moduleNames = featureList
+      .filter(feature => feature.module)
+      .map(feature => feature.name);
+    expect([...ACCOUNT_MODULE_FLAGS].sort()).toEqual([...moduleNames].sort());
+    expect(ACCOUNT_MODULE_FLAGS).toHaveLength(39);
     expect(isAccountModuleFlag(FEATURE_FLAGS.CRM_ADS)).toBe(true);
-    expect(isAccountModuleFlag(FEATURE_FLAGS.HELP_CENTER)).toBe(false);
+    expect(isAccountModuleFlag(FEATURE_FLAGS.HELP_CENTER)).toBe(true);
+    expect(isAccountModuleFlag(FEATURE_FLAGS.CHANNEL_WHATSAPP_WAHA)).toBe(true);
+    expect(isAccountModuleFlag(FEATURE_FLAGS.LABELS)).toBe(false);
+    expect(isAccountModuleFlag(FEATURE_FLAGS.AUDIT_LOGS)).toBe(false);
   });
 
   it('names every module in English and Portuguese', () => {
@@ -48,7 +47,7 @@ describe('accountModules', () => {
     expect(isAccountModuleOff(loaded, FEATURE_FLAGS.CRM_ADS)).toBe(false);
     expect(isAccountModuleOff(loaded, FEATURE_FLAGS.SUPPORT_CASES)).toBe(true);
     // Not a module: other rules decide.
-    expect(isAccountModuleOff(loaded, FEATURE_FLAGS.HELP_CENTER)).toBe(false);
+    expect(isAccountModuleOff(loaded, FEATURE_FLAGS.LABELS)).toBe(false);
     expect(isAccountModuleOff(loaded, '')).toBe(false);
     // Still loading: nothing disappears.
     expect(isAccountModuleOff(undefined, FEATURE_FLAGS.CRM_ADS)).toBe(false);
@@ -96,6 +95,107 @@ describe('accountModules', () => {
       expect(route.meta.featureFlag).toBe(
         isLead ? FEATURE_FLAGS.CRM_LEADS : FEATURE_FLAGS.CRM_FUNNELS
       );
+    });
+  });
+
+  describe('account resources', () => {
+    const allOn = account(
+      Object.fromEntries(ACCOUNT_MODULE_FLAGS.map(flag => [flag, true]))
+    );
+    const without = (...flags) =>
+      account(
+        Object.fromEntries(
+          ACCOUNT_MODULE_FLAGS.filter(flag => !flags.includes(flag)).map(
+            flag => [flag, true]
+          )
+        )
+      );
+
+    it('hides a channel card only when every resource behind it is off', () => {
+      expect(isChannelCardOn(allOn, 'telegram')).toBe(true);
+      expect(isChannelCardOn(without('channel_telegram'), 'telegram')).toBe(
+        false
+      );
+      // WhatsApp stays while one provider is still on.
+      expect(
+        isChannelCardOn(
+          without(
+            'channel_whatsapp_cloud',
+            'channel_whatsapp_embedded',
+            'channel_twilio'
+          ),
+          'whatsapp'
+        )
+      ).toBe(true);
+      expect(
+        isChannelCardOn(
+          without(
+            'channel_whatsapp_cloud',
+            'channel_whatsapp_embedded',
+            'channel_whatsapp_waha',
+            'channel_twilio'
+          ),
+          'whatsapp'
+        )
+      ).toBe(false);
+      // SMS goes through Bandwidth or Twilio.
+      expect(isChannelCardOn(without('channel_sms'), 'sms')).toBe(true);
+      expect(
+        isChannelCardOn(without('channel_sms', 'channel_twilio'), 'sms')
+      ).toBe(false);
+      // Unknown cards and a loading account keep showing.
+      expect(isChannelCardOn(without('channel_api'), 'voice')).toBe(true);
+      expect(isChannelCardOn({}, 'api')).toBe(true);
+    });
+
+    it.each([
+      ['whatsapp', 'channel_whatsapp_embedded'],
+      ['whatsapp_manual', 'channel_whatsapp_cloud'],
+      ['360dialog', 'channel_whatsapp_cloud'],
+      ['twilio', 'channel_twilio'],
+      ['waha', 'channel_whatsapp_waha'],
+      ['unofficial', 'channel_whatsapp_waha'],
+      [undefined, 'channel_whatsapp_cloud'],
+    ])('maps the WhatsApp provider %s to %s', (provider, flag) => {
+      expect(whatsappProviderModule(provider)).toBe(flag);
+    });
+
+    it.each([
+      [{ channel_type: 'Channel::WebWidget' }, 'channel_website'],
+      [{ channel_type: 'Channel::Api' }, 'channel_api'],
+      [{ channel_type: 'Channel::Telegram' }, 'channel_telegram'],
+      [{ channel_type: 'Channel::Line' }, 'channel_line'],
+      [{ channel_type: 'Channel::Sms' }, 'channel_sms'],
+      [{ channel_type: 'Channel::TwilioSms' }, 'channel_twilio'],
+      [{ channel_type: 'Channel::Email' }, 'channel_email'],
+      [
+        { channel_type: 'Channel::Whatsapp', provider: 'waha' },
+        'channel_whatsapp_waha',
+      ],
+      [
+        {
+          channel_type: 'Channel::Whatsapp',
+          provider: 'whatsapp_cloud',
+          provider_config: { source: 'embedded_signup' },
+        },
+        'channel_whatsapp_embedded',
+      ],
+      [
+        { channel_type: 'Channel::Whatsapp', provider: 'whatsapp_cloud' },
+        'channel_whatsapp_cloud',
+      ],
+    ])('knows the resource of the inbox %o', (inbox, flag) => {
+      expect(inboxChannelModule(inbox)).toBe(flag);
+    });
+
+    it('warns only for an inbox whose channel resource is off', () => {
+      const inbox = { channel_type: 'Channel::Telegram' };
+      expect(offInboxChannelModule(allOn, inbox)).toBeNull();
+      expect(offInboxChannelModule(without('channel_telegram'), inbox)).toBe(
+        'channel_telegram'
+      );
+      expect(offInboxChannelModule({}, inbox)).toBeNull();
+      expect(offInboxChannelModule(allOn, undefined)).toBeNull();
     });
   });
 });

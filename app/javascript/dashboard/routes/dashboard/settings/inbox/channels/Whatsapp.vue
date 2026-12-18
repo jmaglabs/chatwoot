@@ -14,6 +14,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
+import { whatsappProviderModule } from 'dashboard/helper/accountModules';
 
 const route = useRoute();
 const router = useRouter();
@@ -22,6 +23,7 @@ const {
   isCloudFeatureEnabled,
   isOnChatwootCloud,
   isMetaInboxCreationDisabled,
+  isModuleOn,
 } = useAccount();
 
 const PROVIDER_TYPES = {
@@ -50,6 +52,12 @@ const hasWhatsappAppId = computed(() => {
 });
 
 const selectedProvider = computed(() => route.query.provider);
+
+// Each provider belongs to a resource of Super Admin > Recursos; an off one
+// leaves the picker and its direct link shows a notice instead of the form.
+const isProviderOn = provider => isModuleOn(whatsappProviderModule(provider));
+const isEmbeddedOn = computed(() => isProviderOn(PROVIDER_TYPES.WHATSAPP));
+const isCloudOn = computed(() => isProviderOn(PROVIDER_TYPES.WHATSAPP_CLOUD));
 
 const showProviderSelection = computed(() => !selectedProvider.value);
 
@@ -86,10 +94,18 @@ const shouldShowWhatsappEmbeddedSignup = computed(
 
 const shouldUseManualSetup = computed(
   () =>
-    isWhatsappEmbeddedSignupDisabled.value || !hasWhatsappEmbeddedSignup.value
+    isWhatsappEmbeddedSignupDisabled.value ||
+    !hasWhatsappEmbeddedSignup.value ||
+    !isEmbeddedOn.value
 );
 
-const availableProviders = computed(() => [
+const providerGroupOn = {
+  [PROVIDER_TYPES.OFFICIAL]: () => isEmbeddedOn.value || isCloudOn.value,
+  [PROVIDER_TYPES.TWILIO]: () => isProviderOn(PROVIDER_TYPES.TWILIO),
+  [PROVIDER_TYPES.UNOFFICIAL]: () => isProviderOn(PROVIDER_TYPES.WAHA),
+};
+
+const allProviders = computed(() => [
   {
     key: PROVIDER_TYPES.OFFICIAL,
     title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.OFFICIAL'),
@@ -110,9 +126,13 @@ const availableProviders = computed(() => [
   },
 ]);
 
+const availableProviders = computed(() =>
+  allProviders.value.filter(provider => providerGroupOn[provider.key]())
+);
+
 // Embedded signup is offered only when the Meta app is set in the Super Admin;
 // otherwise its card stays visible but disabled, so admins know it exists.
-const officialProviders = computed(() => [
+const officialProviderCards = computed(() => [
   {
     key: PROVIDER_TYPES.WHATSAPP,
     title: t('INBOX_MGMT.ADD.WHATSAPP.PICKER.EMBEDDED'),
@@ -135,7 +155,11 @@ const officialProviders = computed(() => [
   },
 ]);
 
-const unofficialProviders = computed(() => [
+const officialProviders = computed(() =>
+  officialProviderCards.value.filter(provider => isProviderOn(provider.key))
+);
+
+const unofficialProviderCards = computed(() => [
   {
     key: PROVIDER_TYPES.WAHA,
     title: t('INBOX_MGMT.ADD.WHATSAPP.PROVIDERS.WAHA'),
@@ -166,11 +190,37 @@ const unofficialProviders = computed(() => [
   })),
 ]);
 
+const unofficialProviders = computed(() =>
+  unofficialProviderCards.value.filter(
+    provider =>
+      provider.key !== PROVIDER_TYPES.WAHA || isProviderOn(provider.key)
+  )
+);
+
+// Group steps check their own cards; a configuration step checks its provider.
+const offProviderModule = computed(() => {
+  const provider = selectedProvider.value;
+  if (!provider) return null;
+  if (provider in providerGroupOn) {
+    return providerGroupOn[provider]()
+      ? null
+      : whatsappProviderModule(provider);
+  }
+  const flag = whatsappProviderModule(provider);
+  return isModuleOn(flag) ? null : flag;
+});
+const offProviderName = computed(() =>
+  offProviderModule.value
+    ? t(`ACCOUNT_MODULES.NAMES.${offProviderModule.value}`)
+    : ''
+);
+
 const selectProvider = providerValue => {
   // Without embedded signup there is nothing to choose: go straight to the manual setup.
-  const officialTarget = shouldUseManualSetup.value
-    ? PROVIDER_TYPES.WHATSAPP_MANUAL
-    : providerValue;
+  const officialTarget =
+    shouldUseManualSetup.value && isCloudOn.value
+      ? PROVIDER_TYPES.WHATSAPP_MANUAL
+      : providerValue;
   const targetProvider = [
     PROVIDER_TYPES.WHATSAPP,
     PROVIDER_TYPES.OFFICIAL,
@@ -209,7 +259,40 @@ const handleManualLinkClick = () => {
 
 <template>
   <div class="col-span-6 w-full h-full min-h-0 overflow-y-auto p-6">
-    <div v-if="isManualSetup">
+    <div v-if="offProviderModule || !availableProviders.length">
+      <Banner
+        color="amber"
+        class="w-full mb-4"
+        data-test-id="whatsapp-provider-off"
+      >
+        <div class="flex items-start gap-3 text-start">
+          <Icon
+            icon="i-lucide-triangle-alert"
+            class="flex-shrink-0 size-4 mt-0.5"
+          />
+          <span class="min-w-0 break-words">
+            {{
+              offProviderModule
+                ? $t('ACCOUNT_MODULES.RESOURCE_OFF.CREATE', {
+                    module: offProviderName,
+                  })
+                : $t('ACCOUNT_MODULES.RESOURCE_OFF.NO_PROVIDER')
+            }}
+          </span>
+        </div>
+      </Banner>
+      <button
+        v-if="offProviderModule && availableProviders.length"
+        type="button"
+        class="flex items-center gap-1 text-sm text-n-slate-11 hover:text-n-slate-12"
+        @click="backToProviders"
+      >
+        <Icon icon="i-lucide-arrow-left" class="size-4" />
+        {{ $t('INBOX_MGMT.ADD.WHATSAPP.PICKER.BACK') }}
+      </button>
+    </div>
+
+    <div v-else-if="isManualSetup">
       <Banner
         v-if="
           isWhatsappEmbeddedSignupDisabled &&

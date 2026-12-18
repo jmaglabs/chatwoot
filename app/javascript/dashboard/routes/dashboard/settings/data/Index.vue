@@ -26,12 +26,17 @@ import { useConversationExportAccess } from '../reports/conversationExports/useC
 import { consumeExportDraft } from './exportDraft';
 import DataOperationList from './components/DataOperationList.vue';
 import { POLL_INTERVAL_MS, isActiveImport } from './importStatus';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 const { t } = useI18n();
 const getters = useStoreGetters();
 const router = useRouter();
 const canExportConversations = useConversationExportAccess();
 const route = useRoute();
+const { isModuleOn } = useAccountModules();
+// With the data_import resource off only the exports stay on this page.
+const importsOn = computed(() => isModuleOn(FEATURE_FLAGS.DATA_IMPORT));
 
 const dataImports = ref([]);
 const recentExports = ref([]);
@@ -53,7 +58,7 @@ const isRefreshing = ref(false);
 const isPolling = ref(false);
 const showImportDrawer = ref(false);
 const activeTab = computed(() =>
-  route.query.tab === 'export' ? 'export' : 'import'
+  route.query.tab === 'export' || !importsOn.value ? 'export' : 'import'
 );
 const isExport = computed(() => activeTab.value === 'export');
 const visibleItems = computed(() =>
@@ -65,10 +70,12 @@ let requestVersion = 0;
 
 const accountId = getters.getCurrentAccountId;
 
-const tabs = computed(() => [
-  { key: 'import', label: t('DATA_IMPORTS.TABS.IMPORT') },
-  { key: 'export', label: t('DATA_IMPORTS.TABS.EXPORT') },
-]);
+const tabs = computed(() =>
+  [
+    { key: 'import', label: t('DATA_IMPORTS.TABS.IMPORT') },
+    { key: 'export', label: t('DATA_IMPORTS.TABS.EXPORT') },
+  ].filter(tab => tab.key !== 'import' || importsOn.value)
+);
 
 const activeTabIndex = computed(() =>
   tabs.value.findIndex(tab => tab.key === activeTab.value)
@@ -123,13 +130,15 @@ const loadOlderExports = async () => {
 const fetchHistory = async () => {
   const version = requestVersion;
   const [response, exportsResponse] = await Promise.all([
-    DataImportsAPI.get(),
+    importsOn.value ? DataImportsAPI.get() : null,
     DataExportsAPI.get(),
   ]);
   if (version !== requestVersion) return;
-  dataImports.value = response.data.payload || [];
-  canCreateImport.value = response.data.can_create_import;
-  integrationEnabled.value = response.data.integration_imports_enabled;
+  dataImports.value = response?.data.payload || [];
+  canCreateImport.value = response ? response.data.can_create_import : null;
+  integrationEnabled.value = Boolean(
+    response?.data.integration_imports_enabled
+  );
   updateRecentExports(exportsResponse.data);
   loadError.value = '';
 };
@@ -219,7 +228,7 @@ const chooseExportType = type => {
 };
 const consumeAction = async () => {
   if (!route.query.action) return;
-  if (route.query.action === 'import') {
+  if (route.query.action === 'import' && importsOn.value) {
     initialSource.value = 'csv';
     if (canCreateImport.value) showImportDrawer.value = true;
     else if (canCreateImport.value === false)

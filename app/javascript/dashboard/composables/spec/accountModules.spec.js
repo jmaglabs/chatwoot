@@ -50,14 +50,17 @@ describe('account modules in the sidebar, hubs and widgets', () => {
   it('hides the routes of an off module on a community install', () => {
     const { shouldShow } = run(
       usePolicy,
-      buildStore({ crm_funnels: true, help_center: false })
+      buildStore({ crm_funnels: true, labels: false })
     );
 
     expect(shouldShow('crm_funnels', [], [])).toBe(true);
     expect(shouldShow('crm_ads', [], [])).toBe(false);
     expect(shouldShow('new_reports', [], [])).toBe(false);
+    // Account resources (channels, inbox hub) follow the same rule.
+    expect(shouldShow('inbox_hub', [], [])).toBe(false);
+    expect(shouldShow('help_center', [], [])).toBe(false);
     // Flags that are not modules keep the community behaviour.
-    expect(shouldShow('help_center', [], [])).toBe(true);
+    expect(shouldShow('labels', [], [])).toBe(true);
     expect(shouldShow('', [], [])).toBe(true);
   });
 
@@ -69,7 +72,8 @@ describe('account modules in the sidebar, hubs and widgets', () => {
 
     expect(isModuleOn('whatsapp_flows')).toBe(true);
     expect(isModuleOn('whatsapp_calls')).toBe(false);
-    expect(isModuleOn('help_center')).toBe(true);
+    expect(isModuleOn('channel_telegram')).toBe(false);
+    expect(isModuleOn('labels')).toBe(true);
   });
 
   it('keeps every module on for a widget mounted without a store', () => {

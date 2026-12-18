@@ -46,14 +46,16 @@ RSpec.describe 'Webhooks API', type: :request do
       end
     end
 
+    # api_and_webhooks is an account resource toggled in Super Admin: when it
+    # is off the webhooks screen and endpoints are refused even for admins.
     context 'when api_and_webhooks feature is disabled' do
-      it 'allows session authenticated admins to manage webhooks' do
-        allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(true)
+      it 'refuses session authenticated admins with module_disabled' do
         account.disable_features!('api_and_webhooks')
         get "/api/v1/accounts/#{account.id}/webhooks",
             headers: administrator.create_new_auth_token,
             as: :json
-        expect(response).to have_http_status(:success)
+        expect(response).to have_http_status(:forbidden)
+        expect(response.parsed_body['code']).to eq('module_disabled')
       end
     end
   end

@@ -3,6 +3,7 @@ require 'csv'
 class Api::V1::Accounts::DataImportsController < Api::V1::Accounts::BaseController
   before_action :set_data_import, only: [:show, :start, :retry_import, :abandon, :error_logs, :skip_logs, :rejected_rows]
   before_action :check_authorization
+  requires_account_module :data_import
 
   def index
     @data_imports = policy_scope(Current.account.data_imports).includes(:initiated_by, :failed_records_attachment, import_file_attachment: :blob)

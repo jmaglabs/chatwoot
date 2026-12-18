@@ -6,19 +6,65 @@ RSpec.describe AccountModules do
     %w[ai_agents crm_funnels crm_leads crm_ads whatsapp_calls whatsapp_flows conversation_pdf_export support_cases
        crm_followups new_reports meta_capi]
   end
+  let(:resources) do
+    %w[channel_whatsapp_cloud channel_whatsapp_waha channel_whatsapp_embedded webmail channel_telegram channel_line channel_sms
+       channel_api channel_twilio whatsapp_outbound_calls crm_campaigns inbox_hub external_contact_lookup]
+  end
+  let(:core_modules) do
+    %w[channel_email channel_facebook help_center macros automations integrations channel_website campaigns reports
+       channel_instagram companies channel_tiktok data_import api_and_webhooks]
+  end
 
   describe 'registry' do
-    it 'lists the modules marked in features.yml, agent_bots reused and the new ones at the end of feature_flags_ext_1' do
-      expect(described_class::NAMES).to eq(['agent_bots', *new_modules])
+    it 'lists the modules marked in features.yml' do
+      expect(described_class::NAMES).to contain_exactly('agent_bots', *core_modules, *new_modules, *resources)
 
       features = Featurable::FEATURE_LIST.index_by { |feature| feature['name'] }
       expect(features['agent_bots']['column']).to be_nil
-      expect(new_modules.map { |name| features[name]['column'] }).to all(eq('feature_flags_ext_1'))
       expect((described_class::NAMES - ['meta_capi']).map { |name| features[name]['enabled'] }).to all(be(true))
       expect(features['meta_capi']['enabled']).to be(false)
+      expect(features['audit_logs']['module']).to be_nil
+    end
 
+    it 'appends the account resources at the end of feature_flags_ext_1 to keep the bit order' do
       ext_flags = Featurable::FEATURE_LIST.select { |feature| feature['column'] == 'feature_flags_ext_1' }.pluck('name')
-      expect(ext_flags.last(new_modules.size)).to eq(new_modules)
+      expect(ext_flags.last(resources.size + new_modules.size)).to eq(new_modules + resources)
+      expect(ext_flags.size).to be <= 63
+    end
+
+    it 'puts every module in exactly one Super Admin group' do
+      grouped = described_class::GROUPS.values.flatten
+      expect(grouped).to match_array(described_class::NAMES)
+      expect(grouped.uniq.size).to eq(grouped.size)
+      described_class::GROUPS.each_key do |group|
+        %i[en pt_BR].each do |locale|
+          expect(I18n.exists?("super_admin.accounts.modules.groups.#{group}", locale)).to be(true), "#{locale} #{group}"
+        end
+      end
+    end
+
+    {
+      %w[whatsapp waha] => 'channel_whatsapp_waha',
+      %w[whatsapp whatsapp_cloud] => 'channel_whatsapp_cloud',
+      ['whatsapp', nil] => 'channel_whatsapp_cloud',
+      ['api'] => 'channel_api',
+      ['web_widget'] => 'channel_website',
+      ['email'] => 'channel_email',
+      ['telegram'] => 'channel_telegram',
+      ['line'] => 'channel_line',
+      ['sms'] => 'channel_sms',
+      ['twilio_voice'] => 'channel_twilio',
+      ['unknown'] => nil
+    }.each do |args, resource|
+      it "maps the inbox channel #{args.compact.join(' / ')} to #{resource.inspect}" do
+        expect(described_class.channel_module(*args)).to eq(resource)
+      end
+    end
+
+    it 'maps channels only to known modules' do
+      (described_class::CHANNEL_TYPES.values + described_class::WHATSAPP_PROVIDERS.values).each do |name|
+        expect(described_class::NAMES).to include(name)
+      end
     end
 
     it 'has a name and a description in English and Portuguese for every module' do
@@ -49,7 +95,7 @@ RSpec.describe AccountModules do
       expect(described_class.enabled_for?(account.id, 'crm_ads')).to be(false)
       expect(described_class.enabled_names(account)).not_to include('crm_ads')
       expect(described_class.enabled?(nil, 'crm_ads')).to be(false)
-      expect { described_class.enabled?(account, 'channel_email') }.to raise_error(ArgumentError)
+      expect { described_class.enabled?(account, 'audit_logs') }.to raise_error(ArgumentError)
     end
   end
 

@@ -7,6 +7,8 @@ class Api::V1::Accounts::Crm::CampaignsController < Api::V1::Accounts::Crm::Base
 
   rescue_from ActiveRecord::RecordInvalid, with: :render_campaign_invalid
 
+  requires_account_module :crm_campaigns
+
   before_action :fetch_campaign, only: [:show, :update, :destroy, :start, :cancel]
 
   def index
