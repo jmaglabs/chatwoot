@@ -350,6 +350,33 @@ const hangUp = async () => {
   await TwilioVoiceCallsAPI.hangup(callId).catch(() => {});
 };
 
+// Keys the customer's phone menu understands ("press 1 for sales").
+export const DTMF_KEYS = [
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '*',
+  '0',
+  '#',
+];
+const MAX_SENT_DIGITS = 32;
+
+// Teclado during a call: sends one key to the other side (DTMF tone).
+const sendDigit = digit => {
+  if (!DTMF_KEYS.includes(digit)) return false;
+  if (state.active?.phase !== 'in_call' || !twilioCall) return false;
+  twilioCall.sendDigits(digit);
+  const digits = `${state.active.digits || ''}${digit}`.slice(-MAX_SENT_DIGITS);
+  state.active = { ...state.active, digits };
+  return true;
+};
+
 const toggleMute = () => {
   if (!state.active) return;
   const muted = !state.active.muted;
@@ -446,6 +473,7 @@ export function useTwilioVoiceCall() {
     hangUp,
     dial,
     toggleMute,
+    sendDigit,
     onRinging,
     onUpdated,
     restoreRinging,

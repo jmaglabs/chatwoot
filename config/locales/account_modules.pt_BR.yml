@@ -47,7 +47,7 @@ pt_BR:
       description: 'Novas caixas de WhatsApp não oficial conectadas por QR code (WAHA).'
     channel_twilio:
       name: 'Twilio'
-      description: 'Novas caixas de SMS, WhatsApp e voz pela Twilio.'
+      description: 'Novas caixas de SMS, WhatsApp e voz pela Twilio e a tela Discador.'
     channel_email:
       name: 'E-mail'
       description: 'Novas caixas de e-mail (IMAP/SMTP, Google e Microsoft).'

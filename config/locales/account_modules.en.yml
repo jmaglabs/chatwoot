@@ -47,7 +47,7 @@ en:
       description: 'New unofficial WhatsApp inboxes connected with a QR code (WAHA).'
     channel_twilio:
       name: 'Twilio'
-      description: 'New Twilio SMS, WhatsApp and voice inboxes.'
+      description: 'New Twilio SMS, WhatsApp and voice inboxes and the Dialer page.'
     channel_email:
       name: 'Email'
       description: 'New email inboxes (IMAP/SMTP, Google and Microsoft).'

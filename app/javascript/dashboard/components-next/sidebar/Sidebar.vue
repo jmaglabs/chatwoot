@@ -52,6 +52,7 @@ import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/h
 import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
+import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
 import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
 import { NAV_HUB_ROUTE, hubRouteNames } from 'dashboard/helper/navigationHubs';
 
@@ -349,6 +350,11 @@ const webmailUnreadCount = computed(() =>
 
 const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
+// Discador only for people with a "Ligação (Twilio)" inbox.
+const hasTwilioVoiceInboxes = computed(() =>
+  inboxes.value.some(inbox => inbox.channel_type === INBOX_TYPES.TWILIO_VOICE)
+);
+
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
   if (currentAccountId && hasEmail && isModuleOn(FEATURE_FLAGS.WEBMAIL))
@@ -558,6 +564,15 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-headset',
         to: accountScopedRoute(ATTENDANCE_ROUTE),
         activeOn: [ATTENDANCE_ROUTE],
+      },
+    ]),
+    ...onlyIf(isAdminOrAgent.value && hasTwilioVoiceInboxes.value, [
+      {
+        name: 'Twilio Dialer',
+        label: t('TWILIO_VOICE_CALL.DIALER.SIDEBAR'),
+        icon: 'i-lucide-phone',
+        to: accountScopedRoute(TWILIO_DIALER_ROUTE),
+        activeOn: [TWILIO_DIALER_ROUTE],
       },
     ]),
     {
@@ -989,14 +1004,14 @@ const isEntryVisible = entry => {
   return Boolean(entry.to) && isAllowed(entry.to);
 };
 
-// A section shows when at least one of its own entries is allowed: the
-// "See all" link alone does not make a section.
+// A section lists only the entries this person and account may open, and shows
+// when at least one is left: the "See all" link alone does not make a section.
 const menuSections = computed(() =>
   SECTION_ORDER.filter(name =>
     sectionEntries.value[name].some(isEntryVisible)
   ).map(name => {
     const hub = SECTION_HUBS[name];
-    const entries = sectionEntries.value[name];
+    const entries = sectionEntries.value[name].filter(isEntryVisible);
     return {
       name,
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
