@@ -10,7 +10,7 @@ class Whatsapp::VoiceCalls::RingTimeoutJob < ApplicationJob
     call = WhatsappVoiceCall.find_by(id: call_id)
     return if call.blank?
 
-    return unless close_unanswered(call)
+    return unless close_unanswered(call, problem: silent_dial_problem(call))
 
     terminate_at_meta(call) if call.outbound?
     Whatsapp::VoiceCalls::Notifier.new(call).updated!
@@ -18,11 +18,19 @@ class Whatsapp::VoiceCalls::RingTimeoutJob < ApplicationJob
 
   private
 
-  def close_unanswered(call)
+  # Meta took the call but never sent an event about it: the number may be tied to another calling system (SIP).
+  def silent_dial_problem(call)
+    return unless call.dialing? && call.meta_status.blank?
+
+    'sip_active' if Whatsapp::VoiceCalls::SipStatus.active_at_meta?(call.inbox.channel)
+  end
+
+  def close_unanswered(call, problem: nil)
     call.with_lock do
       next false unless call.ringing? || call.accepting? || call.dialing?
 
       attrs = { status: 'missed', ended_at: Time.zone.now, sdp_offer: nil }
+      attrs[:details] = call.details.merge('problem' => problem) if problem
       attrs[:sdp_answer] = nil if call.outbound?
       call.update!(attrs)
       true

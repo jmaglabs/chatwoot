@@ -64,14 +64,22 @@ class Whatsapp::VoiceCalls::ApiClient
 
   # Turns Calling on or off for the number: POST /<PHONE_NUMBER_ID>/settings {"calling":{"status":"ENABLED"}}.
   def update_calling_status(enabled)
-    body = { calling: { status: enabled ? 'ENABLED' : 'DISABLED' } }
+    update_settings(calling: { status: enabled ? 'ENABLED' : 'DISABLED' })
+  end
+
+  # Frees the number from another calling system that uses SIP. Meta keeps the stored servers, so SIP can be turned on again.
+  def disable_sip
+    update_settings(calling: { sip: { status: 'DISABLED' } })
+  end
+
+  private
+
+  def update_settings(body)
     response = with_network_errors { HTTParty.post(settings_url, headers: headers, body: body.to_json, timeout: 15) }
     return true if response.success? && response.parsed_response.is_a?(Hash) && response.parsed_response['success']
 
     raise_error('update_settings', response)
   end
-
-  private
 
   def with_network_errors
     yield

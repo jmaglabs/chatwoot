@@ -72,6 +72,7 @@ class WhatsappVoiceCall < ApplicationRecord
       contact: contact_payload,
       duration_seconds: duration_seconds,
       error_code: error_code,
+      problem: details['problem'],
       has_sdp_answer: outbound? && sdp_answer.present?
     }.merge(timestamps_payload)
   end

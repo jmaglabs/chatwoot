@@ -6,18 +6,23 @@
 // States: done, now (do it now), later (its turn has not come, not locked),
 // blocked (blockedBy = number of the step to finish, or 'resource'),
 // optional, problem.
+//
+// While the number is tied to another calling system (SIP), calls do not reach
+// Chatwoot even with Calling on at Meta: the number step has a problem and
+// nothing after it is ready.
 export const CALL_STEPS = ['NUMBER', 'RECEIVE', 'EVENTS', 'OUTBOUND'];
 const REQUIRED_STEPS = ['NUMBER', 'RECEIVE', 'EVENTS'];
+const SIP = 'SIP';
+// Meta answered that calls cannot reach Chatwoot (no answer does not count).
+const isNumberOff = metaStatus => ['DISABLED', SIP].includes(metaStatus);
 
 const numberState = metaStatus => {
   if (metaStatus === 'ENABLED') return { state: 'done' };
-  return { state: metaStatus === 'ERROR' ? 'problem' : 'now' };
+  return { state: ['ERROR', SIP].includes(metaStatus) ? 'problem' : 'now' };
 };
 
 const receiveState = (metaStatus, receiveOn) => {
-  if (receiveOn) {
-    return { state: metaStatus === 'DISABLED' ? 'problem' : 'done' };
-  }
+  if (receiveOn) return { state: isNumberOff(metaStatus) ? 'problem' : 'done' };
   if (metaStatus === 'ENABLED') return { state: 'now' };
   return { state: 'blocked', blockedBy: 1 };
 };
@@ -28,6 +33,7 @@ const eventsState = ({
   embeddedSignup,
   hasCallsEvent,
 }) => {
+  if (metaStatus === SIP) return { state: 'blocked', blockedBy: 1 };
   if (hasCallsEvent || (embeddedSignup && receiveOn)) return { state: 'done' };
   return { state: receiveOn && metaStatus === 'ENABLED' ? 'now' : 'later' };
 };
@@ -35,14 +41,15 @@ const eventsState = ({
 const outboundState = ({ metaStatus, receiveOn, outboundOn, resourceOn }) => {
   if (!resourceOn) return { state: 'blocked', blockedBy: 'resource' };
   if (receiveOn && outboundOn) {
-    return { state: metaStatus === 'DISABLED' ? 'problem' : 'done' };
+    return { state: isNumberOff(metaStatus) ? 'problem' : 'done' };
   }
   if (metaStatus !== 'ENABLED') return { state: 'blocked', blockedBy: 1 };
   if (!receiveOn) return { state: 'blocked', blockedBy: 2 };
   return { state: 'optional' };
 };
 
-export const buildCallSteps = context => {
+export const buildCallSteps = ({ sipOn = false, ...rest }) => {
+  const context = sipOn ? { ...rest, metaStatus: SIP } : rest;
   const { metaStatus, receiveOn } = context;
   const steps = {
     NUMBER: numberState(metaStatus),

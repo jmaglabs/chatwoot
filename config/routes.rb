@@ -410,6 +410,7 @@ Rails.application.routes.draw do
             resource :whatsapp_voice_call_settings, only: [:show, :update], controller: 'inboxes/whatsapp_voice_call_settings' do
               get :meta_status
               post :meta_calling
+              post :meta_sip_off
             end
             resource :whatsapp_secret, only: [:show], controller: 'inboxes/whatsapp_secrets'
             resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do

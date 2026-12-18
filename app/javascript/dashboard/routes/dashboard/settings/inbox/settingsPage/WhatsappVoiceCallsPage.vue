@@ -39,6 +39,8 @@ const META_ERROR_KEYS = {
   138018: 'CALLS_FIELD',
   missing_credentials: 'MISSING',
   network: 'NETWORK',
+  sip_still_active: 'SIP_STILL_ON',
+  sip_unconfirmed: 'SIP_UNCONFIRMED',
 };
 const CONFIGURATION_ERRORS = [
   'EXPIRED',
@@ -60,13 +62,14 @@ const settings = ref({});
 const enabled = ref(false);
 const outboundEnabled = ref(false);
 
-// Meta: { status: 'ENABLED' | 'DISABLED' | 'UNKNOWN' | 'ERROR', error: { code, message } }.
+// Meta: { status: 'ENABLED' | 'DISABLED' | 'UNKNOWN' | 'ERROR', error: { code, message },
+// sip: { enabled, servers } }. SIP on: the number is still tied to another calling system.
 const meta = ref({ status: null, error: null });
 const changeError = ref(null);
 const isCheckingMeta = ref(false);
 const isChangingMeta = ref(false);
 
-// What the confirmation dialog is about: NUMBER_ON, NUMBER_OFF or RECEIVE_OFF.
+// What the confirmation dialog is about: NUMBER_ON, NUMBER_OFF, SIP_OFF or RECEIVE_OFF.
 const confirmKey = ref('NUMBER_ON');
 const confirmDialog = ref(null);
 const summaryRef = ref(null);
@@ -77,9 +80,12 @@ const outboundResourceOn = computed(() =>
   isModuleOn(FEATURE_FLAGS.WHATSAPP_OUTBOUND_CALLS)
 );
 
+const sipOn = computed(() => !!meta.value.sip?.enabled);
+
 const progress = computed(() =>
   buildCallSteps({
     metaStatus: meta.value.status,
+    sipOn: sipOn.value,
     receiveOn: enabled.value,
     outboundOn: outboundEnabled.value,
     resourceOn: outboundResourceOn.value,
@@ -136,6 +142,7 @@ const summaryText = computed(() => {
     }
     return parts.join(' ');
   }
+  if (sipOn.value) return t('WHATSAPP_VOICE_CALL.SETTINGS.SUMMARY.SIP_ON');
   if (meta.value.status === 'ERROR')
     return t('WHATSAPP_VOICE_CALL.SETTINGS.SUMMARY.NUMBER_ERROR');
   if (enabled.value && meta.value.status === 'DISABLED') {
@@ -156,6 +163,7 @@ const summaryIcon = computed(() => {
 
 const metaError = computed(() => {
   if (changeError.value) return changeError.value;
+  if (sipOn.value) return null;
   if (meta.value.status === 'UNKNOWN') return { key: 'NO_STATUS' };
   return meta.value.status === 'ERROR' ? meta.value.error || {} : null;
 });
@@ -175,10 +183,23 @@ const metaErrorText = computed(() =>
 const showsConfigurationLink = computed(() =>
   CONFIGURATION_ERRORS.includes(metaErrorKey.value)
 );
-const canEnableMeta = computed(() =>
-  ['DISABLED', 'UNKNOWN'].includes(meta.value.status)
+const canEnableMeta = computed(
+  () => !sipOn.value && ['DISABLED', 'UNKNOWN'].includes(meta.value.status)
 );
+const sipText = computed(() => {
+  if (!sipOn.value) return '';
+  const servers = (meta.value.sip.servers || []).join(', ');
+  return servers
+    ? t('WHATSAPP_VOICE_CALL.SETTINGS.SIP.NOTICE_SERVER', { servers })
+    : t('WHATSAPP_VOICE_CALL.SETTINGS.SIP.NOTICE');
+});
+// Why a step that is on here does not work.
+const problemText = key =>
+  t(
+    `WHATSAPP_VOICE_CALL.SETTINGS.${sipOn.value ? 'SIP.STEP_PROBLEM' : `${key}.PROBLEM`}`
+  );
 const numberText = computed(() => {
+  if (sipOn.value) return '';
   if (meta.value.status === 'DISABLED')
     return t('WHATSAPP_VOICE_CALL.SETTINGS.NUMBER.OFF');
   if (meta.value.status !== 'ENABLED') return '';
@@ -275,6 +296,33 @@ const keepFocus = async action => {
   else focusSummary();
 };
 
+// The server refuses to turn anything on while the number is on SIP.
+const isSipConflict = async error => {
+  if (error?.response?.data?.error !== 'sip_active') return false;
+  useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.SIP.REFUSED'));
+  await checkMeta();
+  return true;
+};
+
+const turnSipOff = async () => {
+  isChangingMeta.value = true;
+  changeError.value = null;
+  let changed = false;
+  try {
+    const { data } = await WhatsappVoiceCallsAPI.turnMetaSipOff(props.inbox.id);
+    meta.value = data;
+    changed = true;
+    useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.SIP.OFF_OK'));
+  } catch (error) {
+    changeError.value = error?.response?.data?.error || { code: 'network' };
+    useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.SIP.OFF_ERROR'));
+  } finally {
+    isChangingMeta.value = false;
+    confirmDialog.value?.close();
+  }
+  if (changed) focusSummary();
+};
+
 const changeMeta = async enable => {
   isChangingMeta.value = true;
   changeError.value = null;
@@ -294,6 +342,8 @@ const changeMeta = async enable => {
       );
     }
   } catch (error) {
+    // Tied to the other system since the last check: show that instead.
+    if (await isSipConflict(error)) return;
     changeError.value = error?.response?.data?.error || { code: 'network' };
     useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.NUMBER.CHANGE_ERROR'));
     // Meta wants the "calls" field first: show where to subscribe it.
@@ -317,7 +367,8 @@ const saveSettings = async (payload, successKey) => {
     // `inboxes/get` makes the settings page unmount this tab while it loads.
     store.dispatch('inboxes/getItem', props.inbox.id).catch(() => {});
     useAlert(t(`WHATSAPP_VOICE_CALL.SETTINGS.${successKey}`));
-  } catch {
+  } catch (error) {
+    if (await isSipConflict(error)) return;
     useAlert(t('WHATSAPP_VOICE_CALL.SETTINGS.SAVE_ERROR'));
   } finally {
     isSaving.value = false;
@@ -343,6 +394,10 @@ const toggleOutbound = value =>
   );
 
 const confirm = async () => {
+  if (confirmKey.value === 'SIP_OFF') {
+    await turnSipOff();
+    return;
+  }
   if (confirmKey.value !== 'RECEIVE_OFF') {
     await changeMeta(confirmKey.value === 'NUMBER_ON');
     return;
@@ -471,6 +526,22 @@ onMounted(load);
               >
                 {{ numberText }}
               </p>
+              <template v-if="sipOn">
+                <p
+                  class="max-w-full m-0 text-n-ruby-11"
+                  role="alert"
+                  data-test-id="whatsapp-calls-sip-notice"
+                >
+                  {{ sipText }}
+                </p>
+                <p class="m-0" data-test-id="whatsapp-calls-sip-help">
+                  {{
+                    isAdmin
+                      ? t('WHATSAPP_VOICE_CALL.SETTINGS.SIP.HELP')
+                      : t('WHATSAPP_VOICE_CALL.SETTINGS.SIP.HELP_AGENT')
+                  }}
+                </p>
+              </template>
               <p
                 v-if="canEnableMeta"
                 class="m-0"
@@ -494,7 +565,18 @@ onMounted(load);
             </template>
             <div class="flex flex-wrap items-center gap-2">
               <Button
-                v-if="isAdmin && canEnableMeta"
+                v-if="isAdmin && sipOn"
+                type="button"
+                sm
+                class="!h-auto min-h-8 max-w-full py-1.5 [&>span]:whitespace-normal"
+                :label="t('WHATSAPP_VOICE_CALL.SETTINGS.SIP.TURN_OFF')"
+                :is-loading="isChangingMeta"
+                :disabled="isCheckingMeta"
+                data-test-id="whatsapp-calls-sip-off"
+                @click="ask('SIP_OFF')"
+              />
+              <Button
+                v-else-if="isAdmin && canEnableMeta"
                 type="button"
                 sm
                 :label="t('WHATSAPP_VOICE_CALL.SETTINGS.NUMBER.ENABLE')"
@@ -545,7 +627,7 @@ onMounted(load);
               class="m-0 text-n-ruby-11"
               data-test-id="whatsapp-calls-needs-meta"
             >
-              {{ t('WHATSAPP_VOICE_CALL.SETTINGS.RECEIVE.PROBLEM') }}
+              {{ problemText('RECEIVE') }}
             </p>
             <p class="m-0">
               {{ t('WHATSAPP_VOICE_CALL.SETTINGS.RECEIVE.BODY') }}
@@ -618,7 +700,7 @@ onMounted(load);
               class="m-0 text-n-ruby-11"
               data-test-id="whatsapp-outbound-calls-warning"
             >
-              {{ t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.PROBLEM') }}
+              {{ problemText('OUTBOUND') }}
             </p>
             <p class="m-0">
               {{ t('WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.BODY') }}

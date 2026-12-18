@@ -41,6 +41,28 @@ describe('buildCallSteps', () => {
     }
   );
 
+  it.each([
+    [false, false, 'problem blocked:1 blocked:1 blocked:1'],
+    [true, false, 'problem problem blocked:1 blocked:1'],
+    [true, true, 'problem problem blocked:1 problem'],
+  ])(
+    'tied to another calling system (SIP), receive %s, make %s',
+    (receiveOn, outboundOn, expected) => {
+      const result = build({
+        sipOn: true,
+        receiveOn,
+        outboundOn,
+        hasCallsEvent: true,
+      });
+      expect(states(result).join(' ')).toBe(expected);
+      expect(result).toMatchObject({
+        current: 'NUMBER',
+        ready: 0,
+        isWorking: false,
+      });
+    }
+  );
+
   it('works once a call event arrived, with or without making calls', () => {
     expect(build({ hasCallsEvent: true })).toMatchObject({
       current: null,

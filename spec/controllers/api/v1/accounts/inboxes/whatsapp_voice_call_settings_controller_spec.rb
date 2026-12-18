@@ -9,8 +9,18 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
   end
   let(:url) { "/api/v1/accounts/#{account.id}/inboxes/#{channel.inbox.id}/whatsapp_voice_call_settings" }
   let(:setup_service) { instance_double(Whatsapp::WebhookSetupService, register_callback: true) }
+  let(:settings_url) { "https://graph.facebook.com/v23.0/#{channel.provider_config['phone_number_id']}/settings" }
+  let(:json) { { 'Content-Type' => 'application/json' } }
+  let(:sip_off) { { 'enabled' => false, 'servers' => [] } }
 
-  before { allow(Whatsapp::WebhookSetupService).to receive(:new).and_return(setup_service) }
+  def stub_meta_settings(calling)
+    stub_request(:get, settings_url).to_return(status: 200, body: { calling: calling }.to_json, headers: json)
+  end
+
+  before do
+    allow(Whatsapp::WebhookSetupService).to receive(:new).and_return(setup_service)
+    stub_meta_settings({ status: 'ENABLED' })
+  end
 
   it 'shows the switch and the webhook URL' do
     get url, headers: admin.create_new_auth_token, as: :json
@@ -113,9 +123,6 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
   end
 
   describe 'Calling status of the number at Meta' do
-    let(:settings_url) { "https://graph.facebook.com/v23.0/#{channel.provider_config['phone_number_id']}/settings" }
-    let(:json) { { 'Content-Type' => 'application/json' } }
-
     it 'reads the status with the inbox token and never returns the token' do
       stub = stub_request(:get, settings_url).with(headers: { 'Authorization' => 'Bearer test_key' })
                                              .to_return(status: 200, body: { calling: { status: 'ENABLED' } }.to_json, headers: json)
@@ -123,7 +130,7 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
       get "#{url}/meta_status", headers: admin.create_new_auth_token, as: :json
 
       expect(stub).to have_been_requested
-      expect(response.parsed_body).to eq('status' => 'ENABLED', 'error' => nil)
+      expect(response.parsed_body).to eq('status' => 'ENABLED', 'error' => nil, 'sip' => sip_off)
       expect(response.body).not_to include('test_key')
     end
 
@@ -199,7 +206,7 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
 
       post "#{url}/meta_calling", params: { enabled: true }, headers: admin.create_new_auth_token, as: :json
 
-      expect(response.parsed_body).to eq('status' => 'ENABLED', 'error' => nil)
+      expect(response.parsed_body).to eq('status' => 'ENABLED', 'error' => nil, 'sip' => sip_off)
     end
 
     context 'when Meta says the "calls" field is not subscribed (138018)' do
@@ -256,6 +263,121 @@ RSpec.describe 'WhatsApp voice call settings API', type: :request do
       post "#{url}/meta_calling", params: { enabled: true }, headers: agent.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unauthorized)
       expect(a_request(:any, /graph.facebook.com/)).not_to have_been_made
+    end
+  end
+
+  describe 'number still tied to another calling system (SIP)' do
+    let(:servers) { [{ app_id: 123, hostname: 'sip.example.com', port: 5061, sip_user_password: 'sip-secret' }] }
+    let(:sip_on) { { status: 'ENABLED', sip: { status: 'ENABLED', servers: servers } } }
+    let(:sip_off_body) { { calling: { sip: { status: 'DISABLED' } } }.to_json }
+
+    def post_as(user, path, params = {})
+      post "#{url}/#{path}", params: params, headers: user.create_new_auth_token, as: :json
+    end
+
+    def update_settings(params)
+      patch url, params: params, headers: admin.create_new_auth_token, as: :json
+    end
+
+    it 'tells the server name, never its credentials, and does not ask Meta for them' do
+      stub_meta_settings(sip_on)
+
+      get "#{url}/meta_status", headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body).to eq('status' => 'ENABLED', 'error' => nil,
+                                         'sip' => { 'enabled' => true, 'servers' => ['sip.example.com'] })
+      expect(response.body).not_to include('sip-secret')
+      expect(a_request(:get, /include_sip_credentials/)).not_to have_been_made
+    end
+
+    it 'sees no conflict when only the stored servers are left' do
+      stub_meta_settings({ status: 'ENABLED', sip: { status: 'DISABLED', servers: servers } })
+
+      get "#{url}/meta_status", headers: admin.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['sip']).to eq('enabled' => false, 'servers' => ['sip.example.com'])
+    end
+
+    it 'refuses to turn anything on here' do
+      stub_meta_settings(sip_on)
+      post_stub = stub_request(:post, settings_url)
+
+      update_settings(enabled: true)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'sip_active')
+      expect(channel.reload.receive_voice_calls?).to be(false)
+
+      post_as(admin, 'meta_calling', enabled: true)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'sip_active')
+      expect(post_stub).not_to have_been_requested
+    end
+
+    it 'refuses "Fazer ligações" but lets everything be turned off' do
+      update_settings(enabled: true)
+      stub_meta_settings(sip_on)
+
+      update_settings(outbound_enabled: true)
+      expect(response.parsed_body).to eq('error' => 'sip_active')
+      expect(channel.reload.make_voice_calls?).to be(false)
+
+      update_settings(enabled: false)
+      expect(response).to have_http_status(:ok)
+      expect(channel.reload.receive_voice_calls?).to be(false)
+    end
+
+    it 'does not block when Meta cannot be read' do
+      stub_request(:get, settings_url).to_timeout
+
+      update_settings(enabled: true)
+
+      expect(response).to have_http_status(:ok)
+      expect(channel.reload.receive_voice_calls?).to be(true)
+    end
+
+    it 'turns SIP off, keeps the stored servers and reads Meta again' do
+      post_stub = stub_request(:post, settings_url).with(body: sip_off_body)
+                                                   .to_return(status: 200, body: { success: true }.to_json, headers: json)
+      stub_meta_settings({ status: 'DISABLED', sip: { status: 'DISABLED', servers: servers } })
+
+      post_as(admin, 'meta_sip_off')
+
+      expect(post_stub).to have_been_requested.once
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('status' => 'DISABLED', 'sip' => { 'enabled' => false, 'servers' => ['sip.example.com'] })
+    end
+
+    it 'does not say it worked when Meta still shows SIP on or cannot be read' do
+      stub_request(:post, settings_url).to_return(status: 200, body: { success: true }.to_json, headers: json)
+
+      stub_meta_settings(sip_on)
+      post_as(admin, 'meta_sip_off')
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to include('code' => 'sip_still_active')
+
+      stub_request(:get, settings_url).to_timeout
+      post_as(admin, 'meta_sip_off')
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to include('code' => 'sip_unconfirmed')
+    end
+
+    it 'returns the Meta error when SIP cannot be turned off' do
+      stub_request(:post, settings_url).to_return(status: 400, headers: json, body: { error: { message: 'Not allowed', code: 10 } }.to_json)
+
+      post_as(admin, 'meta_sip_off')
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['error']).to include('code' => '10')
+    end
+
+    it 'lets only administrators turn it off' do
+      create(:inbox_member, inbox: channel.inbox, user: agent)
+      post_stub = stub_request(:post, settings_url)
+
+      post_as(agent, 'meta_sip_off')
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(post_stub).not_to have_been_requested
     end
   end
 

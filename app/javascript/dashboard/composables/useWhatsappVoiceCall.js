@@ -244,6 +244,7 @@ const BLOCKED_DIAL_ERRORS = {
   call_in_progress: 'BUSY',
   disabled: 'NOT_ENABLED',
   not_inbox_member: 'NOT_MEMBER',
+  sip_active: 'SIP_ACTIVE',
 };
 
 const dialErrorCode = error => {
@@ -349,7 +350,10 @@ const setOutboundCall = call => {
 // Ended before or during the call (customer hung up, did not answer, declined).
 const endOutbound = call => {
   if (state.active?.phase !== 'in_call') {
-    state.error = OUTBOUND_END_ERRORS[call.status] || '';
+    state.error =
+      call.problem === 'sip_active'
+        ? 'SIP_ACTIVE'
+        : OUTBOUND_END_ERRORS[call.status] || '';
   }
   finishActive();
 };

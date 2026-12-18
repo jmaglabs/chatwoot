@@ -389,6 +389,24 @@ describe('useWhatsappVoiceCall', () => {
       expect(state.error).toBe('PAUSED');
     });
 
+    it('explains that the number is tied to another calling system (SIP)', async () => {
+      const { dial, state, clearError } = useWhatsappVoiceCall();
+      WhatsappVoiceCallsAPI.dial.mockRejectedValue({
+        response: { status: 422, data: { error: 'sip_active' } },
+      });
+      await dial({ conversationId: 42 });
+      expect(state.error).toBe('SIP_ACTIVE');
+
+      // Meta took the call but nothing ever happened.
+      clearError();
+      WhatsappVoiceCallsAPI.dial.mockResolvedValue({ data: outboundCall() });
+      WhatsappVoiceCallsAPI.show.mockResolvedValue({
+        data: outboundCall({ status: 'missed', problem: 'sip_active' }),
+      });
+      await dial({ conversationId: 42 });
+      expect(state.error).toBe('SIP_ACTIVE');
+    });
+
     it('tells the agent the customer declined', async () => {
       WhatsappVoiceCallsAPI.dial.mockResolvedValue({ data: outboundCall() });
       WhatsappVoiceCallsAPI.show.mockResolvedValue({
