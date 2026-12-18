@@ -8,15 +8,16 @@ class TwilioVoice::RecordingFetcher
   MAX_REDIRECTS = 2
   TIMEOUT = 15
 
-  def initialize(call)
-    @call = call
+  # `part`: 0 for the first recording, 1 for the one after a transfer, and so on.
+  def initialize(call, part: 0)
+    @recording_sid = call.recording_sids[part] unless part.negative?
     @channel = call.channel
   end
 
   def fetch
-    raise Error, 'no_recording' unless TwilioVoice::StatusUpdate::RECORDING_SID.match?(@call.recording_sid.to_s)
+    raise Error, 'no_recording' unless TwilioVoice::StatusUpdate::RECORDING_SID.match?(@recording_sid.to_s)
 
-    get(URI("https://#{API_HOST}/2010-04-01/Accounts/#{@channel.account_sid}/Recordings/#{@call.recording_sid}.mp3"))
+    get(URI("https://#{API_HOST}/2010-04-01/Accounts/#{@channel.account_sid}/Recordings/#{@recording_sid}.mp3"))
   end
 
   private

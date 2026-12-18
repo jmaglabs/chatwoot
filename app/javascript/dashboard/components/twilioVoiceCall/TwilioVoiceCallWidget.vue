@@ -1,5 +1,12 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -8,6 +15,7 @@ import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import TwilioDialpad from './TwilioDialpad.vue';
+import TwilioTransferPanel from './TwilioTransferPanel.vue';
 import { formatCallDuration } from 'dashboard/composables/useWhatsappVoiceCall';
 import {
   useTwilioVoiceCall,
@@ -15,10 +23,11 @@ import {
 } from 'dashboard/composables/useTwilioVoiceCall';
 
 // "Ligação (Twilio)": popup of a received call (Atender / Ignorar) and the call bar
-// (tempo, mudo, teclado, encerrar), also used for calls the agent makes ("Chamando…").
+// (tempo, mudo, teclado, transferir, encerrar), also used for calls the agent makes ("Chamando…").
 const { t } = useI18n();
 const availability = useMapGetter('getCurrentUserAvailability');
 const accountId = useMapGetter('getCurrentAccountId');
+const currentUserId = useMapGetter('getCurrentUserID');
 
 const {
   state,
@@ -28,6 +37,7 @@ const {
   dismiss,
   hangUp,
   toggleMute,
+  transfer,
   sendDigit,
   onRinging,
   onUpdated,
@@ -46,10 +56,48 @@ const activeCall = computed(() => state.active?.call);
 const isOutbound = computed(() => !!state.active?.outbound);
 const inCall = computed(() => state.active?.phase === 'in_call');
 const isDialing = computed(() => state.active?.phase === 'dialing');
-// Teclado: tones for the customer's phone menu, only once the call is connected.
-const showKeypad = ref(false);
+// Teclado (tones for the customer's phone menu) or Transferir, one at a time and
+// only once the call is connected.
+const openPanel = ref('');
+const showKeypad = computed(() => inCall.value && openPanel.value === 'keypad');
+const showTransfer = computed(
+  () => inCall.value && openPanel.value === 'transfer'
+);
+// On a short screen (phone sideways) the panel opens below the visible part.
+const panelRef = ref(null);
+const revealPanel = async () => {
+  await nextTick();
+  panelRef.value?.scrollIntoView?.({ block: 'nearest' });
+};
+const togglePanel = panel => {
+  openPanel.value = openPanel.value === panel ? '' : panel;
+  revealPanel();
+};
 watch(inCall, connected => {
-  if (!connected) showKeypad.value = false;
+  if (!connected) openPanel.value = '';
+});
+
+const transferTo = async agent => {
+  if (await transfer(agent.id)) {
+    useAlert(t('TWILIO_VOICE_CALL.TRANSFER.DONE', { name: agent.name }));
+  }
+};
+
+// What rings: a customer, a colleague's transfer, or the agent's own transfer back.
+const incomingTitle = computed(() => {
+  const pending = incomingCall.value?.transfer;
+  if (!pending) return t('TWILIO_VOICE_CALL.INCOMING');
+  const name = pending.from_agent_name || '-';
+  return pending.returned
+    ? t('TWILIO_VOICE_CALL.TRANSFER.RETURNED', { name })
+    : t('TWILIO_VOICE_CALL.TRANSFER.INCOMING', { name });
+});
+const dismissLabel = computed(() => {
+  const pending = incomingCall.value?.transfer;
+  if (!pending) return t('TWILIO_VOICE_CALL.DISMISS');
+  return pending.returned
+    ? t('TWILIO_VOICE_CALL.END')
+    : t('TWILIO_VOICE_CALL.TRANSFER.DECLINE');
 });
 
 const timerLabel = computed(() => {
@@ -84,16 +132,17 @@ const conversationLink = call => {
 };
 
 const handleRinging = call => onRinging(call, { canRing: canRing.value });
+const handleUpdated = call => onUpdated(call, { agentId: currentUserId.value });
 
 onMounted(() => {
   emitter.on(TWILIO_VOICE_CALL_EVENTS.RINGING, handleRinging);
-  emitter.on(TWILIO_VOICE_CALL_EVENTS.UPDATED, onUpdated);
+  emitter.on(TWILIO_VOICE_CALL_EVENTS.UPDATED, handleUpdated);
   restoreRinging({ canRing: canRing.value });
 });
 
 onBeforeUnmount(() => {
   emitter.off(TWILIO_VOICE_CALL_EVENTS.RINGING, handleRinging);
-  emitter.off(TWILIO_VOICE_CALL_EVENTS.UPDATED, onUpdated);
+  emitter.off(TWILIO_VOICE_CALL_EVENTS.UPDATED, handleUpdated);
 });
 
 watch(
@@ -109,7 +158,7 @@ watch(
 <template>
   <div
     v-if="incomingCall || activeCall"
-    class="w-[calc(100vw-2rem)] max-w-80 rounded-xl border border-n-weak bg-n-solid-2 shadow-lg p-4 flex flex-col gap-3"
+    class="w-[calc(100vw-2rem)] max-w-80 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl border border-n-weak bg-n-solid-2 shadow-lg p-4 flex flex-col gap-3 [&>*]:shrink-0"
     role="dialog"
     :aria-label="t('TWILIO_VOICE_CALL.TITLE')"
     data-test-id="twilio-call-widget"
@@ -183,7 +232,19 @@ watch(
           size="sm"
           variant="faded"
           data-test-id="twilio-call-keypad-toggle"
-          @click="showKeypad = !showKeypad"
+          @click="togglePanel('keypad')"
+        />
+        <NextButton
+          v-if="inCall"
+          icon="i-ph-phone-transfer"
+          :label="t('TWILIO_VOICE_CALL.TRANSFER.BUTTON')"
+          :aria-expanded="showTransfer ? 'true' : 'false'"
+          :is-loading="!!state.active.transferring"
+          color="slate"
+          size="sm"
+          variant="faded"
+          data-test-id="twilio-call-transfer-toggle"
+          @click="togglePanel('transfer')"
         />
         <router-link
           v-if="conversationLink(activeCall)"
@@ -206,7 +267,15 @@ watch(
           @click="hangUp"
         />
       </div>
-      <div v-if="inCall && showKeypad" class="flex flex-col gap-2">
+      <div v-if="showTransfer" ref="panelRef">
+        <TwilioTransferPanel
+          :call-id="activeCall.id"
+          :disabled="!!state.active.transferring"
+          @loaded="revealPanel"
+          @select="transferTo"
+        />
+      </div>
+      <div v-else-if="showKeypad" ref="panelRef" class="flex flex-col gap-2">
         <p
           class="min-h-5 text-center text-sm tabular-nums tracking-widest text-n-slate-12 break-all"
           data-test-id="twilio-call-digits"
@@ -221,9 +290,12 @@ watch(
     <template v-else-if="incomingCall">
       <p class="text-xs font-medium text-n-teal-11 flex items-center gap-1">
         <span class="i-ph-phone-incoming size-4 shrink-0" />
-        <span class="min-w-0 break-words">{{
-          t('TWILIO_VOICE_CALL.INCOMING')
-        }}</span>
+        <span
+          class="min-w-0 break-words"
+          data-test-id="twilio-call-incoming-title"
+        >
+          {{ incomingTitle }}
+        </span>
       </p>
       <div class="flex items-center gap-3">
         <Avatar
@@ -256,8 +328,10 @@ watch(
       <div class="flex gap-2">
         <NextButton
           class="flex-1"
-          icon="i-ph-bell-slash"
-          :label="t('TWILIO_VOICE_CALL.DISMISS')"
+          :icon="
+            incomingCall.transfer?.returned ? 'i-ph-phone-x' : 'i-ph-bell-slash'
+          "
+          :label="dismissLabel"
           color="slate"
           size="sm"
           variant="faded"

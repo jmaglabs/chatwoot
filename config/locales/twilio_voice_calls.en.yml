@@ -2,6 +2,9 @@ en:
   twilio_voice_calls:
     unavailable: 'No agent is available right now. Please call again later.'
     hidden_caller: 'Hidden number'
+    transferred: 'transferred to %{agents}'
+    transferring: 'Call in progress · %{from} is transferring it to %{to}'
+    returning: 'Call in progress · %{from} did not take the transfer, back to %{to}'
     log:
       ringing: 'Incoming call from %{number}: ringing'
       accepting: 'Call: connecting (%{agent})'

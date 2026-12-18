@@ -10,6 +10,9 @@ import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
 // Received:
 //   ActionCable "ringing" -> Atender -> POST accept (first agent wins, 409 for the others)
 //   -> device.connect({ CallId }) -> the agent joins the conference where the customer waits
+// Transferred ("Transferir"):
+//   POST transfer -> the customer hears hold music and only the chosen agent's browser rings
+//   -> Atender works like a received call; without an answer the call rings back
 // The server decides numbers, caller ID and permissions; the browser only sends the call id.
 
 export const TWILIO_VOICE_CALL_EVENTS = {
@@ -25,6 +28,8 @@ export const TWILIO_LIVE_STATUSES = [
 ];
 // Inbox ring time is 10-60 s; a popup older than this is stale even if no update arrived.
 const MAX_RING_SECONDS = 90;
+// Leaving first would end the conference; Twilio closes this leg once the customer has moved.
+const TRANSFER_RELEASE_MS = 3000;
 const RINGTONE_URL = '/audio/dashboard/ringtone.mp3';
 const DEVICE_OPTIONS = {
   codecPreferences: ['opus', 'pcmu'],
@@ -47,11 +52,20 @@ let sessionId = 0;
 
 const nowSeconds = () => Math.floor(state.now / 1000);
 
-const isStale = call =>
-  call.created_at && call.created_at + MAX_RING_SECONDS <= nowSeconds();
+// A transfer rings for one agent while the call itself is already in progress.
+const isWaiting = call =>
+  call.status === 'ringing' || call.transfer?.state === 'ringing';
+
+const isStale = call => {
+  const since = call.transfer?.started_at || call.created_at;
+  return since && since + MAX_RING_SECONDS <= nowSeconds();
+};
+
+// The agent whose browser should be in the call now.
+const holderOf = call => call.transfer?.to_agent_id || call.agent_id;
 
 const ringingCalls = computed(() =>
-  state.incoming.filter(call => call.status === 'ringing' && !isStale(call))
+  state.incoming.filter(call => isWaiting(call) && !isStale(call))
 );
 
 const elapsedSeconds = computed(() => {
@@ -104,16 +118,12 @@ const startClock = () => {
 
 const upsertIncoming = call => {
   const others = state.incoming.filter(item => item.id !== call.id);
-  state.incoming = call.status === 'ringing' ? [...others, call] : others;
+  state.incoming = isWaiting(call) ? [...others, call] : others;
   startClock();
   syncRingtone();
 };
 
-const releaseDevice = () => {
-  const call = twilioCall;
-  const current = device;
-  twilioCall = null;
-  device = null;
+const closeDevice = (call, current) => {
   try {
     call?.disconnect();
   } catch {
@@ -126,9 +136,22 @@ const releaseDevice = () => {
   }
 };
 
-const finishActive = () => {
+const releaseDevice = ({ transferred = false } = {}) => {
+  const call = twilioCall;
+  const current = device;
+  twilioCall = null;
+  device = null;
+  if (!transferred) {
+    closeDevice(call, current);
+    return;
+  }
+  call?.mute(true);
+  setTimeout(() => closeDevice(call, current), TRANSFER_RELEASE_MS);
+};
+
+const finishActive = ({ transferred = false } = {}) => {
   sessionId += 1;
-  releaseDevice();
+  releaseDevice({ transferred });
   state.active = null;
   syncRingtone();
 };
@@ -297,6 +320,10 @@ const dial = async ({
   }
 };
 
+// Gives a transferred call back to who sent it (it rings for them again).
+const giveBack = call =>
+  TwilioVoiceCallsAPI.declineTransfer(call.id).catch(() => {});
+
 // "Atender": the first agent to accept joins the customer's conference.
 const answer = async call => {
   if (state.active) return false;
@@ -329,6 +356,8 @@ const answer = async call => {
     if (error?.message !== 'cancelled') {
       state.error = errorCode(error);
       finishActive();
+      // No microphone or no connection: do not leave the customer on hold until the timeout.
+      if (call.transfer && state.error !== 'TAKEN') giveBack(call);
     }
     // Not connected in time: the server gives the call back to the queue (ACCEPT_WINDOW).
     return false;
@@ -336,18 +365,55 @@ const answer = async call => {
 };
 
 // "Ignorar": hides the popup for this agent; the call keeps ringing for the others.
+// A transfer rings for this agent only, so refusing it tells the server.
 const dismiss = call => {
   state.incoming = state.incoming.filter(item => item.id !== call.id);
   syncRingtone();
+  if (call.transfer) giveBack(call);
 };
 
 const hangUp = async () => {
   if (!state.active) return;
   // While dialing, the call may not have an id yet: `dial` hangs it up when the server replies.
-  const callId = state.active.call?.id;
+  const { call, phase } = state.active;
+  const callId = call?.id;
   finishActive();
   if (!callId) return;
+  // Gave up before joining a transferred call: the customer is still on hold.
+  if (phase === 'connecting' && call.transfer) {
+    await giveBack(call);
+    return;
+  }
   await TwilioVoiceCallsAPI.hangup(callId).catch(() => {});
+};
+
+// Reasons of the server (TwilioVoice::Transfer) shown when "Transferir" fails.
+const TRANSFER_ERRORS = {
+  not_transferable: 'TRANSFER_UNAVAILABLE',
+  not_inbox_member: 'TRANSFER_AGENT_UNAVAILABLE',
+  agent_unavailable: 'TRANSFER_AGENT_UNAVAILABLE',
+  agent_busy: 'TRANSFER_AGENT_BUSY',
+};
+
+// "Transferir": passes the live call to another agent of the inbox and frees this one.
+const transfer = async agentId => {
+  const callId = state.active?.call?.id;
+  if (state.active?.phase !== 'in_call' || !callId) return false;
+  if (state.active.transferring) return false;
+  const session = sessionId;
+  state.active = { ...state.active, transferring: true };
+  try {
+    await TwilioVoiceCallsAPI.transfer(callId, agentId);
+    if (session === sessionId) finishActive({ transferred: true });
+    return true;
+  } catch (error) {
+    state.error =
+      TRANSFER_ERRORS[error?.response?.data?.error] || 'TRANSFER_FAILED';
+    if (session === sessionId) {
+      state.active = { ...state.active, transferring: false };
+    }
+    return false;
+  }
 };
 
 // Keys the customer's phone menu understands ("press 1 for sales").
@@ -384,23 +450,43 @@ const toggleMute = () => {
   twilioCall?.mute(muted);
 };
 
-// ActionCable: a received call starts ringing for the agents of the inbox.
+// ActionCable: a received call starts ringing for the agents of the inbox,
+// or a transferred one for this agent (even away: it may be coming back to them).
 const onRinging = (call, { canRing = true } = {}) => {
+  if (call?.transfer?.state === 'ringing') {
+    upsertIncoming(call);
+    return;
+  }
   if (!canRing || call?.status !== 'ringing' || call?.direction !== 'inbound')
     return;
   upsertIncoming(call);
 };
 
-// ActionCable: someone accepted, the customer picked up or hung up, or the call ended.
-const onUpdated = call => {
+// ActionCable: someone accepted, the customer picked up or hung up, the call was
+// transferred, or it ended. `agentId` is the agent of this browser.
+const onUpdated = (call, { agentId = null } = {}) => {
   if (!call?.id) return;
-  if (state.incoming.some(item => item.id === call.id)) upsertIncoming(call);
+  const movedOn =
+    !!agentId && !!holderOf(call) && holderOf(call) !== Number(agentId);
+  if (state.incoming.some(item => item.id === call.id)) {
+    if (call.transfer && movedOn) {
+      state.incoming = state.incoming.filter(item => item.id !== call.id);
+      syncRingtone();
+    } else {
+      upsertIncoming(call);
+    }
+  }
 
   const active = state.active?.call;
   if (!active || active.id !== call.id) return;
+  if (call.status === 'in_progress' && movedOn) {
+    finishActive({ transferred: true });
+    return;
+  }
   mergeActiveCall(call);
   if (call.status === 'in_progress') {
-    setInCall();
+    // With a transfer pending, this browser is still joining.
+    if (!call.transfer) setInCall();
     return;
   }
   if (TWILIO_LIVE_STATUSES.includes(call.status)) return;
@@ -473,6 +559,7 @@ export function useTwilioVoiceCall() {
     hangUp,
     dial,
     toggleMute,
+    transfer,
     sendDigit,
     onRinging,
     onUpdated,

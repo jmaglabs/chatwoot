@@ -2,6 +2,9 @@ pt_BR:
   twilio_voice_calls:
     unavailable: 'Nenhum atendente disponível no momento. Por favor, ligue mais tarde.'
     hidden_caller: 'Número oculto'
+    transferred: 'transferida para %{agents}'
+    transferring: 'Ligação em andamento · %{from} está transferindo para %{to}'
+    returning: 'Ligação em andamento · %{from} não atendeu a transferência, voltando para %{to}'
     log:
       ringing: 'Ligação recebida de %{number}: chamando'
       accepting: 'Ligação: conectando (%{agent})'
