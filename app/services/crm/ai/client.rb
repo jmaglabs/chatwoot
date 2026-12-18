@@ -1,6 +1,7 @@
 # Single entry point for CRM AI calls (agents, routers, reply suggestions...).
 #
-#   client = Crm::Ai::Client.new(account: account, feature: 'agent', source: ai_agent, conversation: conversation)
+#   client = Crm::Ai::Client.new(account: account, feature: 'agent', source: ai_agent, conversation: conversation,
+#                                model: ai_agent.model)
 #   result = client.chat(prompt: 'Hi', system: 'You are...', tools: [MyTool], temperature: 0.2, max_tokens: 500)
 #   result.ok? ? result.content : (result.blocked_reason || result.error_code)
 #
@@ -21,7 +22,7 @@ class Crm::Ai::Client
 
   attr_reader :account, :feature
 
-  def initialize(account:, feature:, source: nil, conversation: nil)
+  def initialize(account:, feature:, source: nil, conversation: nil, model: nil)
     raise ArgumentError, 'account is required' if account.nil?
     raise ArgumentError, "invalid feature: #{feature.inspect}" unless CrmAiUsage::FEATURE_FORMAT.match?(feature.to_s)
     raise ArgumentError, 'conversation of another account' if conversation && conversation.account_id != account.id
@@ -30,6 +31,7 @@ class Crm::Ai::Client
     @feature = feature.to_s
     @source = source
     @conversation = conversation
+    @model = model
   end
 
   def settings
@@ -41,7 +43,7 @@ class Crm::Ai::Client
   end
 
   def provider
-    @provider ||= Crm::Ai::AccountProvider.new(settings)
+    @provider ||= Crm::Ai::AccountProvider.new(settings, model: @model)
   end
 
   # Why a call would be blocked right now (:disabled, :provider_missing,

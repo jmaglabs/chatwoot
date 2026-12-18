@@ -113,7 +113,8 @@ describe('AI settings provider section', () => {
       'Anthropic',
       'Gemini',
     ]);
-    expect(select(wrapper, 'ai-provider-model').element.disabled).toBe(true);
+    // The model is chosen in each AI agent, not here.
+    expect(has(wrapper, 'ai-provider-model')).toBe(false);
     expect(get(wrapper, 'ai-provider-not-ready').classes()).toContain(
       'bg-n-amber-3'
     );
@@ -150,7 +151,6 @@ describe('AI settings provider section', () => {
 
     expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
       provider: 'openai',
-      model: null,
       api_base_url: null,
       api_key: 'sk-ficticia-f4k3',
     });
@@ -175,19 +175,19 @@ describe('AI settings provider section', () => {
     expect(has(wrapper, 'ai-provider-remove')).toBe(true);
   });
 
-  it('keeps the saved key when only the model and the URL change', async () => {
+  it('asks for a model only for an API address of the account, and keeps the saved key', async () => {
     CrmAiAPI.getSettings.mockResolvedValue(savedKey());
     const wrapper = await mountPage();
 
-    await select(wrapper, 'ai-provider-model').setValue('gpt-6-sol');
     await input(wrapper, 'ai-provider-base-url').setValue(
       ' https://llm.exemplo.test/v1 '
     );
+    await input(wrapper, 'ai-provider-model').setValue(' llama-ficticio ');
     await submit(wrapper);
 
     expect(CrmAiAPI.updateSettings).toHaveBeenCalledWith({
       provider: 'openai',
-      model: 'gpt-6-sol',
+      model: 'llama-ficticio',
       api_base_url: 'https://llm.exemplo.test/v1',
     });
   });
@@ -212,24 +212,12 @@ describe('AI settings provider section', () => {
     );
   });
 
-  it('asks for a new key when the provider changes, and resets the model', async () => {
-    CrmAiAPI.getSettings.mockResolvedValue(savedKey({ model: 'gpt-6-sol' }));
+  it('asks for a new key when the provider changes', async () => {
+    CrmAiAPI.getSettings.mockResolvedValue(savedKey());
     const wrapper = await mountPage();
-    expect(select(wrapper, 'ai-provider-model').element.value).toBe(
-      'gpt-6-sol'
-    );
 
     await select(wrapper, 'ai-provider-select').setValue('anthropic');
 
-    expect(select(wrapper, 'ai-provider-model').element.value).toBe('');
-    expect(
-      select(wrapper, 'ai-provider-model')
-        .findAll('option')
-        .map(option => [option.element.value, option.text()])
-    ).toEqual([
-      ['', 'CRM_AI.PROVIDER.MODEL_DEFAULT'],
-      ['claude-opus-5', 'claude-opus-5'],
-    ]);
     expect(has(wrapper, 'ai-provider-key')).toBe(true);
     expect(wrapper.text()).toContain('CRM_AI.PROVIDER.API_KEY_NEW_PROVIDER');
 
@@ -238,6 +226,46 @@ describe('AI settings provider section', () => {
       'CRM_AI.PROVIDER.NEED_KEY'
     );
     expect(CrmAiAPI.updateSettings).not.toHaveBeenCalled();
+  });
+
+  describe('warning about agents whose model goes back to the default', () => {
+    const agents = [
+      { id: 1, name: 'Luna', model: 'gpt-6-sol', provider: 'openai' },
+      { id: 2, name: 'Sol', model: 'llama-ficticio', provider: null },
+    ];
+    const withAgents = settings => {
+      const saved = savedKey(settings);
+      saved.data.provider_status.agents = agents;
+      CrmAiAPI.getSettings.mockResolvedValue(saved);
+    };
+    const warning = wrapper =>
+      wrapper.find('[data-testid="ai-provider-agents-reset"]');
+
+    it('appears before saving another provider and leaves when it is undone', async () => {
+      withAgents();
+      const wrapper = await mountPage();
+      expect(warning(wrapper).exists()).toBe(false);
+
+      await select(wrapper, 'ai-provider-select').setValue('anthropic');
+      expect(warning(wrapper).text()).toBe('CRM_AI.PROVIDER.AGENTS_RESET');
+      expect(wrapper.vm.resetAgents.map(agent => agent.name)).toEqual([
+        'Luna',
+        'Sol',
+      ]);
+
+      await select(wrapper, 'ai-provider-select').setValue('openai');
+      expect(warning(wrapper).exists()).toBe(false);
+    });
+
+    it('appears when the API address is cleared, only for models the provider does not offer', async () => {
+      withAgents({ api_base_url: 'https://llm.exemplo.test/v1' });
+      const wrapper = await mountPage();
+
+      await input(wrapper, 'ai-provider-base-url').setValue('');
+
+      expect(warning(wrapper).exists()).toBe(true);
+      expect(wrapper.vm.resetAgents.map(agent => agent.name)).toEqual(['Sol']);
+    });
   });
 
   it('tests the connection and shows success in teal', async () => {

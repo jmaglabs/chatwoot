@@ -21,10 +21,10 @@ class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseC
   before_action :fetch_conversation, only: [:create, :outbound_status, :request_permission]
   before_action :ensure_inbox_member, only: [:create, :outbound_status, :request_permission]
 
-  # Calls still ringing in the inboxes the agent is a member of (restores the ringer after a reload).
+  # Calls still ringing in the inboxes the user can answer: own inboxes, or all for administrators (restores the ringer after a reload).
   def index
     calls = WhatsappVoiceCall.inbound.ringing
-                             .where(account_id: Current.account.id, inbox_id: Current.user.inboxes.select(:id))
+                             .where(account_id: Current.account.id, inbox_id: Current.user.assigned_inboxes.select(:id))
                              .where('created_at > ?', WhatsappVoiceCall::RING_WINDOW.ago)
                              .includes(:inbox, :contact, :conversation, :agent)
     render json: { payload: calls.map(&:push_payload) }

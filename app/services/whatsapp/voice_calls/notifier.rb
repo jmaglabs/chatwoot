@@ -1,4 +1,5 @@
-# Keeps agents and the conversation in sync with a call: ActionCable push to the inbox members,
+# Keeps agents and the conversation in sync with a call: ActionCable push to the inbox members
+# and administrators,
 # plus the activity line in the conversation ("Ligação recebida · 2:15").
 class Whatsapp::VoiceCalls::Notifier
   RINGING_EVENT = 'whatsapp_voice_call.ringing'.freeze
@@ -37,9 +38,12 @@ class Whatsapp::VoiceCalls::Notifier
     ActionCableBroadcastJob.perform_later(tokens, event, @call.push_payload)
   end
 
-  # Only the agents of the inbox get call events; the call log line reaches everyone else through the conversation.
+  # Inbox members and administrators: the ones who can answer (User#assigned_inboxes). An inbox without
+  # agents still rings for the administrators; everyone else sees the log line in the conversation.
   def recipient_tokens
-    User.where(id: @call.inbox.inbox_members.select(:user_id)).pluck(:pubsub_token).compact
+    member_ids = @call.inbox.inbox_members.select(:user_id)
+    admin_ids = @call.account.account_users.where(role: :administrator).select(:user_id)
+    User.where(id: member_ids).or(User.where(id: admin_ids)).pluck(:pubsub_token).compact
   end
 
   # Locked: the recording and the transcript arrive at any moment, each in its own job, and write on the same line.

@@ -70,6 +70,11 @@ const routesText = agent =>
       })
     : '';
 
+const modelText = agent =>
+  agent.model
+    ? t('CRM_AI_AGENTS.LIST.MODEL', { model: agent.model })
+    : t('CRM_AI_AGENTS.LIST.MODEL_DEFAULT', { model: agent.effective_model });
+
 const roleLabel = agent =>
   agent.role === 'triage'
     ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
@@ -158,6 +163,12 @@ onMounted(load);
               </span>
               <span class="text-xs break-words text-n-slate-11">
                 {{ inboxesText(agent) }}
+              </span>
+              <span
+                data-testid="ai-agent-model"
+                class="text-xs break-words text-n-slate-11"
+              >
+                {{ modelText(agent) }}
               </span>
               <span
                 v-if="routesText(agent)"

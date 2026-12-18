@@ -74,35 +74,38 @@ const providerOptions = computed(() =>
   }))
 );
 
-const chosenProvider = computed(() =>
-  (providerStatus.value.providers || []).find(item => item.id === form.provider)
-);
+const providerName = id => PROVIDER_NAMES[id] || id;
 
-// Models priced for the chosen provider, plus a saved model outside the list.
-const modelOptions = computed(() => {
-  const provider = chosenProvider.value;
-  if (!provider) {
-    return [{ value: '', label: t('CRM_AI.PROVIDER.MODEL_PICK_PROVIDER') }];
-  }
-  const models = (provider.models || []).filter(
-    model => model !== provider.default_model
+// Only an account with its own API address says the model here (the provider's
+// default may not exist there). Each AI agent chooses its own in its form.
+const hasOwnAddress = computed(() => Boolean(form.baseUrl.trim()));
+
+// Agents that go back to the default model when this form is saved: their model
+// is not offered by the new provider, or only existed at the removed address.
+const resetAgents = computed(() => {
+  const before =
+    settings.value.provider || providerStatus.value.default_provider;
+  const providerSwitched = Boolean(form.provider) && form.provider !== before;
+  const addressRemoved =
+    Boolean(settings.value.api_base_url) && !hasOwnAddress.value;
+  if (!providerSwitched && !addressRemoved) return [];
+  return (providerStatus.value.agents || []).filter(
+    agent => agent.provider !== form.provider
   );
-  if (
-    form.model &&
-    form.model !== provider.default_model &&
-    !models.includes(form.model)
-  ) {
-    models.unshift(form.model);
-  }
-  return [
-    {
-      value: '',
-      label: t('CRM_AI.PROVIDER.MODEL_DEFAULT', {
-        model: provider.default_model,
-      }),
-    },
-    ...models.map(model => ({ value: model, label: model })),
-  ];
+});
+const resetWarning = computed(() => {
+  if (!resetAgents.value.length) return '';
+  const provider = (providerStatus.value.providers || []).find(
+    item => item.id === form.provider
+  );
+  return t('CRM_AI.PROVIDER.AGENTS_RESET', {
+    provider: providerName(form.provider),
+    names: resetAgents.value.map(agent => agent.name).join(', '),
+    model:
+      (hasOwnAddress.value && form.model.trim()) ||
+      provider?.default_model ||
+      '',
+  });
 });
 
 // A model only makes sense for its provider: reset it when the provider changes.
@@ -125,14 +128,12 @@ const showValidation = ref(false);
 const payload = () => {
   const data = {
     provider: form.provider,
-    model: form.model || null,
     api_base_url: form.baseUrl.trim() || null,
   };
+  if (hasOwnAddress.value) data.model = form.model.trim() || null;
   if (showKeyInput.value) data.api_key = form.apiKey.trim();
   return data;
 };
-
-const providerName = id => PROVIDER_NAMES[id] || id;
 
 const keyDate = computed(() => {
   const date = new Date(settings.value.api_key_updated_at);
@@ -282,7 +283,6 @@ onMounted(load);
           {{
             t('CRM_AI.PROVIDER.READY', {
               provider: providerName(providerStatus.effective_provider),
-              model: providerStatus.effective_model,
             })
           }}
         </p>
@@ -451,19 +451,6 @@ onMounted(load);
         </div>
 
         <div class="flex flex-col gap-1 min-w-0">
-          <span class="text-heading-3 text-n-slate-12">
-            {{ t('CRM_AI.PROVIDER.MODEL') }}
-          </span>
-          <Select
-            v-model="form.model"
-            data-testid="ai-provider-model"
-            :options="modelOptions"
-            :disabled="!form.provider"
-            :aria-label="t('CRM_AI.PROVIDER.MODEL')"
-          />
-        </div>
-
-        <div class="flex flex-col gap-1 min-w-0">
           <Input
             v-model="form.baseUrl"
             type="url"
@@ -478,7 +465,29 @@ onMounted(load);
             {{ t('CRM_AI.PROVIDER.BASE_URL_HELP') }}
           </p>
         </div>
+
+        <div v-if="hasOwnAddress" class="flex flex-col gap-1 min-w-0">
+          <Input
+            v-model="form.model"
+            autocomplete="off"
+            spellcheck="false"
+            data-testid="ai-provider-model"
+            :label="t('CRM_AI.PROVIDER.ADDRESS_MODEL')"
+          />
+          <p class="text-label-small text-n-slate-11 mb-0 break-words">
+            {{ t('CRM_AI.PROVIDER.ADDRESS_MODEL_HELP') }}
+          </p>
+        </div>
       </section>
+
+      <div
+        v-if="resetWarning"
+        role="status"
+        class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main break-words"
+        data-testid="ai-provider-agents-reset"
+      >
+        {{ resetWarning }}
+      </div>
 
       <div
         v-if="(showValidation && validationError) || saveError"

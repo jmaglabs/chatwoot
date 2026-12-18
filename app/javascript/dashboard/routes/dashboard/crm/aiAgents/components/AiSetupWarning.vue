@@ -8,6 +8,7 @@ import { AI_SETTINGS_ROUTE, setupProblem } from '../helpers';
 
 // Tells the admin why agents will not answer: no API key of the account (link
 // to Settings > Inteligência artificial) or AI paused for the account by support (no link).
+const emit = defineEmits(['loaded']);
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 
@@ -19,6 +20,7 @@ onMounted(async () => {
   try {
     const { data } = await CrmAiAPI.getSettings();
     settings.value = data;
+    emit('loaded', data);
   } catch (error) {
     settings.value = null;
   }

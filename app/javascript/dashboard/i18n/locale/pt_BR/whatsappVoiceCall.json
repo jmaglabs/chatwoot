@@ -1,7 +1,8 @@
 {
   "WHATSAPP_VOICE_CALL": {
     "TITLE": "Ligação do WhatsApp",
-    "INCOMING": "Ligação do WhatsApp recebendo",
+    "INCOMING": "Recebendo ligação do WhatsApp",
+    "RECEIVING_ON": "Caixa de entrada:",
     "UNKNOWN_CALLER": "Número desconhecido",
     "MORE_WAITING": "Mais {count} ligação(ões) aguardando",
     "ANSWER": "Atender",

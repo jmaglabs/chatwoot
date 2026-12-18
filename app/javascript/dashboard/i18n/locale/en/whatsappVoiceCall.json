@@ -2,6 +2,7 @@
   "WHATSAPP_VOICE_CALL": {
     "TITLE": "WhatsApp call",
     "INCOMING": "Incoming WhatsApp call",
+    "RECEIVING_ON": "Inbox:",
     "UNKNOWN_CALLER": "Unknown caller",
     "MORE_WAITING": "{count} more call(s) waiting",
     "ANSWER": "Answer",
