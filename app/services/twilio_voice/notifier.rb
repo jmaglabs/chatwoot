@@ -44,7 +44,8 @@ class TwilioVoice::Notifier
 
   def transfer_text
     transfer = @call.transfer
-    key = transfer['returned'] ? 'returning' : 'transferring'
+    key = 'transferring'
+    key = transfer['declined'] ? 'returning_declined' : 'returning' if transfer['returned']
     I18n.t("twilio_voice_calls.#{key}", from: agent_name(transfer['from']), to: agent_name(transfer['to']))
   end
 

@@ -133,7 +133,7 @@ class TwilioVoiceCall < ApplicationRecord
     return if transfer.blank?
 
     names = User.where(id: transfer.values_at('from', 'to')).index_by(&:id).transform_values(&:available_name)
-    { state: transfer['state'], returned: transfer['returned'], started_at: transfer['at'],
+    { state: transfer['state'], returned: transfer['returned'], declined: transfer['declined'], started_at: transfer['at'],
       from_agent_id: transfer['from'], from_agent_name: names[transfer['from']],
       to_agent_id: transfer['to'], to_agent_name: names[transfer['to']] }
   end

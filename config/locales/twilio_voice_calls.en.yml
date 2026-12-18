@@ -5,6 +5,7 @@ en:
     transferred: 'transferred to %{agents}'
     transferring: 'Call in progress · %{from} is transferring it to %{to}'
     returning: 'Call in progress · %{from} did not take the transfer, back to %{to}'
+    returning_declined: 'Call in progress · %{from} declined the transfer, back to %{to}'
     log:
       ringing: 'Incoming call from %{number}: ringing'
       accepting: 'Call: connecting (%{agent})'

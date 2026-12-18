@@ -84,7 +84,9 @@ class Api::V1::Accounts::TwilioVoiceCallsController < Api::V1::Accounts::BaseCon
     transfer = @call.transfer
     return render_conflict unless transfer.present? && transfer['to'] == Current.user.id
 
-    transfer_service.give_back!(transfer['id'])
+    # unable=true: the browser could not connect (no microphone), the agent did not refuse it.
+    declined = !ActiveModel::Type::Boolean.new.cast(params[:unable])
+    transfer_service.give_back!(transfer['id'], declined: declined)
     render json: @call.reload.push_payload
   end
 

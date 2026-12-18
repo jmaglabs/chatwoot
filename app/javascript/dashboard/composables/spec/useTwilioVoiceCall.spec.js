@@ -455,10 +455,12 @@ describe('useTwilioVoiceCall', () => {
         name: 'NotAllowedError',
       });
       await answer(transferred());
-      expect(TwilioVoiceCallsAPI.declineTransfer).toHaveBeenCalledTimes(3);
-
       dismiss(ringingCall());
-      expect(TwilioVoiceCallsAPI.declineTransfer).toHaveBeenCalledTimes(3);
+      expect(
+        TwilioVoiceCallsAPI.declineTransfer.mock.calls.map(
+          ([, options]) => options.unable
+        )
+      ).toEqual([false, false, true]);
     });
   });
 
