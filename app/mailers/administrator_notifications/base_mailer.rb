@@ -1,7 +1,7 @@
 class AdministratorNotifications::BaseMailer < ApplicationMailer
   # Common method to check SMTP configuration and send mail with liquid
   def send_notification(subject, to: nil, action_url: nil, meta: {})
-    return unless smtp_config_set_or_development?
+    return email_not_sent { to || admin_emails } unless smtp_config_set_or_development?
 
     @action_url = action_url
     @meta = meta || {}

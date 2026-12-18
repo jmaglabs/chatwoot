@@ -1,5 +1,6 @@
 class ApplicationMailer < ActionMailer::Base
   include ActionView::Helpers::SanitizeHelper
+  include PlatformEmailAuditable
 
   add_delivery_method :installation_smtp, InstallationSmtpSettings::Delivery
 
@@ -43,6 +44,9 @@ class ApplicationMailer < ActionMailer::Base
     return super unless smtp
 
     super(headers.merge(delivery_method: :installation_smtp, delivery_method_options: smtp.delivery_settings), &)
+  rescue StandardError => e
+    audit_unbuilt_email(headers[:to], e)
+    raise
   end
 
   def handle_smtp_exceptions(message)

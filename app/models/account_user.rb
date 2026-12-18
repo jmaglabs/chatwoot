@@ -51,7 +51,8 @@ class AccountUser < ApplicationRecord
   validate :accepts_conversations_or_calls
 
   def create_notification_setting
-    setting = user.notification_settings.new(account_id: account.id)
+    # Removing someone clears their setting in a job, so it can still be there when they are added back.
+    setting = user.notification_settings.find_or_initialize_by(account_id: account.id)
     setting.selected_email_flags = [:email_conversation_assignment]
     setting.selected_push_flags = [:push_conversation_assignment]
     setting.save!

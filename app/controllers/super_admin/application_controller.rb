@@ -11,7 +11,8 @@ class SuperAdmin::ApplicationController < Administrate::ApplicationController
   include ActionView::Context
   include SwitchLocale
 
-  helper SuperAdmin::NavigationHelper, SuperAdmin::NewAccountModulesHelper, SuperAdmin::CommandBarHelper, SuperAdmin::UiHelper
+  helper SuperAdmin::NavigationHelper, SuperAdmin::NewAccountModulesHelper, SuperAdmin::CommandBarHelper, SuperAdmin::UiHelper,
+         SuperAdmin::AccountUsersHelper
   helper_method :render_vue_component
   # authenticiation done via devise : SuperAdmin Model
   around_action :use_installation_locale

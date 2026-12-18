@@ -1,6 +1,6 @@
 class EmailDeliveryTestMailer < ApplicationMailer
   def delivery_test(email, name)
-    return unless smtp_config_set_or_development?
+    return email_not_sent { email } unless smtp_config_set_or_development?
 
     @recipient_name = name.presence || email
     send_mail_with_liquid(to: email, subject: I18n.t('super_admin.users.email_suppression.test_email.subject', brand_name: brand_name))

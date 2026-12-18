@@ -1,0 +1,160 @@
+pt_BR:
+  activerecord:
+    models:
+      user:
+        one: 'usuário'
+        other: 'usuários'
+      account_user:
+        one: 'vínculo com a conta'
+        other: 'usuários da conta'
+  helpers:
+    submit:
+      create: 'Criar %{model}'
+      update: 'Salvar %{model}'
+    label:
+      account_user:
+        account: 'Conta'
+        account_id: 'Conta'
+        user: 'Usuário'
+        user_id: 'Usuário'
+        inviter: 'Convidado por'
+        role: 'Papel'
+  super_admin:
+    options:
+      role:
+        agent: 'Agente'
+        administrator: 'Administrador'
+      status:
+        active: 'Ativa'
+        suspended: 'Suspensa'
+    record:
+      date_format: '%d/%m/%Y'
+    search_field:
+      placeholder:
+        user: 'Digite o nome ou o e-mail'
+        account: 'Digite o nome ou o número da conta'
+        default: 'Digite para buscar'
+      empty: 'Nada encontrado para "%{query}". Confira se digitou certo.'
+      error: 'A busca falhou. Recarregue a página e tente de novo.'
+    account_users:
+      hint:
+        account: 'Para quem já tem cadastro. Busque pelo nome ou pelo e-mail e escolha a pessoa na lista. Quem ainda não tem cadastro entra por "Criar usuário novo".'
+        user: 'Busque pelo nome ou pelo número da conta e escolha na lista.'
+      submit: 'Vincular'
+      linked: '%{user} agora faz parte da conta %{account}.'
+      errors:
+        user_missing: 'Escolha uma pessoa na lista antes de vincular.'
+        account_missing: 'Escolha uma conta na lista antes de vincular.'
+        already_linked: '%{user} já faz parte da conta %{account}.'
+        role_invalid: 'Escolha um papel: Agente ou Administrador.'
+        unknown: 'Não foi possível vincular. Confira os dados e tente de novo.'
+    users:
+      no_accounts:
+        title: 'Nenhuma conta ainda'
+        description: 'Vincule esta pessoa a uma conta no formulário abaixo.'
+    accounts:
+      no_users:
+        title: 'Nenhum usuário nesta conta ainda'
+        description: 'Crie um usuário novo ou vincule alguém que já tem cadastro.'
+      create_user:
+        success: 'Usuário criado: %{name} já faz parte desta conta. O acesso é com o e-mail %{email} e a senha que você definiu.'
+      new_user:
+        title: 'Criar usuário novo'
+        hint: 'Para quem ainda não tem cadastro. O acesso já sai liberado, sem confirmação por e-mail: passe a senha para a pessoa.'
+        name: 'Nome'
+        email: 'E-mail'
+        password: 'Senha'
+        password_hint: 'Use 6 caracteres ou mais, sem acentos, com letra maiúscula, letra minúscula, número e símbolo (como ! ou @).'
+        submit: 'Criar usuário'
+        already_exists: '%{name} já tem cadastro com o e-mail %{email}. Nada foi alterado, nem a senha. Se for a pessoa certa, vincule a esta conta:'
+        already_linked: '%{name} já tem cadastro com o e-mail %{email} e já faz parte desta conta. Nada foi alterado, nem a senha.'
+        link_existing: 'Vincular como %{role}'
+        errors:
+          name_blank: 'Preencha o nome.'
+          name_too_long: 'O nome é longo demais. Use até 255 caracteres.'
+          email_blank: 'Preencha o e-mail.'
+          email_invalid: 'O e-mail não é válido. Confira se digitou certo.'
+          password_invalid: 'A senha não serve. Use 6 caracteres ou mais, sem acentos, com letra maiúscula, letra minúscula, número e símbolo (como ! ou @).'
+          role_invalid: 'Escolha um papel: Agente ou Administrador.'
+          unknown: 'Não foi possível criar o usuário. Confira os dados e tente de novo.'
+  date:
+    formats:
+      default: '%d/%m/%Y'
+      short: '%d de %b'
+      long: '%d de %B de %Y'
+    day_names:
+      [
+        domingo,
+        segunda-feira,
+        terça-feira,
+        quarta-feira,
+        quinta-feira,
+        sexta-feira,
+        sábado,
+      ]
+    abbr_day_names: [dom, seg, ter, qua, qui, sex, sáb]
+    month_names:
+      [
+        ~,
+        janeiro,
+        fevereiro,
+        março,
+        abril,
+        maio,
+        junho,
+        julho,
+        agosto,
+        setembro,
+        outubro,
+        novembro,
+        dezembro,
+      ]
+    abbr_month_names:
+      [~, jan, fev, mar, abr, mai, jun, jul, ago, set, out, nov, dez]
+    order:
+      - :day
+      - :month
+      - :year
+  time:
+    formats:
+      default: '%d/%m/%Y %H:%M'
+      short: '%d/%m %H:%M'
+      long: '%d de %B de %Y, %H:%M'
+    am: ''
+    pm: ''
+  datetime:
+    distance_in_words:
+      half_a_minute: 'meio minuto'
+      less_than_x_seconds:
+        one: 'menos de 1 segundo'
+        other: 'menos de %{count} segundos'
+      x_seconds:
+        one: '1 segundo'
+        other: '%{count} segundos'
+      less_than_x_minutes:
+        one: 'menos de um minuto'
+        other: 'menos de %{count} minutos'
+      x_minutes:
+        one: '1 minuto'
+        other: '%{count} minutos'
+      about_x_hours:
+        one: 'cerca de 1 hora'
+        other: 'cerca de %{count} horas'
+      x_days:
+        one: '1 dia'
+        other: '%{count} dias'
+      about_x_months:
+        one: 'cerca de 1 mês'
+        other: 'cerca de %{count} meses'
+      x_months:
+        one: '1 mês'
+        other: '%{count} meses'
+      about_x_years:
+        one: 'cerca de 1 ano'
+        other: 'cerca de %{count} anos'
+      over_x_years:
+        one: 'mais de 1 ano'
+        other: 'mais de %{count} anos'
+      almost_x_years:
+        one: 'quase 1 ano'
+        other: 'quase %{count} anos'
