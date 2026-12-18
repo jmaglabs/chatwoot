@@ -12,6 +12,12 @@ branding:
   enabled: true
   icon: 'i-lucide-palette'
   config_key: 'branding'
+smtp:
+  name: 'System SMTP'
+  description: 'Server that sends invites, password resets, notifications and reports.'
+  enabled: true
+  icon: 'i-lucide-send'
+  config_key: 'smtp'
 
 # ------- Communication Channels ------- #
 live_chat:

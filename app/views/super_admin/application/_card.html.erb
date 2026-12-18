@@ -1,5 +1,5 @@
-<%# locals: (title:, count: nil, meta: nil, data: {}, collapsible: false) -%>
-<%= content_tag (collapsible ? :details : :section), class: "group/card rounded-xl border border-n-weak bg-n-solid-1", data: data do %>
+<%# locals: (title:, count: nil, meta: nil, data: {}, collapsible: false, open: false) -%>
+<%= content_tag (collapsible ? :details : :section), class: "group/card rounded-xl border border-n-weak bg-n-solid-1", open: (true if collapsible && open), data: data do %>
   <%= content_tag (collapsible ? :summary : :div),
                   class: class_names("flex min-h-11 items-center justify-between gap-3 border-n-weak px-4 py-2",
                                      "border-b" => !collapsible,
