@@ -602,6 +602,29 @@ describe('Central de alertas', () => {
   });
 });
 
+describe('Where each case stands', () => {
+  it('says in the list what the case waits for', async () => {
+    vi.clearAllMocks();
+    mocks.route.query = {};
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+    SupportCasesAPI.list.mockResolvedValue({
+      data: {
+        payload: [
+          caseRow({ id: 7, attention: 'not_sent' }),
+          caseRow({ id: 8, status: 'acknowledged', waiting_on: 'customer' }),
+          caseRow({ id: 9 }),
+        ],
+        next_page: null,
+      },
+    });
+    const text = (await mountPage()).text();
+
+    expect(text).toContain('CRM_ALERTS.CASE_STATE.NOT_SENT');
+    expect(text).toContain('CRM_ALERTS.CASE_STATE.CUSTOMER');
+    expect(text.match(/CASE_STATE/g)).toHaveLength(2);
+  });
+});
+
 describe('Alerts watcher', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -658,5 +681,23 @@ describe('Alerts watcher', () => {
       'CRM_ALERTS.TOAST_CASE',
       expect.objectContaining({ type: 'link', duration: 8000 })
     );
+  });
+
+  it('shows a toast when a case needs the team again', async () => {
+    await mountWatcher();
+    const updated = (attention, status = 'open') =>
+      emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, {
+        created: false,
+        support_case: { id: 7, status, attention, conversation_id: 50 },
+      });
+
+    updated('not_sent', 'acknowledged');
+    expect(mocks.alert).not.toHaveBeenCalled();
+    updated('not_sent');
+    updated('customer_answered');
+    expect(mocks.alert.mock.calls.map(([message]) => message)).toEqual([
+      'CRM_ALERTS.TOAST_CASE_NOT_SENT',
+      'CRM_ALERTS.TOAST_CASE_ANSWERED',
+    ]);
   });
 });

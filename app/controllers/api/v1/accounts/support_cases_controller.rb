@@ -1,17 +1,19 @@
 # Cases of the Central de alertas. Only the internal AI agent (and the support
 # triage pilot) opens a case, through Crm::AiAgents::Actions; people take it
-# ("Assumir"), resolve it and read it here. Creating one through the API is
-# refused with 403 for everyone.
+# ("Assumir"), answer it (reply: the AI tells the customer, see
+# Crm::SupportCases), close it (resolve) and read it here. Creating one through
+# the API is refused with 403 for everyone.
 class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseController
   requires_account_module :support_cases
   before_action :require_staff!
-  before_action :find_support_case, only: [:show, :acknowledge, :resolve]
+  before_action :find_support_case, except: [:index, :summary, :create]
+  rescue_from Crm::SupportCases::Reply::Refused, with: :render_refused
 
   STATUS_SCOPES = { 'open' => :unacknowledged, 'acknowledged' => :acknowledged, 'resolved' => :resolved }.freeze
 
   def index
     @support_cases = filtered_cases
-                     .includes(:acknowledged_by, :resolved_by, conversation: [:inbox, :contact])
+                     .includes(:acknowledged_by, :resolved_by, :crm_ai_agent, conversation: [:inbox, :contact])
                      .order(created_at: :desc, id: :desc).page(params[:page]).per(25)
   end
 
@@ -36,7 +38,34 @@ class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseControl
     render :show
   end
 
+  # outcome: done, ask_customer, escalate or close; request_token: the same for
+  # every try of one click, so it counts once.
+  def reply
+    Crm::SupportCases::Reply.new(support_case: @support_case, user: current_user, outcome: params[:outcome],
+                                 content: params[:content], request_token: params[:request_token]).perform
+    render_current
+  end
+
+  def retry_reply
+    Crm::SupportCases::Retry.new(support_case: @support_case, user: current_user).perform
+    render_current
+  end
+
+  def stop_waiting
+    Crm::SupportCases.stop_waiting!(@support_case, current_user)
+    render_current
+  end
+
   private
+
+  def render_current
+    @support_case.events.reset
+    render :show
+  end
+
+  def render_refused(error)
+    render json: { message: error.message, code: error.code }, status: :unprocessable_entity
+  end
 
   def require_staff!
     return if current_user.is_a?(User) && Current.account_user.present?

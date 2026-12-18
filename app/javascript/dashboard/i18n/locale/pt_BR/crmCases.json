@@ -11,7 +11,6 @@
     "PILOT_RESPONSE": "Resposta para o contato de teste",
     "PILOT_RESOLVE": "Resolver e responder ao contato de teste",
     "BACK": "Voltar aos alertas",
-    "RESOLVE": "Resolver caso",
     "CONVERSATION": "Conversa #{id}",
     "LOAD": "Não foi possível carregar os casos",
     "RESOLVE_ERROR": "Não foi possível resolver o caso",
@@ -20,6 +19,70 @@
     "TAKEN_BY": "Assumido por {name}",
     "RESOLVED_BY": "Resolvido por {name}",
     "NOT_TAKEN": "Ainda não assumido",
-    "TAKE_ERROR": "Não foi possível assumir o caso"
+    "TAKE_ERROR": "Não foi possível assumir o caso",
+    "NOTICE": {
+      "NOT_SENT": "O cliente ainda não recebeu a resposta",
+      "PARTIAL": "O cliente recebeu só uma parte da resposta",
+      "CUSTOMER_ANSWERED": "O cliente respondeu",
+      "WAITING_DELIVERY": "A IA está avisando o cliente",
+      "WAITING_DELIVERY_HELP": "O caso anda sozinho quando a mensagem sair. Se ela não sair, ele volta para cá com o motivo.",
+      "WAITING_CUSTOMER": "Esperando o cliente responder",
+      "WAITING_CUSTOMER_HELP": "A IA já perguntou. Quando o cliente responder, o caso volta para a equipe com a resposta.",
+      "STOP_WAITING": "Não esperar mais"
+    },
+    "REPLY": {
+      "TITLE": "O que fazer com este caso?",
+      "BLOCKED": "Agora a IA não pode avisar o cliente.",
+      "OPTIONS": {
+        "DONE": "Resolver e avisar o cliente",
+        "ASK_CUSTOMER": "Pedir uma informação ao cliente",
+        "ESCALATE": "Passar para uma pessoa",
+        "CLOSE": "Encerrar sem avisar o cliente"
+      },
+      "HELP": {
+        "DONE": "A IA escreve ao cliente com base na sua resposta e o caso é concluído quando a mensagem sair.",
+        "ASK_CUSTOMER": "A IA pergunta ao cliente e traz a resposta para este caso.",
+        "ESCALATE": "A IA para de responder nesta conversa e a equipe assume.",
+        "CLOSE": "Só registra o motivo. Nada é enviado."
+      },
+      "CONTENT": {
+        "DONE": "Resposta da equipe",
+        "ASK_CUSTOMER": "O que a IA deve perguntar?",
+        "ESCALATE": "Por que uma pessoa precisa assumir?",
+        "CLOSE": "Motivo"
+      },
+      "SUBMIT": {
+        "DONE": "Resolver e avisar",
+        "ASK_CUSTOMER": "Perguntar ao cliente",
+        "ESCALATE": "Passar para uma pessoa",
+        "CLOSE": "Encerrar caso"
+      },
+      "DONE": {
+        "DONE": "Resposta recebida. A IA vai avisar o cliente.",
+        "ASK_CUSTOMER": "Pergunta recebida. A IA vai falar com o cliente.",
+        "ESCALATE": "Conversa passada para a equipe.",
+        "CLOSE": "Caso encerrado."
+      }
+    },
+    "HISTORY": {
+      "TITLE": "Histórico do caso",
+      "CUSTOMER_TEXT": "Mensagem para o cliente",
+      "SCHEDULED": "Previsão de envio: {date}",
+      "KINDS": {
+        "DONE": "Resposta da equipe",
+        "ASK_CUSTOMER": "Pergunta ao cliente",
+        "ESCALATE": "Passado para uma pessoa",
+        "CLOSE": "Encerrado sem avisar o cliente",
+        "CUSTOMER_ANSWERED": "Resposta do cliente",
+        "STOPPED_WAITING": "A equipe parou de esperar o cliente"
+      },
+      "DELIVERY": {
+        "PENDING": "A IA está escrevendo",
+        "QUEUED": "Na fila de envio",
+        "SENT": "Enviada",
+        "PARTIAL": "Enviada em parte",
+        "NOT_SENT": "Não enviada"
+      }
+    }
   }
 }

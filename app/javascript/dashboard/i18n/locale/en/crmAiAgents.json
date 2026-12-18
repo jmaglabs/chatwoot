@@ -35,7 +35,8 @@
       "AI_UNAVAILABLE": "AI unavailable",
       "REPLY_LIMIT": "Reply limit reached",
       "MANUAL": "A person took over",
-      "FOLLOWUP": "A follow-up asked for a person"
+      "FOLLOWUP": "A follow-up asked for a person",
+      "CASE_ESCALATED": "The team passed a case to a person"
     },
     "CAPABILITIES": {
       "HANDOFF": "Pass to a person",
@@ -173,10 +174,18 @@
     "CASE_NOT_TAKEN": "Case not taken yet",
     "CASE_TAKEN_BY": "Case taken by {name} on {date}",
     "CASE_RESOLVED": "Case resolved on {date}",
-    "CASE_TAKEN": "Case taken. Resolve it when the team is done.",
+    "CASE_TAKEN": "Case taken. Answer it once the team knows the solution.",
     "CASE_DETAILS": "See details",
-    "CASE_RESOLVE": "Resolve",
+    "CASE_RESOLVE": "Answer",
     "MORE_CASES": "Load more cases",
-    "TOAST_CASE": "The AI opened a case in conversation #{id}: {title}"
+    "TOAST_CASE": "The AI opened a case in conversation #{id}: {title}",
+    "CASE_STATE": {
+      "NOT_SENT": "The answer did not reach the customer",
+      "CUSTOMER_ANSWERED": "The customer answered the team",
+      "DELIVERY": "The AI is telling the customer",
+      "CUSTOMER": "Waiting for the customer"
+    },
+    "TOAST_CASE_NOT_SENT": "The answer of the case did not reach the customer in conversation #{id}: {title}",
+    "TOAST_CASE_ANSWERED": "The customer answered the case of conversation #{id}: {title}"
   }
 }

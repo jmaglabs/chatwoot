@@ -92,6 +92,9 @@ Rails.application.routes.draw do
             member do
               post :acknowledge
               post :resolve
+              post :reply
+              post :retry_reply
+              post :stop_waiting
             end
           end
           resources :conversation_reminders, only: [:index]

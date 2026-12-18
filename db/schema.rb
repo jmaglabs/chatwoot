@@ -2752,6 +2752,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_200000) do
     t.index ["account_id"], name: "index_sla_policies_on_account_id"
   end
 
+  create_table "support_case_events", force: :cascade do |t|
+    t.bigint "support_case_id", null: false
+    t.bigint "user_id"
+    t.integer "message_id"
+    t.string "kind", limit: 30, null: false
+    t.text "content"
+    t.text "customer_text"
+    t.string "request_token", limit: 64
+    t.string "delivery_status", limit: 20
+    t.string "delivery_reason", limit: 60
+    t.datetime "delivered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_support_case_events_on_message_id"
+    t.index ["support_case_id", "id"], name: "index_support_case_events_on_support_case_id_and_id"
+    t.index ["support_case_id", "request_token"], name: "index_support_case_events_on_support_case_id_and_request_token", unique: true, where: "(request_token IS NOT NULL)"
+    t.index ["user_id"], name: "index_support_case_events_on_user_id"
+  end
+
   create_table "support_cases", force: :cascade do |t|
     t.bigint "conversation_id", null: false
     t.bigint "opened_by_id"
@@ -2765,8 +2784,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_200000) do
     t.datetime "updated_at", null: false
     t.bigint "acknowledged_by_id"
     t.datetime "acknowledged_at"
+    t.bigint "crm_ai_agent_id"
+    t.string "outcome", limit: 20
+    t.string "waiting_on", limit: 20
+    t.string "attention", limit: 20
     t.index ["acknowledged_by_id"], name: "index_support_cases_on_acknowledged_by_id"
     t.index ["conversation_id", "resolved_at", "created_at"], name: "idx_on_conversation_id_resolved_at_created_at_afef7e6004"
+    t.index ["crm_ai_agent_id"], name: "index_support_cases_on_crm_ai_agent_id"
     t.index ["opened_by_id"], name: "index_support_cases_on_opened_by_id"
     t.index ["resolved_by_id"], name: "index_support_cases_on_resolved_by_id"
     t.index ["source_message_id"], name: "index_support_cases_on_source_message_id"
@@ -3221,7 +3245,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_200000) do
   add_foreign_key "message_status_events", "accounts", on_delete: :cascade
   add_foreign_key "message_status_events", "messages", on_delete: :cascade
   add_foreign_key "shopify_custom_apps", "accounts"
+  add_foreign_key "support_case_events", "messages", on_delete: :nullify
+  add_foreign_key "support_case_events", "support_cases", on_delete: :cascade
+  add_foreign_key "support_case_events", "users", on_delete: :nullify
   add_foreign_key "support_cases", "conversations", on_delete: :cascade
+  add_foreign_key "support_cases", "crm_ai_agents", on_delete: :nullify
   add_foreign_key "support_cases", "messages", column: "source_message_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "acknowledged_by_id", on_delete: :nullify
   add_foreign_key "support_cases", "users", column: "opened_by_id", on_delete: :nullify

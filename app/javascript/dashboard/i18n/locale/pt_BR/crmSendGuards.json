@@ -87,6 +87,7 @@
         "FOLLOWUP": "Follow-up",
         "AI_AGENT": "Agente de IA",
         "AI_HANDOFF": "Mensagem de transferência da IA",
+        "AI_CASE": "Resposta de um caso",
         "CAMPAIGN": "Campanha",
         "LEAD_SOURCE": "Fonte de leads",
         "TEST": "Teste",

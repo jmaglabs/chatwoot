@@ -80,7 +80,7 @@ RSpec.describe Crm::Followups::Runner do
     def receive_lead(test:)
       result = nil
       perform_enqueued_jobs(only: [EventDispatcherJob, Crm::Followups::AdvanceJob]) do
-        result = Crm::LeadSources::Intake.new(source, { name: 'Ana' }, remote_ip: '203.0.113.5', test: test).perform
+        result = Crm::LeadSources::Intake.new(source, { name: 'Ana', email: 'ana@example.com' }, remote_ip: '203.0.113.5', test: test).perform
         result.task.place!(funnel.stages.second)
       end
       result

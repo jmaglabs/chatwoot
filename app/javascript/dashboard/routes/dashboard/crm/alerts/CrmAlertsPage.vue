@@ -216,6 +216,11 @@ const handoffStatusLine = alert => {
 };
 
 const caseStatusLine = alert => {
+  const state = alert.attention || alert.waiting_on;
+  if (state && alert.status !== 'resolved') {
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    return t(`CRM_ALERTS.CASE_STATE.${state.toUpperCase()}`);
+  }
   if (alert.status === 'resolved') {
     return t('CRM_ALERTS.CASE_RESOLVED', {
       date: formatDate(alert.resolved_at),
@@ -482,7 +487,7 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
               class="inline-flex items-center h-8 px-3 text-sm font-medium rounded-lg bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3"
             >
               {{
-                alert.status === 'acknowledged'
+                alert.status === 'acknowledged' && !alert.waiting_on
                   ? t('CRM_ALERTS.CASE_RESOLVE')
                   : t('CRM_ALERTS.CASE_DETAILS')
               }}

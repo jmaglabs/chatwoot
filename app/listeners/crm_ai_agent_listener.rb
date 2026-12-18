@@ -17,6 +17,14 @@ class CrmAiAgentListener < BaseListener
     report(e)
   end
 
+  # The channel refused, after the fact, a message the AI sent for a case.
+  def message_updated(event)
+    message = extract_message_and_account(event)[0]
+    Crm::SupportCases.message_failed(message) if message.outgoing? && message.failed?
+  rescue StandardError => e
+    report(e)
+  end
+
   def conversation_resolved(event)
     conversation = extract_conversation_and_account(event)[0]
     CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each(&:release!)
