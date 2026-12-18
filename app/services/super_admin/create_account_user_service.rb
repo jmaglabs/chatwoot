@@ -21,8 +21,8 @@ class SuperAdmin::CreateAccountUserService
       account.account_users.create!(user: user, role: role)
     end
     true
-  rescue ActiveRecord::RecordNotUnique
-    # Someone else created the same email between the lookup and the insert.
+  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+    # The same email was created after the lookup: by the time of the insert, or of the validation in `save!`.
     @existing_user = User.from_email(email) || raise
     false
   end
