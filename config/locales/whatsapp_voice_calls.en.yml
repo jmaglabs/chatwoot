@@ -17,7 +17,10 @@ en:
       failed: 'Call failed (%{error}) · made by %{agent}'
     permission:
       request_text: 'Can we call you on WhatsApp? Tap the button to allow calls from us.'
+      notification_title: 'Reply to the call request in conversation (#%{display_id})'
+      unnamed_contact: 'The contact'
       reply:
-        accepted_temporary: '✅ Allowed calls from the business until %{until}'
-        accepted_permanent: '✅ Allowed calls from the business (no expiry)'
-        rejected: '❌ Declined calls from the business'
+        accepted_temporary: '%{name} allowed calls from the business until %{until}'
+        accepted_permanent: '%{name} allowed calls from the business (no expiry)'
+        rejected: '%{name} declined calls from the business'
+        revoked: 'WhatsApp removed the business''s permission to call %{name}'
