@@ -17,6 +17,7 @@ describe('WhatsApp inbox setup', () => {
   const mountSetup = ({
     quickSetupEnabled,
     query = { provider: 'whatsapp' },
+    offModules = [],
   }) => {
     useRoute.mockReturnValue({ name: 'whatsapp', params: {}, query });
     useAccount.mockReturnValue({
@@ -25,6 +26,7 @@ describe('WhatsApp inbox setup', () => {
       isCloudFeatureEnabled: flag =>
         flag === FEATURE_FLAGS.WHATSAPP_EMBEDDED_SIGNUP_FLOW &&
         quickSetupEnabled,
+      isModuleOn: flag => !offModules.includes(flag),
     });
 
     return shallowMount(Whatsapp);
@@ -225,6 +227,76 @@ describe('WhatsApp inbox setup', () => {
         query: { provider: 'waha' },
       });
       expect(enabled.findComponent(WahaWhatsapp).exists()).toBe(true);
+    });
+  });
+
+  describe('account resources', () => {
+    const offBanner = wrapper =>
+      wrapper.find('[data-test-id="whatsapp-provider-off"]');
+
+    it('drops the groups whose resources are off', () => {
+      const wrapper = mountSetup({
+        quickSetupEnabled: true,
+        query: {},
+        offModules: ['channel_twilio', 'channel_whatsapp_waha'],
+      });
+
+      expect(
+        selectors(wrapper).map(selector => selector.attributes('data-provider'))
+      ).toEqual(['official']);
+    });
+
+    it('keeps only the official provider that is still on', () => {
+      const wrapper = mountSetup({
+        quickSetupEnabled: true,
+        query: { provider: 'official' },
+        offModules: ['channel_whatsapp_embedded'],
+      });
+
+      expect(
+        selectors(wrapper).map(selector => selector.attributes('data-provider'))
+      ).toEqual(['whatsapp_manual']);
+    });
+
+    it('explains the unofficial step when WAHA is off', () => {
+      vi.stubGlobal('chatwootConfig', {
+        whatsappAppId: 'test-app',
+        wahaEnabled: 'true',
+      });
+      const wrapper = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'unofficial' },
+        offModules: ['channel_whatsapp_waha'],
+      });
+
+      expect(selectorFor(wrapper, 'waha')).toBeUndefined();
+      expect(offBanner(wrapper).exists()).toBe(true);
+    });
+
+    it('explains instead of opening a provider whose resource is off', () => {
+      vi.stubGlobal('chatwootConfig', {
+        whatsappAppId: 'test-app',
+        wahaEnabled: 'true',
+      });
+      const wrapper = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'waha' },
+        offModules: ['channel_whatsapp_waha'],
+      });
+
+      expect(wrapper.findComponent(WahaWhatsapp).exists()).toBe(false);
+      expect(offBanner(wrapper).exists()).toBe(true);
+    });
+
+    it('refuses the manual setup link when the Cloud API is off', () => {
+      const wrapper = mountSetup({
+        quickSetupEnabled: false,
+        query: { provider: 'whatsapp_manual' },
+        offModules: ['channel_whatsapp_cloud'],
+      });
+
+      expect(wrapper.findComponent(WhatsappManualSetup).exists()).toBe(false);
+      expect(offBanner(wrapper).exists()).toBe(true);
     });
   });
 });

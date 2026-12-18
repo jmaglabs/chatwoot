@@ -20,10 +20,12 @@
 - name: channel_email
   display_name: Email Channel
   enabled: true
+  module: true
   help_url: https://chwt.app/hc/email
 - name: channel_facebook
   display_name: Facebook Channel
   enabled: true
+  module: true
   help_url: https://chwt.app/hc/fb
 - name: conversation_unread_counts
   display_name: Conversation Unread Counts
@@ -41,6 +43,7 @@
 - name: help_center
   display_name: Help Center
   enabled: true
+  module: true
   help_url: https://chwt.app/hc/help-center
 - name: agent_bots
   display_name: Agent Bots
@@ -50,6 +53,7 @@
 - name: macros
   display_name: Macros
   enabled: true
+  module: true
 - name: agent_management
   display_name: Agent Management
   enabled: true
@@ -71,6 +75,7 @@
 - name: automations
   display_name: Automations
   enabled: true
+  module: true
 - name: canned_responses
   display_name: Canned Responses
   enabled: true
@@ -78,6 +83,7 @@
 - name: integrations
   display_name: Integrations
   enabled: true
+  module: true
   help_url: https://chwt.app/hc/integrations
 - name: voice_recorder
   display_name: Voice Recorder
@@ -88,13 +94,16 @@
 - name: channel_website
   display_name: Website Channel
   enabled: true
+  module: true
 - name: campaigns
   display_name: Campaigns
   enabled: true
+  module: true
   help_url: https://chwt.app/hc/campaigns
 - name: reports
   display_name: Reports
   enabled: true
+  module: true
   help_url: https://chwt.app/hc/reports
 - name: crm
   display_name: CRM
@@ -165,6 +174,7 @@
 - name: channel_instagram
   display_name: Instagram Channel
   enabled: true
+  module: true
 - name: crm_integration
   display_name: CRM Integration
   enabled: false
@@ -220,9 +230,11 @@
 - name: companies
   display_name: Companies
   enabled: true
+  module: true
 - name: channel_tiktok
   display_name: TikTok Channel
   enabled: true
+  module: true
 - name: csat_review_notes
   display_name: CSAT Review Notes
   enabled: false
@@ -242,10 +254,12 @@
 - name: data_import
   display_name: Data Import
   enabled: true
+  module: true
   column: feature_flags_ext_1
 - name: api_and_webhooks
   display_name: API and Webhooks
   enabled: true
+  module: true
   column: feature_flags_ext_1
 - name: whatsapp_reconfigure
   display_name: WhatsApp Reconfigure
@@ -371,9 +385,76 @@
   module: true
   column: feature_flags_ext_1
 # Off by default: every account starts without the Meta Conversions API until a
-# super admin turns it on (MetaCapi::Gate). Keep it last (bit order).
+# super admin turns it on (MetaCapi::Gate). New entries go after it (bit order).
 - name: meta_capi
   display_name: Meta Conversions API
   enabled: false
+  module: true
+  column: feature_flags_ext_1
+# Account resources (Super Admin > account > Recursos): channels, providers and
+# fork screens a super admin turns on or off per account. On by default; append only.
+- name: channel_whatsapp_cloud
+  display_name: WhatsApp official API (Cloud)
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: channel_whatsapp_waha
+  display_name: WhatsApp unofficial (WAHA)
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: channel_whatsapp_embedded
+  display_name: WhatsApp embedded signup
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: webmail
+  display_name: Webmail
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: channel_telegram
+  display_name: Telegram channel
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: channel_line
+  display_name: LINE channel
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: channel_sms
+  display_name: SMS channel
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: channel_api
+  display_name: API channel
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: channel_twilio
+  display_name: Twilio SMS, WhatsApp and voice
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: whatsapp_outbound_calls
+  display_name: Outbound WhatsApp calls
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: crm_campaigns
+  display_name: CRM campaigns
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: inbox_hub
+  display_name: New inbox (Caixa de Entrada)
+  enabled: true
+  module: true
+  column: feature_flags_ext_1
+- name: external_contact_lookup
+  display_name: External contact lookup
+  enabled: true
   module: true
   column: feature_flags_ext_1

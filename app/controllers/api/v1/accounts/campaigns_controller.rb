@@ -1,6 +1,7 @@
 class Api::V1::Accounts::CampaignsController < Api::V1::Accounts::BaseController
   before_action :campaign, except: [:index, :create]
   before_action :check_authorization
+  requires_account_module :campaigns
 
   def index
     @campaigns = Current.account.campaigns

@@ -1,5 +1,7 @@
 class Api::V1::Accounts::Whatsapp::ManualSetupController < Api::V1::Accounts::BaseController
   before_action :authorize_create, only: [:preview, :connect]
+  # New manual inboxes only; the webhook checks of an existing inbox keep working.
+  requires_account_module :channel_whatsapp_cloud, only: [:preview, :connect]
   before_action :fetch_inbox, only: [:webhook_status, :setup_webhook]
 
   def preview

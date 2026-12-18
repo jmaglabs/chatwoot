@@ -5,11 +5,14 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 const emit = defineEmits(['add', 'import', 'export']);
 
 const { t } = useI18n();
 const { checkPermissions } = usePolicy();
+const { isModuleOn } = useAccountModules();
 
 const contactMenuItems = computed(() => [
   {
@@ -30,7 +33,8 @@ const contactMenuItems = computed(() => [
         },
       ]
     : []),
-  ...(checkPermissions(['administrator', 'contact_manage'])
+  ...(checkPermissions(['administrator', 'contact_manage']) &&
+  isModuleOn(FEATURE_FLAGS.DATA_IMPORT)
     ? [
         {
           label: t(

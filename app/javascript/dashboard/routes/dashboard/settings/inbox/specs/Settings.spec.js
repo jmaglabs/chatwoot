@@ -55,6 +55,29 @@ describe('Inbox Settings', () => {
     ).toBe(false);
   });
 
+  it('warns on an inbox whose channel resource was turned off', () => {
+    const context = features => {
+      const ctx = {
+        $t: (key, values) => (values ? `${key}:${values.module}` : key),
+        accountId: 1,
+        getAccount: () => ({ id: 1, features }),
+        inbox: { channel_type: 'Channel::Telegram' },
+      };
+      ctx.offChannelModule = Settings.computed.offChannelModule.call(ctx);
+      return ctx;
+    };
+
+    const off = context({ channel_api: true });
+    expect(off.offChannelModule).toBe('channel_telegram');
+    expect(Settings.computed.offChannelWarning.call(off)).toBe(
+      'ACCOUNT_MODULES.RESOURCE_OFF.INBOX_WARNING:ACCOUNT_MODULES.NAMES.channel_telegram'
+    );
+
+    const on = context({ channel_telegram: true });
+    expect(on.offChannelModule).toBeNull();
+    expect(Settings.computed.offChannelWarning.call(on)).toBe('');
+  });
+
   it('offers the safety brakes tab on every inbox', () => {
     const tabs = Settings.computed.tabs.call({
       $t: key => key,

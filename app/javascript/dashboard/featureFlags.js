@@ -73,12 +73,28 @@ export const FEATURE_FLAGS = {
   CRM_FOLLOWUPS: 'crm_followups',
   NEW_REPORTS: 'new_reports',
   META_CAPI: 'meta_capi',
+  // Account resources (Super Admin > account > Recursos)
+  CHANNEL_WHATSAPP_CLOUD: 'channel_whatsapp_cloud',
+  CHANNEL_WHATSAPP_WAHA: 'channel_whatsapp_waha',
+  CHANNEL_WHATSAPP_EMBEDDED: 'channel_whatsapp_embedded',
+  WEBMAIL: 'webmail',
+  CHANNEL_TELEGRAM: 'channel_telegram',
+  CHANNEL_LINE: 'channel_line',
+  CHANNEL_SMS: 'channel_sms',
+  CHANNEL_API: 'channel_api',
+  CHANNEL_TWILIO: 'channel_twilio',
+  WHATSAPP_OUTBOUND_CALLS: 'whatsapp_outbound_calls',
+  CRM_CAMPAIGNS: 'crm_campaigns',
+  INBOX_HUB: 'inbox_hub',
+  EXTERNAL_CONTACT_LOOKUP: 'external_contact_lookup',
 };
 
-// Fork modules a super admin turns on or off per account (config/features.yml
-// entries with `module: true`). Unlike the other flags, they are honored on
-// every installation type: an off module leaves the sidebar, the nav hubs and
-// its routes (helper/accountModules.js).
+// Account resources a super admin turns on or off per account (config/features.yml
+// entries with `module: true`, Super Admin > account > Recursos). Unlike the
+// other flags, they are honored on every installation type: an off resource
+// leaves the sidebar, the nav hubs, its routes and the channel picker
+// (helper/accountModules.js). The core flags in this list (channel_email,
+// campaigns, reports...) are honored the same way.
 export const ACCOUNT_MODULE_FLAGS = [
   FEATURE_FLAGS.AGENT_BOTS,
   FEATURE_FLAGS.AI_AGENTS,
@@ -92,6 +108,33 @@ export const ACCOUNT_MODULE_FLAGS = [
   FEATURE_FLAGS.CRM_FOLLOWUPS,
   FEATURE_FLAGS.NEW_REPORTS,
   FEATURE_FLAGS.META_CAPI,
+  FEATURE_FLAGS.CHANNEL_EMAIL,
+  FEATURE_FLAGS.CHANNEL_FACEBOOK,
+  FEATURE_FLAGS.HELP_CENTER,
+  FEATURE_FLAGS.MACROS,
+  FEATURE_FLAGS.AUTOMATIONS,
+  FEATURE_FLAGS.INTEGRATIONS,
+  FEATURE_FLAGS.CHANNEL_WEBSITE,
+  FEATURE_FLAGS.CAMPAIGNS,
+  FEATURE_FLAGS.REPORTS,
+  FEATURE_FLAGS.CHANNEL_INSTAGRAM,
+  FEATURE_FLAGS.COMPANIES,
+  FEATURE_FLAGS.CHANNEL_TIKTOK,
+  FEATURE_FLAGS.DATA_IMPORT,
+  FEATURE_FLAGS.API_AND_WEBHOOKS,
+  FEATURE_FLAGS.CHANNEL_WHATSAPP_CLOUD,
+  FEATURE_FLAGS.CHANNEL_WHATSAPP_WAHA,
+  FEATURE_FLAGS.CHANNEL_WHATSAPP_EMBEDDED,
+  FEATURE_FLAGS.WEBMAIL,
+  FEATURE_FLAGS.CHANNEL_TELEGRAM,
+  FEATURE_FLAGS.CHANNEL_LINE,
+  FEATURE_FLAGS.CHANNEL_SMS,
+  FEATURE_FLAGS.CHANNEL_API,
+  FEATURE_FLAGS.CHANNEL_TWILIO,
+  FEATURE_FLAGS.WHATSAPP_OUTBOUND_CALLS,
+  FEATURE_FLAGS.CRM_CAMPAIGNS,
+  FEATURE_FLAGS.INBOX_HUB,
+  FEATURE_FLAGS.EXTERNAL_CONTACT_LOOKUP,
 ];
 
 export const PREMIUM_FEATURES = [

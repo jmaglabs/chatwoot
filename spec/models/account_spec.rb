@@ -201,7 +201,20 @@ RSpec.describe Account do
         feature_support_cases: 1 << 26,
         feature_crm_followups: 1 << 27,
         feature_new_reports: 1 << 28,
-        feature_meta_capi: 1 << 29
+        feature_meta_capi: 1 << 29,
+        feature_channel_whatsapp_cloud: 1 << 30,
+        feature_channel_whatsapp_waha: 1 << 31,
+        feature_channel_whatsapp_embedded: 1 << 32,
+        feature_webmail: 1 << 33,
+        feature_channel_telegram: 1 << 34,
+        feature_channel_line: 1 << 35,
+        feature_channel_sms: 1 << 36,
+        feature_channel_api: 1 << 37,
+        feature_channel_twilio: 1 << 38,
+        feature_whatsapp_outbound_calls: 1 << 39,
+        feature_crm_campaigns: 1 << 40,
+        feature_inbox_hub: 1 << 41,
+        feature_external_contact_lookup: 1 << 42
       )
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_whatsapp_manual_transfer]).to eq(1)
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_data_import]).to eq(2)

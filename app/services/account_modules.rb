@@ -11,6 +11,40 @@ module AccountModules
   # error_code of Crm::Outbound messages skipped because their module is off.
   DISABLED_CODE = 'module_disabled'.freeze
 
+  # Groups of the Super Admin "Recursos" tab, in display order. Every module is
+  # in exactly one group (spec/services/account_modules_spec.rb).
+  GROUPS = {
+    'channels' => %w[
+      channel_whatsapp_cloud channel_whatsapp_embedded channel_whatsapp_waha channel_twilio
+      channel_email webmail channel_instagram channel_facebook channel_tiktok channel_telegram
+      channel_line channel_sms channel_website channel_api
+    ],
+    'calls' => %w[whatsapp_calls whatsapp_outbound_calls],
+    'crm' => %w[inbox_hub crm_funnels crm_leads crm_ads crm_followups crm_campaigns campaigns support_cases],
+    'ai' => %w[ai_agents agent_bots],
+    'integrations' => %w[external_contact_lookup whatsapp_flows meta_capi api_and_webhooks integrations],
+    'reports' => %w[reports new_reports conversation_pdf_export help_center automations macros data_import companies]
+  }.freeze
+
+  # Module that a new inbox of each InboxesController channel type needs; WhatsApp
+  # depends on the provider (WHATSAPP_PROVIDERS).
+  CHANNEL_TYPES = {
+    'web_widget' => 'channel_website',
+    'api' => 'channel_api',
+    'email' => 'channel_email',
+    'line' => 'channel_line',
+    'telegram' => 'channel_telegram',
+    'sms' => 'channel_sms',
+    'twilio_voice' => 'channel_twilio'
+  }.freeze
+
+  # Channel::Whatsapp provider => module. 'default' is the legacy 360dialog official API.
+  WHATSAPP_PROVIDERS = {
+    'whatsapp_cloud' => 'channel_whatsapp_cloud',
+    'default' => 'channel_whatsapp_cloud',
+    'waha' => 'channel_whatsapp_waha'
+  }.freeze
+
   # Which module sends each CrmOutboundMessage source_type (campaign and test have none).
   OUTBOUND_SOURCES = {
     'followup' => 'crm_followups',
@@ -35,6 +69,13 @@ module AccountModules
   # Names of the modules that are on, in the features.yml order.
   def enabled_names(account)
     NAMES.select { |name| account.feature_enabled?(name) }
+  end
+
+  # Module needed to create an inbox of this type (and WhatsApp provider), or nil.
+  def channel_module(channel_type, provider = nil)
+    return WHATSAPP_PROVIDERS.fetch(provider.presence || 'default', 'channel_whatsapp_cloud') if channel_type.to_s == 'whatsapp'
+
+    CHANNEL_TYPES[channel_type.to_s]
   end
 
   def outbound_module(source_type)

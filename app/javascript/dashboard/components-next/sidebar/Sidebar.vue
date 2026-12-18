@@ -351,7 +351,8 @@ const hasEmailInboxes = computed(() => emailInboxes.value.length > 0);
 
 // The Webmail badge counts unread emails of the accounts the user can open.
 const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
-  if (currentAccountId && hasEmail) store.dispatch('webmail/fetchAccounts');
+  if (currentAccountId && hasEmail && isModuleOn(FEATURE_FLAGS.WEBMAIL))
+    store.dispatch('webmail/fetchAccounts');
 };
 
 watch([accountId, hasEmailInboxes], fetchWebmailAccounts, {
@@ -1146,7 +1147,7 @@ const toggleSection = name => {
       :class="isEffectivelyCollapsed ? 'px-1' : 'px-2'"
     >
       <ul class="flex flex-col gap-2 m-0 list-none min-w-0">
-        <SidebarGroup v-bind="inboxEntry" />
+        <SidebarGroup v-if="isEntryVisible(inboxEntry)" v-bind="inboxEntry" />
         <SidebarSection
           v-for="section in menuSections"
           :key="section.name"

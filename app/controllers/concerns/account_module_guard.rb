@@ -16,8 +16,10 @@ module AccountModuleGuard
 
   private
 
+  # Renders the 403 and returns false when the module is off (a before_action
+  # that renders halts the chain).
   def ensure_account_module!(name)
-    return if AccountModules.enabled?(Current.account, name)
+    return true if AccountModules.enabled?(Current.account, name)
 
     render json: { error: I18n.t('errors.account_modules.disabled', module: AccountModules.label(name)),
                    code: AccountModules::DISABLED_CODE }, status: :forbidden
