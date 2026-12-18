@@ -143,7 +143,9 @@ class DataExports::Person::Summary
     name = file[:name] || file[:title] || file[:url] || [file[:latitude], file[:longitude]].compact.join(', ')
     where = file[:file] || (t("values.#{file[:reason]}") if file[:reason])
     text = ["#{t('summary.attachment')}: #{name}", where].compact_blank.join(' · ')
-    text_block([frag(text, size: 8, color: palette(:brand))], split: true)
+    frags = [frag(text, size: 8, color: palette(:brand))]
+    frags << frag("\n#{t('summary.transcription')}: #{file[:transcription].truncate(MAX_TEXT)}", size: 8.5) if file[:transcription]
+    text_block(frags, leading: 2, split: true)
   end
 
   def bubble_colors(row)

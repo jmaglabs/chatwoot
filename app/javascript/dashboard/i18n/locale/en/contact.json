@@ -488,7 +488,7 @@
         "DIALOG_TITLE": "Export personal data",
         "DIALOG_DESCRIPTION": "Creates a ZIP with a readable PDF, the full data and the attachments: profile, conversations, calls and CRM records.",
         "INCLUDE_INTERNAL": "Include internal team notes",
-        "INCLUDE_INTERNAL_HINT": "Private notes, contact notes, reminders and cases. They are also data about the person. If you leave them out, the file says so.",
+        "INCLUDE_INTERNAL_HINT": "Private notes, contact notes, reminders and cases. They are also data about the person. If you leave them out, the file says so. AI memories are always included.",
         "NOTICE_EXPIRY": "The file is available for 7 days and only administrators can download it.",
         "NOTICE_NOT_SENT": "The system does not send the file to the customer. Review it and deliver it yourself.",
         "NOTICE_AUDIT": "Your request and each download are recorded in the audit log.",

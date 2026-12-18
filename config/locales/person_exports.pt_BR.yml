@@ -13,8 +13,8 @@ pt_BR:
       others: "outras"
       photo: "foto"
     read_me:
-      with_internal: "Este arquivo tem todos os dados que a conta guarda sobre a pessoa, para atender um pedido de acesso (LGPD, Art. 18).\n\nAntes de entregar:\n1. Confirme que quem pediu é a própria pessoa ou alguém autorizado por ela.\n2. Revise o resumo e o arquivo de dados: as anotações internas da equipe estão incluídas, marcadas como internas. Para tirá-las, exporte de novo sem essa opção.\n3. Veja a lista do que não entrou no arquivo, no fim do resumo.\n4. Entregue por um meio seguro e apague a sua cópia depois. O arquivo no Chatwoot vence em 7 dias.\n\nO Chatwoot não envia este arquivo a ninguém.\n"
-      without_internal: "Este arquivo tem os dados que a conta guarda sobre a pessoa, para atender um pedido de acesso (LGPD, Art. 18). As anotações internas da equipe ficaram de fora, como foi pedido, e isso está escrito no resumo.\n\nAntes de entregar:\n1. Confirme que quem pediu é a própria pessoa ou alguém autorizado por ela.\n2. Revise o resumo e veja, no fim dele, a lista do que não entrou no arquivo.\n3. Entregue por um meio seguro e apague a sua cópia depois. O arquivo no Chatwoot vence em 7 dias.\n\nO Chatwoot não envia este arquivo a ninguém.\n"
+      with_internal: "Este arquivo tem todos os dados que a conta guarda sobre a pessoa, para atender um pedido de acesso (LGPD, Art. 18).\n\nAntes de entregar:\n1. Confirme que quem pediu é a própria pessoa ou alguém autorizado por ela.\n2. Revise o resumo e o arquivo de dados: as anotações internas da equipe estão incluídas, marcadas como internas. Para tirá-las, exporte de novo sem essa opção.\n3. Veja a lista do que não entrou no arquivo, no fim do resumo.\n4. Entregue por um meio seguro e apague a sua cópia depois. O arquivo no Chatwoot vence em 7 dias.\n\nAs mensagens de outras pessoas na mesma conversa (por exemplo, em cópia de e-mail) aparecem como \"Outra pessoa da conversa\", sem nome, e os endereços delas ficam ocultos. O texto e os anexos ainda podem citar dados delas: confira antes de entregar. Não entram os e-mails de conversas de outros contatos em que a pessoa só estava em cópia.\n\nO Chatwoot não envia este arquivo a ninguém.\n"
+      without_internal: "Este arquivo tem os dados que a conta guarda sobre a pessoa, para atender um pedido de acesso (LGPD, Art. 18). As anotações internas da equipe ficaram de fora, como foi pedido, e isso está escrito no resumo. As memórias da IA sobre a pessoa continuam no arquivo.\n\nAntes de entregar:\n1. Confirme que quem pediu é a própria pessoa ou alguém autorizado por ela.\n2. Revise o resumo e veja, no fim dele, a lista do que não entrou no arquivo.\n3. Entregue por um meio seguro e apague a sua cópia depois. O arquivo no Chatwoot vence em 7 dias.\n\nAs mensagens de outras pessoas na mesma conversa (por exemplo, em cópia de e-mail) aparecem como \"Outra pessoa da conversa\", sem nome, e os endereços delas ficam ocultos. O texto e os anexos ainda podem citar dados delas: confira antes de entregar. Não entram os e-mails de conversas de outros contatos em que a pessoa só estava em cópia.\n\nO Chatwoot não envia este arquivo a ninguém.\n"
     errors:
       access_revoked: "Quem pediu esta exportação não é mais administrador da conta."
       contact_missing: "O contato não existe mais. Ele foi excluído ou juntado a outro."
@@ -27,6 +27,7 @@ pt_BR:
       time_format: "%d/%m/%Y %H:%M"
       truncated: "Este resumo para depois de %{count} itens de conversa. Todas as mensagens estão em %{file}."
       internal: "Anotação interna"
+      transcription: "Transcrição"
       attachment: "Arquivo"
       page: "Página %{page} de %{total}"
     authors:
@@ -216,6 +217,7 @@ pt_BR:
       photo: "Foto do cadastro"
       call_recording: "Gravação de ligação"
       internal_notes: "Anotações internas da equipe"
+      hidden_address: "Endereço de outra pessoa (oculto)"
       over_limit: "Passou do limite de tamanho da exportação"
       unavailable: "O arquivo não está mais no armazenamento"
       at_provider: "Guardada no serviço de ligações, fora do Chatwoot"

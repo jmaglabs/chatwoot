@@ -21,6 +21,7 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
     @options = export.export_options
     @contact = export.account.contacts.find(@options['contact_id'])
     @records = DataExports::Person::Records.new(@contact, include_internal: include_internal?)
+    @emails = DataExports::Person::EmailIdentity.new(@contact)
     @transcript = []
     @not_included = []
     @messages_count = @files_count = @files_bytes = 0
@@ -128,16 +129,26 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
 
   # Só o que a própria pessoa escreveu em conversa de outro contato (ex.: cópia de e-mail).
   def other_messages
-    Message.unscope(:order).where(account_id: account.id, sender_type: 'Contact', sender_id: @contact.id, private: false)
-           .where.not(conversation_id: @records.conversations.select(:id))
+    @other_messages ||= begin
+      outside = Message.unscope(:order).where(account_id: account.id, private: false)
+                       .where.not(conversation_id: @records.conversations.select(:id))
+      ids = @emails.candidates(outside).find_each(batch_size: 100).filter_map do |message|
+        message.id if message_row(message).author == 'person'
+      end
+      outside.where(id: ids)
+    end
+  end
+
+  def message_row(message)
+    DataExports::Person::MessageRow.new(message, @contact, @emails)
   end
 
   def write_messages(json, messages, done = nil)
     first = true
-    messages.includes(:sender, attachments: { file_attachment: :blob })
+    messages.includes(:sender, :inbox, attachments: { file_attachment: :blob })
             .find_in_batches(cursor: [:created_at, :id], batch_size: BATCH_SIZE) do |batch|
       batch.each do |message|
-        row = DataExports::Person::MessageRow.new(message, @contact).to_h(attachment_rows(message))
+        row = message_row(message).to_h(attachment_rows(message))
         json << (first ? '' : ",\n") << row.to_json
         first = false
         @messages_count += 1
@@ -156,7 +167,8 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
   end
 
   def attachment_row(attachment, message)
-    row = { id: attachment.id, type: attachment.file_type, title: attachment.fallback_title.presence }
+    row = { id: attachment.id, type: attachment.file_type, title: attachment.fallback_title.presence,
+            transcription: attachment.meta&.dig('transcribed_text').presence }
     return row.merge(location(attachment), url: attachment.external_url.presence).compact unless attachment.file.attached?
 
     row.merge(attached_file(attachment, message)).compact

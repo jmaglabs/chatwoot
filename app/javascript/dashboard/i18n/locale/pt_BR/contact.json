@@ -506,7 +506,7 @@
         "DIALOG_TITLE": "Exportar dados da pessoa",
         "DIALOG_DESCRIPTION": "Gera um ZIP com um PDF fácil de ler, os dados completos e os anexos: cadastro, conversas, ligações e registros do CRM.",
         "INCLUDE_INTERNAL": "Incluir anotações internas da equipe",
-        "INCLUDE_INTERNAL_HINT": "Notas privadas, anotações do contato, lembretes e casos. Também são dados sobre a pessoa. Se ficarem de fora, o arquivo avisa.",
+        "INCLUDE_INTERNAL_HINT": "Notas privadas, anotações do contato, lembretes e casos. Também são dados sobre a pessoa. Se ficarem de fora, o arquivo avisa. As memórias da IA entram sempre.",
         "NOTICE_EXPIRY": "O arquivo fica disponível por 7 dias e só administradores podem baixar.",
         "NOTICE_NOT_SENT": "O sistema não envia o arquivo ao cliente. Confira e entregue você mesmo.",
         "NOTICE_AUDIT": "O pedido e cada download ficam registrados na Auditoria.",

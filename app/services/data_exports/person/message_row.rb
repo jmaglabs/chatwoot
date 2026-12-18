@@ -2,11 +2,14 @@
 # manda a mais (cópia oculta, cabeçalhos, IDs internos) não sai.
 class DataExports::Person::MessageRow
   EMAIL_FIELDS = %w[subject from to cc date].freeze
+  EMAIL_ADDRESSES = %w[from to cc].freeze
   AD_FIELDS = %w[headline body source_url source_type].freeze
 
-  def initialize(message, contact)
+  # emails: DataExports::Person::EmailIdentity do contato
+  def initialize(message, contact, emails)
     @message = message
     @contact = contact
+    @emails = emails
     @attrs = message.content_attributes || {}
   end
 
@@ -20,11 +23,23 @@ class DataExports::Person::MessageRow
     }.compact
   end
 
+  def author
+    @author ||= @message.activity? ? 'system' : email_author || sender_author
+  end
+
   private
 
-  def author
-    return 'system' if @message.activity?
+  # E-mail recebido: decide pelo endereço de quem enviou.
+  def email_author
+    return unless @message.incoming?
 
+    wrote = @emails.wrote?(@attrs['email'])
+    return if wrote.nil?
+
+    wrote ? 'person' : 'other_person'
+  end
+
+  def sender_author
     case @message.sender_type
     when 'Contact' then @message.sender_id == @contact.id ? 'person' : 'other_person'
     when 'User' then 'agent'
@@ -60,7 +75,8 @@ class DataExports::Person::MessageRow
   end
 
   def email
-    picked(@attrs['email'], EMAIL_FIELDS)
+    fields = picked(@attrs['email'], EMAIL_FIELDS)
+    fields&.to_h { |name, value| [name, EMAIL_ADDRESSES.include?(name) ? @emails.visible(value, @message.inbox) : value] }
   end
 
   def picked(value, fields)

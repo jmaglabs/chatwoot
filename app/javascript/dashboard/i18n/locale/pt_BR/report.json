@@ -859,6 +859,7 @@
   },
   "CONVERSATION_EXPORT": {
     "LIMIT": "As {count} vagas de exportação estão em uso. Tente novamente quando uma terminar.",
+    "EXPORT": "Exportar",
     "FILTERED": "Conversas filtradas",
     "ALL": "Todas as conversas"
   }

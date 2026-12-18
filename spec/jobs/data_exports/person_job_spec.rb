@@ -92,6 +92,66 @@ RSpec.describe DataExports::PersonJob do
     expect(summary).to include('Mensagens da pessoa em conversas de outros contatos', 'Respondi em cópia')
   end
 
+  context 'with emails answered by somebody in copy' do
+    let(:channel) { create(:channel_email, account: account, email: 'suporte@example.com', forward_to_email: 'entrada@example.com') }
+    let(:conversation) { channel.inbox.conversations.order(:id).first }
+    let(:caio) { account.contacts.from_email('caio.ficticio@example.com') }
+
+    let!(:first) { receive('Ana <ana.ficticia@example.com>', 'Texto da Ana', cc: 'Caio Fictício <Caio.Ficticio@example.com>') }
+    let!(:reply) do
+      receive('Caio Fictício <Caio.Ficticio@example.com>', 'Texto do Caio',
+              cc: 'ana.ficticia@example.com, dora@example.com', in_reply_to: "<#{first.source_id}>")
+    end
+
+    def receive(from, text, **headers)
+      contact
+      mail = Mail.new({ from: from, to: 'suporte@example.com', subject: 'Pedido fictício', body: text, content_type: 'text/plain; charset=UTF-8',
+                        message_id: "<#{SecureRandom.hex(8)}@example.com>", date: Time.current }.merge(headers))
+      Imap::ImapMailbox.new.process(mail, channel)
+      channel.inbox.messages.incoming.order(:id).last
+    end
+
+    it 'does not give the person the words nor the addresses of who was copied', :aggregate_failures do
+      expect(reply).to have_attributes(conversation_id: first.conversation_id, sender: contact)
+      rows = data['conversations'].sole['messages'].select { |row| row['email'] }
+      expect(rows.map { |row| row.values_at('author', 'author_name', 'content') })
+        .to eq([['person', 'Ana Fictícia', 'Texto da Ana'], ['other_person', nil, 'Texto do Caio']])
+      hidden = 'Endereço de outra pessoa (oculto)'
+      expect(rows.first['email']).to include('from' => ['ana.ficticia@example.com'], 'to' => ['suporte@example.com'], 'cc' => [hidden])
+      expect(rows.last['email']).to include('from' => [hidden], 'cc' => ['ana.ficticia@example.com', hidden])
+
+      everything = entries['dados.json'].force_encoding('UTF-8') + summary
+      expect(everything).not_to match(/caio\.ficticio|dora@|Caio Fictício/i)
+      expect(summary).to include('Outra pessoa da conversa', 'Endereço de outra pessoa (oculto)')
+      expect(entries['LEIA-ANTES-DE-ENTREGAR.txt'].force_encoding('UTF-8')).to include('Outra pessoa da conversa')
+    end
+
+    context 'when the person is the one who was copied' do
+      let(:options) { { 'contact_id' => caio.id } }
+
+      it 'includes what they wrote in the conversation of the other contact', :aggregate_failures do
+        row = data['messages_in_other_conversations'].sole
+        expect(row).to include('author' => 'person', 'author_name' => 'Caio Fictício', 'content' => 'Texto do Caio')
+        expect(row['email']).to include('from' => ['caio.ficticio@example.com'])
+        expect(entries['dados.json'].force_encoding('UTF-8') + summary).not_to match(/ana\.ficticia|Ana Fictícia|Texto da Ana/i)
+      end
+    end
+
+    it 'keeps as theirs what the person sent from an old address or through a group', :aggregate_failures do
+      receive('grupo@example.com', 'Pelo grupo', 'X-Original-Sender': 'ana.ficticia@example.com', in_reply_to: "<#{first.source_id}>")
+      contact.update!(email: 'ana.nova@example.com')
+      rows = data['conversations'].sole['messages'].select { |row| row['email'] }
+      expect(rows.pluck('author')).to eq(%w[person other_person person])
+      expect(rows.first['email']['from']).to eq(['ana.ficticia@example.com'])
+    end
+  end
+
+  it 'includes the transcription of an audio', :aggregate_failures do
+    attach(message('Áudio')).update!(meta: { 'transcribed_text' => 'Fala transcrita' })
+    expect(data['conversations'].sole['messages'].sole['attachments'].sole['transcription']).to eq('Fala transcrita')
+    expect(summary).to include('Transcrição: Fala transcrita')
+  end
+
   context 'with a record of each kind' do
     include_context 'with Twilio voice encryption'
 

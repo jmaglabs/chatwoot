@@ -13,8 +13,8 @@ en:
       others: "others"
       photo: "photo"
     read_me:
-      with_internal: "This file has all the data the account keeps about the person, to answer an access request (LGPD, Art. 18).\n\nBefore you deliver it:\n1. Confirm that the request comes from the person or from someone they authorised.\n2. Review the summary and the data file: the internal notes of the team are included, marked as internal. To leave them out, export again without that option.\n3. Check the list of what is not in the file, at the end of the summary.\n4. Deliver it through a safe channel and delete your copy afterwards. The file in Chatwoot expires in 7 days.\n\nChatwoot does not send this file to anyone.\n"
-      without_internal: "This file has the data the account keeps about the person, to answer an access request (LGPD, Art. 18). The internal notes of the team were left out, as requested, and the summary says so.\n\nBefore you deliver it:\n1. Confirm that the request comes from the person or from someone they authorised.\n2. Review the summary and check, at its end, the list of what is not in the file.\n3. Deliver it through a safe channel and delete your copy afterwards. The file in Chatwoot expires in 7 days.\n\nChatwoot does not send this file to anyone.\n"
+      with_internal: "This file has all the data the account keeps about the person, to answer an access request (LGPD, Art. 18).\n\nBefore you deliver it:\n1. Confirm that the request comes from the person or from someone they authorised.\n2. Review the summary and the data file: the internal notes of the team are included, marked as internal. To leave them out, export again without that option.\n3. Check the list of what is not in the file, at the end of the summary.\n4. Deliver it through a safe channel and delete your copy afterwards. The file in Chatwoot expires in 7 days.\n\nMessages of other people in the same conversation (for example, in a copied email) show as \"Another person in the conversation\", without a name, and their addresses are hidden. The text and the files can still mention their data: check before you deliver. Emails in conversations of other contacts where the person was only copied are not included.\n\nChatwoot does not send this file to anyone.\n"
+      without_internal: "This file has the data the account keeps about the person, to answer an access request (LGPD, Art. 18). The internal notes of the team were left out, as requested, and the summary says so. The AI memories about the person stay in the file.\n\nBefore you deliver it:\n1. Confirm that the request comes from the person or from someone they authorised.\n2. Review the summary and check, at its end, the list of what is not in the file.\n3. Deliver it through a safe channel and delete your copy afterwards. The file in Chatwoot expires in 7 days.\n\nMessages of other people in the same conversation (for example, in a copied email) show as \"Another person in the conversation\", without a name, and their addresses are hidden. The text and the files can still mention their data: check before you deliver. Emails in conversations of other contacts where the person was only copied are not included.\n\nChatwoot does not send this file to anyone.\n"
     errors:
       access_revoked: "The person who requested this export is no longer an administrator of the account."
       contact_missing: "The contact no longer exists. It was deleted or merged into another one."
@@ -27,6 +27,7 @@ en:
       time_format: "%Y-%m-%d %H:%M"
       truncated: "This summary stops after %{count} conversation items. All messages are in %{file}."
       internal: "Internal note"
+      transcription: "Transcription"
       attachment: "File"
       page: "Page %{page} of %{total}"
     authors:
@@ -216,6 +217,7 @@ en:
       photo: "Contact photo"
       call_recording: "Call recording"
       internal_notes: "Internal notes of the team"
+      hidden_address: "Another person's address (hidden)"
       over_limit: "Over the size limit of the export"
       unavailable: "The file is no longer in storage"
       at_provider: "Kept by the calling service, outside Chatwoot"
