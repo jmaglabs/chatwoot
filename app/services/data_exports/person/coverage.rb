@@ -1,0 +1,66 @@
+# O que a exportação dos dados da pessoa (LGPD) faz com cada tabela ligada a um
+# contato ou a uma conversa. A spec desta classe lê o banco e falha quando
+# aparece uma tabela nova sem regra: quem criar a tabela decide aqui se ela entra
+# no arquivo (EXPORTED) ou por que fica de fora (IGNORED).
+module DataExports::Person::Coverage
+  # tabela => seção do arquivo
+  EXPORTED = {
+    'contact_inboxes' => :channels,
+    'conversations' => :conversations,
+    'messages' => :conversations,
+    'attachments' => :conversations,
+    'notes' => :notes,
+    'twilio_voice_calls' => :calls,
+    'whatsapp_voice_calls' => :calls,
+    'conversation_video_calls' => :video_calls,
+    'conversation_reminders' => :reminders,
+    'csat_survey_responses' => :satisfaction_surveys,
+    'support_cases' => :support_cases,
+    'crm_tasks' => :tasks,
+    'crm_lead_marks' => :lead_marks,
+    'crm_lead_source_events' => :lead_forms,
+    'crm_ad_clicks' => :ad_clicks,
+    'crm_conversion_events' => :conversion_events,
+    'crm_contact_memories' => :ai_memories,
+    'crm_ai_handoffs' => :ai_handoffs,
+    'crm_knowledge_suggestions' => :knowledge_suggestions,
+    'crm_contact_owners' => :person,
+    'crm_contact_opt_outs' => :opt_outs,
+    'crm_campaign_recipients' => :campaigns,
+    'crm_followup_runs' => :follow_ups,
+    'crm_outbound_messages' => :scheduled_messages
+  }.freeze
+
+  ENTERPRISE = 'Tabela de recurso do Enterprise, sem modelo neste fork: fica vazia.'.freeze
+  STAFF = 'Dado de trabalho da equipe (leitura, participação, aviso), não da pessoa.'.freeze
+  METRICS = 'Só medição interna (tempo, custo, contagem), sem conteúdo da pessoa.'.freeze
+  CONTROL = 'Controle técnico de fila ou de roteamento, sem conteúdo da pessoa.'.freeze
+
+  IGNORED = {
+    'calls' => ENTERPRISE,
+    'campaign_recipients' => ENTERPRISE,
+    'applied_slas' => ENTERPRISE,
+    'sla_events' => ENTERPRISE,
+    'captain_faq_observations' => ENTERPRISE,
+    'captain_message_reports' => ENTERPRISE,
+    'conversation_monitor_automation_deliveries' => ENTERPRISE,
+    'conversation_monitor_evaluations' => ENTERPRISE,
+    'conversation_monitor_work_items' => ENTERPRISE,
+    'conversation_outcomes' => ENTERPRISE,
+    'copilot_review_findings' => ENTERPRISE,
+    'conversation_participants' => STAFF,
+    'conversation_reads' => STAFF,
+    'mentions' => STAFF,
+    'mailbox_drafts' => STAFF,
+    'mailbox_stars' => STAFF,
+    'mailbox_thread_states' => STAFF,
+    'reporting_events' => METRICS,
+    'crm_ai_usages' => METRICS,
+    'crm_ai_action_events' => METRICS,
+    'message_status_events' => 'Histórico de entrega: o estado final já sai na mensagem.',
+    'automation_rule_pending_executions' => CONTROL,
+    'action_mailbox_inbound_emails' => 'E-mail bruto em processamento (message_id é o do e-mail): o conteúdo vira mensagem.',
+    'crm_ai_conversation_agents' => CONTROL,
+    'conversation_exports' => 'Exportação em PDF pedida pela equipe: é cópia das mensagens, que já saem aqui.'
+  }.freeze
+end

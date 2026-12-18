@@ -12,7 +12,7 @@ class DataExports::Admission
     @account.with_lock do
       replace_stalled!(replacing) if replacing
       check_capacity!
-      @account.data_exports.create!(initiated_by: requester, data_type: type, name: "#{type.capitalize} - #{Date.current.iso8601}",
+      @account.data_exports.create!(initiated_by: requester, data_type: type, name: export_name(type, options),
                                     export_options: options, active_run_id: SecureRandom.uuid)
     end
   end
@@ -35,6 +35,16 @@ class DataExports::Admission
   end
 
   private
+
+  # Sem o nome da pessoa: a lista de exportações e o e-mail mostram este texto.
+  def export_name(type, options)
+    date = Date.current
+    return "#{type.capitalize} - #{date.iso8601}" unless type == 'person'
+
+    I18n.with_locale(@account.locale.presence || I18n.default_locale) do
+      I18n.t('person_exports.name', contact_id: options['contact_id'], date: date.strftime(I18n.t('person_exports.date_format')))
+    end
+  end
 
   def replace_stalled!(previous)
     entry = @account.data_exports.lock.find(previous.id)

@@ -58,8 +58,9 @@ class TwilioVoiceCallsAPI extends ApiClient {
   }
 
   // "Recusar": the call goes back to who transferred it.
-  declineTransfer(callId) {
-    return axios.post(`${this.url}/${callId}/decline_transfer`);
+  // `unable`: the browser could not connect, the agent did not refuse it.
+  declineTransfer(callId, { unable = false } = {}) {
+    return axios.post(`${this.url}/${callId}/decline_transfer`, { unable });
   }
 
   recordingUrl(callId) {

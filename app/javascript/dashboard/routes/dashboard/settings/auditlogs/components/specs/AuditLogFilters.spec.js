@@ -5,7 +5,7 @@ import WootDatePicker from 'dashboard/components/ui/DatePicker/DatePicker.vue';
 import AuditLogFilters from '../AuditLogFilters.vue';
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key }),
+  useI18n: () => ({ t: key => key, locale: { value: 'en' } }),
 }));
 
 const mountComponent = (props = {}, mountFn = shallowMount) =>

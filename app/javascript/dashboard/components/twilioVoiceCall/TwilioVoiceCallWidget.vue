@@ -88,9 +88,11 @@ const incomingTitle = computed(() => {
   const pending = incomingCall.value?.transfer;
   if (!pending) return t('TWILIO_VOICE_CALL.INCOMING');
   const name = pending.from_agent_name || '-';
-  return pending.returned
-    ? t('TWILIO_VOICE_CALL.TRANSFER.RETURNED', { name })
-    : t('TWILIO_VOICE_CALL.TRANSFER.INCOMING', { name });
+  if (!pending.returned)
+    return t('TWILIO_VOICE_CALL.TRANSFER.INCOMING', { name });
+  return pending.declined
+    ? t('TWILIO_VOICE_CALL.TRANSFER.RETURNED_DECLINED', { name })
+    : t('TWILIO_VOICE_CALL.TRANSFER.RETURNED', { name });
 });
 const dismissLabel = computed(() => {
   const pending = incomingCall.value?.transfer;

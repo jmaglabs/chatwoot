@@ -17,7 +17,7 @@ properties:
     example: Conversations - 2026-11-09
   data_type:
     type: string
-    enum: [contacts, conversations]
+    enum: [contacts, conversations, person]
   status:
     type: string
     enum: [pending, processing, completed, failed]

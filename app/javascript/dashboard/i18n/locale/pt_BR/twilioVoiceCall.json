@@ -50,6 +50,7 @@
       "DONE": "Ligação passada para {name}. Se ninguém atender, ela volta para você.",
       "INCOMING": "{name} está passando uma ligação para você",
       "RETURNED": "{name} não atendeu: a ligação voltou para você",
+      "RETURNED_DECLINED": "{name} recusou: a ligação voltou para você",
       "DECLINE": "Recusar"
     },
     "OUTBOUND": {

@@ -27,7 +27,7 @@ class Internal::RecoverDataExportsJob < ApplicationJob
     elsif export.data_type == 'conversations'
       DataExports::ConversationsJob.perform_later(export, export.active_run_id)
     elsif export.pending?
-      DataExports::ContactsJob.perform_later(export, export.active_run_id)
+      DataExports::CreationService::JOBS.fetch(export.data_type).perform_later(export, export.active_run_id)
     end
   end
 end

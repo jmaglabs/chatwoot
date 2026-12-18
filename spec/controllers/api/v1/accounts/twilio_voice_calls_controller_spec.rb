@@ -223,7 +223,15 @@ RSpec.describe 'Twilio voice calls API', type: :request do
       expect(response).to have_http_status(:conflict)
 
       post "#{base_url}/#{call.id}/decline_transfer", headers: other_agent.create_new_auth_token, as: :json
-      expect(response.parsed_body['transfer']).to include('to_agent_id' => agent.id, 'returned' => true)
+      expect(response.parsed_body['transfer']).to include('to_agent_id' => agent.id, 'returned' => true, 'declined' => true)
+      expect(TwilioVoice::Notifier.new(call.reload).log_text).to include('declined the transfer')
+    end
+
+    it 'does not say the agent declined when their browser could not connect' do
+      post "#{base_url}/#{call.id}/transfer", **target_params
+      post "#{base_url}/#{call.id}/decline_transfer", params: { unable: true }, headers: other_agent.create_new_auth_token, as: :json
+      expect(response.parsed_body['transfer']).to include('returned' => true, 'declined' => false)
+      expect(TwilioVoice::Notifier.new(call.reload).log_text).to include('did not take the transfer')
     end
   end
 

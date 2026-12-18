@@ -90,10 +90,18 @@ module AccountModules
     value.is_a?(Hash) ? value.to_h.slice(*NAMES) : {}
   end
 
-  # Locked: the generic installation config form would save the hash as plain text.
+  # Locked: the generic installation config form would save the hash as plain text. Returns the config.
   def save_new_account_names!(names)
     config = InstallationConfig.find_or_initialize_by(name: NEW_ACCOUNT_CONFIG)
     config.update!(value: NAMES.index_with { |name| names.include?(name) }, locked: true)
+    config
+  end
+
+  # Audit of the last save: who, when and which modules were switched; nil when there is none.
+  def last_new_account_change
+    Audited::Audit.joins('INNER JOIN installation_configs ON installation_configs.id = audits.auditable_id')
+                  .where(auditable_type: 'InstallationConfig', installation_configs: { name: NEW_ACCOUNT_CONFIG })
+                  .order(id: :desc).first
   end
 
   # Module needed to create an inbox of this type (and WhatsApp provider), or nil.

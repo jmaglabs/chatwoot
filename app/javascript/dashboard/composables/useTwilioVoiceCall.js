@@ -321,8 +321,8 @@ const dial = async ({
 };
 
 // Gives a transferred call back to who sent it (it rings for them again).
-const giveBack = call =>
-  TwilioVoiceCallsAPI.declineTransfer(call.id).catch(() => {});
+const giveBack = (call, { unable = false } = {}) =>
+  TwilioVoiceCallsAPI.declineTransfer(call.id, { unable }).catch(() => {});
 
 // "Atender": the first agent to accept joins the customer's conference.
 const answer = async call => {
@@ -357,7 +357,8 @@ const answer = async call => {
       state.error = errorCode(error);
       finishActive();
       // No microphone or no connection: do not leave the customer on hold until the timeout.
-      if (call.transfer && state.error !== 'TAKEN') giveBack(call);
+      if (call.transfer && state.error !== 'TAKEN')
+        giveBack(call, { unable: true });
     }
     // Not connected in time: the server gives the call back to the queue (ACCEPT_WINDOW).
     return false;

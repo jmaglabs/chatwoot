@@ -9,7 +9,7 @@
 #                                        if Ana does not answer either, the customer hears a message and it ends
 #
 # The call stays `in_progress` (one call in the report, talk time keeps counting). The pending transfer is in
-# details['transfer'] (id, from, to, state ringing|accepting, at, returned) and the agent only changes once the
+# details['transfer'] (id, from, to, state ringing|accepting, at, returned, declined) and the agent only changes once the
 # new one joins; details['handoffs'] keeps who passed it to whom.
 class TwilioVoice::Transfer
   class Blocked < StandardError
@@ -68,14 +68,15 @@ class TwilioVoice::Transfer
     end
   end
 
+  # `declined`: the chosen agent refused it, instead of not answering or failing to connect.
   # `state` is the one the caller saw: a timeout of the ringing must not undo an accepted transfer.
-  def give_back!(transfer_id, state: nil)
+  def give_back!(transfer_id, state: nil, declined: false)
     outcome = @call.with_lock do
       transfer = @call.transfer.to_h
       next if transfer['id'] != transfer_id || (state && transfer['state'] != state)
       next :nobody unless can_return?(transfer)
 
-      hand_back!(transfer)
+      hand_back!(transfer, declined)
       :returned
     end
     ring_back! if outcome == :returned
@@ -149,9 +150,9 @@ class TwilioVoice::Transfer
 
   # If the chosen agent's browser was already connecting, the customer also changes conference: that browser
   # could still join the old one late, and leaving it would end the call.
-  def hand_back!(transfer)
+  def hand_back!(transfer, declined)
     @left_conference = @call.details['agent_call_sid'].present? ? new_conference! : nil
-    store!(pending(from: transfer['to'], to: transfer['from'], returned: true))
+    store!(pending(from: transfer['to'], to: transfer['from'], returned: true).merge('declined' => declined))
   end
 
   # When Twilio refuses the move, the customer is still in the old conference, so the call rings there,

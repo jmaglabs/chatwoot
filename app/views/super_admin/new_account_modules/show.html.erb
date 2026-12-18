@@ -2,6 +2,18 @@
 
 <%= render "section", title: t("super_admin.new_account_modules.title"), description: t("super_admin.new_account_modules.description"),
                       icon: SuperAdmin::NewAccountModulesHelper::NEW_ACCOUNT_MODULES_ICON do %>
+  <% if @last_change %>
+    <div class="break-words text-label-small text-n-slate-11" data-last-change>
+      <p><%= t("super_admin.new_account_modules.last_change", name: @last_change.audited_changes["super_admin"] || t("super_admin.new_account_modules.unknown"),
+                                                              at: l(@last_change.created_at, format: t("super_admin.webhook_audits.timestamp_format"))) %></p>
+      <% %w[enabled disabled].each do |kind| %>
+        <% names = Array(@last_change.audited_changes[kind]) & AccountModules::NAMES %>
+        <% if names.any? %>
+          <p><%= t("super_admin.new_account_modules.switched.#{kind}", names: names.map { |name| AccountModules.label(name) }.join(", ")) %></p>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
   <%= form_with url: super_admin_new_account_modules_path, method: :patch, html: { class: "space-y-6", data: { new_account_modules: true } } do |f| %>
     <p class="text-label-small tabular-nums text-n-slate-11" data-account-modules-count><%= t("super_admin.accounts.modules.count", on: @enabled.size, total: AccountModules::NAMES.size) %></p>
     <%= render "super_admin/accounts/module_switches", enabled: @enabled %>
