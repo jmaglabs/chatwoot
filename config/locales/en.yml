@@ -1482,7 +1482,7 @@ en:
         - 'In your Meta app, open WhatsApp › Configuration › Webhook and click Edit.'
         - 'Paste the callback URL and the verify token, then click Verify and save.'
         - 'Under Webhook fields, subscribe to messages (required). Add calls if you use calling, and smb_message_echoes only if the same number is also used in the WhatsApp Business app.'
-        - 'Also subscribe to the notice fields: user_preferences (customer stops or resumes marketing), message_template_status_update, message_template_quality_update, template_category_update, account_update, account_alerts, phone_number_quality_update and business_capability_update. Meta always sends these to the app address, never to the address of a single number. Chatwoot does not use the other fields.'
+        - 'Also subscribe to the notice fields: user_preferences (customer stops or resumes marketing), message_template_status_update, message_template_quality_update, template_category_update, account_update, account_alerts, phone_number_quality_update, business_capability_update and flows (a WhatsApp Flow was limited or blocked). Meta always sends these to the app address, never to the address of a single number. Chatwoot does not use the other fields.'
       fields:
         whatsapp_webhook_verify_token: 'Webhook verify token'
       hints:

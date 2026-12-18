@@ -1484,7 +1484,7 @@ pt_BR:
         - 'No app da Meta, abra WhatsApp › Configuração › Webhook e clique em Editar.'
         - 'Cole a URL de retorno e o token de verificação e clique em Verificar e salvar.'
         - 'Em Campos do webhook, assine messages (obrigatório). Assine calls se for usar ligações, e smb_message_echoes só se o mesmo número também é usado no aplicativo WhatsApp Business.'
-        - 'Assine também os campos de aviso: user_preferences (o cliente para ou volta a receber marketing), message_template_status_update, message_template_quality_update, template_category_update, account_update, account_alerts, phone_number_quality_update e business_capability_update. A Meta sempre manda esses avisos para o endereço do app, nunca para o endereço de um número só. O Chatwoot não usa os outros campos.'
+        - 'Assine também os campos de aviso: user_preferences (o cliente para ou volta a receber marketing), message_template_status_update, message_template_quality_update, template_category_update, account_update, account_alerts, phone_number_quality_update, business_capability_update e flows (um Flow foi limitado ou bloqueado). A Meta sempre manda esses avisos para o endereço do app, nunca para o endereço de um número só. O Chatwoot não usa os outros campos.'
       fields:
         whatsapp_webhook_verify_token: 'Token de verificação do webhook'
       hints:
