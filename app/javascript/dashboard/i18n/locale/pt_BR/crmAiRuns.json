@@ -230,7 +230,8 @@
         "WHAT": "Esta mensagem já tinha resposta."
       },
       "AGENT_CHANGED": {
-        "WHAT": "O agente mudou enquanto escrevia. Quem atende agora continuou daqui."
+        "WHAT": "O agente desta conversa mudou enquanto a IA escrevia, e a resposta não foi enviada.",
+        "DO": "Abra a conversa e veja se o cliente ficou sem resposta."
       },
       "CUSTOMER_ASKED": {
         "WHAT": "O cliente pediu para falar com uma pessoa."

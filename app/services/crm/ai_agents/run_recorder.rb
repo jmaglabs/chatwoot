@@ -6,7 +6,9 @@
 #   end
 #
 # The row is created before the provider call and saved at the end, so a worker
-# that died leaves a run that never ended. In between the trail only lives in
+# that died leaves a run that never ended, and one told to stop in the middle
+# (a deploy) saves it as interrupted. Tell the recorder what happened only after
+# writing it: what comes next may fail. In between the trail only lives in
 # memory: the turn writes inside the conversation lock, and a broken trail must
 # not undo an answer. A failure to save it is logged and never reaches the turn.
 class Crm::AiAgents::RunRecorder
@@ -15,11 +17,15 @@ class Crm::AiAgents::RunRecorder
   def self.record(**)
     recorder = new(**)
     recorder.start
-    yield recorder
+    ended = false
+    yield(recorder).tap { ended = true }
   rescue StandardError
+    ended = true
     recorder&.failed(INTERNAL_ERROR)
     raise
   ensure
+    # Sidekiq stops a job with an exception that is not a StandardError.
+    recorder&.failed(CrmAiRun::INTERRUPTED) unless ended
     recorder&.save
   end
 
@@ -79,6 +85,13 @@ class Crm::AiAgents::RunRecorder
     @outcome = 'not_used'
     @problem = nil
     step('not_used', reason: reason)
+  end
+
+  # The answer was not given and nobody else went on from here.
+  def left_unanswered(reason)
+    not_used(reason)
+    @outcome = 'not_sent'
+    failed(reason)
   end
 
   def failed(problem)

@@ -230,7 +230,8 @@
         "WHAT": "This message had an answer already."
       },
       "AGENT_CHANGED": {
-        "WHAT": "The agent changed while it was writing. Whoever answers now went on from here."
+        "WHAT": "The agent of this conversation changed while the AI was writing, and the answer was not sent.",
+        "DO": "Open the conversation and see if the customer was left with no answer."
       },
       "CUSTOMER_ASKED": {
         "WHAT": "The customer asked to talk to a person."

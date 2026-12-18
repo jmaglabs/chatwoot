@@ -151,6 +151,44 @@ RSpec.describe Crm::AiAgents::RunRecorder do
 
       expect(CrmAiRun.last).to have_attributes(outcome: 'not_used', ending_reason: 'newer_message')
     end
+
+    it 'says the AI was turned off when no agent is left' do
+      allow(client).to receive(:chat) do
+        agent.crm_ai_agent_inboxes.destroy_all
+        success('Oi')
+      end
+      respond(customer_says('Oi'))
+
+      expect(CrmAiRun.last).to have_attributes(outcome: 'not_used', problem: nil, ending_reason: 'ai_turned_off')
+    end
+
+    it 'is a failure when the agent changed and nobody went on' do
+      other = create(:crm_ai_agent, account: account, name: 'Sol', routing_description: 'Compras')
+      agent.update!(role: 'triage')
+      agent.routes.create!(target_agent: other)
+      allow(client).to receive(:chat) do
+        CrmAiConversationAgent.assign!(conversation, other, from: agent)
+        success('Oi')
+      end
+      respond(customer_says('Oi'))
+
+      expect(CrmAiRun.last).to have_attributes(outcome: 'not_sent', problem: 'agent_changed')
+      expect(CrmAiRun.with_failure.count).to eq(1)
+    end
+
+    it 'follows the agent that went on after the first one was turned off' do
+      other = create(:crm_ai_agent, account: account, name: 'Sol')
+      other.crm_ai_agent_inboxes.create!(inbox: inbox)
+      allow(client).to receive(:chat) do
+        agent.update!(enabled: false)
+        success('Oi')
+      end
+      respond(customer_says('Oi'))
+
+      run = CrmAiRun.last
+      expect(run).to have_attributes(outcome: 'replied', problem: nil, crm_ai_agent: other)
+      expect(step_types(run)).to eq(%w[context model not_used model reply])
+    end
   end
 
   describe 'when something breaks' do
@@ -160,6 +198,35 @@ RSpec.describe Crm::AiAgents::RunRecorder do
       message = customer_says('Oi')
 
       expect { Crm::AiAgents::Responder.new(message).perform }.to raise_error(ArgumentError)
+      expect(CrmAiRun.last).to have_attributes(outcome: 'not_sent', problem: 'internal_error')
+    end
+
+    it 'says it was interrupted when the worker is told to stop, at once' do
+      allow(client).to receive(:chat).and_raise(Sidekiq::Shutdown)
+
+      message = customer_says('Oi')
+
+      expect { Crm::AiAgents::Responder.new(message).perform }.to raise_error(Sidekiq::Shutdown)
+      expect(CrmAiRun.last).to have_attributes(outcome: 'not_sent', problem: 'interrupted', current_problem: 'interrupted')
+      expect(CrmAiRun.with_failure.count).to eq(1)
+    end
+
+    it 'does not say it answered when the answer could not be written' do
+      allow(client).to receive(:chat).and_return(success('Oi!'))
+      allow(Crm::Outbound).to receive(:enqueue).and_raise(ActiveRecord::StatementInvalid)
+      message = customer_says('Oi')
+
+      expect { Crm::AiAgents::Responder.new(message).perform }.to raise_error(ActiveRecord::StatementInvalid)
+      expect(CrmAiRun.last).to have_attributes(outcome: 'not_sent', problem: 'internal_error')
+      expect(step_types(CrmAiRun.last)).to eq(%w[context model])
+    end
+
+    it 'does not say it passed to the team when the handoff could not be written' do
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('timeout', usage: nil))
+      allow(CrmAiHandoff).to receive(:create!).and_raise(ActiveRecord::StatementInvalid)
+      message = customer_says('Oi')
+
+      expect { Crm::AiAgents::Responder.new(message).perform }.to raise_error(ActiveRecord::StatementInvalid)
       expect(CrmAiRun.last).to have_attributes(outcome: 'not_sent', problem: 'internal_error')
     end
 

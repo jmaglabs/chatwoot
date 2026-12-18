@@ -26,6 +26,7 @@ export const CODES_TO_SOLVE = [
   'invalid_transfer',
   'internal_error',
   'interrupted',
+  'agent_changed',
   'messaging_window_closed',
   'channel_rejected',
   'account_paused',
@@ -47,7 +48,6 @@ export const CODES_TO_EXPLAIN = [
   'ai_turned_off',
   'newer_message',
   'already_answered',
-  'agent_changed',
   'customer_asked',
 ];
 

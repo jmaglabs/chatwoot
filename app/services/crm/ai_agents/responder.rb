@@ -50,8 +50,8 @@ class Crm::AiAgents::Responder
     @conversation.with_lock do
       @conversation.reload
       unless answerable_agent&.id == agent.id
-        @run.not_used(not_used_reason)
         next_agent = replacement_for(agent, transfers)
+        not_used(next_agent)
         next
       end
 
@@ -77,13 +77,21 @@ class Crm::AiAgents::Responder
     @run.actions(agent, actions.results)
   end
 
+  # Another agent is in charge now, but it only goes on from here as a replacement.
+  def not_used(next_agent)
+    reason = not_used_reason
+    reason == 'agent_changed' && next_agent.nil? ? @run.left_unanswered(reason) : @run.not_used(reason)
+  end
+
   # Why the answer just written is not for this agent to give any more.
   def not_used_reason
     return 'newer_message' if newer_customer_message?
     return 'already_answered' if already_answered?
     return 'conversation_closed' if @conversation.resolved? || @conversation.snoozed?
 
-    with_people? ? Crm::AiAgents::HUMAN_TOOK_OVER : 'agent_changed'
+    return Crm::AiAgents::HUMAN_TOOK_OVER if with_people?
+
+    CrmAiAgent.for_conversation(@conversation) ? 'agent_changed' : 'ai_turned_off'
   end
 
   # The agent was turned off while it was writing: whoever answers here now takes the message.
@@ -178,8 +186,8 @@ class Crm::AiAgents::Responder
     end
 
     CrmAiConversationAgent.assign!(@conversation, target, from: agent)
-    @run.transfer(agent, target)
     add_transfer_note(agent, target, arguments['summary'])
+    @run.transfer(agent, target)
     target
   end
 
@@ -205,14 +213,14 @@ class Crm::AiAgents::Responder
   end
 
   def handoff(agent, reason, summary, customer_message)
-    @run.handoff(agent, reason)
     Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary,
                                customer_message: customer_message, source_message: @message).perform
+    @run.handoff(agent, reason)
   end
 
   def deliver(agent, content)
-    @run.replied(agent)
     Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
+    @run.replied(agent)
   end
 
   def client(agent)
