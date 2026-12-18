@@ -170,6 +170,63 @@ RSpec.describe 'Twilio voice calls API', type: :request do
     end
   end
 
+  describe 'transfer' do
+    let(:call) do
+      create(:twilio_voice_call, inbox: inbox, status: 'in_progress', agent: agent, answered_at: 1.minute.ago, provider_call_id: 'CAcustomer')
+    end
+    let(:target_params) { { params: { agent_id: other_agent.id }, headers: agent.create_new_auth_token, as: :json } }
+
+    before do
+      allow(OnlineStatusTracker).to receive(:get_available_users).and_return(other_agent.id.to_s => 'online')
+      stub_request(:post, "#{twilio_calls_url}/CAcustomer.json").to_return(status: 200, body: { sid: 'CAcustomer' }.to_json)
+    end
+
+    it 'passes the call to another agent of the inbox' do
+      get "#{base_url}/#{call.id}/transfer_targets", headers: agent.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([other_agent.id])
+
+      post "#{base_url}/#{call.id}/transfer", **target_params
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['transfer']).to include('state' => 'ringing', 'to_agent_id' => other_agent.id)
+    end
+
+    it 'shows up for the chosen agent after a page reload, and only they can answer' do
+      post "#{base_url}/#{call.id}/transfer", **target_params
+
+      get base_url, params: { ringing: 1 }, headers: agent.create_new_auth_token
+      expect(response.parsed_body['payload']).to eq([])
+      get base_url, params: { ringing: 1 }, headers: other_agent.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to eq([call.id])
+
+      post "#{base_url}/#{call.id}/accept", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+      post "#{base_url}/#{call.id}/accept", headers: other_agent.create_new_auth_token, as: :json
+      expect(response.parsed_body['token']).to be_present
+      expect(response.parsed_body['transfer']['state']).to eq('accepting')
+    end
+
+    it 'is refused for a call of another agent, outside the inbox, or an agent who is not online' do
+      post "#{base_url}/#{call.id}/transfer", **target_params, headers: other_agent.create_new_auth_token
+      expect([response.status, response.parsed_body['error']]).to eq([422, 'not_transferable'])
+
+      post "#{base_url}/#{call.id}/transfer", **target_params, headers: outsider.create_new_auth_token
+      expect(response).to have_http_status(:not_found)
+
+      allow(OnlineStatusTracker).to receive(:get_available_users).and_return({})
+      post "#{base_url}/#{call.id}/transfer", **target_params
+      expect([response.status, response.parsed_body['error']]).to eq([422, 'agent_unavailable'])
+    end
+
+    it 'goes back when the chosen agent declines, and nobody else can decline it' do
+      post "#{base_url}/#{call.id}/transfer", **target_params
+      post "#{base_url}/#{call.id}/decline_transfer", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:conflict)
+
+      post "#{base_url}/#{call.id}/decline_transfer", headers: other_agent.create_new_auth_token, as: :json
+      expect(response.parsed_body['transfer']).to include('to_agent_id' => agent.id, 'returned' => true)
+    end
+  end
+
   describe 'GET recording' do
     it 'streams the MP3 from Twilio with the inbox API key' do
       sid = "RE#{SecureRandom.hex(16)}"

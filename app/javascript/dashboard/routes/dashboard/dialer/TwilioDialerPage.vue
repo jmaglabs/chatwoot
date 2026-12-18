@@ -224,14 +224,18 @@ const callBack = call => {
 };
 
 // The recording stays at Twilio; it is streamed by Chatwoot with the agent's
-// session, so it is fetched as a file and played from memory.
+// session, so it is fetched as a file and played from memory. A transferred
+// call has one part per agent.
 const playRecording = async call => {
-  if (recordings.value[call.id]?.url) return;
+  if (recordings.value[call.id]?.urls) return;
   recordings.value = { ...recordings.value, [call.id]: { loading: true } };
   try {
-    const { data } = await TwilioVoiceCallsAPI.recording(call.id);
-    const url = URL.createObjectURL(data);
-    recordings.value = { ...recordings.value, [call.id]: { url } };
+    const parts = Array.from({ length: call.recordings_count || 1 });
+    const files = await Promise.all(
+      parts.map((_, part) => TwilioVoiceCallsAPI.recording(call.id, part))
+    );
+    const urls = files.map(({ data }) => URL.createObjectURL(data));
+    recordings.value = { ...recordings.value, [call.id]: { urls } };
   } catch {
     recordings.value = { ...recordings.value, [call.id]: { error: true } };
   }
@@ -246,7 +250,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   Object.values(recordings.value).forEach(item => {
-    if (item?.url) URL.revokeObjectURL(item.url);
+    (item?.urls || []).forEach(url => URL.revokeObjectURL(url));
   });
 });
 </script>
@@ -466,7 +470,7 @@ onBeforeUnmount(() => {
                 @click="callBack(call)"
               />
               <NextButton
-                v-if="call.has_recording && !recordings[call.id]?.url"
+                v-if="call.has_recording && !recordings[call.id]?.urls"
                 icon="i-ph-play"
                 :label="t('TWILIO_VOICE_CALL.DIALER.PLAY_RECORDING')"
                 color="slate"
@@ -491,10 +495,16 @@ onBeforeUnmount(() => {
               </span>
             </div>
             <audio
-              v-if="recordings[call.id]?.url"
-              :src="recordings[call.id].url"
+              v-for="(url, part) in recordings[call.id]?.urls"
+              :key="url"
+              :src="url"
+              :aria-label="
+                t('TWILIO_VOICE_CALL.DIALER.RECORDING_PART', {
+                  number: part + 1,
+                })
+              "
               controls
-              autoplay
+              :autoplay="part === 0"
               class="w-full h-9"
               data-test-id="twilio-dialer-audio"
             />

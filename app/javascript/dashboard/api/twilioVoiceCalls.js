@@ -48,13 +48,31 @@ class TwilioVoiceCallsAPI extends ApiClient {
     return axios.post(`${this.url}/${callId}/hangup`);
   }
 
+  // Agents of the inbox who can receive the call, with who is online or busy.
+  transferTargets(callId) {
+    return axios.get(`${this.url}/${callId}/transfer_targets`);
+  }
+
+  transfer(callId, agentId) {
+    return axios.post(`${this.url}/${callId}/transfer`, { agent_id: agentId });
+  }
+
+  // "Recusar": the call goes back to who transferred it.
+  declineTransfer(callId) {
+    return axios.post(`${this.url}/${callId}/decline_transfer`);
+  }
+
   recordingUrl(callId) {
     return `${this.url}/${callId}/recording`;
   }
 
   // MP3 of the call as a Blob: an <audio src> cannot send the agent's auth headers.
-  recording(callId) {
-    return axios.get(this.recordingUrl(callId), { responseType: 'blob' });
+  // A transferred call has one part per agent.
+  recording(callId, part = 0) {
+    return axios.get(this.recordingUrl(callId), {
+      params: { part },
+      responseType: 'blob',
+    });
   }
 }
 

@@ -34,8 +34,8 @@ class TwilioVoice::RingTimeoutJob < ApplicationJob
   end
 
   def end_at_twilio(call)
-    sid = call.inbound? ? call.customer_call_sid : call.provider_call_id
-    return if sid.blank? || sid.start_with?('pending-')
+    sid = call.main_call_sid
+    return if sid.blank?
 
     twilio_call = call.channel.rest_client.calls(sid)
     if call.inbound?

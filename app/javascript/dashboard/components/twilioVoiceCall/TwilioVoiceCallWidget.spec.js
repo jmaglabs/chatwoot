@@ -1,7 +1,8 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
 import TwilioVoiceCallWidget from './TwilioVoiceCallWidget.vue';
 import { useAlert } from 'dashboard/composables';
+import { emitter } from 'shared/helpers/mitt';
 
 const mockAvailability = ref('online');
 const mockState = reactive({ active: null, error: '' });
@@ -12,6 +13,7 @@ const mockApi = {
   hangUp: vi.fn(),
   toggleMute: vi.fn(),
   sendDigit: vi.fn(),
+  transfer: vi.fn(),
   onRinging: vi.fn(),
   onUpdated: vi.fn(),
   restoreRinging: vi.fn(),
@@ -58,7 +60,16 @@ const call = {
 const mountWidget = () =>
   mount(TwilioVoiceCallWidget, {
     global: {
-      stubs: { Avatar: true, 'router-link': { template: '<a><slot /></a>' } },
+      stubs: {
+        Avatar: true,
+        TwilioTransferPanel: {
+          name: 'TwilioTransferPanel',
+          props: ['callId', 'disabled'],
+          emits: ['select', 'loaded'],
+          template: '<div data-test-id="twilio-transfer-panel" />',
+        },
+        'router-link': { template: '<a><slot /></a>' },
+      },
     },
   });
 
@@ -153,6 +164,67 @@ describe('TwilioVoiceCallWidget', () => {
     expect(wrapper.find('[data-test-id="twilio-dialpad"]').exists()).toBe(
       false
     );
+  });
+
+  it('transfers to the chosen agent, with one panel open at a time', async () => {
+    mockState.active = { call, phase: 'in_call', muted: false };
+    mockApi.transfer.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const wrapper = mountWidget();
+
+    await wrapper
+      .find('[data-test-id="twilio-call-keypad-toggle"]')
+      .trigger('click');
+    await wrapper
+      .find('[data-test-id="twilio-call-transfer-toggle"]')
+      .trigger('click');
+    expect(wrapper.find('[data-test-id="twilio-dialpad"]').exists()).toBe(
+      false
+    );
+
+    const panel = wrapper.findComponent({ name: 'TwilioTransferPanel' });
+    expect(panel.props('callId')).toBe(7);
+    panel.vm.$emit('select', { id: 2, name: 'Bia' });
+    await flushPromises();
+    expect(mockApi.transfer).toHaveBeenCalledWith(2);
+    expect(useAlert).toHaveBeenCalledTimes(1);
+    expect(useAlert).toHaveBeenCalledWith(
+      'TWILIO_VOICE_CALL.TRANSFER.DONE {"name":"Bia"}'
+    );
+
+    panel.vm.$emit('select', { id: 2, name: 'Bia' });
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledTimes(1);
+  });
+
+  it('says who transferred the call, or that it came back', () => {
+    const texts = returned => {
+      mockRinging.value = [
+        { ...call, transfer: { returned, from_agent_name: 'Ana' } },
+      ];
+      const wrapper = mountWidget();
+      return [
+        wrapper.find('[data-test-id="twilio-call-incoming-title"]').text(),
+        wrapper
+          .find('[data-test-id="twilio-call-dismiss"]')
+          .attributes('label'),
+      ];
+    };
+
+    expect(texts(false)).toEqual([
+      'TWILIO_VOICE_CALL.TRANSFER.INCOMING {"name":"Ana"}',
+      'TWILIO_VOICE_CALL.TRANSFER.DECLINE',
+    ]);
+    expect(texts(true)).toEqual([
+      'TWILIO_VOICE_CALL.TRANSFER.RETURNED {"name":"Ana"}',
+      'TWILIO_VOICE_CALL.END',
+    ]);
+  });
+
+  it('tells the composable which agent this browser belongs to', () => {
+    const wrapper = mountWidget();
+    emitter.emit('twilio_voice_call.updated', call);
+    expect(mockApi.onUpdated).toHaveBeenCalledWith(call, { agentId: 1 });
+    wrapper.unmount();
   });
 
   it('has no keypad before the call is connected', () => {

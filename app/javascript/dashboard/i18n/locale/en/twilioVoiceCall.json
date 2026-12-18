@@ -31,7 +31,26 @@
       "OUTSIDE_HOURS": "Outside this inbox's sending hours. Call within the configured hours.",
       "BUSY": "You are already on a call.",
       "NO_ANSWER": "The customer did not answer.",
-      "DECLINED": "The customer declined the call."
+      "DECLINED": "The customer declined the call.",
+      "TRANSFER_UNAVAILABLE": "This call cannot be transferred right now.",
+      "TRANSFER_AGENT_UNAVAILABLE": "This agent is not available right now. Choose another one.",
+      "TRANSFER_AGENT_BUSY": "This agent is on another call. Choose another one.",
+      "TRANSFER_FAILED": "Could not transfer. The call is still with you."
+    },
+    "TRANSFER": {
+      "BUTTON": "Transfer",
+      "TITLE": "Pass the call to",
+      "LOADING": "Loading…",
+      "LOAD_ERROR": "Could not load the agents. Close and open this again.",
+      "EMPTY": "No other agent in this inbox.",
+      "ONLINE": "Available",
+      "ON_CALL": "On a call",
+      "BUSY": "Busy",
+      "OFFLINE": "Offline",
+      "DONE": "Call passed to {name}. If nobody answers, it comes back to you.",
+      "INCOMING": "{name} is passing a call to you",
+      "RETURNED": "{name} did not answer: the call is back with you",
+      "DECLINE": "Decline"
     },
     "OUTBOUND": {
       "BUTTON": "Call",
@@ -167,7 +186,8 @@
         "MISSED": "Missed",
         "REJECTED": "Declined",
         "FAILED": "Failed"
-      }
+      },
+      "RECORDING_PART": "Recording, part {number}"
     }
   }
 }

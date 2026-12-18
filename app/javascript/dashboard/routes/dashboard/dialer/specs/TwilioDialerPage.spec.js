@@ -221,12 +221,34 @@ describe('TwilioDialerPage', () => {
     await find(wrapper, 'twilio-dialer-play').trigger('click');
     await flushPromises();
 
-    expect(TwilioVoiceCallsAPI.recording).toHaveBeenCalledWith(21);
+    expect(TwilioVoiceCallsAPI.recording).toHaveBeenCalledWith(21, 0);
     expect(find(wrapper, 'twilio-dialer-audio').attributes('src')).toBe(
       'blob:recording'
     );
     wrapper.unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:recording');
+  });
+
+  it('plays every part of a transferred call', async () => {
+    URL.createObjectURL
+      .mockReturnValueOnce('blob:ana')
+      .mockReturnValueOnce('blob:bia');
+    TwilioVoiceCallsAPI.recent.mockResolvedValue({
+      data: { payload: [historyCall({ recordings_count: 2 })] },
+    });
+    TwilioVoiceCallsAPI.recording.mockResolvedValue({
+      data: new Blob(['mp3']),
+    });
+    const wrapper = await mountPage();
+    await find(wrapper, 'twilio-dialer-play').trigger('click');
+    await flushPromises();
+
+    const players = wrapper.findAll('[data-test-id="twilio-dialer-audio"]');
+    expect(players.map(player => player.attributes('src'))).toEqual([
+      'blob:ana',
+      'blob:bia',
+    ]);
+    expect(players[1].attributes('autoplay')).toBeUndefined();
   });
 
   it('says so when the recording cannot be loaded', async () => {

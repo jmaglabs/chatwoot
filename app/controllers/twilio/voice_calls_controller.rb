@@ -6,7 +6,7 @@
 #   POST /twilio/voice/:webhook_token/incoming      Voice URL of the number (customer calls)
 #   POST /twilio/voice/:webhook_token/status        Status Callback (number and dialed customer leg)
 #   POST /twilio/voice/:webhook_token/dial_complete <Dial action> of an outbound call
-#   POST /twilio/voice/:webhook_token/conference    conference events of a received call
+#   POST /twilio/voice/:webhook_token/conference    conference events of a received or transferred call
 #   POST /twilio/voice/:webhook_token/recording     recording ready
 class Twilio::VoiceCallsController < ApplicationController
   include TwilioWebhookVerification
@@ -81,7 +81,7 @@ class Twilio::VoiceCallsController < ApplicationController
   def twilio_params
     request.request_parameters.slice(
       'AccountSid', 'CallSid', 'ParentCallSid', 'From', 'To', 'CallerName', 'CallStatus', 'CallDuration',
-      'DialCallSid', 'DialCallStatus', 'DialCallDuration', 'StatusCallbackEvent', 'ConferenceSid',
+      'DialCallSid', 'DialCallStatus', 'DialCallDuration', 'StatusCallbackEvent', 'ConferenceSid', 'FriendlyName',
       'RecordingSid', 'RecordingStatus', 'RecordingDuration', 'ErrorCode', 'ErrorMessage'
     )
   end
