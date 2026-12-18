@@ -200,8 +200,9 @@ class DataExports::Person::Records
   end
 
   def support_cases
-    in_conversations(SupportCase).includes(:conversation).map do |record|
+    in_conversations(SupportCase).includes(:conversation, :events).map do |record|
       { conversation: record.conversation.display_id, title: record.title, details: record.details, resolution: record.resolution,
+        history: record.events.map { |event| [event.content, event.customer_text].compact.join("\n") }.compact_blank.join("\n\n").presence,
         status: record.status, created_at: record.created_at, resolved_at: record.resolved_at }
     end
   end

@@ -87,6 +87,7 @@
         "FOLLOWUP": "Follow-up",
         "AI_AGENT": "AI agent",
         "AI_HANDOFF": "AI handoff message",
+        "AI_CASE": "Answer of a case",
         "CAMPAIGN": "Campaign",
         "LEAD_SOURCE": "Lead source",
         "TEST": "Test",

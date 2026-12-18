@@ -23,6 +23,19 @@ class SupportCasesAPI extends ApiClient {
   resolve(id, resolution) {
     return axios.post(`${this.url}/${id}/resolve`, { resolution });
   }
+
+  // { outcome, content, request_token }: what the team decided.
+  reply(id, params) {
+    return axios.post(`${this.url}/${id}/reply`, params);
+  }
+
+  retryReply(id) {
+    return axios.post(`${this.url}/${id}/retry_reply`);
+  }
+
+  stopWaiting(id) {
+    return axios.post(`${this.url}/${id}/stop_waiting`);
+  }
 }
 
 export default new SupportCasesAPI();

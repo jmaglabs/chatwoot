@@ -53,6 +53,7 @@ module AccountModules
     'followup' => 'crm_followups',
     'ai_agent' => 'ai_agents',
     'ai_handoff' => 'ai_agents',
+    'ai_case' => 'ai_agents',
     'lead_source' => 'crm_leads'
   }.freeze
 

@@ -16,6 +16,7 @@ module DataExports::Person::Coverage
     'conversation_reminders' => :reminders,
     'csat_survey_responses' => :satisfaction_surveys,
     'support_cases' => :support_cases,
+    'support_case_events' => :support_cases,
     'crm_tasks' => :tasks,
     'crm_lead_marks' => :lead_marks,
     'crm_lead_source_events' => :lead_forms,
