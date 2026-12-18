@@ -628,8 +628,8 @@ pt_BR:
       attachment_link_title: 'Conversa (#%{conversation_id}) com %{name}'
     notion:
       name: 'Notion'
-      short_description: 'Integre banco de dados, documentos e páginas diretamente com o Captain.'
-      description: 'Conecte o seu espaço de trabalho Notion para permitir que o Captain acesse e gere respostas inteligentes usando o conteúdo de seus bancos de dados, documentos e páginas para fornecer suporte ao cliente mais contextual.'
+      short_description: 'Conecte os bancos de dados, documentos e páginas do seu espaço no Notion.'
+      description: 'Conecte o seu espaço de trabalho do Notion a esta conta e escolha quais bancos de dados, documentos e páginas ela pode ler.'
     shopify:
       name: 'Shopify'
       short_description: 'Acessar detalhes do pedido e dados de clientes da sua loja Shopify.'
@@ -657,9 +657,10 @@ pt_BR:
     copilot_error: 'Conecte com um assistente a esta caixa de entrada para usar Copilot'
     copilot_limit: 'Você está sem créditos de Copilot. Pode comprar mais créditos na seção de faturamento.'
     copilot_disabled: 'O Copilot não está disponível nesta conta.'
-    upgrade: 'Atualize seu plano para habilitar o Captain AI'
-    disabled: 'O Captain AI está desativado para esta conta.'
+    upgrade: 'Atualize seu plano para habilitar a IA'
+    disabled: 'A IA está desligada nesta conta.'
     api_key_missing: 'Configure a sua API key em Configurações › Inteligência artificial.'
+    over_budget: 'O limite mensal de IA desta conta foi atingido. A IA volta no próximo mês ou quando o limite for aumentado.'
     copilot:
       using_tool: 'Usando a ferramenta %{function_name}'
       approval_superseded: 'O agente enviou uma nova mensagem em vez de aprovar esta alteração.'
@@ -1690,7 +1691,7 @@ pt_BR:
       suspension_history: 'Histórico de suspensões'
       custom_attributes: 'Atributos personalizados'
       manually_managed_features: 'Recursos gerenciados manualmente'
-      captain_models: 'Modelos do Captain'
+      captain_models: 'Modelos de IA'
       add_user: 'Vincular usuário existente'
       seed_data: 'Gerar dados iniciais'
       reset_cache: 'Limpar cache do frontend'

@@ -148,6 +148,7 @@
 - name: captain_integration
   display_name: Captain
   enabled: false
+  hidden: true
 - name: custom_roles
   display_name: Custom Roles
   enabled: false
@@ -207,6 +208,7 @@
 - name: captain_document_auto_sync
   display_name: Captain Document Auto Sync
   enabled: false
+  hidden: true
 - name: advanced_search
   display_name: Advanced Search
   enabled: false
@@ -239,7 +241,7 @@
   display_name: CSAT Review Notes
   enabled: false
 - name: captain_tasks
-  display_name: Captain Tasks
+  display_name: AI writing tools
   enabled: true
 - name: conversation_required_attributes
   display_name: Required Conversation Attributes
@@ -280,7 +282,7 @@
   enabled: false
   column: feature_flags_ext_1
 - name: captain_classifier
-  display_name: Captain Classifier
+  display_name: AI label and priority suggestions
   enabled: false
   column: feature_flags_ext_1
 - name: conversation_monitors
@@ -321,6 +323,7 @@
 - name: captain_mcp_servers
   display_name: Captain MCP servers
   enabled: false
+  hidden: true
   column: feature_flags_ext_1
 - name: last_message_sort
   display_name: Sort conversations by last message

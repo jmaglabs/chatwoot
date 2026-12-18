@@ -4,11 +4,10 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import CrmAiProvider from './Provider.vue';
-import OpenRouterKey from './OpenRouterKey.vue';
 import { ROUTES } from '../../crm/aiAgents/helpers';
 
 // Settings > Inteligência artificial (account admins only). Each account
-// brings its own keys; the optional monthly limit and the costs stay in
+// brings its own key; the optional monthly limit and the costs stay in
 // Agente de IA > Custos e uso.
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
@@ -25,7 +24,6 @@ const { accountScopedRoute } = useAccount();
     <template #body>
       <div class="flex flex-col gap-6 max-w-3xl" data-testid="ai-settings-page">
         <CrmAiProvider />
-        <OpenRouterKey />
         <p
           class="text-body-main text-n-slate-11 mb-0 pb-10 break-words"
           data-testid="ai-settings-costs"

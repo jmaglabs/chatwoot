@@ -46,6 +46,23 @@ describe('useConversationSuggestions errors', () => {
     expect(isActive.value).toBe(false);
   });
 
+  it('repeats what the server says when AI is off or over the limit', async () => {
+    ConversationAPI.getSuggestions.mockRejectedValue({
+      response: {
+        data: { error_code: 'over_budget', error: 'Limite mensal atingido.' },
+      },
+    });
+    const { toggleSuggestions } = useConversationSuggestions(
+      'labels',
+      conversation
+    );
+
+    await toggleSuggestions();
+    await flushPromises();
+
+    expect(alert).toHaveBeenCalledWith('Limite mensal atingido.');
+  });
+
   it('keeps the generic message for other failures', async () => {
     ConversationAPI.getSuggestions.mockRejectedValue({
       response: { data: { error: 'boom' } },

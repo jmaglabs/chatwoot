@@ -9,7 +9,7 @@ import { MESSAGE_TYPE } from 'shared/constants/messages';
 const CLASSIFIED_MESSAGE_TYPES = [MESSAGE_TYPE.INCOMING, MESSAGE_TYPE.OUTGOING];
 
 /**
- * Captain Classifier suggestions for the current conversation, cached per
+ * AI suggestions for the current conversation, cached per
  * transcript. The key covers the public customer and agent messages the
  * classifier reads (the latest one and how many were deleted), so activity
  * messages from label or priority changes reuse the result while a new or
@@ -70,10 +70,10 @@ export function useConversationSuggestions(type, conversation) {
     } catch (error) {
       delete results.value[key];
       if (activeKey.value === key) dismiss();
-      // Without the account's OpenRouter key the server says where to set it.
+      // With AI blocked (no key, turned off, over the limit) the server says what to do.
       const body = error?.response?.data;
       useAlert(
-        body?.error_code === 'api_key_missing' && body.error
+        body?.error_code && body.error
           ? body.error
           : t('CONVERSATION.SUGGESTIONS.ERROR')
       );

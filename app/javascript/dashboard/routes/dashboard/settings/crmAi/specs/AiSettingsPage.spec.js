@@ -10,9 +10,6 @@ vi.mock('dashboard/composables/useAccount', () => ({
 vi.mock('../Provider.vue', () => ({
   default: { template: '<section data-testid="provider-stub" />' },
 }));
-vi.mock('../OpenRouterKey.vue', () => ({
-  default: { template: '<section data-testid="openrouter-stub" />' },
-}));
 vi.mock('../../components/BaseSettingsHeader.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -26,14 +23,13 @@ vi.mock('../../SettingsLayout.vue', () => ({
 }));
 
 describe('Settings > Inteligência artificial', () => {
-  it('shows the provider and OpenRouter sections and links to the costs', () => {
+  it('shows the provider section and links to the costs', () => {
     const wrapper = mount(AiSettingsPage, {
       global: { stubs: { RouterLink: RouterLinkStub } },
     });
 
     expect(wrapper.get('h1').text()).toBe('CRM_AI.SETTINGS_PAGE.TITLE');
     expect(wrapper.find('[data-testid="provider-stub"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="openrouter-stub"]').exists()).toBe(true);
     expect(
       wrapper
         .get('[data-testid="ai-settings-costs"]')

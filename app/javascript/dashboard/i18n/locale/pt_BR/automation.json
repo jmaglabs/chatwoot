@@ -151,10 +151,7 @@
     "CONDITION": {
       "DELETE_MESSAGE": "Você precisa ter pelo menos uma condição para salvar",
       "CONTACT_CUSTOM_ATTR_LABEL": "Atributos personalizados do contato",
-      "CONVERSATION_CUSTOM_ATTR_LABEL": "Atributos personalizados da conversa",
-      "PLACEHOLDERS": {
-        "CAPTAIN": "Descreva o que procurar, por exemplo: cliente deseja cancelar"
-      }
+      "CONVERSATION_CUSTOM_ATTR_LABEL": "Atributos personalizados da conversa"
     },
     "ACTION": {
       "DELETE_MESSAGE": "Você precisa ter pelo menos uma ação para salvar",
@@ -251,8 +248,7 @@
       "ASSIGNEE_NAME": "Agente atribuído",
       "TEAM_NAME": "Time",
       "PRIORITY": "Prioridade",
-      "LABELS": "Etiquetas",
-      "CAPTAIN": "Captain"
+      "LABELS": "Etiquetas"
     }
   }
 }

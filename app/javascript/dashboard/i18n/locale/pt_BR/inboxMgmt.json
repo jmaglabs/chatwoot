@@ -922,7 +922,7 @@
         "WRAP_UP_HELP": "Agentes que estão finalizando um atendimento não recebem chamadas. Resolver a conversa também encerra essa etapa.",
         "RECORD": "Gravar chamadas",
         "TRANSCRIBE": "Transcrever gravações",
-        "TRANSCRIBE_HELP": "O Captain transcreve a chamada e exibe o texto junto dela. Requer que a gravação esteja ativada.",
+        "TRANSCRIBE_HELP": "A IA transcreve a chamada e exibe o texto junto dela. Requer que a gravação esteja ativada.",
         "RECORD_HELP": "A gravação é anexada à conversa."
       },
       "PLAY": "Reproduzir",
