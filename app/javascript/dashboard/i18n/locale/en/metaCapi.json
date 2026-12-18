@@ -78,7 +78,8 @@
         "waiting": "Meta asked to wait. It continues on {date}.",
         "access_lost": "Meta no longer lets us read this ad account. Check the token and the access.",
         "error": "Meta did not answer. The system tries again within 3 hours."
-      }
+      },
+      "CANCEL": "Cancel"
     },
     "INBOXES": {
       "TITLE": "WhatsApp inboxes",

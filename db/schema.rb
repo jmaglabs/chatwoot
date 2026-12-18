@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_28_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_29_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1312,6 +1312,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_28_100000) do
     t.date "history_loaded_from"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "login_external_id", limit: 64
     t.index ["account_id", "platform", "external_id"], name: "index_crm_ad_accounts_on_account_platform_external", unique: true
   end
 
@@ -1725,6 +1726,19 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_28_100000) do
     t.index "account_id, period_start, metric, COALESCE(funnel_id, (0)::bigint), COALESCE(user_id, (0)::bigint)", name: "index_crm_goals_uniqueness", unique: true
     t.index ["funnel_id"], name: "index_crm_goals_on_funnel_id"
     t.index ["user_id"], name: "index_crm_goals_on_user_id"
+  end
+
+  create_table "crm_google_connections", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "connected_by_id"
+    t.text "refresh_token"
+    t.string "token_status", limit: 30, default: "missing", null: false
+    t.string "token_error", limit: 255
+    t.datetime "token_checked_at"
+    t.datetime "connected_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_google_connections_on_account_id", unique: true
   end
 
   create_table "crm_knowledge_items", force: :cascade do |t|
@@ -3073,6 +3087,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_28_100000) do
   add_foreign_key "crm_goals", "crm_funnels", column: "funnel_id", on_delete: :cascade
   add_foreign_key "crm_goals", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_goals", "users", on_delete: :cascade
+  add_foreign_key "crm_google_connections", "accounts", on_delete: :cascade
+  add_foreign_key "crm_google_connections", "users", column: "connected_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "accounts", on_delete: :cascade
   add_foreign_key "crm_knowledge_items", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "updated_by_id", on_delete: :nullify

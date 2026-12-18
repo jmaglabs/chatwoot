@@ -19,7 +19,7 @@ class MetaCapi::TokenCheckJob < ApplicationJob
   private
 
   def reads_ads?(account)
-    AccountModules.enabled?(account, 'crm_ads') && CrmAdAccount.meta.enabled.exists?(account_id: account.id)
+    AccountModules.enabled?(account, 'crm_ads') && CrmAdAccount.on_platform('meta').enabled.exists?(account_id: account.id)
   end
 
   # Only accounts that send events get the e-mail; the Meta page shows the token status anyway.

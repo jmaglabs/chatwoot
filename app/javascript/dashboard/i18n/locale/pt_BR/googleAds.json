@@ -1,0 +1,60 @@
+{
+  "GOOGLE_ADS": {
+    "TITLE": "Google Ads",
+    "DESCRIPTION": "Login do Google desta conta, só para ler quanto cada anúncio custou.",
+    "LOADING": "Carregando…",
+    "LOAD_ERROR": "Não deu para carregar as configurações do Google Ads.",
+    "RETRY": "Tentar de novo",
+    "SAVE_ERROR": "Não deu para salvar. Tente de novo.",
+    "SAVED": "Salvo.",
+    "RESULTS": {
+      "connected": "Google conectado. Agora escolha as contas de anúncios.",
+      "denied": "A permissão não foi dada na página do Google. Nada mudou.",
+      "incomplete": "O Google não liberou a leitura dos anúncios. Conecte de novo e deixe marcada a opção do Google Ads.",
+      "failed": "O Google não concluiu o login. Tente de novo em alguns minutos.",
+      "not_allowed": "Só um administrador desta conta pode conectar o Google Ads."
+    },
+    "LOGIN": {
+      "TITLE": "Conexão",
+      "DESCRIPTION": "Entre com um login do Google que tenha acesso às suas contas de anúncios. Acesso \"Somente leitura\" no Google Ads já basta.",
+      "NOT_CONFIGURED": "Falta o app do Google desta instalação. Quem cuida do sistema preenche o ID e o segredo do cliente em Super Admin › Google.",
+      "CALLBACK": "Endereço de retorno para cadastrar no Google Cloud: {url}",
+      "CONNECTED_BY": "Conectado por {name} em {date}.",
+      "CONNECTED_AT": "Conectado em {date}.",
+      "REFUSED": "O Google recusou o acesso: ele venceu ou foi retirado. Conecte de novo.",
+      "PERMISSION_NOTE": "O Google não tem uma permissão só de leitura: a página dele fala em ver e gerenciar campanhas. O sistema só lê. Nunca cria, pausa ou muda um anúncio.",
+      "CONNECT": "Conectar com o Google",
+      "RECONNECT": "Conectar de novo",
+      "DISCONNECT": "Desconectar",
+      "DISCONNECT_TITLE": "Desconectar o Google Ads?",
+      "DISCONNECT_DESCRIPTION": "O gasto dos anúncios do Google para de atualizar nesta conta. Os números já salvos ficam.",
+      "DISCONNECTED": "Google Ads desconectado."
+    },
+    "ADS": {
+      "TITLE": "Gasto dos anúncios",
+      "DESCRIPTION": "Escolha as contas do Google Ads que aparecem na página Anúncios.",
+      "EMPTY": "Nenhuma conta de anúncios escolhida. Nada é buscado no Google.",
+      "CHOOSE": "Escolher contas de anúncios",
+      "NONE_FOUND": "Este login não tem acesso a nenhuma conta de anúncios. Dê o acesso no Google Ads e tente de novo.",
+      "SAVE": "Salvar contas",
+      "SAVE_HELP": "Ao salvar, o sistema busca os últimos 90 dias e depois atualiza a cada 3 horas. Conta desmarcada para de atualizar e mantém os números já salvos.",
+      "CANCEL": "Cancelar",
+      "GONE": "O login não vê mais esta conta.",
+      "NOT_ACTIVE": "Esta conta não está ativa no Google Ads.",
+      "LAST_SYNC": "Última atualização: {date}",
+      "NEVER_SYNCED": "Ainda sem atualização.",
+      "BLOCKERS": {
+        "NO_TOKEN": "Conecte o Google primeiro.",
+        "TOKEN_REFUSED": "O Google recusou o acesso. Conecte de novo para voltar a atualizar o gasto."
+      },
+      "STATUSES": {
+        "pending": "Na fila para a primeira leitura.",
+        "ok": "Em dia.",
+        "loading_history": "Em dia. Buscando os últimos 90 dias.",
+        "waiting": "O Google pediu para esperar. Continua em {date}.",
+        "access_lost": "O Google não deixa mais ler esta conta. Confira o login e o acesso.",
+        "error": "A última leitura não funcionou. O sistema tenta de novo em até 3 horas."
+      }
+    }
+  }
+}

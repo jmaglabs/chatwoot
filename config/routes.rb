@@ -141,6 +141,10 @@ Rails.application.routes.draw do
                 post :resend, on: :member
               end
             end
+            resource :google_connection, only: [:show, :destroy] do
+              post :authorization
+              resource :ad_accounts, only: [:show, :update], controller: 'google_ad_accounts'
+            end
             resources :knowledge_items, only: [:index, :create, :update, :destroy]
             resources :contact_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]
@@ -829,6 +833,7 @@ Rails.application.routes.draw do
 
   get 'microsoft/callback', to: 'microsoft/callbacks#show'
   get 'google/callback', to: 'google/callbacks#show'
+  get 'google_ads/callback', to: 'google_ads/callbacks#show'
   get 'instagram/callback', to: 'instagram/callbacks#show'
   get 'tiktok/callback', to: 'tiktok/callbacks#show'
   get 'notion/callback', to: 'notion/callbacks#show'
