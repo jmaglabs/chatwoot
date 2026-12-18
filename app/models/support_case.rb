@@ -2,19 +2,30 @@
 # agent (or the support triage pilot), never by a person. Cases show up in the
 # Central de alertas next to the AI handoffs: "Novos" until someone takes the
 # case (acknowledge!), "Atendendo" while it is taken, "Histórico" once resolved.
+#
+# The team answers through Crm::SupportCases::Reply and the AI tells the
+# customer. Meanwhile the case waits (waiting_on: 'delivery' of the message, or
+# the 'customer' answer). When something needs the team again (attention:
+# 'not_sent' or 'customer_answered') the case goes back to "Novos".
 class SupportCase < ApplicationRecord
   CABLE_EVENT = 'crm.support_case.updated'.freeze
+  WAITING_DELIVERY = 'delivery'.freeze
+  WAITING_CUSTOMER = 'customer'.freeze
+  NOT_SENT = 'not_sent'.freeze
+  CUSTOMER_ANSWERED = 'customer_answered'.freeze
 
   belongs_to :conversation
   belongs_to :opened_by, class_name: 'User', optional: true
   belongs_to :resolved_by, class_name: 'User', optional: true
   belongs_to :acknowledged_by, class_name: 'User', optional: true
   belongs_to :source_message, class_name: 'Message', optional: true
+  belongs_to :crm_ai_agent, optional: true
+  has_many :events, -> { order(:id) }, class_name: 'SupportCaseEvent', dependent: :delete_all, inverse_of: :support_case
 
   scope :open, -> { where(resolved_at: nil) }
   scope :resolved, -> { where.not(resolved_at: nil) }
-  scope :unacknowledged, -> { open.where(acknowledged_at: nil) }
-  scope :acknowledged, -> { open.where.not(acknowledged_at: nil) }
+  scope :unacknowledged, -> { open.where('support_cases.acknowledged_at IS NULL OR support_cases.attention IS NOT NULL') }
+  scope :acknowledged, -> { open.where(attention: nil).where.not(acknowledged_at: nil) }
 
   validates :title, presence: true, length: { maximum: 160 }
   validates :details, presence: true, length: { maximum: 4000 }
@@ -27,18 +38,24 @@ class SupportCase < ApplicationRecord
   def status
     return 'resolved' if resolved_at?
 
-    acknowledged_at? ? 'acknowledged' : 'open'
+    acknowledged_at? && attention.nil? ? 'acknowledged' : 'open'
   end
 
-  # Takes the case. Only a new case changes: the first person stays on record.
+  # Opened by the support triage pilot, which sends the team text as it is.
+  def pilot?
+    source_message_id?
+  end
+
+  # Takes a case from "Novos". Two people clicking: the first stays on record.
   def acknowledge!(user)
     with_lock do
-      next false if resolved_at? || acknowledged_at?
+      next false unless status == 'open'
 
-      update!(acknowledged_by: user, acknowledged_at: Time.current)
+      update!(acknowledged_by: user, acknowledged_at: Time.current, attention: nil)
     end
   end
 
+  # Closes the case without telling the customer (the pilot does tell them).
   def resolve!(resolution:, user:)
     with_lock do
       if resolved_at?
@@ -46,7 +63,7 @@ class SupportCase < ApplicationRecord
         raise ActiveRecord::RecordInvalid, self
       end
 
-      update!(resolution: resolution, resolved_at: Time.current, resolved_by: user)
+      update!(resolution: resolution, resolved_at: Time.current, resolved_by: user, waiting_on: nil, attention: nil)
     end
   end
 
@@ -62,7 +79,8 @@ class SupportCase < ApplicationRecord
     return if tokens.empty?
 
     payload = { account_id: account.id, created: previously_new_record?,
-                support_case: { id: id, status: status, conversation_id: conversation.display_id, title: title } }
+                support_case: { id: id, status: status, conversation_id: conversation.display_id, title: title,
+                                attention: (attention if saved_change_to_attention?) } }
     ActionCableBroadcastJob.perform_later(tokens, CABLE_EVENT, payload)
   end
 

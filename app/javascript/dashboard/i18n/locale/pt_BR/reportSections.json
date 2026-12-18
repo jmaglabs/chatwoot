@@ -182,7 +182,8 @@
           "AI_UNAVAILABLE": "IA indisponível",
           "REPLY_LIMIT": "Limite de respostas atingido",
           "MANUAL": "Uma pessoa assumiu",
-          "FOLLOWUP": "Follow-up pediu uma pessoa"
+          "FOLLOWUP": "Follow-up pediu uma pessoa",
+          "CASE_ESCALATED": "A equipe passou um caso para uma pessoa"
         }
       },
       "ACTIONS": {

@@ -34,7 +34,8 @@
       "AI_UNAVAILABLE": "IA indisponível",
       "REPLY_LIMIT": "Limite de respostas atingido",
       "MANUAL": "Uma pessoa assumiu",
-      "FOLLOWUP": "Follow-up pediu uma pessoa"
+      "FOLLOWUP": "Follow-up pediu uma pessoa",
+      "CASE_ESCALATED": "A equipe passou um caso para uma pessoa"
     },
     "CAPABILITIES": {
       "HANDOFF": "Passar para uma pessoa",
@@ -174,10 +175,18 @@
     "CASE_NOT_TAKEN": "Caso ainda não assumido",
     "CASE_TAKEN_BY": "Caso assumido por {name} em {date}",
     "CASE_RESOLVED": "Caso resolvido em {date}",
-    "CASE_TAKEN": "Caso assumido. Resolva quando a equipe concluir.",
+    "CASE_TAKEN": "Caso assumido. Responda quando a equipe souber a solução.",
     "CASE_DETAILS": "Ver detalhes",
-    "CASE_RESOLVE": "Resolver",
+    "CASE_RESOLVE": "Responder",
     "MORE_CASES": "Carregar mais casos",
-    "TOAST_CASE": "A IA abriu um caso na conversa #{id}: {title}"
+    "TOAST_CASE": "A IA abriu um caso na conversa #{id}: {title}",
+    "CASE_STATE": {
+      "NOT_SENT": "A resposta não chegou ao cliente",
+      "CUSTOMER_ANSWERED": "O cliente respondeu à equipe",
+      "DELIVERY": "A IA está avisando o cliente",
+      "CUSTOMER": "Esperando o cliente responder"
+    },
+    "TOAST_CASE_NOT_SENT": "A resposta do caso não chegou ao cliente na conversa #{id}: {title}",
+    "TOAST_CASE_ANSWERED": "O cliente respondeu ao caso da conversa #{id}: {title}"
   }
 }

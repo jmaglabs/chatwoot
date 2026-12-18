@@ -42,6 +42,61 @@ RSpec.describe 'Support cases API', type: :request do
     end
   end
 
+  describe 'answering a case' do
+    let(:item) { ai_case }
+
+    before do
+      create(:crm_ai_agent, account: account, name: 'Luna').crm_ai_agent_inboxes.create!(inbox: conversation.inbox)
+      conversation.update!(assignee: nil)
+      create(:inbox_member, user: agent, inbox: conversation.inbox)
+      create(:message, account: account, inbox: conversation.inbox, conversation: conversation, message_type: :incoming, content: 'Oi')
+    end
+
+    it 'accepts one click once and shows the history with the delivery status' do
+      2.times do
+        post "#{path}/#{item.id}/reply", params: { outcome: 'done', content: 'It leaves today', request_token: 'abc' },
+                                         headers: agent.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+
+      body = response.parsed_body
+      expect(body).to include('waiting_on' => 'delivery', 'can_retry' => false, 'status' => 'acknowledged')
+      expect(body['events'].pluck('kind', 'delivery_status', 'user_name')).to eq([['done', 'pending', agent.name]])
+    end
+
+    it 'says why the customer cannot be told, before and after trying' do
+      conversation.update!(assignee: admin)
+
+      get "#{path}/#{item.id}", headers: agent.create_new_auth_token
+      expect(response.parsed_body['delivery_block']).to include('code' => 'human_took_over', 'message' => be_present)
+
+      post "#{path}/#{item.id}/reply", params: { outcome: 'done', content: 'It leaves today' }, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include('code' => 'human_took_over', 'message' => be_present)
+    end
+
+    it 'tries again and stops waiting for the customer' do
+      item.events.create!(kind: 'done', content: 'It leaves today', delivery_status: 'not_sent', delivery_reason: 'ai_unavailable')
+      item.update!(attention: 'not_sent')
+      post "#{path}/#{item.id}/retry_reply", headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body).to include('waiting_on' => 'delivery', 'attention' => nil)
+
+      item.update!(waiting_on: 'customer')
+      post "#{path}/#{item.id}/stop_waiting", headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body).to include('waiting_on' => nil)
+    end
+
+    it 'is closed to people outside the inbox and to other accounts' do
+      outsider = create(:user, account: account, role: :agent)
+      stranger = create(:user, account: create(:account), role: :administrator)
+      [outsider, stranger].each do |user|
+        post "#{path}/#{item.id}/reply", params: { outcome: 'close', content: 'x' }, headers: user.create_new_auth_token, as: :json
+        expect(response.status).to be_in([401, 403, 404])
+      end
+      expect(item.events).to be_empty
+    end
+  end
+
   it 'takes a new case and moves it from Novos to Atendendo' do
     item = ai_case
     headers = admin.create_new_auth_token

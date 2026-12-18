@@ -11,7 +11,6 @@
     "PILOT_RESPONSE": "Response for the test contact",
     "PILOT_RESOLVE": "Resolve and reply to the test contact",
     "BACK": "Back to alerts",
-    "RESOLVE": "Resolve case",
     "CONVERSATION": "Conversation #{id}",
     "LOAD": "Could not load cases",
     "RESOLVE_ERROR": "Could not resolve the case",
@@ -20,6 +19,70 @@
     "TAKEN_BY": "Taken by {name}",
     "RESOLVED_BY": "Resolved by {name}",
     "NOT_TAKEN": "Not taken yet",
-    "TAKE_ERROR": "Could not take the case"
+    "TAKE_ERROR": "Could not take the case",
+    "NOTICE": {
+      "NOT_SENT": "The customer has not received the answer yet",
+      "PARTIAL": "The customer received only part of the answer",
+      "CUSTOMER_ANSWERED": "The customer answered",
+      "WAITING_DELIVERY": "The AI is telling the customer",
+      "WAITING_DELIVERY_HELP": "The case moves on when the message goes out. If it does not, the case comes back here with the reason.",
+      "WAITING_CUSTOMER": "Waiting for the customer",
+      "WAITING_CUSTOMER_HELP": "The AI already asked. When the customer answers, the case comes back to the team with the answer.",
+      "STOP_WAITING": "Stop waiting"
+    },
+    "REPLY": {
+      "TITLE": "What to do with this case?",
+      "BLOCKED": "The AI cannot tell the customer now.",
+      "OPTIONS": {
+        "DONE": "Solve it and tell the customer",
+        "ASK_CUSTOMER": "Ask the customer for something",
+        "ESCALATE": "Pass it to a person",
+        "CLOSE": "Close without telling the customer"
+      },
+      "HELP": {
+        "DONE": "The AI writes to the customer based on your answer, and the case closes when the message goes out.",
+        "ASK_CUSTOMER": "The AI asks the customer and brings the answer to this case.",
+        "ESCALATE": "The AI stops answering in this conversation and the team takes it.",
+        "CLOSE": "Only records the reason. Nothing is sent."
+      },
+      "CONTENT": {
+        "DONE": "Answer of the team",
+        "ASK_CUSTOMER": "What should the AI ask?",
+        "ESCALATE": "Why does a person need to take it?",
+        "CLOSE": "Reason"
+      },
+      "SUBMIT": {
+        "DONE": "Solve and tell",
+        "ASK_CUSTOMER": "Ask the customer",
+        "ESCALATE": "Pass it to a person",
+        "CLOSE": "Close case"
+      },
+      "DONE": {
+        "DONE": "Answer received. The AI will tell the customer.",
+        "ASK_CUSTOMER": "Question received. The AI will talk to the customer.",
+        "ESCALATE": "Conversation passed to the team.",
+        "CLOSE": "Case closed."
+      }
+    },
+    "HISTORY": {
+      "TITLE": "Case history",
+      "CUSTOMER_TEXT": "Message to the customer",
+      "SCHEDULED": "Expected to go out: {date}",
+      "KINDS": {
+        "DONE": "Answer of the team",
+        "ASK_CUSTOMER": "Question to the customer",
+        "ESCALATE": "Passed to a person",
+        "CLOSE": "Closed without telling the customer",
+        "CUSTOMER_ANSWERED": "Customer answer",
+        "STOPPED_WAITING": "The team stopped waiting for the customer"
+      },
+      "DELIVERY": {
+        "PENDING": "The AI is writing",
+        "QUEUED": "Waiting to go out",
+        "SENT": "Sent",
+        "PARTIAL": "Partly sent",
+        "NOT_SENT": "Not sent"
+      }
+    }
   }
 }

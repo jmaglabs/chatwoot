@@ -68,6 +68,7 @@
       "FOLLOWUP": "CRM follow-up",
       "AI_AGENT": "AI agent",
       "AI_HANDOFF": "AI handoff",
+      "AI_CASE": "Answer of a case, written by the AI",
       "CAMPAIGN": "Campaign",
       "LEAD_SOURCE": "Lead source",
       "TEST": "Test send"
