@@ -1,8 +1,9 @@
 class Contacts::FilterService < FilterService
   ATTRIBUTE_MODEL = 'contact_attribute'.freeze
 
-  def initialize(account, user, params)
+  def initialize(account, user, params, base_relation: nil)
     @account = account
+    @base_relation = base_relation
     # TODO: Change the order of arguments in FilterService maybe?
     # account, user, params makes more sense
     super(params, user)
@@ -30,6 +31,7 @@ class Contacts::FilterService < FilterService
   end
 
   def base_relation
+    return @base_relation if @base_relation
     return @account.contacts.marked_as_lead if ActiveModel::Type::Boolean.new.cast(@params[:leads])
 
     @account.contacts.resolved_contacts(use_crm_v2: @account.feature_enabled?('crm_v2'))

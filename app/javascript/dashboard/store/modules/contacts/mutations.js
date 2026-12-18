@@ -23,18 +23,6 @@ export const mutations = {
     }
   },
 
-  [types.APPEND_CONTACTS]: ($state, data) => {
-    data.forEach(contact => {
-      $state.records[contact.id] = {
-        ...($state.records[contact.id] || {}),
-        ...contact,
-      };
-      if (!$state.sortOrder.includes(contact.id)) {
-        $state.sortOrder.push(contact.id);
-      }
-    });
-  },
-
   [types.SET_CONTACTS]: ($state, data) => {
     const sortOrder = data.map(contact => {
       $state.records[contact.id] = {
@@ -46,21 +34,25 @@ export const mutations = {
     $state.sortOrder = sortOrder;
   },
 
+  // Keeps the contact, but not in the list: it has the server's order, page and total.
   [types.SET_CONTACT_ITEM]: ($state, data) => {
     $state.records[data.id] = {
       ...($state.records[data.id] || {}),
       ...data,
     };
-
-    if (!$state.sortOrder.includes(data.id)) {
-      $state.sortOrder.push(data.id);
-    }
   },
 
   [types.EDIT_CONTACT]: ($state, data) => {
     // Loaded by their own requests, so an edited contact comes without them.
-    const { attachments, lead_mark: leadMark } = $state.records[data.id] || {};
+    const {
+      attachments,
+      lead_mark: leadMark,
+      labels,
+      situations,
+    } = $state.records[data.id] || {};
     $state.records[data.id] = {
+      ...(labels ? { labels } : {}),
+      ...(situations ? { situations } : {}),
       ...data,
       ...(attachments ? { attachments } : {}),
       ...(leadMark ? { lead_mark: leadMark } : {}),
@@ -74,7 +66,7 @@ export const mutations = {
 
   [types.DELETE_CONTACT]: ($state, id) => {
     const index = $state.sortOrder.findIndex(item => item === id);
-    $state.sortOrder.splice(index, 1);
+    if (index !== -1) $state.sortOrder.splice(index, 1);
     delete $state.records[id];
   },
 

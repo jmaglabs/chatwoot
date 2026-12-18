@@ -136,4 +136,10 @@ module Redis::RedisKeys
   ## Captain MCP servers
   # MCP server an OAuth sign-in started for, keyed by the OAuth state, so the callback finds the server
   CAPTAIN_MCP_OAUTH_STATE = 'CAPTAIN::MCP::OAUTH_STATE::%<state>s'.freeze
+
+  ## Bulk actions on the contacts and companies lists
+  # The items frozen when the person chose them, taken once by the action
+  BULK_SELECTION = 'BULK_SELECTION::%<account_id>d::%<user_id>d::%<id>s'.freeze
+  # Progress, items and failures of an action running in the background (part: STATE, ITEMS or FAILURES)
+  BULK_OPERATION = 'BULK_OPERATION::%<account_id>d::%<id>s::%<part>s'.freeze
 end

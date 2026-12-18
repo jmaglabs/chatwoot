@@ -17,6 +17,16 @@ describe('exportSelection', () => {
     );
   });
 
+  it('says how many marked contacts an export has', () => {
+    const item = {
+      data_type: 'contacts',
+      export_options: { contacts_count: 3 },
+    };
+    expect(
+      exportSelection(item, (key, { count }, n) => `${key}:${count}:${n}`)
+    ).toBe('DATA_EXPORTS.SELECTED_CONTACTS:3:3');
+  });
+
   it('keeps the conversation and contact summaries', () => {
     const conversations = filters => ({
       data_type: 'conversations',

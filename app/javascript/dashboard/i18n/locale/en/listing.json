@@ -1,0 +1,198 @@
+{
+  "LISTING": {
+    "SELECT_PAGE": "Select everything on this page",
+    "SELECT_ROW": "Select {name}",
+    "ROW_ACTIONS": "Actions",
+    "ROW_MENU": "Actions for {name}",
+    "FIELD": "{name}:",
+    "NO_VALUE": "—",
+    "LOADING": "Loading the list",
+    "TRY_AGAIN": "Try again",
+    "CLEAR_SEARCH": "Clear search and filters",
+    "UPDATED": "{count} item in the list | {count} items in the list",
+    "SITUATION": {
+      "LABEL": "Status",
+      "ALL": {
+        "CONTACT": "All",
+        "COMPANY": "All"
+      },
+      "FILTER_LABEL": "Filter by status",
+      "ONLINE": {
+        "CONTACT": {
+          "LABEL": "Online now",
+          "FILTER": "Online now",
+          "HINT": "Has the website chat open right now. People who only use WhatsApp do not show as online."
+        }
+      },
+      "ACTIVE": {
+        "CONTACT": {
+          "LABEL": "Active",
+          "FILTER": "Active",
+          "HINT": "Sent a message in the last 30 days."
+        },
+        "COMPANY": {
+          "LABEL": "Active",
+          "FILTER": "Active",
+          "HINT": "A contact of this company sent a message in the last 30 days."
+        }
+      },
+      "INACTIVE": {
+        "CONTACT": {
+          "LABEL": "Inactive",
+          "FILTER": "Inactive",
+          "HINT": "Has not sent a message for 30 days or more, or never did."
+        },
+        "COMPANY": {
+          "LABEL": "Inactive",
+          "FILTER": "Inactive",
+          "HINT": "No contact of this company has sent a message for 30 days or more."
+        }
+      },
+      "BLOCKED": {
+        "CONTACT": {
+          "LABEL": "Blocked",
+          "FILTER": "Blocked",
+          "HINT": "Blocked by the team. New conversations arrive resolved and nobody is notified."
+        }
+      }
+    },
+    "CONTACTS": {
+      "CAPTION": "List of contacts",
+      "LEADS_CAPTION": "List of leads",
+      "UNNAMED": "Unnamed contact",
+      "ERROR": "Could not load the contacts.",
+      "SEGMENT_MISSING": "This segment no longer exists.",
+      "CREATED_LINK": "View contact",
+      "COLUMNS": {
+        "NAME": "Name",
+        "PHONE": "Phone",
+        "EMAIL": "Email",
+        "COMPANY": "Company",
+        "LABELS": "Labels",
+        "LAST_ACTIVITY": "Last activity",
+        "LEAD_MARK": "Lead since"
+      },
+      "MENU": {
+        "VIEW": "View contact",
+        "MESSAGE": "Send message",
+        "EDIT": "Edit",
+        "DELETE": "Delete"
+      },
+      "EDIT_TITLE": "Edit contact"
+    },
+    "COMPANIES": {
+      "CAPTION": "List of companies",
+      "ERROR": "Could not load the companies.",
+      "NO_MATCH": "No company matches this search or filter.",
+      "COLUMNS": {
+        "NAME": "Name",
+        "DOMAIN": "Domain",
+        "CONTACTS": "Contacts",
+        "LAST_ACTIVITY": "Last activity"
+      },
+      "MENU": {
+        "VIEW": "View company",
+        "DELETE": "Delete"
+      }
+    },
+    "BULK": {
+      "LABEL": "Actions for the selected items",
+      "SELECTED": "{count} selected | {count} selected",
+      "SELECT_EVERYTHING": "Select {count} in this filter | Select all {count} in this filter",
+      "EVERYTHING_SELECTED": "Everything in this filter is selected",
+      "CLEAR": "Clear",
+      "ADD_LABELS": "Add label",
+      "REMOVE_LABELS": "Remove label",
+      "SEARCH_LABELS": "Search labels",
+      "NO_LABELS": "No labels found.",
+      "APPLY": "Apply",
+      "MORE": "More actions",
+      "EXPORT": "Export",
+      "BLOCK": "Block",
+      "UNBLOCK": "Unblock",
+      "DELETE": "Delete"
+    },
+    "OPERATION": {
+      "PREPARING": "Checking the selected items…",
+      "CANNOT_UNDO": "This cannot be undone.",
+      "TYPE_COUNT": "To confirm, type the quantity: {count}",
+      "FROZEN": "Only the items already in the filter are included. Anything that arrives later stays out.",
+      "PROGRESS": "{processed} of {total}",
+      "PROGRESS_HINT": "You can close this window. If you leave the list, the work goes on, but the result will not show here.",
+      "CLOSE": "Close",
+      "NOT_DONE": "{count} was not changed: | {count} were not changed:",
+      "MORE_FAILURES": "and {count} more | and {count} more",
+      "REASON": {
+        "ONLINE": "{count} is online now. Try again later. | {count} are online now. Try again later.",
+        "NOT_FOUND": "{count} no longer existed. | {count} no longer existed.",
+        "INVALID": "{count} has invalid data in the record. | {count} have invalid data in the record.",
+        "ERROR": "{count} failed because of an internal error. | {count} failed because of an internal error."
+      },
+      "ERRORS": {
+        "SELECTION_EXPIRED": "The selection expired. Select the items again.",
+        "WRONG_COUNT": "The quantity does not match. Select the items again.",
+        "EMPTY_SELECTION": "These items no longer exist.",
+        "LABELS_MISSING": "These labels no longer exist.",
+        "FORBIDDEN": "You do not have permission to do this.",
+        "EXPORT_BUSY": "There are exports in progress. Wait for one to finish.",
+        "UNKNOWN": "Could not finish. Try again."
+      },
+      "CONTACT": {
+        "DELETE": {
+          "TITLE": "Delete {count} contact? | Delete {count} contacts?",
+          "TITLE_ONE": "Delete {name}?",
+          "CONFIRM": "Delete",
+          "WORKING": "Deleting contacts",
+          "DONE": "{count} contact deleted | {count} contacts deleted",
+          "LOSS": "{count} conversation goes too, with its messages, notes and ratings. | {count} conversations go too, with their messages, notes and ratings.",
+          "LOSS_NONE": "There is no conversation to delete. The contact notes go too.",
+          "ONLINE": "Anyone online right now is not deleted."
+        },
+        "BLOCK": {
+          "TITLE": "Block {count} contact? | Block {count} contacts?",
+          "CONFIRM": "Block",
+          "WORKING": "Blocking contacts",
+          "DONE": "{count} contact blocked | {count} contacts blocked",
+          "DETAIL": "Their new conversations arrive resolved and nobody is notified. You can unblock them later."
+        },
+        "UNBLOCK": {
+          "TITLE": "Unblock {count} contact? | Unblock {count} contacts?",
+          "CONFIRM": "Unblock",
+          "WORKING": "Unblocking contacts",
+          "DONE": "{count} contact unblocked | {count} contacts unblocked",
+          "DETAIL": "Their new conversations arrive open and notify the team again."
+        },
+        "ADD_LABELS": {
+          "TITLE": "Add label to {count} contact? | Add label to {count} contacts?",
+          "CONFIRM": "Add label",
+          "WORKING": "Adding labels",
+          "DONE": "Label added to {count} contact | Label added to {count} contacts",
+          "DETAIL": "Labels: {labels}"
+        },
+        "REMOVE_LABELS": {
+          "TITLE": "Remove label from {count} contact? | Remove label from {count} contacts?",
+          "CONFIRM": "Remove label",
+          "WORKING": "Removing labels",
+          "DONE": "Label removed from {count} contact | Label removed from {count} contacts",
+          "DETAIL": "Labels: {labels}"
+        },
+        "EXPORT": {
+          "DONE": "Export of {count} contact started | Export of {count} contacts started",
+          "LINK": "View exports"
+        }
+      },
+      "COMPANY": {
+        "DELETE": {
+          "TITLE": "Delete {count} company? | Delete {count} companies?",
+          "TITLE_ONE": "Delete {name}?",
+          "CONFIRM": "Delete",
+          "WORKING": "Deleting companies",
+          "DONE": "{count} company deleted | {count} companies deleted",
+          "LOSS": "{count} contact stays in the list and only loses the link with the company. | {count} contacts stay in the list and only lose the link with the company.",
+          "LOSS_NONE": "No contact is linked to it."
+        }
+      }
+    },
+    "MORE_LABELS": "More labels: {labels}"
+  }
+}

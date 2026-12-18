@@ -10,10 +10,6 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 
 const props = defineProps({
-  type: {
-    type: String,
-    default: 'conversation',
-  },
   action: {
     type: String,
     default: 'assign',
@@ -43,16 +39,7 @@ const containerRef = useTemplateRef('containerRef');
 const [showDropdown, toggleDropdown] = useToggle(false);
 const selectedLabels = ref([]);
 
-const isTypeContact = computed(() => props.type === 'contact');
 const isRemoveAction = computed(() => props.action === 'remove');
-
-const buttonLabel = computed(() => {
-  if (!isTypeContact.value) return '';
-
-  return isRemoveAction.value
-    ? t('CONTACTS_BULK_ACTIONS.REMOVE_LABELS')
-    : t('CONTACTS_BULK_ACTIONS.ASSIGN_LABELS');
-});
 
 const tooltipLabel = computed(() =>
   isRemoveAction.value
@@ -121,33 +108,20 @@ const handleDismiss = () => {
   <div ref="containerRef" class="relative">
     <NextButton
       v-tooltip="tooltipLabel"
-      :label="buttonLabel"
       :icon="isRemoveAction ? 'i-woot-tag-remove' : 'i-lucide-tag'"
       slate
-      :size="isTypeContact ? 'sm' : 'xs'"
+      size="xs"
       ghost
-      :class="{
-        'bg-n-alpha-2': showDropdown,
-        '[&>span:nth-child(2)]:hidden md:[&>span:nth-child(2)]:inline w-fit !text-n-blue-11 [&>span]:!text-n-blue-11 !px-2':
-          isTypeContact,
-      }"
+      :class="{ 'bg-n-alpha-2': showDropdown }"
       :disabled="disabled || isLoading"
       :is-loading="isLoading"
       @click="toggleDropdown()"
     />
     <Transition
-      :enter-active-class="
-        !isTypeContact
-          ? 'transition-all duration-150 ease-out origin-bottom'
-          : 'transition-all duration-150 ease-out origin-top'
-      "
+      enter-active-class="transition-all duration-150 ease-out origin-bottom"
       enter-from-class="opacity-0 scale-95"
       enter-to-class="opacity-100 scale-100"
-      :leave-active-class="
-        !isTypeContact
-          ? 'transition-all duration-100 ease-in origin-bottom'
-          : 'transition-all duration-100 ease-in origin-top'
-      "
+      leave-active-class="transition-all duration-100 ease-in origin-bottom"
       leave-from-class="opacity-100 scale-100"
       leave-to-class="opacity-0 scale-95"
     >
@@ -157,12 +131,7 @@ const handleDismiss = () => {
         :menu-items="labelMenuItems"
         show-search
         :search-placeholder="t('BULK_ACTION.SEARCH_INPUT_PLACEHOLDER')"
-        class="w-60 max-h-80"
-        :class="{
-          'ltr:-right-[6.5rem] rtl:-left-[6.5rem] ltr:2xl:right-0 rtl:2xl:left-0 bottom-8':
-            !isTypeContact,
-          'ltr:right-0 rtl:left-0 mb-1 top-10': isTypeContact,
-        }"
+        class="w-60 max-h-80 ltr:-right-[6.5rem] rtl:-left-[6.5rem] ltr:2xl:right-0 rtl:2xl:left-0 bottom-8"
         @action="item => toggleLabelSelection(item.value)"
       >
         <template #thumbnail="{ item }">
