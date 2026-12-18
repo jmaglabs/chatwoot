@@ -26,7 +26,11 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   },
 }));
 vi.mock('shared/components/charts/BarChart.vue', () => ({
-  default: { props: ['data', 'ariaLabel'], template: '<div data-chart />' },
+  default: {
+    name: 'BarChart',
+    props: ['data', 'ariaLabel', 'formatValue'],
+    template: '<div data-chart />',
+  },
 }));
 
 withFullI18n('pt_BR');
@@ -300,6 +304,43 @@ describe('Ads report', () => {
       false
     );
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('writes short values beside the chart and the full amount over a bar', async () => {
+    const wrapper = await mountReport();
+    const format = wrapper
+      .findComponent({ name: 'BarChart' })
+      .props('formatValue');
+    const plain = value => value.replace(/\u00a0/g, ' ');
+    expect(plain(format(200000, undefined, undefined))).toBe('200 mil');
+    expect(plain(format(2500000, undefined, undefined))).toBe('2,5 mi');
+    expect(plain(format(200000, {}, {}))).toBe('R$ 200.000,00');
+    wrapper.unmount();
+  });
+
+  it('says which days it used when the dates cover more than 366 days', async () => {
+    const wrapper = await mountReport();
+    const notice = () => wrapper.find('[data-testid="ads-cut-period"]');
+    CrmAdsAPI.report.mockResolvedValue({ data: data() });
+    await button(wrapper, 'Datas').trigger('click');
+    await flushPromises();
+    expect(notice().exists()).toBe(false);
+
+    CrmAdsAPI.report.mockResolvedValue({ data: data({ from: '2025-12-18' }) });
+    await wrapper.find('input[type="date"]').setValue('2025-01-01');
+    await flushPromises();
+    expect(notice().text()).toMatch(/até 366 dias.*18.*2025.*18.*2026/);
+    wrapper.unmount();
+  });
+
+  it('opens when no ad account has the currency of the report', async () => {
+    const wrapper = await mountReport({
+      ad_accounts: [adAccount({ currency: null })],
+    });
+    expect(wrapper.find('[data-testid="ads-updated"]').text()).toContain(
+      'ainda não foi lido'
+    );
     wrapper.unmount();
   });
 

@@ -133,6 +133,14 @@ RSpec.describe Crm::Ads::Report do
     expect(report(ad_account_id: dollars.id).perform).to include(currency: 'USD', totals: include(spend: 30.0))
   end
 
+  it 'reads an ad account without currency in the default one' do
+    spend('101', 100)
+    ad_account.update!(currency: nil)
+
+    expect(report.perform).to include(currency: 'BRL', currencies: ['BRL'], totals: include(spend: 100.0), ad_accounts: [include(currency: 'BRL')])
+    expect(described_class.money_summaries(account, days: 30)).to contain_exactly(include(currency: 'BRL', spend: 100.0))
+  end
+
   it 'keeps ads of no chosen account apart from the totals' do
     spend('101', 10)
     click('999')

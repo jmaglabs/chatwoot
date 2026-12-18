@@ -25,6 +25,7 @@ import {
   formatCount,
   formatMoney,
   formatReturn,
+  formatShortNumber,
 } from './helpers';
 
 const emit = defineEmits(['noAdAccounts']);
@@ -89,9 +90,22 @@ const updatedText = computed(() => {
   const times = (active.length ? active : shownAccounts.value).map(
     account => account.last_synced_at
   );
-  if (times.some(time => !time)) return t('CRM_ADS.REPORT.NEVER_UPDATED');
+  if (!times.length || times.some(time => !time))
+    return t('CRM_ADS.REPORT.NEVER_UPDATED');
   const oldest = times.sort((a, b) => new Date(a) - new Date(b))[0];
   return t('CRM_ADS.REPORT.UPDATED_AT', { date: formatTime(oldest) });
+});
+
+// The API covers up to 366 days: say which ones when it had to cut.
+const cutPeriodText = computed(() => {
+  if (period.value !== 'custom' || isPending.value) return '';
+  const asked = [from.value, to.value].sort()[0];
+  return report.value.from > asked
+    ? t('CRM_ADS.REPORT.CUT_PERIOD', {
+        from: formatDay(report.value.from),
+        to: formatDay(report.value.to),
+      })
+    : '';
 });
 
 const statusNote = account => {
@@ -191,6 +205,9 @@ const chartSeries = computed(() => [
     color: 'rgb(var(--teal-9))',
   },
 ]);
+// Short on the axis, full amount over a bar.
+const chartValue = (value, point) =>
+  point ? money(value) : formatShortNumber(value, locale.value);
 const chartTitle = computed(() =>
   report.value.daily.length > MAX_DAILY_BARS
     ? t('CRM_ADS.REPORT.WEEKLY')
@@ -320,6 +337,14 @@ watch(params, load, { immediate: true });
     </div>
 
     <template v-if="report">
+      <p
+        v-if="cutPeriodText"
+        role="status"
+        class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-11"
+        data-testid="ads-cut-period"
+      >
+        {{ cutPeriodText }}
+      </p>
       <div class="flex flex-col gap-1 text-xs break-words text-n-slate-11">
         <p class="mb-0" data-testid="ads-updated">{{ updatedText }}</p>
         <p v-for="note in accountNotes" :key="note" class="mb-0">{{ note }}</p>
@@ -345,6 +370,7 @@ watch(params, load, { immediate: true });
         :title="chartTitle"
         :series="chartSeries"
         :daily="chartDays(report.daily)"
+        :format-value="chartValue"
       />
 
       <section v-if="campaigns.length" class="flex flex-col min-w-0 gap-2">
@@ -397,7 +423,7 @@ watch(params, load, { immediate: true });
               {{ ad.name || t('CRM_ADS.NO_TITLE') }}
             </RouterLink>
             <dl
-              class="grid flex-shrink-0 grid-cols-2 gap-3 m-0 min-[360px]:grid-cols-4 sm:w-96"
+              class="grid flex-shrink-0 grid-cols-2 gap-3 m-0 sm:grid-cols-4 sm:w-[28rem]"
             >
               <div
                 v-for="[key, label, value] in unlinkedMetrics(ad)"

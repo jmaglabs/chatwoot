@@ -38,6 +38,13 @@ export const formatMoney = (value, currency, locale) =>
 export const formatCount = (value, locale) =>
   new Intl.NumberFormat(toIntlLocale(locale)).format(value || 0);
 
+// "200 mil", "200K": fits beside a chart.
+export const formatShortNumber = (value, locale) =>
+  new Intl.NumberFormat(toIntlLocale(locale), {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(value || 0);
+
 // 3.5 -> "3,5x": how many times the spend came back as sales.
 export const formatReturn = (value, locale) =>
   `${new Intl.NumberFormat(toIntlLocale(locale), {

@@ -84,6 +84,7 @@
       "EXPORT_ERROR": "Não foi possível baixar a planilha. Tente de novo.",
       "FILE_NAME": "anuncios",
       "UPDATED_AT": "Gasto atualizado em {date}.",
+      "CUT_PERIOD": "O relatório vai até 366 dias. Os números abaixo são de {from} a {to}.",
       "NEVER_UPDATED": "O gasto ainda não foi lido. A primeira leitura leva alguns minutos.",
       "SPEND": "Gasto",
       "CONVERSATIONS": "Conversas",

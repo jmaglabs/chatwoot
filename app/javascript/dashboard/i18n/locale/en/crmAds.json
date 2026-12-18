@@ -84,6 +84,7 @@
       "EXPORT_ERROR": "Could not download the spreadsheet. Try again.",
       "FILE_NAME": "ads",
       "UPDATED_AT": "Spend updated on {date}.",
+      "CUT_PERIOD": "The report covers up to 366 days. The numbers below are from {from} to {to}.",
       "NEVER_UPDATED": "The spend was not read yet. The first reading takes a few minutes.",
       "SPEND": "Spend",
       "CONVERSATIONS": "Conversations",

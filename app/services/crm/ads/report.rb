@@ -12,7 +12,7 @@ class Crm::Ads::Report
   AD_COLUMNS = %i[external_ad_id ad_name external_adset_id adset_name external_campaign_id campaign_name ad_account_id].freeze
 
   def self.money_summaries(account, days:)
-    currencies = CrmAdAccount.where(account_id: account.id).distinct.pluck(:currency).compact.sort
+    currencies = CrmAdAccount.where(account_id: account.id).distinct.pluck(:currency).map { |code| code || DEFAULT_CURRENCY }.uniq.sort
     period = Crm::Ads::ReportPeriod.new(account, days: days)
     currencies.map { |currency| new(account: account, period: period, currency: currency).money_summary }
   end
@@ -46,7 +46,11 @@ class Crm::Ads::Report
   end
 
   def currency
-    @currency ||= @ad_account&.currency || ([@asked_currency, DEFAULT_CURRENCY] & currencies).first || currencies.first || DEFAULT_CURRENCY
+    @currency ||= if @ad_account
+                    currency_of(@ad_account)
+                  else
+                    ([@asked_currency, DEFAULT_CURRENCY] & currencies).first || currencies.first || DEFAULT_CURRENCY
+                  end
   end
 
   private
@@ -56,16 +60,21 @@ class Crm::Ads::Report
   end
 
   def currencies
-    @currencies ||= ad_accounts.filter_map(&:currency).uniq.sort
+    @currencies ||= ad_accounts.map { |item| currency_of(item) }.uniq.sort
+  end
+
+  # The platform may not have said the currency yet.
+  def currency_of(ad_account)
+    ad_account.currency || DEFAULT_CURRENCY
   end
 
   def selected_accounts
-    @selected_accounts ||= @ad_account ? [@ad_account] : ad_accounts.select { |item| item.currency == currency }
+    @selected_accounts ||= @ad_account ? [@ad_account] : ad_accounts.select { |item| currency_of(item) == currency }
   end
 
   def ad_account_data(item)
     {
-      id: item.id, platform: item.platform, name: item.name, external_id: item.external_id, currency: item.currency,
+      id: item.id, platform: item.platform, name: item.name, external_id: item.external_id, currency: currency_of(item),
       time_zone: item.time_zone, time_zone_differs: item.zone.now.utc_offset != @period.zone.now.utc_offset,
       enabled: item.enabled, sync_status: item.sync_status, last_synced_at: item.last_synced_at&.iso8601, retry_at: item.retry_at&.iso8601,
       history_loaded: item.history_loaded?, history_from: item.history_loaded_from&.iso8601
