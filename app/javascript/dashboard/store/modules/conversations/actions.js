@@ -442,13 +442,33 @@ const actions = {
     return data;
   },
 
-  addMessage({ commit, dispatch }, message) {
+  // The WhatsApp window changed on the server, or its time ran out on this screen.
+  updateMessagingWindow(
+    { commit },
+    { conversationIds, canReply, messagingWindow }
+  ) {
+    commit(types.SET_CONVERSATION_MESSAGING_WINDOW, {
+      conversationIds,
+      canReply,
+      messagingWindow,
+    });
+  },
+
+  addMessage({ commit, dispatch, state }, message) {
     commit(types.ADD_MESSAGE, message);
     if (message.message_type === MESSAGE_TYPE.INCOMING) {
-      commit(types.SET_CONVERSATION_CAN_REPLY, {
-        conversationId: message.conversation_id,
-        canReply: true,
-      });
+      const messagingWindow = state?.allConversations?.find(
+        chat => chat.id === message.conversation_id
+      )?.messaging_window;
+      // On WhatsApp only the server knows if this message opened the window.
+      if (!messagingWindow) {
+        commit(types.SET_CONVERSATION_CAN_REPLY, {
+          conversationId: message.conversation_id,
+          canReply: true,
+        });
+      } else if (messagingWindow.status !== 'open') {
+        dispatch('getConversation', message.conversation_id);
+      }
       commit(types.ADD_CONVERSATION_ATTACHMENTS, message);
       dispatch('autoTranslateMessages', message.conversation_id);
     }

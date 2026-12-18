@@ -45,7 +45,9 @@ json.uuid conversation.uuid
 json.additional_attributes conversation.additional_attributes
 json.agent_last_seen_at conversation.agent_last_seen_at.to_i
 json.assignee_last_seen_at conversation.assignee_last_seen_at.to_i
-json.can_reply conversation.can_reply?
+message_window = Conversations::MessageWindowService.new(conversation)
+json.can_reply message_window.can_reply?
+json.messaging_window message_window.whatsapp_window.payload if message_window.whatsapp_window
 json.anonymous_caller conversation.contact_inbox.anonymous_caller?
 json.contact_last_seen_at conversation.contact_last_seen_at.to_i
 json.custom_attributes conversation.custom_attributes

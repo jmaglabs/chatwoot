@@ -395,6 +395,18 @@ export const mutations = {
     }
   },
 
+  [types.SET_CONVERSATION_MESSAGING_WINDOW](
+    _state,
+    { conversationIds, canReply, messagingWindow }
+  ) {
+    _state.allConversations
+      .filter(chat => conversationIds.includes(chat.id))
+      .forEach(chat => {
+        chat.can_reply = canReply;
+        chat.messaging_window = messagingWindow;
+      });
+  },
+
   [types.CLEAR_CONTACT_CONVERSATIONS](_state, contactId) {
     const chats = _state.allConversations.filter(
       c => c.meta.sender.id !== contactId

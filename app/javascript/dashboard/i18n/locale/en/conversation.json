@@ -82,6 +82,29 @@
     "BOT_HANDOFF_ERROR": "Failed to take over the conversation. Please try again.",
     "TWILIO_WHATSAPP_CAN_REPLY": "You can only reply to this conversation using a template message due to",
     "TWILIO_WHATSAPP_24_HOURS_WINDOW": "24 hour message window restriction",
+    "MESSAGING_WINDOW": {
+      "OPEN": "Window open",
+      "OPEN_UNTIL": "Ends in {time} ({date})",
+      "EXPIRED": "Service window closed on {date}",
+      "EXPIRED_HINT": "To reach the customer now, send a template approved by Meta. Free messages work again when the customer replies.",
+      "NEVER_OPENED": "Service window not open yet",
+      "NEVER_OPENED_HINT": "The customer has not written to this number yet. To start the contact, send a template approved by Meta.",
+      "PICK_TEMPLATE": "Choose template",
+      "POLICY_LINK": "See Meta's rule",
+      "AD": {
+        "ACTIVE": "Came from an ad",
+        "ACTIVE_UNTIL": "Free of charge period ends in {time} ({date})",
+        "ACTIVE_UNTIL_ESTIMATED": "Free of charge period ends in about {time} ({date}, estimated)",
+        "WAITING": "Meta has not confirmed the free of charge period yet",
+        "BILLING_ONLY": "Only affects billing. It does not allow free messages."
+      },
+      "DURATION": {
+        "DAYS": "{days} d {hours} h",
+        "HOURS": "{hours} h {minutes} min",
+        "MINUTES": "{minutes} min",
+        "LESS_THAN_MINUTE": "less than 1 min"
+      }
+    },
     "OLD_INSTAGRAM_INBOX_REPLY_BANNER": "This Instagram account was migrated to the new Instagram channel inbox. All new messages will show up there. You won’t be able to send messages from this conversation anymore.",
     "INSTAGRAM_RESTRICTION_BANNER": "Instagram messaging is currently affected by an API-level issue on Meta’s side, not a problem with Chatwoot. Some messages or actions may be delayed or unavailable. We’re working closely with Meta to resolve it as quickly as possible.",
     "INSTAGRAM_RESTRICTION_STATUS_LINK": "View status updates",

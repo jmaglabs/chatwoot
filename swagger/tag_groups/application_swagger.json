@@ -10393,6 +10393,50 @@
             "type": "boolean",
             "description": "Whether the conversation can be replied to"
           },
+          "messaging_window": {
+            "type": "object",
+            "description": "The WhatsApp service window, only in WhatsApp conversations that have one. Times in Unix seconds",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "expired",
+                  "never_opened"
+                ],
+                "description": "Free messages are accepted only while it is open"
+              },
+              "expires_at": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "When the window ends or ended"
+              },
+              "last_activity_at": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "When the customer opened or renewed the window last"
+              },
+              "last_activity_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What opened or renewed the window last"
+              },
+              "show_info": {
+                "type": "boolean",
+                "description": "Whether the time left is shown to the agent"
+              },
+              "free_entry_point": {
+                "type": "object",
+                "description": "The free of charge period of a click to WhatsApp ad. Billing only, it never allows a free message"
+              }
+            }
+          },
           "contact_last_seen_at": {
             "type": "number",
             "description": "The last activity at of the contact"

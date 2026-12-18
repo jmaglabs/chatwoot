@@ -406,6 +406,28 @@ describe('#actions', () => {
       ]);
       expect(dispatch).toHaveBeenCalledWith('autoTranslateMessages', 1);
     });
+    it('leaves the WhatsApp window to the server', () => {
+      const message = { id: 1, message_type: 0, conversation_id: 1 };
+      const stateWith = status => ({
+        allConversations: [{ id: 1, messaging_window: { status } }],
+      });
+
+      actions.addMessage(
+        { commit, dispatch, state: stateWith('open') },
+        message
+      );
+      expect(commit.mock.calls).toEqual([
+        [types.ADD_MESSAGE, message],
+        [types.ADD_CONVERSATION_ATTACHMENTS, message],
+      ]);
+      expect(dispatch).not.toHaveBeenCalledWith('getConversation', 1);
+
+      actions.addMessage(
+        { commit, dispatch, state: stateWith('expired') },
+        message
+      );
+      expect(dispatch).toHaveBeenCalledWith('getConversation', 1);
+    });
     it('sends correct mutations if message is not an incoming message', () => {
       const message = {
         id: 1,

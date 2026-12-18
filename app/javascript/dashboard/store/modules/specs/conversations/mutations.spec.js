@@ -159,6 +159,25 @@ describe('#mutations', () => {
     });
   });
 
+  describe('#SET_CONVERSATION_MESSAGING_WINDOW', () => {
+    it('updates every conversation of the customer and only those', () => {
+      const state = {
+        allConversations: [{ id: 1 }, { id: 2 }, { id: 3, can_reply: false }],
+      };
+      const messagingWindow = { status: 'open', expires_at: 100 };
+      mutations[types.SET_CONVERSATION_MESSAGING_WINDOW](state, {
+        conversationIds: [1, 2],
+        canReply: true,
+        messagingWindow,
+      });
+      expect(state.allConversations).toEqual([
+        { id: 1, can_reply: true, messaging_window: messagingWindow },
+        { id: 2, can_reply: true, messaging_window: messagingWindow },
+        { id: 3, can_reply: false },
+      ]);
+    });
+  });
+
   describe('#ADD_MESSAGE', () => {
     it('does not add message to the store if conversation does not exist', () => {
       const state = { allConversations: [] };
