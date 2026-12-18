@@ -75,7 +75,18 @@ class InstallationConfig < ApplicationRecord
     config_names = config_names.compact
     return if config_names.empty?
 
-    self.class.current_transaction.after_commit { GlobalConfig.invalidate_cache(*config_names) }
+    self.class.current_transaction.after_commit do
+      GlobalConfig.invalidate_cache(*config_names)
+      # After the line above: a dashboard that fetches the inboxes again must already read the new token state.
+      refresh_whatsapp_cloud_inboxes if config_names.include?(Channel::Whatsapp::GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG)
+    end
+  end
+
+  # The inbox payload tells whether the webhook verify token is set, and browsers keep the inboxes cached until the
+  # account's `inbox` cache key changes.
+  def refresh_whatsapp_cloud_inboxes
+    account_ids = Channel::Whatsapp.where(provider: 'whatsapp_cloud').select(:account_id)
+    Account.where(id: account_ids).find_each { |account| account.update_cache_key('inbox') }
   end
 
   def saml_sso_users_check

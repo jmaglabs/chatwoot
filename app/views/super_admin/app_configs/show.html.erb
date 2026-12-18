@@ -1,5 +1,5 @@
-<% content_for(:title) { t("super_admin.settings.configure_title", config: @config.titleize) } %>
 <% settings_page = settings_pages.map(&:last).find { |attrs| attrs['config_key'] == @config } || {} %>
+<% content_for(:title) { t("super_admin.settings.configure_title", config: settings_page['name'] || @config.titleize) } %>
 
 <%= render "section",
            title: settings_page['name'] || @config.titleize,

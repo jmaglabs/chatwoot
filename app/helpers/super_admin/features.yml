@@ -110,8 +110,8 @@ slack:
   icon: 'i-logos-slack-icon'
   config_key: 'slack'
 whatsapp_embedded:
-  name: 'WhatsApp Embedded'
-  description: 'Configuration for setting up WhatsApp Embedded Integration'
+  name: 'Official WhatsApp'
+  description: "Meta's official API (WhatsApp Cloud): webhook, verify token and embedded signup."
   enabled: true
   icon: 'i-logos-whatsapp-icon'
   config_key: 'whatsapp_embedded'
