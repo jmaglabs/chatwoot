@@ -1,0 +1,112 @@
+{
+  "CALL_LOG": {
+    "SIDEBAR": "Calls",
+    "TITLE": "Calls",
+    "CAPTION": "List of calls",
+    "SEARCH": "Search name or number",
+    "REFRESH": "Refresh the list",
+    "OPEN_REPORT": "Open the calls report",
+    "OPEN_LIST": "See all calls",
+    "ERROR": "The calls could not be loaded.",
+    "NO_MATCH": "No calls match this search or filter.",
+    "EMPTY": "No calls yet. WhatsApp, phone and video calls show up here as they happen.",
+    "EMPTY_AGENT": "No calls yet. The calls of the conversations you can open show up here.",
+    "PAGINATION": "Showing {startItem} – {endItem} of {totalItems} call | Showing {startItem} – {endItem} of {totalItems} calls",
+    "TOTALS": {
+      "TOTAL": "Total",
+      "ANSWERED": "Answered",
+      "MISSED": "Missed",
+      "AVERAGE": "Average length",
+      "NO_AVERAGE": "—"
+    },
+    "COLUMNS": {
+      "CONTACT": "Contact",
+      "CALL": "Call",
+      "SITUATION": "Status and agent",
+      "WHEN": "Date and time",
+      "DURATION": "Length",
+      "CAPTURES": "Recording and transcript"
+    },
+    "ROW": {
+      "UNKNOWN": "Unknown caller",
+      "AGENT": "Agent: {name}"
+    },
+    "KINDS": {
+      "INBOUND": "Call received",
+      "OUTBOUND": "Call made",
+      "VIDEO": "Video call"
+    },
+    "CHANNELS": {
+      "ALL": "All channels",
+      "WHATSAPP": "Official WhatsApp",
+      "TWILIO": "Phone (Twilio)",
+      "VIDEO": "Video call"
+    },
+    "SITUATIONS": {
+      "ALL": "Any status",
+      "ANSWERED": "Answered",
+      "MISSED": "Missed",
+      "NO_ANSWER": "No answer",
+      "REJECTED": "Declined",
+      "FAILED": "Failed",
+      "LIVE": "In progress"
+    },
+    "DIRECTIONS": {
+      "ALL": "Received and made",
+      "INBOUND": "Received",
+      "OUTBOUND": "Made"
+    },
+    "PERIODS": {
+      "ALL": "Any time",
+      "TODAY": "Today",
+      "WEEK": "Last 7 days",
+      "MONTH": "Last 30 days",
+      "QUARTER": "Last 90 days",
+      "CUSTOM": "Choose dates"
+    },
+    "FILTERS": {
+      "TOGGLE": "Filters",
+      "TOGGLE_COUNT": "Filters ({count})",
+      "PERIOD": "Period",
+      "CHANNEL": "Channel",
+      "INBOX": "Inbox",
+      "SITUATION": "Status",
+      "DIRECTION": "Received or made",
+      "AGENT": "Agent",
+      "ALL_AGENTS": "All agents",
+      "OTHER_AGENT": "Another agent",
+      "OTHER_INBOX": "Another inbox",
+      "RECORDED": "With recording",
+      "FROM": "From",
+      "TO": "To"
+    },
+    "SORT": {
+      "LABEL": "Sort",
+      "NEWEST": "Newest",
+      "OLDEST": "Oldest",
+      "LONGEST": "Longest",
+      "SHORTEST": "Shortest"
+    },
+    "MENU": {
+      "CONVERSATION": "Open conversation",
+      "CONTACT": "View contact"
+    },
+    "CAPTURES": {
+      "CLOSE": "Close",
+      "BOTH_VIDEO": "Video calls are not recorded.",
+      "BOTH_PENDING": "Preparing the recording and the transcript…",
+      "BOTH_FAILED": "Recording and transcript unavailable.",
+      "RECORDING_PENDING": "Preparing the recording…",
+      "RECORDING_FAILED": "Recording unavailable.",
+      "TRANSCRIPT_PENDING": "Preparing the transcript…",
+      "TRANSCRIPT_FAILED": "Transcript unavailable.",
+      "BOTH_OFF": "Recording and transcript are off in this inbox.",
+      "BOTH_NONE": "No recording or transcript for this call.",
+      "RECORDING_OFF": "Recording is off in this inbox.",
+      "RECORDING_NONE": "No recording for this call.",
+      "TRANSCRIPT_OFF": "Transcript is off in this inbox.",
+      "TRANSCRIPT_NONE": "No transcript for this call.",
+      "TRANSCRIPT_UNSUPPORTED": "Phone calls have no transcript."
+    }
+  }
+}

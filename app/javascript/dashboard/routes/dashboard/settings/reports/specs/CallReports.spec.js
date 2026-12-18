@@ -67,6 +67,17 @@ const mountPage = () =>
 describe('Calls report', () => {
   beforeEach(() => CallReportsAPI.get.mockReset());
 
+  it('leads to the list of all calls', async () => {
+    CallReportsAPI.get.mockResolvedValue({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const link = wrapper
+      .findAllComponents(RouterLinkStub)
+      .find(item => item.text() === 'Ver todas as ligações');
+    expect(link.props('to')).toMatchObject({ name: 'call_log' });
+  });
+
   it('shows volume, unanswered calls, length and the daily chart', async () => {
     CallReportsAPI.get.mockResolvedValue({ data: report() });
     const wrapper = mountPage();

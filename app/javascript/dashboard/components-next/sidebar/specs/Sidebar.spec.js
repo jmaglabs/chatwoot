@@ -37,6 +37,7 @@ const ROUTES = {
   crm_alerts: EVERYONE,
   crm_attendance: EVERYONE,
   twilio_dialer: EVERYONE,
+  call_log: EVERYONE,
   crm_ai_agents_index: ADMIN,
   crm_ai_knowledge: ADMIN,
   crm_ai_usage: ADMIN,
@@ -199,6 +200,7 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
       'CRM Attendance',
+      'Call Log',
       'Webmail',
       'Canned Responses',
     ]);
@@ -312,6 +314,7 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'service')).toEqual([
       'Conversation',
       'CRM Attendance',
+      'Call Log',
       'Webmail',
       'Canned Responses',
     ]);
@@ -348,6 +351,7 @@ describe('Sidebar sections', () => {
       'Conversation',
       'CRM Attendance',
       'Twilio Dialer',
+      'Call Log',
       'Webmail',
       'Canned Responses',
     ]);
@@ -356,6 +360,14 @@ describe('Sidebar sections', () => {
     ]);
     const withoutVoice = await mountSidebar({ role: 'agent' });
     expect(itemsOf(withoutVoice, 'service')).not.toContain('Twilio Dialer');
+  });
+
+  it('always shows the calls page, also without a voice inbox', async () => {
+    const wrapper = await mountSidebar({ role: 'agent' });
+    expect(groupNamed(wrapper, 'Call Log').props()).toMatchObject({
+      to: { name: 'call_log' },
+      activeOn: ['call_log'],
+    });
   });
 
   it('hides the Webmail when the webmail resource is off', async () => {

@@ -1,26 +1,44 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
+import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 
-// Recording and transcript of a WhatsApp call, under its line in the
-// conversation. Both come from Chatwoot with the agent's session; Meta's link
-// never gets here. The transcript is what was said on the phone, so it is
-// untrusted: always plain text.
+// Recording and transcript of a call: under its line in the conversation and in
+// the "Ligações" page. Both come from Chatwoot with the agent's session; the
+// link of Meta or Twilio never gets here. The transcript is what was said on the
+// phone, so it is untrusted: always plain text.
 const props = defineProps({
   callId: { type: [Number, String], required: true },
   // pending (being prepared), ready, failed, or empty (not asked for).
   recording: { type: String, default: '' },
   transcript: { type: String, default: '' },
+  source: { type: String, default: 'whatsapp' }, // or 'twilio'
+  // A transferred phone call has one recording per agent.
+  parts: { type: Number, default: 1 },
+  // What the person already asked for: 'recording' plays, 'transcript' shows the text.
+  open: { type: String, default: '' },
 });
+
+const SOURCES = {
+  whatsapp: { api: WhatsappVoiceCallsAPI, extension: 'ogg' },
+  twilio: { api: TwilioVoiceCallsAPI, extension: 'mp3' },
+};
 
 const { t } = useI18n();
 const transcriptId = `call-transcript-${useId()}`;
 
-const audioRef = ref(null);
-const audioUrl = ref('');
+const audioRefs = ref([]);
+const audioUrls = ref([]);
 const isLoadingAudio = ref(false);
 const audioFailed = ref(false);
 // The file came, but this browser cannot play it (Safari and Ogg Opus).
@@ -47,15 +65,21 @@ const notices = computed(() =>
 );
 const isAudioReady = computed(() => props.recording === 'ready');
 const isTextReady = computed(() => props.transcript === 'ready');
+const hasAudio = computed(() => audioUrls.value.length > 0);
 const canSeek = computed(() => isAudioReady.value && !cannotPlay.value);
 
 const loadAudio = async () => {
-  if (audioUrl.value || isLoadingAudio.value) return;
+  if (hasAudio.value || isLoadingAudio.value) return;
   isLoadingAudio.value = true;
   audioFailed.value = false;
   try {
-    const { data } = await WhatsappVoiceCallsAPI.recording(props.callId);
-    audioUrl.value = URL.createObjectURL(data);
+    const { api } = SOURCES[props.source];
+    const files = await Promise.all(
+      Array.from({ length: props.parts }, (_, part) =>
+        api.recording(props.callId, part)
+      )
+    );
+    audioUrls.value = files.map(({ data }) => URL.createObjectURL(data));
   } catch {
     audioFailed.value = true;
   } finally {
@@ -66,7 +90,7 @@ const loadAudio = async () => {
 const playFrom = async start => {
   await loadAudio();
   await nextTick();
-  const audio = audioRef.value;
+  const [audio] = audioRefs.value;
   if (!audio) return;
   const play = () => {
     audio.currentTime = start;
@@ -106,9 +130,23 @@ const speakerName = speaker =>
     ? t(`WHATSAPP_VOICE_CALL.CAPTURES.SPEAKER.${speaker.toUpperCase()}`)
     : '';
 
-onBeforeUnmount(() => {
-  if (audioUrl.value) URL.revokeObjectURL(audioUrl.value);
+const audioLabel = index =>
+  props.parts > 1
+    ? t('WHATSAPP_VOICE_CALL.CAPTURES.RECORDING_PART', {
+        part: index + 1,
+        total: props.parts,
+      })
+    : t('WHATSAPP_VOICE_CALL.CAPTURES.RECORDING');
+const fileName = index => {
+  const part = props.parts > 1 ? `-${index + 1}` : '';
+  return `${t('WHATSAPP_VOICE_CALL.CAPTURES.FILE_NAME')}-${props.callId}${part}.${SOURCES[props.source].extension}`;
+};
+
+onMounted(() => {
+  if (props.open === 'recording') playFrom(0);
+  if (props.open === 'transcript') toggleText();
 });
+onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
 </script>
 
 <template>
@@ -131,23 +169,34 @@ onBeforeUnmount(() => {
       <span class="min-w-0 break-words">{{ notice.text }}</span>
     </p>
 
-    <template v-if="audioUrl">
-      <audio
+    <template v-if="hasAudio">
+      <div
+        v-for="(url, index) in audioUrls"
         v-show="!cannotPlay"
-        ref="audioRef"
-        :src="audioUrl"
-        :aria-label="t('WHATSAPP_VOICE_CALL.CAPTURES.RECORDING')"
-        controls
-        class="w-full h-9"
-        data-test-id="call-recording-audio"
-        @error="cannotPlay = true"
-      />
+        :key="url"
+        class="flex flex-col gap-1"
+      >
+        <span v-if="parts > 1" class="text-xs" aria-hidden="true">
+          {{ audioLabel(index) }}
+        </span>
+        <audio
+          ref="audioRefs"
+          :src="url"
+          :aria-label="audioLabel(index)"
+          controls
+          class="w-full h-9"
+          data-test-id="call-recording-audio"
+          @error="cannotPlay = true"
+        />
+      </div>
       <p v-if="cannotPlay" class="m-0" role="alert">
         {{ t('WHATSAPP_VOICE_CALL.CAPTURES.CANNOT_PLAY') }}
         <a
-          :href="audioUrl"
-          :download="`${t('WHATSAPP_VOICE_CALL.CAPTURES.FILE_NAME')}-${callId}.ogg`"
-          class="text-n-blue-11 hover:underline"
+          v-for="(url, index) in audioUrls"
+          :key="url"
+          :href="url"
+          :download="fileName(index)"
+          class="text-n-blue-11 hover:underline me-2"
           data-test-id="call-recording-download"
         >
           {{ t('WHATSAPP_VOICE_CALL.CAPTURES.DOWNLOAD') }}
@@ -156,11 +205,11 @@ onBeforeUnmount(() => {
     </template>
 
     <div
-      v-if="isTextReady || (isAudioReady && !audioUrl)"
+      v-if="isTextReady || (isAudioReady && !hasAudio)"
       class="flex flex-wrap items-center gap-2"
     >
       <Button
-        v-if="isAudioReady && !audioUrl"
+        v-if="isAudioReady && !hasAudio"
         type="button"
         xs
         faded
