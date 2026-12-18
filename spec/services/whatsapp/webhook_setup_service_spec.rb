@@ -50,6 +50,20 @@ describe Whatsapp::WebhookSetupService do
                                                                       })
   end
 
+  describe '#register_callback' do
+    before { allow(api_client).to receive(:subscribe_phone_number_webhook).and_return({ 'success' => true }) }
+
+    it 'subscribes "calls" before voice is on only when asked to' do
+      service.register_callback
+      service.register_callback(with_calls: true)
+
+      expect(api_client).to have_received(:subscribe_phone_number_webhook)
+        .with(waba_id, '123456789', anything, anything, subscribed_fields: message_fields + optional_fields).once
+      expect(api_client).to have_received(:subscribe_phone_number_webhook)
+        .with(waba_id, '123456789', anything, anything, subscribed_fields: message_fields + ['calls'] + optional_fields).once
+    end
+  end
+
   describe '#perform' do
     context 'when phone number is NOT verified (should register)' do
       before do

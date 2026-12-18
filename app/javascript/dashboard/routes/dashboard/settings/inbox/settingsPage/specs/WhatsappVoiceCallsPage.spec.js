@@ -1,9 +1,10 @@
 import { ref } from 'vue';
-import { mount, flushPromises, config } from '@vue/test-utils';
-import FloatingVue from 'floating-vue';
+import { mount, flushPromises } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import WhatsappVoiceCallsPage from '../WhatsappVoiceCallsPage.vue';
 import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
+import ptBR from 'dashboard/i18n/locale/pt_BR/whatsappVoiceCall.json';
+import en from 'dashboard/i18n/locale/en/whatsappVoiceCall.json';
 
 const { alert, isAdmin, offModules, openDialog, closeDialog } = vi.hoisted(
   () => ({
@@ -40,11 +41,12 @@ const settings = (overrides = {}) => ({
   enabled: true,
   outbound_enabled: false,
   embedded_signup: false,
-  phone_number: '+552133902305',
+  phone_number: '+5511900000000',
   webhook_url: 'https://chat.example.com/webhooks/whatsapp',
   last_calls_event_at: null,
   ...overrides,
 });
+const EVENT = { last_calls_event_at: '2026-12-17T18:00:00Z' };
 
 const DialogStub = {
   name: 'Dialog',
@@ -54,240 +56,426 @@ const DialogStub = {
   methods: { open: openDialog, close: closeDialog },
 };
 
-const mountPage = async () => {
-  const wrapper = mount(WhatsappVoiceCallsPage, {
-    props: { inbox: { id: 6 } },
-    global: {
-      stubs: { Spinner: true, Switch: true, Dialog: DialogStub },
-    },
+const given = (inbox, status, error = null) => {
+  WhatsappVoiceCallsAPI.getSettings.mockResolvedValue({
+    data: settings(inbox),
   });
-  await flushPromises();
-  return wrapper;
+  WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
+    data: { status, error },
+  });
 };
 
-const byTestId = (wrapper, id) => wrapper.find(`[data-test-id="${id}"]`);
+const render = (locale = 'pt_BR') =>
+  mount(WhatsappVoiceCallsPage, {
+    props: { inbox: { id: 6 } },
+    attachTo: document.body,
+    global: {
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale,
+          messages: { pt_BR: ptBR, en },
+        }),
+      ],
+      stubs: { Spinner: true, Dialog: DialogStub },
+    },
+  });
+
+let wrapper;
+const mountPage = async locale => {
+  wrapper = render(locale);
+  await flushPromises();
+};
+
+const byTestId = id => wrapper.find(`[data-test-id="${id}"]`);
+const step = key => byTestId(`whatsapp-calls-step-${key}`);
+const stepStatus = key =>
+  step(key).find('[data-test-id="setup-step-status"]').text();
+const header = key => step(key).find('[data-test-id="setup-step-header"]');
+const openSteps = () =>
+  ['number', 'receive', 'events', 'outbound'].filter(
+    key => header(key).attributes('aria-expanded') === 'true'
+  );
+const summary = () => byTestId('whatsapp-calls-summary').text();
+const confirmDialog = async () => {
+  wrapper.findComponent(DialogStub).vm.$emit('confirm');
+  await flushPromises();
+};
 
 describe('WhatsappVoiceCallsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     isAdmin.value = true;
     offModules.value = [];
-    WhatsappVoiceCallsAPI.getSettings.mockResolvedValue({ data: settings() });
-    WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
-      data: { status: 'ENABLED', error: null },
+    given({}, 'ENABLED');
+  });
+
+  afterEach(() => wrapper?.unmount());
+
+  describe('order of the steps', () => {
+    it('asks for the number first and locks what depends on it', async () => {
+      given({ enabled: false }, 'DISABLED');
+      await mountPage();
+
+      expect(summary()).toContain('0 de 3 passos prontos');
+      expect(summary()).toContain('ativar as ligações no número');
+      expect(openSteps()).toEqual(['number']);
+      expect(stepStatus('number')).toBe('Faça agora');
+      expect(stepStatus('receive')).toBe('Bloqueado: termine o passo 1');
+      expect(stepStatus('events')).toBe('A seguir');
+      expect(stepStatus('outbound')).toBe('Bloqueado: termine o passo 1');
+      // A locked step shows only the title and the reason.
+      expect(header('receive').element.tagName).toBe('DIV');
+      expect(
+        step('receive').find('[data-test-id="setup-step-content"]').exists()
+      ).toBe(false);
+      expect(byTestId('whatsapp-calls-switch').exists()).toBe(false);
+      expect(byTestId('whatsapp-outbound-calls-switch').exists()).toBe(false);
+    });
+
+    it('points to "Receber ligações" when the number is already on at Meta', async () => {
+      given({ enabled: false }, 'ENABLED');
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValue({
+        data: settings(),
+      });
+      await mountPage();
+
+      expect(summary()).toContain('1 de 3 passos prontos');
+      expect(summary()).toContain('ligar "Receber ligações"');
+      expect(openSteps()).toEqual(['receive']);
+      expect(stepStatus('number')).toBe('Pronto');
+      expect(stepStatus('outbound')).toBe('Bloqueado: termine o passo 2');
+
+      byTestId('whatsapp-calls-turn-on').element.focus();
+      await byTestId('whatsapp-calls-turn-on').trigger('click');
+      await flushPromises();
+
+      expect(WhatsappVoiceCallsAPI.updateSettings).toHaveBeenCalledWith(6, {
+        enabled: true,
+      });
+      expect(stepStatus('receive')).toBe('Pronto');
+      expect(openSteps()).toEqual(['events']);
+      expect(stepStatus('outbound')).toContain('Opcional');
+      // The clicked button left the page: the next step is read out.
+      expect(document.activeElement).toBe(
+        byTestId('whatsapp-calls-summary').element
+      );
+    });
+
+    it('waits for the first call without locking "Fazer ligações"', async () => {
+      await mountPage();
+
+      expect(summary()).toContain('2 de 3 passos prontos');
+      expect(byTestId('whatsapp-calls-last-event').text()).toContain(
+        'Aguardando a primeira ligação'
+      );
+      expect(step('events').text()).toContain('"calls"');
+      expect(byTestId('whatsapp-outbound-calls-switch').exists()).toBe(true);
+
+      await byTestId('whatsapp-calls-open-configuration').trigger('click');
+      expect(wrapper.emitted('goToConfiguration')).toHaveLength(1);
+
+      given(EVENT, 'ENABLED');
+      await byTestId('whatsapp-calls-events-recheck').trigger('click');
+      await flushPromises();
+      expect(summary()).toContain('Ligações funcionando');
+    });
+
+    it('shows an inbox that is all set as working, with the switches at hand', async () => {
+      given({ ...EVENT, outbound_enabled: true }, 'ENABLED');
+      await mountPage();
+
+      expect(summary()).toContain('Ligações funcionando');
+      expect(summary()).toContain('Os agentes também podem ligar');
+      expect(openSteps()).toEqual([]);
+      ['number', 'receive', 'events', 'outbound'].forEach(key =>
+        expect(stepStatus(key)).toBe('Pronto')
+      );
+      expect(byTestId('whatsapp-calls-switch').attributes('aria-checked')).toBe(
+        'true'
+      );
+      expect(
+        byTestId('whatsapp-outbound-calls-switch').attributes('aria-checked')
+      ).toBe('true');
+      // No webhook instructions for who already did it.
+      expect(byTestId('whatsapp-calls-manual-events').exists()).toBe(false);
+      expect(WhatsappVoiceCallsAPI.updateSettings).not.toHaveBeenCalled();
+      expect(WhatsappVoiceCallsAPI.setMetaCalling).not.toHaveBeenCalled();
+    });
+
+    it('subscribes by itself on embedded signup inboxes', async () => {
+      given({ embedded_signup: true }, 'ENABLED');
+      await mountPage();
+
+      expect(stepStatus('events')).toBe('Pronto');
+      expect(step('events').text()).toContain('Automático nesta caixa');
+      expect(byTestId('whatsapp-calls-open-configuration').exists()).toBe(
+        false
+      );
+      expect(summary()).toContain('Ligações funcionando');
+    });
+
+    it('opens and closes a step by keyboard-friendly buttons', async () => {
+      await mountPage();
+      const button = header('number');
+
+      expect(button.element.tagName).toBe('BUTTON');
+      expect(button.attributes('aria-expanded')).toBe('false');
+      const content = wrapper.find(`#${button.attributes('aria-controls')}`);
+      expect(content.isVisible()).toBe(false);
+      await button.trigger('click');
+      expect(button.attributes('aria-expanded')).toBe('true');
+      expect(content.isVisible()).toBe(true);
+      const switchButton = byTestId('whatsapp-calls-switch');
+      expect(
+        wrapper.find(`#${switchButton.attributes('aria-labelledby')}`).text()
+      ).toContain('Receber ligações');
     });
   });
 
-  it('no longer shows the webhook URL and points to the Configuration tab', async () => {
-    const wrapper = await mountPage();
+  describe('dependency on the way back', () => {
+    it('asks before turning off "Receber" when "Fazer" goes off with it', async () => {
+      given({ ...EVENT, outbound_enabled: true }, 'ENABLED');
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValue({
+        data: settings({ ...EVENT, enabled: false }),
+      });
+      await mountPage();
 
-    expect(wrapper.text()).not.toContain(
-      'https://chat.example.com/webhooks/whatsapp'
-    );
-    expect(wrapper.text()).not.toContain('POST /<PHONE_NUMBER_ID>');
-    await byTestId(wrapper, 'whatsapp-calls-open-configuration').trigger(
-      'click'
-    );
-    expect(wrapper.emitted('goToConfiguration')).toHaveLength(1);
+      await byTestId('whatsapp-calls-switch').trigger('click');
+      expect(openDialog).toHaveBeenCalled();
+      expect(WhatsappVoiceCallsAPI.updateSettings).not.toHaveBeenCalled();
+      expect(wrapper.findComponent(DialogStub).props('description')).toContain(
+        'desliga junto'
+      );
+
+      await confirmDialog();
+      expect(WhatsappVoiceCallsAPI.updateSettings).toHaveBeenCalledWith(6, {
+        enabled: false,
+      });
+      expect(closeDialog).toHaveBeenCalled();
+      expect(stepStatus('receive')).toBe('Faça agora');
+      expect(stepStatus('outbound')).toBe('Bloqueado: termine o passo 2');
+    });
+
+    it('turns off "Receber" at once when "Fazer" is off', async () => {
+      given(EVENT, 'ENABLED');
+      WhatsappVoiceCallsAPI.updateSettings.mockResolvedValue({
+        data: settings({ ...EVENT, enabled: false }),
+      });
+      await mountPage();
+      await byTestId('whatsapp-calls-switch').trigger('click');
+      await flushPromises();
+
+      expect(openDialog).not.toHaveBeenCalled();
+      expect(WhatsappVoiceCallsAPI.updateSettings).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the next steps with a problem when the number is turned off at Meta', async () => {
+      given({ ...EVENT, outbound_enabled: true }, 'ENABLED');
+      WhatsappVoiceCallsAPI.setMetaCalling.mockResolvedValue({
+        data: { status: 'DISABLED', error: null },
+      });
+      await mountPage();
+      await header('number').trigger('click');
+      await byTestId('whatsapp-calls-meta-disable').trigger('click');
+      expect(WhatsappVoiceCallsAPI.setMetaCalling).not.toHaveBeenCalled();
+      await confirmDialog();
+
+      expect(WhatsappVoiceCallsAPI.setMetaCalling).toHaveBeenCalledWith(
+        6,
+        false
+      );
+      expect(summary()).toContain('desativado na Meta');
+      expect(stepStatus('number')).toBe('Faça agora');
+      expect(stepStatus('receive')).toBe('Com problema');
+      expect(stepStatus('outbound')).toBe('Com problema');
+      expect(openSteps()).toEqual(['number']);
+    });
+
+    it('keeps the switch as it was when saving fails', async () => {
+      given(EVENT, 'ENABLED');
+      WhatsappVoiceCallsAPI.updateSettings.mockRejectedValue(new Error('500'));
+      await mountPage();
+      await byTestId('whatsapp-outbound-calls-switch').trigger('click');
+      await flushPromises();
+
+      expect(
+        byTestId('whatsapp-outbound-calls-switch').attributes('aria-checked')
+      ).toBe('false');
+      expect(alert).toHaveBeenCalledWith(
+        'Não foi possível salvar as configurações de ligação'
+      );
+    });
+
+    it('locks "Fazer ligações" while the account resource is off', async () => {
+      offModules.value = ['whatsapp_outbound_calls'];
+      given({ ...EVENT, outbound_enabled: true }, 'ENABLED');
+      await mountPage();
+
+      expect(stepStatus('outbound')).toContain('recurso desligado nesta conta');
+      expect(byTestId('whatsapp-outbound-calls-switch').exists()).toBe(false);
+      expect(summary()).toContain('Ligações funcionando');
+      expect(summary()).not.toContain('passo 4');
+    });
   });
 
-  it('says when no calls event arrived yet, and when the last one did', async () => {
-    let wrapper = await mountPage();
-    expect(byTestId(wrapper, 'whatsapp-calls-last-event').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.STEPS.WEBHOOK.NO_EVENT'
+  describe('number at Meta', () => {
+    it('turns calling on after confirmation and moves to the next step', async () => {
+      given({ enabled: false }, 'DISABLED');
+      WhatsappVoiceCallsAPI.setMetaCalling.mockResolvedValue({
+        data: { status: 'ENABLED', error: null },
+      });
+      await mountPage();
+
+      expect(byTestId('whatsapp-calls-meta-requirement').text()).toContain(
+        '2.000'
+      );
+      await byTestId('whatsapp-calls-meta-enable').trigger('click');
+      expect(openDialog).toHaveBeenCalled();
+      expect(WhatsappVoiceCallsAPI.setMetaCalling).not.toHaveBeenCalled();
+      await confirmDialog();
+
+      expect(WhatsappVoiceCallsAPI.setMetaCalling).toHaveBeenCalledWith(
+        6,
+        true
+      );
+      expect(alert).toHaveBeenCalledWith('Ligações ativadas no número');
+      expect(openSteps()).toEqual(['receive']);
+      expect(document.activeElement).toBe(
+        byTestId('whatsapp-calls-summary').element
+      );
+    });
+
+    it.each([
+      ['138015', '2.000 clientes por dia', false],
+      ['138018', 'assinar o campo "calls"', true],
+      ['190', 'A conexão com a Meta expirou', true],
+      ['100', 'Resposta da Meta: Bad number', false],
+    ])(
+      'explains on the step itself why Meta refused (%s)',
+      async (code, text, configuration) => {
+        given({ enabled: false }, 'DISABLED');
+        WhatsappVoiceCallsAPI.setMetaCalling.mockRejectedValue({
+          response: {
+            data: { status: 'ERROR', error: { code, message: 'Bad number' } },
+          },
+        });
+        await mountPage();
+        await byTestId('whatsapp-calls-meta-enable').trigger('click');
+        await confirmDialog();
+
+        expect(
+          step('number')
+            .find('[data-test-id="whatsapp-calls-meta-error"]')
+            .text()
+        ).toContain(text);
+        expect(byTestId('whatsapp-calls-meta-configuration').exists()).toBe(
+          configuration
+        );
+        // Still off, so the user can try again.
+        expect(byTestId('whatsapp-calls-meta-enable').exists()).toBe(true);
+        expect(openSteps()).toEqual(
+          code === '138018' ? ['number', 'events'] : ['number']
+        );
+      }
     );
 
-    WhatsappVoiceCallsAPI.getSettings.mockResolvedValue({
-      data: settings({ last_calls_event_at: '2026-12-17T18:00:00Z' }),
+    it('says it could not confirm at Meta and keeps what is on', async () => {
+      given({ ...EVENT, outbound_enabled: true }, 'ERROR', {
+        code: '190',
+        message: 'Session has expired',
+      });
+      await mountPage();
+
+      expect(summary()).toContain('Não deu para confirmar o número na Meta');
+      expect(stepStatus('number')).toBe('Com problema');
+      expect(stepStatus('receive')).toBe('Pronto');
+      expect(byTestId('whatsapp-calls-meta-enable').exists()).toBe(false);
+      await byTestId('whatsapp-calls-meta-configuration').trigger('click');
+      expect(wrapper.emitted('goToConfiguration')).toHaveLength(1);
     });
-    wrapper = await mountPage();
-    expect(byTestId(wrapper, 'whatsapp-calls-last-event').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.STEPS.WEBHOOK.LAST_EVENT'
-    );
+
+    it('lets the user turn it on when Meta does not send the status', async () => {
+      given({ enabled: false }, 'UNKNOWN');
+      await mountPage();
+
+      expect(byTestId('whatsapp-calls-meta-error').text()).toContain(
+        'A Meta não informou'
+      );
+      expect(byTestId('whatsapp-calls-meta-enable').exists()).toBe(true);
+    });
+
+    it('checks the status again', async () => {
+      await mountPage();
+      given({}, 'DISABLED');
+      await byTestId('whatsapp-calls-meta-recheck').trigger('click');
+      await flushPromises();
+
+      expect(WhatsappVoiceCallsAPI.getMetaStatus).toHaveBeenCalledTimes(2);
+      expect(byTestId('whatsapp-calls-meta-status').text()).toContain(
+        'desativadas na Meta'
+      );
+    });
   });
 
-  it('formats the last calls event date in Chatwoot locales like pt_BR', async () => {
-    WhatsappVoiceCallsAPI.getSettings.mockResolvedValue({
-      data: settings({ last_calls_event_at: '2026-12-17T18:00:00Z' }),
-    });
-    const plugins = config.global.plugins;
-    config.global.plugins = [
-      createI18n({ legacy: false, locale: 'pt_BR', messages: {} }),
-      FloatingVue,
-    ];
-    let wrapper;
-    try {
-      wrapper = await mountPage();
-    } finally {
-      config.global.plugins = plugins;
-    }
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-card').exists()).toBe(true);
-    expect(byTestId(wrapper, 'whatsapp-calls-last-event').exists()).toBe(true);
-  });
-
-  it('reads the calling status of the number at Meta', async () => {
-    const wrapper = await mountPage();
-
-    expect(WhatsappVoiceCallsAPI.getMetaStatus).toHaveBeenCalledWith(6);
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-status').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.META.ENABLED'
+  it('shows no step until the inbox and Meta answered', async () => {
+    let answer;
+    WhatsappVoiceCallsAPI.getMetaStatus.mockReturnValue(
+      new Promise(resolve => {
+        answer = resolve;
+      })
     );
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-disable').exists()).toBe(
-      true
-    );
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-enable').exists()).toBe(
-      false
-    );
-    expect(byTestId(wrapper, 'whatsapp-outbound-calls-warning').exists()).toBe(
-      false
-    );
-  });
+    await mountPage();
+    expect(byTestId('whatsapp-calls-loading').exists()).toBe(true);
+    expect(byTestId('whatsapp-calls-summary').exists()).toBe(false);
 
-  it('turns calling on after confirmation and shows the new status', async () => {
-    WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
-      data: { status: 'DISABLED', error: null },
-    });
-    WhatsappVoiceCallsAPI.setMetaCalling.mockResolvedValue({
-      data: { status: 'ENABLED', error: null },
-    });
-    const wrapper = await mountPage();
-
-    expect(byTestId(wrapper, 'whatsapp-outbound-calls-warning').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.NEEDS_META'
-    );
-    expect(byTestId(wrapper, 'whatsapp-calls-needs-meta').exists()).toBe(true);
-
-    await byTestId(wrapper, 'whatsapp-calls-meta-enable').trigger('click');
-    expect(openDialog).toHaveBeenCalled();
-    expect(WhatsappVoiceCallsAPI.setMetaCalling).not.toHaveBeenCalled();
-
-    wrapper.findComponent(DialogStub).vm.$emit('confirm');
+    answer({ data: { status: 'ENABLED', error: null } });
     await flushPromises();
-
-    expect(WhatsappVoiceCallsAPI.setMetaCalling).toHaveBeenCalledWith(6, true);
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-status').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.META.ENABLED'
-    );
-    expect(alert).toHaveBeenCalledWith(
-      'WHATSAPP_VOICE_CALL.SETTINGS.META.ENABLED_OK'
-    );
+    expect(byTestId('whatsapp-calls-loading').exists()).toBe(false);
+    expect(byTestId('whatsapp-calls-summary').exists()).toBe(true);
   });
 
-  it('turns calling off after confirmation', async () => {
-    WhatsappVoiceCallsAPI.setMetaCalling.mockResolvedValue({
-      data: { status: 'DISABLED', error: null },
-    });
-    const wrapper = await mountPage();
+  it('offers to try again when the settings do not load', async () => {
+    WhatsappVoiceCallsAPI.getSettings.mockRejectedValueOnce(new Error('500'));
+    await mountPage();
+    expect(byTestId('whatsapp-calls-load-error').exists()).toBe(true);
+    expect(byTestId('whatsapp-calls-summary').exists()).toBe(false);
 
-    await byTestId(wrapper, 'whatsapp-calls-meta-disable').trigger('click');
-    wrapper.findComponent(DialogStub).vm.$emit('confirm');
+    await byTestId('whatsapp-calls-load-retry').trigger('click');
     await flushPromises();
-
-    expect(WhatsappVoiceCallsAPI.setMetaCalling).toHaveBeenCalledWith(6, false);
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-status').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.META.DISABLED'
-    );
+    expect(byTestId('whatsapp-calls-summary').exists()).toBe(true);
   });
 
-  it('explains an expired token and links to the Configuration tab', async () => {
-    WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
-      data: {
-        status: 'ERROR',
-        error: { code: '190', message: 'Session has expired' },
-      },
-    });
-    const wrapper = await mountPage();
-
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-status').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.META.UNKNOWN'
-    );
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-error').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.META.ERRORS.EXPIRED'
-    );
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-enable').exists()).toBe(
-      false
-    );
-    await byTestId(wrapper, 'whatsapp-calls-meta-configuration').trigger(
-      'click'
-    );
-    expect(wrapper.emitted('goToConfiguration')).toHaveLength(1);
-  });
-
-  it('shows Meta own message for other errors', async () => {
-    WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
-      data: { status: 'ERROR', error: { code: '100', message: 'Bad number' } },
-    });
-    const wrapper = await mountPage();
-
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-error').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.META.ERRORS.GENERIC'
-    );
-    expect(
-      byTestId(wrapper, 'whatsapp-calls-meta-configuration').exists()
-    ).toBe(false);
-  });
-
-  it('checks the status again on "Verificar de novo"', async () => {
-    const wrapper = await mountPage();
-    WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
-      data: { status: 'DISABLED', error: null },
-    });
-
-    await byTestId(wrapper, 'whatsapp-calls-meta-recheck').trigger('click');
-    await flushPromises();
-
-    expect(WhatsappVoiceCallsAPI.getMetaStatus).toHaveBeenCalledTimes(2);
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-status').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.META.DISABLED'
-    );
-  });
-
-  it('does not let agents turn calling on or off', async () => {
+  it('lets who is not an administrator see but not change', async () => {
     isAdmin.value = false;
-    WhatsappVoiceCallsAPI.getMetaStatus.mockResolvedValue({
-      data: { status: 'DISABLED', error: null },
-    });
-    const wrapper = await mountPage();
+    given({ enabled: true }, 'DISABLED');
+    await mountPage();
 
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-enable').exists()).toBe(
-      false
-    );
-    expect(byTestId(wrapper, 'whatsapp-calls-meta-admin-only').exists()).toBe(
-      true
-    );
+    expect(byTestId('whatsapp-calls-admin-only').exists()).toBe(true);
+    expect(byTestId('whatsapp-calls-meta-enable').exists()).toBe(false);
+    expect(byTestId('whatsapp-calls-switch').element.disabled).toBe(true);
   });
 
-  it('locks "Fazer ligações" with a notice while the account resource is off', async () => {
-    offModules.value = ['whatsapp_outbound_calls'];
-    WhatsappVoiceCallsAPI.getSettings.mockResolvedValue({
-      data: settings({ outbound_enabled: true }),
-    });
-    const wrapper = await mountPage();
-    const outbound = wrapper.findComponent(
-      '[data-test-id="whatsapp-outbound-calls-switch"]'
-    );
+  it('keeps all costs and limits, closed by default', async () => {
+    await mountPage();
+    const costs = byTestId('whatsapp-calls-costs');
 
-    expect(byTestId(wrapper, 'whatsapp-outbound-calls-warning').text()).toBe(
-      'WHATSAPP_VOICE_CALL.SETTINGS.OUTBOUND.RESOURCE_OFF'
+    expect(costs.element.open).toBe(false);
+    ['R$ 0,0556', 'gratuitas', '7 dias', '2 por semana', '100', '4 '].forEach(
+      text => expect(costs.text()).toContain(text)
     );
-    expect(outbound.props('modelValue')).toBe(false);
-    expect(outbound.props('disabled')).toBe(true);
-    const inbound = wrapper.findComponent(
-      '[data-test-id="whatsapp-calls-switch"]'
-    );
-    expect(inbound.props('modelValue')).toBe(true);
-    expect(inbound.props('disabled')).toBe(false);
+    expect(wrapper.text()).not.toContain('/webhooks/whatsapp');
   });
 
-  it('keeps "Fazer ligações" usable while the account resource is on', async () => {
-    const wrapper = await mountPage();
-    const outbound = wrapper.findComponent(
-      '[data-test-id="whatsapp-outbound-calls-switch"]'
+  it('formats the last event date and works in English', async () => {
+    given(EVENT, 'ENABLED');
+    await mountPage();
+    expect(byTestId('whatsapp-calls-last-event').text()).toContain(
+      '17/12/2026'
     );
-
-    expect(outbound.props('disabled')).toBe(false);
-    expect(byTestId(wrapper, 'whatsapp-outbound-calls-warning').exists()).toBe(
-      false
-    );
+    wrapper.unmount();
+    await mountPage('en');
+    expect(summary()).toContain('Calls are working');
+    expect(stepStatus('receive')).toBe('Ready');
   });
 });

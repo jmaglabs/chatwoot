@@ -4,6 +4,10 @@
 class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1::Accounts::BaseController
   requires_account_module :whatsapp_calls
   before_action :fetch_inbox
+  before_action :check_outbound_requirements, only: :update
+
+  # Meta: no app subscribed to the `calls` webhook field yet.
+  CALLS_FIELD_MISSING = '138018'.freeze
 
   def show
     render json: settings_payload
@@ -22,13 +26,40 @@ class Api::V1::Accounts::Inboxes::WhatsappVoiceCallSettingsController < Api::V1:
 
   # Turns Calling on or off for the number at Meta with the inbox token, then reads the status again.
   def meta_calling
-    api_client.update_calling_status(boolean_param(:enabled))
-    render json: read_meta_status
+    enabled = boolean_param(:enabled)
+    change_calling_status(enabled)
+    meta = read_meta_status
+    # Meta accepted the change but did not send the status back.
+    meta[:status] = enabled ? 'ENABLED' : 'DISABLED' if meta[:status] == 'UNKNOWN'
+    render json: meta
   rescue Whatsapp::VoiceCalls::ApiClient::Error => e
     render json: meta_error_payload(e), status: :unprocessable_entity
   end
 
   private
+
+  def change_calling_status(enabled)
+    api_client.update_calling_status(enabled)
+  rescue Whatsapp::VoiceCalls::ApiClient::Error => e
+    raise unless enabled && e.code.to_s == CALLS_FIELD_MISSING && @channel.subscribe_voice_call_webhook
+
+    api_client.update_calling_status(enabled)
+  end
+
+  # "Fazer ligações" needs "Receber ligações" and the account resource; the screen locks the step the same way.
+  def check_outbound_requirements
+    return unless boolean_param(:outbound_enabled)
+
+    receive_on = params.key?(:enabled) ? boolean_param(:enabled) : @channel.receive_voice_calls?
+    return render_outbound_error('receive_calls_off') unless receive_on
+    return if AccountModules.enabled?(Current.account, 'whatsapp_outbound_calls')
+
+    render_outbound_error('resource_off')
+  end
+
+  def render_outbound_error(code)
+    render json: { error: code }, status: :unprocessable_entity
+  end
 
   def api_client
     @api_client ||= Whatsapp::VoiceCalls::ApiClient.new(@channel)
