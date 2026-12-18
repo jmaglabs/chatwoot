@@ -1,12 +1,19 @@
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+
 export const TWILIO_DIALER_ROUTE = 'twilio_dialer';
 
 // Discador of the "Ligação (Twilio)" inboxes. Agents without a voice inbox see
 // an empty state; the server only lets them call from their own inboxes.
+// The page belongs to the account's Twilio resource (Super Admin > Recursos);
+// with it off, existing inboxes still ring and call from the conversation.
 export const routes = [
   {
     path: 'dialer',
     name: TWILIO_DIALER_ROUTE,
-    meta: { permissions: ['administrator', 'agent'] },
+    meta: {
+      featureFlag: FEATURE_FLAGS.CHANNEL_TWILIO,
+      permissions: ['administrator', 'agent'],
+    },
     component: () => import('./TwilioDialerPage.vue'),
   },
 ];

@@ -46,6 +46,6 @@ describe('TwilioDialpad', () => {
   it('drops the letters in the small in-call keypad', () => {
     const wrapper = mount(TwilioDialpad, { props: { size: 'sm' } });
     expect(wrapper.text()).not.toContain('ABC');
-    expect(wrapper.find('button').classes()).toContain('h-10');
+    expect(wrapper.find('button').classes()).toContain('h-11');
   });
 });

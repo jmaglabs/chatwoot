@@ -64,6 +64,7 @@ const ROUTES = {
 const FLAGS = {
   inbox_view: 'inbox_hub',
   webmail_dashboard: 'webmail',
+  twilio_dialer: 'channel_twilio',
   settings_integrations_webhook: 'api_and_webhooks',
 };
 
@@ -320,6 +321,22 @@ describe('Sidebar sections', () => {
     ]);
     const withoutVoice = await mountSidebar({ role: 'agent' });
     expect(itemsOf(withoutVoice, 'service')).not.toContain('Twilio Dialer');
+  });
+
+  it('hides the Webmail when the webmail resource is off', async () => {
+    const wrapper = await mountSidebar({ offFlags: ['webmail'] });
+    expect(itemsOf(wrapper, 'service')).not.toContain('Webmail');
+    expect(itemsOf(wrapper, 'service')).toContain('Conversation');
+  });
+
+  it('hides the Discador when the Twilio resource is off', async () => {
+    const wrapper = await mountSidebar({
+      role: 'agent',
+      inboxes: [{ id: 3, channel_type: 'Channel::TwilioVoice' }],
+      offFlags: ['channel_twilio'],
+    });
+    expect(itemsOf(wrapper, 'service')).not.toContain('Twilio Dialer');
+    expect(itemsOf(wrapper, 'service')).toContain('Conversation');
   });
 
   it('lights "See all" only on screens without their own entry', async () => {

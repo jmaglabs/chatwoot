@@ -1004,14 +1004,14 @@ const isEntryVisible = entry => {
   return Boolean(entry.to) && isAllowed(entry.to);
 };
 
-// A section shows when at least one of its own entries is allowed: the
-// "See all" link alone does not make a section.
+// A section lists only the entries this person and account may open, and shows
+// when at least one is left: the "See all" link alone does not make a section.
 const menuSections = computed(() =>
   SECTION_ORDER.filter(name =>
     sectionEntries.value[name].some(isEntryVisible)
   ).map(name => {
     const hub = SECTION_HUBS[name];
-    const entries = sectionEntries.value[name];
+    const entries = sectionEntries.value[name].filter(isEntryVisible);
     return {
       name,
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys

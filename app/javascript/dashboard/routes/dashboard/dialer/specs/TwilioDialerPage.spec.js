@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
 import { emitter } from 'shared/helpers/mitt';
 import TwilioVoiceCallsAPI from 'dashboard/api/twilioVoiceCalls';
+import { unavailableRouteModule } from 'dashboard/helper/accountModules';
+import { routes } from '../dialer.routes';
 import TwilioDialerPage from '../TwilioDialerPage.vue';
 
 // No real call: the API and the call composable are fakes.
@@ -235,5 +237,25 @@ describe('TwilioDialerPage', () => {
     expect(wrapper.text()).toContain(
       'TWILIO_VOICE_CALL.DIALER.RECORDING_ERROR'
     );
+  });
+});
+
+describe('Discador route', () => {
+  const moduleFor = features =>
+    unavailableRouteModule({ id: 1, features }, routes);
+
+  it('belongs to the Twilio resource of the account', () => {
+    expect(moduleFor({ channel_twilio: true })).toBeNull();
+    expect(moduleFor({ channel_twilio: false })).toBe('channel_twilio');
+  });
+
+  it('does not depend on the WhatsApp call resources', () => {
+    expect(
+      moduleFor({
+        channel_twilio: true,
+        whatsapp_calls: false,
+        whatsapp_outbound_calls: false,
+      })
+    ).toBeNull();
   });
 });
