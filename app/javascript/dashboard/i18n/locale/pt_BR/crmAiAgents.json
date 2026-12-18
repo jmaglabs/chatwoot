@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "Agentes de IA",
     "TITLE": "Agentes de IA",
-    "DESCRIPTION": "Os agentes respondem os clientes nas caixas de entrada que você escolher. Uma caixa pode ter um agente de triagem, que atende primeiro, e vários especialistas. Cada caixa usa agentes internos ou um robô externo, cadastrado em Configurações › Robôs (API e MCP), nunca os dois.",
+    "DESCRIPTION": "Os agentes respondem os clientes nas caixas de entrada que você escolher. Cada caixa usa estes agentes ou um robô externo, cadastrado em Configurações › Robôs (API e MCP), nunca os dois.",
     "LOAD_ERROR": "Não foi possível carregar os agentes de IA.",
     "RETRY": "Tentar de novo",
     "CANCEL": "Cancelar",

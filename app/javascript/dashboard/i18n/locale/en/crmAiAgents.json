@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "AI Agents",
     "TITLE": "AI Agents",
-    "DESCRIPTION": "Agents answer customers in the inboxes you choose. An inbox can have one triage agent, which answers first, and several specialists. Each inbox uses internal agents or an external bot, added in Settings › Bots (API and MCP), never both.",
+    "DESCRIPTION": "Agents answer customers in the inboxes you choose. Each inbox uses these agents or an external bot, added in Settings › Bots (API and MCP), never both.",
     "LOAD_ERROR": "Could not load the AI agents.",
     "RETRY": "Try again",
     "CANCEL": "Cancel",
