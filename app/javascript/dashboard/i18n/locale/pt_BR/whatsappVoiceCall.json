@@ -42,7 +42,7 @@
       "OPEN_CONFIGURATION": "Abrir a aba Configuração",
       "SUMMARY": {
         "WORKING": "Ligações funcionando",
-        "WORKING_BODY": "Quando um cliente liga, toca para os agentes desta caixa que estiverem Online.",
+        "WORKING_BODY": "Quando um cliente liga, toca para quem estiver Online: agentes desta caixa e administradores.",
         "OUTBOUND_ON": "Os agentes também podem ligar para os clientes.",
         "OUTBOUND_OPTIONAL": "Se quiser que os agentes também liguem, use o passo 4.",
         "PROGRESS": "{ready} de {total} passos prontos",
@@ -104,7 +104,7 @@
       },
       "RECEIVE": {
         "TITLE": "Receber ligações",
-        "BODY": "Quando um cliente liga, toca para os agentes desta caixa que estiverem Online. Eles atendem no navegador; permita o microfone quando o navegador pedir.",
+        "BODY": "Quando um cliente liga, toca para quem estiver Online: agentes desta caixa e administradores. Eles atendem no navegador; permita o microfone quando o navegador pedir.",
         "MISSED": "Sem resposta em 60 segundos, a ligação fica registrada como perdida.",
         "PAYMENT": "Receber é grátis, mas a Meta exige uma forma de pagamento válida na conta. Sem ela, as ligações dos clientes falham.",
         "TURN_ON": "Ligar \"Receber ligações\"",
@@ -129,6 +129,35 @@
         "PROBLEM": "Está ligado aqui, mas o número está desativado na Meta. Termine o passo 1.",
         "ENABLED": "Ligações feitas pelos agentes ativadas",
         "DISABLED": "Ligações feitas pelos agentes desativadas"
+      },
+      "CAPTURE": {
+        "TITLE": "Gravar e transcrever ligações",
+        "PROBLEM": "Está ligado aqui, mas o número está desativado na Meta. Termine o passo 1.",
+        "STATUS": {
+          "RECORDING": "Gravando",
+          "TRANSCRIBING": "Transcrevendo",
+          "BOTH": "Gravando e transcrevendo"
+        },
+        "RECORD": "Gravar ligações",
+        "RECORD_HELP": "O áudio fica na conversa, para quem já pode ver a conversa.",
+        "TRANSCRIBE": "Transcrever ligações",
+        "TRANSCRIBE_HELP": "O texto do que foi falado fica na conversa. O idioma é reconhecido sozinho.",
+        "LANGUAGE": "Idioma do aviso",
+        "PURPOSE": "Motivo",
+        "PURPOSE_PLACEHOLDER": "Ex.: melhorar o atendimento",
+        "PURPOSE_HELP": "Obrigatório. Escreva no idioma do aviso, porque a Meta lê este texto na ligação.",
+        "PURPOSE_REQUIRED": "Escreva o motivo. A Meta não aceita a ligação sem ele.",
+        "PREVIEW": "O que os dois lados ouvem no começo da ligação:",
+        "NOTES": {
+          "ANNOUNCED": "Vale para ligações recebidas e feitas. Só começa depois do aviso.",
+          "PRICE": "Hoje a Meta não cobra por isto, mas já avisou que vai cobrar. Ela ainda não disse quando.",
+          "NETWORK": "Se o cliente trocar de rede durante a ligação (do Wi-Fi para o 4G, por exemplo), a gravação pode ficar cortada.",
+          "KEPT": "O áudio e o texto ficam guardados enquanto a conversa existir."
+        },
+        "SAVE": "Salvar",
+        "UNSAVED": "Alterações não salvas",
+        "SAVED": "Escolha salva. Vale a partir da próxima ligação.",
+        "TURNED_OFF": "Gravação e transcrição desligadas"
       },
       "COSTS": {
         "TITLE": "Ver custos e limites",
@@ -157,7 +186,7 @@
         },
         "RECEIVE_OFF": {
           "TITLE": "Desligar \"Receber ligações\"?",
-          "DESCRIPTION": "\"Fazer ligações\" depende deste passo e desliga junto. Para voltar a ligar para clientes, será preciso ligar os dois de novo.",
+          "DESCRIPTION": "Fazer, gravar e transcrever ligações dependem deste passo e desligam junto. Para usar de novo, será preciso ligar cada um.",
           "CONFIRM": "Desligar"
         }
       }
@@ -201,6 +230,26 @@
         "outside_messaging_window": "Para pedir permissão, o cliente precisa ter mandado mensagem nas últimas 24 horas.",
         "invalid_offer": "O navegador não conseguiu preparar a ligação. Tente de novo.",
         "sip_active": "Este número está ligado a outro sistema de ligações, por isso não dá para ligar por aqui. Avise um administrador da conta."
+      }
+    },
+    "CAPTURES": {
+      "RECORDING": "Gravação da ligação",
+      "PLAY": "Ouvir gravação",
+      "RECORDING_PENDING": "Preparando a gravação…",
+      "RECORDING_FAILED": "Gravação indisponível.",
+      "RECORDING_ERROR": "Não foi possível abrir a gravação. Tente de novo.",
+      "CANNOT_PLAY": "Este navegador não toca esta gravação.",
+      "DOWNLOAD": "Baixar o áudio",
+      "FILE_NAME": "ligacao",
+      "SHOW_TRANSCRIPT": "Ver transcrição",
+      "HIDE_TRANSCRIPT": "Esconder transcrição",
+      "TRANSCRIPT_PENDING": "Preparando a transcrição…",
+      "TRANSCRIPT_FAILED": "Transcrição indisponível.",
+      "TRANSCRIPT_ERROR": "Não foi possível abrir a transcrição. Tente de novo.",
+      "TRANSCRIPT_EMPTY": "Sem texto: ninguém falou ou a Meta não transcreve este idioma.",
+      "SPEAKER": {
+        "AGENT": "Atendente",
+        "CONTACT": "Cliente"
       }
     }
   }

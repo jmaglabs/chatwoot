@@ -42,7 +42,7 @@
       "OPEN_CONFIGURATION": "Open the Configuration tab",
       "SUMMARY": {
         "WORKING": "Calls are working",
-        "WORKING_BODY": "When a customer calls, it rings for the agents of this inbox who are Online.",
+        "WORKING_BODY": "When a customer calls, it rings for whoever is Online: agents of this inbox and administrators.",
         "OUTBOUND_ON": "Agents can also call customers.",
         "OUTBOUND_OPTIONAL": "If you want agents to call too, use step 4.",
         "PROGRESS": "{ready} of {total} steps ready",
@@ -104,7 +104,7 @@
       },
       "RECEIVE": {
         "TITLE": "Receive calls",
-        "BODY": "When a customer calls, it rings for the agents of this inbox who are Online. They answer in the browser; allow the microphone when the browser asks.",
+        "BODY": "When a customer calls, it rings for whoever is Online: agents of this inbox and administrators. They answer in the browser; allow the microphone when the browser asks.",
         "MISSED": "A call not answered in 60 seconds is logged as missed.",
         "PAYMENT": "Receiving is free, but Meta requires a valid payment method on the account. Without it, calls from customers fail.",
         "TURN_ON": "Turn on \"Receive calls\"",
@@ -129,6 +129,35 @@
         "PROBLEM": "It is on here, but the number is turned off at Meta. Finish step 1.",
         "ENABLED": "Calls made by agents turned on",
         "DISABLED": "Calls made by agents turned off"
+      },
+      "CAPTURE": {
+        "TITLE": "Record and transcribe calls",
+        "PROBLEM": "It is on here, but the number is turned off at Meta. Finish step 1.",
+        "STATUS": {
+          "RECORDING": "Recording",
+          "TRANSCRIBING": "Transcribing",
+          "BOTH": "Recording and transcribing"
+        },
+        "RECORD": "Record calls",
+        "RECORD_HELP": "The audio stays in the conversation, for people who can already see it.",
+        "TRANSCRIBE": "Transcribe calls",
+        "TRANSCRIBE_HELP": "The text of what was said stays in the conversation. The language is detected automatically.",
+        "LANGUAGE": "Announcement language",
+        "PURPOSE": "Purpose",
+        "PURPOSE_PLACEHOLDER": "E.g. improving our service",
+        "PURPOSE_HELP": "Required. Write it in the announcement language, because Meta reads this text on the call.",
+        "PURPOSE_REQUIRED": "Write the purpose. Meta does not accept the call without it.",
+        "PREVIEW": "What both sides hear at the start of the call:",
+        "NOTES": {
+          "ANNOUNCED": "Applies to calls received and made. It only starts after the announcement.",
+          "PRICE": "Meta does not charge for this today, but it has announced that it will. It has not said when.",
+          "NETWORK": "If the customer changes network during the call (from Wi-Fi to 4G, for example), the recording may be cut.",
+          "KEPT": "The audio and the text are kept for as long as the conversation exists."
+        },
+        "SAVE": "Save",
+        "UNSAVED": "Unsaved changes",
+        "SAVED": "Saved. It applies from the next call on.",
+        "TURNED_OFF": "Recording and transcription turned off"
       },
       "COSTS": {
         "TITLE": "See costs and limits",
@@ -157,7 +186,7 @@
         },
         "RECEIVE_OFF": {
           "TITLE": "Turn off \"Receive calls\"?",
-          "DESCRIPTION": "\"Make calls\" depends on this step and turns off with it. To call customers again, you will need to turn both on again.",
+          "DESCRIPTION": "Making, recording and transcribing calls depend on this step and turn off with it. To use them again, you will need to turn each one on.",
           "CONFIRM": "Turn off"
         }
       }
@@ -201,6 +230,26 @@
         "outside_messaging_window": "To ask for permission, the customer must have messaged you in the last 24 hours.",
         "invalid_offer": "The browser could not prepare the call. Try again.",
         "sip_active": "This number is connected to another calling system, so you cannot call from here. Tell an account administrator."
+      }
+    },
+    "CAPTURES": {
+      "RECORDING": "Call recording",
+      "PLAY": "Play recording",
+      "RECORDING_PENDING": "Preparing the recording…",
+      "RECORDING_FAILED": "Recording unavailable.",
+      "RECORDING_ERROR": "Could not open the recording. Try again.",
+      "CANNOT_PLAY": "This browser cannot play this recording.",
+      "DOWNLOAD": "Download the audio",
+      "FILE_NAME": "call",
+      "SHOW_TRANSCRIPT": "Show transcript",
+      "HIDE_TRANSCRIPT": "Hide transcript",
+      "TRANSCRIPT_PENDING": "Preparing the transcript…",
+      "TRANSCRIPT_FAILED": "Transcript unavailable.",
+      "TRANSCRIPT_ERROR": "Could not open the transcript. Try again.",
+      "TRANSCRIPT_EMPTY": "No text: nobody spoke, or Meta does not transcribe this language.",
+      "SPEAKER": {
+        "AGENT": "Agent",
+        "CONTACT": "Customer"
       }
     }
   }

@@ -12,6 +12,8 @@ class Whatsapp::VoiceCalls::ApiClient
   end
 
   DEFAULT_API_VERSION = 'v23.0'.freeze
+  # SystemCallError covers every Errno (refused, reset, unreachable, timed out); IOError covers EOFError.
+  NETWORK_ERRORS = [Timeout::Error, SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError, Net::ProtocolError].freeze
 
   def initialize(channel)
     @channel = channel
@@ -22,7 +24,8 @@ class Whatsapp::VoiceCalls::ApiClient
   end
 
   def accept(call_id, sdp_answer, callback_data: nil)
-    post_action(call_id, 'accept', session: { sdp_type: 'answer', sdp: sdp_answer }, biz_opaque_callback_data: callback_data)
+    post_action(call_id, 'accept', session: { sdp_type: 'answer', sdp: sdp_answer }, biz_opaque_callback_data: callback_data,
+                                   **@channel.voice_call_capture_params)
   end
 
   def reject(call_id)
@@ -37,8 +40,9 @@ class Whatsapp::VoiceCalls::ApiClient
   # Returns Meta's call id (wacid...). Meta's SDP answer arrives later in the `connect` webhook.
   def connect(identifier, sdp_offer, callback_data:)
     body = { messaging_product: 'whatsapp', **recipient_params(identifier), action: 'connect',
-             session: { sdp_type: 'offer', sdp: sdp_offer }, biz_opaque_callback_data: callback_data, **messaging_account_params }
-    response = HTTParty.post(calls_url, headers: headers, body: body.to_json, timeout: 15)
+             session: { sdp_type: 'offer', sdp: sdp_offer }, biz_opaque_callback_data: callback_data, **messaging_account_params,
+             **@channel.voice_call_capture_params }
+    response = with_network_errors { HTTParty.post(calls_url, headers: headers, body: body.to_json, timeout: 15) }
     call_id = response.parsed_response.dig('calls', 0, 'id') if response.success? && response.parsed_response.is_a?(Hash)
     return call_id if call_id.present?
 
@@ -48,7 +52,7 @@ class Whatsapp::VoiceCalls::ApiClient
   # Call permission of one contact: { 'permission' => { 'status' => ... }, 'actions' => [...] }.
   def call_permissions(identifier)
     key = identifier.to_s.match?(RegexHelper::WHATSAPP_BSUID_REGEX) ? :recipient : :user_wa_id
-    response = HTTParty.get("#{base_url}/call_permissions", headers: headers, query: { key => identifier }, timeout: 10)
+    response = with_network_errors { HTTParty.get("#{base_url}/call_permissions", headers: headers, query: { key => identifier }, timeout: 10) }
     return response.parsed_response if response.success? && response.parsed_response.is_a?(Hash)
 
     raise_error('call_permissions', response)
@@ -72,6 +76,18 @@ class Whatsapp::VoiceCalls::ApiClient
     update_settings(calling: { sip: { status: 'DISABLED' } })
   end
 
+  # Recording or transcript of a call, as a Tempfile. The link in the webhook lives 5 minutes, so a new one is always
+  # asked with the media id (GET /<MEDIA_ID>). The link only opens with the inbox token and never leaves the server.
+  def download_media(media_id, max_size:)
+    response = with_network_errors { HTTParty.get("#{api_root}/#{media_id}", headers: headers, timeout: 10) }
+    url = response.parsed_response['url'] if response.success? && response.parsed_response.is_a?(Hash)
+    raise_error('media', response) if url.blank?
+
+    Down.download(url, headers: headers.slice('Authorization'), max_size: max_size, open_timeout: 10, read_timeout: 60)
+  rescue Down::Error => e
+    raise Error.new("media download failed (#{e.class})", code: 'download')
+  end
+
   private
 
   def update_settings(body)
@@ -83,7 +99,7 @@ class Whatsapp::VoiceCalls::ApiClient
 
   def with_network_errors
     yield
-  rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, Errno::ECONNREFUSED, Errno::ECONNRESET, OpenSSL::SSL::SSLError => e
+  rescue *NETWORK_ERRORS => e
     Rails.logger.warn("[WHATSAPP_VOICE_CALL] Meta unreachable channel_id=#{@channel.id}: #{e.class}")
     raise Error.new('Meta unreachable', code: 'network')
   end
@@ -103,7 +119,7 @@ class Whatsapp::VoiceCalls::ApiClient
 
   def post_action(call_id, action, extra = {})
     body = { messaging_product: 'whatsapp', call_id: call_id, action: action }.merge(extra.compact)
-    response = HTTParty.post(calls_url, headers: headers, body: body.to_json, timeout: 15)
+    response = with_network_errors { HTTParty.post(calls_url, headers: headers, body: body.to_json, timeout: 15) }
     return true if response.success? && response.parsed_response.is_a?(Hash) && response.parsed_response['success']
 
     raise_error(action, response)
@@ -121,9 +137,12 @@ class Whatsapp::VoiceCalls::ApiClient
   end
 
   def base_url
+    "#{api_root}/#{@channel.provider_config['phone_number_id']}"
+  end
+
+  def api_root
     base = ENV.fetch('WHATSAPP_CLOUD_BASE_URL', 'https://graph.facebook.com')
-    version = ENV.fetch('WHATSAPP_CALLING_API_VERSION', DEFAULT_API_VERSION)
-    "#{base}/#{version}/#{@channel.provider_config['phone_number_id']}"
+    "#{base}/#{ENV.fetch('WHATSAPP_CALLING_API_VERSION', DEFAULT_API_VERSION)}"
   end
 
   def headers

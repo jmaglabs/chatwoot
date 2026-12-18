@@ -10,7 +10,13 @@
 // While the number is tied to another calling system (SIP), calls do not reach
 // Chatwoot even with Calling on at Meta: the number step has a problem and
 // nothing after it is ready.
-export const CALL_STEPS = ['NUMBER', 'RECEIVE', 'EVENTS', 'OUTBOUND'];
+export const CALL_STEPS = [
+  'NUMBER',
+  'RECEIVE',
+  'EVENTS',
+  'OUTBOUND',
+  'CAPTURE',
+];
 const REQUIRED_STEPS = ['NUMBER', 'RECEIVE', 'EVENTS'];
 const SIP = 'SIP';
 // Meta answered that calls cannot reach Chatwoot (no answer does not count).
@@ -48,6 +54,16 @@ const outboundState = ({ metaStatus, receiveOn, outboundOn, resourceOn }) => {
   return { state: 'optional' };
 };
 
+// Recording and transcription, for calls received and made.
+const captureState = ({ metaStatus, receiveOn, captureOn }) => {
+  if (receiveOn && captureOn) {
+    return { state: isNumberOff(metaStatus) ? 'problem' : 'done' };
+  }
+  if (metaStatus !== 'ENABLED') return { state: 'blocked', blockedBy: 1 };
+  if (!receiveOn) return { state: 'blocked', blockedBy: 2 };
+  return { state: 'optional' };
+};
+
 export const buildCallSteps = ({ sipOn = false, ...rest }) => {
   const context = sipOn ? { ...rest, metaStatus: SIP } : rest;
   const { metaStatus, receiveOn } = context;
@@ -56,6 +72,7 @@ export const buildCallSteps = ({ sipOn = false, ...rest }) => {
     RECEIVE: receiveState(metaStatus, receiveOn),
     EVENTS: eventsState(context),
     OUTBOUND: outboundState(context),
+    CAPTURE: captureState(context),
   };
   const current =
     REQUIRED_STEPS.find(key => steps[key].state !== 'done') || null;
