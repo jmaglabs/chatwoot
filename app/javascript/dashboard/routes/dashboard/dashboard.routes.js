@@ -27,6 +27,7 @@ import { routes as crmAiEvolutionRoutes } from './crm/aiEvolution/aiEvolution.ro
 import { routes as followupRoutes } from './crm/followups/followup.routes';
 import { routes as crmCampaignRoutes } from './crm/campaigns/campaigns.routes';
 import { routes as dialerRoutes } from './dialer/dialer.routes';
+import { routes as callLogRoutes } from './callLog/callLog.routes';
 
 export default {
   routes: [
@@ -60,6 +61,7 @@ export default {
         ...followupRoutes,
         ...crmCampaignRoutes,
         ...dialerRoutes,
+        ...callLogRoutes,
         {
           path: 'crm/ads',
           name: 'crm_ads',
