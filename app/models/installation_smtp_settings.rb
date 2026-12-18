@@ -64,8 +64,10 @@ class InstallationSmtpSettings
     end
 
     def source
-      return :super_admin if current
+      current ? :super_admin : stack_source
+    end
 
+    def stack_source
       stack_configured? ? :stack : :none
     end
 
