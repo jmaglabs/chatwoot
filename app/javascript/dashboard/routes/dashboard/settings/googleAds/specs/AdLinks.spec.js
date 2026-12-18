@@ -136,6 +136,27 @@ describe('Tracked links of the Google ads', () => {
     expect(wrapper.find('.confirm').exists()).toBe(false);
   });
 
+  it('says that the link was not deleted', async () => {
+    AdLinksAPI.delete.mockRejectedValueOnce(new Error('x'));
+    const wrapper = await mountLinks();
+    await find(wrapper, 'ad-link-delete-7').trigger('click');
+    await wrapper.find('.confirm').trigger('click');
+    await flushPromises();
+    expect(find(wrapper, 'ad-links-error').text()).toContain(
+      'Não deu para apagar o link'
+    );
+    expect(find(wrapper, 'ad-link-7').exists()).toBe(true);
+  });
+
+  it('ties the inbox label to its select', async () => {
+    const wrapper = await mountLinks();
+    expect(find(wrapper, 'ad-links-full').exists()).toBe(false);
+    await find(wrapper, 'ad-links-new').trigger('click');
+    const label = wrapper.find('label[for="ad-link-inbox"]');
+    expect(label.text()).toBe('Caixa do WhatsApp');
+    expect(wrapper.find('select').attributes('id')).toBe('ad-link-inbox');
+  });
+
   it('says when no link can be created', async () => {
     let wrapper = await mountLinks([], []);
     expect(find(wrapper, 'ad-links-no-inbox').exists()).toBe(true);
@@ -143,6 +164,9 @@ describe('Tracked links of the Google ads', () => {
 
     wrapper = await mountLinks([link(), link({ id: 8 })]);
     expect(find(wrapper, 'ad-links-new').attributes('disabled')).toBeDefined();
+    expect(find(wrapper, 'ad-links-full').text()).toBe(
+      'Esta conta já tem 2 links. Apague um para criar outro.'
+    );
   });
 
   it('offers to load again', async () => {
