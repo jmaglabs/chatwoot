@@ -5,6 +5,11 @@ import {
   TEMPLATE_TYPES,
 } from 'dashboard/services/TemplateConstants';
 
+export const META_TEMPLATE_MANAGER_URL =
+  'https://business.facebook.com/latest/whatsapp_manager/message_templates';
+export const TWILIO_TEMPLATE_MANAGER_URL =
+  'https://console.twilio.com/us1/develop/sms/content-editor';
+
 const TEMPLATE_TYPE_KEYS = {
   [TEMPLATE_TYPES.WHATSAPP_TEXT]: 'TEXT',
   [TEMPLATE_TYPES.WHATSAPP_TEXT_HEADER]: 'TEXT',

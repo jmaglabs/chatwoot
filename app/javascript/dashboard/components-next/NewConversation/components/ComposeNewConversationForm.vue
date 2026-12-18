@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, provide } from 'vue';
+import { ref, computed, provide, watch } from 'vue';
 import { useVuelidate } from '@vuelidate/core';
 import { required, requiredIf } from '@vuelidate/validators';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
@@ -25,6 +25,7 @@ import EmailOptions from './EmailOptions.vue';
 import MessageEditor from './MessageEditor.vue';
 import ActionButtons from './ActionButtons.vue';
 import InboxEmptyState from './InboxEmptyState.vue';
+import TemplateRequiredNotice from './TemplateRequiredNotice.vue';
 import AttachmentPreviews from './AttachmentPreviews.vue';
 import CopilotReplyBottomPanel from 'dashboard/components/widgets/WootWriter/CopilotReplyBottomPanel.vue';
 
@@ -37,6 +38,7 @@ const props = defineProps({
   isCreatingContact: { type: Boolean, default: false },
   isFetchingInboxes: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
+  currentInboxId: { type: Number, default: null },
   isDirectUploadsEnabled: { type: Boolean, default: false },
   contactConversationsUiFlags: { type: Object, default: null },
   contactsUiFlags: { type: Object, default: null },
@@ -77,7 +79,10 @@ const state = props.formState || {
 const inboxTypes = computed(() => ({
   isEmail: props.targetInbox?.channelType === INBOX_TYPES.EMAIL,
   isTwilio: props.targetInbox?.channelType === INBOX_TYPES.TWILIO,
-  isWhatsapp: props.targetInbox?.channelType === INBOX_TYPES.WHATSAPP,
+  // WhatsApp Web (WAHA) has no templates and no 24-hour window: it sends free text like any other.
+  isOfficialWhatsapp:
+    props.targetInbox?.channelType === INBOX_TYPES.WHATSAPP &&
+    props.targetInbox?.provider !== 'waha',
   isWebWidget: props.targetInbox?.channelType === INBOX_TYPES.WEB,
   isApi: props.targetInbox?.channelType === INBOX_TYPES.API,
   isEmailOrWebWidget:
@@ -115,7 +120,7 @@ const effectiveChannelType = computed(() =>
 const validationRules = computed(() => ({
   selectedContact: { required },
   targetInbox: { required },
-  message: { required: requiredIf(!inboxTypes.value.isWhatsapp) },
+  message: { required: requiredIf(!inboxTypes.value.isOfficialWhatsapp) },
   subject: { required: requiredIf(inboxTypes.value.isEmail) },
 }));
 
@@ -227,6 +232,16 @@ const handleInboxAction = ({ value, action, channelType, medium, ...rest }) => {
   showInboxesDropdown.value = false;
   state.attachedFiles = [];
 };
+
+// Picks the sender when the choice is clear: the inbox on screen, or the only one that can send.
+watch(contactableInboxesList, inboxes => {
+  if (props.contactId || props.targetInbox) return;
+
+  const inbox =
+    inboxes.find(({ id }) => id === props.currentInboxId) ||
+    (inboxes.length === 1 && inboxes[0]);
+  if (inbox) handleInboxAction(inbox);
+});
 
 const removeSignatureFromMessage = () => {
   // Always remove the signature from message content when inbox/contact is removed
@@ -359,7 +374,7 @@ const handleSendTwilioMessage = async ({ message, templateParams }) => {
 
 const shouldShowMessageEditor = computed(() => {
   return (
-    !inboxTypes.value.isWhatsapp &&
+    !inboxTypes.value.isOfficialWhatsapp &&
     !showNoInboxAlert.value &&
     !inboxTypes.value.isTwilioWhatsapp
   );
@@ -418,6 +433,13 @@ useKeyboardEvents({
         @handle-inbox-action="handleInboxAction"
       />
 
+      <TemplateRequiredNotice
+        v-if="inboxTypes.isOfficialWhatsapp || inboxTypes.isTwilioWhatsapp"
+        :inbox-id="targetInbox.id"
+        :is-twilio="inboxTypes.isTwilioWhatsapp"
+        @leave="$emit('discard')"
+      />
+
       <EmailOptions
         v-if="inboxTypes.isEmail"
         v-model:cc-emails="state.ccEmails"
@@ -462,7 +484,7 @@ useKeyboardEvents({
     <ActionButtons
       v-else
       :attached-files="state.attachedFiles"
-      :is-whatsapp-inbox="inboxTypes.isWhatsapp"
+      :is-whatsapp-inbox="inboxTypes.isOfficialWhatsapp"
       :is-email-or-web-widget-inbox="inboxTypes.isEmailOrWebWidget"
       :is-twilio-sms-inbox="inboxTypes.isTwilioSMS"
       :is-twilio-whats-app-inbox="inboxTypes.isTwilioWhatsapp"

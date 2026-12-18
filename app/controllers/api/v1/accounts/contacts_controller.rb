@@ -30,8 +30,8 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
     render json: { error: 'Specify search string with parameter q' }, status: :unprocessable_entity if params[:q].blank? && return
 
     contacts = leads_or(Current.account.contacts).where(
-      'name ILIKE :search OR email ILIKE :search OR phone_number ILIKE :search OR contacts.identifier LIKE :search',
-      search: "%#{params[:q].strip}%"
+      'name ILIKE :search OR email ILIKE :search OR phone_number ILIKE :search OR contacts.identifier LIKE :search OR phone_number IN (:phones)',
+      search: "%#{params[:q].strip}%", phones: phone_lookup(params[:q].strip).phone_numbers
     )
     @contacts = fetch_contacts_with_has_more(contacts)
   end
@@ -90,8 +90,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
 
   def create
     ActiveRecord::Base.transaction do
-      @contact = Current.account.contacts.new(permitted_params.except(:avatar_url).merge(contact_type: :lead))
-      @contact.save!
+      @contact = contact_with_same_phone || Current.account.contacts.create!(permitted_params.except(:avatar_url).merge(contact_type: :lead))
       @contact_inbox = build_contact_inbox
       process_avatar_from_url
     end
@@ -165,6 +164,17 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
     results = results.first(RESULTS_PER_PAGE) if @has_more
     @contacts_count = results.size
     results
+  end
+
+  def phone_lookup(phone_number)
+    Contacts::PhoneLookupService.new(account: Current.account, phone_number: phone_number)
+  end
+
+  # The compose window only wants someone to write to, so a known phone gives the contact as it is.
+  def contact_with_same_phone
+    return unless ActiveModel::Type::Boolean.new.cast(params[:reuse_existing_phone])
+
+    phone_lookup(params[:phone_number]).perform_with_lock
   end
 
   def build_contact_inbox

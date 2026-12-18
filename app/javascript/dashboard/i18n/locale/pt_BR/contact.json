@@ -630,8 +630,10 @@
       "NO_INBOX_ALERT": "Não há caixas de entrada disponíveis para iniciar uma conversa com este contato.",
       "CONTACT_SELECTOR": {
         "LABEL": "Para:",
-        "TAG_INPUT_PLACEHOLDER": "Digite pelo menos 2 caracteres para pesquisar por nome, e-mail ou número de telefone",
-        "CONTACT_CREATING": "Criando contato..."
+        "TAG_INPUT_PLACEHOLDER": "Nome, e-mail ou número novo",
+        "CONTACT_CREATING": "Criando contato...",
+        "SEND_TO_NEW_NUMBER": "Enviar para {phoneNumber} (novo contato)",
+        "INCOMPLETE_NUMBER": "Número incompleto. Digite o DDD e o número. Para outro país, comece com + e o código do país."
       },
       "INBOX_SELECTOR": {
         "LABEL": "Via:",
@@ -672,6 +674,14 @@
       "ACTION_BUTTONS": {
         "DISCARD": "Descartar",
         "SEND": "Enviar ({keyCode})"
+      },
+      "TEMPLATE_NOTICE": {
+        "REQUIRED": "Este número usa o WhatsApp oficial: a primeira mensagem precisa ser um modelo aprovado. Escolha em “Selecione o modelo”.",
+        "EMPTY": "Este número usa o WhatsApp oficial, que só começa conversa com modelo aprovado, e ainda não há nenhum.",
+        "CREATE_IN_META": "Criar na Meta",
+        "CREATE_IN_TWILIO": "Criar na Twilio",
+        "SYNC": "Sincronizar modelos",
+        "ASK_ADMIN": "Peça a um administrador para criar um."
       }
     }
   }
