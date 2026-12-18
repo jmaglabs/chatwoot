@@ -12,12 +12,44 @@
       "support_cases": "Cases",
       "crm_followups": "Follow-ups",
       "new_reports": "New reports",
-      "meta_capi": "Meta CAPI"
+      "meta_capi": "Meta CAPI",
+      "channel_whatsapp_cloud": "WhatsApp official API (Cloud)",
+      "channel_whatsapp_embedded": "WhatsApp embedded signup",
+      "channel_whatsapp_waha": "WhatsApp unofficial (WAHA)",
+      "channel_twilio": "Twilio",
+      "channel_email": "Email",
+      "webmail": "Webmail",
+      "channel_instagram": "Instagram",
+      "channel_facebook": "Messenger",
+      "channel_tiktok": "TikTok",
+      "channel_telegram": "Telegram",
+      "channel_line": "LINE",
+      "channel_sms": "SMS",
+      "channel_website": "Website widget",
+      "channel_api": "API channel",
+      "whatsapp_outbound_calls": "Outbound WhatsApp calls",
+      "crm_campaigns": "CRM campaigns",
+      "campaigns": "Chatwoot campaigns",
+      "inbox_hub": "Inbox",
+      "external_contact_lookup": "External contact lookup",
+      "api_and_webhooks": "Webhooks",
+      "integrations": "Integrations",
+      "reports": "Reports",
+      "help_center": "Help center",
+      "automations": "Automations",
+      "macros": "Macros",
+      "data_import": "Data import",
+      "companies": "Companies"
     },
     "UNAVAILABLE": {
       "TITLE": "Module not available",
       "MESSAGE": "The {module} module is not turned on for this account. Ask the platform administrator to turn it on; your data is kept.",
       "GO_HOME": "Go to conversations"
+    },
+    "RESOURCE_OFF": {
+      "CREATE": "{module} was turned off for this account by the platform administrator. Ask them to turn it back on if you need an inbox with it.",
+      "NO_PROVIDER": "No WhatsApp provider is turned on for this account. Ask the platform administrator to turn one on.",
+      "INBOX_WARNING": "The {module} resource was turned off for this account by the platform administrator. This inbox keeps working, but new inboxes of this channel cannot be created."
     }
   }
 }

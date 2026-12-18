@@ -140,7 +140,10 @@ const externalLookupIntegration = useFunctionGetter(
   'external_contact_lookup'
 );
 const isExternalLookupEnabled = computed(
-  () => canUseCrm.value && !!externalLookupIntegration.value?.enabled
+  () =>
+    canUseCrm.value &&
+    isModuleOn(FEATURE_FLAGS.EXTERNAL_CONTACT_LOOKUP) &&
+    !!externalLookupIntegration.value?.enabled
 );
 const externalLookupContactKey = computed(() =>
   [

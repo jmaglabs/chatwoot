@@ -1,9 +1,11 @@
 import { frontendURL } from '../../../helper/URLHelper';
+import { FEATURE_FLAGS } from '../../../featureFlags';
 import { FOLDER_ROUTE_PATTERN, WEBMAIL_ROUTES } from './helpers/folders';
 
 const MailboxPage = () => import('./MailboxPage.vue');
 
 const meta = {
+  featureFlag: FEATURE_FLAGS.WEBMAIL,
   permissions: [
     'administrator',
     'agent',

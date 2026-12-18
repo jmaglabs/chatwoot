@@ -36,15 +36,105 @@ pt_BR:
     meta_capi:
       name: 'CAPI da Meta'
       description: 'Envia eventos de conversão à API de Conversões da Meta. Cada conta ainda liga o envio na própria página da Meta.'
+    channel_whatsapp_cloud:
+      name: 'WhatsApp API oficial (Cloud)'
+      description: 'Novas caixas de WhatsApp pela API oficial da Meta com configuração manual (token e número).'
+    channel_whatsapp_embedded:
+      name: 'WhatsApp cadastro integrado'
+      description: 'Novas caixas de WhatsApp pelo login da Meta (Embedded Signup).'
+    channel_whatsapp_waha:
+      name: 'WhatsApp não oficial (WAHA)'
+      description: 'Novas caixas de WhatsApp não oficial conectadas por QR code (WAHA).'
+    channel_twilio:
+      name: 'Twilio'
+      description: 'Novas caixas de SMS, WhatsApp e voz pela Twilio.'
+    channel_email:
+      name: 'E-mail'
+      description: 'Novas caixas de e-mail (IMAP/SMTP, Google e Microsoft).'
+    webmail:
+      name: 'Webmail'
+      description: 'Tela de Webmail para ler e responder e-mails como numa caixa de correio.'
+    channel_instagram:
+      name: 'Instagram'
+      description: 'Novas caixas do Instagram.'
+    channel_facebook:
+      name: 'Messenger'
+      description: 'Novas caixas do Facebook Messenger.'
+    channel_tiktok:
+      name: 'TikTok'
+      description: 'Novas caixas do TikTok.'
+    channel_telegram:
+      name: 'Telegram'
+      description: 'Novas caixas do Telegram.'
+    channel_line:
+      name: 'LINE'
+      description: 'Novas caixas do LINE.'
+    channel_sms:
+      name: 'SMS'
+      description: 'Novas caixas de SMS pela Bandwidth.'
+    channel_website:
+      name: 'Widget do site'
+      description: 'Novas caixas de chat no site (widget).'
+    channel_api:
+      name: 'Canal API'
+      description: 'Novas caixas do tipo API, para sistemas próprios.'
+    whatsapp_outbound_calls:
+      name: 'Ligações de WhatsApp feitas'
+      description: 'Botão "Ligar" na conversa e o pedido de permissão para ligar ao cliente.'
+    crm_campaigns:
+      name: 'Campanhas do CRM'
+      description: 'Campanhas do funil enviadas aos leads.'
+    campaigns:
+      name: 'Campanhas do Chatwoot'
+      description: 'Campanhas no site e envios em massa do Chatwoot.'
+    inbox_hub:
+      name: 'Caixa de Entrada'
+      description: 'A Caixa de Entrada no topo do menu, com os avisos de conversas e e-mails.'
+    external_contact_lookup:
+      name: 'Consulta de contato externo'
+      description: 'Consulta quem é o contato no sistema da própria conta.'
+    api_and_webhooks:
+      name: 'Webhooks'
+      description: 'Webhooks da conta, para avisar sistemas externos.'
+    integrations:
+      name: 'Integrações'
+      description: 'Aplicativos e integrações da conta (Slack, Dialogflow e outros).'
+    reports:
+      name: 'Relatórios'
+      description: 'Relatórios de conversas, agentes, caixas, etiquetas e times.'
+    help_center:
+      name: 'Central de ajuda'
+      description: 'Portais e artigos da central de ajuda.'
+    automations:
+      name: 'Automações'
+      description: 'Regras de automação da conta.'
+    macros:
+      name: 'Macros'
+      description: 'Macros nas configurações da conta.'
+    data_import:
+      name: 'Importar dados'
+      description: 'Importação de contatos e dados de outros sistemas.'
+    companies:
+      name: 'Empresas'
+      description: 'Lista e cadastro de empresas.'
   errors:
     account_modules:
       disabled: 'O módulo %{module} não está ativo nesta conta.'
   super_admin:
     accounts:
       modules:
-        title: 'Módulos'
+        title: 'Recursos'
         count: '%{on} de %{total} ligados'
-        description: 'Os módulos marcados ficam ligados nesta conta. Desligar um módulo esconde ele e para as automações dele; nenhum dado é apagado, e religar devolve tudo.'
-        save: 'Salvar módulos'
-        saved: 'Módulos da conta atualizados.'
-        unchanged: 'Nenhum módulo mudou.'
+        description: 'Os recursos marcados ficam ligados nesta conta. Desligar um recurso esconde ele do menu e das telas de criação, e a API recusa com 403 nas partes que já têm bloqueio, como a criação de caixas de entrada; nenhum dado é apagado, e religar devolve tudo.'
+        channels_note: 'Caixas de entrada que já existem continuam funcionando com o canal desligado; elas só mostram um aviso aos administradores.'
+        group_count: '%{on} de %{total}'
+        save: 'Salvar recursos'
+        saved: 'Recursos da conta atualizados.'
+        unchanged: 'Nenhum recurso mudou.'
+        groups:
+          channels: 'Canais'
+          calls: 'Ligações'
+          crm: 'Atendimento e CRM'
+          ai: 'IA e robôs'
+          integrations: 'Integrações'
+          reports: 'Relatórios e outros'

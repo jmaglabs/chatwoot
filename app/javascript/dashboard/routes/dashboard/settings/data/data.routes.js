@@ -1,4 +1,5 @@
 import { frontendURL } from '../../../../helper/URLHelper';
+import { FEATURE_FLAGS } from '../../../../featureFlags';
 import SettingsWrapper from '../SettingsWrapper.vue';
 import Index from './Index.vue';
 import Show from './Show.vue';
@@ -30,6 +31,7 @@ export default {
           name: 'settings_data_import_show',
           component: Show,
           meta: {
+            featureFlag: FEATURE_FLAGS.DATA_IMPORT,
             permissions: ['administrator', 'contact_manage'],
           },
         },

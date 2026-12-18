@@ -186,7 +186,10 @@ const copyConversationId = async () => {
         class="hidden md:flex"
       />
       <WhatsappCallButton
-        v-if="isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS)"
+        v-if="
+          isModuleOn(FEATURE_FLAGS.WHATSAPP_CALLS) &&
+          isModuleOn(FEATURE_FLAGS.WHATSAPP_OUTBOUND_CALLS)
+        "
         :conversation-id="currentChat.id"
         :inbox="inbox"
         :contact="currentContact"

@@ -1,5 +1,6 @@
 class Api::V1::Accounts::WebhooksController < Api::V1::Accounts::BaseController
   before_action :check_authorization
+  requires_account_module :api_and_webhooks
   before_action :fetch_webhook, only: [:update, :destroy]
 
   def index

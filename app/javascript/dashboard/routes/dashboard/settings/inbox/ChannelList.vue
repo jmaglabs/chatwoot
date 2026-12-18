@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
 
 import { useAccount } from 'dashboard/composables/useAccount';
+import { isChannelCardOn } from 'dashboard/helper/accountModules';
 
 import ChannelItem from 'dashboard/components/widgets/ChannelItem.vue';
 
@@ -99,7 +100,11 @@ const channelList = computed(() => {
     });
   }
 
-  return channels;
+  // A channel turned off in Super Admin > Recursos leaves the picker;
+  // inboxes that already exist keep working.
+  return channels.filter(channel =>
+    isChannelCardOn(currentAccount.value, channel.key)
+  );
 });
 
 const initChannelAuth = channel => {

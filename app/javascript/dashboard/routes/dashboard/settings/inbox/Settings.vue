@@ -37,7 +37,10 @@ import TwilioHealth from './components/TwilioHealth.vue';
 import WhatsappManualMigrationDialog from './components/WhatsappManualMigrationDialog.vue';
 import WhatsappManualMigrationBanner from './components/WhatsappManualMigrationBanner.vue';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
-import { isAccountModuleOff } from 'dashboard/helper/accountModules';
+import {
+  isAccountModuleOff,
+  offInboxChannelModule,
+} from 'dashboard/helper/accountModules';
 import SenderNameExamplePreview from './components/SenderNameExamplePreview.vue';
 import LockToSingleConversationPreview from './components/LockToSingleConversationPreview.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -156,6 +159,17 @@ export default {
     isModuleOn() {
       const account = this.getAccount(this.accountId);
       return flag => !isAccountModuleOff(account, flag);
+    },
+    // The channel of this inbox was turned off in Super Admin > Recursos:
+    // the inbox keeps working, only new inboxes of the channel are refused.
+    offChannelModule() {
+      return offInboxChannelModule(this.getAccount(this.accountId), this.inbox);
+    },
+    offChannelWarning() {
+      if (!this.offChannelModule) return '';
+      return this.$t('ACCOUNT_MODULES.RESOURCE_OFF.INBOX_WARNING', {
+        module: this.$t(`ACCOUNT_MODULES.NAMES.${this.offChannelModule}`),
+      });
     },
     senderNameHelpText() {
       return this.accountName
@@ -902,6 +916,21 @@ export default {
     </SettingIntroBanner>
     <section class="w-full overflow-auto py-8">
       <div class="max-w-7xl mx-auto w-full">
+        <Banner
+          v-if="offChannelModule"
+          color="amber"
+          class="mx-6 mb-4"
+          :class="bannerMaxWidth"
+          data-test-id="inbox-channel-resource-off"
+        >
+          <div class="flex items-start gap-3 text-start">
+            <Icon
+              icon="i-lucide-triangle-alert"
+              class="flex-shrink-0 size-4 mt-0.5"
+            />
+            <span class="min-w-0 break-words">{{ offChannelWarning }}</span>
+          </div>
+        </Banner>
         <InboxReconnectionRequired
           v-if="isBandwidthInbox && !inbox.bandwidth_oauth_enabled"
           :description="

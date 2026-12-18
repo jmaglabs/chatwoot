@@ -22,6 +22,11 @@ vi.mock('dashboard/composables/store', () => ({
   useStoreGetters: () => ({ getCurrentAccountId: { value: 1 } }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+// Super Admin > Recursos: the data_import resource can be turned off.
+const offModules = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/useAccountModules', () => ({
+  useAccountModules: () => ({ isModuleOn: flag => !offModules.has(flag) }),
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 vi.mock('../../components/BaseSettingsHeader.vue', () => ({
   default: { template: '<header><slot name="actions" /></header>' },
@@ -57,6 +62,7 @@ describe('data operation navigation', () => {
   });
 
   afterEach(() => {
+    offModules.clear();
     wrapper?.unmount();
     vi.useRealTimers();
     vi.clearAllMocks();
@@ -119,6 +125,17 @@ describe('data operation navigation', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'import' });
     expect(wrapper.findComponent(NewImportDialog).props('show')).toBe(true);
     expect(DataImportsAPI.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps only the exports when the data import resource is off', async () => {
+    offModules.add('data_import');
+    await openPage({ tab: 'import', action: 'import' });
+
+    expect(DataImportsAPI.get).not.toHaveBeenCalled();
+    expect(DataExportsAPI.get).toHaveBeenCalledTimes(1);
+    expect(wrapper.findComponent(NewImportDialog).props('show')).toBe(false);
+    expect(wrapper.findComponent(ExportTypeMenu).exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('DATA_IMPORTS.TABS.IMPORT');
   });
 
   it('keeps the selected export scope after consuming its draft', async () => {
