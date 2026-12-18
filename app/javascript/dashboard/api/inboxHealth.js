@@ -14,6 +14,14 @@ class InboxHealthAPI extends ApiClient {
     return axios.get(`${this.url}/${inboxId}/whatsapp_account_notices`);
   }
 
+  // FormData with only the changed fields of the WhatsApp business profile.
+  updateBusinessProfile(inboxId, formData) {
+    return axios.patch(
+      `${this.url}/${inboxId}/whatsapp_business_profile`,
+      formData
+    );
+  }
+
   registerWebhook(inboxId) {
     return axios.post(`${this.url}/${inboxId}/register_webhook`);
   }
