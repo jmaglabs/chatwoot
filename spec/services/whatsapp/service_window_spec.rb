@@ -355,6 +355,48 @@ describe Whatsapp::ServiceWindow do
       customer_sends('wamid.0', at: 30.hours.ago)
       expect(can_reply?).to be(true)
     end
+
+    it 'does not reopen a closed window with a message that arrives late' do
+      travel_to(now - 30.hours) { customer_sends('wamid.1') }
+      WhatsappServiceWindow.delete_all
+
+      customer_sends('wamid.0', at: 31.hours.ago)
+      expect(can_reply?).to be(false)
+    end
+
+    context 'with two conversations of the same contact' do
+      let(:old_conversation) { inbox.conversations.first }
+      let(:new_conversation) { inbox.conversations.last }
+
+      def can_reply_in?(conversation)
+        Conversation.find(conversation.id).can_reply?
+      end
+
+      before do
+        travel_to(now - 5.days) { customer_sends('wamid.1') }
+        travel_to(now - 2.hours) do
+          other = create(:conversation, account: account, inbox: inbox, contact: old_conversation.contact,
+                                        contact_inbox: old_conversation.contact_inbox)
+          create(:message, account: account, inbox: inbox, conversation: other, message_type: :incoming, content: 'Oi')
+        end
+        WhatsappServiceWindow.delete_all
+      end
+
+      it 'changes nothing with an event that does not move the window' do
+        expect { company_calls(conversation: old_conversation, status: 'missed', ended_at: Time.current) }
+          .not_to(change { [can_reply_in?(old_conversation), can_reply_in?(new_conversation)] }.from([false, true]))
+
+        expect(window.last_customer_window_activity_at).to be_nil
+      end
+
+      it 'renews from the last message of any conversation' do
+        configure('events' => { 'outbound_call_answered' => { 'opens' => false, 'renews' => true } })
+        company_calls(conversation: old_conversation, status: 'in_progress', answered_at: Time.current)
+
+        expect(events.calls.last).to have_attributes(effect: 'renewed', reason: 'rule_outbound_call_answered')
+        expect(can_reply_in?(new_conversation)).to be(true)
+      end
+    end
   end
 
   it 'tells the screens of the inbox, without starting automations' do

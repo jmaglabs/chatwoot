@@ -97,29 +97,38 @@ class Whatsapp::ServiceWindow::Recorder
   end
 
   def apply(type, at, skip_message: nil)
-    start_from_previous_calculation(skip_message)
-    previous = @window.last_customer_window_activity_at
-    return %w[none older_event] if previous && at <= previous
+    previous = @window.last_customer_window_activity_at || last_message_at(skip_message)
+    return older_event(type, previous) if previous && at <= previous
 
-    action = previous && at < previous + @settings.standard_duration ? 'renews' : 'opens'
+    action = open_at?(at, previous) ? 'renews' : 'opens'
     return ['none', blocked_reason(type)] unless @settings.applies?(type, action)
 
     @window.update!(last_customer_window_activity_at: at, last_activity_type: type)
     [action == 'opens' ? 'opened' : 'renewed', "rule_#{type}"]
   end
 
+  def open_at?(at, previous)
+    previous.present? && at < previous + @settings.standard_duration
+  end
+
   def blocked_reason(type)
     Whatsapp::ServiceWindow::Policy.allowed?(type) ? 'off_in_settings' : "blocked_#{Whatsapp::ServiceWindow::Policy.rule(type)[:basis]}"
   end
 
-  # First event of a contact that already talked to us: a late webhook must not close the window the last message opened.
-  def start_from_previous_calculation(skip_message)
-    return if @window.last_customer_window_activity_at.present?
+  # A contact that already talked to us and has no record yet. The window belongs to the contact and the number, so
+  # the last message counts from any of their conversations.
+  def last_message_at(skip_message)
+    Message.incoming.where(account_id: @conversation.account_id, conversation_id: contact_inbox.conversations.select(:id))
+           .where.not(id: skip_message&.id).maximum(:created_at)
+  end
 
-    last = @conversation.messages.incoming.where.not(id: skip_message&.id).last
-    return if last.blank?
-
-    @window.update!(last_customer_window_activity_at: last.created_at, last_activity_type: 'customer_message')
+  # A late message arrives now but is from before: without a record, its arrival would open the window again, so the
+  # last activity is kept. Any other event that moves nothing writes nothing.
+  def older_event(type, previous)
+    if type == 'customer_message' && @window.last_customer_window_activity_at.blank?
+      @window.update!(last_customer_window_activity_at: previous, last_activity_type: type)
+    end
+    %w[none older_event]
   end
 
   def ad_interaction(key, at, referral)
