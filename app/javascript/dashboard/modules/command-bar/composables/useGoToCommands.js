@@ -137,6 +137,13 @@ const GO_TO_COMMANDS = [
     routeName: 'crm_ai_knowledge',
   },
   {
+    id: 'goto_ai_runs',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_RUNS',
+    section: SECTION_AI,
+    icon: 'i-lucide-list-checks',
+    routeName: 'crm_ai_runs',
+  },
+  {
     id: 'goto_ai_usage',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_USAGE',
     section: SECTION_AI,

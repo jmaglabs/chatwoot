@@ -4,6 +4,7 @@ export const ROUTES = {
   EDIT: 'crm_ai_agents_edit',
   KNOWLEDGE: 'crm_ai_knowledge',
   USAGE: 'crm_ai_usage',
+  RUNS: 'crm_ai_runs',
 };
 
 // Screens of the "Agentes de IA" menu item: the list and the agent form. The

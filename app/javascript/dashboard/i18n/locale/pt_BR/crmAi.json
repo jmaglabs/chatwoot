@@ -82,6 +82,8 @@
         "PROVIDER_MISSING": "Sem API key",
         "DISABLED": "IA pausada",
         "ENDPOINT_BLOCKED": "Endereço da API não permitido",
+        "PROVIDER_ERROR": "Erro desconhecido do provedor",
+        "INTERNAL": "Erro no nosso sistema",
         "OTHER": "Erro: {code}"
       }
     },

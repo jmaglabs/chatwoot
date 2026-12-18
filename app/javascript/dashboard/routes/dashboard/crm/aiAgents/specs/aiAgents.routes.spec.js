@@ -36,6 +36,7 @@ describe('AI agent routes', () => {
     ['ai-agents/new', 'crm_ai_agents_new'],
     ['ai-agents/3', 'crm_ai_agents_edit'],
     ['ai-knowledge', 'crm_ai_knowledge'],
+    ['ai-runs', 'crm_ai_runs'],
     ['ai-usage', 'crm_ai_usage'],
   ])('opens %s with its own address', async (path, name) => {
     const route = await open(path);

@@ -75,7 +75,12 @@ const ROUTE_META = {
 };
 
 const AI_META = { featureFlag: 'ai_agents', permissions: ['administrator'] };
-['crm_ai_agents_index', 'crm_ai_knowledge', 'crm_ai_usage'].forEach(name => {
+[
+  'crm_ai_agents_index',
+  'crm_ai_knowledge',
+  'crm_ai_runs',
+  'crm_ai_usage',
+].forEach(name => {
   ROUTE_META[name] = AI_META;
 });
 
@@ -160,7 +165,7 @@ describe('useGoToCommands', () => {
     expect(ids).toContain('open_account_settings');
   });
 
-  it('should offer the three AI pages, each with its own icon', () => {
+  it('should offer the four AI pages, each with its own icon', () => {
     const aiCommands = () =>
       useGoToCommands().goToCommands.value.filter(cmd =>
         cmd.id.startsWith('goto_ai_')
@@ -170,9 +175,10 @@ describe('useGoToCommands', () => {
     expect(commands.map(cmd => cmd.id)).toEqual([
       'goto_ai_agents',
       'goto_ai_knowledge',
+      'goto_ai_runs',
       'goto_ai_usage',
     ]);
-    expect(new Set(commands.map(cmd => cmd.icon)).size).toBe(3);
+    expect(new Set(commands.map(cmd => cmd.icon)).size).toBe(4);
 
     disabledFeatures = ['ai_agents'];
     expect(aiCommands()).toEqual([]);

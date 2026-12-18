@@ -1,0 +1,252 @@
+{
+  "CRM_AI_RUNS": {
+    "SIDEBAR": "Execuções da IA",
+    "TITLE": "Execuções da IA",
+    "DESCRIPTION": "O que a IA fez com cada mensagem de cliente, por que falhou e o que fazer. Conversas que já estavam com uma pessoa não aparecem, porque nelas a IA não trabalha.",
+    "LOAD_ERROR": "Não foi possível carregar as execuções.",
+    "REFRESH": "Atualizar",
+    "LOAD_MORE": "Carregar mais",
+    "EMPTY": "Nenhuma execução neste período.",
+    "EMPTY_HINT": "Elas aparecem aqui assim que a IA trabalhar na mensagem de um cliente.",
+    "EMPTY_FAILURES": "Nenhuma falha neste período.",
+    "FILTER": {
+      "LABEL": "Filtrar por resultado",
+      "ALL": "Todas",
+      "FAILURES": "Só falhas",
+      "AGENT": "Agente",
+      "ALL_AGENTS": "Todos os agentes",
+      "PERIOD": "Período",
+      "DAYS_1": "Últimas 24 horas",
+      "DAYS_7": "Últimos 7 dias",
+      "DAYS_30": "Últimos 30 dias",
+      "DAYS_90": "Últimos 90 dias"
+    },
+    "STATUS": {
+      "REPLIED": "Respondeu",
+      "QUEUED": "Na fila de envio",
+      "PARTIAL": "Chegou em parte",
+      "NOT_DELIVERED": "Não chegou ao cliente",
+      "HANDOFF": "Passou para a equipe",
+      "HANDOFF_FAILED": "Falhou e passou para a equipe",
+      "NOT_USED": "Resposta não usada",
+      "NOT_SENT": "Falhou",
+      "RUNNING": "Trabalhando",
+      "INTERRUPTED": "Interrompida"
+    },
+    "CASE_REPLY": "Resposta de um caso",
+    "NO_CONTACT": "Sem nome",
+    "CONVERSATION": "Abrir conversa #{id}",
+    "DETAILS": "Ver passos",
+    "HIDE": "Esconder passos",
+    "TODO": "O que fazer:",
+    "CHANNEL_ERROR": "Erro do canal: {error}",
+    "SENT": "A resposta foi enviada ao cliente.",
+    "HANDOFF_SENT": "O cliente foi avisado.",
+    "QUEUED": "A mensagem está na fila e sai em {date}.",
+    "WORKING": "A IA ainda está trabalhando nesta mensagem.",
+    "LINKS": {
+      "SETTINGS": "Configurar a key",
+      "AGENT": "Abrir o agente",
+      "COSTS": "Ver custos e limite",
+      "SEND_STOP": "Ver envios automáticos",
+      "INBOXES": "Ver caixas de entrada"
+    },
+    "STEPS": {
+      "TITLE": "Passo a passo",
+      "ERROR": "Não foi possível carregar os passos.",
+      "EMPTY": "Nenhum passo foi registrado.",
+      "CONTEXT": "Leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
+      "MODEL": "{agent} consultou a IA.",
+      "MODEL_ERROR": "{agent} consultou a IA e deu erro: {error}.",
+      "USAGE": "{model} · {input} tokens de entrada e {output} de saída · {cost} · {seconds} s",
+      "TRANSFER": "{agent} passou a conversa para {to}.",
+      "HANDOFF": "{agent} chamou a equipe. Motivo: {reason}.",
+      "REPLY": "{agent} escreveu a resposta.",
+      "NOT_USED": "A resposta foi deixada de lado.",
+      "TOTAL": "Custo estimado: {cost}"
+    },
+    "ACTIONS": {
+      "CARD_MOVED": "Moveu o card para {detail}.",
+      "STAGE_UNAVAILABLE": "Tentou mover o card, mas a etapa não existe ou não é desta caixa.",
+      "CARD_CLOSED": "Não moveu o card porque ele já está encerrado.",
+      "CASE_OPENED": "Abriu um caso para a equipe.",
+      "CASE_ALREADY_OPEN": "Não abriu outro caso: já havia um aberto.",
+      "CASE_BLANK": "Tentou abrir um caso sem título ou sem detalhes.",
+      "CASE_ANSWERED": "Entregou à equipe a informação que o caso esperava.",
+      "CASE_ANSWER_UNAVAILABLE": "Tentou responder um caso que não esperava mais resposta.",
+      "CASE_ANSWER_BLANK": "Tentou responder o caso sem nenhuma informação.",
+      "FOLLOWUP_STARTED": "Iniciou o follow-up {detail}.",
+      "FOLLOWUP_ALREADY_RUNNING": "Não iniciou o follow-up {detail}: ele já estava em andamento.",
+      "FOLLOWUP_CANCELLED": "Parou o follow-up {detail}.",
+      "FOLLOWUP_NOT_RUNNING": "Tentou parar um follow-up que não estava em andamento.",
+      "FOLLOWUP_UNAVAILABLE": "Tentou iniciar um follow-up que não existe ou está desligado.",
+      "FAILED": "Tentou uma ação, mas o sistema não aceitou os dados."
+    },
+    "CODES": {
+      "OTHER": {
+        "WHAT": "Algo deu errado ({code}).",
+        "DO": "Abra a conversa e responda. Se repetir, fale com o suporte."
+      },
+      "RATE_LIMITED": {
+        "WHAT": "O provedor de IA recusou por excesso de pedidos em pouco tempo.",
+        "DO": "Responda esta conversa. Se acontecer muito, aumente o limite na sua conta do provedor ou use outro modelo."
+      },
+      "UNAUTHORIZED": {
+        "WHAT": "O provedor de IA recusou a key desta conta.",
+        "DO": "Cadastre uma key válida e teste a conexão."
+      },
+      "PAYMENT_REQUIRED": {
+        "WHAT": "A sua conta no provedor de IA está sem crédito.",
+        "DO": "Coloque crédito no site do provedor. Depois, devolva a conversa à IA."
+      },
+      "CONTEXT_TOO_LONG": {
+        "WHAT": "A conversa e as instruções não couberam no modelo.",
+        "DO": "Encurte as instruções ou o conhecimento do agente, ou escolha um modelo maior."
+      },
+      "CONTENT_FILTERED": {
+        "WHAT": "O provedor bloqueou o conteúdo pelas regras dele.",
+        "DO": "Responda esta conversa. Se repetir, revise as instruções do agente."
+      },
+      "PROVIDER_UNAVAILABLE": {
+        "WHAT": "O provedor de IA estava fora do ar.",
+        "DO": "Responda esta conversa. Costuma voltar sozinho em alguns minutos."
+      },
+      "BAD_REQUEST": {
+        "WHAT": "O provedor de IA não aceitou o pedido.",
+        "DO": "Teste o agente na aba Testar. Se der o mesmo erro, troque o modelo."
+      },
+      "MODEL_NOT_FOUND": {
+        "WHAT": "O modelo escolhido no agente não existe no provedor ou a sua key não tem acesso a ele.",
+        "DO": "Escolha outro modelo no agente."
+      },
+      "CONFIGURATION": {
+        "WHAT": "A configuração do provedor de IA está incompleta.",
+        "DO": "Confira a key e teste a conexão."
+      },
+      "TIMEOUT": {
+        "WHAT": "O provedor de IA demorou demais para responder.",
+        "DO": "Responda esta conversa. Se acontecer muito, use um modelo mais rápido."
+      },
+      "CONNECTION_FAILED": {
+        "WHAT": "Não foi possível falar com o provedor de IA.",
+        "DO": "Responda esta conversa. Costuma voltar sozinho em alguns minutos."
+      },
+      "PROVIDER_ERROR": {
+        "WHAT": "O provedor de IA devolveu um erro que não conhecemos.",
+        "DO": "Responda esta conversa. Se repetir, teste o agente na aba Testar."
+      },
+      "ENDPOINT_BLOCKED": {
+        "WHAT": "O endereço do provedor de IA não é permitido.",
+        "DO": "Confira a key e o provedor."
+      },
+      "INTERNAL": {
+        "WHAT": "Aconteceu um erro no nosso sistema.",
+        "DO": "Responda esta conversa. Se repetir, fale com o suporte."
+      },
+      "DISABLED": {
+        "WHAT": "A IA desta conta foi pausada pelo suporte.",
+        "DO": "Fale com o suporte."
+      },
+      "OVER_BUDGET": {
+        "WHAT": "O limite de gasto de IA do mês acabou.",
+        "DO": "Aumente ou remova o limite em Custos e uso."
+      },
+      "PROVIDER_MISSING": {
+        "WHAT": "O provedor do agente está sem key.",
+        "DO": "Cadastre a key do provedor ou escolha outro provedor no agente."
+      },
+      "EMPTY_REPLY": {
+        "WHAT": "A IA não escreveu nenhum texto.",
+        "DO": "Teste o agente na aba Testar e revise as instruções. Outro modelo também pode resolver."
+      },
+      "INVALID_TRANSFER": {
+        "WHAT": "A IA tentou passar a conversa para um agente que não existe ou está desligado.",
+        "DO": "Confira no agente para quem ele pode passar a conversa."
+      },
+      "INTERNAL_ERROR": {
+        "WHAT": "Aconteceu um erro no nosso sistema.",
+        "DO": "Abra a conversa e veja se o cliente ficou sem resposta. Se repetir, fale com o suporte."
+      },
+      "INTERRUPTED": {
+        "WHAT": "A IA parou no meio do trabalho e não terminou.",
+        "DO": "Abra a conversa e veja se o cliente ficou sem resposta."
+      },
+      "MESSAGING_WINDOW_CLOSED": {
+        "WHAT": "O prazo do canal para responder acabou. No WhatsApp são 24 horas depois da última mensagem do cliente.",
+        "DO": "Abra a conversa e envie um modelo aprovado."
+      },
+      "CHANNEL_REJECTED": {
+        "WHAT": "O canal recusou a mensagem.",
+        "DO": "Abra a conversa, veja o erro na mensagem e envie de novo."
+      },
+      "ACCOUNT_PAUSED": {
+        "WHAT": "Os envios automáticos da conta estavam pausados.",
+        "DO": "Retome os envios quando quiser que a IA volte a escrever."
+      },
+      "CONTACT_OPTED_OUT": {
+        "WHAT": "O cliente pediu para não receber mensagens automáticas.",
+        "DO": "Responda pela conversa, se for preciso."
+      },
+      "CONTACT_BLOCKED": {
+        "WHAT": "O contato está bloqueado.",
+        "DO": "Desbloqueie o contato se quiser falar com ele."
+      },
+      "INBOX_DISCONNECTED": {
+        "WHAT": "A caixa de entrada estava desconectada.",
+        "DO": "Conecte a caixa de novo e responda pela conversa."
+      },
+      "INBOX_MISSING": {
+        "WHAT": "O canal desta caixa não existe mais.",
+        "DO": "Atenda o cliente por outra caixa."
+      },
+      "INBOX_CHANGED": {
+        "WHAT": "A conversa mudou de caixa antes do envio.",
+        "DO": "Abra a conversa e responda."
+      },
+      "CONVERSATION_MISSING": {
+        "WHAT": "A conversa foi apagada antes do envio."
+      },
+      "MODULE_DISABLED": {
+        "WHAT": "Os agentes de IA estavam desligados nesta conta.",
+        "DO": "Fale com o suporte para ligar o recurso."
+      },
+      "MESSAGE_INVALID": {
+        "WHAT": "Não foi possível criar a mensagem.",
+        "DO": "Abra a conversa e responda."
+      },
+      "HUMAN_TOOK_OVER": {
+        "WHAT": "Uma pessoa assumiu a conversa antes da resposta sair, então a IA ficou em silêncio."
+      },
+      "CONVERSATION_CLOSED": {
+        "WHAT": "A conversa foi resolvida ou adiada antes da resposta sair."
+      },
+      "AI_TURNED_OFF": {
+        "WHAT": "A IA foi desligada nesta caixa antes da resposta sair."
+      },
+      "NEWER_MESSAGE": {
+        "WHAT": "O cliente escreveu de novo enquanto a IA pensava. Ela respondeu à mensagem mais nova."
+      },
+      "ALREADY_ANSWERED": {
+        "WHAT": "Esta mensagem já tinha resposta."
+      },
+      "AGENT_CHANGED": {
+        "WHAT": "O agente mudou enquanto escrevia. Quem atende agora continuou daqui."
+      },
+      "CUSTOMER_ASKED": {
+        "WHAT": "O cliente pediu para falar com uma pessoa."
+      },
+      "REQUESTED_BY_AI": {
+        "WHAT": "A IA não soube ajudar e chamou a equipe.",
+        "DO": "Se a resposta existe, escreva nas instruções ou na base de conhecimento para a próxima vez."
+      },
+      "REPLY_LIMIT": {
+        "WHAT": "A IA chegou ao limite de respostas desta conversa.",
+        "DO": "Se for cedo demais, aumente o limite de respostas no agente."
+      },
+      "AI_UNAVAILABLE": {
+        "WHAT": "A IA não conseguiu responder.",
+        "DO": "Abra a conversa e responda."
+      }
+    }
+  }
+}

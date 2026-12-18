@@ -82,6 +82,8 @@
         "PROVIDER_MISSING": "No API key",
         "DISABLED": "AI paused",
         "ENDPOINT_BLOCKED": "API address not allowed",
+        "PROVIDER_ERROR": "Unknown provider error",
+        "INTERNAL": "Error in our system",
         "OTHER": "Error: {code}"
       }
     },

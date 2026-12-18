@@ -1,0 +1,17 @@
+json.id run.id
+json.kind run.kind
+json.outcome run.outcome
+json.problem run.current_problem
+json.failed deliveries.failed?(run)
+json.delivery deliveries.for(run)
+json.agent_id run.crm_ai_agent_id
+json.agent_name run.agent_name
+json.conversation_id run.conversation.display_id
+json.contact_name run.conversation.contact&.name
+json.inbox_name run.conversation.inbox&.name
+json.reason run.ending_reason
+json.created_at run.created_at.iso8601
+json.finished_at run.finished_at&.iso8601
+json.input_tokens run.input_tokens
+json.output_tokens run.output_tokens
+json.cost_cents run.cost_cents.to_f
