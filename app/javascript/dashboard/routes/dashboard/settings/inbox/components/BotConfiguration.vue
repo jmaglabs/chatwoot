@@ -319,7 +319,7 @@ export default {
             {{ modeLabel(option) }}
             <span
               v-if="modeInUse === option"
-              class="px-2 py-0.5 ms-1 text-xs rounded-full bg-n-teal-3 text-n-teal-11"
+              class="inline-block px-2 py-0.5 ms-1 text-xs rounded-full bg-n-teal-3 text-n-teal-11"
             >
               {{ $t('CRM_AI_AGENTS.INBOX.MODE.ACTIVE') }}
             </span>
