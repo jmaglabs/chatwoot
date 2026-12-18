@@ -131,6 +131,7 @@ export default {
     'selectContentTemplate',
     'requestContactInfoTemplate',
     'selectWhatsappFlow',
+    'requestPayment',
   ],
   setup(props) {
     const { setSignatureFlagForInbox, fetchSignatureFlagFromUISettings } =
@@ -274,7 +275,7 @@ export default {
 </script>
 
 <template>
-  <div class="flex justify-between p-3" :class="wrapClass">
+  <div class="flex items-end justify-between gap-2 p-3" :class="wrapClass">
     <div class="left-wrap">
       <NextButton
         v-if="!isEditorDisabled"
@@ -365,6 +366,16 @@ export default {
         @click="$emit('selectWhatsappFlow')"
       />
       <NextButton
+        v-if="!isOnPrivateNote && !isEditorDisabled"
+        v-tooltip.top-end="$t('PAYMENT_REQUEST.BUTTON')"
+        icon="i-lucide-receipt"
+        slate
+        faded
+        sm
+        data-test-id="request-payment"
+        @click="$emit('requestPayment')"
+      />
+      <NextButton
         v-if="enableContentTemplates"
         v-tooltip.top-end="'Content Templates'"
         icon="i-ph-whatsapp-logo"
@@ -417,12 +428,14 @@ export default {
 </template>
 
 <style lang="scss" scoped>
+// On narrow screens (320–375 px) the tool buttons wrap to a second row,
+// so the send button always stays inside the reply box.
 .left-wrap {
-  @apply items-center flex gap-2;
+  @apply items-center flex flex-wrap gap-2 min-w-0;
 }
 
 .right-wrap {
-  @apply flex;
+  @apply flex flex-shrink-0;
 }
 
 :deep(.file-uploads) {

@@ -45,15 +45,16 @@
           "BODY": "Calls only work on numbers connected through the official Cloud API (this inbox)."
         },
         "WEBHOOK": {
-          "TITLE": "Subscribe to the \"calls\" webhook field.",
-          "BODY": "In your Meta app, open WhatsApp › Configuration › Webhook fields and subscribe to \"calls\" (keep \"messages\"). The callback URL is the same one used for messages:",
-          "AUTOMATIC": "This inbox was connected with embedded signup, so Chatwoot subscribes \"calls\" when you turn this option on.",
-          "COPY": "Copy URL",
-          "COPIED": "Webhook URL copied"
+          "TITLE": "\"calls\" webhook field.",
+          "BODY": "At Meta, the \"calls\" webhook field must be subscribed (besides \"messages\"). The URL and the token are on the Configuration tab.",
+          "AUTOMATIC": "This inbox was connected with embedded signup, so Chatwoot subscribes \"calls\" when you turn on \"Receive calls\".",
+          "OPEN_CONFIGURATION": "Open the Configuration tab",
+          "LAST_EVENT": "Last call event received: {date}.",
+          "NO_EVENT": "No call event received yet."
         },
         "ENABLE": {
           "TITLE": "Turn calling on for the number.",
-          "BODY": "In WhatsApp Manager, open the phone number settings and allow voice calls, or call the Graph API with the number token:"
+          "BODY": "You can do it right here: Chatwoot asks Meta with this inbox token."
         },
         "LIMITS": {
           "TITLE": "Meta requirements.",
@@ -71,7 +72,40 @@
         "LIMITS": "Meta limits: you can only call customers who allowed it (7 days or no expiry); up to 1 permission request per day and 2 per week per customer; up to 100 connected calls per customer every 24 hours; 4 unanswered calls in a row revoke the permission. The inbox sending brakes (hours) and the emergency pause also apply to calls.",
         "NEEDS_RECEIVE": "Turn on \"Receive calls\" first.",
         "ENABLED": "Calls made by agents turned on",
-        "DISABLED": "Calls made by agents turned off"
+        "DISABLED": "Calls made by agents turned off",
+        "NEEDS_META": "Turn calling on for the number (step 3, below) first."
+      },
+      "META": {
+        "TITLE": "Calling on the number",
+        "CHECKING": "Checking with Meta…",
+        "ENABLED": "On",
+        "DISABLED": "Off",
+        "UNKNOWN": "Could not check",
+        "ENABLE": "Turn on calling for this number",
+        "DISABLE": "Turn off",
+        "RECHECK": "Check again",
+        "ADMIN_ONLY": "Only account administrators can turn it on or off.",
+        "ERRORS": {
+          "EXPIRED": "The connection with Meta expired, update the API key on the Configuration tab.",
+          "PERMISSION": "This inbox token is not allowed to manage this number at Meta. Update the API key on the Configuration tab.",
+          "MISSING": "This inbox has no API key or phone number ID. Fill them in on the Configuration tab.",
+          "NETWORK": "Could not reach Meta right now. Try again in a moment.",
+          "NO_STATUS": "Meta did not report the calling status of this number.",
+          "GENERIC": "Meta returned an error: {message}"
+        },
+        "CONFIRM_ENABLE": {
+          "TITLE": "Turn on calling for this number?",
+          "DESCRIPTION": "Chatwoot asks Meta to turn on Calling for {phone}, with this inbox token. No call is made now.",
+          "CONFIRM": "Turn on"
+        },
+        "CONFIRM_DISABLE": {
+          "TITLE": "Turn off calling for this number?",
+          "DESCRIPTION": "Customers can no longer call {phone} on WhatsApp, and agents can no longer call them.",
+          "CONFIRM": "Turn off"
+        },
+        "ENABLED_OK": "Calling turned on for the number",
+        "DISABLED_OK": "Calling turned off for the number",
+        "CHANGE_ERROR": "Could not change calling for the number."
       }
     },
     "OUTBOUND": {
