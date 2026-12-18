@@ -12,6 +12,7 @@
 #                       and the agent's browser reads it with #show
 class Api::V1::Accounts::WhatsappVoiceCallsController < Api::V1::Accounts::BaseController
   requires_account_module :whatsapp_calls
+  requires_account_module :whatsapp_outbound_calls, only: [:create, :outbound_status, :request_permission]
   before_action :ensure_agent
   before_action :fetch_call, except: [:index, :create, :outbound_status, :request_permission]
   before_action :fetch_conversation, only: [:create, :outbound_status, :request_permission]

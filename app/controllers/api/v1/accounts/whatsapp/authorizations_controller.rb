@@ -1,5 +1,6 @@
 class Api::V1::Accounts::Whatsapp::AuthorizationsController < Api::V1::Accounts::BaseController
   before_action :check_admin_authorization?
+  requires_account_module :channel_whatsapp_embedded
   before_action :ensure_embedded_signup_enabled
   before_action :fetch_and_validate_inbox, if: -> { params[:inbox_id].present? }
 

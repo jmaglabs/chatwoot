@@ -68,7 +68,7 @@ export default {
           component: Webhook,
           name: 'settings_integrations_webhook',
           meta: {
-            featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+            featureFlag: FEATURE_FLAGS.API_AND_WEBHOOKS,
             permissions: ['administrator'],
           },
         },
@@ -141,7 +141,7 @@ export default {
           name: 'settings_integrations_external_contact_lookup',
           component: ExternalContactLookup,
           meta: {
-            featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+            featureFlag: FEATURE_FLAGS.EXTERNAL_CONTACT_LOOKUP,
             permissions: ['administrator'],
           },
         },

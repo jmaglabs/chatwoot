@@ -12,12 +12,44 @@
       "support_cases": "Casos",
       "crm_followups": "Follow-ups",
       "new_reports": "Novos relatórios",
-      "meta_capi": "CAPI da Meta"
+      "meta_capi": "CAPI da Meta",
+      "channel_whatsapp_cloud": "WhatsApp API oficial (Cloud)",
+      "channel_whatsapp_embedded": "WhatsApp cadastro integrado",
+      "channel_whatsapp_waha": "WhatsApp não oficial (WAHA)",
+      "channel_twilio": "Twilio",
+      "channel_email": "E-mail",
+      "webmail": "Webmail",
+      "channel_instagram": "Instagram",
+      "channel_facebook": "Messenger",
+      "channel_tiktok": "TikTok",
+      "channel_telegram": "Telegram",
+      "channel_line": "LINE",
+      "channel_sms": "SMS",
+      "channel_website": "Widget do site",
+      "channel_api": "Canal API",
+      "whatsapp_outbound_calls": "Ligações de WhatsApp feitas",
+      "crm_campaigns": "Campanhas do CRM",
+      "campaigns": "Campanhas do Chatwoot",
+      "inbox_hub": "Caixa de Entrada",
+      "external_contact_lookup": "Consulta de contato externo",
+      "api_and_webhooks": "Webhooks",
+      "integrations": "Integrações",
+      "reports": "Relatórios",
+      "help_center": "Central de ajuda",
+      "automations": "Automações",
+      "macros": "Macros",
+      "data_import": "Importar dados",
+      "companies": "Empresas"
     },
     "UNAVAILABLE": {
       "TITLE": "Módulo indisponível",
       "MESSAGE": "O módulo {module} não está ativo nesta conta. Peça ao administrador da plataforma para ativá-lo; seus dados continuam guardados.",
       "GO_HOME": "Ir para as conversas"
+    },
+    "RESOURCE_OFF": {
+      "CREATE": "{module} foi desligado para esta conta pelo administrador da plataforma. Peça para ligar de novo se precisar criar uma caixa de entrada com ele.",
+      "NO_PROVIDER": "Nenhum provedor de WhatsApp está ligado para esta conta. Peça ao administrador da plataforma para ligar um deles.",
+      "INBOX_WARNING": "O recurso {module} foi desligado para a conta pelo administrador da plataforma. Esta caixa de entrada continua funcionando, mas não dá para criar outras deste canal."
     }
   }
 }

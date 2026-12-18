@@ -45,15 +45,16 @@
           "BODY": "Ligações só funcionam em números conectados pela Cloud API oficial (esta caixa)."
         },
         "WEBHOOK": {
-          "TITLE": "Assine o campo \"calls\" do webhook.",
-          "BODY": "No app da Meta, abra WhatsApp › Configuração › Campos do webhook e assine \"calls\" (mantenha \"messages\"). A URL de retorno é a mesma das mensagens:",
-          "AUTOMATIC": "Esta caixa foi conectada pelo cadastro incorporado: o Chatwoot assina \"calls\" sozinho quando você liga esta opção.",
-          "COPY": "Copiar URL",
-          "COPIED": "URL do webhook copiada"
+          "TITLE": "Campo \"calls\" do webhook.",
+          "BODY": "Na Meta, o campo \"calls\" do webhook precisa estar assinado (além de \"messages\"). A URL e o token ficam na aba Configuração.",
+          "AUTOMATIC": "Esta caixa foi conectada pelo cadastro incorporado: o Chatwoot assina \"calls\" sozinho quando você liga \"Receber ligações\".",
+          "OPEN_CONFIGURATION": "Abrir a aba Configuração",
+          "LAST_EVENT": "Último evento de ligação recebido: {date}.",
+          "NO_EVENT": "Nenhum evento de ligação recebido ainda."
         },
         "ENABLE": {
           "TITLE": "Ative as ligações no número.",
-          "BODY": "No WhatsApp Manager, abra as configurações do número e permita chamadas de voz, ou chame a Graph API com o token do número:"
+          "BODY": "Dá para ativar aqui mesmo: o Chatwoot pede à Meta com o token desta caixa."
         },
         "LIMITS": {
           "TITLE": "Exigências da Meta.",
@@ -69,9 +70,43 @@
         "DESCRIPTION": "Mostra o botão \"Ligar\" nas conversas desta caixa. O agente pede a permissão do cliente e liga pelo navegador, com o microfone.",
         "COST": "Custo: a Meta cobra por minuto as ligações feitas pela empresa (Brasil: R$ 0,0556/min até 50 mil minutos no mês, contados em blocos de 6 segundos). O pedido de permissão é cobrado como mensagem. Ligações recebidas continuam gratuitas.",
         "LIMITS": "Limites da Meta: só liga para quem permitiu (7 dias ou sem prazo); até 1 pedido de permissão por dia e 2 por semana por cliente; até 100 ligações atendidas por cliente a cada 24 horas; 4 ligações seguidas sem resposta cancelam a permissão. Os freios de envio da caixa (horário) e a pausa de emergência também valem para ligações.",
+        "RESOURCE_OFF": "As ligações feitas estão desligadas nesta conta, por isso o botão \"Ligar\" não aparece. Peça ao administrador da plataforma para ligar o recurso \"Ligações de WhatsApp feitas\". A escolha desta caixa fica guardada.",
         "NEEDS_RECEIVE": "Ative \"Receber ligações\" antes.",
         "ENABLED": "Ligações feitas pelos agentes ativadas",
-        "DISABLED": "Ligações feitas pelos agentes desativadas"
+        "DISABLED": "Ligações feitas pelos agentes desativadas",
+        "NEEDS_META": "Ative as ligações no número (passo 3, abaixo) antes."
+      },
+      "META": {
+        "TITLE": "Ligações no número",
+        "CHECKING": "Verificando na Meta…",
+        "ENABLED": "Ativado",
+        "DISABLED": "Desativado",
+        "UNKNOWN": "Não foi possível verificar",
+        "ENABLE": "Ativar ligações neste número",
+        "DISABLE": "Desativar",
+        "RECHECK": "Verificar de novo",
+        "ADMIN_ONLY": "Só administradores da conta podem ativar ou desativar.",
+        "ERRORS": {
+          "EXPIRED": "A conexão com a Meta expirou, atualize a Chave API na aba Configuração.",
+          "PERMISSION": "O token desta caixa não tem permissão para gerenciar este número na Meta. Atualize a Chave API na aba Configuração.",
+          "MISSING": "Esta caixa está sem a Chave API ou sem o ID do número. Preencha na aba Configuração.",
+          "NETWORK": "Não foi possível falar com a Meta agora. Tente de novo em instantes.",
+          "NO_STATUS": "A Meta não informou o status das ligações deste número.",
+          "GENERIC": "A Meta respondeu com erro: {message}"
+        },
+        "CONFIRM_ENABLE": {
+          "TITLE": "Ativar as ligações neste número?",
+          "DESCRIPTION": "O Chatwoot pede à Meta para ativar as ligações (Calling) no número {phone}, com o token desta caixa. Nenhuma ligação é feita agora.",
+          "CONFIRM": "Ativar"
+        },
+        "CONFIRM_DISABLE": {
+          "TITLE": "Desativar as ligações neste número?",
+          "DESCRIPTION": "Os clientes deixam de conseguir ligar para o número {phone} pelo WhatsApp, e os agentes não conseguem mais ligar.",
+          "CONFIRM": "Desativar"
+        },
+        "ENABLED_OK": "Ligações ativadas no número",
+        "DISABLED_OK": "Ligações desativadas no número",
+        "CHANGE_ERROR": "Não foi possível mudar as ligações no número."
       }
     },
     "OUTBOUND": {

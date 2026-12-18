@@ -25,6 +25,8 @@ import DeleteSegmentDialog from 'dashboard/components-next/Contacts/ContactsForm
 import ContactsFilter from 'dashboard/components-next/filter/ContactsFilter.vue';
 import { usePageCommands } from 'dashboard/modules/command-bar/composables/usePageCommands';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 const props = defineProps({
   showSearch: { type: Boolean, default: true },
@@ -49,6 +51,7 @@ const emit = defineEmits([
 
 const { t } = useI18n();
 const { checkPermissions } = usePolicy();
+const { isModuleOn } = useAccountModules();
 const store = useStore();
 const router = useRouter();
 const route = useRoute();
@@ -284,7 +287,8 @@ usePageCommands(() => [
         },
       ]),
   ...(!props.isLeadsView &&
-  checkPermissions(['administrator', 'contact_manage'])
+  checkPermissions(['administrator', 'contact_manage']) &&
+  isModuleOn(FEATURE_FLAGS.DATA_IMPORT)
     ? [
         {
           id: 'import_contacts',

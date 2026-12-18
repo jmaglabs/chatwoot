@@ -41,11 +41,18 @@ class Messages::MessageBuilder
   def content_attributes
     params = convert_to_hash(@params)
     content_attributes = params.fetch(:content_attributes, {})
+    content_attributes = safe_parse_json(content_attributes) if content_attributes.is_a?(String)
+    return {} unless content_attributes.is_a?(Hash)
 
-    return safe_parse_json(content_attributes) if content_attributes.is_a?(String)
-    return content_attributes if content_attributes.is_a?(Hash)
+    without_request_payment_request(content_attributes)
+  end
 
-    {}
+  # Payment requests are created only by PaymentRequests::SendService (plain hash
+  # params, validated there). Request params must not inject one and skip it.
+  def without_request_payment_request(attributes)
+    return attributes unless @params.instance_of?(ActionController::Parameters)
+
+    attributes.except(:payment_request, 'payment_request')
   end
 
   def process_attachments

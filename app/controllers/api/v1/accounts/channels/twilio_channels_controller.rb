@@ -3,6 +3,7 @@
 
 class Api::V1::Accounts::Channels::TwilioChannelsController < Api::V1::Accounts::BaseController
   before_action :authorize_request
+  requires_account_module :channel_twilio
 
   def create
     process_create

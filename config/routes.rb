@@ -231,6 +231,7 @@ Rails.application.routes.draw do
               end
               resource :contact_info_request, only: [:show, :create]
               resources :whatsapp_flows, only: [:index, :create]
+              resource :payment_request, only: [:show, :create]
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]
@@ -392,7 +393,10 @@ Rails.application.routes.draw do
             post :register_webhook, on: :member
             post :reset_secret, on: :member
             post :rotate_hmac_token, on: :member
-            resource :whatsapp_voice_call_settings, only: [:show, :update], controller: 'inboxes/whatsapp_voice_call_settings'
+            resource :whatsapp_voice_call_settings, only: [:show, :update], controller: 'inboxes/whatsapp_voice_call_settings' do
+              get :meta_status
+              post :meta_calling
+            end
             resource :whatsapp_secret, only: [:show], controller: 'inboxes/whatsapp_secrets'
             resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do
               post :sync, on: :collection
@@ -886,6 +890,8 @@ Rails.application.routes.draw do
       end
       # One page for every WhatsApp provider; each card opens that provider's app config page.
       get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
+      # Which account resources (AccountModules) a new account starts with.
+      resource :new_account_modules, path: 'settings/new_account_resources', only: [:show, :update]
 
       # resources that doesn't appear in primary navigation in super admin
       resources :account_users, only: [:new, :create, :show, :destroy]

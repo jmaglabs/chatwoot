@@ -398,7 +398,7 @@ const goToConversation = () => {
   <div
     v-if="state.active && state.minimized"
     data-test-id="conversation-video-call-minimized"
-    class="fixed z-[60] bottom-4 ltr:right-4 rtl:left-4 flex items-center gap-2 py-1.5 ltr:pl-3 ltr:pr-1.5 rtl:pr-3 rtl:pl-1.5 border rounded-full shadow-lg border-n-weak bg-n-solid-2 max-w-[calc(100vw-2rem)]"
+    class="flex items-center gap-2 py-1.5 ltr:pl-3 ltr:pr-1.5 rtl:pr-3 rtl:pl-1.5 border rounded-full shadow-lg border-n-weak bg-n-solid-2 max-w-[calc(100vw-2rem)]"
   >
     <span
       class="size-2 rounded-full shrink-0"

@@ -63,7 +63,7 @@ RSpec.describe 'Super Admin accounts API', type: :request do
           patch "/super_admin/accounts/#{account.id}",
                 params: {
                   account: { name: account.name, locale: account.locale, status: account.status },
-                  enabled_features: { feature_channel_email: true }
+                  enabled_features: { feature_labels: true }
                 }
         end
 
@@ -72,7 +72,7 @@ RSpec.describe 'Super Admin accounts API', type: :request do
 
           update_with_visible_feature
 
-          expect(account.reload.feature_enabled?('channel_email')).to be true
+          expect(account.reload.feature_enabled?('labels')).to be true
           expect(account.feature_enabled?('mobile_voice_push')).to be true
         end
 
@@ -128,7 +128,8 @@ RSpec.describe 'Super Admin accounts API', type: :request do
 
         page = Nokogiri::HTML(response.body)
         boxes = page.css('[data-account-modules] input[type=checkbox][name="modules[]"]')
-        expect(boxes.map { |box| box['value'] }).to eq(AccountModules::NAMES)
+        expect(boxes.map { |box| box['value'] }).to eq(AccountModules::GROUPS.values.flatten)
+        expect(page.css('[data-account-module-group]').size).to eq(AccountModules::GROUPS.size)
         expect(boxes.reject { |box| box['checked'] }.map { |box| box['value'] }).to eq(%w[crm_ads meta_capi])
         expect(page.at_css('[data-account-module="support_cases"]').text).to include('Cases')
 
@@ -140,7 +141,7 @@ RSpec.describe 'Super Admin accounts API', type: :request do
       end
 
       it 'turns modules off without touching other flags and records who did it' do
-        account.enable_features!('channel_email')
+        account.enable_features!('audit_logs')
         kept = AccountModules::DEFAULT_ON - %w[ai_agents crm_followups]
 
         expect do
@@ -149,7 +150,7 @@ RSpec.describe 'Super Admin accounts API', type: :request do
 
         expect(response).to redirect_to("/super_admin/accounts/#{account.id}")
         expect(AccountModules.enabled_names(account.reload)).to eq(kept)
-        expect(account.feature_enabled?('channel_email')).to be(true)
+        expect(account.feature_enabled?('audit_logs')).to be(true)
 
         audit = Audited::Audit.where(auditable: account).last
         expect(audit.user).to eq(super_admin)
@@ -172,10 +173,10 @@ RSpec.describe 'Super Admin accounts API', type: :request do
 
       it 'records nothing when no module changed and ignores unknown names' do
         expect do
-          patch modules_path, params: { modules: ['', *AccountModules::DEFAULT_ON, 'channel_email'] }
+          patch modules_path, params: { modules: ['', *AccountModules::DEFAULT_ON, 'audit_logs'] }
         end.not_to change(Audited::Audit, :count)
 
-        expect(account.reload.feature_enabled?('channel_email')).to be(false)
+        expect(account.reload.feature_enabled?('audit_logs')).to be(false)
         expect(flash[:notice]).to eq(I18n.t('super_admin.accounts.modules.unchanged'))
       end
     end

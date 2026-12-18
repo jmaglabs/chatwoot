@@ -37,6 +37,7 @@ const ROUTES = {
   campaigns_sms_index: ADMIN,
   crm_alerts: EVERYONE,
   crm_attendance: EVERYONE,
+  twilio_dialer: EVERYONE,
   crm_ai_agents_index: ADMIN,
   crm_followups: ADMIN,
   settings_inbox_list: ADMIN,
@@ -60,6 +61,14 @@ const ROUTES = {
   csat_reports: REPORTS,
 };
 
+// Account resources (Super Admin > Recursos) gating a route.
+const FLAGS = {
+  inbox_view: 'inbox_hub',
+  webmail_dashboard: 'webmail',
+  twilio_dialer: 'channel_twilio',
+  settings_integrations_webhook: 'api_and_webhooks',
+};
+
 const page = { template: '<div />' };
 const buildRouter = () =>
   createRouter({
@@ -80,13 +89,13 @@ const buildRouter = () =>
       ...Object.entries(ROUTES).map(([name, permissions]) => ({
         path: `/app/accounts/:accountId/${name}`,
         name,
-        meta: { permissions },
+        meta: { permissions, featureFlag: FLAGS[name] },
         component: page,
       })),
     ],
   });
 
-const buildStore = role =>
+const buildStore = (role, inboxes = []) =>
   createStore({
     getters: {
       getCurrentAccountId: () => 1,
@@ -106,7 +115,7 @@ const buildStore = role =>
       'conversationUnreadCounts/getUnattendedUnreadCount': () => 0,
       'customViews/getContactCustomViews': () => [],
       'customViews/getConversationCustomViews': () => [],
-      'inboxes/getInboxes': () => [],
+      'inboxes/getInboxes': () => inboxes,
       'labels/getLabelsOnSidebar': () => [],
       'sidebarSortPreferences/getSectionSort': () => () => undefined,
       'teams/getMyTeams': () => [],
@@ -126,10 +135,16 @@ const SidebarGroupStub = {
 };
 
 let updateUISettings;
-const mountSidebar = async ({ role = 'administrator', folded = [] } = {}) => {
+const mountSidebar = async ({
+  role = 'administrator',
+  folded = [],
+  offFlags = [],
+  inboxes = [],
+} = {}) => {
   usePolicy.mockReturnValue({
-    shouldShow: (_flag, permissions) =>
-      !permissions.length || permissions.includes(role),
+    shouldShow: (flag, permissions) =>
+      !offFlags.includes(flag) &&
+      (!permissions.length || permissions.includes(role)),
   });
   updateUISettings = vi.fn();
   useUISettings.mockReturnValue({
@@ -139,7 +154,7 @@ const mountSidebar = async ({ role = 'administrator', folded = [] } = {}) => {
   const router = buildRouter();
   await router.push('/');
   await router.isReady();
-  const store = buildStore(role);
+  const store = buildStore(role, inboxes);
   vi.spyOn(store, 'dispatch').mockResolvedValue();
   const wrapper = shallowMount(Sidebar, {
     global: {
@@ -237,6 +252,12 @@ describe('Sidebar sections', () => {
     ]);
   });
 
+  it('hides the Caixa de Entrada when the inbox hub resource is off', async () => {
+    const wrapper = await mountSidebar({ offFlags: ['inbox_hub'] });
+    expect(groupNamed(wrapper, 'Inbox')).toBeUndefined();
+    expect(groupNamed(wrapper, 'Settings')).toBeDefined();
+  });
+
   it('keeps settings out of the sections, in the footer', async () => {
     const wrapper = await mountSidebar();
     const settings = groupNamed(wrapper, 'Settings');
@@ -282,6 +303,43 @@ describe('Sidebar sections', () => {
       .forEach(name => expect(items).not.toContain(name));
     // The settings hub opens for agents (profile and the cards they may use).
     expect(groupNamed(wrapper, 'Settings')).toBeTruthy();
+  });
+
+  it('shows the Discador only when the account has a Twilio voice inbox', async () => {
+    const voiceInbox = {
+      id: 3,
+      name: 'Comercial',
+      channel_type: 'Channel::TwilioVoice',
+    };
+    const agent = await mountSidebar({ role: 'agent', inboxes: [voiceInbox] });
+    expect(itemsOf(agent, 'service')).toEqual([
+      'Conversation',
+      'CRM Attendance',
+      'Twilio Dialer',
+      'Webmail',
+      'Canned Responses',
+    ]);
+    expect(groupNamed(agent, 'Twilio Dialer').props('activeOn')).toEqual([
+      'twilio_dialer',
+    ]);
+    const withoutVoice = await mountSidebar({ role: 'agent' });
+    expect(itemsOf(withoutVoice, 'service')).not.toContain('Twilio Dialer');
+  });
+
+  it('hides the Webmail when the webmail resource is off', async () => {
+    const wrapper = await mountSidebar({ offFlags: ['webmail'] });
+    expect(itemsOf(wrapper, 'service')).not.toContain('Webmail');
+    expect(itemsOf(wrapper, 'service')).toContain('Conversation');
+  });
+
+  it('hides the Discador when the Twilio resource is off', async () => {
+    const wrapper = await mountSidebar({
+      role: 'agent',
+      inboxes: [{ id: 3, channel_type: 'Channel::TwilioVoice' }],
+      offFlags: ['channel_twilio'],
+    });
+    expect(itemsOf(wrapper, 'service')).not.toContain('Twilio Dialer');
+    expect(itemsOf(wrapper, 'service')).toContain('Conversation');
   });
 
   it('lights "See all" only on screens without their own entry', async () => {

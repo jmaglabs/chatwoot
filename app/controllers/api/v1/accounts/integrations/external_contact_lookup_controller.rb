@@ -7,6 +7,7 @@
 class Api::V1::Accounts::Integrations::ExternalContactLookupController < Api::V1::Accounts::Integrations::BaseController
   APP_ID = Integrations::ExternalContactLookup::Lookup::APP_ID
 
+  requires_account_module :external_contact_lookup
   before_action :check_admin_authorization?, except: [:lookup]
   before_action :ensure_encryption_configured, only: [:update, :regenerate_token, :test]
   before_action :fetch_hook!, only: [:regenerate_token, :test]

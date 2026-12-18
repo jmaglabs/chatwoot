@@ -1,5 +1,9 @@
 <script>
 import { defineComponent, h } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAccountModules } from 'dashboard/composables/useAccountModules';
+import { CHANNEL_CARD_MODULES } from 'dashboard/helper/accountModules';
+import Banner from 'dashboard/components-next/banner/Banner.vue';
 import Facebook from './channels/Facebook.vue';
 import Website from './channels/Website.vue';
 import Twitter from './channels/Twitter.vue';
@@ -36,9 +40,30 @@ export default defineComponent({
       required: true,
     },
   },
+  setup() {
+    const { t } = useI18n();
+    const { isModuleOn } = useAccountModules();
+    return { t, isModuleOn };
+  },
   render() {
     const ChannelComponent = channelViewList[this.channelName];
-    return ChannelComponent ? h(ChannelComponent) : null;
+    if (!ChannelComponent) return null;
+
+    // A direct link to a channel turned off in Super Admin > Recursos.
+    const flags = CHANNEL_CARD_MODULES[this.channelName] || [];
+    if (flags.length && !flags.some(flag => this.isModuleOn(flag))) {
+      const message = this.t('ACCOUNT_MODULES.RESOURCE_OFF.CREATE', {
+        module: this.t(`ACCOUNT_MODULES.NAMES.${flags[0]}`),
+      });
+      return h('div', { class: 'col-span-6 w-full p-6' }, [
+        h(
+          Banner,
+          { color: 'amber', 'data-test-id': 'channel-resource-off' },
+          () => h('span', { class: 'min-w-0 break-words' }, message)
+        ),
+      ]);
+    }
+    return h(ChannelComponent);
   },
 });
 </script>

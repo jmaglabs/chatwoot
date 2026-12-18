@@ -1075,6 +1075,32 @@ pt_BR:
     generic: 'A Meta não concluiu o pedido. Tente de novo em alguns minutos.'
     generic_with_code: 'A Meta não concluiu o pedido (código %{code}). Tente de novo em alguns minutos.'
     network: 'Não foi possível falar com a Meta agora. Tente de novo em alguns minutos.'
+  payment_requests:
+    message:
+      title: 'Solicitação de pagamento'
+      amount: 'Valor'
+      due_date: 'Vencimento'
+      sentence: 'Esta solicitação de pagamento refere-se à: %{description}. Caso necessite de suporte ou identifique alguma divergência, entre em contato antes de efetuar o pagamento.'
+      pix: 'PIX copia e cola'
+      boleto: 'Boleto (linha digitável)'
+      link: 'Link de pagamento'
+      expiration: 'Vence em %{date}'
+    errors:
+      outside_window: 'A janela de 24 horas está fechada. Espere o cliente responder para enviar a solicitação de pagamento.'
+      account_paused: 'Os envios desta conta estão pausados (pausa de emergência nos Freios de envio).'
+      outside_hours: 'Fora do horário de envio desta caixa de entrada (Freios de envio). Tente de novo dentro do horário.'
+      amount_invalid: 'Informe um valor maior que zero.'
+      amount_too_high: 'O valor é alto demais. Confira o número digitado.'
+      description_required: 'Informe a descrição do que está sendo cobrado.'
+      description_too_long: 'A descrição pode ter até %{max} caracteres.'
+      due_date_invalid: 'Informe uma data de vencimento válida.'
+      due_date_past: 'O vencimento não pode ser uma data passada.'
+      method_required: 'Informe ao menos um meio de pagamento: PIX, boleto ou link.'
+      pix_invalid: 'O código PIX copia e cola parece incompleto ou inválido. Copie de novo o código inteiro.'
+      pix_key_required: 'Este código PIX não traz a chave. Informe a chave PIX: o WhatsApp oficial exige.'
+      pix_key_invalid: 'Chave PIX inválida. Use CPF ou CNPJ (só números), e-mail, telefone com +55 ou chave aleatória.'
+      boleto_invalid: 'A linha digitável do boleto deve ter 47 ou 48 números.'
+      link_invalid: 'O link de pagamento precisa começar com https://.'
   whatsapp_flows:
     errors:
       not_cloud_inbox: 'WhatsApp Flows só funcionam em caixas de entrada da API oficial do WhatsApp (Cloud API).'

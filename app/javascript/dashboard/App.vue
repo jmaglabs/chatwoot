@@ -158,9 +158,15 @@ export default {
       <PaymentPendingBanner v-if="hideOnOnboardingView" />
       <LowBackupCodesBanner v-if="hideOnOnboardingView" />
       <FeatureAnnouncement v-if="hideOnOnboardingView" />
-      <WhatsappVoiceCallWidget />
-      <TwilioVoiceCallWidget />
-      <ConversationVideoCallPanel />
+      <!-- Call windows share the bottom corner and stack instead of covering each other. -->
+      <div
+        class="fixed z-[60] bottom-4 ltr:right-4 rtl:left-4 flex flex-col-reverse items-end gap-2 pointer-events-none [&>*]:pointer-events-auto"
+        data-test-id="call-dock"
+      >
+        <ConversationVideoCallPanel />
+        <TwilioVoiceCallWidget />
+        <WhatsappVoiceCallWidget />
+      </div>
     </template>
     <router-view v-slot="{ Component }">
       <transition name="fade" mode="out-in">

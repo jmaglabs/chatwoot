@@ -32,7 +32,12 @@ const fakeEmitter = () => {
 
 const FakeCall = { last: null };
 const createFakeCall = params => {
-  const call = { params, ...fakeEmitter(), mute: vi.fn() };
+  const call = {
+    params,
+    ...fakeEmitter(),
+    mute: vi.fn(),
+    sendDigits: vi.fn(),
+  };
   call.disconnect = vi.fn(() => call.emit('disconnect'));
   FakeCall.last = call;
   return call;
@@ -260,6 +265,24 @@ describe('useTwilioVoiceCall', () => {
       expect(TwilioVoiceCallsAPI.hangup).toHaveBeenCalledWith(11);
       expect(state.active).toBeNull();
       expect(state.error).toBe('');
+    });
+
+    it('sends keypad digits only once the call is connected', async () => {
+      TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
+      const { state, dial, sendDigit } = useTwilioVoiceCall();
+      await dial({ inboxId: 3, conversationId: 42 });
+      const call = FakeCall.last;
+
+      expect(sendDigit('1')).toBe(false);
+      expect(call.sendDigits).not.toHaveBeenCalled();
+
+      call.emit('accept');
+      expect(sendDigit('1')).toBe(true);
+      expect(sendDigit('#')).toBe(true);
+      expect(sendDigit('x')).toBe(false);
+      expect(sendDigit('12')).toBe(false);
+      expect(call.sendDigits.mock.calls).toEqual([['1'], ['#']]);
+      expect(state.active.digits).toBe('1#');
     });
 
     it('hangs up a call the agent cancelled while it was being created', async () => {
