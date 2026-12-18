@@ -18,7 +18,7 @@ class Api::V1::Accounts::Crm::AdReportsController < Api::V1::Accounts::Crm::Base
 
   def report
     @report ||= Crm::Ads::Report.new(
-      account: Current.account, ad_account_id: params[:ad_account_id], currency: params[:currency],
+      account: Current.account, platform: params[:platform], ad_account_id: params[:ad_account_id], currency: params[:currency],
       period: Crm::Ads::ReportPeriod.new(Current.account, days: params[:days], from: params[:from], to: params[:to])
     )
   end

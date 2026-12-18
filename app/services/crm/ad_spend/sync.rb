@@ -17,7 +17,7 @@ class Crm::AdSpend::Sync
 
   def initialize(ad_account)
     @ad_account = ad_account
-    @connection = CrmMetaConnection.for(ad_account.account_id)
+    @connection = ad_account.connection
     @window_days = WINDOW_DAYS
   end
 
@@ -39,7 +39,7 @@ class Crm::AdSpend::Sync
   end
 
   def source
-    @source ||= Crm::AdSpend::MetaSource.new(@connection)
+    @source ||= @connection.ads_source(@ad_account)
   end
 
   def today
@@ -100,7 +100,7 @@ class Crm::AdSpend::Sync
 
   def complete(row)
     row.merge(account_id: @ad_account.account_id, ad_account_id: @ad_account.id, platform: @ad_account.platform,
-              currency: row[:currency] || @ad_account.currency || @connection.currency)
+              currency: row[:currency] || @ad_account.currency || @connection.try(:currency))
   end
 
   def out_of_time?

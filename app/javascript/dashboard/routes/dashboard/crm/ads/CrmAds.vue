@@ -61,6 +61,12 @@ watch(accountId, () => {
         >
           {{ t('CRM_ADS.REPORT.CONNECT_LINK') }}
         </RouterLink>
+        <RouterLink
+          :to="accountScopedRoute('google_ads_settings')"
+          class="font-medium text-n-blue-11 hover:underline"
+        >
+          {{ t('CRM_ADS.REPORT.CONNECT_GOOGLE_LINK') }}
+        </RouterLink>
       </div>
     </template>
   </AdsList>

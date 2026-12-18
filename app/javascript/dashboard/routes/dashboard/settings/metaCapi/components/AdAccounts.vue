@@ -1,14 +1,21 @@
 <script setup>
-// Meta ad accounts whose cost the CRM > Ads page shows. The list comes live
-// from Meta; nothing is read until the administrator saves a choice.
+// Ad accounts of a platform (Meta or Google Ads) whose cost the CRM > Ads page
+// shows. The list comes live from the platform; nothing is read until the
+// administrator saves a choice.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import GoogleAdsAPI from 'dashboard/api/googleAds';
 import MetaCapiAPI from 'dashboard/api/metaCapi';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
+  platform: {
+    type: String,
+    default: 'meta',
+    validator: value => ['meta', 'google'].includes(value),
+  },
   ads: { type: Object, required: true },
   tokenConfigured: { type: Boolean, default: false },
   tokenStatus: { type: String, default: 'missing' },
@@ -17,6 +24,11 @@ const props = defineProps({
 const emit = defineEmits(['saved']);
 
 const { t } = useI18n();
+
+const isGoogle = computed(() => props.platform === 'google');
+const api = computed(() => (isGoogle.value ? GoogleAdsAPI : MetaCapiAPI));
+const text = (key, params = {}) =>
+  t(`${isGoogle.value ? 'GOOGLE_ADS' : 'META_CAPI'}.${key}`, params);
 
 const choices = ref(null);
 const selected = ref([]);
@@ -39,14 +51,14 @@ const details = account =>
 
 const statusText = account => {
   if (account.status === 'waiting' && account.retry_at) {
-    return t('META_CAPI.ADS.STATUSES.waiting', {
+    return text('ADS.STATUSES.waiting', {
       date: props.formatDate(account.retry_at),
     });
   }
   if (account.status === 'ok' && !account.history_loaded) {
-    return t('META_CAPI.ADS.STATUSES.loading_history');
+    return text('ADS.STATUSES.loading_history');
   }
-  return t(`META_CAPI.ADS.STATUSES.${account.status}`);
+  return text(`ADS.STATUSES.${account.status}`);
 };
 
 const request = async (key, action) => {
@@ -56,17 +68,17 @@ const request = async (key, action) => {
   try {
     await action();
   } catch (e) {
-    error.value = e?.response?.data?.message || t('META_CAPI.SAVE_ERROR');
+    error.value = e?.response?.data?.message || text('SAVE_ERROR');
   } finally {
     busy.value = '';
   }
 };
 
-// Accounts already chosen that Meta no longer lists stay in the list, so they
-// can be unchecked.
+// Accounts already chosen that the platform no longer lists stay in the list,
+// so they can be unchecked.
 const openChoices = () =>
   request('load', async () => {
-    const { data } = await MetaCapiAPI.getAdAccounts();
+    const { data } = await api.value.getAdAccounts();
     const listed = data.ad_accounts || [];
     const ids = listed.map(item => item.external_id);
     const gone = accounts.value.filter(item => !ids.includes(item.external_id));
@@ -87,52 +99,52 @@ const toggle = (id, checked) => {
 
 const save = () =>
   request('save', async () => {
-    const { data } = await MetaCapiAPI.saveAdAccounts(selected.value);
+    const { data } = await api.value.saveAdAccounts(selected.value);
     choices.value = null;
     emit('saved', data);
-    useAlert(t('META_CAPI.SAVED'));
+    useAlert(text('SAVED'));
   });
 </script>
 
 <template>
   <section
     class="flex flex-col gap-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak p-4"
-    data-testid="meta-ads"
+    :data-testid="`${platform}-ads`"
   >
     <div class="flex flex-col gap-1">
       <h3 class="text-heading-2 text-n-slate-12 mb-0">
-        {{ t('META_CAPI.ADS.TITLE') }}
+        {{ text('ADS.TITLE') }}
       </h3>
       <p class="text-body-main text-n-slate-11 mb-0">
-        {{ t('META_CAPI.ADS.DESCRIPTION') }}
+        {{ text('ADS.DESCRIPTION') }}
       </p>
     </div>
 
     <p
       v-if="blocker"
       class="rounded-xl bg-n-amber-3 text-n-amber-11 px-4 py-3 text-body-main mb-0 break-words"
-      data-testid="meta-ads-blocker"
+      :data-testid="`${platform}-ads-blocker`"
     >
       {{
-        t(`META_CAPI.ADS.BLOCKERS.${blocker}`, {
+        text(`ADS.BLOCKERS.${blocker}`, {
           permission: ads.required_permission,
         })
       }}
     </p>
 
-    <template v-if="!choices">
+    <template v-if="!choices || blocker">
       <p
         v-if="!accounts.length"
         class="text-body-main text-n-slate-11 mb-0"
-        data-testid="meta-ads-empty"
+        :data-testid="`${platform}-ads-empty`"
       >
-        {{ t('META_CAPI.ADS.EMPTY') }}
+        {{ text('ADS.EMPTY') }}
       </p>
       <div
         v-for="account in accounts"
         :key="account.external_id"
         class="flex flex-col gap-1 rounded-lg bg-n-alpha-1 p-3 min-w-0"
-        :data-testid="`meta-ad-account-${account.external_id}`"
+        :data-testid="`${platform}-ad-account-${account.external_id}`"
       >
         <span class="text-heading-3 text-n-slate-12 break-words">
           {{ account.name || account.external_id }}
@@ -159,17 +171,17 @@ const save = () =>
         <span class="text-body-main text-n-slate-11 break-words">
           {{
             account.last_synced_at
-              ? t('META_CAPI.ADS.LAST_SYNC', {
+              ? text('ADS.LAST_SYNC', {
                   date: formatDate(account.last_synced_at),
                 })
-              : t('META_CAPI.ADS.NEVER_SYNCED')
+              : text('ADS.NEVER_SYNCED')
           }}
         </span>
       </div>
       <div>
         <NextButton
-          data-testid="meta-ads-choose"
-          :label="t('META_CAPI.ADS.CHOOSE')"
+          :data-testid="`${platform}-ads-choose`"
+          :label="text('ADS.CHOOSE')"
           slate
           faded
           :is-loading="busy === 'load'"
@@ -182,17 +194,17 @@ const save = () =>
     <form
       v-else
       class="flex flex-col gap-3"
-      data-testid="meta-ads-form"
+      :data-testid="`${platform}-ads-form`"
       @submit.prevent="save"
     >
       <p v-if="!choices.length" class="text-body-main text-n-slate-11 mb-0">
-        {{ t('META_CAPI.ADS.NONE_FOUND') }}
+        {{ text('ADS.NONE_FOUND') }}
       </p>
       <label
         v-for="item in choices"
         :key="item.external_id"
         class="flex items-start gap-3 rounded-lg bg-n-alpha-1 p-3 cursor-pointer"
-        :data-testid="`meta-ads-option-${item.external_id}`"
+        :data-testid="`${platform}-ads-option-${item.external_id}`"
       >
         <Checkbox
           class="flex-shrink-0 mt-0.5"
@@ -211,30 +223,26 @@ const save = () =>
             v-if="item.gone || !item.active"
             class="text-label-small text-n-amber-11 break-words"
           >
-            {{
-              item.gone
-                ? t('META_CAPI.ADS.GONE')
-                : t('META_CAPI.ADS.NOT_ACTIVE')
-            }}
+            {{ item.gone ? text('ADS.GONE') : text('ADS.NOT_ACTIVE') }}
           </span>
         </span>
       </label>
       <p class="text-label-small text-n-slate-11 mb-0">
-        {{ t('META_CAPI.ADS.SAVE_HELP') }}
+        {{ text('ADS.SAVE_HELP') }}
       </p>
       <div class="flex flex-wrap gap-2">
         <NextButton
           v-if="choices.length"
           type="submit"
-          data-testid="meta-ads-save"
-          :label="t('META_CAPI.ADS.SAVE')"
+          :data-testid="`${platform}-ads-save`"
+          :label="text('ADS.SAVE')"
           :is-loading="busy === 'save'"
           :disabled="!!busy"
         />
         <NextButton
           type="button"
-          data-testid="meta-ads-cancel"
-          :label="t('META_CAPI.TOKEN.CANCEL')"
+          :data-testid="`${platform}-ads-cancel`"
+          :label="text('ADS.CANCEL')"
           slate
           ghost
           :disabled="!!busy"
@@ -247,7 +255,7 @@ const save = () =>
       v-if="error"
       role="alert"
       class="text-body-main text-n-ruby-11 mb-0 break-words"
-      data-testid="meta-ads-error"
+      :data-testid="`${platform}-ads-error`"
     >
       {{ error }}
     </p>

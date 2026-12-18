@@ -14,6 +14,9 @@ const props = defineProps({
     default: 'campaign',
     validator: value => ['campaign', 'adset', 'ad'].includes(value),
   },
+  platform: { type: String, default: 'meta' },
+  // On campaigns, when the report has more than one platform.
+  showsPlatform: { type: Boolean, default: false },
   startsOpen: { type: Boolean, default: false },
 });
 
@@ -28,8 +31,13 @@ const open = ref(props.startsOpen);
 const levelLabel = computed(
   () =>
     ({
-      campaign: t('CRM_ADS.REPORT.CAMPAIGN'),
-      adset: t('CRM_ADS.REPORT.ADSET'),
+      campaign: props.showsPlatform
+        ? `${t('CRM_ADS.REPORT.CAMPAIGN')} · ${t(`CRM_ADS.REPORT.PLATFORM_NAMES.${props.platform}`)}`
+        : t('CRM_ADS.REPORT.CAMPAIGN'),
+      adset:
+        props.platform === 'google'
+          ? t('CRM_ADS.REPORT.ADSET_GOOGLE')
+          : t('CRM_ADS.REPORT.ADSET'),
       ad: t('CRM_ADS.REPORT.AD'),
     })[props.level]
 );
@@ -143,6 +151,7 @@ const metrics = computed(() => [
         :key="child.id"
         :node="child"
         :level="childLevel"
+        :platform="platform"
         :currency="currency"
         :starts-open="childLevel === 'adset' && children.length === 1"
       />

@@ -1,0 +1,19 @@
+en:
+  google_ads:
+    errors:
+      not_configured: 'The Google app of this installation is missing. Whoever runs the system fills in the client ID and secret in Super Admin > Google.'
+      token_required: 'Connect Google Ads first.'
+      token_refused: 'Google refused the access: it expired or was removed. Connect again.'
+      access_lost: 'The connected login has no access to this ad account.'
+      oauth_app_refused: 'Google refused the app of this installation. Check the client ID and secret in Super Admin > Google.'
+      project_not_approved: 'The Google Cloud project cannot read real ad accounts yet. Ask for Explorer access on the Google Ads API page.'
+      api_disabled: 'The Google Ads API is off in the Google Cloud project. Turn it on and try again in a few minutes.'
+      ad_accounts_required: 'Send the ad accounts (ids). An empty list turns the reading off.'
+      ad_account_unknown: 'The connected login has no access to this ad account: %{ids}.'
+      limit: 'Google asked to wait a little. Try again in an hour.'
+      unreachable: 'Google did not answer. Try again in a few minutes.'
+    alerts:
+      link: 'Open the Google Ads settings'
+      ads_stopped:
+        subject: 'The spend of your Google ads stopped updating'
+        body: 'Google no longer lets us read the spend of the ads of your account. The numbers already saved stay in the report. Connect again on the Google Ads page of the settings.'

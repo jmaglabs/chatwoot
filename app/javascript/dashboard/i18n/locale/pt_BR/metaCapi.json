@@ -78,7 +78,8 @@
         "waiting": "A Meta pediu para esperar. Continua em {date}.",
         "access_lost": "A Meta não deixa mais ler esta conta. Confira o token e o acesso.",
         "error": "A Meta não respondeu. O sistema tenta de novo em até 3 horas."
-      }
+      },
+      "CANCEL": "Cancelar"
     },
     "INBOXES": {
       "TITLE": "Caixas de WhatsApp",

@@ -27,6 +27,7 @@ import copilot from './copilot/copilot.routes';
 import crmAi from './crmAi/crmAi.routes';
 import data from './data/data.routes';
 import crmSendStop from './crmSendStop/crmSendStop.routes';
+import googleAds from './googleAds/googleAds.routes';
 import metaCapi from './metaCapi/metaCapi.routes';
 
 export default {
@@ -71,5 +72,6 @@ export default {
     ...crmAi.routes,
     ...crmSendStop.routes,
     ...metaCapi.routes,
+    ...googleAds.routes,
   ],
 };

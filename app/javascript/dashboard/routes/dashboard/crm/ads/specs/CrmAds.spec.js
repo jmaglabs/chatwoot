@@ -65,9 +65,12 @@ describe('Ads page', () => {
     expect(wrapper.find('[data-testid="ads-views"]').exists()).toBe(false);
     const notice = wrapper.find('[data-testid="ads-connect"]');
     expect(notice.text()).toContain('escolha as contas de anúncios');
-    expect(notice.findComponent(RouterLinkStub).props('to')).toEqual({
-      name: 'meta_capi_settings',
-    });
+    expect(
+      notice.findAllComponents(RouterLinkStub).map(link => link.props('to'))
+    ).toEqual([
+      { name: 'meta_capi_settings' },
+      { name: 'google_ads_settings' },
+    ]);
 
     account.id.value = 2;
     await nextTick();

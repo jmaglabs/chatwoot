@@ -114,6 +114,25 @@ class CrmMetaConnection < ApplicationRecord
     token_configured? && token_status != 'invalid' && ads_permission != 'missing'
   end
 
+  # --- What Crm::AdSpend needs from the connection of each platform ---
+
+  def ads_platform
+    'meta'
+  end
+
+  def ads_credential
+    access_token
+  end
+
+  def ads_source(_ad_account = nil, **)
+    Crm::AdSpend::MetaSource.new(self, **)
+  end
+
+  # Why this token does not read ads, when the saved check already says so.
+  def ads_refusal_reason
+    token_status == 'invalid' ? token_error : self.class.error_text(:ads_permission_missing)
+  end
+
   # Test events carry the account's test code (Meta > Events Manager > Test events).
   def test_code_for_sending
     test_mode? ? test_event_code.presence : nil

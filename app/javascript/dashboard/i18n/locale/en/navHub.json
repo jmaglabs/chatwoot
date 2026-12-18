@@ -256,6 +256,10 @@
       "META_CAPI": {
         "TITLE": "Meta",
         "DESCRIPTION": "Meta token, ad costs and the conversion events sent to it."
+      },
+      "GOOGLE_ADS": {
+        "TITLE": "Google Ads",
+        "DESCRIPTION": "Google login and ad costs."
       }
     },
     "SIDEBAR": {

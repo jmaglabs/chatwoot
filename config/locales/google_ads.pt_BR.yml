@@ -1,0 +1,19 @@
+pt_BR:
+  google_ads:
+    errors:
+      not_configured: 'Falta o app do Google desta instalação. Quem cuida do sistema preenche o ID e o segredo do cliente em Super Admin > Google.'
+      token_required: 'Conecte antes o Google Ads.'
+      token_refused: 'O Google recusou o acesso: ele venceu ou foi retirado. Conecte de novo.'
+      access_lost: 'O login conectado não tem acesso a esta conta de anúncios.'
+      oauth_app_refused: 'O Google recusou o app desta instalação. Confira o ID e o segredo do cliente em Super Admin > Google.'
+      project_not_approved: 'O projeto do Google Cloud ainda não pode ler contas de anúncios reais. Peça o acesso Explorer na página da Google Ads API.'
+      api_disabled: 'A Google Ads API está desligada no projeto do Google Cloud. Ative e tente de novo em alguns minutos.'
+      ad_accounts_required: 'Informe as contas de anúncios (ids). Uma lista vazia desliga a leitura.'
+      ad_account_unknown: 'O login conectado não tem acesso a esta conta de anúncios: %{ids}.'
+      limit: 'O Google pediu para esperar um pouco. Tente de novo em uma hora.'
+      unreachable: 'O Google não respondeu. Tente de novo em alguns minutos.'
+    alerts:
+      link: 'Abrir as configurações do Google Ads'
+      ads_stopped:
+        subject: 'O gasto dos seus anúncios do Google parou de atualizar'
+        body: 'O Google não deixou mais ler o gasto dos anúncios da sua conta. Os números já salvos continuam no relatório. Conecte de novo na página Google Ads das configurações.'

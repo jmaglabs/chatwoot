@@ -60,7 +60,7 @@
     "WHEN": "When",
     "LEAD": "Lead",
     "UNKNOWN_CONTACT": "Removed contact",
-    "META_NOTE": "This shows what happened after the person wrote. Spend and return are under Spend and return, on the Ads page, once an ad account is connected in Settings › Meta.",
+    "META_NOTE": "This shows what happened after the person wrote. Spend and return are under Spend and return, on the Ads page, once an ad account is connected in Settings › Meta or Google Ads.",
     "EMPTY": "No ads here yet",
     "EMPTY_HINT": "When someone writes on WhatsApp from a Facebook or Instagram ad, the ad shows up in this list by itself.",
     "EMPTY_PERIOD": "No ad brought a conversation in this period.",
@@ -72,7 +72,7 @@
       "LIST": "Conversations"
     },
     "REPORT": {
-      "DESCRIPTION": "What each campaign cost on Meta and what came back in conversations, leads and sales.",
+      "DESCRIPTION": "What each campaign cost and what came back in conversations, leads and sales.",
       "CONNECT": "To see what each ad cost and what came back in sales, choose the ad accounts.",
       "CONNECT_LINK": "Open Settings › Meta",
       "CUSTOM": "Dates",
@@ -109,7 +109,7 @@
       "MORE": "Show more campaigns",
       "EMPTY": "No spend and no ad conversation in this period.",
       "UNLINKED": "Outside the chosen ad accounts",
-      "UNLINKED_HINT": "Posts, or ads of accounts that are not in Settings › Meta. Their spend is not known, so they stay out of the totals above.",
+      "UNLINKED_HINT": "Posts, or ads of accounts that are not in Settings › Meta or Google Ads. Their spend is not known, so they stay out of the totals above.",
       "NOTES": {
         "RULE": "A sale counts for the last ad the person clicked, up to 90 days before. A sale is a card in a won stage, as in Goals.",
         "OTHER_CURRENCY": "Sales in another currency: {count}. They count in the number, not in the value or the return.",
@@ -120,6 +120,20 @@
         "ERROR": "{name}: Meta did not answer the last reading. The system tries again by itself.",
         "PENDING": "{name}: waiting for the first reading.",
         "DISABLED": "{name}: reading turned off. The old numbers stay here."
+      },
+      "CONNECT_GOOGLE_LINK": "Open Settings › Google Ads",
+      "PLATFORM": "Platform",
+      "ALL_PLATFORMS": "All",
+      "PLATFORM_NAMES": {
+        "meta": "Meta",
+        "google": "Google"
+      },
+      "ADSET_GOOGLE": "Ad group",
+      "GOOGLE_NOTES": {
+        "TIME_ZONE": "{name}: Google counts days in the {zone} time zone, different from this account's. Spend near midnight may land on the next or previous day.",
+        "WAITING": "{name}: Google asked to wait. The reading continues by itself.",
+        "ACCESS_LOST": "{name}: Google no longer lets us read this account. Check the login in Settings › Google Ads.",
+        "ERROR": "{name}: the last reading from Google did not work. The reason is in Settings › Google Ads and the system tries again by itself."
       }
     }
   }

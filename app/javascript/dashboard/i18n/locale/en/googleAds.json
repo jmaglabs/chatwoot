@@ -1,0 +1,60 @@
+{
+  "GOOGLE_ADS": {
+    "TITLE": "Google Ads",
+    "DESCRIPTION": "Google login of this account, only to read what each ad cost.",
+    "LOADING": "Loading…",
+    "LOAD_ERROR": "Could not load the Google Ads settings.",
+    "RETRY": "Try again",
+    "SAVE_ERROR": "Could not save. Try again.",
+    "SAVED": "Saved.",
+    "RESULTS": {
+      "connected": "Google connected. Now choose the ad accounts.",
+      "denied": "The permission was not given on the Google page. Nothing changed.",
+      "incomplete": "Google did not allow reading the ads. Connect again and keep the Google Ads option checked.",
+      "failed": "Google did not finish the login. Try again in a few minutes.",
+      "not_allowed": "Only an administrator of this account can connect Google Ads."
+    },
+    "LOGIN": {
+      "TITLE": "Connection",
+      "DESCRIPTION": "Sign in with a Google login that has access to your ad accounts. \"Read only\" access in Google Ads is enough.",
+      "NOT_CONFIGURED": "The Google app of this installation is missing. Whoever runs the system fills in the client ID and secret in Super Admin › Google.",
+      "CALLBACK": "Return address to register in Google Cloud: {url}",
+      "CONNECTED_BY": "Connected by {name} on {date}.",
+      "CONNECTED_AT": "Connected on {date}.",
+      "REFUSED": "Google refused the access: it expired or was removed. Connect again.",
+      "PERMISSION_NOTE": "Google has no read-only permission: its page talks about seeing and managing campaigns. The system only reads. It never creates, pauses or changes an ad.",
+      "CONNECT": "Connect with Google",
+      "RECONNECT": "Connect again",
+      "DISCONNECT": "Disconnect",
+      "DISCONNECT_TITLE": "Disconnect Google Ads?",
+      "DISCONNECT_DESCRIPTION": "The cost of the Google ads stops updating in this account. The numbers already saved stay.",
+      "DISCONNECTED": "Google Ads disconnected."
+    },
+    "ADS": {
+      "TITLE": "Ad costs",
+      "DESCRIPTION": "Choose the Google Ads accounts shown on the Ads page.",
+      "EMPTY": "No ad account chosen. Nothing is read from Google.",
+      "CHOOSE": "Choose ad accounts",
+      "NONE_FOUND": "This login has no access to any ad account. Give it access in Google Ads and try again.",
+      "SAVE": "Save ad accounts",
+      "SAVE_HELP": "After saving, the system reads the last 90 days and then updates every 3 hours. An unchecked account stops updating and keeps the numbers already saved.",
+      "CANCEL": "Cancel",
+      "GONE": "The login no longer sees this ad account.",
+      "NOT_ACTIVE": "This ad account is not active in Google Ads.",
+      "LAST_SYNC": "Last update: {date}",
+      "NEVER_SYNCED": "No update yet.",
+      "BLOCKERS": {
+        "NO_TOKEN": "Connect Google first.",
+        "TOKEN_REFUSED": "Google refused the access. Connect again to update the costs."
+      },
+      "STATUSES": {
+        "pending": "In line for the first reading.",
+        "ok": "Up to date.",
+        "loading_history": "Up to date. Reading the last 90 days.",
+        "waiting": "Google asked to wait. It continues on {date}.",
+        "access_lost": "Google no longer lets us read this ad account. Check the login and the access.",
+        "error": "The last reading did not work. The system tries again within 3 hours."
+      }
+    }
+  }
+}

@@ -1,11 +1,15 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import AdAccounts from '../components/AdAccounts.vue';
+import GoogleAdsAPI from 'dashboard/api/googleAds';
 import MetaCapiAPI from 'dashboard/api/metaCapi';
 
 const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: alert }));
 vi.mock('dashboard/api/metaCapi', () => ({
+  default: { getAdAccounts: vi.fn(), saveAdAccounts: vi.fn() },
+}));
+vi.mock('dashboard/api/googleAds', () => ({
   default: { getAdAccounts: vi.fn(), saveAdAccounts: vi.fn() },
 }));
 
@@ -133,6 +137,29 @@ describe('AdAccounts', () => {
     expect(MetaCapiAPI.saveAdAccounts).toHaveBeenCalledWith(['3']);
     expect(wrapper.emitted('saved')).toEqual([[{ ads: {} }]]);
     expect(find(wrapper, 'meta-ads-form').exists()).toBe(false);
+  });
+
+  it('reads and saves the accounts of Google with the texts of Google', async () => {
+    GoogleAdsAPI.getAdAccounts.mockResolvedValue({
+      data: { ad_accounts: [listed('2')] },
+    });
+    GoogleAdsAPI.saveAdAccounts.mockResolvedValue({ data: { ads: {} } });
+    const wrapper = mountSection(
+      { permission: undefined },
+      { platform: 'google' }
+    );
+    expect(find(wrapper, 'google-ads-empty').text()).toBe(
+      'GOOGLE_ADS.ADS.EMPTY'
+    );
+    await find(wrapper, 'google-ads-choose').trigger('click');
+    await flushPromises();
+    await find(wrapper, 'google-ads-option-2').find('input').setValue(true);
+    await find(wrapper, 'google-ads-form').trigger('submit');
+    await flushPromises();
+
+    expect(GoogleAdsAPI.saveAdAccounts).toHaveBeenCalledWith(['2']);
+    expect(MetaCapiAPI.getAdAccounts).not.toHaveBeenCalled();
+    expect(MetaCapiAPI.saveAdAccounts).not.toHaveBeenCalled();
   });
 
   it('shows the reason when Meta or the server refuses', async () => {

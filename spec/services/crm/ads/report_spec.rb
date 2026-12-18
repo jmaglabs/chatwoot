@@ -133,6 +133,46 @@ RSpec.describe Crm::Ads::Report do
     expect(report(ad_account_id: dollars.id).perform).to include(currency: 'USD', totals: include(spend: 30.0))
   end
 
+  describe 'with Meta and Google together' do
+    let(:google) { create(:crm_ad_account, account: account, platform: 'google', name: 'Conta G') }
+
+    before do
+      spend('101', 100)
+      create(:crm_ad_spend, ad_account: google, external_ad_id: '301', external_campaign_id: '7301', spend: 40, date: Date.new(2026, 12, 17))
+      click('999')
+      click('888').ad.update!(platform: 'google')
+    end
+
+    it 'adds both and can be asked for one platform' do
+      both = report.perform
+      expect(both).to include(platform: nil, platforms: %w[meta google], totals: include(spend: 140.0))
+      expect(both[:campaigns].pluck(:platform)).to eq(%w[meta google])
+      expect(both[:unlinked][:ads].pluck(:id)).to contain_exactly('888', '999')
+
+      only_google = report(platform: 'google').perform
+      expect(only_google).to include(platform: 'google', platforms: %w[meta google], totals: include(spend: 40.0))
+      expect(only_google[:ad_accounts].pluck(:name)).to eq(['Conta G'])
+      expect(only_google[:unlinked][:ads].pluck(:id)).to eq(['888'])
+      expect(only_google[:daily].sum { |day| day[:spend] }).to eq(40.0)
+    end
+
+    it 'ignores an ad account of another platform and a platform that does not exist' do
+      only_meta = report(platform: 'meta', ad_account_id: google.id).perform
+      expect(only_meta).to include(ad_account_id: nil, totals: include(spend: 100.0))
+      expect(only_meta[:unlinked][:ads].pluck(:id)).to eq(['999'])
+      expect(report(platform: 'x').perform).to include(platform: nil)
+    end
+
+    it 'shows a campaign Google gives only as a whole, without ad sets' do
+      create(:crm_ad_spend, ad_account: google, external_ad_id: 'campaign-7400', external_campaign_id: '7400', campaign_name: 'Máximo',
+                            external_adset_id: nil, adset_name: nil, spend: 500, date: Date.new(2026, 12, 17))
+      click('campaign-7400')
+
+      expect(report.perform[:campaigns].first).to include(name: 'Máximo', spend: 500.0, conversations: 1, adsets: [],
+                                                          crm_ad_id: CrmAd.find_by(source_id: 'campaign-7400').id)
+    end
+  end
+
   it 'reads an ad account without currency in the default one' do
     spend('101', 100)
     ad_account.update!(currency: nil)
