@@ -1,7 +1,8 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useMapGetter } from 'dashboard/composables/store';
 import Button from 'dashboard/components-next/button/Button.vue';
 import InboxesAPI from 'dashboard/api/inboxes';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -28,6 +29,17 @@ const { t } = useI18n();
 const secret = ref('');
 const isVisible = ref(false);
 const isLoading = ref(false);
+const getInbox = useMapGetter('inboxes/getInbox');
+
+// The inbox was loaded again, for example because the token was reset in Super Admin: the value fetched
+// before can be an old one, so hide it and fetch it again on the next click.
+watch(
+  () => getInbox.value(props.inboxId),
+  () => {
+    secret.value = '';
+    isVisible.value = false;
+  }
+);
 
 const fetchSecret = async () => {
   if (secret.value) return secret.value;

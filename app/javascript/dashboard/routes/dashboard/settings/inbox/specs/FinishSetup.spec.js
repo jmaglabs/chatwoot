@@ -27,6 +27,7 @@ vi.mock('dashboard/composables/store', () => ({
     if (key === 'inboxes/getInboxById') {
       return computed(() => () => mocks.inbox);
     }
+    if (key === 'inboxes/getInbox') return computed(() => () => mocks.inbox);
 
     return computed(() => null);
   },

@@ -285,7 +285,7 @@ en:
       message_outside_messaging_window: 'Message not sent because the WhatsApp 24-hour customer service window is closed and no template parameters were provided. Send an approved template message instead.'
       authentication_template_requires_phone: 'Authentication templates require a WhatsApp phone number and cannot be sent to a BSUID-only contact.'
       template_category_required_for_bsuid: 'Template category could not be verified for this BSUID-only contact.'
-      webhook_verify_token_missing: 'Set the webhook verify token in Super Admin (WhatsApp › Official) before registering the webhook with Meta.'
+      webhook_verify_token_missing: 'Set the webhook verify token in Super Admin (WhatsApp › Official WhatsApp) before registering the webhook with Meta.'
       waha:
         not_configured: 'WAHA is not configured. Ask your Super Admin to set it up in Settings > WhatsApp > WAHA.'
         templates_unsupported: 'WAHA inboxes do not support WhatsApp templates. Send a regular message instead.'
@@ -1341,8 +1341,8 @@ en:
       coming_soon: 'Coming soon'
       providers:
         meta:
-          name: 'Official (Meta)'
-          description: 'WhatsApp Business Platform (Cloud API) with Embedded Signup.'
+          name: 'Official WhatsApp'
+          description: "Meta's official API (WhatsApp Cloud): webhook, verify token and embedded signup."
         waha:
           name: 'WAHA'
           description: 'Connect numbers through your own WAHA (WhatsApp HTTP API) server by scanning a QR code.'
