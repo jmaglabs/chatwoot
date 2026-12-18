@@ -5,12 +5,20 @@ class InboundWebhookDelivery < ApplicationRecord
     return :receiving unless http_status
     return :failed if http_status >= 500
     return :rejected unless (200..299).cover?(http_status)
+    return :ignored if InboundWebhooks::Reason::IGNORED.include?(error_type)
 
     job_status
   end
 
   def audit_error_type
     error_type.presence || inbound_webhook_jobs.find { |job| job.error_type.present? }&.error_type
+  end
+
+  # A code of InboundWebhooks::Reason, or nil when the webhook was accepted or failed with an error.
+  def audit_reason
+    return error_type if InboundWebhooks::Reason::ALL.include?(error_type)
+
+    InboundWebhooks::Reason.infer(provider, http_status) if audit_error_type.blank?
   end
 
   private
