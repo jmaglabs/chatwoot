@@ -138,3 +138,12 @@ en:
           ai: 'AI and bots'
           integrations: 'Integrations'
           reports: 'Reports and more'
+    new_account_modules:
+      menu: 'New account resources'
+      title: 'Default resources for new accounts'
+      description: 'Choose which resources a new account starts with. Accounts that already exist do not change; each one has its own switches in the account''s Resources tab.'
+      card: 'For new accounts.'
+      save: 'Save default'
+      update:
+        saved: 'Default for new accounts saved. Existing accounts did not change.'
+        unchanged: 'Nothing changed.'

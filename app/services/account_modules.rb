@@ -8,6 +8,9 @@ module AccountModules
   # Modules a new account starts with (`enabled: true`); meta_capi starts off.
   DEFAULT_ON = Featurable::FEATURE_LIST.select { |feature| feature['module'] && feature['enabled'] }.pluck('name').freeze
 
+  # InstallationConfig with the super admin's choice for new accounts.
+  NEW_ACCOUNT_CONFIG = 'ACCOUNT_MODULE_DEFAULTS'.freeze
+
   # error_code of Crm::Outbound messages skipped because their module is off.
   DISABLED_CODE = 'module_disabled'.freeze
 
@@ -69,6 +72,28 @@ module AccountModules
   # Names of the modules that are on, in the features.yml order.
   def enabled_names(account)
     NAMES.select { |name| account.feature_enabled?(name) }
+  end
+
+  # Modules a new account starts with: the choice saved in Super Admin > Settings >
+  # New account resources, else the account feature defaults (as before the page).
+  def new_account_names
+    choices = new_account_choices
+    defaults = InstallationConfig.find_by(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS')&.value
+    default_names = defaults.blank? ? DEFAULT_ON : defaults.select { |feature| feature['enabled'] }.pluck('name')
+    NAMES.select { |name| choices.fetch(name) { default_names.include?(name) } }
+  end
+
+  # { name => true/false } saved by the page; empty until the first save. A module
+  # created after the last save is not in it and follows the feature defaults.
+  def new_account_choices
+    value = InstallationConfig.find_by(name: NEW_ACCOUNT_CONFIG)&.value
+    value.is_a?(Hash) ? value.to_h.slice(*NAMES) : {}
+  end
+
+  # Locked: the generic installation config form would save the hash as plain text.
+  def save_new_account_names!(names)
+    config = InstallationConfig.find_or_initialize_by(name: NEW_ACCOUNT_CONFIG)
+    config.update!(value: NAMES.index_with { |name| names.include?(name) }, locked: true)
   end
 
   # Module needed to create an inbox of this type (and WhatsApp provider), or nil.

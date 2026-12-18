@@ -1,0 +1,12 @@
+<% content_for(:title) { t("super_admin.new_account_modules.title") } %>
+
+<%= render "section", title: t("super_admin.new_account_modules.title"), description: t("super_admin.new_account_modules.description"),
+                      icon: SuperAdmin::NewAccountModulesHelper::NEW_ACCOUNT_MODULES_ICON do %>
+  <%= form_with url: super_admin_new_account_modules_path, method: :patch, html: { class: "space-y-6", data: { new_account_modules: true } } do |f| %>
+    <p class="text-label-small tabular-nums text-n-slate-11" data-account-modules-count><%= t("super_admin.accounts.modules.count", on: @enabled.size, total: AccountModules::NAMES.size) %></p>
+    <%= render "super_admin/accounts/module_switches", enabled: @enabled %>
+    <div class="flex justify-end">
+      <%= render "button", label: t("super_admin.new_account_modules.save"), submit: f %>
+    </div>
+  <% end %>
+<% end %>

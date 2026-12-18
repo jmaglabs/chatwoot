@@ -55,10 +55,11 @@ module SuperAdmin::WhatsappProvidersHelper
 
   # [attrs, url] for each card of the settings overview.
   def settings_overview_cards
-    menu_settings_pages.map do |feature_key, attrs|
+    cards = menu_settings_pages.map do |feature_key, attrs|
       attrs = whatsapp_overview_card if feature_key == SuperAdmin::WhatsappProvidersHelper::MENU_CONFIG_KEY
       [attrs, settings_page_url(attrs['config_key'])]
     end
+    cards.insert(1, [new_account_modules_overview_card, super_admin_new_account_modules_path])
   end
 
   # The settings overview shows this page as one "WhatsApp" card, where WAHA used to be.
