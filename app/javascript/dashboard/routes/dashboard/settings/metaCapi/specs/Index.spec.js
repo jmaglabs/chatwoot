@@ -315,4 +315,47 @@ describe('Meta CAPI settings page', () => {
     );
     wrapper.unmount();
   });
+
+  describe('ad costs', () => {
+    const ads = {
+      permission: 'ok',
+      required_permission: 'ads_read',
+      accounts: [],
+    };
+    const shown = (wrapper, id) =>
+      wrapper.find(`[data-testid="${id}"]`).exists();
+
+    it('hides the ad accounts with the Ads module off', async () => {
+      MetaCapiAPI.getSettings.mockResolvedValue({
+        data: configured({ ads: null }),
+      });
+      const wrapper = await mountPage();
+
+      expect(shown(wrapper, 'meta-ads')).toBe(false);
+      expect(shown(wrapper, 'meta-status')).toBe(true);
+    });
+
+    it('shows only the token and the ad accounts with the Conversions API off', async () => {
+      MetaCapiAPI.getSettings.mockResolvedValue({
+        data: configured({
+          module_enabled: false,
+          token_status: 'missing_permission',
+          token_error: 'whatsapp_business_management',
+          ads,
+        }),
+      });
+      const wrapper = await mountPage();
+
+      expect(shown(wrapper, 'meta-token')).toBe(true);
+      expect(shown(wrapper, 'meta-ads')).toBe(true);
+      ['meta-status', 'meta-inboxes', 'meta-test', 'meta-privacy'].forEach(id =>
+        expect(shown(wrapper, id)).toBe(false)
+      );
+      // The token is fine for the ads: it lacks only what the Conversions API needs.
+      expect(wrapper.find('[data-testid="meta-token-status"]').text()).toBe(
+        'META_CAPI.TOKEN.STATUSES.ok'
+      );
+      expect(shown(wrapper, 'meta-token-error')).toBe(false);
+    });
+  });
 });

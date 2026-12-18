@@ -7,7 +7,7 @@ class MetaCapi::TokenCheckJob < ApplicationJob
 
   def perform
     CrmMetaConnection.where.not(access_token: nil).find_each do |connection|
-      next unless MetaCapi::Gate.module_on?(connection.account)
+      next unless MetaCapi::Gate.module_on?(connection.account) || reads_ads?(connection.account)
 
       outcome = MetaCapi::TokenCheck.new(connection).perform
       alert(connection, outcome)
@@ -17,6 +17,10 @@ class MetaCapi::TokenCheckJob < ApplicationJob
   end
 
   private
+
+  def reads_ads?(account)
+    AccountModules.enabled?(account, 'crm_ads') && CrmAdAccount.meta.enabled.exists?(account_id: account.id)
+  end
 
   # Only accounts that send events get the e-mail; the Meta page shows the token status anyway.
   def alert(connection, outcome)
