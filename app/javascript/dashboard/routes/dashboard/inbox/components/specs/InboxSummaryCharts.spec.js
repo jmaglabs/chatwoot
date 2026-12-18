@@ -97,5 +97,16 @@ describe('InboxSummaryCharts', () => {
     expect(wrapper.text()).toContain('Nenhum aviso neste período.');
     expect(wrapper.text()).toContain('Nenhuma conversa esperando resposta.');
     expect(wrapper.find('[data-summary-chart-open]').exists()).toBe(false);
+    expect(wrapper.classes()).toContain('md:grid-cols-2');
+  });
+
+  it('does not put an empty box next to a drawn chart', () => {
+    const wrapper = mountCharts({
+      ...SUMMARY,
+      waiting: { count: 0, buckets: [] },
+    });
+
+    expect(wrapper.classes()).not.toContain('md:grid-cols-2');
+    expect(wrapper.findAll('[data-summary-chart-empty]')).toHaveLength(1);
   });
 });

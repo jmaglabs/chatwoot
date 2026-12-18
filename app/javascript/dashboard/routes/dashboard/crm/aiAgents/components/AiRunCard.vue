@@ -5,7 +5,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiRunsAPI from 'dashboard/api/crmAiRuns';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import { aiErrorLabel, formatCents } from '../../../settings/crmAi/helpers';
+import { aiErrorLabel, formatUsd } from '../../../settings/crmAi/helpers';
 import { formatDate } from '../helpers';
 import {
   CODES_TO_EXPLAIN,
@@ -88,7 +88,7 @@ const conversationRoute = computed(() =>
   })
 );
 
-const money = cents => formatCents(cents, locale.value, { maxDigits: 4 });
+const money = cents => formatUsd(cents, locale.value);
 const seconds = ms =>
   new Intl.NumberFormat(locale.value.replace('_', '-'), {
     maximumFractionDigits: 1,

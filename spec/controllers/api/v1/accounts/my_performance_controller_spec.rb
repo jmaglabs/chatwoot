@@ -19,6 +19,16 @@ RSpec.describe 'My performance API (Visão geral)', type: :request do
     create(:reporting_event, account: account, inbox: inbox, user: user, name: name, value: value, created_at: 2.hours.ago)
   end
 
+  # started_by: who wrote first in the conversation; the event exists in both cases.
+  def first_response_for(user, value, started_by: :customer)
+    conversation = create(:conversation, account: account, inbox: inbox, created_at: 3.hours.ago)
+    replied_at = 3.hours.ago + value.seconds
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming,
+                     created_at: started_by == :customer ? 3.hours.ago : replied_at + 1.minute)
+    create(:reporting_event, account: account, inbox: inbox, user: user, conversation: conversation, name: 'first_response',
+                             value: value, event_end_time: replied_at, created_at: 2.hours.ago)
+  end
+
   before do
     rating_for(agent, 5, at: 3.days.ago)
     rating_for(agent, 4, at: 2.days.ago)
@@ -26,10 +36,10 @@ RSpec.describe 'My performance API (Visão geral)', type: :request do
     rating_for(agent, 1, at: 20.days.ago)
     rating_for(colleague, 1)
     rating_for(colleague, 1)
-    event_for(agent, 'first_response', 60)
-    event_for(agent, 'first_response', 120)
+    first_response_for(agent, 60)
+    first_response_for(agent, 120)
     event_for(agent, 'conversation_resolved', 3600)
-    event_for(colleague, 'first_response', 9000)
+    first_response_for(colleague, 9000)
     event_for(colleague, 'conversation_resolved', 100)
     event_for(colleague, 'conversation_resolved', 100)
     create(:conversation, account: account, inbox: inbox, assignee: agent, status: :open)
@@ -83,6 +93,53 @@ RSpec.describe 'My performance API (Visão geral)', type: :request do
 
       get "/api/v1/accounts/#{account.id}/my_performance", headers: agent.create_new_auth_token, params: { period: '1y' }
       expect(response.parsed_body['period']).to eq('7d')
+    end
+
+    it 'leaves out of the first response the conversations the person started' do
+      first_response_for(agent, 0, started_by: :person)
+      first_response_for(admin, 0, started_by: :person)
+
+      get "/api/v1/accounts/#{account.id}/my_performance", headers: agent.create_new_auth_token
+      expect(response.parsed_body['avg_first_response_time']).to eq(90)
+
+      get "/api/v1/accounts/#{account.id}/my_performance", headers: admin.create_new_auth_token
+      expect(response.parsed_body['avg_first_response_time']).to be_nil
+    end
+
+    describe 'calls' do
+      include_context 'with Twilio voice encryption'
+
+      let(:voice_inbox) { create(:channel_twilio_voice, account: account).inbox }
+
+      def call_of(user, **attributes)
+        create(:twilio_voice_call, { account: account, inbox: voice_inbox, agent: user, status: 'completed', answered_at: 1.hour.ago,
+                                     duration_seconds: 40 }.merge(attributes))
+      end
+
+      def calls_of(user)
+        get "/api/v1/accounts/#{account.id}/my_performance", headers: user.create_new_auth_token
+        response.parsed_body['calls']
+      end
+
+      it 'counts the answered calls and the talk time of the signed-in agent only' do
+        create(:inbox_member, inbox: voice_inbox, user: agent)
+        call_of(agent)
+        call_of(agent, status: 'in_progress', duration_seconds: nil)
+        call_of(agent, status: 'missed', answered_at: nil, duration_seconds: nil)
+        call_of(agent, created_at: 8.days.ago)
+        call_of(colleague)
+        WhatsappVoiceCall.create!(account: account, inbox: inbox, agent: agent, provider_call_id: 'call-1', status: 'completed',
+                                  answered_at: 1.hour.ago, duration_seconds: 20)
+
+        expect(calls_of(agent)).to eq('answered' => 3, 'talk_time' => 60)
+      end
+
+      it 'says nothing to who has no inbox with calls' do
+        voice_inbox
+
+        expect(calls_of(agent)).to be_nil
+        expect(calls_of(admin)).to eq('answered' => 0, 'talk_time' => 0)
+      end
     end
 
     it 'does not show numbers of another account' do
