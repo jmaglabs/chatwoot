@@ -13,13 +13,15 @@ import WhatsappVoiceCallsAPI from 'dashboard/api/whatsappVoiceCalls';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 
-// Recording and transcript of a call: under its line in the conversation and in
-// the "Ligações" page. Both come from Chatwoot with the agent's session; the
+// Recording and transcript of a call: in its card in the conversation (CallCard,
+// which fills the slots) and in the "Ligações" page. Both come from Chatwoot with the agent's session; the
 // link of Meta or Twilio never gets here. The transcript is what was said on the
 // phone, so it is untrusted: always plain text.
 const props = defineProps({
   callId: { type: [Number, String], required: true },
-  // pending (being prepared), ready, failed, or empty (not asked for).
+  // Number of the call in the account ("Ligação #12"). callId repeats between channels.
+  number: { type: Number, default: null },
+  // pending (being prepared), ready, failed, missing (Meta sent nothing), or empty (not asked for).
   recording: { type: String, default: '' },
   transcript: { type: String, default: '' },
   source: { type: String, default: 'whatsapp' }, // or 'twilio'
@@ -35,10 +37,12 @@ const SOURCES = {
 };
 
 const { t } = useI18n();
-const transcriptId = `call-transcript-${useId()}`;
+const id = useId();
+const panelId = kind => `call-${kind}-${id}`;
 
 const audioRefs = ref([]);
 const audioUrls = ref([]);
+const isAudioOpen = ref(false);
 const isLoadingAudio = ref(false);
 const audioFailed = ref(false);
 // The file came, but this browser cannot play it (Safari and Ogg Opus).
@@ -51,18 +55,25 @@ const isTextOpen = ref(false);
 
 const PENDING = { icon: 'i-lucide-clock', color: 'text-n-amber-11' };
 const FAILED = { icon: 'i-lucide-triangle-alert', color: 'text-n-ruby-11' };
+const MISSING = { icon: 'i-lucide-info', color: 'text-n-slate-11' };
+const NOTICES = { pending: PENDING, failed: FAILED, missing: MISSING };
 
-const notices = computed(() =>
-  ['recording', 'transcript']
-    .filter(kind => ['pending', 'failed'].includes(props[kind]))
-    .map(kind => ({
-      kind,
-      ...(props[kind] === 'failed' ? FAILED : PENDING),
-      text: t(
-        `WHATSAPP_VOICE_CALL.CAPTURES.${kind.toUpperCase()}_${props[kind].toUpperCase()}`
-      ),
-    }))
-);
+const noticeOf = (kind, state) => ({
+  kind,
+  ...NOTICES[state],
+  text: t(
+    `WHATSAPP_VOICE_CALL.CAPTURES.${kind.toUpperCase()}_${state.toUpperCase()}`
+  ),
+});
+const notices = computed(() => {
+  // Both missing for the same reason: one sentence is enough.
+  if (props.recording === 'missing' && props.transcript === 'missing') {
+    return [noticeOf('both', 'missing')];
+  }
+  return ['recording', 'transcript']
+    .filter(kind => props[kind] in NOTICES)
+    .map(kind => noticeOf(kind, props[kind]));
+});
 const isAudioReady = computed(() => props.recording === 'ready');
 const isTextReady = computed(() => props.transcript === 'ready');
 const hasAudio = computed(() => audioUrls.value.length > 0);
@@ -89,6 +100,7 @@ const loadAudio = async () => {
 
 const playFrom = async start => {
   await loadAudio();
+  isAudioOpen.value = hasAudio.value;
   await nextTick();
   const [audio] = audioRefs.value;
   if (!audio) return;
@@ -98,6 +110,15 @@ const playFrom = async start => {
   };
   if (audio.readyState > 0) play();
   else audio.addEventListener('loadedmetadata', play, { once: true });
+};
+
+const toggleAudio = () => {
+  if (!isAudioOpen.value) {
+    playFrom(0);
+    return;
+  }
+  audioRefs.value.forEach(audio => audio.pause());
+  isAudioOpen.value = false;
 };
 
 const toggleText = async () => {
@@ -130,20 +151,56 @@ const speakerName = speaker =>
     ? t(`WHATSAPP_VOICE_CALL.CAPTURES.SPEAKER.${speaker.toUpperCase()}`)
     : '';
 
+// "Gravação da ligação #12": every text says which call it is about.
+const textOf = (key, params) =>
+  t(`WHATSAPP_VOICE_CALL.CAPTURES.${key}`, {
+    call: props.number
+      ? t('WHATSAPP_VOICE_CALL.CAPTURES.NUMBERED_CALL', {
+          number: props.number,
+        })
+      : t('WHATSAPP_VOICE_CALL.CAPTURES.THIS_CALL'),
+    ...params,
+  });
 const audioLabel = index =>
   props.parts > 1
-    ? t('WHATSAPP_VOICE_CALL.CAPTURES.RECORDING_PART', {
-        part: index + 1,
-        total: props.parts,
-      })
-    : t('WHATSAPP_VOICE_CALL.CAPTURES.RECORDING');
+    ? textOf('RECORDING_PART', { part: index + 1, total: props.parts })
+    : textOf('RECORDING');
+
+const actions = computed(() =>
+  [
+    isAudioReady.value && {
+      kind: 'recording',
+      icon: 'i-lucide-play',
+      isOpen: isAudioOpen.value,
+      isLoading: isLoadingAudio.value,
+      toggle: toggleAudio,
+    },
+    isTextReady.value && {
+      kind: 'transcript',
+      icon: 'i-lucide-file-text',
+      isOpen: isTextOpen.value,
+      isLoading: isLoadingText.value,
+      toggle: toggleText,
+    },
+  ]
+    .filter(Boolean)
+    .map(action => {
+      const name = action.kind.toUpperCase();
+      return {
+        ...action,
+        label: t(`WHATSAPP_VOICE_CALL.CAPTURES.${name}_SHORT`),
+        name: textOf(`${action.isOpen ? 'CLOSE' : 'OPEN'}_${name}`),
+      };
+    })
+);
+
 const fileName = index => {
   const part = props.parts > 1 ? `-${index + 1}` : '';
-  return `${t('WHATSAPP_VOICE_CALL.CAPTURES.FILE_NAME')}-${props.callId}${part}.${SOURCES[props.source].extension}`;
+  return `${t('WHATSAPP_VOICE_CALL.CAPTURES.FILE_NAME')}-${props.number || props.callId}${part}.${SOURCES[props.source].extension}`;
 };
 
 onMounted(() => {
-  if (props.open === 'recording') playFrom(0);
+  if (props.open === 'recording') toggleAudio();
   if (props.open === 'transcript') toggleText();
 });
 onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
@@ -151,34 +208,67 @@ onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
 
 <template>
   <div
-    class="flex flex-col w-full gap-2 p-3 text-sm rounded-lg bg-n-alpha-1 text-n-slate-11"
+    class="flex flex-col gap-1.5 px-3 py-2 text-sm rounded-xl bg-n-alpha-1 text-n-slate-11"
+    :class="isAudioOpen || isTextOpen ? 'w-full' : 'w-fit'"
     data-test-id="call-captures"
   >
+    <div
+      v-if="$slots.title || actions.length"
+      class="flex flex-wrap items-center gap-x-4 gap-y-1"
+    >
+      <slot name="title" />
+      <div v-if="actions.length" class="flex items-center gap-4">
+        <!-- Small to look at; the area that takes the touch is 40px high. -->
+        <Button
+          v-for="action in actions"
+          :key="action.kind"
+          v-tooltip.top="action.name"
+          type="button"
+          link
+          xs
+          :color="action.isOpen ? 'blue' : 'slate'"
+          :icon="action.icon"
+          :label="action.label"
+          :is-loading="action.isLoading"
+          :aria-label="action.name"
+          :aria-expanded="action.isOpen"
+          :aria-controls="panelId(action.kind)"
+          class="relative h-5 !gap-1 before:absolute before:-inset-x-2 before:-inset-y-2.5 before:content-['']"
+          :data-test-id="`call-${action.kind}-toggle`"
+          @click="action.toggle"
+        />
+      </div>
+    </div>
+    <slot name="summary" />
+
     <p
       v-for="notice in notices"
       :key="notice.kind"
-      class="flex items-start gap-1.5 m-0"
+      class="flex items-start gap-1.5 m-0 text-xs"
       :class="notice.color"
       :data-test-id="`call-${notice.kind}-notice`"
     >
       <Icon
         :icon="notice.icon"
-        class="flex-shrink-0 mt-0.5 size-4"
+        class="flex-shrink-0 mt-px size-3.5"
         aria-hidden="true"
       />
       <span class="min-w-0 break-words">{{ notice.text }}</span>
     </p>
 
-    <template v-if="hasAudio">
+    <div
+      v-show="isAudioOpen"
+      :id="panelId('recording')"
+      class="flex flex-col gap-1.5"
+      data-test-id="call-recording"
+    >
       <div
         v-for="(url, index) in audioUrls"
         v-show="!cannotPlay"
         :key="url"
         class="flex flex-col gap-1"
       >
-        <span v-if="parts > 1" class="text-xs" aria-hidden="true">
-          {{ audioLabel(index) }}
-        </span>
+        <span class="text-xs" aria-hidden="true">{{ audioLabel(index) }}</span>
         <audio
           ref="audioRefs"
           :src="url"
@@ -202,42 +292,6 @@ onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
           {{ t('WHATSAPP_VOICE_CALL.CAPTURES.DOWNLOAD') }}
         </a>
       </p>
-    </template>
-
-    <div
-      v-if="isTextReady || (isAudioReady && !hasAudio)"
-      class="flex flex-wrap items-center gap-2"
-    >
-      <Button
-        v-if="isAudioReady && !hasAudio"
-        type="button"
-        xs
-        faded
-        slate
-        icon="i-lucide-play"
-        :label="t('WHATSAPP_VOICE_CALL.CAPTURES.PLAY')"
-        :is-loading="isLoadingAudio"
-        data-test-id="call-recording-play"
-        @click="playFrom(0)"
-      />
-      <Button
-        v-if="isTextReady"
-        type="button"
-        xs
-        faded
-        slate
-        :icon="isTextOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-        :label="
-          t(
-            `WHATSAPP_VOICE_CALL.CAPTURES.${isTextOpen ? 'HIDE_TRANSCRIPT' : 'SHOW_TRANSCRIPT'}`
-          )
-        "
-        :is-loading="isLoadingText"
-        :aria-expanded="isTextOpen"
-        :aria-controls="transcriptId"
-        data-test-id="call-transcript-toggle"
-        @click="toggleText"
-      />
     </div>
 
     <p
@@ -259,10 +313,11 @@ onBeforeUnmount(() => audioUrls.value.forEach(url => URL.revokeObjectURL(url)));
 
     <div
       v-show="isTextOpen"
-      :id="transcriptId"
-      class="overflow-y-auto max-h-80"
+      :id="panelId('transcript')"
+      class="flex flex-col gap-1 overflow-y-auto max-h-80"
       data-test-id="call-transcript"
     >
+      <span class="text-xs">{{ textOf('TRANSCRIPT') }}</span>
       <p v-if="segments && !segments.length" class="m-0">
         {{ t('WHATSAPP_VOICE_CALL.CAPTURES.TRANSCRIPT_EMPTY') }}
       </p>

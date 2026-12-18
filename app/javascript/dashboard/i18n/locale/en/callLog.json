@@ -3,7 +3,7 @@
     "SIDEBAR": "Calls",
     "TITLE": "Calls",
     "CAPTION": "List of calls",
-    "SEARCH": "Search name or number",
+    "SEARCH": "Search name, phone or #12",
     "REFRESH": "Refresh the list",
     "OPEN_REPORT": "Open the calls report",
     "OPEN_LIST": "See all calls",
@@ -28,6 +28,7 @@
       "CAPTURES": "Recording and transcript"
     },
     "ROW": {
+      "NUMBER": "#{number}",
       "UNKNOWN": "Unknown caller",
       "AGENT": "Agent: {name}"
     },

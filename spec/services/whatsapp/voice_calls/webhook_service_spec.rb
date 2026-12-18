@@ -88,7 +88,9 @@ describe Whatsapp::VoiceCalls::WebhookService do
       expect(call.contact.phone_number).to eq('+5511999990000')
       expect(call.conversation.inbox).to eq(inbox)
       expect(call.message).to be_activity
-      expect(call.message.content_attributes['whatsapp_voice_call']).to include('id' => call.id, 'status' => 'ringing')
+      expect(call.message.content_attributes['whatsapp_voice_call']).to include(
+        'id' => call.id, 'display_id' => call.display_id, 'status' => 'ringing'
+      )
     end
 
     it 'reuses the open conversation of the contact' do

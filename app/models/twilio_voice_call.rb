@@ -6,6 +6,8 @@
 #             dialing -> in_progress -> completed | missed (no answer) | rejected (busy) | failed
 # Uses the same status names as WhatsappVoiceCall, so the "Ligações" report counts both.
 class TwilioVoiceCall < ApplicationRecord
+  include NumberedCall
+
   DIRECTIONS = %w[inbound outbound].freeze
   STATUSES = %w[ringing accepting dialing in_progress completed missed rejected failed].freeze
   LIVE_STATUSES = %w[ringing accepting dialing in_progress].freeze
@@ -103,7 +105,7 @@ class TwilioVoiceCall < ApplicationRecord
 
   # Pushed to the inbox agents through ActionCable and returned by the API.
   def push_payload
-    slice(:id, :account_id, :inbox_id, :status, :direction, :agent_id, :from_number, :to_number,
+    slice(:id, :display_id, :account_id, :inbox_id, :status, :direction, :agent_id, :from_number, :to_number,
           :duration_seconds, :recording_duration, :error_code).symbolize_keys.merge(
             inbox_name: inbox&.name, inbox_phone_number: inbox&.channel.try(:phone_number),
             conversation_id: conversation&.display_id, agent_name: agent&.available_name,

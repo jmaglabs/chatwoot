@@ -19,7 +19,9 @@ class CallLogFinder
   DIRECTIONS = %w[inbound outbound].freeze
   SORTS = { 'created_at' => 'created_at', 'duration' => 'duration_seconds' }.freeze
   PER_PAGE = 25
+  MAX_PAGE = 100_000
   MIN_NUMBER_DIGITS = 3
+  CALL_NUMBER = /\A#\s*(\d+)\z/
 
   VOICE_SITUATION = <<~SQL.squish.freeze
     CASE WHEN status IN ('ringing', 'accepting', 'dialing', 'in_progress') THEN 'live'
@@ -27,7 +29,7 @@ class CallLogFinder
          WHEN status = 'missed' AND direction = 'outbound' THEN 'no_answer'
          ELSE status END
   SQL
-  VOICE_COLUMNS = 'id, inbox_id, contact_id, conversation_id, agent_id, direction, created_at, duration_seconds'.freeze
+  VOICE_COLUMNS = 'id, display_id, inbox_id, contact_id, conversation_id, agent_id, direction, created_at, duration_seconds'.freeze
   WHATSAPP_COLUMNS = <<~SQL.squish.freeze
     'whatsapp' AS source, #{VOICE_COLUMNS}, #{VOICE_SITUATION} AS situation,
     substring(details->>(CASE WHEN direction = 'outbound' THEN 'to' ELSE 'from' END) FROM '^[+]?[0-9]+$') AS number,
@@ -40,7 +42,7 @@ class CallLogFinder
   SQL
   # The guest joining starts the conversation; a room past its deadline is over even before the job closes it.
   VIDEO_COLUMNS = <<~SQL.squish.freeze
-    'video' AS source, conversation_video_calls.id, conversations.inbox_id, conversations.contact_id,
+    'video' AS source, conversation_video_calls.id, conversation_video_calls.display_id, conversations.inbox_id, conversations.contact_id,
     conversation_video_calls.conversation_id, created_by_id AS agent_id, 'outbound' AS direction, conversation_video_calls.created_at,
     EXTRACT(EPOCH FROM (ended_at - guest_joined_at))::integer AS duration_seconds,
     CASE WHEN conversation_video_calls.status = 0 AND expires_at > (NOW() AT TIME ZONE 'UTC') THEN 'live'
@@ -60,7 +62,7 @@ class CallLogFinder
   end
 
   def page
-    [@params[:page].to_i, 1].max
+    @params[:page].to_i.clamp(1, MAX_PAGE)
   end
 
   # The calls of the page as [source, id], in order.
@@ -108,10 +110,12 @@ class CallLogFinder
     Time.zone.at(seconds.to_i.clamp(0, 32_503_680_000))
   end
 
-  # Name, or number with any punctuation: "(11) 91234-5678" finds +5511912345678.
+  # "#12" is the number of the call. Otherwise the name of the contact, or the phone number with any punctuation:
+  # "(11) 91234-5678" finds +5511912345678.
   def by_search(calls)
     query = @params[:q].to_s.strip
     return calls if query.blank?
+    return calls.where(display_id: query[CALL_NUMBER, 1].to_i) if query.match?(CALL_NUMBER)
 
     contacts = @account.contacts.where('contacts.name ILIKE ?', like(query))
     return calls.where(contact_id: contacts.select(:id)) unless number?(query)
