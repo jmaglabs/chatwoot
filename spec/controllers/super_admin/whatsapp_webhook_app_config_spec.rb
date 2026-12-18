@@ -43,6 +43,15 @@ RSpec.describe 'Super Admin WhatsApp single webhook settings', type: :request do
       expect(page.at_css("[data-generate-secret=\"app_config_#{token_key}\"]").text.strip).to eq(I18n.t('super_admin.whatsapp_webhook.generate'))
     end
 
+    it 'is called Official WhatsApp in the heading and in the browser tab' do
+      get '/super_admin/app_config?config=whatsapp_embedded'
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('title').text).to include('Official WhatsApp')
+      expect(page.at_css('h1').text.strip).to eq('Official WhatsApp')
+      expect(page.css('a, h1, h2, h3').map(&:text).join(' ')).not_to include('WhatsApp Embedded')
+    end
+
     it 'offers to reset a saved token and warns that Meta must be reconfigured' do
       create(:installation_config, name: token_key, value: 'fake-global-verify-token-0001', locked: false)
 
@@ -69,6 +78,15 @@ RSpec.describe 'Super Admin WhatsApp single webhook settings', type: :request do
       expect(response).to redirect_to(super_admin_app_config_path(config: 'whatsapp_embedded'))
       expect(saved_token).to eq('fake-global-verify-token-0001')
       expect(Channel::Whatsapp.global_webhook_verify_token).to eq('fake-global-verify-token-0001')
+    end
+
+    it 'makes the dashboards of WhatsApp Cloud accounts fetch the inboxes again' do
+      channel = create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+      Redis::Alfred.setex("idb-cache-key-account-#{channel.account_id}-inbox", '1000000000', 1.hour)
+
+      post '/super_admin/app_config?config=whatsapp_embedded', params: { app_config: { token_key => 'fake-global-verify-token-0001' } }
+
+      expect(channel.account.cache_keys[:inbox].to_s).not_to eq('1000000000')
     end
 
     it 'refuses a short token or one with spaces and keeps the saved one' do

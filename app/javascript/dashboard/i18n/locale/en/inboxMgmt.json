@@ -308,7 +308,7 @@
           "OFFICIAL_TITLE": "Official WhatsApp: how do you want to set it up?",
           "OFFICIAL_DESCRIPTION": "Embedded signup connects through Meta in a few steps. Manual setup uses your Cloud API credentials.",
           "EMBEDDED": "Embedded signup",
-          "EMBEDDED_DISABLED": "Turned off. Ask your administrator to set up WhatsApp Embedded in the Super Admin.",
+          "EMBEDDED_DISABLED": "Turned off. Ask your administrator to set up Official WhatsApp in the Super Admin.",
           "MANUAL": "Manual setup",
           "UNOFFICIAL_TITLE": "Unofficial WhatsApp: choose the provider",
           "UNOFFICIAL_DESCRIPTION": "These providers connect a number by QR code, without Meta's official API. Meta does not support them and may block the number.",
@@ -1471,7 +1471,7 @@
       "WHATSAPP_WEBHOOK_URL_SUBHEADER": "The URL and the token are the same for every number. To change the token, use Super Admin.",
       "WHATSAPP_WEBHOOK_TOKEN_TITLE": "Webhook verify token",
       "WHATSAPP_WEBHOOK_TOKEN_SUBHEADER": "Paste it in your Meta app together with the URL, then click Verify and save.",
-      "WHATSAPP_WEBHOOK_TOKEN_MISSING": "There is no webhook verify token yet. Generate one in Super Admin (WhatsApp › Official).",
+      "WHATSAPP_WEBHOOK_TOKEN_MISSING": "There is no webhook verify token yet. Generate one in Super Admin (WhatsApp › Official WhatsApp).",
       "SECRET_FIELD": {
         "SHOW": "Show",
         "HIDE": "Hide",

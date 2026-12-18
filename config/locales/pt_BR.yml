@@ -288,7 +288,7 @@ pt_BR:
       message_outside_messaging_window: 'A mensagem não foi enviada porque a janela de atendimento de 24 horas do WhatsApp foi encerrada e nenhum parâmetro de modelo foi fornecido. Envie uma mensagem de modelo aprovada.'
       authentication_template_requires_phone: 'Os modelos de autenticação exigem um número de telefone do WhatsApp e não podem ser enviados a um contato que tenha apenas BSUID.'
       template_category_required_for_bsuid: 'Não foi possível verificar a categoria do modelo para este contato que tem apenas BSUID.'
-      webhook_verify_token_missing: 'Defina o token de verificação do webhook no Super Admin (WhatsApp › Oficial) antes de registrar o webhook na Meta.'
+      webhook_verify_token_missing: 'Defina o token de verificação do webhook no Super Admin (WhatsApp › WhatsApp Oficial) antes de registrar o webhook na Meta.'
       waha:
         not_configured: 'O WAHA não está configurado. Peça ao Super Admin para configurá-lo em Configurações > WhatsApp > WAHA.'
         templates_unsupported: 'Caixas de entrada WAHA não usam modelos do WhatsApp. Envie uma mensagem comum.'
@@ -1343,8 +1343,8 @@ pt_BR:
       coming_soon: 'Em breve'
       providers:
         meta:
-          name: 'Oficial (Meta)'
-          description: 'WhatsApp Business Platform (API de Nuvem) com Cadastro incorporado.'
+          name: 'WhatsApp Oficial'
+          description: 'API oficial da Meta (WhatsApp Cloud): webhook, token de verificação e cadastro incorporado.'
         waha:
           name: 'WAHA'
           description: 'Conecte números pelo seu próprio servidor WAHA (WhatsApp HTTP API) lendo um QR Code.'
@@ -1628,8 +1628,8 @@ pt_BR:
         name: 'Slack'
         description: 'Integração com o Slack.'
       whatsapp_embedded:
-        name: 'WhatsApp Embedded'
-        description: 'Cadastro incorporado do WhatsApp oficial (Meta).'
+        name: 'WhatsApp Oficial'
+        description: 'API oficial da Meta (WhatsApp Cloud): webhook, token de verificação e cadastro incorporado.'
       shopify:
         name: 'Shopify'
         description: 'Integração com o Shopify.'

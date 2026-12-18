@@ -47,7 +47,7 @@ module SuperAdmin::WhatsappProvidersHelper
     super_admin_app_config_path(config: config_key)
   end
 
-  # Settings pages for the sidebar and the overview: WhatsApp Embedded is left out there, because
+  # Settings pages for the sidebar and the overview: Official WhatsApp is left out there, because
   # Channels > WhatsApp already opens it (its page and its link stay as they were).
   def menu_settings_pages
     settings_pages.select { |feature_key, _attrs| SuperAdmin::WhatsappProvidersHelper.listed_in_menus?(feature_key) }
