@@ -95,6 +95,8 @@ const submit = async () => {
     if (body.error_kind === 'token') {
       alertFlowError(error, '', t('WHATSAPP_FLOWS.META_TOKEN.ACTION'));
     }
+    // The pages stay saved here, marked as not sent: show it now.
+    if (body.flow?.id === props.flowId) emit('saved', body.flow);
   } finally {
     isSaving.value = false;
   }

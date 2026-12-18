@@ -173,6 +173,46 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
       get "#{url}/#{draft.id}/flow_json", headers: auth, as: :json
 
       expect(JSON.parse(response.parsed_body['flow_json'])).to eq('version' => '7.3', 'screens' => [])
+      expect(JSON.parse(draft.reload.flow_json)).to eq('version' => '7.3', 'screens' => [])
+      expect(draft.flow_json_pending).to be(false)
+    end
+
+    it 'reads only the copy saved here for the Flow screen preview' do
+      draft.update!(flow_json: '{"version":"7.3","screens":[{"id":"CADASTRO"}]}')
+
+      get "#{url}/#{draft.id}/flow_json", params: { source: 'local' }, headers: auth
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('flow_json' => draft.flow_json, 'pending' => false)
+      expect(a_request(:any, graph)).not_to have_been_made
+    end
+
+    it 'answers without pages when nothing was saved here, without calling Meta' do
+      get "#{url}/#{draft.id}/flow_json", params: { source: 'local' }, headers: auth
+
+      expect(response.parsed_body).to eq('flow_json' => nil, 'pending' => false)
+      expect(a_request(:any, graph)).not_to have_been_made
+    end
+
+    it 'tells the list which Flows have pages saved here and which were not sent' do
+      draft.update!(flow_json: '{"version":"7.3","screens":[]}', flow_json_pending: true)
+
+      get url, headers: auth, as: :json
+
+      listed = response.parsed_body['payload'].index_by { |item| item['id'] }
+      expect(listed[draft.id]).to include('has_local_pages' => true, 'pages_pending' => true)
+      expect(listed[flow.id]).to include('has_local_pages' => false, 'pages_pending' => false)
+      expect(listed[draft.id]).not_to have_key('flow_json')
+    end
+
+    it 'keeps a copy of the pages Meta accepted' do
+      stub_meta(:post, '601/assets', body: { success: true, validation_errors: [] })
+      stub_details('601', status: 'DRAFT')
+
+      post "#{url}/#{draft.id}/upload_json", params: { flow_json: '{"version":"7.3","screens":[]}' }, headers: auth, as: :json
+
+      expect(response.parsed_body).to include('has_local_pages' => true, 'pages_pending' => false)
+      expect(JSON.parse(draft.reload.flow_json)).to eq('version' => '7.3', 'screens' => [])
     end
 
     it 'uploads the Flow JSON and returns the errors with line and column' do
@@ -350,6 +390,44 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
 
         expect_token_error
         expect(draft.reload).to have_attributes(status: 'DRAFT', validation_errors: [{ 'message' => 'Antigo', 'line_start' => 2 }])
+      end
+
+      it 'keeps the refused pages here, marked as not sent' do
+        stub_meta(:post, '601/assets', status: 400, body: expired)
+        pages = '{"version":"7.3","screens":[{"id":"CADASTRO","title":"Cadastro"}]}'
+
+        post "#{url}/#{draft.id}/upload_json", params: { flow_json: pages }, headers: auth, as: :json
+
+        expect_token_error
+        expect(response.parsed_body['flow']).to include('id' => draft.id, 'has_local_pages' => true, 'pages_pending' => true)
+        expect(draft.reload.flow_json_pending).to be(true)
+        expect(JSON.parse(draft.flow_json)).to eq(JSON.parse(pages))
+      end
+
+      it 'shows the pages not sent from the copy here and holds the publish, without calling Meta' do
+        pages = '{"version":"7.3","screens":[{"id":"CADASTRO","title":"Cadastro"}]}'
+        draft.update!(flow_json: pages, flow_json_pending: true)
+        publish = stub_meta(:post, '601/publish')
+
+        get "#{url}/#{draft.id}/flow_json", headers: auth
+        expect(response.parsed_body).to eq('flow_json' => pages, 'pending' => true)
+
+        post "#{url}/#{draft.id}/publish", headers: auth, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['error']).to eq(I18n.t('whatsapp_flows.errors.flow_pages_pending'))
+        expect(publish).not_to have_been_requested
+        expect(a_request(:any, graph)).not_to have_been_made
+      end
+
+      it 'clears the not-sent mark when Meta accepts the pages again' do
+        draft.update!(flow_json: '{"version":"7.3","screens":[]}', flow_json_pending: true)
+        stub_meta(:post, '601/assets', body: { success: true, validation_errors: [] })
+        stub_details('601', status: 'DRAFT')
+
+        post "#{url}/#{draft.id}/upload_json", params: { flow_json: '{"version":"7.3","screens":[]}' }, headers: auth, as: :json
+
+        expect(response.parsed_body).to include('pages_pending' => false)
+        expect(draft.reload.flow_json_pending).to be(false)
       end
 
       it 'sends the disconnect email only once' do
