@@ -11,9 +11,6 @@ json.settings do
   json.api_key_hint @setting.api_key_hint
   json.api_key_updated_at @setting.api_key_updated_at&.iso8601
   json.api_base_url @setting.api_base_url
-  json.openrouter_api_key_present @setting.openrouter_api_key_present?
-  json.openrouter_api_key_hint @setting.openrouter_api_key_hint
-  json.openrouter_api_key_updated_at @setting.openrouter_api_key_updated_at&.iso8601
   json.encryption_available CrmAiSetting.encryption_available?
   json.updated_at @setting.updated_at&.iso8601
 end

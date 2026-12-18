@@ -1,50 +1,84 @@
 require 'rails_helper'
 
 RSpec.describe Captain::ConversationClassifierService do
-  let(:conversation) { create(:conversation) }
-  let(:endpoint) { 'https://openrouter.ai/api/v1/systemone' }
-  let(:response) do
-    { model: 'typesafe/jev-1.14-20261014', answers: { priority: { type: 'choice', choice: 'medium', confidence: 0.8 } },
-      usage: { input_tokens: 15, output_tokens: 0 } }
-  end
+  subject(:classifier) { described_class.new(conversation: conversation) }
+
+  let(:account) { create(:account) }
+  let(:conversation) { create(:conversation, account: account) }
+  let(:endpoint) { 'https://api.openai.com/v1/chat/completions' }
 
   include_context 'with CRM AI account key encryption'
 
   before do
-    create(:crm_ai_setting, :with_openrouter_key, account: conversation.account)
-    stub_request(:post, endpoint).to_return(status: 200, body: response.to_json, headers: { 'Content-Type' => 'application/json' })
+    create(:crm_ai_setting, :with_api_key, account: account, enabled: true)
+    create(:message, account: account, inbox: conversation.inbox, conversation: conversation, message_type: :incoming,
+                     content: 'Fui cobrado duas vezes')
   end
 
-  it 'records the classifier request as a Jev generation without changing its answer' do
-    span = instance_double(OpenTelemetry::Trace::Span, set_attribute: nil)
-    tracer = instance_double(OpenTelemetry::Trace::Tracer)
-    allow(ChatwootApp).to receive(:otel_enabled?).and_return(true)
-    allow(OpentelemetryConfig).to receive(:tracer).and_return(tracer)
-    allow(tracer).to receive(:in_span).and_yield(span)
-
-    result = described_class.new(conversation: conversation).priority
-
-    expect(result).to eq(priority: 'medium', confidence: 0.8)
-    expect(tracer).to have_received(:in_span).with('llm.jev.captain_classifier', kind: :client)
-    expect(span).to have_received(:set_attribute).with('langfuse.session.id', "#{conversation.account_id}_#{conversation.display_id}")
-    expect(span).to have_received(:set_attribute).with('gen_ai.usage.input_tokens', 15)
-    expect(WebMock).to have_requested(:post, endpoint).with { |request|
-      JSON.parse(request.body)['model'] == 'typesafe/jev-1.14'
-    }.once
+  def stub_answer(content)
+    stub_request(:post, endpoint).to_return(
+      status: 200, headers: { 'Content-Type' => 'application/json' },
+      body: { id: 'chatcmpl-1', model: 'gpt-6-luna', choices: [{ index: 0, message: { role: 'assistant', content: content }, finish_reason: 'stop' }],
+              usage: { prompt_tokens: 90, completion_tokens: 8, total_tokens: 98 } }.to_json
+    )
   end
 
-  it 'preserves the classifier error on an unsuccessful Jev response' do
-    stub_request(:post, endpoint).to_return(status: 401, body: 'invalid key')
+  it 'suggests a priority with the account key and records the usage' do
+    stub_answer('{"priority":"high"}')
 
-    expect { described_class.new(conversation: conversation).priority }
-      .to raise_error(described_class::Error, 'Jev request failed with status 401: invalid key')
-    expect(WebMock).to have_requested(:post, endpoint).once
+    expect(classifier.priority).to eq(priority: 'high')
+    expect(a_request(:post, endpoint).with(headers: { 'Authorization' => 'Bearer fixture-provider-key' }) do |request|
+      expect(request.body).to include('Fui cobrado duas vezes')
+    end).to have_been_made.once
+    expect(CrmAiUsage.sole).to have_attributes(account_id: account.id, feature: 'conversation_classifier', status: 'ok', input_tokens: 90)
   end
 
-  it 'raises KeyMissing without calling OpenRouter when the account has no OpenRouter key' do
-    CrmAiSetting.where(account_id: conversation.account_id).delete_all
+  it 'reads the answer inside extra text and drops an unknown priority' do
+    stub_answer("```json\n{\"priority\":\"critical\"}\n```")
 
-    expect { described_class.new(conversation: conversation).priority }.to raise_error(described_class::KeyMissing)
-    expect(a_request(:post, endpoint)).not_to have_been_made
+    expect(classifier.priority).to eq(priority: nil)
+  end
+
+  it 'suggests only labels of the account that the conversation does not have yet' do
+    create(:label, account: account, title: 'aplicada')
+    conversation.update!(label_list: ['aplicada'])
+    create(:label, account: account, title: 'cobranca', description: 'Pagamentos e faturas')
+    create(:label, account: account, title: 'entrega')
+    stub_answer('{"labels":[1,9,"entrega"]}')
+
+    expect(classifier.labels).to eq([{ title: 'cobranca' }])
+    expect(a_request(:post, endpoint).with do |request|
+      expect(request.body).to include('1. cobranca: Pagamentos e faturas', '2. entrega')
+      expect(request.body).not_to include('aplicada')
+    end).to have_been_made.once
+  end
+
+  it 'asks nothing when there is no label to suggest or no message to read' do
+    expect(classifier.labels).to eq([])
+
+    conversation.messages.destroy_all
+    expect(described_class.new(conversation: conversation).priority).to eq(priority: nil)
+    expect(a_request(:any, /openai/)).not_to have_been_made
+  end
+
+  it 'raises when the answer is not the expected JSON' do
+    stub_answer('high')
+
+    expect { classifier.priority }.to raise_error(described_class::Error, 'invalid_answer')
+  end
+
+  it 'raises when the provider refuses the call' do
+    stub_request(:post, endpoint).to_return(status: 401, body: '{}', headers: { 'Content-Type' => 'application/json' })
+
+    expect { classifier.priority }.to raise_error(described_class::Error, 'unauthorized')
+  end
+
+  it 'never falls back to the OpenRouter key saved before' do
+    CrmAiSetting.sole.update!(openrouter_api_key: 'fixture-openrouter-key')
+    CrmAiSetting.sole.remove_api_key.save!
+
+    expect(described_class.blocked_reason(account)).to eq(:provider_missing)
+    expect { classifier.priority }.to raise_error(described_class::Error, 'provider_missing')
+    expect(a_request(:any, /openrouter|openai/)).not_to have_been_made
   end
 end

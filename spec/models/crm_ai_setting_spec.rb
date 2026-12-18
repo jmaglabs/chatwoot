@@ -158,9 +158,6 @@ RSpec.describe CrmAiSetting do
     expect(setting.reload).to have_attributes(openrouter_api_key_hint: 'QRST', openrouter_api_key_present?: true)
     expect(setting.read_attribute_before_type_cast(:openrouter_api_key)).not_to include('fixture-openrouter-key')
     expect(build(:crm_ai_setting, openrouter_api_key: 'short')).not_to be_valid
-
-    setting.remove_openrouter_api_key.save!
-    expect(setting.reload).to have_attributes(openrouter_api_key: nil, openrouter_api_key_hint: nil, openrouter_api_key_updated_at: nil)
   end
 
   it 'rejects keys that are too short or have spaces' do

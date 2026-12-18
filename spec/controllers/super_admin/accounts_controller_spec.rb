@@ -67,6 +67,13 @@ RSpec.describe 'Super Admin accounts API', type: :request do
                 }
         end
 
+        it 'does not offer the Captain features' do
+          names = SuperAdmin::AccountFeaturesHelper.partition_features(account.all_features).flat_map(&:keys).to_h
+
+          expect(names).to include('captain_tasks' => 'AI writing tools')
+          expect(names.values.grep(/captain/i)).to be_empty
+        end
+
         it 'keeps a hidden feature on when the form is saved' do
           account.enable_features!('mobile_voice_push')
 
