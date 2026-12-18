@@ -2,6 +2,8 @@
 // "Por dia" block of a report: a legend with the colors and a bar chart that
 // scrolls sideways inside its card on a phone. Hidden when every day is zero.
 // serie: { id, label, color }; daily: [{ date: 'YYYY-MM-DD', [id]: number }].
+// formatValue(value, point): the axis has no point, and has room for about 9
+// characters; the box over a bar sends its point.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BarChart from 'shared/components/charts/BarChart.vue';
@@ -11,6 +13,7 @@ const props = defineProps({
   title: { type: String, required: true },
   series: { type: Array, required: true },
   daily: { type: Array, default: () => [] },
+  formatValue: { type: Function, default: undefined },
 });
 
 const { locale } = useI18n();
@@ -58,8 +61,17 @@ const chart = computed(() => {
       </li>
     </ul>
     <div class="w-full min-w-0 overflow-x-auto">
-      <div class="h-64 min-w-[32rem]">
-        <BarChart :data="chart" :aria-label="title" :height="256" timeseries />
+      <div
+        class="h-64 min-w-[32rem]"
+        :class="{ 'ps-5 [&_svg]:overflow-visible': formatValue }"
+      >
+        <BarChart
+          :data="chart"
+          :aria-label="title"
+          :height="256"
+          :format-value="formatValue"
+          timeseries
+        />
       </div>
     </div>
   </section>

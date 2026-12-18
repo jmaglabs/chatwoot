@@ -13,7 +13,7 @@
   <div data-account-suspension-form data-original-status="<%= field.original_status %>" data-has-suspension-history="<%= field.resource.suspension_history.present? %>">
     <%= f.select(
           field.attribute,
-          options_for_select(field.selectable_options, field.data),
+          options_for_select(field.selectable_options.map { |_label, value| [select_option_label(field.attribute, value), value] }, field.data),
           { include_blank: field.include_blank_option },
           { class: ui(:select), data: { account_status_select: true } }
         ) %>

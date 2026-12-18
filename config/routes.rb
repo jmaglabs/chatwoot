@@ -151,6 +151,7 @@ Rails.application.routes.draw do
               end
             end
             resources :ads, only: [:index, :show]
+            resource :ad_report, only: [:show]
             resources :lead_sources, only: [:index, :show, :create, :update, :destroy] do
               member do
                 post :test, action: :send_test
@@ -862,6 +863,7 @@ Rails.application.routes.draw do
         post :reset_cache, on: :member
         patch :branding, on: :member
         patch :modules, on: :member
+        post :create_user, on: :member
       end
       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         delete :avatar, on: :member, action: :destroy_avatar
@@ -881,6 +883,7 @@ Rails.application.routes.draw do
       resources :platform_banners
       resource :instance_status, only: [:show]
       resources :webhook_audits, only: [:index, :show]
+      resources :email_audits, only: [:index, :show]
 
       resources :search, only: [] do
         collection do

@@ -137,9 +137,13 @@
         "LEADS": "Leads",
         "DEALS": "No funil",
         "WON": "Vendas",
-        "NOTE": "Sem gasto nem impressões: esses números ficam na Meta.",
+        "NOTE": "O gasto e o retorno ficam na página Anúncios, quando há uma conta de anúncios ligada.",
         "EMPTY": "Nenhum clique de anúncio ainda. A página Anúncios começa a encher sozinha quando alguém chega por um anúncio de clique para o WhatsApp.",
-        "OPEN_ADS": "Abrir Anúncios"
+        "OPEN_ADS": "Abrir Anúncios",
+        "SPEND": "Gasto",
+        "REVENUE": "Valor vendido",
+        "RETURN": "Retorno",
+        "MONEY_NOTE": "Cada venda conta para o último anúncio clicado até 90 dias antes. Detalhe por campanha na página Anúncios."
       }
     },
     "AI": {

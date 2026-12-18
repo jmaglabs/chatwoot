@@ -151,7 +151,7 @@ class SuperAdmin::UsersController < SuperAdmin::ApplicationController
   def suppressed_since(time)
     return if time.blank?
 
-    "#{time.utc.strftime('%-d %b %Y')} (#{helpers.time_ago_in_words(time)} ago)"
+    "#{time.utc.strftime('%-d %b %Y')} (#{I18n.t('super_admin.record.time_ago', time: helpers.time_ago_in_words(time)).downcase_first})"
   end
 
   def ensure_ses_suppression_configured

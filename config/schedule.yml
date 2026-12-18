@@ -115,6 +115,12 @@ prune_outbound_webhook_deliveries_job:
   class: 'Internal::PruneOutboundWebhookDeliveriesJob'
   queue: scheduled_jobs
 
+# executed daily at 0715 UTC: the email audit keeps the last 30 days.
+prune_platform_email_deliveries_job:
+  cron: '15 7 * * *'
+  class: 'Internal::PrunePlatformEmailDeliveriesJob'
+  queue: scheduled_jobs
+
 # Keeps the last 30 days of lead source deliveries ("Últimos recebimentos").
 prune_crm_lead_source_events_job:
   cron: '27 * * * *'

@@ -10,11 +10,17 @@ class SuperAdmin::AccountUsersController < SuperAdmin::ApplicationController
   end
 
   def create
-    resource = resource_class.new(resource_params)
-    authorize_resource(resource)
+    link = resource_class.new(resource_params.except(:role))
+    authorize_resource(link)
+    error = link_error(link)
 
-    notice =  resource.save ? translate_with_resource('create.success') : resource.errors.full_messages.first
-    redirect_back(fallback_location: [namespace, resource.account], notice: notice)
+    if error
+      # The link only carries a role that exists, so the form can be rebuilt from these values.
+      flash[:account_user_form] = { account_id: link.account_id, user_id: link.user_id, role: link.role, error: error }
+    else
+      flash[:notice] = linked_notice(link)
+    end
+    redirect_back(fallback_location: link.account ? [namespace, link.account] : super_admin_accounts_path)
   end
 
   def destroy
@@ -60,4 +66,38 @@ class SuperAdmin::AccountUsersController < SuperAdmin::ApplicationController
 
   # See https://administrate-prototype.herokuapp.com/customizing_controller_actions
   # for more information
+
+  # A failed submit of the standalone form comes back with the choices made and the reason.
+  def new_resource(params = {})
+    attempt = flash[:account_user_form]
+    return super unless action_name == 'new' && attempt.is_a?(Hash)
+
+    attempt = attempt.with_indifferent_access
+    super(attempt.slice(:account_id, :user_id, :role)).tap do |link|
+      link.errors.add(:base, helpers.account_user_error(attempt[:error], link))
+    end
+  end
+
+  private
+
+  # Notices are rendered as HTML.
+  def linked_notice(link)
+    t('super_admin.account_users.linked', user: ERB::Util.html_escape(link.user.name), account: ERB::Util.html_escape(link.account.name))
+  end
+
+  # Saves the link and returns the key of what went wrong, if anything.
+  def link_error(link)
+    return :role_invalid unless resource_class.roles.key?(resource_params[:role])
+
+    link.role = resource_params[:role]
+    return if link.save
+
+    details = link.errors.details
+    return :account_missing if details.key?(:account)
+    return :user_missing if details.key?(:user)
+
+    details.key?(:user_id) ? :already_linked : :unknown
+  rescue ActiveRecord::RecordNotUnique
+    :already_linked
+  end
 end

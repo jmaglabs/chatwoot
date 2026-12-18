@@ -1,0 +1,68 @@
+en:
+  helpers:
+    label:
+      account_user:
+        account: 'Account'
+        account_id: 'Account'
+        user: 'User'
+        user_id: 'User'
+        inviter: 'Invited by'
+        role: 'Role'
+  super_admin:
+    options:
+      role:
+        agent: 'Agent'
+        administrator: 'Administrator'
+      status:
+        active: 'Active'
+        suspended: 'Suspended'
+    record:
+      date_format: '%b %-d, %Y'
+    search_field:
+      placeholder:
+        user: 'Type a name or an email'
+        account: 'Type the account name or number'
+        default: 'Type to search'
+      empty: 'Nothing found for "%{query}". Check the spelling.'
+      error: 'The search failed. Reload the page and try again.'
+    account_users:
+      hint:
+        account: 'For people who already have a login. Search by name or email and pick the person from the list. For anyone else, use "Create a new user".'
+        user: 'Search by account name or number and pick it from the list.'
+      submit: 'Link'
+      linked: '%{user} is now part of the %{account} account.'
+      errors:
+        user_missing: 'Pick a person from the list before linking.'
+        account_missing: 'Pick an account from the list before linking.'
+        already_linked: '%{user} is already part of the %{account} account.'
+        role_invalid: 'Pick a role: Agent or Administrator.'
+        unknown: 'Could not link. Check the details and try again.'
+    users:
+      no_accounts:
+        title: 'No accounts yet'
+        description: 'Link this person to an account with the form below.'
+    accounts:
+      no_users:
+        title: 'No users in this account yet'
+        description: 'Create a new user or link someone who already has a login.'
+      create_user:
+        success: '%{name} was added to this account. They can sign in with %{email} and the password you set.'
+      new_user:
+        title: 'Create a new user'
+        hint: 'For people without a login yet. Access works right away, with no email confirmation: give the password to the person.'
+        name: 'Name'
+        email: 'Email'
+        password: 'Password'
+        password_hint: 'Use 6 or more characters, without accents, with an uppercase letter, a lowercase letter, a number and a symbol (like ! or @).'
+        submit: 'Create user'
+        already_exists: '%{name} already has a login with %{email}. Nothing was changed, including the password. If this is the right person, link them to this account:'
+        already_linked: '%{name} already has a login with %{email} and is already part of this account. Nothing was changed, including the password.'
+        link_existing: 'Link as %{role}'
+        errors:
+          name_blank: 'Fill in the name.'
+          name_too_long: 'The name is too long. Use up to 255 characters.'
+          email_blank: 'Fill in the email.'
+          email_invalid: 'The email is not valid. Check the spelling.'
+          password_invalid: 'This password does not work. Use 6 or more characters, without accents, with an uppercase letter, a lowercase letter, a number and a symbol (like ! or @).'
+          role_invalid: 'Pick a role: Agent or Administrator.'
+          unknown: 'Could not create the user. Check the details and try again.'

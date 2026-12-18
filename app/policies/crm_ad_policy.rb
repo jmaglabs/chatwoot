@@ -9,6 +9,11 @@ class CrmAdPolicy < ApplicationPolicy
     administrator?
   end
 
+  # Spend and return: the money never leaves to anybody else.
+  def report?
+    administrator?
+  end
+
   private
 
   def administrator?

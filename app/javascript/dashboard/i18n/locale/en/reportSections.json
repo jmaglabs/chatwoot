@@ -137,9 +137,13 @@
         "LEADS": "Leads",
         "DEALS": "In a funnel",
         "WON": "Sales",
-        "NOTE": "No spend or impressions: those numbers stay in Meta.",
+        "NOTE": "Spend and return are on the Ads page once an ad account is connected.",
         "EMPTY": "No ad clicks yet. The Ads page fills up by itself when someone arrives from a click-to-WhatsApp ad.",
-        "OPEN_ADS": "Open Ads"
+        "OPEN_ADS": "Open Ads",
+        "SPEND": "Spend",
+        "REVENUE": "Sold value",
+        "RETURN": "Return",
+        "MONEY_NOTE": "Each sale counts for the last ad clicked up to 90 days before. Details per campaign on the Ads page."
       }
     },
     "AI": {

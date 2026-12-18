@@ -1,131 +1,76 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { withFullI18n } from 'test-i18n';
-import CrmAdsAPI from 'dashboard/api/crmAds';
 import CrmAds from '../CrmAds.vue';
 
-vi.mock('dashboard/api/crmAds', () => ({ default: { list: vi.fn() } }));
+const account = vi.hoisted(() => ({ id: null }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
-    accountId: ref(1),
-    accountScopedRoute: (name, params, query) => ({ name, params, query }),
+    accountId: account.id,
+    accountScopedRoute: name => ({ name }),
   }),
 }));
-vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
+vi.mock('../AdsList.vue', () => ({
   default: {
-    props: ['title', 'description'],
-    template:
-      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="tabs" /><slot name="actions" /></header>',
+    name: 'AdsList',
+    template: '<div><slot name="views" /><slot name="notice" /></div>',
+  },
+}));
+vi.mock('../AdsReport.vue', () => ({
+  default: {
+    name: 'AdsReport',
+    emits: ['noAdAccounts'],
+    template: '<div><slot name="views" /></div>',
   },
 }));
 
-withFullI18n();
+withFullI18n('pt_BR');
 
-const metrics = {
-  clicks: 4,
-  contacts: 3,
-  answered: 2,
-  leads: 2,
-  deals: 1,
-  won: 1,
-};
-const ad = {
-  id: 9,
-  source_id: '120000000000001',
-  source_type: 'ad',
-  platform: 'instagram',
-  headline: 'Oferta de teste',
-  body: 'Texto de teste',
-  source_url: 'https://example.com/ad/1',
-  media_type: 'image',
-  picture_url: null,
-  clicks_count: 4,
-  first_seen_at: '2026-12-01T10:00:00Z',
-  last_seen_at: '2026-12-15T10:00:00Z',
-  metrics,
-};
+describe('Ads page', () => {
+  let wrapper;
+  const find = name => wrapper.findComponent({ name });
 
-const mountPage = () =>
-  mount(CrmAds, { global: { stubs: { RouterLink: RouterLinkStub } } });
-
-describe('Ads list', () => {
-  beforeEach(() => CrmAdsAPI.list.mockReset());
-
-  it('lists each ad with its numbers and links to its page', async () => {
-    CrmAdsAPI.list.mockResolvedValueOnce({
-      data: {
-        payload: [ad],
-        totals: { ads: 1, ...metrics },
-        next_page: null,
-      },
+  beforeEach(() => {
+    account.id = ref(1);
+    wrapper = mount(CrmAds, {
+      global: { stubs: { RouterLink: RouterLinkStub } },
     });
-    const wrapper = mountPage();
-    await flushPromises();
+  });
+  afterEach(() => wrapper.unmount());
 
-    expect(CrmAdsAPI.list).toHaveBeenCalledWith(
-      { days: 30, sort: 'recent', page: 1 },
-      expect.any(AbortSignal)
-    );
-    const row = wrapper.find('[data-testid="ad-row"]');
-    expect(row.text()).toContain('Oferta de teste');
-    expect(row.text()).toContain('Instagram · Ad');
-    expect(row.text()).toContain('ID 120000000000001');
-    expect(row.text()).toContain('33%');
-    expect(wrapper.findComponent(RouterLinkStub).props('to')).toEqual({
-      name: 'crm_ad',
-      params: { adId: 9 },
-      query: undefined,
-    });
-    expect(wrapper.find('[data-testid="ads-totals"]').text()).toContain(
-      '33% of the people became a sale'
-    );
-    expect(wrapper.find('[data-testid="ad-picture-empty"]').exists()).toBe(
-      true
-    );
-    wrapper.unmount();
+  it('opens on the report and switches to the list and back', async () => {
+    const choose = async label => {
+      await wrapper
+        .findAll('button')
+        .find(button => button.text() === label)
+        .trigger('click');
+      await flushPromises();
+    };
+    expect(find('AdsReport').exists()).toBe(true);
+
+    await choose('Conversas');
+    expect(find('AdsReport').exists()).toBe(false);
+    expect(find('AdsList').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="ads-connect"]').exists()).toBe(false);
+
+    await choose('Gasto e retorno');
+    expect(find('AdsReport').exists()).toBe(true);
   });
 
-  it('reloads for another period and shows the empty state', async () => {
-    CrmAdsAPI.list
-      .mockResolvedValueOnce({
-        data: { payload: [ad], totals: { ads: 1, ...metrics }, next_page: 2 },
-      })
-      .mockResolvedValueOnce({
-        data: {
-          payload: [],
-          totals: { ads: 0, ...metrics, clicks: 0 },
-          next_page: null,
-        },
-      });
-    const wrapper = mountPage();
-    await flushPromises();
-    expect(wrapper.text()).toContain('Load more');
+  it('without an ad account shows only the list and how to connect', async () => {
+    find('AdsReport').vm.$emit('noAdAccounts');
+    await nextTick();
 
-    await wrapper
-      .findAll('button')
-      .find(button => button.text() === '7 days')
-      .trigger('click');
-    await flushPromises();
+    expect(find('AdsList').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="ads-views"]').exists()).toBe(false);
+    const notice = wrapper.find('[data-testid="ads-connect"]');
+    expect(notice.text()).toContain('escolha as contas de anúncios');
+    expect(notice.findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'meta_capi_settings',
+    });
 
-    expect(CrmAdsAPI.list).toHaveBeenLastCalledWith(
-      { days: 7, sort: 'recent', page: 1 },
-      expect.any(AbortSignal)
-    );
-    expect(wrapper.find('[data-testid="ad-row"]').exists()).toBe(false);
-    expect(wrapper.text()).toContain(
-      'No ad brought a conversation in this period.'
-    );
-    wrapper.unmount();
-  });
-
-  it('offers a retry when the list fails', async () => {
-    CrmAdsAPI.list.mockRejectedValueOnce(new Error('offline'));
-    const wrapper = mountPage();
-    await flushPromises();
-
-    expect(wrapper.find('[role="alert"]').text()).toBe(
-      'Could not load the ads.'
-    );
-    wrapper.unmount();
+    account.id.value = 2;
+    await nextTick();
+    expect(find('AdsReport').exists()).toBe(true);
   });
 });

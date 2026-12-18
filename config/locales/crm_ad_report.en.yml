@@ -1,0 +1,20 @@
+en:
+  crm_ad_report:
+    csv:
+      campaign: 'Campaign'
+      adset: 'Ad set'
+      ad: 'Ad'
+      ad_id: 'Ad ID'
+      currency: 'Currency'
+      spend: 'Spend'
+      impressions: 'Impressions'
+      clicks: 'Clicks'
+      conversations: 'Conversations'
+      leads: 'Leads'
+      sales: 'Sales'
+      sales_without_value: 'Sales without value'
+      revenue: 'Sold value'
+      cost_per_conversation: 'Cost per conversation'
+      cost_per_lead: 'Cost per lead'
+      cost_per_sale: 'Cost per sale'
+      return: 'Return'

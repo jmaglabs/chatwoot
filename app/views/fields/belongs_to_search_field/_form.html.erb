@@ -4,6 +4,12 @@
         options_for_select(field.associated_resource_options, field.selected_option),
         { include_blank: field.include_blank_option },
         class: 'js-belongs-to-search-field',
-        data: { url: polymorphic_url([namespace, field.associated_class], format: :json) }
+        data: {
+          url: polymorphic_url([namespace, field.associated_class], format: :json),
+          placeholder: t("super_admin.search_field.placeholder.#{field.associated_class.model_name.param_key}", default: t("super_admin.search_field.placeholder.default")),
+          empty_message: t("super_admin.search_field.empty"),
+          error_message: t("super_admin.search_field.error")
+        }
       ) %>
+  <p class="mt-1.5 text-label-small text-n-slate-11 empty:hidden" role="status" data-search-status></p>
 <% end %>
