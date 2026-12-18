@@ -99,6 +99,20 @@ RSpec.describe Crm::AiAgents::Versions do
       expect(versions.restore!(old)).to contain_exactly('handoff_team_id', 'route_agent_ids')
       expect(agent.reload).to have_attributes(handoff_team_id: nil, instructions: 'Antigas')
     end
+
+    context 'when the account no longer has the key of the old provider' do
+      include_context 'with CRM AI account key encryption'
+
+      it 'keeps the provider and the model in use and says it' do
+        agent
+        create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+        versions.publish!('provider' => 'anthropic', 'model' => 'claude-haiku-4-5', 'instructions' => 'Novas')
+        CrmAiProviderKey.for(account, 'openai')&.destroy!
+
+        expect(versions.restore!(agent.versions.find_by(number: 1))).to contain_exactly('provider', 'model')
+        expect(agent.reload).to have_attributes(provider: 'anthropic', model: 'claude-haiku-4-5', instructions: 'Antigas')
+      end
+    end
   end
 
   describe 'an approved instruction suggestion' do

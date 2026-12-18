@@ -31,6 +31,13 @@ RSpec.describe 'Conversation suggestions and the account AI settings', type: :re
     expect_blocked('api_key_missing')
   end
 
+  it 'stays off without a provider for AI without an agent, even with a key saved' do
+    create(:crm_ai_setting, :active, account: account)
+    create(:crm_ai_provider_key, account: account)
+
+    expect_blocked('api_key_missing')
+  end
+
   it 'says the AI of the account is off' do
     create(:crm_ai_setting, :with_api_key, account: account, enabled: false)
 

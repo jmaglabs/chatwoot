@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe 'CRM AI agents API', type: :request do
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:agent_user) { create(:user, account: account, role: :agent) }
@@ -8,10 +10,13 @@ RSpec.describe 'CRM AI agents API', type: :request do
   let(:other_admin) { create(:user, account: other_account, role: :administrator) }
   let(:inbox) { create(:inbox, account: account) }
   let(:team) { create(:team, account: account) }
+  let(:choice) { { provider: 'openai', model: 'gpt-6-luna' } }
   let(:path) { "/api/v1/accounts/#{account.id}/crm/ai_agents" }
 
+  before { create(:crm_ai_provider_key, account: account) }
+
   it 'creates and lists an agent with its inboxes' do
-    params = { name: 'Luna', role: 'triage', routing_description: 'Recebe todo cliente', instructions: 'Seja breve.',
+    params = { name: 'Luna', role: 'triage', **choice, routing_description: 'Recebe todo cliente', instructions: 'Seja breve.',
                knowledge: 'FAQ', inbox_ids: [inbox.id],
                capabilities: %w[handoff move_card], handoff_team_id: team.id, handoff_assignee_id: agent_user.id,
                handoff_message: 'Um momento.', max_replies_per_conversation: 10 }
@@ -33,20 +38,45 @@ RSpec.describe 'CRM AI agents API', type: :request do
                                                                                 open_case schedule_followup])
   end
 
-  it 'saves the model of the agent and returns the default when it has none' do
-    post path, params: { name: 'Luna' }, headers: admin.create_new_auth_token, as: :json
-    expect(response.parsed_body['payload']).to include('model' => nil, 'effective_model' => 'gpt-6-luna')
+  it 'saves the provider and model of the agent, only of a provider with a key in the account' do
+    create(:crm_ai_provider_key, account: other_account, provider: 'anthropic')
+    params = { name: 'Luna', provider: 'anthropic', model: 'claude-haiku-4-5' }
+
+    post path, params: params, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.provider_without_key'))
+
+    create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+    post path, params: params, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:created)
+    expect(response.parsed_body['payload']).to include('provider' => 'anthropic', 'model' => 'claude-haiku-4-5', 'provider_ready' => true)
     agent_path = "#{path}/#{response.parsed_body['payload']['id']}"
 
-    patch agent_path, params: { model: 'gpt-6-sol' }, headers: admin.create_new_auth_token, as: :json
-    expect(response.parsed_body['payload']).to include('model' => 'gpt-6-sol', 'effective_model' => 'gpt-6-sol')
-
-    patch agent_path, params: { model: 'claude-sonnet-5' }, headers: admin.create_new_auth_token, as: :json
+    patch agent_path, params: { provider: 'openai' }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.model_of_other_provider'))
 
-    patch agent_path, params: { model: nil }, headers: admin.create_new_auth_token, as: :json
-    expect(response.parsed_body['payload']).to include('model' => nil, 'effective_model' => 'gpt-6-luna')
+    patch agent_path, params: { provider: 'openai', model: 'gpt-6-sol' }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']).to include('provider' => 'openai', 'model' => 'gpt-6-sol')
+  end
+
+  it 'requires a provider and a model in a new agent' do
+    post path, params: { name: 'Luna' }, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to include(I18n.t('crm_ai_agents.errors.provider_blank'))
+    expect(response.parsed_body['attributes']).to include('provider', 'model')
+  end
+
+  it 'saves the rest of an agent whose provider key was removed, and says so' do
+    agent = create(:crm_ai_agent, account: account)
+    CrmAiProviderKey.where(account: account).destroy_all
+
+    patch "#{path}/#{agent.id}", params: { name: 'Luna', provider: 'openai', model: 'gpt-6-luna' },
+                                 headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['payload']).to include('name' => 'Luna', 'provider' => 'openai', 'provider_ready' => false)
   end
 
   it 'updates the inboxes and deletes the agent' do
@@ -71,20 +101,21 @@ RSpec.describe 'CRM AI agents API', type: :request do
 
   it 'refuses inboxes, teams and agents of another account' do
     foreign_inbox = create(:inbox, account: other_account)
-    post path, params: { name: 'X', inbox_ids: [foreign_inbox.id] }, headers: admin.create_new_auth_token, as: :json
+    post path, params: { name: 'X', **choice, inbox_ids: [foreign_inbox.id] }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     expect(CrmAiAgent.count).to eq(0)
 
-    post path, params: { name: 'X', handoff_team_id: create(:team, account: other_account).id }, headers: admin.create_new_auth_token, as: :json
+    foreign_team = create(:team, account: other_account)
+    post path, params: { name: 'X', **choice, handoff_team_id: foreign_team.id }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
 
-    post path, params: { name: 'X', handoff_assignee_id: other_admin.id }, headers: admin.create_new_auth_token, as: :json
+    post path, params: { name: 'X', **choice, handoff_assignee_id: other_admin.id }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
   end
 
   it 'refuses an inbox that uses an external bot (one mode per inbox)' do
     AgentBotInbox.create!(inbox: inbox, agent_bot: create(:agent_bot, account: account))
-    post path, params: { name: 'Y', inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
+    post path, params: { name: 'Y', **choice, inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body['message']).to include('Agent Bot')
@@ -93,9 +124,9 @@ RSpec.describe 'CRM AI agents API', type: :request do
 
   it 'allows several agents in an inbox but only one triage agent' do
     create(:crm_ai_agent, account: account, role: 'triage').crm_ai_agent_inboxes.create!(inbox: inbox)
-    post path, params: { name: 'Y', inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
+    post path, params: { name: 'Y', **choice, inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:created)
-    post path, params: { name: 'Z', role: 'triage', inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
+    post path, params: { name: 'Z', **choice, role: 'triage', inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.triage_taken'))
     expect(CrmAiAgent.where(name: 'Z')).to be_empty
@@ -145,10 +176,10 @@ RSpec.describe 'CRM AI agents API', type: :request do
     end
 
     it 'creates agents on unless told otherwise and turns them on and off' do
-      post path, params: { name: 'Luna' }, headers: headers, as: :json
+      post path, params: { name: 'Luna', **choice }, headers: headers, as: :json
       expect(payload).to include('enabled' => true, 'published_version' => 1, 'has_draft' => false)
 
-      post path, params: { name: 'Nina', enabled: false }, headers: headers, as: :json
+      post path, params: { name: 'Nina', enabled: false, **choice }, headers: headers, as: :json
       expect(payload).to include('enabled' => false)
 
       patch "#{path}/#{payload['id']}", params: { enabled: true }, headers: headers, as: :json

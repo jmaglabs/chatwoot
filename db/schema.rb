@@ -1465,6 +1465,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_210000) do
     t.string "role", limit: 20, default: "specialist", null: false
     t.text "routing_description"
     t.string "model", limit: 120
+    t.string "provider", limit: 20
     t.jsonb "draft"
     t.datetime "draft_saved_at"
     t.integer "draft_base_version"
@@ -1502,6 +1503,18 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_210000) do
     t.index ["crm_ai_agent_id"], name: "index_crm_ai_handoffs_on_crm_ai_agent_id"
   end
 
+  create_table "crm_ai_provider_keys", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "provider", limit: 20, null: false
+    t.text "api_key", null: false
+    t.string "api_key_hint", limit: 8
+    t.datetime "api_key_updated_at"
+    t.string "api_base_url", limit: 2048
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "provider"], name: "index_crm_ai_provider_keys_on_account_id_and_provider", unique: true
+  end
+
   create_table "crm_ai_settings", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.boolean "enabled", default: true, null: false
@@ -1521,6 +1534,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_210000) do
     t.text "openrouter_api_key"
     t.string "openrouter_api_key_hint", limit: 8
     t.datetime "openrouter_api_key_updated_at"
+    t.string "agentless_provider", limit: 20
+    t.string "agentless_model", limit: 120
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
@@ -3113,6 +3128,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_31_210000) do
   add_foreign_key "crm_ai_agents", "users", column: "draft_saved_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
+  add_foreign_key "crm_ai_provider_keys", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "accounts", on_delete: :cascade

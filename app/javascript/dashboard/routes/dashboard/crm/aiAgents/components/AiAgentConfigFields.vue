@@ -1,21 +1,23 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 import { useMapGetter } from 'dashboard/composables/store';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
-import AiAgentModelField from './AiAgentModelField.vue';
+import AiProviderModelFields from './AiProviderModelFields.vue';
+import AiSetupNotice from './AiSetupNotice.vue';
 import {
   CAPABILITIES,
   FIXED_CAPABILITIES,
   LIMITS,
   ROLES,
+  setupProblem,
   toggledIds,
 } from '../helpers';
 
-// Fields of one AI agent that go through draft and versions: its role, model,
-// what it knows, which agents it may pass the conversation to, what it can do
+// Fields of one AI agent that go through draft and versions: its role,
+// provider and model, what it knows, which agents it may pass the conversation to, what it can do
 // and who takes over when it hands the conversation to a person.
 const props = defineProps({
   agentId: { type: [Number, String], default: null },
@@ -32,6 +34,20 @@ const otherAgents = ref([]);
 
 const fieldClass =
   'w-full px-3 py-2 text-sm border rounded-lg bg-n-alpha-black2 border-n-weak text-n-slate-12 focus:outline-none focus:border-n-brand';
+
+const providers = computed(
+  () => props.aiSettings?.provider_status?.providers || null
+);
+const hasNoKey = computed(() => setupProblem(props.aiSettings) === 'NO_KEY');
+const isProviderWithoutKey = computed(() =>
+  Boolean(
+    providers.value &&
+      form.value.provider &&
+      !providers.value.some(
+        item => item.id === form.value.provider && item.key_present
+      )
+  )
+);
 
 const isRouteChecked = id => form.value.route_agent_ids.includes(id);
 const toggleRoute = (id, checked) => {
@@ -129,11 +145,23 @@ onMounted(() => {
           :class="fieldClass"
         />
       </label>
-      <AiAgentModelField
-        v-model="form.model"
-        :ai-settings="aiSettings"
-        :field-class="fieldClass"
-      />
+      <AiSetupNotice v-if="hasNoKey" problem="NO_KEY" />
+      <template v-else>
+        <AiProviderModelFields
+          v-model:provider="form.provider"
+          v-model:model="form.model"
+          :providers="providers"
+          :field-class="fieldClass"
+        />
+        <p
+          v-if="isProviderWithoutKey"
+          role="status"
+          data-testid="ai-agent-provider-without-key"
+          class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-12"
+        >
+          {{ t('CRM_AI_AGENTS.FORM.PROVIDER_WITHOUT_KEY') }}
+        </p>
+      </template>
     </section>
 
     <section class="flex flex-col gap-4">

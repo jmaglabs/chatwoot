@@ -59,7 +59,7 @@ RSpec.describe Crm::SupportCases do
       expect(message.sender).to eq(agent.agent_bot)
       expect(last_event).to have_attributes(delivery_status: 'sent', message: message, customer_text: message.content)
       expect(last_event.delivered_at).to be_present
-      expect(Crm::Ai::Client).to have_received(:new).with(hash_including(account: account, source: agent, model: agent.model))
+      expect(Crm::Ai::Client).to have_received(:new).with(hash_including(account: account, source: agent, agent: agent))
     end
 
     it 'sends once on a double click, a repeated request and a repeated job' do

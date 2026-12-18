@@ -9,8 +9,8 @@
     "GENERIC_ERROR": "Algo deu errado. Tente de novo.",
     "SETUP": {
       "DISABLED": "A IA desta conta foi pausada pelo suporte, então os agentes não vão responder.",
-      "NO_KEY": "Configure a sua API key em Configurações › Inteligência artificial. Sem ela os agentes não vão responder.",
-      "LINK": "Abrir Inteligência artificial"
+      "NO_KEY": "Cadastre a key de um provedor para usar a IA. Sem ela os agentes não vão responder.",
+      "LINK": "Cadastrar key"
     },
     "LIST": {
       "CREATE": "Novo agente",
@@ -20,8 +20,9 @@
       "CONFIRM_DELETE": "Excluir este agente?",
       "DELETED": "Agente de IA excluído.",
       "ROUTES": "Passa para: {names}",
-      "MODEL": "Modelo: {model}",
-      "MODEL_DEFAULT": "Modelo: {model} (padrão)"
+      "NO_MODEL": "Sem provedor e modelo escolhidos",
+      "PROVIDER_WITHOUT_KEY": "Provedor sem key",
+      "WITHOUT_PROVIDER": "Sem provedor"
     },
     "HANDOFFS": {
       "GIVE_BACK": "Devolver à IA",
@@ -61,11 +62,9 @@
       "ROUTING_DESCRIPTION": "Quando chamar este agente",
       "ROUTING_DESCRIPTION_PLACEHOLDER": "ex.: boletos, segunda via, pagamentos e reembolsos",
       "ROUTING_DESCRIPTION_HELP": "Os outros agentes leem este texto para decidir passar a conversa para este.",
-      "MODEL": "Modelo de IA",
-      "MODEL_DEFAULT": "Padrão ({model})",
-      "MODEL_DEFAULT_UNKNOWN": "Padrão do provedor",
-      "MODEL_HELP": "Modelos maiores costumam responder melhor e custar mais. O provedor e a key ficam em Configurações › Inteligência artificial.",
-      "MODEL_ADDRESS_HELP": "Esta conta usa um endereço próprio de API: escreva o nome do modelo como ele aparece lá. Vazio usa o padrão.",
+      "PROVIDER_REQUIRED": "Escolha o provedor de IA do agente.",
+      "MODEL_REQUIRED": "Escolha o modelo de IA do agente.",
+      "PROVIDER_WITHOUT_KEY": "Provedor sem key: este agente não responde por IA e as conversas vão para uma pessoa. Cadastre a key dele em Configurações › Inteligência artificial ou escolha outro provedor.",
       "INSTRUCTIONS": "Instruções",
       "INSTRUCTIONS_PLACEHOLDER": "Como o agente deve falar e o que não deve fazer.",
       "KNOWLEDGE": "Conhecimento",
@@ -199,7 +198,7 @@
       "CONFIRM": "Publicar de novo a versão {number}? Os clientes passam a falar com ela na hora.",
       "CONFIRM_UNSAVED": "As alterações não salvas na aba Configuração serão perdidas.",
       "RESTORED": "Versão {number} em uso de novo.",
-      "RESTORED_PARTLY": "Versão {number} em uso de novo. Confira o que não existe mais e ficou em branco: {fields}.",
+      "RESTORED_PARTLY": "Versão {number} em uso de novo. Confira estes campos, que não voltaram como eram porque algo foi apagado ou está sem key: {fields}.",
       "GONE": "(não existe mais)",
       "BLANK": "Em branco",
       "SOURCES": {

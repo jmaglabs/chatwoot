@@ -10,10 +10,11 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
+import { providerName } from '../../../settings/crmAi/helpers';
 import { ROUTES, apiErrorMessage, channelName } from '../helpers';
 
 // Internal AI agents (triage and specialists). The knowledge base they all
-// read and the costs are pages of their own, the account's AI key is in
+// read and the costs are pages of their own, the keys of the AI providers are in
 // Settings > Inteligência artificial and the conversations they passed to
 // people are in the Central de alertas. External bots (webhook, API or MCP)
 // stay in Settings > Bots; each inbox uses one or the other.
@@ -91,9 +92,8 @@ const routesText = agent =>
     : '';
 
 const modelText = agent =>
-  agent.model
-    ? t('CRM_AI_AGENTS.LIST.MODEL', { model: agent.model })
-    : t('CRM_AI_AGENTS.LIST.MODEL_DEFAULT', { model: agent.effective_model });
+  [providerName(agent.provider), agent.model].filter(Boolean).join(' · ') ||
+  t('CRM_AI_AGENTS.LIST.NO_MODEL');
 
 const roleLabel = agent =>
   agent.role === 'triage'
@@ -202,6 +202,17 @@ onMounted(load);
                   class="px-2 py-0.5 text-xs rounded-full bg-n-amber-3 text-n-amber-11"
                 >
                   {{ t('CRM_AI_AGENTS.STATUS.DRAFT') }}
+                </span>
+                <span
+                  v-if="!agent.provider_ready"
+                  data-testid="ai-agent-without-key"
+                  class="px-2 py-0.5 text-xs rounded-full bg-n-amber-3 text-n-amber-11"
+                >
+                  {{
+                    agent.provider
+                      ? t('CRM_AI_AGENTS.LIST.PROVIDER_WITHOUT_KEY')
+                      : t('CRM_AI_AGENTS.LIST.WITHOUT_PROVIDER')
+                  }}
                 </span>
               </span>
               <span class="text-xs break-words text-n-slate-11">

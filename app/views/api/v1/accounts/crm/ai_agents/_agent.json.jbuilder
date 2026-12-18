@@ -2,9 +2,10 @@ json.id agent.id
 json.name agent.name
 json.role agent.role
 json.enabled agent.enabled
-# Model chosen for this agent (null = the provider's default) and the one it uses.
+json.provider agent.provider
 json.model agent.model
-json.effective_model agent.model || ai_provider.model
+# False: the account has no key of this provider, so the agent does not answer.
+json.provider_ready agent.model.present? && ready_providers.include?(agent.provider)
 json.routing_description agent.routing_description
 json.instructions agent.instructions
 json.knowledge agent.knowledge

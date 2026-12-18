@@ -58,7 +58,7 @@ class Crm::SupportCases::CustomerMessage
 
   def write_message
     result = Crm::Ai::Client.new(account: @conversation.account, feature: 'agent', source: agent, conversation: @conversation,
-                                 model: agent.model)
+                                 agent: agent)
                             .chat(messages: Crm::AiAgents::Transcript.call(@conversation), prompt: prompt, system: system_prompt,
                                   temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
     result.content.to_s.strip if result.ok?

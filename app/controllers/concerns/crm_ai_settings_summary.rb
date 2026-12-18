@@ -1,0 +1,35 @@
+# Data of Configurações > Inteligência artificial: settings, keys per provider (never the key itself),
+# who uses each one and this month's usage. Shared by the endpoints that change any of it, which all
+# answer with the same view.
+module CrmAiSettingsSummary
+  extend ActiveSupport::Concern
+
+  SUMMARY_VIEW = 'api/v1/accounts/crm/ai_settings/show'.freeze
+
+  private
+
+  def render_summary
+    load_summary
+    render SUMMARY_VIEW
+  end
+
+  def load_summary
+    @setting = CrmAiSetting.for(Current.account)
+    @blocked_reason = Crm::Ai::Client.account_blocked_reason(Current.account)
+    load_usage
+    load_providers
+  end
+
+  def load_usage
+    @budget = Crm::Ai::Budget.new(Current.account, settings: @setting)
+    month_usages = CrmAiUsage.where(account_id: Current.account.id).created_between(@budget.month_range)
+    @calls_by_feature = month_usages.group(:feature, :status).count
+    @cost_by_feature = month_usages.group(:feature).sum(:cost_cents)
+  end
+
+  def load_providers
+    @provider_keys = CrmAiProviderKey.where(account_id: Current.account.id).index_by(&:provider)
+    @agents_by_provider = CrmAiAgent.where(account_id: Current.account.id).where.not(provider: nil)
+                                    .order(:name, :id).select(:id, :name, :provider).group_by(&:provider)
+  end
+end

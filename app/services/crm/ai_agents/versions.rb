@@ -39,7 +39,7 @@ class Crm::AiAgents::Versions
   end
 
   # Puts an old version back in use. The draft, if any, stays. Returns the
-  # fields left blank because what they named no longer exists.
+  # fields that did not come back (see Crm::AiAgents::Config.still_valid).
   def restore!(version)
     missing = []
     change!('restored') do

@@ -1,6 +1,7 @@
 # Captain tasks with the account's own AI settings (Configurações > Inteligência
 # artificial) or, for features that allow it, the account's OpenAI integration.
-# There is no instance-wide key. The account key never leaves
+# The provider and model are the ones of the AI agent of the conversation or, without
+# one, the choice in "Funções sem agente". There is no instance-wide key. The account key never leaves
 # Crm::Ai::AccountProvider: only the source (:account or :hook) is kept here.
 module Captain::AccountLlmCredential
   # The account's OpenAI integration key always talks to api.openai.com.
@@ -13,7 +14,7 @@ module Captain::AccountLlmCredential
   end
 
   def account_provider
-    @account_provider ||= Crm::Ai::AccountProvider.new(CrmAiSetting.for(account))
+    @account_provider ||= Crm::Ai::AccountProvider.resolve(account, conversation: conversation)
   end
 
   def with_llm_context(credential, &)
@@ -22,11 +23,9 @@ module Captain::AccountLlmCredential
     account_provider.with_context(&)
   end
 
-  # With the account key, the model set for the account's own API address (or any
-  # non-OpenAI provider's model) replaces the feature default.
+  # With the account key, the model the account chose replaces the feature default.
   def account_model(model)
     return model if llm_credential[:source] == :hook
-    return model if account_provider.provider == 'openai' && account_provider.address_model.nil?
 
     account_provider.model
   end

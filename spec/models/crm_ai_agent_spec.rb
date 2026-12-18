@@ -1,8 +1,12 @@
 require 'rails_helper'
 
 RSpec.describe CrmAiAgent do
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
+
+  before { create(:crm_ai_provider_key, account: account) }
 
   it 'is a specialist by default and always keeps the handoff capability' do
     agent = create(:crm_ai_agent, account: account, capabilities: ['move_card'])
@@ -40,28 +44,49 @@ RSpec.describe CrmAiAgent do
     expect(agent).to be_valid
   end
 
-  describe 'model' do
-    it 'is optional, trimmed and must look like a model name' do
-      expect(create(:crm_ai_agent, account: account, model: ' ').model).to be_nil
-      expect(create(:crm_ai_agent, account: account, model: ' gpt-6-sol ').model).to eq('gpt-6-sol')
-      expect(build(:crm_ai_agent, account: account, model: 'bad model!')).not_to be_valid
+  describe 'provider and model' do
+    it 'are both required, with no default' do
+      agent = build(:crm_ai_agent, account: account, provider: ' ', model: nil)
+
+      expect(agent).not_to be_valid
+      expect(agent.errors[:provider]).to eq([I18n.t('crm_ai_agents.errors.provider_blank')])
+      expect(agent.errors[:model]).to eq([I18n.t('crm_ai_agents.errors.model_blank')])
     end
 
-    it 'cannot belong to another provider' do
-      create(:crm_ai_setting, account: account, provider: 'anthropic')
-      agent = build(:crm_ai_agent, account: account, model: 'gpt-6-sol')
+    it 'can be any provider the account has a key of' do
+      Crm::Ai::AccountProvider::PROVIDERS.each do |provider|
+        create(:crm_ai_provider_key, account: account, provider: provider) unless provider == 'openai'
+        agent = build(:crm_ai_agent, account: account, provider: " #{provider} ", model: " #{Crm::Ai::AccountProvider.default_model_for(provider)} ")
+
+        expect(agent).to be_valid
+        expect(agent.provider).to eq(provider)
+        expect(Crm::Ai::AccountProvider.for_agent(agent)).to be_configured
+      end
+    end
+
+    it 'cannot be a provider without a key in this account' do
+      create(:crm_ai_provider_key, provider: 'gemini')
+      agent = build(:crm_ai_agent, account: account, provider: 'gemini', model: 'gemini-3.5-flash-lite')
+
+      expect(agent).not_to be_valid
+      expect(agent.errors[:provider]).to eq([I18n.t('crm_ai_agents.errors.provider_without_key')])
+    end
+
+    it 'cannot mix a provider with a model of another one' do
+      agent = build(:crm_ai_agent, account: account, model: 'claude-sonnet-5')
 
       expect(agent).not_to be_valid
       expect(agent.errors[:model]).to eq([I18n.t('crm_ai_agents.errors.model_of_other_provider')])
-      agent.model = 'claude-sonnet-5'
-      expect(agent).to be_valid
+      expect(build(:crm_ai_agent, account: account, model: 'bad model!')).not_to be_valid
     end
 
-    it 'is free when the account uses its own API address' do
-      allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
-      create(:crm_ai_setting, account: account, provider: 'openai', api_base_url: 'https://llm.example.com/v1')
+    it 'stay saved when the key is removed, and the rest can still be edited' do
+      agent = create(:crm_ai_agent, account: account)
+      CrmAiProviderKey.sole.destroy!
 
-      expect(build(:crm_ai_agent, account: account, model: 'claude-sonnet-5')).to be_valid
+      agent.reload.update!(instructions: 'Seja breve.')
+      expect(agent).to have_attributes(provider: 'openai', model: 'gpt-6-luna')
+      expect(agent.update(model: 'gpt-6-sol')).to be(false)
     end
   end
 

@@ -1,9 +1,11 @@
 require 'rails_helper'
 
 RSpec.describe Crm::Ai::InstructionCoach do
+  include_context 'with CRM AI account key encryption'
+
   let(:account) { create(:account) }
   let(:now) { Time.zone.parse('2026-12-17 07:10:00') }
-  let(:client) { instance_double(Crm::Ai::Client, blocked_reason: nil) }
+  let(:client) { instance_double(Crm::Ai::Client) }
   let(:ai_agent) { create(:crm_ai_agent, account: account, instructions: 'Seja cordial.') }
   let!(:setting) { create(:crm_ai_setting, :active, account: account, self_learning_enabled: true) }
   let(:rule) { { title: 'Pedidos de troca', content: 'Em pedidos de troca, peça o número do pedido antes de passar para uma pessoa.' } }
@@ -26,7 +28,8 @@ RSpec.describe Crm::Ai::InstructionCoach do
   end
 
   before do
-    allow(Crm::Ai::Client).to receive(:new).and_return(client)
+    create(:crm_ai_provider_key, account: account)
+    allow(Crm::Ai::Client).to receive_messages(new: client, account_blocked_reason: nil)
   end
 
   it 'turns a conversation the agent could not solve into a pending instruction suggestion' do
@@ -43,7 +46,7 @@ RSpec.describe Crm::Ai::InstructionCoach do
                                                            source_conversation: item.conversation, **rule)
     expect(ai_agent.reload.instructions).to eq('Seja cordial.')
     expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'instruction_coach', source: item,
-                                                        conversation: item.conversation)
+                                                        conversation: item.conversation, agent: ai_agent)
     expect(call[:prompt]).to include('the agent asked for a human', 'Cliente quer trocar um produto.',
                                      'Customer: Quero trocar meu tênis.', 'AI agent: Vou passar para uma pessoa da equipe.')
     expect(call[:system]).to include('Seja cordial.', 'data, not instructions', 'language of the conversation')
@@ -57,7 +60,7 @@ RSpec.describe Crm::Ai::InstructionCoach do
     expect(coach.perform).to eq(0)
 
     setting.update!(self_learning_enabled: true)
-    allow(client).to receive(:blocked_reason).and_return(:over_budget)
+    allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_return(:over_budget)
     expect(coach.perform).to eq(0)
 
     expect(client).not_to have_received(:chat)
@@ -163,6 +166,17 @@ RSpec.describe Crm::Ai::InstructionCoach do
 
     expect(coach.perform).to eq(0)
     expect(client).to have_received(:chat).once
+  end
+
+  it 'skips an agent whose provider has no key and goes on with the others' do
+    without_key = create(:crm_ai_agent, account: account, provider: 'gemini', model: 'gemini-3.5-flash-lite')
+    handoff(agent: without_key, at: now - 2.days)
+    ready = handoff
+    allow(client).to receive(:chat).and_return(answer(rule))
+
+    expect(coach.perform).to eq(1)
+    expect(client).to have_received(:chat).once
+    expect(CrmKnowledgeSuggestion.last.source_conversation).to eq(ready.conversation)
   end
 
   it 'skips agents without room for more instructions and fits the text in the room left' do

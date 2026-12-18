@@ -1,3 +1,11 @@
+const PROVIDER_NAMES = {
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  gemini: 'Gemini',
+};
+
+export const providerName = id => PROVIDER_NAMES[id] || id || '';
+
 // Money helpers for the CRM AI settings. The API speaks cents (BRL).
 
 // "150", "150,5", "1.234,56" or "1234.56" -> cents. Empty -> null; invalid -> NaN.

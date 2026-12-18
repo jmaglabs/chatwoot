@@ -24,6 +24,7 @@ import {
   formFromAgent,
   formToEdit,
   formatDate,
+  providerChoiceProblem,
   toggledIds,
   validReplyLimit,
 } from '../helpers';
@@ -88,8 +89,21 @@ const load = async () => {
   }
 };
 
+const CHOICE_ERRORS = {
+  NO_KEY: () => t('CRM_AI_AGENTS.SETUP.NO_KEY'),
+  PROVIDER: () => t('CRM_AI_AGENTS.FORM.PROVIDER_REQUIRED'),
+  MODEL: () => t('CRM_AI_AGENTS.FORM.MODEL_REQUIRED'),
+};
+
 const validate = () => {
   if (!form.value.name.trim()) return t('CRM_AI_AGENTS.FORM.NAME_REQUIRED');
+  // agent.value holds the published provider and model, not the draft ones.
+  const choice = providerChoiceProblem(
+    form.value,
+    agent.value && formFromAgent(agent.value),
+    aiSettings.value
+  );
+  if (choice) return CHOICE_ERRORS[choice]();
   if (!validReplyLimit(form.value.max_replies_per_conversation)) {
     return t('CRM_AI_AGENTS.FORM.REPLY_LIMIT_INVALID');
   }
@@ -216,7 +230,7 @@ watch(
     :back-url="accountScopedRoute(ROUTES.INDEX)"
     :back-label="t('CRM_AI_AGENTS.TITLE')"
   >
-    <AiSetupWarning @loaded="aiSettings = $event" />
+    <AiSetupWarning skip-no-key @loaded="aiSettings = $event" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />

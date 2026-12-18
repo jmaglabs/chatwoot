@@ -11,8 +11,9 @@
 # a finance specialist), and any number of specialists. A route target acts
 # in a conversation once an agent passes it, even when it is not linked to
 # that inbox itself. Every call goes through Crm::Ai::Client (monthly budget
-# and the account's own key), with the model of the agent; without one it uses
-# the default model of the account's provider.
+# and the account's own key), with the provider and model of the agent. There is
+# no default: when the account has no key of that provider, the agent is blocked
+# and the conversation goes to a person.
 class CrmAiAgent < ApplicationRecord
   ROLES = %w[triage specialist].freeze
   MAX_ROUTING_DESCRIPTION = 500
@@ -24,6 +25,8 @@ class CrmAiAgent < ApplicationRecord
   MAX_KNOWLEDGE = 30_000
   MAX_HANDOFF_MESSAGE = 1_000
   BOT_MARKER = 'crm_ai_agent'.freeze
+  # Which linked agent answers first in an inbox: its triage agent, else the oldest.
+  ENTRY_ORDER = Arel.sql("CASE WHEN crm_ai_agents.role = 'triage' THEN 0 ELSE 1 END").freeze
 
   belongs_to :account
   belongs_to :agent_bot, optional: true
@@ -48,8 +51,8 @@ class CrmAiAgent < ApplicationRecord
   validates :routing_description, length: { maximum: MAX_ROUTING_DESCRIPTION, message: ->(*) { error_text(:routing_description_long) } }
   validates :max_replies_per_conversation,
             numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 200, message: ->(*) { error_text(:reply_limit_invalid) } }
-  validates :model, format: { with: Crm::Ai::AccountProvider::MODEL_FORMAT, message: ->(*) { error_text(:model_invalid) } }, allow_nil: true
-  validate :model_of_account_provider, if: :will_save_change_to_model?
+  # Only checked when chosen: an agent whose key was removed can still be edited.
+  validate :provider_choice_usable, if: -> { new_record? || will_save_change_to_provider? || will_save_change_to_model? }
   validate :capabilities_known
   # Checked when chosen: an agent that names a person who left can still be turned off.
   validate :handoff_team_in_account, if: :will_save_change_to_handoff_team_id?
@@ -57,13 +60,14 @@ class CrmAiAgent < ApplicationRecord
   validate :one_triage_per_inbox, if: -> { triage? && persisted? && will_save_change_to_role? }
 
   before_validation :normalize_capabilities
+  before_validation :normalize_provider_choice
   before_save :sync_agent_bot
   after_update_commit -> { Crm::AiAgents::TurnedOffJob.perform_later(self) }, if: -> { saved_change_to_enabled? && !enabled? }
 
   # Agents turned on and linked to this inbox, triage first.
   def self.answering_in(inbox)
     joins(:crm_ai_agent_inboxes).where(enabled: true, crm_ai_agent_inboxes: { inbox_id: inbox.id }, account_id: inbox.account_id)
-                                .order(Arel.sql("CASE WHEN crm_ai_agents.role = 'triage' THEN 0 ELSE 1 END"), :id)
+                                .order(ENTRY_ORDER, :id)
   end
 
   # The agent that answers first in this inbox (its triage agent, else the
@@ -121,19 +125,17 @@ class CrmAiAgent < ApplicationRecord
     self.capabilities = (Array(capabilities).map(&:to_s) | ['handoff']).uniq
     self.role = role.to_s.strip.presence || 'specialist'
     self.routing_description = routing_description.to_s.strip.presence
+  end
+
+  def normalize_provider_choice
+    self.provider = provider.to_s.strip.downcase.presence
     self.model = model.to_s.strip.presence
   end
 
-  # A model of another provider would fail on every reply. An account with its own
-  # API address may serve any model, so there only the format is checked.
-  def model_of_account_provider
-    settings = CrmAiSetting.for(account)
-    return if settings.api_base_url.present?
-
-    model_provider = Crm::Ai::Pricing.provider_of(model)
-    return if model_provider.nil? || model_provider == Crm::Ai::AccountProvider.new(settings).provider
-
-    errors.add(:model, self.class.error_text(:model_of_other_provider))
+  def provider_choice_usable
+    Crm::Ai::ProviderChoice.new(account, provider, model).errors.each do |attribute, code|
+      errors.add(attribute, self.class.error_text(code))
+    end
   end
 
   def one_triage_per_inbox

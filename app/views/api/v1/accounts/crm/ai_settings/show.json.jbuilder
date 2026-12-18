@@ -2,15 +2,11 @@ json.settings do
   json.id @setting.id
   json.enabled @setting.enabled
   json.monthly_budget_cents @setting.monthly_budget_cents
-  json.provider @setting.provider
-  json.model @setting.model
   json.alert_threshold_percent @setting.alert_threshold_percent
   json.self_learning_enabled @setting.self_learning_enabled
-  # Never the key itself: only whether there is one and its last characters.
-  json.api_key_present @setting.api_key_present?
-  json.api_key_hint @setting.api_key_hint
-  json.api_key_updated_at @setting.api_key_updated_at&.iso8601
-  json.api_base_url @setting.api_base_url
+  # AI that runs without an agent; null = off. AI agents never use it.
+  json.agentless_provider @setting.agentless_provider
+  json.agentless_model @setting.agentless_model
   json.encryption_available CrmAiSetting.encryption_available?
   json.updated_at @setting.updated_at&.iso8601
 end
@@ -37,27 +33,27 @@ json.usage do
   end
 end
 
-# Why AI calls are blocked right now (disabled, provider_missing, over_budget)
-# or null when they can run. Screens use it to warn before relying on AI.
+# Why no AI of the account can run right now (disabled, provider_missing,
+# over_budget) or null when an agent or AI without an agent can. Screens use it to warn before relying on AI.
 json.blocked_reason @blocked_reason&.to_s
 
-# Only booleans and model names: the key never comes back.
+# Never the keys: only whether there is one, its last characters and who uses it.
 json.provider_status do
-  json.configured @provider.configured?
-  json.default_provider Crm::Ai::AccountProvider::DEFAULT_PROVIDER
-  json.effective_provider @provider.provider
-  # Model of AI without an agent and of agents that keep the default.
-  json.effective_model @provider.model
+  json.configured @provider_keys.any?
+  json.agentless_ready @provider_keys.key?(@setting.agentless_provider) && @setting.agentless_model.present?
   json.providers Crm::Ai::AccountProvider::PROVIDERS do |slug|
+    key = @provider_keys[slug]
     json.id slug
-    json.default_model @provider.default_model_for(slug)
+    json.default_model Crm::Ai::AccountProvider.default_model_for(slug)
     json.models Crm::Ai::Pricing.models_for(slug)
-  end
-  # Agents with a chosen model: the screen warns before a provider change resets it.
-  json.agents CrmAiAgent.where(account_id: @setting.account_id).where.not(model: nil).order(:name, :id) do |agent|
-    json.id agent.id
-    json.name agent.name
-    json.model agent.model
-    json.provider Crm::Ai::Pricing.provider_of(agent.model)
+    json.key_present key.present?
+    json.key_hint key&.api_key_hint
+    json.key_updated_at key&.api_key_updated_at&.iso8601
+    json.api_base_url key&.api_base_url
+    json.agentless @setting.agentless_provider == slug
+    json.agents @agents_by_provider.fetch(slug, []) do |agent|
+      json.id agent.id
+      json.name agent.name
+    end
   end
 end

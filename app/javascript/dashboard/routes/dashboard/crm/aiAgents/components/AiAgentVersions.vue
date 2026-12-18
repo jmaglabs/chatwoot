@@ -7,6 +7,7 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import { providerName } from '../../../settings/crmAi/helpers';
 import { apiErrorMessage, formatDate } from '../helpers';
 
 // What was published in this agent, by whom, and the way back to an old
@@ -46,7 +47,8 @@ const FIELDS = {
   name: () => t('CRM_AI_AGENTS.FORM.NAME'),
   role: () => t('CRM_AI_AGENTS.FORM.ROLE'),
   routing_description: () => t('CRM_AI_AGENTS.FORM.ROUTING_DESCRIPTION'),
-  model: () => t('CRM_AI_AGENTS.FORM.MODEL'),
+  provider: () => t('CRM_AI.CHOICE.PROVIDER'),
+  model: () => t('CRM_AI.CHOICE.MODEL'),
   instructions: () => t('CRM_AI_AGENTS.FORM.INSTRUCTIONS'),
   knowledge: () => t('CRM_AI_AGENTS.FORM.KNOWLEDGE'),
   route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
@@ -76,7 +78,7 @@ const VALUES = {
     value === 'triage'
       ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
       : t('CRM_AI_AGENTS.ROLES.SPECIALIST'),
-  model: value => value || t('CRM_AI_AGENTS.FORM.MODEL_DEFAULT_UNKNOWN'),
+  provider: value => providerName(value),
   route_agent_ids: ids => ids?.map(id => nameIn(agents.value, id)).join(', '),
   capabilities: items =>
     items?.map(item => CAPABILITY_LABELS[item]?.() || item).join(', '),

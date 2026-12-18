@@ -1,13 +1,17 @@
 # Single entry point for CRM AI calls (agents, routers, reply suggestions...).
 #
 #   client = Crm::Ai::Client.new(account: account, feature: 'agent', source: ai_agent, conversation: conversation,
-#                                model: ai_agent.model)
+#                                agent: ai_agent)
 #   result = client.chat(prompt: 'Hi', system: 'You are...', tools: [MyTool], temperature: 0.2, max_tokens: 500)
 #   result.ok? ? result.content : (result.blocked_reason || result.error_code)
 #
+# The provider and model are the ones of the AI agent: agent:, else the agent that
+# answers in the conversation. Without one, the choice in "Funções sem agente"
+# (see Crm::Ai::AccountProvider.resolve).
+#
 # Before calling it checks, in order: AI enabled for the account, the
-# account's own provider key, and, when the account set a monthly budget, the
-# budget left for a conservative estimate of the call. Blocked calls never reach the provider.
+# account's own key of that provider, and, when the account set a monthly budget,
+# the budget left for a conservative estimate of the call. Blocked calls never reach the provider.
 # Every attempt records one CrmAiUsage row (tokens, estimated cost, latency,
 # status); prompt and response text are never stored. Provider errors become a
 # failure result; only programming errors (bad arguments) raise.
@@ -22,16 +26,23 @@ class Crm::Ai::Client
 
   attr_reader :account, :feature
 
-  def initialize(account:, feature:, source: nil, conversation: nil, model: nil)
+  # Why no AI of the account can run now, or nil when an agent or AI without an agent
+  # can. For screens and jobs that are not about one conversation.
+  def self.account_blocked_reason(account, provider_ready: Crm::Ai::AccountProvider.any_ready?(account))
+    new(account: account, feature: 'agent').reason_with(provider_ready)
+  end
+
+  def initialize(account:, feature:, source: nil, conversation: nil, agent: nil)
     raise ArgumentError, 'account is required' if account.nil?
     raise ArgumentError, "invalid feature: #{feature.inspect}" unless CrmAiUsage::FEATURE_FORMAT.match?(feature.to_s)
     raise ArgumentError, 'conversation of another account' if conversation && conversation.account_id != account.id
+    raise ArgumentError, 'agent of another account' if agent && agent.account_id != account.id
 
     @account = account
     @feature = feature.to_s
     @source = source
     @conversation = conversation
-    @model = model
+    @agent = agent
   end
 
   def settings
@@ -43,15 +54,19 @@ class Crm::Ai::Client
   end
 
   def provider
-    @provider ||= Crm::Ai::AccountProvider.new(settings, model: @model)
+    @provider ||= Crm::Ai::AccountProvider.resolve(account, agent: @agent, conversation: @conversation, settings: settings)
   end
 
   # Why a call would be blocked right now (:disabled, :provider_missing,
   # :over_budget), or nil. Records nothing, so callers can
   # check before building a prompt. The AI agents module off counts as :disabled.
   def blocked_reason(estimated_cents = 0)
+    reason_with(provider.configured?, estimated_cents)
+  end
+
+  def reason_with(provider_ready, estimated_cents = 0)
     return :disabled unless settings.enabled? && AccountModules.enabled?(account, 'ai_agents')
-    return :provider_missing unless provider.configured?
+    return :provider_missing unless provider_ready
     return :over_budget unless budget.allowed?(estimated_cents)
 
     nil

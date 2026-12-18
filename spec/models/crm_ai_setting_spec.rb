@@ -56,34 +56,40 @@ RSpec.describe CrmAiSetting do
     expect(build(:crm_ai_setting, model: 'bad model!')).not_to be_valid
   end
 
-  describe 'models of the agents when the provider changes' do
-    let(:setting) { create(:crm_ai_setting, account: account, provider: 'openai', model: 'gpt-6-sol') }
-    let!(:agent) { create(:crm_ai_agent, account: account, model: 'gpt-6-sol') }
-    let!(:other_account_agent) { create(:crm_ai_agent, model: 'gpt-6-sol') }
+  describe 'AI without an agent' do
+    let(:setting) { create(:crm_ai_setting, account: account) }
 
-    it 'goes back to the default only in the agents the new provider cannot serve' do
-      setting.update!(self_learning_enabled: true)
-      expect(agent.reload.model).to eq('gpt-6-sol')
+    it 'needs a provider with a key in this account and one of its models' do
+      create(:crm_ai_provider_key, provider: 'anthropic')
+      setting.assign_attributes(agentless_provider: ' Anthropic ', agentless_model: ' claude-haiku-4-5 ')
+      expect(setting).not_to be_valid
+      expect(setting.errors[:agentless_provider]).to eq([I18n.t('crm_ai_settings.errors.provider_without_key')])
 
-      setting.update!(provider: 'anthropic')
-      expect([agent.reload.model, setting.model]).to eq([nil, nil])
-      expect(other_account_agent.reload.model).to eq('gpt-6-sol')
+      create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+      expect(setting).to be_valid
+      expect(setting).to have_attributes(agentless_provider: 'anthropic', agentless_model: 'claude-haiku-4-5')
+
+      setting.agentless_model = ''
+      expect(setting).not_to be_valid
+      setting.agentless_model = 'gpt-6-luna'
+      expect(setting).not_to be_valid
     end
 
-    it 'keeps the models when the account only saves the default provider by name' do
-      setting.update!(provider: nil)
-      setting.update!(provider: 'openai')
+    it 'is turned off by clearing the provider' do
+      create(:crm_ai_provider_key, account: account)
+      setting.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
 
-      expect(agent.reload.model).to eq('gpt-6-sol')
+      setting.update!(agentless_provider: '')
+      expect(setting.reload).to have_attributes(agentless_provider: nil, agentless_model: nil)
     end
 
-    it 'drops the models of its own API address when the address is removed' do
-      allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
-      setting.update!(api_base_url: 'https://llm.example.com/v1')
-      local = create(:crm_ai_agent, account: account, model: 'llama-fixture')
+    it 'keeps the choice when the key is removed and still saves the rest' do
+      key = create(:crm_ai_provider_key, account: account)
+      setting.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
+      key.destroy!
 
-      setting.update!(api_base_url: nil)
-      expect([agent.reload.model, local.reload.model]).to eq(['gpt-6-sol', nil])
+      setting.reload.update!(monthly_budget_cents: 5_000)
+      expect(setting.reload).to have_attributes(agentless_provider: 'openai', monthly_budget_cents: 5_000)
     end
   end
 
@@ -148,7 +154,7 @@ RSpec.describe CrmAiSetting do
     expect(setting.reload).to have_attributes(api_key: 'fixture-provider-key-WXYZ', api_key_hint: 'WXYZ', api_key_present?: true)
     expect(setting.read_attribute_before_type_cast(:api_key)).not_to include('fixture-provider-key')
 
-    setting.remove_api_key.save!
+    setting.update!(api_key: nil)
     expect(setting.reload).to have_attributes(api_key: nil, api_key_hint: nil, api_key_updated_at: nil)
   end
 

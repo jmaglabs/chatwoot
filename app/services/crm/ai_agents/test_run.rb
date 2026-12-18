@@ -59,7 +59,7 @@ class Crm::AiAgents::TestRun
   end
 
   def client
-    Crm::Ai::Client.new(account: @agent.account, feature: 'test', source: @answering, model: @answering.model)
+    Crm::Ai::Client.new(account: @agent.account, feature: 'test', source: @answering, agent: @answering)
   end
 
   def prompt

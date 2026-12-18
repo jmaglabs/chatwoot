@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -13,7 +13,7 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 
 // "Suggest reply": asks the CRM AI for a draft and puts it in the reply
 // editor at the cursor. Nothing is sent; the agent reviews and sends.
-// Shown only when the account has the CRM AI on, with budget and provider.
+// Shown only when the AI of the conversation can run: on, with budget and key.
 const props = defineProps({
   conversationId: { type: Number, default: null },
   disabled: { type: Boolean, default: false },
@@ -23,8 +23,10 @@ const props = defineProps({
 
 const { t } = useI18n();
 const { accountId } = useAccount();
-const { isAvailable, loadAvailability, suggest } =
-  useCrmReplySuggestion(accountId);
+const { isAvailable, loadAvailability, suggest } = useCrmReplySuggestion(
+  accountId,
+  toRef(props, 'conversationId')
+);
 const isLoading = ref(false);
 // Set when the button leaves the screen (other conversation, private note,
 // narrow panel). A late draft then goes nowhere: another editor may be
@@ -71,7 +73,7 @@ onMounted(loadAvailability);
 onBeforeUnmount(() => {
   isUnmounted = true;
 });
-watch(accountId, loadAvailability);
+watch([accountId, () => props.conversationId], loadAvailability);
 </script>
 
 <template>

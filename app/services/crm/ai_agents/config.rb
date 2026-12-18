@@ -3,7 +3,7 @@
 # and what a version keeps. The inboxes and the on/off switch are not part of
 # it: they act right away and never come back with an old version.
 module Crm::AiAgents::Config
-  COLUMNS = %w[name role model routing_description instructions knowledge capabilities handoff_team_id handoff_assignee_id
+  COLUMNS = %w[name role provider model routing_description instructions knowledge capabilities handoff_team_id handoff_assignee_id
                handoff_message max_replies_per_conversation].freeze
   ROUTES = 'route_agent_ids'.freeze
   FIELDS = (COLUMNS + [ROUTES]).freeze
@@ -60,15 +60,22 @@ module Crm::AiAgents::Config
     raise ActiveRecord::RecordInvalid, agent
   end
 
-  # An old configuration may name a team, a person, an agent or a model that
-  # no longer exists. Returns [config without them, names of the fields left blank].
+  # `config` without the teams, people and agents that no longer exist.
+  def self.without_gone(agent, config)
+    config = config.slice(*FIELDS)
+    config.merge(references(agent, config))
+  end
+
+  # What can be put back of an old configuration. Returns [config, names of the
+  # fields that stay out]: what no longer exists is left blank, and a provider
+  # or model the account cannot use now gives way to the one the agent uses.
   def self.still_valid(agent, config)
     config = config.slice(*FIELDS)
-    cleaned = config.merge(references(agent, config))
+    cleaned = without_gone(agent, config)
     candidate = CrmAiAgent.find(agent.id)
     candidate.assign_attributes(cleaned.slice(*COLUMNS))
     candidate.valid?
-    cleaned['model'] = nil if candidate.errors.include?(:model)
+    cleaned = cleaned.merge(columns_of(agent).slice('provider', 'model')) if %i[provider model].any? { |field| candidate.errors.include?(field) }
     [cleaned, config.keys.reject { |field| config[field] == cleaned[field] }]
   end
 
