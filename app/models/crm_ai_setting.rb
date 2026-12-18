@@ -3,6 +3,8 @@
 # Table name: crm_ai_settings
 #
 #  id                      :bigint           not null, primary key
+#  agentless_model         :string(120)
+#  agentless_provider      :string(20)
 #  alert_threshold_percent :integer          default(80), not null
 #  api_base_url            :string(2048)
 #  api_key                 :text
@@ -22,11 +24,16 @@
 #  updated_at              :datetime         not null
 #  account_id              :bigint           not null
 #
-# AI settings of one account (Configurações > Inteligência artificial). The
-# account administrator brings the AI provider key (encrypted; only the last
-# characters are ever shown) and may set a monthly budget with an alert. There is no instance-wide key: without
-# the account key, AI makes no calls; without a budget, calls are not limited
-# (the cost is on the account's own key).
+# AI settings of one account (Configurações > Inteligência artificial): the optional
+# monthly budget with its alert, and the provider and model of AI that runs without an
+# agent ("Funções sem agente", agentless_*). AI agents never use that choice: each one has
+# its own provider and model. The account's keys are in CrmAiProviderKey, one per provider;
+# without a key, AI makes no calls. Without a budget, calls are not limited (the cost is on
+# the account's own key).
+#
+# provider, model, api_key* and api_base_url kept the only key of the account before
+# CrmAiProviderKey, which still writes them so the previous image works after a rollback.
+# Nothing reads them to make a call.
 class CrmAiSetting < ApplicationRecord
   MAX_BUDGET_CENTS = 100_000_000
   MIN_API_KEY_LENGTH = 12
@@ -35,11 +42,13 @@ class CrmAiSetting < ApplicationRecord
   BUDGET_ATTRIBUTES = %w[monthly_budget_cents alert_threshold_percent].freeze
   KEY_ATTRIBUTES = %w[api_key openrouter_api_key].freeze
   # Blank on a first save that only touches other switches (not logged).
-  UNSET_ON_DEFAULTS = %w[monthly_budget_cents api_key_hint openrouter_api_key_hint provider model api_base_url].freeze
-  # Audit logs: who changed a key, the provider, the model, the address, the
-  # budget or the alert. A key itself is never audited, only its last characters.
+  UNSET_ON_DEFAULTS = %w[monthly_budget_cents api_key_hint openrouter_api_key_hint provider model api_base_url
+                         agentless_provider agentless_model].freeze
+  # Audit logs: who changed the budget, the alert or the AI without an agent (and, before
+  # CrmAiProviderKey, the key). A key itself is never audited, only its last characters.
   AUDITED_ATTRIBUTES = (BUDGET_ATTRIBUTES + %w[provider model api_key_hint api_key_updated_at api_base_url
-                                               openrouter_api_key_hint openrouter_api_key_updated_at]).freeze
+                                               openrouter_api_key_hint openrouter_api_key_updated_at
+                                               agentless_provider agentless_model]).freeze
 
   belongs_to :account
 
@@ -67,13 +76,12 @@ class CrmAiSetting < ApplicationRecord
   validates :openrouter_api_key, length: { in: MIN_API_KEY_LENGTH..MAX_API_KEY_LENGTH, message: ->(*) { error_text(:api_key_invalid) } },
                                  format: { without: /\s/, message: ->(*) { error_text(:api_key_invalid) } }, allow_nil: true
   validate :api_key_needs_encryption
-  validate :api_key_matches_provider
   validate :api_base_url_allowed
+  validate :agentless_choice_usable, if: :agentless_choice_changed?
 
   before_validation :normalize_choices
+  before_validation :normalize_agentless_choice, if: :agentless_columns?
   before_validation :stamp_api_key
-  before_save :clear_model_of_previous_provider
-  after_save :reset_agent_models
 
   # Saved settings of the account, or unsaved defaults (all off).
   def self.for(account)
@@ -111,11 +119,6 @@ class CrmAiSetting < ApplicationRecord
     api_key.present?
   end
 
-  def remove_api_key
-    self.api_key = nil
-    self
-  end
-
   def openrouter_api_key_present?
     openrouter_api_key.present?
   end
@@ -143,6 +146,31 @@ class CrmAiSetting < ApplicationRecord
     self.api_base_url = api_base_url.to_s.strip.delete_suffix('/').presence
   end
 
+  # Without a provider there is no model: AI without an agent is off.
+  def normalize_agentless_choice
+    self.agentless_provider = agentless_provider.to_s.strip.downcase.presence
+    self.agentless_model = agentless_provider && agentless_model.to_s.strip.presence
+  end
+
+  # Older data migrations save this model before these columns exist.
+  def agentless_columns?
+    has_attribute?(:agentless_provider)
+  end
+
+  def agentless_choice_changed?
+    agentless_columns? && (agentless_provider_changed? || agentless_model_changed?)
+  end
+
+  # Only a choice that changed is checked: removing a key keeps the choice, which stays
+  # blocked until there is a key again.
+  def agentless_choice_usable
+    return if agentless_provider.nil?
+
+    Crm::Ai::ProviderChoice.new(account, agentless_provider, agentless_model).errors.each do |attribute, code|
+      errors.add("agentless_#{attribute}", self.class.error_text(code))
+    end
+  end
+
   # Only the last characters are kept in clear, for the screen and the audit log.
   def stamp_api_key
     if api_key_changed?
@@ -163,45 +191,10 @@ class CrmAiSetting < ApplicationRecord
     end
   end
 
-  # A key belongs to one provider: switching providers needs the new key.
-  def api_key_matches_provider
-    return unless persisted? && api_key_present? && !api_key_changed?
-
-    default = Crm::Ai::AccountProvider::DEFAULT_PROVIDER
-    return if (provider_was || default) == (provider || default)
-
-    errors.add(:api_key, self.class.error_text(:api_key_for_provider))
-  end
-
   def api_base_url_allowed
     return if api_base_url.blank? || !api_base_url_changed?
 
     violation = Integrations::ExternalContactLookup::EndpointPolicy.violation(api_base_url)
     errors.add(:api_base_url, self.class.error_text("api_base_url_#{violation}")) if violation
-  end
-
-  def clear_model_of_previous_provider
-    self.model = nil if persisted? && will_save_change_to_provider? && !will_save_change_to_model?
-  end
-
-  # The models of the AI agents belong to the provider (or to the account's own API
-  # address). When one of them changes, agents whose model the new provider does not
-  # offer go back to its default, so no agent keeps failing. The screen says so first.
-  def reset_agent_models
-    address_removed = saved_change_to_api_base_url? && api_base_url.nil?
-    return unless provider_switched? || address_removed
-
-    chosen = CrmAiAgent.where(account_id: account_id).where.not(model: nil).pluck(:id, :model)
-    ids = chosen.filter_map { |id, name| id if Crm::Ai::Pricing.provider_of(name) != effective_provider(provider) }
-    CrmAiAgent.where(id: ids).update_all(model: nil, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
-  end
-
-  def provider_switched?
-    effective_provider(provider_before_last_save) != effective_provider(provider)
-  end
-
-  # A blank provider is the default one.
-  def effective_provider(slug)
-    slug.presence || Crm::Ai::AccountProvider::DEFAULT_PROVIDER
   end
 end

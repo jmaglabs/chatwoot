@@ -21,10 +21,8 @@
 # knowledge base and the contact memory (Crm::Ai::Context).
 class Crm::AiAgents::Responder
   MAX_TRANSFERS = 2
-  HISTORY_LIMIT = 20
   MAX_TOKENS = 800
   TEMPERATURE = 0.3
-  MESSAGE_CHARS = 2_000
 
   def initialize(message)
     @message = message
@@ -181,7 +179,7 @@ class Crm::AiAgents::Responder
 
   def client(agent)
     Crm::Ai::Client.new(account: @conversation.account, feature: 'agent', source: agent, conversation: @conversation,
-                        model: agent.model)
+                        agent: agent)
   end
 
   def tools(agent, transfers)
@@ -191,16 +189,7 @@ class Crm::AiAgents::Responder
   end
 
   def history
-    @history ||= load_history
-  end
-
-  def load_history
-    messages = @conversation.messages.where(private: false, message_type: %i[incoming outgoing])
-                            .where.not(content: [nil, '']).where(id: ..@message.id)
-                            .reorder(id: :desc).limit(HISTORY_LIMIT).to_a.reverse
-    messages.map do |message|
-      { role: message.incoming? ? 'user' : 'assistant', content: message.content.to_s.truncate(MESSAGE_CHARS) }
-    end
+    @history ||= Crm::AiAgents::Transcript.call(@conversation, up_to_id: @message.id)
   end
 
   def system_prompt(agent, transfers)

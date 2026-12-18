@@ -38,8 +38,9 @@ const agent = (overrides = {}) => ({
   id: 3,
   name: 'Luna',
   role: 'triage',
+  provider: 'openai',
   model: 'gpt-6-sol',
-  effective_model: 'gpt-6-sol',
+  provider_ready: true,
   inbox_ids: [7],
   routes: [{ id: 4, name: 'Sol' }],
   inboxes: [{ id: 7, name: 'Site', channel_type: 'Channel::WebWidget' }],
@@ -70,8 +71,9 @@ describe('AI agents list', () => {
             id: 4,
             name: 'Sol',
             role: 'specialist',
+            provider: null,
             model: null,
-            effective_model: 'gpt-6-luna',
+            provider_ready: false,
             inboxes: [],
             routes: [],
           }),
@@ -93,10 +95,16 @@ describe('AI agents list', () => {
     );
     expect(rows[0].get('[data-testid="ai-agent-routes"]').exists()).toBe(true);
     expect(rows[0].get('[data-testid="ai-agent-model"]').text()).toBe(
-      'CRM_AI_AGENTS.LIST.MODEL'
+      'OpenAI · gpt-6-sol'
+    );
+    expect(rows[0].find('[data-testid="ai-agent-without-key"]').exists()).toBe(
+      false
+    );
+    expect(rows[1].get('[data-testid="ai-agent-without-key"]').text()).toBe(
+      'CRM_AI_AGENTS.LIST.WITHOUT_PROVIDER'
     );
     expect(rows[1].get('[data-testid="ai-agent-model"]').text()).toBe(
-      'CRM_AI_AGENTS.LIST.MODEL_DEFAULT'
+      'CRM_AI_AGENTS.LIST.NO_MODEL'
     );
     expect(rows[1].get('[data-testid="ai-agent-role"]').text()).toBe(
       'CRM_AI_AGENTS.ROLES.SPECIALIST'
@@ -108,6 +116,20 @@ describe('AI agents list', () => {
     expect(rows[0].text()).not.toContain('CRM_AI_AGENTS.LIST.ON');
     expect(wrapper.find('[data-testid="ai-setup-warning"]').exists()).toBe(
       false
+    );
+  });
+
+  it('marks an agent whose provider has no key, keeping its provider on screen', async () => {
+    CrmAiAgentsAPI.get.mockResolvedValue({
+      data: { payload: [agent({ provider_ready: false })] },
+    });
+    const wrapper = await mountPage();
+
+    expect(wrapper.get('[data-testid="ai-agent-without-key"]').text()).toBe(
+      'CRM_AI_AGENTS.LIST.PROVIDER_WITHOUT_KEY'
+    );
+    expect(wrapper.get('[data-testid="ai-agent-model"]').text()).toBe(
+      'OpenAI · gpt-6-sol'
     );
   });
 

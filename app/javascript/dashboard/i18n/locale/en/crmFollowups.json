@@ -145,7 +145,7 @@
         "DISABLED": "The account AI is off: meanwhile, replies are read by keywords.",
         "NO_BUDGET": "The AI had no budget: meanwhile, replies were read by keywords.",
         "OVER_BUDGET": "This month's AI budget is used up: until it renews, replies are read by keywords.",
-        "PROVIDER_MISSING": "The account has no AI API key yet: meanwhile, replies are read by keywords.",
+        "PROVIDER_MISSING": "The account AI has no provider or no key: meanwhile, replies are read by the keywords.",
         "OTHER": "The account AI is not available right now: replies are read by keywords."
       },
       "WAIT_UP_TO": "Wait for the reply up to",

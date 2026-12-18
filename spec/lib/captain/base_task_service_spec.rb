@@ -4,7 +4,9 @@ RSpec.describe Captain::BaseTaskService do
   include_context 'with CRM AI account key encryption'
 
   let(:account) { create(:account) }
-  let!(:ai_setting) { create(:crm_ai_setting, :with_api_key, account: account) }
+  let!(:ai_setting) do
+    create(:crm_ai_setting, :with_api_key, account: account).tap { |setting| setting.update!(agentless_model: 'gpt-5.2') }
+  end
   let(:inbox) { create(:inbox, account: account) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
 
@@ -155,7 +157,7 @@ RSpec.describe Captain::BaseTaskService do
     end
 
     context 'when the account has no API key' do
-      before { ai_setting.remove_api_key.save! }
+      before { CrmAiProviderKey.sole.destroy! }
 
       it 'returns api key missing error' do
         result = service.send(:make_api_call, model: model, messages: messages)
@@ -178,20 +180,13 @@ RSpec.describe Captain::BaseTaskService do
       end
     end
 
-    context 'when the account still has the model it chose before each agent had its own' do
-      before { ai_setting.update!(model: 'gpt-account-model') }
-
-      it 'ignores it and keeps the model of the feature' do
-        expect(mock_context).to receive(:chat).with(hash_including(model: 'gpt-5.2')).and_return(mock_chat)
-
-        service.send(:make_api_call, model: model, messages: messages)
+    context 'when the account chose another provider for AI without an agent' do
+      before do
+        create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+        ai_setting.update!(agentless_provider: 'anthropic', agentless_model: 'claude-haiku-4-5')
       end
-    end
 
-    context 'when the account uses another provider' do
-      before { ai_setting.update!(provider: 'anthropic', api_key: 'fixture-anthropic-key', model: nil) }
-
-      it 'uses that provider and its default model' do
+      it 'uses that provider and model' do
         expect(mock_context).to receive(:chat).with(model: 'claude-haiku-4-5', provider: :anthropic, assume_model_exists: true)
                                               .and_return(mock_chat)
 
@@ -199,21 +194,38 @@ RSpec.describe Captain::BaseTaskService do
       end
     end
 
-    context 'when the account uses its own OpenAI address' do
+    context 'when an AI agent answers in the conversation' do
       before do
-        allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
-        ai_setting.update!(api_base_url: 'https://llm.example.com/v1')
+        create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+        create(:crm_ai_agent, account: account, provider: 'anthropic', model: 'claude-sonnet-5').crm_ai_agent_inboxes.create!(inbox: inbox)
       end
 
-      it 'keeps the feature model but skips the Responses API' do
-        expect(mock_context).to receive(:chat).with(model: 'gpt-5.2', provider: :openai, assume_model_exists: true)
+      it 'uses the provider and model of that agent' do
+        expect(mock_context).to receive(:chat).with(model: 'claude-sonnet-5', provider: :anthropic, assume_model_exists: true)
                                               .and_return(mock_chat)
 
-        service.send(:make_api_call, model: model, messages: messages)
+        service.send(:make_api_call, feature: 'editor', messages: messages)
+      end
+    end
+
+    context 'when nothing was chosen for AI without an agent' do
+      before { ai_setting.update!(agentless_provider: nil) }
+
+      it 'makes no call, even with a key saved' do
+        expect(mock_context).not_to receive(:chat)
+
+        expect(service.send(:make_api_call, model: model, messages: messages)[:error_code]).to eq(401)
+      end
+    end
+
+    context 'when the key has its own OpenAI address' do
+      before do
+        allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
+        CrmAiProviderKey.sole.update!(api_base_url: 'https://llm.example.com/v1')
       end
 
-      it 'uses the model the account set for that address' do
-        ai_setting.update!(model: 'gpt-account-model')
+      it 'sends the model as it is and skips the Responses API' do
+        ai_setting.update!(agentless_model: 'gpt-account-model')
         expect(mock_context).to receive(:chat).with(model: 'gpt-account-model', provider: :openai, assume_model_exists: true)
                                               .and_return(mock_chat)
 
@@ -226,35 +238,13 @@ RSpec.describe Captain::BaseTaskService do
       service.send(:make_api_call, model: model, messages: messages)
     end
 
-    it 'uses the resolved feature model for the request and instrumentation' do
+    it 'uses the model chosen by the account for the request and instrumentation, not the one of the feature' do
       account.update!(captain_models: { 'editor' => 'gpt-5.1' })
 
-      expect(mock_context).to receive(:chat).with(model: 'gpt-5.1', protocol: :responses).and_return(mock_chat)
-      expect(service).to receive(:instrument_llm_call).with(
-        hash_including(model: 'gpt-5.1', feature_name: 'test_event')
-      ).and_call_original
-
-      service.send(:make_api_call, feature: 'editor', messages: messages)
-    end
-
-    it 'uses the supplied model as a feature fallback when there is no account override' do
       expect(mock_context).to receive(:chat).with(model: 'gpt-5.2', protocol: :responses).and_return(mock_chat)
+      expect(service).to receive(:instrument_llm_call).with(hash_including(model: 'gpt-5.2', feature_name: 'test_event')).and_call_original
 
-      service.send(:make_api_call, feature: 'document_faq_generation', model: 'gpt-5.2', messages: messages)
-    end
-
-    it 'uses the help center article generation feature default' do
-      expect(mock_context).to receive(:chat).with(model: 'gpt-5.2', protocol: :responses).and_return(mock_chat)
-
-      service.send(:make_api_call, feature: 'help_center_article_generation', messages: messages)
-    end
-
-    it 'prefers account overrides over supplied feature fallback models' do
-      account.update!(captain_models: { 'help_center_article_generation' => 'gpt-5.1' })
-
-      expect(mock_context).to receive(:chat).with(model: 'gpt-5.1', protocol: :responses).and_return(mock_chat)
-
-      service.send(:make_api_call, feature: 'help_center_article_generation', model: 'gpt-5.2', messages: messages)
+      service.send(:make_api_call, feature: 'editor', model: 'gpt-5.4', messages: messages)
     end
 
     it 'returns formatted response with tokens' do
@@ -443,7 +433,7 @@ RSpec.describe Captain::BaseTaskService do
 
     context 'when the account has no API key' do
       before do
-        ai_setting.remove_api_key.save!
+        CrmAiProviderKey.sole.destroy!
         create(:installation_config, name: 'CAPTAIN_OPEN_AI_API_KEY', value: 'fixture-instance-key')
       end
 

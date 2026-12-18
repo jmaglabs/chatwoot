@@ -3,7 +3,7 @@
 # switch: an agent acts where it is linked. Administrators only.
 class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
-  PERMITTED = %i[name role model routing_description instructions knowledge handoff_team_id handoff_assignee_id handoff_message
+  PERMITTED = %i[name role provider model routing_description instructions knowledge handoff_team_id handoff_assignee_id handoff_message
                  max_replies_per_conversation].freeze
 
   rescue_from ActiveRecord::RecordInvalid, with: :render_agent_invalid

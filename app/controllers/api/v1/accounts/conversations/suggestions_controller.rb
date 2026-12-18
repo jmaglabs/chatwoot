@@ -25,9 +25,9 @@ class Api::V1::Accounts::Conversations::SuggestionsController < Api::V1::Account
     raise Pundit::NotAuthorizedError unless Current.account.feature_enabled?(FEATURE)
   end
 
-  # Without the account's own key, with AI off or over the monthly limit, nothing is sent to AI.
+  # Without a key for the AI of this conversation, with AI off or over the monthly limit, nothing is sent to AI.
   def ensure_ai_available
-    reason = Captain::ConversationClassifierService.blocked_reason(Current.account)
+    reason = Captain::ConversationClassifierService.blocked_reason(@conversation)
     render_blocked(reason) if reason
   end
 

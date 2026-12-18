@@ -9,8 +9,8 @@
     "GENERIC_ERROR": "Something went wrong. Try again.",
     "SETUP": {
       "DISABLED": "AI was paused for this account by support, so agents will not answer.",
-      "NO_KEY": "Set up your API key in Settings › Artificial intelligence. Without it the agents will not answer.",
-      "LINK": "Open Artificial intelligence"
+      "NO_KEY": "Add the key of a provider to use AI. Without it the agents will not answer.",
+      "LINK": "Add key"
     },
     "LIST": {
       "CREATE": "New agent",
@@ -20,8 +20,9 @@
       "CONFIRM_DELETE": "Delete this agent?",
       "DELETED": "AI agent deleted.",
       "ROUTES": "Passes to: {names}",
-      "MODEL": "Model: {model}",
-      "MODEL_DEFAULT": "Model: {model} (default)"
+      "NO_MODEL": "No provider and model chosen",
+      "PROVIDER_WITHOUT_KEY": "Provider without a key",
+      "WITHOUT_PROVIDER": "No provider"
     },
     "HANDOFFS": {
       "GIVE_BACK": "Give back to AI",
@@ -34,7 +35,8 @@
       "AI_UNAVAILABLE": "AI unavailable",
       "REPLY_LIMIT": "Reply limit reached",
       "MANUAL": "A person took over",
-      "FOLLOWUP": "A follow-up asked for a person"
+      "FOLLOWUP": "A follow-up asked for a person",
+      "CASE_ESCALATED": "The team passed a case to a person"
     },
     "CAPABILITIES": {
       "HANDOFF": "Pass to a person",
@@ -60,11 +62,9 @@
       "ROUTING_DESCRIPTION": "When to call this agent",
       "ROUTING_DESCRIPTION_PLACEHOLDER": "e.g. invoices, payments and refunds",
       "ROUTING_DESCRIPTION_HELP": "Other agents read this text to decide to pass the conversation to this one.",
-      "MODEL": "AI model",
-      "MODEL_DEFAULT": "Default ({model})",
-      "MODEL_DEFAULT_UNKNOWN": "Provider's default",
-      "MODEL_HELP": "Larger models usually answer better and cost more. The provider and the key are in Settings › Artificial intelligence.",
-      "MODEL_ADDRESS_HELP": "This account uses its own API address: type the model name as it appears there. Blank uses the default.",
+      "PROVIDER_REQUIRED": "Choose the AI provider of the agent.",
+      "MODEL_REQUIRED": "Choose the AI model of the agent.",
+      "PROVIDER_WITHOUT_KEY": "Provider without a key: this agent does not answer with AI and conversations go to a person. Add its key in Settings › Artificial intelligence or choose another provider.",
       "INSTRUCTIONS": "Instructions",
       "INSTRUCTIONS_PLACEHOLDER": "How the agent should talk and what it should not do.",
       "KNOWLEDGE": "Knowledge",
@@ -174,10 +174,18 @@
     "CASE_NOT_TAKEN": "Case not taken yet",
     "CASE_TAKEN_BY": "Case taken by {name} on {date}",
     "CASE_RESOLVED": "Case resolved on {date}",
-    "CASE_TAKEN": "Case taken. Resolve it when the team is done.",
+    "CASE_TAKEN": "Case taken. Answer it once the team knows the solution.",
     "CASE_DETAILS": "See details",
-    "CASE_RESOLVE": "Resolve",
+    "CASE_RESOLVE": "Answer",
     "MORE_CASES": "Load more cases",
-    "TOAST_CASE": "The AI opened a case in conversation #{id}: {title}"
+    "TOAST_CASE": "The AI opened a case in conversation #{id}: {title}",
+    "CASE_STATE": {
+      "NOT_SENT": "The answer did not reach the customer",
+      "CUSTOMER_ANSWERED": "The customer answered the team",
+      "DELIVERY": "The AI is telling the customer",
+      "CUSTOMER": "Waiting for the customer"
+    },
+    "TOAST_CASE_NOT_SENT": "The answer of the case did not reach the customer in conversation #{id}: {title}",
+    "TOAST_CASE_ANSWERED": "The customer answered the case of conversation #{id}: {title}"
   }
 }

@@ -1,4 +1,4 @@
-# CRM AI settings and usage history: administrators only.
+# CRM AI settings, provider keys and usage history: administrators only.
 class CrmAiSettingPolicy < ApplicationPolicy
   def index?
     administrator?
@@ -9,14 +9,6 @@ class CrmAiSettingPolicy < ApplicationPolicy
   end
 
   def update?
-    administrator?
-  end
-
-  def test_connection?
-    administrator?
-  end
-
-  def remove_api_key?
     administrator?
   end
 

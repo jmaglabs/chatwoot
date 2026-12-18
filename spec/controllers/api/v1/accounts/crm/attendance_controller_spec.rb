@@ -87,7 +87,7 @@ RSpec.describe 'CRM attendance API', type: :request do
     end
 
     it 'sends the AI inbox conversations to the queue while the AI cannot answer' do
-      CrmAiSetting.find_by(account: account).remove_api_key.save!
+      CrmAiProviderKey.find_by(account: account).destroy!
       pending_ai = conversation_in(ai_inbox, status: :pending)
 
       get path, headers: member.create_new_auth_token
@@ -97,6 +97,20 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(body['payload'].pluck('id')).to include(with_ai.display_id, pending_ai.display_id)
       get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
       expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
+    end
+
+    it 'checks the key by the agent that answers first in each inbox' do
+      create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+      other_inbox = create(:inbox, account: account)
+      create(:crm_ai_agent, account: account, provider: 'anthropic', model: 'claude-haiku-4-5').crm_ai_agent_inboxes.create!(inbox: other_inbox)
+      still_ai = conversation_in(other_inbox)
+      CrmAiProviderKey.for(account, 'openai').destroy!
+
+      get path, params: { tab: 'automatic' }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body['payload'].pluck('id')).to contain_exactly(with_bot.display_id, still_ai.display_id)
+      get path, headers: admin.create_new_auth_token
+      expect(response.parsed_body['payload'].pluck('id')).to include(with_ai.display_id)
     end
 
     it 'shows the seller who owns each contact' do

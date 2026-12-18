@@ -9,8 +9,8 @@
     "GENERIC_ERROR": "Algo deu errado. Tente de novo.",
     "SETUP": {
       "DISABLED": "A IA desta conta foi pausada pelo suporte, então os agentes não vão responder.",
-      "NO_KEY": "Configure a sua API key em Configurações › Inteligência artificial. Sem ela os agentes não vão responder.",
-      "LINK": "Abrir Inteligência artificial"
+      "NO_KEY": "Cadastre a key de um provedor para usar a IA. Sem ela os agentes não vão responder.",
+      "LINK": "Cadastrar key"
     },
     "LIST": {
       "CREATE": "Novo agente",
@@ -20,8 +20,9 @@
       "CONFIRM_DELETE": "Excluir este agente?",
       "DELETED": "Agente de IA excluído.",
       "ROUTES": "Passa para: {names}",
-      "MODEL": "Modelo: {model}",
-      "MODEL_DEFAULT": "Modelo: {model} (padrão)"
+      "NO_MODEL": "Sem provedor e modelo escolhidos",
+      "PROVIDER_WITHOUT_KEY": "Provedor sem key",
+      "WITHOUT_PROVIDER": "Sem provedor"
     },
     "HANDOFFS": {
       "GIVE_BACK": "Devolver à IA",
@@ -34,7 +35,8 @@
       "AI_UNAVAILABLE": "IA indisponível",
       "REPLY_LIMIT": "Limite de respostas atingido",
       "MANUAL": "Uma pessoa assumiu",
-      "FOLLOWUP": "Follow-up pediu uma pessoa"
+      "FOLLOWUP": "Follow-up pediu uma pessoa",
+      "CASE_ESCALATED": "A equipe passou um caso para uma pessoa"
     },
     "CAPABILITIES": {
       "HANDOFF": "Passar para uma pessoa",
@@ -60,11 +62,9 @@
       "ROUTING_DESCRIPTION": "Quando chamar este agente",
       "ROUTING_DESCRIPTION_PLACEHOLDER": "ex.: boletos, segunda via, pagamentos e reembolsos",
       "ROUTING_DESCRIPTION_HELP": "Os outros agentes leem este texto para decidir passar a conversa para este.",
-      "MODEL": "Modelo de IA",
-      "MODEL_DEFAULT": "Padrão ({model})",
-      "MODEL_DEFAULT_UNKNOWN": "Padrão do provedor",
-      "MODEL_HELP": "Modelos maiores costumam responder melhor e custar mais. O provedor e a key ficam em Configurações › Inteligência artificial.",
-      "MODEL_ADDRESS_HELP": "Esta conta usa um endereço próprio de API: escreva o nome do modelo como ele aparece lá. Vazio usa o padrão.",
+      "PROVIDER_REQUIRED": "Escolha o provedor de IA do agente.",
+      "MODEL_REQUIRED": "Escolha o modelo de IA do agente.",
+      "PROVIDER_WITHOUT_KEY": "Provedor sem key: este agente não responde por IA e as conversas vão para uma pessoa. Cadastre a key dele em Configurações › Inteligência artificial ou escolha outro provedor.",
       "INSTRUCTIONS": "Instruções",
       "INSTRUCTIONS_PLACEHOLDER": "Como o agente deve falar e o que não deve fazer.",
       "KNOWLEDGE": "Conhecimento",
@@ -174,10 +174,18 @@
     "CASE_NOT_TAKEN": "Caso ainda não assumido",
     "CASE_TAKEN_BY": "Caso assumido por {name} em {date}",
     "CASE_RESOLVED": "Caso resolvido em {date}",
-    "CASE_TAKEN": "Caso assumido. Resolva quando a equipe concluir.",
+    "CASE_TAKEN": "Caso assumido. Responda quando a equipe souber a solução.",
     "CASE_DETAILS": "Ver detalhes",
-    "CASE_RESOLVE": "Resolver",
+    "CASE_RESOLVE": "Responder",
     "MORE_CASES": "Carregar mais casos",
-    "TOAST_CASE": "A IA abriu um caso na conversa #{id}: {title}"
+    "TOAST_CASE": "A IA abriu um caso na conversa #{id}: {title}",
+    "CASE_STATE": {
+      "NOT_SENT": "A resposta não chegou ao cliente",
+      "CUSTOMER_ANSWERED": "O cliente respondeu à equipe",
+      "DELIVERY": "A IA está avisando o cliente",
+      "CUSTOMER": "Esperando o cliente responder"
+    },
+    "TOAST_CASE_NOT_SENT": "A resposta do caso não chegou ao cliente na conversa #{id}: {title}",
+    "TOAST_CASE_ANSWERED": "O cliente respondeu ao caso da conversa #{id}: {title}"
   }
 }

@@ -6,6 +6,7 @@ describe('#CrmAiAPI', () => {
   const axiosMock = {
     get: vi.fn(() => Promise.resolve()),
     patch: vi.fn(() => Promise.resolve()),
+    put: vi.fn(() => Promise.resolve()),
     post: vi.fn(() => Promise.resolve()),
     delete: vi.fn(() => Promise.resolve()),
   };
@@ -37,17 +38,26 @@ describe('#CrmAiAPI', () => {
     );
   });
 
-  it('tests the connection with the saved account key', () => {
-    CrmAiAPI.testConnection();
-    expect(axiosMock.post).toHaveBeenCalledWith(
-      '/api/v1/accounts/7/crm/ai_settings/test_connection'
+  it('saves the key of one provider', () => {
+    const data = { api_key: 'sk-ficticia-f4k3', api_base_url: null };
+    CrmAiAPI.saveKey('openai', data);
+    expect(axiosMock.put).toHaveBeenCalledWith(
+      '/api/v1/accounts/7/crm/ai_provider_keys/openai',
+      { crm_ai_provider_key: data }
     );
   });
 
-  it('removes the account API key', () => {
-    CrmAiAPI.removeKey();
+  it('tests the connection with the saved key of one provider', () => {
+    CrmAiAPI.testConnection('gemini');
+    expect(axiosMock.post).toHaveBeenCalledWith(
+      '/api/v1/accounts/7/crm/ai_provider_keys/gemini/test_connection'
+    );
+  });
+
+  it('removes the key of one provider', () => {
+    CrmAiAPI.removeKey('anthropic');
     expect(axiosMock.delete).toHaveBeenCalledWith(
-      '/api/v1/accounts/7/crm/ai_settings/api_key'
+      '/api/v1/accounts/7/crm/ai_provider_keys/anthropic'
     );
   });
 

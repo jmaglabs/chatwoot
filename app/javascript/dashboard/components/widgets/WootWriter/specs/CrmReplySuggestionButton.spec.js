@@ -66,11 +66,29 @@ describe('CrmReplySuggestionButton', () => {
     expect(button(wrapper).exists()).toBe(false);
   });
 
-  it('checks availability once for every reply box of the account', async () => {
+  it('checks availability once for every reply box of the conversation', async () => {
     await mountButton();
     await mountButton();
 
     expect(mocks.getAvailability).toHaveBeenCalledTimes(1);
+    expect(mocks.getAvailability).toHaveBeenCalledWith(7);
+  });
+
+  it('checks again in another conversation, whose agent may have no key', async () => {
+    mocks.getAvailability.mockImplementation(async conversationId => ({
+      data: { available: conversationId === 7 },
+    }));
+    const wrapper = await mountButton();
+    expect(button(wrapper).exists()).toBe(true);
+
+    await wrapper.setProps({ conversationId: 8 });
+    await flushPromises();
+    expect(button(wrapper).exists()).toBe(false);
+
+    await wrapper.setProps({ conversationId: 7 });
+    await flushPromises();
+    expect(button(wrapper).exists()).toBe(true);
+    expect(mocks.getAvailability).toHaveBeenCalledTimes(2);
   });
 
   it('puts the draft in the editor and sends nothing', async () => {

@@ -36,6 +36,7 @@ const SOURCES = [
   'followup',
   'ai_agent',
   'ai_handoff',
+  'ai_case',
   'campaign',
   'lead_source',
   'test',

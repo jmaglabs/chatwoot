@@ -1,7 +1,8 @@
 <script setup>
 // Renderless: keeps the Central de alertas count of the sidebar up to date
-// and shows a toast when the AI passes a conversation to people or opens a
-// case. The server only sends the events to administrators and members of the
+// and shows a toast when the AI passes a conversation to people, opens a case
+// or a case needs the team again (the answer did not reach the customer, or the
+// customer answered). The server only sends the events to administrators and members of the
 // inbox.
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -39,15 +40,21 @@ const onHandoffUpdated = data => {
 
 const onCaseUpdated = data => {
   refresh();
-  if (!data?.created || data.support_case?.status !== 'open') return;
+  const {
+    status,
+    attention,
+    conversation_id: id,
+    title,
+  } = data?.support_case || {};
+  if (status !== 'open' || !(data.created || attention)) return;
 
-  toast(
-    t('CRM_ALERTS.TOAST_CASE', {
-      id: data.support_case.conversation_id,
-      title: data.support_case.title,
-    }),
-    { type: 'case' }
-  );
+  const message = {
+    not_sent: () => t('CRM_ALERTS.TOAST_CASE_NOT_SENT', { id, title }),
+    customer_answered: () => t('CRM_ALERTS.TOAST_CASE_ANSWERED', { id, title }),
+  }[attention];
+  toast(message ? message() : t('CRM_ALERTS.TOAST_CASE', { id, title }), {
+    type: 'case',
+  });
 };
 
 watch(accountId, id => id && refresh(), { immediate: true });

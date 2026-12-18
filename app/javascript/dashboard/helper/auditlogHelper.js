@@ -62,6 +62,9 @@ const translationKeys = {
   // Orçamento da IA: definido no Super Admin, por quem não é agente da conta.
   'crmaisetting:create': `AUDIT_LOGS.CRM_AI_SETTING.EDIT`,
   'crmaisetting:update': `AUDIT_LOGS.CRM_AI_SETTING.EDIT`,
+  'crmaiproviderkey:create': `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.ADD`,
+  'crmaiproviderkey:update': `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.EDIT`,
+  'crmaiproviderkey:destroy': `AUDIT_LOGS.CRM_AI_PROVIDER_KEY.DELETE`,
   'crmaisetting:create:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
   'crmaisetting:update:platform': `AUDIT_LOGS.CRM_AI_SETTING.EDIT_BY_PLATFORM`,
   // CRM > Metas: who created, changed or deleted a sales goal.
@@ -356,6 +359,7 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'Macro', key: 'MACROS' },
       { value: 'AgentBot', key: 'MCP_CALLS' },
       { value: 'CrmAiSetting', key: 'AI_BUDGET' },
+      { value: 'CrmAiProviderKey', key: 'AI_KEYS' },
       { value: 'CrmGoal', key: 'CRM_GOALS' },
     ],
   },

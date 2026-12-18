@@ -19,8 +19,9 @@ RSpec.describe Crm::Ai::Client do
   end
 
   # The account's own key; there is no platform key.
-  def register_provider_key(model: 'gpt-6-luna')
-    setting.update!(api_key: 'fixture-provider-key', model: model)
+  def register_provider_key(provider: 'openai', model: 'gpt-6-luna')
+    create(:crm_ai_provider_key, account: account, provider: provider)
+    setting.update!(agentless_provider: provider, agentless_model: model)
   end
 
   def stub_provider_chat
@@ -231,8 +232,8 @@ RSpec.describe Crm::Ai::Client do
       expect(client.chat(prompt: 'Oi')).to be_ok
     end
 
-    it 'uses the provider and model chosen in the account settings' do
-      setting.update!(provider: 'anthropic', model: 'claude-haiku-4-5', api_key: 'fixture-anthropic-key')
+    it 'uses the provider and model chosen for AI without an agent' do
+      register_provider_key(provider: 'anthropic', model: 'claude-haiku-4-5')
       stub_llm_reply(input: 1_000, output: 1_000)
 
       result = client.chat(prompt: 'Oi')
@@ -294,16 +295,17 @@ RSpec.describe Crm::Ai::Client do
     end
   end
 
-  describe 'model of the AI agent' do
-    let(:client) { described_class.new(account: account, feature: 'agent', conversation: conversation, model: 'gpt-6-sol') }
+  describe 'provider and model of the AI agent' do
+    let(:ai_agent) { create(:crm_ai_agent, account: account, model: 'gpt-6-sol') }
+    let(:client) { described_class.new(account: account, feature: 'agent', conversation: conversation, agent: ai_agent) }
 
     before do
-      register_provider_key(model: nil)
+      register_provider_key
       stub_provider_chat
       stub_llm_reply
     end
 
-    it 'is the model used in the call, the cost and the usage record' do
+    it 'is used in the call, the cost and the usage record' do
       usage = client.chat(prompt: 'Oi').usage
 
       expect(client.provider.model).to eq('gpt-6-sol')
@@ -313,28 +315,98 @@ RSpec.describe Crm::Ai::Client do
     end
 
     it 'counts in the budget: the estimate uses the price of that model' do
-      # 0.5 cent left: enough for the default model, not for the one of the agent.
+      # 0.5 cent left: enough for the model of AI without an agent, not for the one of the agent.
       create(:crm_ai_usage, account: account, cost_cents: 9_999.5)
 
       expect(client.chat(prompt: 'Oi').blocked_reason).to eq(:over_budget)
       expect(described_class.new(account: account, feature: 'agent').chat(prompt: 'Oi')).to be_ok
     end
-  end
 
-  describe 'model without an agent' do
-    let(:provider) { described_class.new(account: account, feature: 'reply_suggestion').provider }
+    { 'openai' => 'gpt-6-sol', 'anthropic' => 'claude-haiku-4-5', 'gemini' => 'gemini-3.5-flash-lite' }.each do |provider, model|
+      it "works with #{provider}, next to agents of other providers" do
+        create(:crm_ai_provider_key, account: account, provider: provider) unless provider == 'openai'
+        ai_agent.update!(provider: provider, model: model)
 
-    it 'is the default of the provider, even when the account still has an old model saved' do
-      setting.update!(model: 'gpt-6-sol')
-
-      expect(provider.model).to eq('gpt-6-luna')
+        expect(client.chat(prompt: 'Oi').usage).to have_attributes(status: 'ok', provider: provider, model: model)
+      end
     end
 
-    it 'is the one the account set for its own API address' do
-      allow(Integrations::ExternalContactLookup::EndpointPolicy).to receive(:violation).and_return(nil)
-      setting.update!(api_base_url: 'https://llm.example.com/v1', model: 'llama-fixture')
+    it 'never moves to another provider when its key is gone' do
+      create(:crm_ai_provider_key, account: account, provider: 'anthropic').tap do |key|
+        ai_agent.update!(provider: 'anthropic', model: 'claude-haiku-4-5')
+        key.destroy!
+      end
 
-      expect(provider.model).to eq('llama-fixture')
+      result = client.chat(prompt: 'Oi')
+
+      expect(result.blocked_reason).to eq(:provider_missing)
+      expect(result.usage).to have_attributes(status: 'blocked_provider', provider: nil, model: nil)
+      expect(llm).not_to have_received(:ask)
+    end
+
+    it 'does not use a key of another account' do
+      create(:crm_ai_provider_key, provider: 'gemini')
+      ai_agent.assign_attributes(provider: 'gemini', model: 'gemini-3.5-flash-lite')
+
+      expect(client.blocked_reason).to eq(:provider_missing)
+    end
+
+    it 'is not the choice of AI without an agent, even when the agent has none' do
+      ai_agent.assign_attributes(provider: nil, model: nil)
+
+      expect(client.blocked_reason).to eq(:provider_missing)
+    end
+  end
+
+  describe 'provider and model without an agent in the call' do
+    subject(:provider) { described_class.new(account: account, feature: 'reply_suggestion', conversation: conversation).provider }
+
+    before { register_provider_key }
+
+    it 'are the ones of the agent that answers in the conversation' do
+      create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+      create(:crm_ai_agent, account: account, provider: 'anthropic', model: 'claude-haiku-4-5')
+        .crm_ai_agent_inboxes.create!(inbox: conversation.inbox)
+
+      expect(provider).to have_attributes(provider: 'anthropic', model: 'claude-haiku-4-5', configured?: true)
+    end
+
+    it 'stay with that agent when its key is gone' do
+      create(:crm_ai_agent, account: account, provider: 'gemini', model: 'gemini-3.5-flash-lite')
+        .crm_ai_agent_inboxes.create!(inbox: conversation.inbox)
+
+      expect(provider).to have_attributes(provider: 'gemini', configured?: false)
+    end
+
+    it 'are the choice for AI without an agent when no agent answers there' do
+      setting.update!(agentless_model: 'gpt-6-sol')
+
+      expect(provider).to have_attributes(provider: 'openai', model: 'gpt-6-sol', configured?: true)
+    end
+
+    it 'are none without that choice, even with a key saved and an old account model' do
+      setting.update!(agentless_provider: nil, provider: 'openai', model: 'gpt-6-sol')
+
+      expect(provider).to have_attributes(provider: nil, model: nil, configured?: false)
+    end
+  end
+
+  describe '.account_blocked_reason' do
+    it 'asks for a provider until an agent or AI without an agent can run' do
+      expect(described_class.account_blocked_reason(account)).to eq(:provider_missing)
+
+      create(:crm_ai_provider_key, account: account)
+      expect(described_class.account_blocked_reason(account)).to eq(:provider_missing)
+
+      ai_agent = create(:crm_ai_agent, account: account)
+      expect(described_class.account_blocked_reason(account)).to be_nil
+
+      ai_agent.destroy!
+      setting.update!(agentless_provider: 'openai', agentless_model: 'gpt-6-luna')
+      expect(described_class.account_blocked_reason(account)).to be_nil
+
+      setting.update!(enabled: false)
+      expect(described_class.account_blocked_reason(account)).to eq(:disabled)
     end
   end
 
@@ -343,6 +415,8 @@ RSpec.describe Crm::Ai::Client do
       expect { described_class.new(account: nil, feature: 'agent') }.to raise_error(ArgumentError)
       expect { described_class.new(account: account, feature: 'Bad Feature') }.to raise_error(ArgumentError)
       expect { described_class.new(account: account, feature: 'agent', conversation: create(:conversation)) }
+        .to raise_error(ArgumentError, /another account/)
+      expect { described_class.new(account: account, feature: 'agent', agent: create(:crm_ai_agent)) }
         .to raise_error(ArgumentError, /another account/)
       expect { client.chat }.to raise_error(ArgumentError)
       expect { client.chat(messages: [{ role: 'tool', content: 'x' }]) }.to raise_error(ArgumentError, /role/)

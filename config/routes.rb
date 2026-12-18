@@ -92,6 +92,9 @@ Rails.application.routes.draw do
             member do
               post :acknowledge
               post :resolve
+              post :reply
+              post :retry_reply
+              post :stop_waiting
             end
           end
           resources :conversation_reminders, only: [:index]
@@ -107,9 +110,9 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
-            resource :ai_settings, only: [:show, :update] do
-              post :test_connection
-              delete :api_key, action: :remove_api_key
+            resource :ai_settings, only: [:show, :update]
+            resources :ai_provider_keys, only: [:update, :destroy], param: :provider do
+              post :test_connection, on: :member
             end
             resources :ai_usages, only: [:index]
             resource :ai_reply_suggestion, only: [:show, :create]

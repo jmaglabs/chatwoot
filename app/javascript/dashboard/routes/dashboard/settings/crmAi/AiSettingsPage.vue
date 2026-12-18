@@ -7,7 +7,7 @@ import CrmAiProvider from './Provider.vue';
 import { ROUTES } from '../../crm/aiAgents/helpers';
 
 // Settings > Inteligência artificial (account admins only). Each account
-// brings its own key; the optional monthly limit and the costs stay in
+// brings its own key of each provider; the optional monthly limit and the costs stay in
 // Agente de IA > Custos e uso.
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();

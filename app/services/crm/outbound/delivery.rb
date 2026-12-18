@@ -19,6 +19,17 @@ class Crm::Outbound::Delivery
 
   attr_reader :retry_at
 
+  # Why this inbox cannot send a free text message to this conversation now,
+  # or nil. Also asked before someone writes an answer (Crm::SupportCases).
+  def self.inbox_skip_reason(conversation)
+    channel = conversation.inbox&.channel
+    return 'inbox_missing' if channel.nil?
+    return 'inbox_disconnected' if channel.try(:reauthorization_required?)
+    return 'contact_blocked' if conversation.contact&.blocked?
+
+    'messaging_window_closed' unless conversation.can_reply?
+  end
+
   def initialize(outbound_id)
     @outbound_id = outbound_id
   end
@@ -81,7 +92,7 @@ class Crm::Outbound::Delivery
     stop_reason = Crm::SendStop.blocked_reason(conversation, marketing: marketing)
     return stop_reason if stop_reason
 
-    inbox_skip_reason(conversation) || source_skip_reason(conversation) || ai_skip_reason(conversation)
+    self.class.inbox_skip_reason(conversation) || source_skip_reason(conversation) || ai_skip_reason(conversation)
   end
 
   def source_skip_reason(conversation)
@@ -104,9 +115,10 @@ class Crm::Outbound::Delivery
   # An AI answer waits in the queue (debounce, window, interval): a person may
   # have taken the conversation in the meantime.
   def ai_skip_reason(conversation)
-    return unless @outbound.source_type == Crm::AiAgents::OUTBOUND_SOURCE
-
-    Crm::AiAgents.delivery_skip_reason(conversation)
+    case @outbound.source_type
+    when Crm::AiAgents::OUTBOUND_SOURCE then Crm::AiAgents.delivery_skip_reason(conversation)
+    when Crm::SupportCases::OUTBOUND_SOURCE then Crm::SupportCases.outbound_skip_reason(@outbound, conversation)
+    end
   end
 
   # The reply job may still be behind this delivery in the queue.
@@ -124,20 +136,6 @@ class Crm::Outbound::Delivery
     classified = run.state_value('classified_at')
     since = classified ? Time.zone.parse(classified) + Crm::Followups::Runner::REPLY_BURST_WINDOW : run.created_at
     conversation.messages.incoming.exists?(private: false, created_at: since..)
-  end
-
-  def inbox_skip_reason(conversation)
-    channel = conversation.inbox&.channel
-    return 'inbox_missing' if channel.nil?
-    return 'inbox_disconnected' if disconnected?(channel)
-    return 'contact_blocked' if conversation.contact&.blocked?
-    return 'messaging_window_closed' unless conversation.can_reply?
-
-    nil
-  end
-
-  def disconnected?(channel)
-    channel.respond_to?(:reauthorization_required?) && channel.reauthorization_required?
   end
 
   def older_queued_bubble

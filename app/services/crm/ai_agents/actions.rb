@@ -4,6 +4,8 @@
 #   inbox (or of a funnel where the conversation already has a card), creating
 #   the card when the conversation has none in that funnel;
 # - open_case: open a support case, at most one open case per conversation;
+#   When the team asked the customer something in a case, any agent gets the
+#   tool that gives the answer back (Crm::SupportCases), with no capability;
 # - schedule_followup: start an active follow-up or stop a running one.
 #
 # The tools only acknowledge during the model call. This class lists the
@@ -35,7 +37,8 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   end
 
   def tools
-    TOOLS.flat_map { |capability, tools| capability?(capability) ? Array(tools) : [] }
+    list = TOOLS.flat_map { |capability, tools| capability?(capability) ? Array(tools) : [] }
+    waiting_case ? list + [Crm::AiAgents::CaseAnswerTool] : list
   end
 
   def tool_names
@@ -44,7 +47,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
 
   # Prompt text with the ids the model may use, or nil without action tools.
   def prompt_section
-    parts = [move_card_section, open_case_section, followups_section].compact
+    parts = [move_card_section, open_case_section, waiting_case_section, followups_section].compact
     return if parts.empty?
 
     "## Actions you can take\nUse these tools only when the conversation clearly calls for it, and still answer " \
@@ -82,6 +85,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     case name
     when 'move_card' then move_card(arguments)
     when 'open_case' then open_case(arguments)
+    when 'provide_case_answer' then answer_case(arguments)
     when 'start_followup' then start_followup(arguments)
     when 'cancel_followup' then cancel_followup(arguments)
     end
@@ -161,7 +165,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     return line(:case_blank) if title.blank? || details.blank?
     return line(:case_already_open) if open_case_record
 
-    SupportCase.create!(conversation: @conversation, title: title, details: details)
+    SupportCase.create!(conversation: @conversation, crm_ai_agent: @agent, title: title, details: details)
     track('open_case')
     line(:case_opened, title: title)
   end
@@ -174,9 +178,41 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     return unless capability?('open_case')
 
     existing = open_case_record
-    return "### Support case (open_case)\nNo case is open for this conversation." if existing.nil?
+    if existing.nil?
+      return "### Support case (open_case)\nNo case is open for this conversation. When you open one, tell the customer that you " \
+             'asked the team and will come back here with the answer. Never promise a deadline.'
+    end
 
-    "### Support case (open_case)\nA case is already open (\"#{existing.title}\"): do not call open_case."
+    "### Support case (open_case)\nA case is already open (\"#{existing.title}\"): do not call open_case. If the customer asks " \
+      'about it, say the team is still looking into it.'
+  end
+
+  # --- provide_case_answer ---
+
+  def answer_case(arguments)
+    return line(:case_answer_unavailable) if waiting_case.nil? || waiting_case.id != integer(arguments['case_id'])
+    return line(:case_answer_blank) if arguments['answer'].to_s.strip.blank?
+    return line(:case_answer_unavailable) unless Crm::SupportCases.customer_answered!(waiting_case, arguments['answer'])
+
+    line(:case_answered, title: waiting_case.title)
+  end
+
+  # The case where the team asked the customer something (any agent may answer).
+  def waiting_case
+    return @waiting_case if defined?(@waiting_case)
+
+    @waiting_case = if AccountModules.enabled?(@conversation.account, 'support_cases')
+                      SupportCase.open.where(conversation_id: @conversation.id, waiting_on: SupportCase::WAITING_CUSTOMER).order(:id).first
+                    end
+  end
+
+  def waiting_case_section
+    return if waiting_case.nil?
+
+    question = waiting_case.events.where(kind: SupportCaseEvent::ASK_CUSTOMER).last
+    "### Information the team needs (provide_case_answer)\nCase id #{waiting_case.id} (\"#{waiting_case.title}\") waits for the " \
+      "customer. You asked: \"#{(question&.customer_text.presence || question&.content).to_s.squish.truncate(600)}\". As soon as the " \
+      'customer gives it, call provide_case_answer with this case id.'
   end
 
   # --- schedule_followup ---

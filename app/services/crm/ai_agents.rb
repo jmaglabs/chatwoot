@@ -49,8 +49,10 @@ module Crm::AiAgents
   end
 
   # Drops AI bubbles still waiting in the queue (a human took over or the
-  # conversation was handed off). Returns how many were cancelled.
+  # conversation was handed off). Returns how many were cancelled. The team
+  # answers of a case waiting there are dropped too, and the case says why.
   def self.cancel_queued(conversation)
+    Crm::SupportCases.cancel_queued(conversation)
     cancelled = CrmOutboundMessage.statuses[:cancelled]
     outbound_rows(conversation).where(source_type: OUTBOUND_SOURCE).queued.update_all(status: cancelled, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end

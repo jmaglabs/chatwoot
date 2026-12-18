@@ -48,12 +48,12 @@ class Crm::Ai::InstructionCoach
   private
 
   # One handoff; false stops the run (enough calls, a full queue or a
-  # blocked call). Skips without a call when the conversation has no text or
-  # the agent's instructions have no room for more.
+  # blocked call). Skips without a call when the agent's provider has no key, the
+  # conversation has no text or the agent's instructions have no room for more.
   def review(handoff)
     return false if @calls >= MAX_PER_RUN || CrmKnowledgeSuggestion.queue_full?(@account)
 
-    room = room_for(handoff.crm_ai_agent)
+    room = usable_room(handoff.crm_ai_agent)
     messages = history(handoff.conversation)
     return true if room < MIN_ROOM || messages.empty?
 
@@ -63,6 +63,10 @@ class Crm::Ai::InstructionCoach
     !result.blocked?
   end
 
+  def usable_room(agent)
+    Crm::Ai::AccountProvider.for_agent(agent).configured? ? room_for(agent) : 0
+  end
+
   def settings
     @settings ||= CrmAiSetting.for(@account)
   end
@@ -70,7 +74,7 @@ class Crm::Ai::InstructionCoach
   # Same gate as Crm::Ai::SelfLearning.
   def enabled?
     settings.persisted? && settings.self_learning_enabled? &&
-      Crm::Ai::Client.new(account: @account, feature: FEATURE).blocked_reason.nil?
+      Crm::Ai::Client.account_blocked_reason(@account).nil?
   end
 
   # The latest handoff of each conversation in the last days where the agent
@@ -111,7 +115,8 @@ class Crm::Ai::InstructionCoach
   end
 
   def analyze(handoff, messages, room)
-    Crm::Ai::Client.new(account: @account, feature: FEATURE, source: handoff, conversation: handoff.conversation)
+    Crm::Ai::Client.new(account: @account, feature: FEATURE, source: handoff, conversation: handoff.conversation,
+                        agent: handoff.crm_ai_agent)
                    .chat(prompt: prompt(handoff, messages), system: system_prompt(handoff.crm_ai_agent, room),
                          temperature: TEMPERATURE, max_tokens: MAX_TOKENS)
   end

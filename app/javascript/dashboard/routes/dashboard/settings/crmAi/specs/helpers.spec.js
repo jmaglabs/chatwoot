@@ -3,6 +3,7 @@ import {
   centsToInput,
   formatCents,
   parseMoneyToCents,
+  providerName,
   usageLevel,
 } from '../helpers';
 
@@ -41,6 +42,14 @@ describe('CRM AI money helpers', () => {
     expect(usageLevel(80, 80)).toBe('alert');
     expect(usageLevel(100, 80)).toBe('over');
     expect(usageLevel(130, 80)).toBe('over');
+  });
+});
+
+describe('providerName', () => {
+  it('names the known providers and shows others as they come', () => {
+    expect(providerName('openai')).toBe('OpenAI');
+    expect(providerName('outro')).toBe('outro');
+    expect(providerName(null)).toBe('');
   });
 });
 
