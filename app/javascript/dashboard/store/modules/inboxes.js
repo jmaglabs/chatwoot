@@ -13,6 +13,17 @@ import camelcaseKeys from 'camelcase-keys';
 import { ACCOUNT_EVENTS } from '../../helper/AnalyticsHelper/events';
 import { buildInboxData } from './inboxes/channelActions';
 
+// Template with a button that opens a WhatsApp Flow deleted in Chatwoot.
+const opensRemovedFlow = (template, removedFlowIds) =>
+  removedFlowIds.length > 0 &&
+  (template.components || []).some(component =>
+    (component.buttons || []).some(
+      button =>
+        button.type?.toUpperCase() === 'FLOW' &&
+        removedFlowIds.includes(String(button.flow_id))
+    )
+  );
+
 export const state = {
   records: [],
   uiFlags: {
@@ -69,7 +80,12 @@ export const getters = {
     }
 
     // Sendable-template filtering is shared with the mobile app via @chatwoot/utils.
-    return templates.filter(isSendableTemplate);
+    const removedFlowIds = inbox?.removed_whatsapp_flow_ids || [];
+    return templates.filter(
+      template =>
+        isSendableTemplate(template) &&
+        !opensRemovedFlow(template, removedFlowIds)
+    );
   },
   getNewConversationInboxes($state) {
     return $state.records.filter(inbox => {

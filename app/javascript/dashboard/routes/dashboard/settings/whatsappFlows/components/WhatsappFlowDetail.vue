@@ -7,11 +7,11 @@ import { useMapGetter, useStore } from 'dashboard/composables/store';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import WhatsappFlowStatusBadge from './WhatsappFlowStatusBadge.vue';
 import WhatsappFlowJsonEditor from './WhatsappFlowJsonEditor.vue';
 import FlowPagesPreview from './FlowPagesPreview.vue';
+import FlowActionDialog from './FlowActionDialog.vue';
 import { useFlowActions } from './useFlowActions';
 import { explainMetaError } from './builder/metaErrors';
 import {
@@ -253,16 +253,6 @@ onMounted(() => {
           @click="askAction('publish', flow)"
         />
         <NextButton
-          v-if="isDraft"
-          faded
-          ruby
-          sm
-          icon="i-lucide-trash-2"
-          :label="t('WHATSAPP_FLOWS.ACTIONS.DELETE')"
-          data-test-id="flow-delete"
-          @click="askAction('delete', flow)"
-        />
-        <NextButton
           v-if="canDeprecate"
           faded
           ruby
@@ -271,6 +261,15 @@ onMounted(() => {
           :label="t('WHATSAPP_FLOWS.ACTIONS.DEPRECATE')"
           data-test-id="flow-deprecate"
           @click="askAction('deprecate', flow)"
+        />
+        <NextButton
+          faded
+          ruby
+          sm
+          icon="i-lucide-trash-2"
+          :label="t('WHATSAPP_FLOWS.ACTIONS.DELETE')"
+          data-test-id="flow-delete"
+          @click="askAction('delete', flow)"
         />
       </div>
     </div>
@@ -514,12 +513,9 @@ onMounted(() => {
       </div>
     </div>
 
-    <Dialog
+    <FlowActionDialog
       ref="confirmDialog"
-      type="alert"
-      :title="pendingTexts.title"
-      :description="pendingTexts.body"
-      :confirm-button-label="pendingTexts.confirm"
+      :texts="pendingTexts"
       :is-loading="isActing"
       @confirm="runAction"
     />

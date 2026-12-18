@@ -47,6 +47,17 @@ RSpec.describe Whatsapp::Flows::SyncService do
     expect(WhatsappFlow.exists?(gone.id)).to be(false)
   end
 
+  it 'leaves the Flows deleted in Chatwoot hidden and as they were' do
+    listed = create(:whatsapp_flow, inbox: inbox, flow_id: '501', name: 'Velho', status: 'DEPRECATED', removed_at: 1.day.ago)
+    unlisted = create(:whatsapp_flow, inbox: inbox, flow_id: '400', status: 'DEPRECATED', removed_at: 1.day.ago)
+
+    flows = described_class.new(inbox).perform
+
+    expect(flows.map(&:flow_id)).to eq(['502'])
+    expect(listed.reload).to have_attributes(name: 'Velho', status: 'DEPRECATED', removed_at: be_present, synced_at: be_present)
+    expect(unlisted.reload).to be_removed
+  end
+
   it 'reports a refused token in our words and marks the inbox' do
     error = { error: { message: 'Error validating access token: Session has expired', type: 'OAuthException', code: 190, error_subcode: 463 } }
     stub_request(:get, %r{#{graph}/123456789/flows}).to_return(status: 400, headers: { 'Content-Type' => 'application/json' }, body: error.to_json)

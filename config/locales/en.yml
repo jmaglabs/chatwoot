@@ -1122,6 +1122,7 @@ en:
       flow_not_draft: 'This only works with a draft Flow. Published Flows cannot change on Meta.'
       flow_has_errors: 'Fix the %{count} validation error(s) before publishing.'
       flow_pages_pending: 'The pages of this Flow have not reached Meta yet. Reconnect the inbox and click Save again before publishing.'
+      flow_status_changed: 'This Flow changed status and nothing was deleted. Check the new status in the list and try again.'
       flow_not_deprecatable: 'Only a published Flow can be deprecated.'
       flow_json_required: 'Paste or upload the Flow JSON.'
       flow_json_too_large: 'The Flow JSON can have up to 1 MB.'

@@ -441,11 +441,88 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
       end
     end
 
-    it 'does not delete a published Flow' do
-      delete "#{url}/#{flow.id}", headers: auth, as: :json
+    %w[PUBLISHED THROTTLED BLOCKED].each do |status|
+      it "deprecates a #{status} Flow on Meta and hides it here" do
+        flow.update!(status: status)
+        deprecate = stub_meta(:post, '501/deprecate')
+        rule = create(:crm_lead_rule, account: account, name: 'Leads do Flow', condition_type: 'whatsapp_flow', whatsapp_flow: flow)
+
+        delete "#{url}/#{flow.id}?status=#{status}", headers: auth
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['deactivated_lead_rules']).to eq(['Leads do Flow'])
+        expect(deprecate).to have_been_requested.once
+        expect(flow.reload).to have_attributes(status: 'DEPRECATED', removed_at: be_present)
+        expect(rule.reload).to have_attributes(active: false, whatsapp_flow_id: nil)
+      end
+    end
+
+    it 'hides a deprecated Flow without calling Meta' do
+      flow.update!(status: 'DEPRECATED')
+
+      delete "#{url}/#{flow.id}?status=DEPRECATED", headers: auth
+
+      expect(response).to have_http_status(:ok)
+      expect(a_request(:any, graph)).not_to have_been_made
+      expect(flow.reload).to be_removed
+    end
+
+    it 'takes a deleted Flow out of every list' do
+      flow.update!(status: 'DEPRECATED', removed_at: Time.current)
+
+      get url, headers: auth
+      expect(response.parsed_body['payload'].pluck('id')).to eq([draft.id])
+      get "/api/v1/accounts/#{account.id}/whatsapp_flows", headers: auth
+      expect(response.parsed_body['payload'].pluck('id')).to eq([draft.id])
+      expect(response.parsed_body['inboxes'].first['synced_at']).to eq(flow.synced_at.to_i)
+      get "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}", headers: auth
+      expect(response.parsed_body['removed_whatsapp_flow_ids']).to eq(['501'])
+      post "#{url}/#{flow.id}/deprecate", headers: auth
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'renews the copy of the inboxes kept in the browser' do
+      flow.update!(status: 'DEPRECATED')
+      allow(Redis::Alfred).to receive(:setex).and_call_original
+
+      delete "#{url}/#{flow.id}?status=DEPRECATED", headers: auth
+
+      expect(Redis::Alfred).to have_received(:setex).with(a_string_matching(/#{account.id}.*inbox/), anything, anything)
+    end
+
+    it 'changes nothing when Meta refuses to deprecate' do
+      rule = create(:crm_lead_rule, account: account, condition_type: 'whatsapp_flow', whatsapp_flow: flow)
+      stub_meta(:post, '501/deprecate', status: 400, body: { error: { message: 'Recusado' } })
+      stub_details('501', status: 'PUBLISHED')
+
+      delete "#{url}/#{flow.id}?status=PUBLISHED", headers: auth
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(WhatsappFlow.exists?(flow.id)).to be(true)
+      expect(response.parsed_body['error']).to be_present
+      expect(flow.reload).to have_attributes(status: 'PUBLISHED', removed_at: nil)
+      expect(rule.reload).to have_attributes(active: true, whatsapp_flow_id: flow.id)
+    end
+
+    it 'hides the Flow when Meta refuses because it is already deprecated there' do
+      stub_meta(:post, '501/deprecate', status: 400, body: { error: { message: 'Recusado' } })
+      stub_details('501', status: 'DEPRECATED')
+
+      delete "#{url}/#{flow.id}?status=PUBLISHED", headers: auth
+
+      expect(response).to have_http_status(:ok)
+      expect(flow.reload).to have_attributes(status: 'DEPRECATED', removed_at: be_present)
+    end
+
+    it 'does nothing when the Flow is no longer in the confirmed status' do
+      ['', '?status=DRAFT', '?status=DEPRECATED'].each do |query|
+        delete "#{url}/#{flow.id}#{query}", headers: auth
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body).to include('error' => I18n.t('whatsapp_flows.errors.flow_status_changed'), 'error_kind' => 'status_changed')
+        expect(response.parsed_body['flow']).to include('id' => flow.id, 'status' => 'PUBLISHED')
+      end
+      expect(a_request(:any, graph)).not_to have_been_made
+      expect(flow.reload).not_to be_removed
     end
 
     it 'keeps every action for administrators' do
@@ -458,6 +535,9 @@ RSpec.describe 'Inbox WhatsApp Flows API', type: :request do
       expect(response).to have_http_status(:unauthorized)
       delete "#{url}/#{draft.id}", headers: agent_auth, as: :json
       expect(response).to have_http_status(:unauthorized)
+      delete "#{url}/#{flow.id}?status=PUBLISHED", headers: agent_auth
+      expect(response).to have_http_status(:unauthorized)
+      expect(flow.reload).not_to be_removed
     end
   end
 end

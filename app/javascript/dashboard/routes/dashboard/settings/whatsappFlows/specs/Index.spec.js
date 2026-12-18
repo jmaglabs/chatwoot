@@ -41,7 +41,7 @@ vi.mock('dashboard/api/whatsappFlows', () => ({
     uploadJson: vi.fn(),
     publish: vi.fn(),
     deprecate: vi.fn(),
-    deleteDraft: vi.fn(),
+    deleteFlow: vi.fn(),
   },
 }));
 
@@ -135,7 +135,7 @@ const DialogStub = defineComponent({
     confirmButtonLabel: { type: String, default: '' },
   },
   emits: ['confirm'],
-  setup(props, { emit, expose }) {
+  setup(props, { emit, expose, slots }) {
     const isOpen = ref(false);
     expose({
       open: () => {
@@ -149,7 +149,7 @@ const DialogStub = defineComponent({
       isOpen.value
         ? h('div', { 'data-test-id': 'confirm-dialog' }, [
             h('p', props.title),
-            h('p', props.description),
+            slots.description?.() || h('p', props.description),
             h(
               'button',
               { 'data-test-id': 'confirm-ok', onClick: () => emit('confirm') },
@@ -395,7 +395,7 @@ describe('WhatsApp Flows screen', () => {
   });
 
   it('keeps the draft and links to the inbox when Meta refuses the delete', async () => {
-    WhatsappFlowsAPI.deleteDraft.mockRejectedValue({
+    WhatsappFlowsAPI.deleteFlow.mockRejectedValue({
       response: {
         data: {
           error: 'A conexão com a Meta expirou na caixa Suporte.',
@@ -408,7 +408,7 @@ describe('WhatsApp Flows screen', () => {
     const before = rows(wrapper).length;
 
     const menu = await openMenu(wrapper, 'Pesquisa');
-    await menuButton(menu, 'Delete draft').trigger('click');
+    await menuButton(menu, 'Delete').trigger('click');
     await wrapper
       .find('[data-test-id="confirm-dialog"]')
       .find('[data-test-id="confirm-ok"]')
@@ -450,7 +450,7 @@ describe('WhatsApp Flows screen', () => {
       'Edit flow',
       'Configure',
       'Publish',
-      'Delete draft',
+      'Delete',
     ]);
     expect(
       menuButton(draftMenu, 'Publish').attributes('disabled')
@@ -459,11 +459,12 @@ describe('WhatsApp Flows screen', () => {
     const publishedMenu = await openMenu(wrapper, 'Cadastro');
     expect(
       publishedMenu.findAll('button').map(button => button.text())
-    ).toEqual(['Configure', 'Deprecate']);
+    ).toEqual(['Configure', 'Deprecate', 'Delete']);
 
     const oldMenu = await openMenu(wrapper, 'Antigo');
     expect(oldMenu.findAll('button').map(button => button.text())).toEqual([
       'Configure',
+      'Delete',
     ]);
   });
 
@@ -524,25 +525,93 @@ describe('WhatsApp Flows screen', () => {
         inboxes: [SALES, SUPPORT],
       },
     });
-    WhatsappFlowsAPI.deleteDraft.mockResolvedValue({
+    WhatsappFlowsAPI.deleteFlow.mockResolvedValue({
       data: { deactivated_lead_rules: ['Leads do Flow'] },
     });
     const wrapper = await mountPage();
 
     const menu = await openMenu(wrapper, 'Pesquisa');
-    await menuButton(menu, 'Delete draft').trigger('click');
+    await menuButton(menu, 'Delete').trigger('click');
     const dialog = wrapper.find('[data-test-id="confirm-dialog"]');
+    expect(dialog.text()).toContain('On Meta: the draft is deleted');
     expect(dialog.text()).toContain('will be turned off: Leads do Flow.');
     expect(dialog.text()).not.toContain('Regra antiga');
 
     await dialog.find('[data-test-id="confirm-ok"]').trigger('click');
     await flushPromises();
 
-    expect(WhatsappFlowsAPI.deleteDraft).toHaveBeenCalledWith(8, 5);
+    expect(WhatsappFlowsAPI.deleteFlow).toHaveBeenCalledWith(8, 5, 'DRAFT');
     expect(alert).toHaveBeenCalledWith(
-      'Draft deleted. Lead rules turned off: Leads do Flow'
+      'Flow deleted. Lead rules turned off: Leads do Flow'
     );
     expect(rows(wrapper)).toHaveLength(1);
+  });
+
+  it('explains that a published Flow is deprecated on Meta before deleting it', async () => {
+    WhatsappFlowsAPI.deleteFlow.mockResolvedValue({
+      data: { deactivated_lead_rules: [] },
+    });
+    const wrapper = await mountPage();
+    const before = rows(wrapper).length;
+
+    const menu = await openMenu(wrapper, 'Cadastro');
+    await menuButton(menu, 'Delete').trigger('click');
+    const dialog = wrapper.find('[data-test-id="confirm-dialog"]');
+    expect(dialog.text()).toContain('Delete the Flow "Cadastro"?');
+    expect(
+      dialog
+        .findAll('[data-test-id="flow-action-line"]')
+        .map(line => line.text())
+    ).toEqual([
+      expect.stringMatching(/^On Meta: the Flow will be deprecated.*undone/),
+      expect.stringMatching(/^In Chatwoot: it leaves the list.*answers/),
+    ]);
+    const confirm = dialog.find('[data-test-id="confirm-ok"]');
+    expect(confirm.text()).toBe('Deprecate and delete');
+    expect(WhatsappFlowsAPI.deleteFlow).not.toHaveBeenCalled();
+
+    await confirm.trigger('click');
+    await flushPromises();
+
+    expect(WhatsappFlowsAPI.deleteFlow).toHaveBeenCalledWith(3, 4, 'PUBLISHED');
+    expect(alert).toHaveBeenCalledWith('Flow deleted');
+    expect(rows(wrapper)).toHaveLength(before - 1);
+  });
+
+  it('says that nothing changes on Meta for a deprecated Flow', async () => {
+    const wrapper = await mountPage();
+
+    const menu = await openMenu(wrapper, 'Antigo');
+    await menuButton(menu, 'Delete').trigger('click');
+
+    const dialog = wrapper.find('[data-test-id="confirm-dialog"]');
+    expect(dialog.text()).toContain('On Meta: nothing changes');
+    expect(dialog.find('[data-test-id="confirm-ok"]').text()).toBe('Delete');
+  });
+
+  it('shows the new status when the Flow changed before the delete', async () => {
+    WhatsappFlowsAPI.deleteFlow.mockRejectedValue({
+      response: {
+        data: {
+          error: 'This Flow changed status and nothing was deleted.',
+          error_kind: 'status_changed',
+          flow: { ...DRAFT, status: 'PUBLISHED', validation_errors: [] },
+        },
+      },
+    });
+    const wrapper = await mountPage();
+    const before = rows(wrapper).length;
+
+    const menu = await openMenu(wrapper, 'Pesquisa');
+    await menuButton(menu, 'Delete').trigger('click');
+    await wrapper.find('[data-test-id="confirm-ok"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-test-id="confirm-dialog"]').exists()).toBe(
+      false
+    );
+    expect(rows(wrapper)).toHaveLength(before);
+    expect(rowNamed(wrapper, 'Pesquisa').text()).toContain('Published');
   });
 
   it('has no preview button in the row or its menu, in any status', async () => {
