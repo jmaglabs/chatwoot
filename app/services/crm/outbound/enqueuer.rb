@@ -15,7 +15,7 @@ class Crm::Outbound::Enqueuer
     bubbles = Crm::Outbound::BubbleSplitter.call(@content, guard&.max_bubble_chars)
     return [] if bubbles.empty?
 
-    stop_reason = Crm::SendStop.blocked_reason(@conversation)
+    stop_reason = Crm::SendStop.blocked_reason(@conversation, marketing: Crm::SendStop.marketing?(@source_type, @source_id))
     return create_skipped_rows(bubbles, stop_reason) if stop_reason
 
     rows = CrmOutboundMessage.transaction { create_rows(bubbles) }

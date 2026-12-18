@@ -54,6 +54,11 @@ class Whatsapp::OneoffCampaignService
   def process_contact(contact)
     Rails.logger.info "Processing contact: #{contact.name} (#{contact.phone_number})"
 
+    if WhatsappMarketingPreference.opted_out?(contact)
+      Rails.logger.info "Skipping campaign recipient contact_id=#{contact.id}: asked on WhatsApp to stop marketing messages"
+      return
+    end
+
     recipient, recipient_error = campaign_destination(contact)
     if recipient.blank?
       Rails.logger.warn "Skipping campaign recipient contact_id=#{contact.id}: #{recipient_error}"

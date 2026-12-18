@@ -86,6 +86,8 @@ class Api::V1::Accounts::Inboxes::WhatsappFlowsController < Api::V1::Accounts::B
     return render_error('flow_not_deprecatable') unless @flow.deprecatable?
 
     client.deprecate(@flow.flow_id)
+    # Before reading it again: Meta's webhook about it can arrive meanwhile.
+    @flow.update_columns(status: 'DEPRECATED') # rubocop:disable Rails/SkipsModelValidations
     render json: flow_payload(refreshed(@flow.flow_id, status: 'DEPRECATED'))
   end
 

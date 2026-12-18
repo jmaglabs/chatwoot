@@ -163,6 +163,7 @@ en:
       reply_limit: "AI reply limit"
       followup: "Follow-up sequence"
       keyword: "Word sent by the person"
+      whatsapp_marketing: "Asked on WhatsApp to stop marketing messages"
       'true': "Yes"
       'false': "No"
       visitor: "Visitor"

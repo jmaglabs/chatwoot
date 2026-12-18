@@ -1,0 +1,116 @@
+en:
+  whatsapp_marketing_preferences:
+    stopped: 'The customer asked on WhatsApp to stop marketing messages. Campaigns will not reach this contact.'
+    resumed: 'The customer asked on WhatsApp to receive marketing messages again.'
+  whatsapp_account_notices:
+    delimiter: ','
+    date_format: '%b %-d, %Y'
+    inbox: 'Inbox: %{name}'
+    link: 'Open the inbox'
+    reason: 'Reason: %{reason}.'
+    expires: 'It ends on %{date}.'
+    unlimited: 'an unlimited number of'
+    up_to: 'up to %{limit}'
+    no_limit: 'no limit'
+    before: ' (before: %{limit})'
+    qualities:
+      GREEN: 'high'
+      YELLOW: 'medium'
+      RED: 'low'
+      UNKNOWN: 'not rated yet'
+    categories:
+      MARKETING: 'Marketing'
+      UTILITY: 'Utility'
+      AUTHENTICATION: 'Authentication'
+    reasons:
+      ABUSIVE_CONTENT: 'content that breaks the WhatsApp policy'
+      CATEGORY_NOT_AVAILABLE: 'category not available for this account'
+      INCORRECT_CATEGORY: 'the text does not match the chosen category'
+      TAG_CONTENT_MISMATCH: 'the language or category does not match the text'
+      INVALID_FORMAT: 'wrong format, such as variables in the wrong place'
+      PROMOTIONAL: 'promotional text in a category that does not allow it'
+      SCAM: 'looks like a scam'
+    restrictions:
+      unknown: 'see the details in WhatsApp Manager'
+      RESTRICTED_ADD_PHONE_NUMBER_ACTION: 'adding new numbers'
+      RESTRICTED_BIZ_INITIATED_MESSAGING: 'starting conversations with customers, such as campaigns'
+      RESTRICTED_CUSTOMER_INITIATED_MESSAGING: 'replying to customers'
+      RESTRICTED_BIZ_INITIATED_AND_USER_INITIATED_CALLING: 'making and receiving calls'
+      RESTRICTED_BUSINESS_INITIATED_CALLING: 'making calls'
+      RESTRICTED_USER_INITIATED_CALLING: 'receiving calls'
+      RESTRICTED_USER_INITIATED_CALLING_CALL_BUTTON_HIDDEN: 'receiving calls (the call button is hidden)'
+      RESTRICTED_UTILITY_TEMPLATES: 'sending utility templates'
+      RESTRICTED_DIRECT_SEND_UTILITY_TEMPLATES: 'sending utility templates directly'
+    kinds:
+      template_rejected:
+        title: 'Meta rejected the template %{name}'
+        body: 'The template %{name} (%{language}) was not approved and cannot be sent. Fix it and send it for review again.'
+      template_paused:
+        title: 'Meta paused the template %{name}'
+        body: 'The template %{name} (%{language}) cannot be sent for now because of low quality: customers blocked or reported it. Campaigns that use it stop until Meta releases it.'
+      template_disabled:
+        title: 'Meta disabled the template %{name}'
+        body: 'The template %{name} (%{language}) can no longer be sent. Use another one in campaigns and follow-ups.'
+      template_flagged:
+        title: 'The template %{name} may be disabled'
+        body: 'Meta flagged the template %{name} (%{language}) for low quality. It still works, but it can be disabled if the quality does not improve.'
+      template_status:
+        title: 'The template %{name} changed status'
+        body: 'The status of the template %{name} (%{language}) changed in Meta.'
+      template_quality_dropped:
+        title: 'The quality of the template %{name} dropped'
+        body: 'The quality of the template %{name} (%{language}) went from %{from_quality} to %{to_quality}. If it keeps dropping, Meta can pause it. Send it to fewer people, or review the text.'
+      template_quality:
+        title: 'The quality of the template %{name} changed'
+        body: 'The quality of the template %{name} (%{language}) is now %{to_quality}.'
+      template_category_planned:
+        title: 'Meta will change the category of the template %{name}'
+        body: 'The template %{name} (%{language}) will go from %{from_category} to %{to_category}. The price of each message can change. If you disagree, ask for a review in WhatsApp Manager.'
+      template_category_changed:
+        title: 'Meta changed the category of the template %{name}'
+        body: 'The template %{name} (%{language}) went from %{from_category} to %{to_category}. The price of each message can change.'
+      account_restricted:
+        title: 'Meta restricted your WhatsApp account'
+        body: 'What is blocked: %{restrictions}.'
+      account_violation:
+        title: 'Meta found a policy violation in your WhatsApp account'
+        body: 'Reason given by Meta: %{violation}. Open WhatsApp Manager to see the details and ask for a review. Repeated violations can block the account.'
+      account_blocked:
+        title: 'Meta blocked your WhatsApp account'
+        body: 'No message goes out through this account while it is blocked. Open WhatsApp Manager to see the reason and ask for a review.'
+      account_block_planned:
+        title: 'Meta will block your WhatsApp account'
+        body: 'The account is scheduled to be blocked. Open WhatsApp Manager now to see the reason and ask for a review.'
+      account_unblocked:
+        title: 'Meta released your WhatsApp account'
+        body: 'The account can send messages again.'
+      account_disconnected:
+        title: 'The WhatsApp account was disconnected'
+        body: 'Meta says this account was removed or disconnected from the app. Messages may stop arriving and going out. Check the inbox connection.'
+      account_reconnected:
+        title: 'The WhatsApp account was reconnected'
+        body: 'Meta says this account is connected again.'
+      account_alert:
+        title: 'Meta sent an alert about your WhatsApp account'
+        body: 'Message from Meta: %{alert}'
+      sending_limit_lowered:
+        title: 'Your WhatsApp sending limit went down'
+        body: 'You can now start conversations with %{limit} customers every 24 hours%{before}. Larger campaigns may not reach everyone.'
+      sending_limit_changed:
+        title: 'Your WhatsApp sending limit changed'
+        body: 'You can now start conversations with %{limit} customers every 24 hours%{before}.'
+      flow_blocked:
+        title: 'Meta blocked the Flow %{name}'
+        body: 'The Flow %{name} cannot be sent or opened, not even by customers who already got it. Meta releases it on its own when the server that answers the Flow works well again.'
+      flow_throttled:
+        title: 'Meta limited the Flow %{name}'
+        body: 'The Flow %{name} still works, but it can only be sent 10 times per hour. Meta removes the limit on its own when the server that answers the Flow works well again.'
+      flow_deprecated:
+        title: 'The Flow %{name} was deprecated in Meta'
+        body: 'The Flow %{name} can no longer be sent or opened, and this cannot be undone. Use another Flow in conversations and templates.'
+      flow_released:
+        title: 'Meta released the Flow %{name}'
+        body: 'The Flow %{name} can be sent normally again.'
+      flow_status:
+        title: 'The Flow %{name} changed status'
+        body: 'The status of the Flow %{name} changed in Meta.'

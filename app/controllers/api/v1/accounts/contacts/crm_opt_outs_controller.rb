@@ -1,10 +1,13 @@
 # "Do not send automated messages" mark of one contact.
 # Every account member can see and add it (to honor a customer's request);
-# only administrators can remove it (CrmContactOptOutPolicy).
+# only administrators can remove it (CrmContactOptOutPolicy). Also tells when the
+# customer asked on WhatsApp to stop marketing, which only the customer can undo.
 class Api::V1::Accounts::Contacts::CrmOptOutsController < Api::V1::Accounts::Contacts::BaseController
   before_action do
     authorize CrmContactOptOut
     @can_remove = policy(CrmContactOptOut).destroy?
+    @marketing_opt_out = WhatsappMarketingPreference.opted_out.where(account_id: Current.account.id, contact_id: @contact.id)
+                                                    .order(changed_at: :desc).first
   end
 
   def show

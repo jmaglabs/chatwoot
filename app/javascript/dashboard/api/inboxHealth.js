@@ -10,6 +10,10 @@ class InboxHealthAPI extends ApiClient {
     return axios.get(`${this.url}/${inboxId}/health`, { signal });
   }
 
+  getWhatsappNotices(inboxId) {
+    return axios.get(`${this.url}/${inboxId}/whatsapp_account_notices`);
+  }
+
   registerWebhook(inboxId) {
     return axios.post(`${this.url}/${inboxId}/register_webhook`);
   }

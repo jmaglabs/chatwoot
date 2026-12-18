@@ -13,3 +13,4 @@ else
   json.created_by nil
 end
 json.can_remove @can_remove
+json.marketing_opted_out_at @marketing_opt_out&.changed_at&.iso8601

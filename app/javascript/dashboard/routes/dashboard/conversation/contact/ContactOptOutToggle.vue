@@ -57,6 +57,15 @@ const details = computed(() => {
   return t('CRM_SEND_STOP.CONTACT.ON_MANUAL', { date });
 });
 
+// Asked by the customer inside WhatsApp: it stops campaigns only.
+const marketingDetails = computed(() =>
+  optOut.value?.marketing_opted_out_at
+    ? t('CRM_SEND_STOP.CONTACT.MARKETING_STOPPED', {
+        date: formatDate(optOut.value.marketing_opted_out_at),
+      })
+    : ''
+);
+
 // Hidden behind an info button (tap or hover), so the panel stays short.
 const showHelp = ref(false);
 
@@ -159,6 +168,13 @@ watch(() => props.contactId, load, { immediate: true });
       data-testid="contact-opt-out-details"
     >
       {{ details }}
+    </p>
+    <p
+      v-if="marketingDetails"
+      class="text-xs text-n-amber-11 mb-0"
+      data-testid="contact-marketing-opt-out"
+    >
+      {{ marketingDetails }}
     </p>
     <p
       v-if="optedOut && !canRemove"

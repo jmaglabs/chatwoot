@@ -222,6 +222,31 @@ describe Whatsapp::FacebookApiClient do
       end
     end
 
+    context 'with optional fields' do
+      let(:core) { %w[messages smb_message_echoes] }
+      let(:url) { "https://graph.facebook.com/#{api_version}/#{waba_id}/subscribed_apps" }
+
+      before { stub_request(:post, "https://graph.facebook.com/#{api_version}/#{phone_number_id}").to_return(status: 200, body: '{}') }
+
+      def subscribe
+        api_client.subscribe_phone_number_webhook(waba_id, phone_number_id, callback_url, verify_token,
+                                                  subscribed_fields: [*core, 'account_update'])
+      end
+
+      it 'subscribes them with the message fields' do
+        full = stub_request(:post, url).with(body: { subscribed_fields: [*core, 'account_update'] }.to_json).to_return(status: 200, body: '{}')
+        subscribe
+        expect(full).to have_been_requested.once
+      end
+
+      it 'keeps the message fields when Meta refuses the whole list' do
+        stub_request(:post, url).with(body: { subscribed_fields: [*core, 'account_update'] }.to_json).to_return(status: 400, body: '{}')
+        fallback = stub_request(:post, url).with(body: { subscribed_fields: core }.to_json).to_return(status: 200, body: '{}')
+        subscribe
+        expect(fallback).to have_been_requested.once
+      end
+    end
+
     context 'when app subscription fails' do
       before do
         stub_request(:post, "https://graph.facebook.com/#{api_version}/#{waba_id}/subscribed_apps")

@@ -130,6 +130,24 @@ describe('ContactOptOutToggle', () => {
     expect(toggleSwitch(wrapper).attributes('aria-checked')).toBe('false');
   });
 
+  it('tells when the customer stopped marketing in WhatsApp, apart from the mark', async () => {
+    CrmSendStopAPI.getContactOptOut.mockResolvedValue({
+      data: notOptedOut({ marketing_opted_out_at: '2026-12-18T12:00:00Z' }),
+    });
+    const wrapper = await mountToggle();
+    const line = '[data-testid="contact-marketing-opt-out"]';
+
+    expect(wrapper.get(line).text()).toContain(
+      'CRM_SEND_STOP.CONTACT.MARKETING_STOPPED'
+    );
+    expect(toggleSwitch(wrapper).attributes('aria-checked')).toBe('false');
+
+    CrmSendStopAPI.getContactOptOut.mockResolvedValue({ data: notOptedOut() });
+    await wrapper.setProps({ contactId: 6 });
+    await flushPromises();
+    expect(wrapper.find(line).exists()).toBe(false);
+  });
+
   it('reloads when the contact changes', async () => {
     CrmSendStopAPI.getContactOptOut.mockResolvedValue({ data: notOptedOut() });
     const wrapper = await mountToggle();
