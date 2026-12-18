@@ -41,7 +41,7 @@ module Mcp::AiAgents::Presenter
 
   def test(report)
     report.slice(:agent_id, :agent_name, :reply, :handoff, :transfer, :actions, :error, :model, :input_tokens, :output_tokens, :cost_cents,
-                 :latency_ms).merge(cost_currency: currency)
+                 :latency_ms).merge(cost_currency: Crm::Ai::Pricing::CURRENCY)
   end
 
   def run(run, deliveries)
@@ -53,17 +53,12 @@ module Mcp::AiAgents::Presenter
       agent_id: run.crm_ai_agent_id, agent_name: run.agent_name, inbox_name: run.conversation.inbox&.name,
       tools_used: tools_used(run),
       created_at: run.created_at.iso8601, finished_at: run.finished_at&.iso8601,
-      input_tokens: run.input_tokens, output_tokens: run.output_tokens, cost_cents: run.cost_cents.to_f, cost_currency: currency(run)
+      input_tokens: run.input_tokens, output_tokens: run.output_tokens, cost_cents: run.cost_cents.to_f, cost_currency: run.cost_currency
     }
   end
 
   def tools_used(run)
     run.steps.filter_map { |step| step['action'] || ENDING_TOOLS[step['type']] }.uniq
-  end
-
-  # Costs are in reais until Crm::Ai::Pricing has a currency.
-  def currency(run = nil)
-    run.try(:cost_currency) || (Crm::Ai::Pricing.const_defined?(:CURRENCY) ? Crm::Ai::Pricing.const_get(:CURRENCY) : 'BRL')
   end
 
   def article_summary(item)

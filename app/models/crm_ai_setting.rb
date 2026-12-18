@@ -35,6 +35,7 @@
 # CrmAiProviderKey, which still writes them so the previous image works after a rollback.
 # Nothing reads them to make a call.
 class CrmAiSetting < ApplicationRecord
+  # US dollar cents.
   MAX_BUDGET_CENTS = 100_000_000
   MIN_API_KEY_LENGTH = 12
   MAX_API_KEY_LENGTH = 500
@@ -49,6 +50,9 @@ class CrmAiSetting < ApplicationRecord
   AUDITED_ATTRIBUTES = (BUDGET_ATTRIBUTES + %w[provider model api_key_hint api_key_updated_at api_base_url
                                                openrouter_api_key_hint openrouter_api_key_updated_at
                                                agentless_provider agentless_model]).freeze
+
+  # 'BRL' only on a row saved by an image from before the dollar (see Crm::Ai::DollarConversion).
+  attribute :budget_currency, :string, default: Crm::Ai::Pricing::CURRENCY
 
   belongs_to :account
 
@@ -88,22 +92,6 @@ class CrmAiSetting < ApplicationRecord
     find_by(account_id: account.id) || new(account: account)
   end
 
-  # "150", "150,5", "1.234,56", "1234.56" or "R$ 150,00" -> cents. Blank -> nil
-  # (no budget); anything else -> :invalid.
-  def self.cents_from_input(text)
-    value = text.to_s.gsub(/[[:space:]]|R\$/, '')
-    return if value.empty?
-
-    if value.include?(',')
-      value = value.delete('.').tr(',', '.')
-    elsif value.count('.') > 1
-      value = value.delete('.')
-    end
-    return :invalid unless value.match?(/\A\d+(\.\d{1,2})?\z/)
-
-    (BigDecimal(value) * 100).to_i
-  end
-
   # The account key is only saved when Active Record Encryption is configured.
   # Kept here so specs can stub it without stubbing Chatwoot.encryption_configured?,
   # which other models read once, when they are first loaded.
@@ -126,6 +114,7 @@ class CrmAiSetting < ApplicationRecord
   # Changing the budget or the alert lets the alert fire again this month.
   def assign_budget(budget_cents, threshold_percent)
     self.monthly_budget_cents = budget_cents
+    self.budget_currency = Crm::Ai::Pricing::CURRENCY if monthly_budget_cents_changed?
     self.alert_threshold_percent = threshold_percent
     self.threshold_alerted_at = nil if changed.intersect?(BUDGET_ATTRIBUTES)
     self

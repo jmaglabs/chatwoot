@@ -13,9 +13,13 @@
 #   no_answer  we called and the customer did not answer
 #   rejected   one side declined, or the line was busy
 #   failed     the call could not be completed
+#
+# The filter also takes `unreturned`: missed calls with no contact since then, that is, nobody called the
+# customer back and no later call of theirs was answered.
 class CallLogFinder
   SOURCES = %w[whatsapp twilio video].freeze
   SITUATIONS = %w[live answered missed no_answer rejected failed].freeze
+  UNRETURNED = 'unreturned'.freeze
   DIRECTIONS = %w[inbound outbound].freeze
   SORTS = { 'created_at' => 'created_at', 'duration' => 'duration_seconds' }.freeze
   PER_PAGE = 25
@@ -93,10 +97,39 @@ class CallLogFinder
 
   # A value outside the list means a wrong link: it finds nothing instead of showing everything.
   def by_choice(calls)
+    return without_return(calls.where(situation: 'missed', **choices.except(:situation))) if @params[:situation] == UNRETURNED
+
+    calls.where(choices)
+  end
+
+  def choices
     words = %i[source situation direction].index_with { |key| @params[key].to_s.presence }
     ids = %i[inbox_id agent_id].index_with { |key| @params[key].presence&.to_i }
     recorded = true if ActiveModel::Type::Boolean.new.cast(@params[:recorded])
-    calls.where({ **words, **ids, recorded: recorded }.compact)
+    { **words, **ids, recorded: recorded }.compact
+  end
+
+  # The later calls come from the whole account: a colleague may have called back from another inbox. Two
+  # separate conditions, same contact and same number, so that the database can match each one by equality.
+  def without_return(calls)
+    returns = [whatsapp_calls, twilio_calls, video_calls].map { |source| by_period_start(source).to_sql }.join(' UNION ALL ')
+    ['returns.contact_id = whatsapp_voice_calls.contact_id', "#{digits_of('returns')} = #{digits_of('whatsapp_voice_calls')}"]
+      .reduce(calls) do |scope, same_customer|
+        scope.where(<<~SQL.squish)
+          NOT EXISTS (SELECT 1 FROM (#{returns}) AS returns
+                      WHERE #{same_customer} AND returns.created_at > whatsapp_voice_calls.created_at
+                        AND (returns.direction = 'outbound' OR returns.situation = 'answered'))
+        SQL
+      end
+  end
+
+  def digits_of(table)
+    "regexp_replace(#{table}.number, '\\D', '', 'g')"
+  end
+
+  # A return comes after the missed call, so calls from before the period never matter.
+  def by_period_start(calls)
+    @params[:since].present? ? calls.where(calls.klass.arel_table[:created_at].gteq(time(@params[:since]))) : calls
   end
 
   def by_period(calls)
@@ -144,15 +177,27 @@ class CallLogFinder
   end
 
   def whatsapp
-    allowed(WhatsappVoiceCall.where(account_id: @account.id)).select(WHATSAPP_COLUMNS)
+    allowed(whatsapp_calls)
   end
 
   def twilio
-    allowed(TwilioVoiceCall.where(account_id: @account.id)).select(TWILIO_COLUMNS)
+    allowed(twilio_calls)
   end
 
   def video
-    allowed(ConversationVideoCall.where(account_id: @account.id)).joins(:conversation).select(VIDEO_COLUMNS)
+    allowed(video_calls)
+  end
+
+  def whatsapp_calls
+    WhatsappVoiceCall.where(account_id: @account.id).select(WHATSAPP_COLUMNS)
+  end
+
+  def twilio_calls
+    TwilioVoiceCall.where(account_id: @account.id).select(TWILIO_COLUMNS)
+  end
+
+  def video_calls
+    ConversationVideoCall.where(account_id: @account.id).joins(:conversation).select(VIDEO_COLUMNS)
   end
 
   def allowed(calls)
