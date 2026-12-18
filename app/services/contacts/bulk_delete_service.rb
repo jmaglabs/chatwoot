@@ -4,10 +4,15 @@ class Contacts::BulkDeleteService
     @contact_ids = Array(contact_ids).compact
   end
 
+  # One contact that cannot be deleted does not stop the others.
   def perform
     return if @contact_ids.blank?
 
-    contacts.find_each(&:destroy!)
+    contacts.find_each do |contact|
+      Contacts::DestroyService.new(contact).perform
+    rescue Contacts::DestroyService::ContactOnline, ActiveRecord::ActiveRecordError => e
+      Rails.logger.warn("Contact #{contact.id} not deleted in bulk: #{e.class}")
+    end
   end
 
   private

@@ -1,4 +1,4 @@
-class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController # rubocop:disable Metrics/ClassLength
+class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   include DataExportCapacity
   wrap_parameters format: []
 
@@ -12,6 +12,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   sort_on :city, internal_name: :order_on_city, type: :scope, scope_params: [:direction]
   sort_on :country, internal_name: :order_on_country_name, type: :scope, scope_params: [:direction]
   include CrmLeadsList
+  include SituationListing
 
   RESULTS_PER_PAGE = 15
 
@@ -22,7 +23,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   before_action :set_include_contact_inboxes, only: [:index, :active, :search, :filter, :show, :update]
 
   def index
-    @contacts = fetch_contacts(resolved_contacts)
+    @contacts = fetch_contacts(listed_contacts)
     @contacts_count = @contacts.total_count
   end
 
@@ -66,10 +67,8 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   def show; end
 
   def filter
-    result = ::Contacts::FilterService.new(Current.account, Current.user, params.permit!).perform
-    contacts = result[:contacts]
-    @contacts_count = result[:count]
-    @contacts = fetch_contacts(contacts)
+    @contacts = fetch_contacts(listed_contacts)
+    @contacts_count = @contacts.total_count
   rescue CustomExceptions::CustomFilter::InvalidAttribute,
          CustomExceptions::CustomFilter::InvalidOperator,
          CustomExceptions::CustomFilter::InvalidQueryOperator,
@@ -106,14 +105,10 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   end
 
   def destroy
-    if ::OnlineStatusTracker.get_presence(
-      @contact.account.id, 'Contact', @contact.id
-    )
-      return render json: { message: I18n.t('contacts.online.delete', contact_name: @contact.name.capitalize) }, status: :unprocessable_entity
-    end
-
-    @contact.destroy!
+    Contacts::DestroyService.new(@contact).perform
     head :ok
+  rescue Contacts::DestroyService::ContactOnline
+    render json: { message: I18n.t('contacts.online.delete', contact_name: @contact.name.capitalize) }, status: :unprocessable_entity
   end
 
   def avatar
@@ -123,14 +118,8 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
 
   private
 
-  # TODO: Move this to a finder class
-  def resolved_contacts
-    return @resolved_contacts if @resolved_contacts
-
-    @resolved_contacts = leads_or(Current.account.contacts.resolved_contacts(use_crm_v2: Current.account.feature_enabled?('crm_v2')))
-
-    @resolved_contacts = @resolved_contacts.tagged_with(params[:labels], any: true) if params[:labels].present?
-    @resolved_contacts
+  def listed_contacts
+    ContactListFinder.new(Current.account, Current.user, params.permit!).perform
   end
 
   def set_current_page
@@ -138,24 +127,24 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   end
 
   def fetch_contacts(contacts)
-    # Build includes hash to avoid separate query when contact_inboxes are needed
-    includes_hash = { avatar_attachment: [:blob] }
-    includes_hash[:contact_inboxes] = { inbox: :channel } if @include_contact_inboxes
-
-    with_lead_mark(filtrate(contacts))
-      .includes(includes_hash)
+    with_lead_mark(sorted(contacts))
+      .includes(listing_includes)
       .page(@current_page)
-      .per(RESULTS_PER_PAGE)
+      .per(results_per_page)
+  end
+
+  def listing_includes
+    includes = { avatar_attachment: [:blob], labels: [] }
+    # avoids a separate query per contact when contact_inboxes are needed
+    includes[:contact_inboxes] = { inbox: :channel } if @include_contact_inboxes
+    includes
   end
 
   def fetch_contacts_with_has_more(contacts)
-    includes_hash = { avatar_attachment: [:blob] }
-    includes_hash[:contact_inboxes] = { inbox: :channel } if @include_contact_inboxes
-
     # Calculate offset manually to fetch one extra record for has_more check
     offset = (@current_page.to_i - 1) * RESULTS_PER_PAGE
-    results = with_lead_mark(filtrate(contacts))
-              .includes(includes_hash)
+    results = with_lead_mark(sorted(contacts))
+              .includes(listing_includes)
               .offset(offset)
               .limit(RESULTS_PER_PAGE + 1)
               .to_a

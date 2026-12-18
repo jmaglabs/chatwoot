@@ -6,7 +6,7 @@ end
 
 json.payload do
   json.array! @contacts do |contact|
-    json.partial! 'api/v1/models/contact', formats: [:json], resource: contact, with_contact_inboxes: @include_contact_inboxes,
-                                           with_crm_lead: @leads_view
+    json.partial! 'api/v1/models/contact_listing', formats: [:json], resource: contact,
+                                                   with_contact_inboxes: @include_contact_inboxes, with_crm_lead: @leads_view
   end
 end

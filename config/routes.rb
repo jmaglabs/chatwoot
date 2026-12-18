@@ -64,6 +64,9 @@ Rails.application.routes.draw do
             resource :contact_merge, only: [:create]
           end
           resource :bulk_actions, only: [:create]
+          resources :bulk_operations, only: [:create, :show] do
+            post :selection, on: :collection
+          end
           resource :onboarding, only: [:update] do
             get :help_center_generation
           end
