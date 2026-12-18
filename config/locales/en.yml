@@ -59,6 +59,7 @@ en:
       types:
         contacts: contact
         conversations: conversation
+        person: personal data
   instagram:
     no_accounts: 'No Instagram accounts were shared. Connect again and select an Instagram professional account.'
     connection_expired: 'This Instagram connection has expired. Please start again.'

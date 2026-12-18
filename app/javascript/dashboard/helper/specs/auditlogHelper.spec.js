@@ -292,6 +292,28 @@ describe('Helper functions', () => {
     );
   });
 
+  describe('personal data exports (LGPD)', () => {
+    it.each([
+      ['person_export', 'AUDIT_LOGS.CONTACT.PERSON_EXPORT'],
+      ['person_export_download', 'AUDIT_LOGS.CONTACT.PERSON_EXPORT_DOWNLOAD'],
+    ])('describes %s with the contact and export numbers', (action, key) => {
+      const item = {
+        auditable_type: 'Contact',
+        auditable_id: 12,
+        action,
+        user_id: 1,
+        audited_changes: { export_id: 5, include_internal: true },
+      };
+
+      expect(generateLogActionKey(item)).toBe(key);
+      expect(generateTranslationPayload(item, agentList)).toEqual({
+        agentName: 'Agent 1',
+        id: 12,
+        exportId: 5,
+      });
+    });
+  });
+
   describe('MCP calls of a bot', () => {
     const mcpCall = changes => ({
       auditable_type: 'AgentBot',

@@ -589,7 +589,7 @@
   },
   "DATA_EXPORTS": {
     "INITIATOR": "Iniciado por {name} em {date}",
-    "TITLE": "Exportação de contatos",
+    "TITLE": "Exportação de dados",
     "NEW": "Exportar contatos",
     "START": "Iniciar exportação",
     "EMPTY": "Nenhuma exportação",
@@ -599,10 +599,10 @@
     "DESCRIPTION": "Exporte os contatos selecionados para CSV. Os dados são coletados no momento da exportação.",
     "PROCESSED": "{count} contatos exportados",
     "ESTIMATE": "Total estimado: {count}. Esse número pode mudar enquanto os contatos são atualizados.",
-    "DOWNLOAD": "Baixar CSV",
+    "DOWNLOAD": "Baixar arquivo",
     "RERUN": "Executar novamente",
-    "STALLED": "Esta exportação parou de informar o progresso. Execute-a novamente para criar uma nova exportação.",
-    "EXPIRED": "Este download expirou. Execute a exportação novamente para criar um novo arquivo.",
+    "STALLED": "Esta exportação parou de informar o progresso. Tente novamente para reiniciar.",
+    "EXPIRED": "Este arquivo expirou. Faça uma nova exportação para baixar dados atualizados.",
     "RETENTION": "Os arquivos de exportação ficam disponíveis por 30 dias após a conclusão.",
     "ERROR": "Não foi possível carregar ou iniciar esta exportação. Por favor, tente novamente.",
     "LOAD_ERROR": "Não foi possível carregar esta exportação. Por favor, tente novamente.",
@@ -611,17 +611,29 @@
     "LOAD_OLDER_ERROR": "Não foi possível carregar exportações anteriores. Tente novamente.",
     "DOWNLOAD_ERROR": "Este arquivo não está mais disponível. Atualize a página para ver o status atual.",
     "DRAFT_UNAVAILABLE": "A seleção para exportação está indisponível ou expirou. Volte para Contatos e selecione Exportar novamente. Nenhuma exportação foi iniciada.",
-    "EMPTY_DESCRIPTION": "Exporte seus contatos para um arquivo CSV. O histórico de exportações e os downloads aparecerão aqui.",
+    "EMPTY_DESCRIPTION": "Suas exportações aparecem aqui quando você pedir uma.",
     "NOTIFICATION": "Enviaremos um e-mail quando seu CSV estiver pronto. Você também pode acompanhar o progresso e baixar o arquivo aqui.",
     "FILE_FORMAT": "Arquivo CSV (.csv)",
-    "SELECTION": "Contatos",
+    "SELECTION": "Seleção",
     "PROGRESS": "Progresso da exportação",
     "FILE_READY": "Sua exportação está pronta",
-    "IN_PROGRESS": "Preparando seu CSV. Você pode sair desta página enquanto a exportação está em andamento.",
+    "IN_PROGRESS": "Preparando sua exportação. Avisamos por e-mail quando o arquivo ficar pronto.",
     "TABLE": {
       "EXPORTED": "Exportado",
       "COUNT": "Exibindo {count} exportação | Exibindo {count} exportações"
-    }
+    },
+    "PERSON": {
+      "SELECTION": "Contato #{id}",
+      "WITH_NOTES": "com anotações internas",
+      "WITHOUT_NOTES": "sem anotações internas",
+      "CONVERSATIONS": "Conversas exportadas",
+      "BEFORE_DELIVERING": "Confira o arquivo antes de entregar à pessoa. O sistema não envia."
+    },
+    "SLOT_AVAILABLE": "Sua exportação não começou porque as duas vagas estavam em uso. Já há uma vaga livre, tente novamente.",
+    "RETRY_UNAVAILABLE": "Esta exportação não pode mais ser tentada de novo.",
+    "EXPIRES": "Disponível até {date}.",
+    "CONTACT_COUNT": "{done} de {total} contatos",
+    "CONVERSATION_COUNT": "{done} de {total} conversas"
   },
   "CAPTAIN_SETTINGS": {
     "TITLE": "Configurações do Captain",

@@ -11,6 +11,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ContactLabels from 'dashboard/components-next/Contacts/ContactLabels/ContactLabels.vue';
 import ContactsForm from 'dashboard/components-next/Contacts/ContactsForm/ContactsForm.vue';
 import ConfirmContactDeleteDialog from 'dashboard/components-next/Contacts/ContactsForm/ConfirmContactDeleteDialog.vue';
+import ExportPersonDataDialog from 'dashboard/components-next/Contacts/ContactsForm/ExportPersonDataDialog.vue';
 import ContactMarks from 'dashboard/routes/dashboard/conversation/contact/ContactMarks.vue';
 import Policy from 'dashboard/components/policy.vue';
 
@@ -29,6 +30,7 @@ const { t } = useI18n();
 const store = useStore();
 
 const confirmDeleteContactDialogRef = ref(null);
+const exportPersonDataDialogRef = ref(null);
 
 const avatarFile = ref(null);
 const avatarUrl = ref('');
@@ -209,6 +211,25 @@ const handleAvatarDelete = async () => {
     </div>
     <Policy :permissions="['administrator']">
       <div
+        class="mb-8 flex w-full flex-col items-start gap-4 border-t border-n-strong pt-6"
+      >
+        <div class="flex flex-col gap-2">
+          <h6 class="text-base font-medium text-n-slate-12">
+            {{ t('CONTACTS_LAYOUT.DETAILS.PERSON_DATA.TITLE') }}
+          </h6>
+          <span class="text-sm text-n-slate-11">
+            {{ t('CONTACTS_LAYOUT.DETAILS.PERSON_DATA.DESCRIPTION') }}
+          </span>
+        </div>
+        <Button
+          :label="t('CONTACTS_LAYOUT.DETAILS.PERSON_DATA.EXPORT')"
+          icon="i-lucide-download"
+          slate
+          outline
+          @click="exportPersonDataDialogRef?.open()"
+        />
+      </div>
+      <div
         class="flex flex-col items-start w-full gap-4 pt-6 border-t border-n-strong"
       >
         <div class="flex flex-col gap-2">
@@ -225,6 +246,11 @@ const handleAvatarDelete = async () => {
           @click="openConfirmDeleteContactDialog"
         />
       </div>
+      <ExportPersonDataDialog
+        v-if="selectedContact?.id"
+        ref="exportPersonDataDialogRef"
+        :contact-id="selectedContact.id"
+      />
       <ConfirmContactDeleteDialog
         ref="confirmDeleteContactDialogRef"
         :selected-contact="selectedContact"

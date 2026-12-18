@@ -3,7 +3,7 @@ tags:
   - Conversations
 operationId: contactExportCreate
 summary: Create a data export
-description: Queue a private file. Contacts accept the existing flat body or defaults. Conversation exports require an administrator with Reports enabled.
+description: Queue a private file. Contacts accept the existing flat body or defaults. Conversation exports require an administrator with Reports enabled. Person exports require an administrator and keep the file for 7 days.
 security:
   - userBearerAuth: []
   - userApiKey: []
@@ -15,6 +15,7 @@ requestBody:
         oneOf:
           - $ref: '#/components/schemas/contact_export_options'
           - $ref: '#/components/schemas/conversation_export_options'
+          - $ref: '#/components/schemas/person_export_options'
 responses:
   '200':
     description: Export entry.

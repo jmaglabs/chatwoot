@@ -52,6 +52,9 @@ const translationKeys = {
   'conversation:export_pdf': `AUDIT_LOGS.CONVERSATION.EXPORT_PDF`,
   'conversation:export_download': `AUDIT_LOGS.CONVERSATION.EXPORT_DOWNLOAD`,
   'message:destroy': `AUDIT_LOGS.MESSAGE.DELETE`,
+  // Dados de uma pessoa (LGPD): só o número do contato, nunca nome, telefone ou e-mail.
+  'contact:person_export': `AUDIT_LOGS.CONTACT.PERSON_EXPORT`,
+  'contact:person_export_download': `AUDIT_LOGS.CONTACT.PERSON_EXPORT_DOWNLOAD`,
   'agentbot:mcp_call': `AUDIT_LOGS.AGENT_BOT.MCP_CALL`,
   'agentbot:mcp_call:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_FAILED`,
   'agentbot:mcp_call:conversation': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION`,
@@ -223,8 +226,8 @@ export function generateTranslationPayload(
       auditLogItem.audited_changes?.display_id || auditLogItem.auditable_id;
   }
 
-  // Exportar conversa (PDF): pedido e download, com o número da exportação.
-  if (isConversationExport) {
+  // Exportar conversa (PDF) ou dados da pessoa: pedido e download, com o número da exportação.
+  if (isConversationExport || action.startsWith('person_export')) {
     translationPayload.exportId = auditLogItem.audited_changes?.export_id;
   }
 
@@ -361,6 +364,7 @@ export const EVENT_TYPE_GROUPS = [
     types: [
       { value: 'Conversation', key: 'CONVERSATION_DELETIONS' },
       { value: 'Message', key: 'MESSAGE_DELETIONS' },
+      { value: 'Contact', key: 'PERSON_EXPORTS' },
     ],
   },
 ];

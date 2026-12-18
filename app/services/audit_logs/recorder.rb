@@ -25,6 +25,15 @@ class AuditLogs::Recorder
                                  remote_address: ip)
     end
 
+    # Dados de uma pessoa (LGPD): pedido (person_export) e download (person_export_download).
+    # Só o ID do contato e o número da exportação, nunca o nome, o telefone ou o e-mail.
+    def person_export(export, user, ip, action:)
+      contact = Contact.new(id: export.export_options['contact_id'])
+      write(contact, account_id: export.account_id, user: user, action: action,
+                     audited_changes: { 'export_id' => export.id, 'include_internal' => export.export_options['include_internal'] },
+                     remote_address: ip)
+    end
+
     # Chamada de ferramenta pelo servidor MCP: quem (robô), o quê e em qual
     # conversa. Nunca guarda o conteúdo das mensagens nem os argumentos.
     def mcp_call(bot, tool:, success:, conversation_id: nil, ip: nil)

@@ -42,6 +42,14 @@ RSpec.describe Internal::RecoverDataExportsJob do
     end
   end
 
+  it 'redispatches a queued person export with its own job' do
+    export = create(:account).data_exports.create!(name: 'Dados', data_type: 'person', export_options: { contact_id: 1 }, updated_at: 10.minutes.ago,
+                                                   active_run_id: SecureRandom.uuid)
+    described_class.perform_now
+    expect(DataExports::PersonJob).to have_been_enqueued.with(export, export.active_run_id)
+    expect(DataExports::ContactsJob).not_to have_been_enqueued
+  end
+
   it 'redispatches queued contacts and releases abandoned processing without replaying a live contact writer' do
     account = create(:account)
     attributes = { name: 'Contacts', export_options: { column_names: ['name'] }, updated_at: 10.minutes.ago }

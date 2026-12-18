@@ -25,6 +25,7 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
     type = options.fetch('data_type', 'contacts')
     options = options.except('data_type') if type == 'contacts'
     @data_export = creation_service(options, type).perform
+    audit_person_export('person_export')
     render :show
   end
 
@@ -38,6 +39,7 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
   def retry
     @data_export = DataExports::Admission.new(Current.account).retry!(@data_export)
     DataExports::CreationService.enqueue(@data_export)
+    audit_person_export('person_export')
     render :show
   rescue DataExports::Admission::RetryUnavailable
     render json: { code: 'export_retry_unavailable' }, status: :conflict
@@ -53,12 +55,19 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
   def download
     return head :not_found unless @data_export.downloadable?
 
+    audit_person_export('person_export_download')
+
     ActiveStorage::Current.set(url_options: { host: request.base_url }) do
       render json: { download_url: @data_export.export_file.url(disposition: :attachment, expires_in: @data_export.download_expires_in) }
     end
   end
 
   private
+
+  # Dados de uma pessoa (LGPD): quem pediu e quem baixou ficam na auditoria, sem os dados dela.
+  def audit_person_export(action)
+    AuditLogs::Recorder.person_export(@data_export, Current.user, request.remote_ip, action: action) if @data_export.person?
+  end
 
   def export_history
     history = policy_scope(Current.account.data_exports)
@@ -82,7 +91,9 @@ class Api::V1::Accounts::DataExportsController < Api::V1::Accounts::BaseControll
   end
 
   def check_authorization
-    return authorize(DataExport, :preview?) if action_name == 'create' && request.request_parameters['data_type'] == 'conversations'
+    admin_types = { 'conversations' => :preview?, 'person' => :person? }
+    rule = admin_types[request.request_parameters['data_type']] if action_name == 'create'
+    return authorize(DataExport, rule) if rule
 
     authorize(@data_export || DataExport)
   end

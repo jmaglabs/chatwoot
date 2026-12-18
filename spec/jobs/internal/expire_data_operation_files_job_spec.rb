@@ -101,6 +101,19 @@ RSpec.describe Internal::ExpireDataOperationFilesJob do
     expect(export.export_options).to eq('column_names' => ['email'])
   end
 
+  it 'expires the data of a person after 7 days and other exports only after 30' do
+    account = create(:account)
+    attributes = { name: 'Done', status: :completed, export_options: { contact_id: 1 } }
+    old = account.data_exports.create!(**attributes, data_type: 'person', completed_at: 8.days.ago,
+                                                     export_file: { io: StringIO.new('zip'), filename: 'dados.zip' })
+    recent = account.data_exports.create!(**attributes, data_type: 'person', completed_at: 6.days.ago)
+    contacts = account.data_exports.create!(**attributes, data_type: 'contacts', completed_at: 8.days.ago)
+    perform_enqueued_jobs(only: DataExports::ExpireJob) { described_class.perform_now }
+    expect(old.reload.artifacts_expired_at).to be_present
+    expect(old.export_file).not_to be_attached
+    expect([recent, contacts].map { |export| export.reload.artifacts_expired_at }).to all(be_nil)
+  end
+
   it 'dispatches each due conversation export independently' do
     account = create(:account)
     attributes = { name: 'Expired', data_type: 'conversations', status: :completed, completed_at: 31.days.ago, export_options: { schema_version: 1 } }
