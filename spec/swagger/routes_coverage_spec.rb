@@ -45,7 +45,7 @@ RSpec.describe 'API reference coverage', type: :request do
   end
 
   it 'gives a reason for every entry and uses * only for whole areas' do
-    expect(registry.keys - %w[internal webhook original pending]).to eq([])
+    expect(registry.keys - %w[internal webhook original]).to eq([])
     expect(entries.pluck('reason')).to all(be_present)
     expect(entries.flat_map { |entry| entry['routes'] || [] }).to all(match(%r{\A(GET|POST|PUT|PATCH|DELETE) /[^*]*\z}))
   end

@@ -1,0 +1,71 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 12
+  mode:
+    type: string
+    description: 'Tipo do rascunho: novo, resposta ou encaminhamento'
+    example: new
+  inbox_id:
+    type: integer
+    description: ID da caixa de entrada
+    example: 3
+  inbox_name:
+    type: string
+    description: Nome da caixa de entrada
+    example: WhatsApp Vendas
+  conversation_id:
+    type:
+      - integer
+      - 'null'
+    description: Número da conversa
+    example: 128
+  forwarded_message_id:
+    type:
+      - integer
+      - 'null'
+    description: ID da mensagem encaminhada, ou nulo
+    example: 12
+  to_emails:
+    type: array
+    description: Destinatários
+    items:
+      type: string
+      example: ana.souza@exemplo.com.br
+  cc_emails:
+    type: array
+    description: Destinatários em cópia
+    items:
+      type: string
+      example: ana.souza@exemplo.com.br
+  bcc_emails:
+    type: array
+    description: Destinatários em cópia oculta
+    items:
+      type: string
+  subject:
+    type:
+      - string
+      - 'null'
+    description: Assunto
+    example: Plano de atendimento
+  snippet:
+    type: string
+    description: Começo do texto
+    example: Olá! Segue a proposta em anexo.
+  created_at:
+    type: integer
+    description: Data de criação
+    example: 1766154600
+  updated_at:
+    type: integer
+    description: Data da última alteração
+    example: 1766154600
+  content:
+    type:
+      - string
+      - 'null'
+    description: Texto
+    example: Olá! Segue a proposta em anexo.

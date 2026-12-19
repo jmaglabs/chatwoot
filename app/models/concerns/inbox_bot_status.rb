@@ -47,10 +47,10 @@ module InboxBotStatus
   end
 
   def crm_ai_agents_linked?
-    CrmAiAgentInbox.exists?(inbox_id: id)
+    CrmAiAgentInbox.exists?(inbox_id: id) || CrmAiRouterInbox.exists?(inbox_id: id)
   end
 
-  # A linked agent may be turned off: the inbox keeps its mode, but nobody
+  # A linked agent or router may be turned off: the inbox keeps its mode, but nobody
   # answers on its own.
   def answers_automatically?
     external_bot_active? || crm_ai_agent_active? || chatbot_active?

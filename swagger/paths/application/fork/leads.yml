@@ -1,0 +1,1544 @@
+crm_lead_sources:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Leads e fontes de captação
+    operationId: listar-fontes
+    summary: Listar fontes de captação
+    description: Lista as fontes e as regras de leads. Cada fonte tem um endereço próprio, em `public_url`, que recebe leads de formulários e de outros sistemas.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Formulário do site
+                      active:
+                        type: boolean
+                        description: Se está ligado
+                        example: false
+                      labels:
+                        type: array
+                        description: Etiquetas
+                        items:
+                          type: string
+                      field_mapping:
+                        type: object
+                        description: Nome que cada campo tem no seu formulário
+                      form_fields:
+                        type: array
+                        description: Campos do formulário da fonte
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                              description: Campo
+                              example: name
+                            kind:
+                              type: string
+                              description: Tipo
+                              example: standard
+                            enabled:
+                              type: boolean
+                              description: Se está ligado
+                              example: true
+                            form_key:
+                              type: string
+                              description: Nome do campo no seu formulário
+                              example: ''
+                            required:
+                              type: boolean
+                              description: Se é obrigatório
+                              example: false
+                      require_contact_identity:
+                        type: boolean
+                        description: Se o lead precisa de nome e de e-mail ou telefone
+                        example: true
+                      public_url:
+                        type: string
+                        description: Endereço que recebe os leads
+                        example: https://exemplo.com.br/arquivo
+                      received_count:
+                        type: integer
+                        description: Quantidade de leads recebidos
+                        example: 0
+                      last_received_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Último recebimento, ou nulo
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      updated_at:
+                        type: string
+                        description: Data da última alteração
+                        example: '2025-12-19T14:30:00Z'
+                      converted_rule_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da regra criada a partir das configurações antigas da fonte, ou nulo
+                      rules:
+                        type: array
+                        description: Regras que usam esta fonte
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: ID do registro
+                              example: 12
+                            name:
+                              type: string
+                              description: Nome
+                              example: Leads do site
+                            active:
+                              type: boolean
+                              description: Se está ligado
+                              example: true
+                            any_lead_source:
+                              type: boolean
+                              description: Se a regra vale para qualquer fonte de captação
+                              example: false
+                            funnel_name:
+                              type:
+                                - string
+                                - 'null'
+                              description: Nome do funil
+                              example: Vendas
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Leads e fontes de captação
+    operationId: criar-fonte
+    summary: Criar fonte de captação
+    description: Cria uma fonte e o endereço que recebe os leads.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+            properties:
+              name:
+                type: string
+                description: Nome da fonte, até 120 caracteres. Não pode repetir
+                example: Formulário do site
+              active:
+                type: boolean
+                description: Se o endereço aceita leads
+                example: true
+              labels:
+                type: array
+                items:
+                  type: string
+                description: Etiquetas para o contato e a conversa, até 20. Precisam existir na conta
+                example:
+                  - orcamento
+              field_mapping:
+                type: object
+                description: De qual campo do JSON recebido sai cada dado. Use ponto para entrar em um objeto, como `lead.nome`. Até 100 caracteres, sem espaços.
+                  Sem valor, o sistema procura os nomes mais comuns.
+                properties:
+                  name:
+                    type: string
+                    description: Nome do contato
+                    example: nome
+                  email:
+                    type: string
+                    description: E-mail
+                    example: email
+                  phone:
+                    type: string
+                    description: Telefone
+                    example: telefone
+                  title:
+                    type: string
+                    description: Título do cartão
+                    example: assunto
+                  value:
+                    type: string
+                    description: Valor do negócio
+                    example: valor
+                  notes:
+                    type: string
+                    description: Observações
+                    example: mensagem
+              form_fields:
+                type: array
+                description: Campos do formulário pronto da fonte, na ordem. `name`, `email` e `phone` são fixos. Até 20 campos próprios.
+                items:
+                  type: object
+                  required:
+                    - key
+                    - label
+                  properties:
+                    key:
+                      type: string
+                      description: Código do campo
+                      example: interesse
+                    kind:
+                      type: string
+                      enum:
+                        - standard
+                        - custom
+                      description: '`standard` campo do sistema, `custom` campo próprio'
+                      example: custom
+                    label:
+                      type: string
+                      description: Nome que aparece no formulário, até 60 caracteres
+                      example: Interesse
+                    type:
+                      type: string
+                      enum:
+                        - text
+                        - number
+                        - date
+                        - list
+                        - checkbox
+                      description: Tipo do campo próprio
+                      example: list
+                    enabled:
+                      type: boolean
+                      description: Se aparece no formulário
+                      example: true
+                    required:
+                      type: boolean
+                      description: Se é obrigatório
+                      example: false
+                    options:
+                      type: array
+                      items:
+                        type: string
+                      description: Opções de um campo `list`, até 50
+                      example:
+                        - Camisas
+                        - Calças
+          example:
+            name: Formulário do site
+            active: true
+            field_mapping:
+              name: nome
+              email: email
+              phone: telefone
+    responses:
+      '201':
+        description: Fonte criada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_lead_source'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_lead_sources_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da fonte
+      schema:
+        type: integer
+  get:
+    tags:
+      - Leads e fontes de captação
+    operationId: ver-fonte
+    summary: Ver fonte de captação
+    description: 'Mostra uma fonte, com o endereço que recebe os leads. Trate esse endereço como uma senha: quem o conhece consegue criar leads.'
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_lead_source'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Leads e fontes de captação
+    operationId: alterar-fonte
+    summary: Alterar fonte de captação
+    description: Altera uma fonte. Mande só os campos que mudam.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                description: Nome da fonte, até 120 caracteres. Não pode repetir
+                example: Formulário do site
+              active:
+                type: boolean
+                description: Se o endereço aceita leads
+                example: true
+              labels:
+                type: array
+                items:
+                  type: string
+                description: Etiquetas para o contato e a conversa, até 20. Precisam existir na conta
+                example:
+                  - orcamento
+              field_mapping:
+                type: object
+                description: De qual campo do JSON recebido sai cada dado. Use ponto para entrar em um objeto, como `lead.nome`. Até 100 caracteres, sem espaços.
+                  Sem valor, o sistema procura os nomes mais comuns.
+                properties:
+                  name:
+                    type: string
+                    description: Nome do contato
+                    example: nome
+                  email:
+                    type: string
+                    description: E-mail
+                    example: email
+                  phone:
+                    type: string
+                    description: Telefone
+                    example: telefone
+                  title:
+                    type: string
+                    description: Título do cartão
+                    example: assunto
+                  value:
+                    type: string
+                    description: Valor do negócio
+                    example: valor
+                  notes:
+                    type: string
+                    description: Observações
+                    example: mensagem
+              form_fields:
+                type: array
+                description: Campos do formulário pronto da fonte, na ordem. `name`, `email` e `phone` são fixos. Até 20 campos próprios.
+                items:
+                  type: object
+                  required:
+                    - key
+                    - label
+                  properties:
+                    key:
+                      type: string
+                      description: Código do campo
+                      example: interesse
+                    kind:
+                      type: string
+                      enum:
+                        - standard
+                        - custom
+                      description: '`standard` campo do sistema, `custom` campo próprio'
+                      example: custom
+                    label:
+                      type: string
+                      description: Nome que aparece no formulário, até 60 caracteres
+                      example: Interesse
+                    type:
+                      type: string
+                      enum:
+                        - text
+                        - number
+                        - date
+                        - list
+                        - checkbox
+                      description: Tipo do campo próprio
+                      example: list
+                    enabled:
+                      type: boolean
+                      description: Se aparece no formulário
+                      example: true
+                    required:
+                      type: boolean
+                      description: Se é obrigatório
+                      example: false
+                    options:
+                      type: array
+                      items:
+                        type: string
+                      description: Opções de um campo `list`, até 50
+                      example:
+                        - Camisas
+                        - Calças
+          example:
+            active: false
+    responses:
+      '200':
+        description: Fonte alterada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_lead_source'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Leads e fontes de captação
+    operationId: excluir-fonte
+    summary: Excluir fonte de captação
+    description: Exclui a fonte. O endereço para de receber leads. Os contatos e os cartões continuam.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Fonte excluída
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+lead_sources_test:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da fonte
+      schema:
+        type: integer
+  post:
+    tags:
+      - Leads e fontes de captação
+    operationId: testar-fonte
+    summary: Testar fonte de captação
+    description: Cria um lead de teste nesta fonte, com um contato de exemplo.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '201':
+        description: Lead de teste criado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  description: ID do registro
+                  example: 12
+                status:
+                  type: string
+                  description: Situação
+                  example: test
+                error_code:
+                  type:
+                    - string
+                    - 'null'
+                  description: Motivo da falha
+                error_fields:
+                  type: array
+                  description: Campos que faltaram ou vieram errados
+                  items:
+                    type: string
+                created_at:
+                  type: string
+                  description: Data de criação
+                  example: '2025-12-19T14:30:00Z'
+                payload_excerpt:
+                  type: object
+                  description: Parte dos dados recebidos
+                contact:
+                  type: object
+                  description: Contato
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    name:
+                      type: string
+                      description: Nome
+                      example: Ana Souza
+                task:
+                  type: object
+                  description: Cartão criado, ou nulo
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    title:
+                      type: string
+                      description: Título
+                      example: Maria Silva
+                    funnel_id:
+                      type: integer
+                      description: ID do funil
+                      example: 5
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+lead_sources_events:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da fonte
+      schema:
+        type: integer
+  get:
+    tags:
+      - Leads e fontes de captação
+    operationId: listar-recebimentos-da-fonte
+    summary: Listar recebimentos da fonte
+    description: Mostra os últimos leads que chegaram à fonte, com o resultado de cada um.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      status:
+                        type: string
+                        description: Situação
+                        example: rejected
+                      error_code:
+                        type:
+                          - string
+                          - 'null'
+                        description: Motivo da falha
+                        example: missing_required_fields
+                      error_fields:
+                        type: array
+                        description: Campos que faltaram ou vieram errados
+                        items:
+                          type: string
+                          example: nome
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      payload_excerpt:
+                        type: object
+                        description: Parte dos dados recebidos
+                      contact:
+                        type:
+                          - object
+                          - 'null'
+                        description: Contato
+                      task:
+                        type:
+                          - object
+                          - 'null'
+                        description: Cartão criado, ou nulo
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_leads_item:
+  parameters:
+    - name: token
+      in: path
+      required: true
+      description: Código da fonte, o fim do `public_url`
+      schema:
+        type: string
+  post:
+    tags:
+      - Leads e fontes de captação
+    operationId: enviar-lead
+    summary: Enviar lead
+    description: 'Cria um lead pelo endereço público da fonte, o `public_url`. Não precisa de token de acesso: o código no endereço identifica a fonte. Aceita JSON
+      ou formulário, até 64 KB. Os nomes dos campos são os que a fonte espera. Limite: 30 envios por minuto por endereço de internet e 120 por minuto por fonte.'
+    x-new: true
+    security: []
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            description: Campos do lead
+            additionalProperties: true
+            example:
+              nome: Ana Souza
+              email: ana.souza@exemplo.com.br
+              telefone: '+5511999990000'
+              mensagem: Quero um orçamento de 3 camisas
+    responses:
+      '201':
+        description: Lead recebido
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ok
+              properties:
+                ok:
+                  type: boolean
+                  description: O lead foi aceito
+                  example: true
+      '404':
+        description: O endereço não existe ou a fonte está desligada. Vem sem corpo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '413':
+        description: O envio passa de 64 KB. Vem sem corpo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Faltam dados. `error` traz `missing_contact_data`, `missing_required_fields` ou `invalid_fields`, e `fields` traz os campos.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+contacts_crm_lead:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: contact_id
+      in: path
+      required: true
+      description: ID do contato
+      schema:
+        type: integer
+  get:
+    tags:
+      - Leads e fontes de captação
+    operationId: ver-lead-do-contato
+    summary: Ver se o contato é lead
+    description: Mostra se o contato é um lead, de onde veio e os cartões dele.
+    x-new: true
+    x-permission: agent
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_lead'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Leads e fontes de captação
+    operationId: marcar-contato-como-lead
+    summary: Marcar contato como lead
+    description: Marca o contato como lead. Não cria cartão no funil.
+    x-new: true
+    x-permission: agent
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Contato marcado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_lead'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Leads e fontes de captação
+    operationId: desmarcar-contato-como-lead
+    summary: Desmarcar lead
+    description: Tira a marca de lead do contato. Os cartões continuam.
+    x-new: true
+    x-permission: agent
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Marca retirada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_lead'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_lead_rules:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Regras de leads
+    operationId: listar-regras-de-leads
+    summary: Listar regras de leads
+    description: Lista as regras que decidem quem vira lead e para qual funil vai.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Anúncios
+                      active:
+                        type: boolean
+                        description: Se está ligado
+                        example: true
+                      incomplete:
+                        type: boolean
+                        description: Se a regra perdeu a caixa, a etiqueta ou a fonte da condição e precisa ser editada
+                        example: false
+                      condition_type:
+                        type: string
+                        description: Condição da regra
+                        example: whatsapp_ad
+                      inbox_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da caixa de entrada
+                      inbox_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da caixa de entrada
+                      label_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da etiqueta
+                      label_title:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da etiqueta
+                      lead_source_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da fonte de captação
+                      lead_source_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da fonte de captação
+                      any_lead_source:
+                        type: boolean
+                        description: Se a regra vale para qualquer fonte de captação
+                        example: false
+                      keyword:
+                        type:
+                          - string
+                          - 'null'
+                        description: Palavra-chave
+                      whatsapp_flow_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID do formulário
+                      whatsapp_flow_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome do formulário
+                      funnel_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID do funil
+                      funnel_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome do funil
+                      stage_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da etapa
+                      stage_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da etapa
+                      target_inbox_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da caixa em que a conversa é aberta, ou nulo
+                      target_inbox_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da caixa em que a conversa é aberta, ou nulo
+                      assignee_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da pessoa responsável
+                      assignee_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da pessoa responsável
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      updated_at:
+                        type: string
+                        description: Data da última alteração
+                        example: '2025-12-19T14:30:00Z'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Regras de leads
+    operationId: criar-regra-de-leads
+    summary: Criar regra de leads
+    description: Cria uma regra.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - condition_type
+            properties:
+              name:
+                type: string
+                description: Nome da regra, até 120 caracteres. Não pode repetir
+                example: Anúncio de camisas
+              active:
+                type: boolean
+                description: Se a regra vale
+                example: true
+              condition_type:
+                type: string
+                enum:
+                  - whatsapp_ad
+                  - inbox
+                  - label
+                  - lead_source
+                  - first_message
+                  - whatsapp_flow
+                description: 'Quando vale: `whatsapp_ad` conversa que veio de anúncio, `inbox` conversa de uma caixa, `label` etiqueta, `lead_source` fonte de captação,
+                  `first_message` palavra na primeira mensagem, `whatsapp_flow` formulário do WhatsApp respondido'
+                example: first_message
+              keyword:
+                type: string
+                description: Palavra ou frase, até 255 caracteres. Para `first_message`
+                example: orçamento
+              inbox_id:
+                type: integer
+                description: ID da caixa. Para `inbox`
+                example: 3
+              label_id:
+                type: integer
+                description: ID da etiqueta. Para `label`
+                example: 4
+              lead_source_id:
+                type: integer
+                description: ID da fonte. Para `lead_source`
+                example: 9
+              any_lead_source:
+                type: boolean
+                description: Vale para qualquer fonte. Para `lead_source`
+                example: false
+              whatsapp_flow_id:
+                type: integer
+                description: ID do formulário. Para `whatsapp_flow`
+                example: 6
+              funnel_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID do funil que recebe o cartão. Nulo só marca o contato como lead
+                example: 5
+              stage_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID da etapa. Sem valor, a primeira etapa aberta
+                example: 34
+              target_inbox_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID da caixa usada para abrir a conversa
+                example: 3
+              assignee_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID de quem recebe o cartão
+                example: 7
+          example:
+            name: Anúncio de camisas
+            active: true
+            condition_type: first_message
+            keyword: orçamento
+            funnel_id: 5
+            stage_id: 34
+    responses:
+      '201':
+        description: Regra criada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_lead_rule'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_lead_rules_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da regra
+      schema:
+        type: integer
+  get:
+    tags:
+      - Regras de leads
+    operationId: ver-regra-de-leads
+    summary: Ver regra de leads
+    description: Mostra uma regra.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_lead_rule'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Regras de leads
+    operationId: alterar-regra-de-leads
+    summary: Alterar regra de leads
+    description: Altera uma regra. Mande só os campos que mudam.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                description: Nome da regra, até 120 caracteres. Não pode repetir
+                example: Anúncio de camisas
+              active:
+                type: boolean
+                description: Se a regra vale
+                example: true
+              condition_type:
+                type: string
+                enum:
+                  - whatsapp_ad
+                  - inbox
+                  - label
+                  - lead_source
+                  - first_message
+                  - whatsapp_flow
+                description: 'Quando vale: `whatsapp_ad` conversa que veio de anúncio, `inbox` conversa de uma caixa, `label` etiqueta, `lead_source` fonte de captação,
+                  `first_message` palavra na primeira mensagem, `whatsapp_flow` formulário do WhatsApp respondido'
+                example: first_message
+              keyword:
+                type: string
+                description: Palavra ou frase, até 255 caracteres. Para `first_message`
+                example: orçamento
+              inbox_id:
+                type: integer
+                description: ID da caixa. Para `inbox`
+                example: 3
+              label_id:
+                type: integer
+                description: ID da etiqueta. Para `label`
+                example: 4
+              lead_source_id:
+                type: integer
+                description: ID da fonte. Para `lead_source`
+                example: 9
+              any_lead_source:
+                type: boolean
+                description: Vale para qualquer fonte. Para `lead_source`
+                example: false
+              whatsapp_flow_id:
+                type: integer
+                description: ID do formulário. Para `whatsapp_flow`
+                example: 6
+              funnel_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID do funil que recebe o cartão. Nulo só marca o contato como lead
+                example: 5
+              stage_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID da etapa. Sem valor, a primeira etapa aberta
+                example: 34
+              target_inbox_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID da caixa usada para abrir a conversa
+                example: 3
+              assignee_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID de quem recebe o cartão
+                example: 7
+          example:
+            active: false
+    responses:
+      '200':
+        description: Regra alterada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_lead_rule'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Regras de leads
+    operationId: excluir-regra-de-leads
+    summary: Excluir regra de leads
+    description: Exclui uma regra. Os leads que ela criou continuam.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Regra excluída
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+lead_rules_existing_contacts:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da regra
+      schema:
+        type: integer
+  get:
+    tags:
+      - Regras de leads
+    operationId: contar-contatos-da-regra
+    summary: Contar contatos que já existem
+    description: Quantos contatos da conta já atendem à regra e ainda não são leads.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  description: Quantidade
+                  example: 1
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Regras de leads
+    operationId: marcar-contatos-da-regra
+    summary: Marcar contatos que já existem
+    description: Marca como leads os contatos que já atendem à regra. Roda em segundo plano.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_leads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '202':
+        description: Pedido na fila
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_radar:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Conversations
+    operationId: listar-conversas-esperando
+    summary: Listar clientes esperando resposta
+    description: Conversas abertas ou pendentes em que o cliente espera resposta há mais tempo que o limite, da mais antiga para a mais nova. Vem em páginas de 25.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: hours
+        in: query
+        description: Tempo de espera em horas. Sem valor, 24
+        schema:
+          type: string
+          enum:
+            - '4'
+            - '24'
+            - '48'
+          example: '24'
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      contact_name:
+                        type: string
+                        description: Nome do contato
+                        example: Ana Souza
+                      assignee_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da pessoa responsável
+                        example: 7
+                      assignee_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da pessoa responsável
+                        example: Ana Souza
+                      inbox_id:
+                        type: integer
+                        description: ID da caixa de entrada
+                        example: 3
+                      waiting_since:
+                        type: string
+                        description: Desde quando o cliente espera
+                        example: '2025-12-19T14:30:00.000Z'
+                next_page:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Próxima página, ou nulo quando acabou
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

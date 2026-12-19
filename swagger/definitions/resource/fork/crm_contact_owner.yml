@@ -1,0 +1,25 @@
+type: object
+properties:
+  payload: {}
+  meta:
+    type: object
+    description: Dados da página
+    properties:
+      can_manage:
+        type: boolean
+        description: Se a pessoa pode alterar
+        example: false
+      people:
+        type: array
+        description: Pessoas que podem ser escolhidas
+        items:
+          type: object
+          properties:
+            id:
+              type: integer
+              description: ID do registro
+              example: 12
+            name:
+              type: string
+              description: Nome
+              example: Ana Souza

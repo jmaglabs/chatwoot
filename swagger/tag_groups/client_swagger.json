@@ -8133,12 +8133,19 @@
             "type": "string",
             "enum": [
               "conversations"
-            ]
+            ],
+            "example": "conversations"
           },
           "columns": {
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
+            "example": [
+              "conversation_display_id",
+              "created_at",
+              "contact_name",
+              "status"
+            ],
             "description": "Ordered columns. The first must be conversation_display_id. Captain and SLA fields require the corresponding account feature.",
             "items": {
               "type": "string",
@@ -8401,6 +8408,1189 @@
           }
         }
       },
+      "bulk_operation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID do registro",
+            "example": "eed28184-3790-4937-9f2d-f27df12fcad4"
+          },
+          "type": {
+            "type": "string",
+            "description": "Tipo",
+            "example": "Contact"
+          },
+          "action_name": {
+            "type": "string",
+            "description": "Ação da operação",
+            "example": "block"
+          },
+          "finished": {
+            "type": "boolean",
+            "description": "Se a operação já terminou",
+            "example": false
+          },
+          "total": {
+            "type": "integer",
+            "description": "Total",
+            "example": 1
+          },
+          "processed": {
+            "type": "integer",
+            "description": "Quantos itens já foram processados",
+            "example": 0
+          },
+          "succeeded": {
+            "type": "integer",
+            "description": "Quantos itens deram certo",
+            "example": 0
+          },
+          "failure_counts": {
+            "type": "object",
+            "description": "Quantidade de falhas por motivo"
+          },
+          "failures": {
+            "type": "array",
+            "description": "Falhas",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "conversation_export": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "pending"
+          },
+          "include_private": {
+            "type": "boolean",
+            "description": "Se inclui as notas internas",
+            "example": true
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Início do período",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Fim do período"
+          },
+          "time_zone": {
+            "type": "string",
+            "description": "Fuso horário",
+            "example": "America/Sao_Paulo"
+          },
+          "messages_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Quantidade máxima de mensagens que o cliente recebe"
+          },
+          "content_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Código de conferência do conteúdo"
+          },
+          "file_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Código de conferência do arquivo"
+          },
+          "file_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Tamanho do arquivo, em bytes"
+          },
+          "error_message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Mensagem do erro, ou nulo"
+          },
+          "downloadable": {
+            "type": "boolean",
+            "description": "Se o arquivo já pode ser baixado",
+            "example": false
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Data de criação",
+            "example": 1766154600
+          },
+          "completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando terminou"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando deixa de valer"
+          },
+          "user": {
+            "type": "object",
+            "description": "Pessoa",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Ana Souza"
+              }
+            }
+          }
+        }
+      },
+      "conversation_reminder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "conversation_id": {
+            "type": "integer",
+            "description": "Número da conversa",
+            "example": 128
+          },
+          "account_id": {
+            "type": "integer",
+            "description": "ID da conta",
+            "example": 12
+          },
+          "remind_at": {
+            "type": "string",
+            "description": "Quando avisar",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "note": {
+            "type": "string",
+            "description": "Observação",
+            "example": "Ligar para confirmar o orçamento"
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "scheduled"
+          },
+          "cancel_on_reply": {
+            "type": "boolean",
+            "description": "Se o lembrete é cancelado quando o cliente responde",
+            "example": false
+          },
+          "cancelled_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Por que o lembrete foi cancelado, ou nulo"
+          },
+          "notified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando a pessoa foi avisada, ou nulo"
+          },
+          "completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando terminou"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "user": {
+            "type": "object",
+            "description": "Pessoa",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Ana Souza"
+              },
+              "thumbnail": {
+                "type": "string",
+                "description": "Endereço da foto",
+                "example": ""
+              }
+            }
+          },
+          "created_by": {
+            "type": "object",
+            "description": "Quem criou",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Carlos Lima"
+              }
+            }
+          },
+          "conversation": {
+            "type": "object",
+            "description": "Conversa",
+            "properties": {
+              "display_id": {
+                "type": "integer",
+                "description": "Número da conversa",
+                "example": 128
+              },
+              "contact_name": {
+                "type": "string",
+                "description": "Nome do contato",
+                "example": "Ana Souza"
+              },
+              "inbox_id": {
+                "type": "integer",
+                "description": "ID da caixa de entrada",
+                "example": 3
+              },
+              "inbox_name": {
+                "type": "string",
+                "description": "Nome da caixa de entrada",
+                "example": "WhatsApp Vendas"
+              }
+            }
+          },
+          "can_manage": {
+            "type": "boolean",
+            "description": "Se a pessoa pode alterar",
+            "example": true
+          }
+        }
+      },
+      "crm_ad_link": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Promoção de verão"
+              },
+              "title": {
+                "type": "string",
+                "description": "Título",
+                "example": "Loja"
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Descrição"
+              },
+              "message": {
+                "type": "string",
+                "description": "Mensagem",
+                "example": "Oi"
+              },
+              "inbox_id": {
+                "type": "integer",
+                "description": "ID da caixa de entrada",
+                "example": 3
+              },
+              "url": {
+                "type": "string",
+                "description": "Endereço",
+                "example": "https://exemplo.com.br/arquivo"
+              },
+              "clicks_count": {
+                "type": "integer",
+                "description": "Quantidade de mensagens que vieram dele",
+                "example": 0
+              },
+              "conversations_count": {
+                "type": "integer",
+                "description": "Quantidade de conversas",
+                "example": 0
+              },
+              "inbox_name": {
+                "type": "string",
+                "description": "Nome da caixa de entrada",
+                "example": "WhatsApp Vendas"
+              },
+              "created_at": {
+                "type": "integer",
+                "description": "Data de criação",
+                "example": 1766154600
+              }
+            }
+          }
+        }
+      },
+      "crm_ai_agent": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Assistente de vendas"
+              },
+              "role": {
+                "type": "string",
+                "description": "Função: `triage` (recebe e encaminha) ou `specialist` (atende um assunto)",
+                "example": "triage"
+              },
+              "enabled": {
+                "type": "boolean",
+                "description": "Se está ligado",
+                "example": true
+              },
+              "provider": {
+                "type": "string",
+                "description": "Provedor",
+                "example": "openai"
+              },
+              "model": {
+                "type": "string",
+                "description": "Modelo de IA",
+                "example": "gpt-6-luna"
+              },
+              "provider_ready": {
+                "type": "boolean",
+                "description": "Se o provedor escolhido tem chave e pode ser usado",
+                "example": true
+              },
+              "routing_description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Quando encaminhar conversas para este agente",
+                "example": "Recebe todo cliente"
+              },
+              "instructions": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Instruções do agente",
+                "example": "Seja breve."
+              },
+              "knowledge_scope": {
+                "type": "string",
+                "description": "O que o agente lê da Base: `all` (tudo) ou `selected` (só o escolhido)",
+                "example": "selected"
+              },
+              "knowledge_item_ids": {
+                "type": "array",
+                "description": "IDs dos textos da Base que o agente lê",
+                "items": {
+                  "type": "integer",
+                  "example": 1
+                }
+              },
+              "knowledge_file_ids": {
+                "type": "array",
+                "description": "IDs dos arquivos da Base que o agente lê",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "capabilities": {
+                "type": "array",
+                "description": "O que o agente pode fazer: `handoff`, `move_card`, `open_case`, `schedule_followup`",
+                "items": {
+                  "type": "string",
+                  "example": "handoff"
+                }
+              },
+              "handoff_team_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "ID do time que recebe as conversas",
+                "example": 12
+              },
+              "handoff_team_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Nome do time que recebe as conversas",
+                "example": "Comercial"
+              },
+              "handoff_assignee_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "ID da pessoa que recebe as conversas",
+                "example": 12
+              },
+              "handoff_assignee_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Nome da pessoa que recebe as conversas",
+                "example": "Ana Souza"
+              },
+              "handoff_message": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Mensagem enviada ao cliente ao passar para uma pessoa",
+                "example": "Um momento."
+              },
+              "agent_bot_id": {
+                "type": "integer",
+                "description": "ID do robô que envia as respostas deste agente",
+                "example": 12
+              },
+              "inboxes": {
+                "type": "array",
+                "description": "Caixas de entrada",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome"
+                    },
+                    "channel_type": {
+                      "type": "string",
+                      "description": "Tipo do canal"
+                    }
+                  }
+                }
+              },
+              "inbox_ids": {
+                "type": "array",
+                "description": "IDs das caixas de entrada",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "routes": {
+                "type": "array",
+                "description": "Agentes para quem este encaminha",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome"
+                    }
+                  }
+                }
+              },
+              "route_agent_ids": {
+                "type": "array",
+                "description": "IDs dos agentes para quem este encaminha",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "created_at": {
+                "type": "string",
+                "description": "Data de criação",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "updated_at": {
+                "type": "string",
+                "description": "Data da última alteração",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "published_version": {
+                "type": "integer",
+                "description": "Número da versão publicada",
+                "example": 1
+              },
+              "has_draft": {
+                "type": "boolean",
+                "description": "Se tem rascunho não publicado",
+                "example": false
+              },
+              "draft_by_mcp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Nome do acesso MCP que escreveu o rascunho, ou nulo"
+              },
+              "hear_audio": {
+                "type": "boolean",
+                "description": "Se o agente ouve áudios",
+                "example": false
+              },
+              "see_images": {
+                "type": "boolean",
+                "description": "Se o agente vê fotos",
+                "example": false
+              }
+            }
+          }
+        }
+      },
+      "crm_ai_handoff": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "reason": {
+                "type": "string",
+                "description": "Motivo",
+                "example": "requested_by_ai"
+              },
+              "status": {
+                "type": "string",
+                "description": "Situação",
+                "example": "acknowledged"
+              },
+              "summary": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Resumo",
+                "example": "Cliente quer falar com uma pessoa"
+              },
+              "crm_ai_agent_id": {
+                "type": "integer",
+                "description": "ID do agente de IA",
+                "example": 12
+              },
+              "agent_name": {
+                "type": "string",
+                "description": "Nome do agente de IA",
+                "example": "Atendente virtual"
+              },
+              "conversation_id": {
+                "type": "integer",
+                "description": "Número da conversa",
+                "example": 128
+              },
+              "inbox_id": {
+                "type": "integer",
+                "description": "ID da caixa de entrada",
+                "example": 3
+              },
+              "inbox_name": {
+                "type": "string",
+                "description": "Nome da caixa de entrada",
+                "example": "WhatsApp Vendas"
+              },
+              "contact_name": {
+                "type": "string",
+                "description": "Nome do contato",
+                "example": "Ana Souza"
+              },
+              "assignee_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Nome da pessoa responsável",
+                "example": "Ana Souza"
+              },
+              "conversation_status": {
+                "type": "string",
+                "description": "Situação da conversa",
+                "example": "pending"
+              },
+              "acknowledged_by_name": {
+                "type": "string",
+                "description": "Quem assumiu",
+                "example": "Carlos Lima"
+              },
+              "released_by_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Quem devolveu para a IA, ou nulo"
+              },
+              "acknowledged_at": {
+                "type": "string",
+                "description": "Data em que alguém assumiu",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "released_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Quando a conversa voltou para a IA, ou nulo"
+              },
+              "created_at": {
+                "type": "string",
+                "description": "Data de criação",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "ai_active": {
+                "type": "boolean",
+                "description": "Se a IA voltou a atender esta conversa",
+                "example": true
+              }
+            }
+          }
+        }
+      },
+      "crm_ai_mcp_access": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome",
+            "example": "Claude"
+          },
+          "token_hint": {
+            "type": "string",
+            "description": "Fim da chave, para reconhecer qual é",
+            "example": "a1B2"
+          },
+          "can_save_drafts": {
+            "type": "boolean",
+            "description": "Se o acesso pode salvar rascunhos",
+            "example": true
+          },
+          "can_write_articles": {
+            "type": "boolean",
+            "description": "Se o acesso pode escrever na Base de conhecimento",
+            "example": true
+          },
+          "can_test": {
+            "type": "boolean",
+            "description": "Se o acesso pode testar agentes, o que gasta crédito da IA",
+            "example": false
+          },
+          "can_publish": {
+            "type": "boolean",
+            "description": "Se o acesso pode publicar alterações nos agentes",
+            "example": false
+          },
+          "created_by": {
+            "type": "string",
+            "description": "Quem criou",
+            "example": "Ana Souza"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Último uso, ou nulo"
+          },
+          "working": {
+            "type": "boolean",
+            "description": "Se o acesso ainda funciona",
+            "example": true
+          }
+        }
+      },
+      "crm_ai_mcp_access_item": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Codex"
+              },
+              "token_hint": {
+                "type": "string",
+                "description": "Fim da chave, para reconhecer qual é",
+                "example": "a1B2"
+              },
+              "can_save_drafts": {
+                "type": "boolean",
+                "description": "Se o acesso pode salvar rascunhos",
+                "example": true
+              },
+              "can_write_articles": {
+                "type": "boolean",
+                "description": "Se o acesso pode escrever na Base de conhecimento",
+                "example": true
+              },
+              "can_test": {
+                "type": "boolean",
+                "description": "Se o acesso pode testar agentes, o que gasta crédito da IA",
+                "example": true
+              },
+              "can_publish": {
+                "type": "boolean",
+                "description": "Se o acesso pode publicar alterações nos agentes",
+                "example": false
+              },
+              "created_by": {
+                "type": "string",
+                "description": "Quem criou",
+                "example": "Ana Souza"
+              },
+              "created_at": {
+                "type": "string",
+                "description": "Data de criação",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "last_used_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Último uso, ou nulo"
+              },
+              "working": {
+                "type": "boolean",
+                "description": "Se o acesso ainda funciona",
+                "example": true
+              }
+            }
+          }
+        }
+      },
+      "crm_ai_settings": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "description": "Configuração da IA",
+            "properties": {
+              "id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "ID do registro",
+                "example": 12
+              },
+              "enabled": {
+                "type": "boolean",
+                "description": "Se está ligado",
+                "example": true
+              },
+              "monthly_budget_cents": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Limite mensal de gasto, em centavos de dólar",
+                "example": 10000
+              },
+              "alert_threshold_percent": {
+                "type": "integer",
+                "description": "Porcentagem do limite mensal que gera aviso",
+                "example": 80
+              },
+              "self_learning_enabled": {
+                "type": "boolean",
+                "description": "Se a IA sugere melhorias a partir das respostas da equipe",
+                "example": false
+              },
+              "agentless_provider": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Provedor usado nas funções sem agente",
+                "example": "openai"
+              },
+              "agentless_model": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Modelo usado nas funções sem agente",
+                "example": "gpt-6-luna"
+              },
+              "encryption_available": {
+                "type": "boolean",
+                "description": "Se o servidor consegue guardar as chaves com criptografia",
+                "example": true
+              },
+              "updated_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Data da última alteração",
+                "example": "2025-12-19T14:30:00Z"
+              }
+            }
+          },
+          "usage": {
+            "type": "object",
+            "description": "Uso do mês",
+            "properties": {
+              "timezone": {
+                "type": "string",
+                "description": "Fuso horário",
+                "example": "America/Sao_Paulo"
+              },
+              "period_start": {
+                "type": "string",
+                "description": "Início do mês",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "period_end": {
+                "type": "string",
+                "description": "Fim do mês",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "budget_cents": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Limite mensal, em centavos de dólar",
+                "example": 10000
+              },
+              "spent_cents": {
+                "type": "number",
+                "description": "Gasto até agora, em centavos de dólar",
+                "example": 0.0
+              },
+              "remaining_cents": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Quanto sobra do limite, em centavos de dólar",
+                "example": 7500.0
+              },
+              "percent_used": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Porcentagem do limite já usada",
+                "example": 25.0
+              },
+              "threshold_reached": {
+                "type": "boolean",
+                "description": "Se o gasto já passou do ponto de aviso",
+                "example": false
+              },
+              "calls_total": {
+                "type": "integer",
+                "description": "Pedidos feitos no mês",
+                "example": 0
+              },
+              "features": {
+                "type": "array",
+                "description": "Uso por função",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "feature": {
+                      "type": "string",
+                      "description": "Função que usou a IA",
+                      "example": "agent"
+                    },
+                    "calls": {
+                      "type": "integer",
+                      "description": "Pedidos feitos ao provedor",
+                      "example": 2
+                    },
+                    "ok": {
+                      "type": "integer",
+                      "description": "Vezes em que deu certo",
+                      "example": 1
+                    },
+                    "errors": {
+                      "type": "integer",
+                      "description": "Vezes em que deu erro",
+                      "example": 1
+                    },
+                    "blocked": {
+                      "type": "integer",
+                      "description": "Vezes em que a IA foi impedida de rodar",
+                      "example": 0
+                    },
+                    "cost_cents": {
+                      "type": "number",
+                      "description": "Custo, em centavos de dólar",
+                      "example": 2500.0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "blocked_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo do bloqueio, ou nulo quando está liberado",
+            "example": "provider_missing"
+          },
+          "provider_status": {
+            "type": "object",
+            "description": "Situação dos provedores de IA",
+            "properties": {
+              "configured": {
+                "type": "boolean",
+                "description": "Se algum provedor já tem chave",
+                "example": false
+              },
+              "agentless_ready": {
+                "type": "boolean",
+                "description": "Se as funções sem agente já podem funcionar",
+                "example": false
+              },
+              "providers": {
+                "type": "array",
+                "description": "Provedores de IA",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID do registro",
+                      "example": "openai"
+                    },
+                    "default_model": {
+                      "type": "string",
+                      "description": "Modelo sugerido",
+                      "example": "gpt-6-luna"
+                    },
+                    "models": {
+                      "type": "array",
+                      "description": "Modelos disponíveis",
+                      "items": {
+                        "type": "string",
+                        "example": "gpt-6-luna"
+                      }
+                    },
+                    "takes_audio": {
+                      "type": "boolean",
+                      "description": "Se o provedor ouve áudio",
+                      "example": true
+                    },
+                    "models_without_audio": {
+                      "type": "array",
+                      "description": "Modelos que não ouvem áudio",
+                      "items": {
+                        "type": "string",
+                        "example": "modelo-sem-audio"
+                      }
+                    },
+                    "models_without_images": {
+                      "type": "array",
+                      "description": "Modelos que não veem fotos",
+                      "items": {
+                        "type": "string",
+                        "example": "modelo-sem-fotos"
+                      }
+                    },
+                    "key_present": {
+                      "type": "boolean",
+                      "description": "Se há chave guardada. A chave nunca é devolvida",
+                      "example": false
+                    },
+                    "key_hint": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Fim da chave guardada",
+                      "example": "a1B2"
+                    },
+                    "key_updated_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Quando a chave foi trocada",
+                      "example": "2025-12-19T14:30:00Z"
+                    },
+                    "api_base_url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Endereço próprio do provedor, ou nulo quando usa o padrão"
+                    },
+                    "agentless": {
+                      "type": "boolean",
+                      "description": "Se este provedor é o usado nas funções sem agente, como sugestão e resumo",
+                      "example": false
+                    },
+                    "agents": {
+                      "type": "array",
+                      "description": "Agentes de IA que usam este provedor",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "ID"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nome"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "crm_attendance_item": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "status": {
+                "type": "string",
+                "description": "Situação",
+                "example": "open"
+              },
+              "contact_name": {
+                "type": "string",
+                "description": "Nome do contato",
+                "example": "Ana Souza"
+              },
+              "inbox_id": {
+                "type": "integer",
+                "description": "ID da caixa de entrada",
+                "example": 3
+              },
+              "inbox_name": {
+                "type": "string",
+                "description": "Nome da caixa de entrada",
+                "example": "WhatsApp Vendas"
+              },
+              "assignee_id": {
+                "type": "integer",
+                "description": "ID da pessoa responsável",
+                "example": 7
+              },
+              "assignee_name": {
+                "type": "string",
+                "description": "Nome da pessoa responsável",
+                "example": "Ana Souza"
+              },
+              "team_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Nome do time"
+              },
+              "waiting_since": {
+                "type": "string",
+                "description": "Desde quando o cliente espera",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "last_activity_at": {
+                "type": "string",
+                "description": "Última atividade",
+                "example": "2025-12-19T14:30:00Z"
+              }
+            }
+          }
+        }
+      },
       "crm_campaign": {
         "type": "object",
         "properties": {
@@ -8455,7 +9645,9 @@
               "inbox_ids": {
                 "type": "array",
                 "description": "IDs das caixas de entrada",
-                "items": {}
+                "items": {
+                  "type": "integer"
+                }
               },
               "stage_ids": {
                 "type": "array",
@@ -8617,7 +9809,9 @@
               "inboxes": {
                 "type": "array",
                 "description": "Nomes das caixas de entrada",
-                "items": {}
+                "items": {
+                  "type": "string"
+                }
               },
               "label": {
                 "type": [
@@ -8709,7 +9903,7 @@
                     "name": {
                       "type": "string",
                       "description": "Nome",
-                      "example": "WhatsApp da loja"
+                      "example": "WhatsApp Vendas"
                     }
                   }
                 },
@@ -8724,6 +9918,208 @@
                   "type": "string",
                   "description": "Data da última alteração",
                   "example": "2025-12-19T14:30:00Z"
+                }
+              }
+            }
+          }
+        }
+      },
+      "crm_company_memory": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "content": {
+                "type": "string",
+                "description": "Texto",
+                "example": "Abrimos às 9h."
+              },
+              "active": {
+                "type": "boolean",
+                "description": "Se está ligado",
+                "example": true
+              },
+              "source": {
+                "type": "string",
+                "description": "Origem",
+                "example": "manual"
+              },
+              "valid_until": {
+                "type": "string",
+                "description": "Último dia de validade, ou nulo",
+                "example": "2025-12-19"
+              },
+              "expired": {
+                "type": "boolean",
+                "description": "Se já passou da validade",
+                "example": false
+              },
+              "updated_at": {
+                "type": "integer",
+                "description": "Data da última alteração",
+                "example": 1766154600
+              },
+              "updated_by": {
+                "type": "string",
+                "description": "Quem alterou por último",
+                "example": "Ana Souza"
+              }
+            }
+          }
+        }
+      },
+      "crm_contact_lead": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "integer",
+            "description": "ID do contato",
+            "example": 90
+          },
+          "lead": {
+            "type": "boolean",
+            "description": "Se o contato é lead",
+            "example": false
+          }
+        }
+      },
+      "crm_contact_memory": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "content": {
+                "type": "string",
+                "description": "Texto",
+                "example": "Tem dois filhos."
+              },
+              "source": {
+                "type": "string",
+                "description": "Origem",
+                "example": "manual"
+              },
+              "created_at": {
+                "type": "integer",
+                "description": "Data de criação",
+                "example": 1766154600
+              },
+              "created_by": {
+                "type": "string",
+                "description": "Quem criou",
+                "example": "Ana Souza"
+              }
+            }
+          }
+        }
+      },
+      "crm_contact_opt_out": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "integer",
+            "description": "ID do contato",
+            "example": 90
+          },
+          "opted_out": {
+            "type": "boolean",
+            "description": "Se o contato saiu dos envios automáticos",
+            "example": false
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo",
+            "example": "keyword"
+          },
+          "keyword": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Palavra-chave",
+            "example": "SAIR"
+          },
+          "source_message_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Mensagem em que o cliente pediu para sair, ou nulo"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "created_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem criou"
+          },
+          "can_remove": {
+            "type": "boolean",
+            "description": "Se a pessoa pode tirar o bloqueio",
+            "example": false
+          },
+          "marketing_opted_out_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando o contato deixou de aceitar propaganda, ou nulo",
+            "example": "2025-12-19T14:30:00Z"
+          }
+        }
+      },
+      "crm_contact_owner": {
+        "type": "object",
+        "properties": {
+          "payload": {},
+          "meta": {
+            "type": "object",
+            "description": "Dados da página",
+            "properties": {
+              "can_manage": {
+                "type": "boolean",
+                "description": "Se a pessoa pode alterar",
+                "example": false
+              },
+              "people": {
+                "type": "array",
+                "description": "Pessoas que podem ser escolhidas",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "Ana Souza"
+                    }
+                  }
                 }
               }
             }
@@ -9057,7 +10453,9 @@
           "inbox_ids": {
             "type": "array",
             "description": "IDs das caixas de entrada",
-            "items": {}
+            "items": {
+              "type": "integer"
+            }
           },
           "stages": {
             "type": "array",
@@ -9197,12 +10595,12 @@
               "name": {
                 "type": "string",
                 "description": "Nome",
-                "example": "Carlos Lima"
+                "example": "Ana Souza"
               },
               "available_name": {
                 "type": "string",
                 "description": "Nome mostrado aos clientes",
-                "example": "Carlos Lima"
+                "example": "Ana Souza"
               },
               "thumbnail": {
                 "type": "string",
@@ -9220,6 +10618,1071 @@
             "type": "string",
             "description": "Data da última alteração",
             "example": "2025-12-19T14:30:00Z"
+          }
+        }
+      },
+      "crm_google_connection": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "Se já está configurado",
+            "example": true
+          },
+          "callback_url": {
+            "type": "string",
+            "description": "Endereço de retorno para cadastrar no Google",
+            "example": "https://exemplo.com.br/arquivo"
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Se está conectado",
+            "example": false
+          },
+          "connected_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando foi conectado",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "connected_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem conectou",
+            "example": "Ana Souza"
+          },
+          "token_status": {
+            "type": "string",
+            "description": "Situação do acesso",
+            "example": "missing"
+          },
+          "token_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Erro do acesso, ou nulo"
+          },
+          "ads": {
+            "type": "object",
+            "description": "Anúncios",
+            "properties": {
+              "accounts": {
+                "type": "array",
+                "description": "Contas de anúncios ligadas",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "external_id": {
+                      "type": "string",
+                      "description": "ID na plataforma de anúncios",
+                      "example": "900000001"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "Conta Loja Exemplo"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "description": "Moeda",
+                      "example": "BRL"
+                    },
+                    "time_zone": {
+                      "type": "string",
+                      "description": "Fuso horário",
+                      "example": "America/Sao_Paulo"
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Situação",
+                      "example": "pending"
+                    },
+                    "error": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Erro"
+                    },
+                    "last_synced_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Última atualização, ou nulo"
+                    },
+                    "retry_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Quando haverá nova tentativa, ou nulo"
+                    },
+                    "history_loaded": {
+                      "type": "boolean",
+                      "description": "Se o histórico de gasto já foi carregado",
+                      "example": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "crm_knowledge_file": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Política de trocas.docx"
+              },
+              "kind": {
+                "type": "string",
+                "description": "Tipo",
+                "example": "docx"
+              },
+              "byte_size": {
+                "type": "integer",
+                "description": "Tamanho do arquivo, em bytes",
+                "example": 723
+              },
+              "status": {
+                "type": "string",
+                "description": "Situação",
+                "example": "reading"
+              },
+              "failure": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Motivo de o arquivo não ter sido lido, ou nulo"
+              },
+              "active": {
+                "type": "boolean",
+                "description": "Se está ligado",
+                "example": true
+              },
+              "pages": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Páginas do arquivo, ou nulo"
+              },
+              "image_pages": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Páginas que eram imagem, lidas pela IA"
+              },
+              "created_at": {
+                "type": "integer",
+                "description": "Data de criação",
+                "example": 1766154600
+              }
+            }
+          }
+        }
+      },
+      "crm_knowledge_item": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "title": {
+                "type": "string",
+                "description": "Título",
+                "example": "Entrega"
+              },
+              "content": {
+                "type": "string",
+                "description": "Texto",
+                "example": "Até 5 dias."
+              },
+              "active": {
+                "type": "boolean",
+                "description": "Se está ligado",
+                "example": true
+              },
+              "source": {
+                "type": "string",
+                "description": "Origem",
+                "example": "manual"
+              },
+              "crm_ai_agent_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "ID do agente de IA"
+              },
+              "crm_ai_agent_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Nome do agente de IA"
+              },
+              "updated_at": {
+                "type": "integer",
+                "description": "Data da última alteração",
+                "example": 1766154600
+              },
+              "mcp_access_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Nome do acesso MCP que escreveu, ou nulo"
+              },
+              "replaces_title": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Título do texto que esta proposta substitui, ou nulo"
+              },
+              "replaces_changed": {
+                "type": "boolean",
+                "description": "Se o texto original mudou depois desta proposta",
+                "example": false
+              },
+              "revision": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Código da versão do texto. Envie de volta ao aprovar, para não aprovar algo que mudou"
+              }
+            }
+          }
+        }
+      },
+      "crm_lead_rule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome",
+            "example": "Entrada"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Se está ligado",
+            "example": false
+          },
+          "incomplete": {
+            "type": "boolean",
+            "description": "Se a regra perdeu a caixa, a etiqueta ou a fonte da condição e precisa ser editada",
+            "example": false
+          },
+          "condition_type": {
+            "type": "string",
+            "description": "Condição da regra",
+            "example": "first_message"
+          },
+          "inbox_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID da caixa de entrada"
+          },
+          "inbox_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome da caixa de entrada"
+          },
+          "label_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID da etiqueta"
+          },
+          "label_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome da etiqueta"
+          },
+          "lead_source_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID da fonte de captação"
+          },
+          "lead_source_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome da fonte de captação"
+          },
+          "any_lead_source": {
+            "type": "boolean",
+            "description": "Se a regra vale para qualquer fonte de captação",
+            "example": false
+          },
+          "keyword": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Palavra-chave",
+            "example": "orçamento"
+          },
+          "whatsapp_flow_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID do formulário"
+          },
+          "whatsapp_flow_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do formulário"
+          },
+          "funnel_id": {
+            "type": "integer",
+            "description": "ID do funil",
+            "example": 5
+          },
+          "funnel_name": {
+            "type": "string",
+            "description": "Nome do funil",
+            "example": "Vendas"
+          },
+          "stage_id": {
+            "type": "integer",
+            "description": "ID da etapa",
+            "example": 34
+          },
+          "stage_name": {
+            "type": "string",
+            "description": "Nome da etapa",
+            "example": "Proposta enviada"
+          },
+          "target_inbox_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID da caixa em que a conversa é aberta, ou nulo",
+            "example": 12
+          },
+          "target_inbox_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome da caixa em que a conversa é aberta, ou nulo",
+            "example": "WhatsApp Vendas"
+          },
+          "assignee_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID da pessoa responsável",
+            "example": 7
+          },
+          "assignee_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome da pessoa responsável",
+            "example": "Ana Souza"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          }
+        }
+      },
+      "crm_lead_source": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome",
+            "example": "Site"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Se está ligado",
+            "example": false
+          },
+          "labels": {
+            "type": "array",
+            "description": "Etiquetas",
+            "items": {
+              "type": "string"
+            }
+          },
+          "field_mapping": {
+            "type": "object",
+            "description": "Nome que cada campo tem no seu formulário"
+          },
+          "form_fields": {
+            "type": "array",
+            "description": "Campos do formulário da fonte",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "Campo",
+                  "example": "name"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Tipo",
+                  "example": "standard"
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Se está ligado",
+                  "example": true
+                },
+                "form_key": {
+                  "type": "string",
+                  "description": "Nome do campo no seu formulário",
+                  "example": ""
+                },
+                "required": {
+                  "type": "boolean",
+                  "description": "Se é obrigatório",
+                  "example": false
+                }
+              }
+            }
+          },
+          "require_contact_identity": {
+            "type": "boolean",
+            "description": "Se o lead precisa de nome e de e-mail ou telefone",
+            "example": true
+          },
+          "public_url": {
+            "type": "string",
+            "description": "Endereço que recebe os leads",
+            "example": "https://exemplo.com.br/arquivo"
+          },
+          "received_count": {
+            "type": "integer",
+            "description": "Quantidade de leads recebidos",
+            "example": 0
+          },
+          "last_received_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Último recebimento, ou nulo"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "converted_rule_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID da regra criada a partir das configurações antigas da fonte, ou nulo"
+          },
+          "rules": {
+            "type": "array",
+            "description": "Regras que usam esta fonte",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "ID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome"
+                }
+              }
+            }
+          },
+          "mapping_fields": {
+            "type": "array",
+            "description": "Campos que podem ser ligados ao seu formulário",
+            "items": {
+              "type": "string",
+              "example": "name"
+            }
+          },
+          "default_keys": {
+            "type": "object",
+            "description": "Nomes que a fonte já reconhece sozinha em cada campo",
+            "properties": {
+              "name": {
+                "type": "array",
+                "description": "Nome",
+                "items": {
+                  "type": "string",
+                  "example": "nome"
+                }
+              },
+              "email": {
+                "type": "array",
+                "description": "E-mail",
+                "items": {
+                  "type": "string",
+                  "example": "email"
+                }
+              },
+              "phone": {
+                "type": "array",
+                "description": "Nomes aceitos para o telefone",
+                "items": {
+                  "type": "string",
+                  "example": "phone"
+                }
+              },
+              "title": {
+                "type": "array",
+                "description": "Título",
+                "items": {
+                  "type": "string",
+                  "example": "title"
+                }
+              },
+              "value": {
+                "type": "array",
+                "description": "Nomes aceitos para o valor",
+                "items": {
+                  "type": "string",
+                  "example": "value"
+                }
+              },
+              "notes": {
+                "type": "array",
+                "description": "Nomes aceitos para a observação",
+                "items": {
+                  "type": "string",
+                  "example": "message"
+                }
+              }
+            }
+          }
+        }
+      },
+      "crm_meta_connection": {
+        "type": "object",
+        "properties": {
+          "module_enabled": {
+            "type": "boolean",
+            "description": "Se o módulo está ligado na conta",
+            "example": false
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Se está ligado",
+            "example": false
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Se está pronto para enviar eventos",
+            "example": false
+          },
+          "graph_version": {
+            "type": "string",
+            "description": "Versão da API da Meta",
+            "example": "v27.0"
+          },
+          "token_configured": {
+            "type": "boolean",
+            "description": "Se há acesso guardado. Ele nunca é devolvido",
+            "example": true
+          },
+          "token_status": {
+            "type": "string",
+            "description": "Situação do acesso",
+            "example": "ok"
+          },
+          "token_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Erro do acesso, ou nulo"
+          },
+          "token_checked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Última conferência do acesso, ou nulo"
+          },
+          "required_permissions": {
+            "type": "array",
+            "description": "Permissões que o acesso da Meta precisa ter",
+            "items": {
+              "type": "string",
+              "example": "whatsapp_business_management"
+            }
+          },
+          "test_event_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Código de teste da Meta, ou nulo"
+          },
+          "test_mode": {
+            "type": "boolean",
+            "description": "Se os eventos saem como teste",
+            "example": false
+          },
+          "ldu_enabled": {
+            "type": "boolean",
+            "description": "Se o uso limitado de dados da Meta está ligado",
+            "example": false
+          },
+          "currency": {
+            "type": "string",
+            "description": "Moeda",
+            "example": "BRL"
+          },
+          "terms_version": {
+            "type": "string",
+            "description": "Versão dos termos",
+            "example": "2025-12-19"
+          },
+          "terms_accepted": {
+            "type": "boolean",
+            "description": "Se os termos foram aceitos",
+            "example": true
+          },
+          "terms_accepted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando os termos foram aceitos",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "terms_accepted_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem aceitou os termos"
+          },
+          "last_test": {
+            "type": "object",
+            "description": "Último teste feito",
+            "properties": {
+              "at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Quando foi feito, ou nulo"
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Resultado, ou nulo"
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Mensagem"
+              }
+            }
+          },
+          "events": {
+            "type": "array",
+            "description": "Histórico",
+            "items": {
+              "type": "string",
+              "example": "LeadSubmitted"
+            }
+          },
+          "summary": {
+            "type": "object",
+            "description": "Resumo",
+            "properties": {
+              "last_sent_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Último envio, ou nulo"
+              },
+              "sent_24h": {
+                "type": "integer",
+                "description": "Enviados nas últimas 24 horas",
+                "example": 0
+              },
+              "failed_24h": {
+                "type": "integer",
+                "description": "Falhas nas últimas 24 horas",
+                "example": 0
+              },
+              "waiting": {
+                "type": "integer",
+                "description": "Esperando envio",
+                "example": 0
+              }
+            }
+          },
+          "alert": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Aviso de problema nos envios, ou nulo",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "description": "Tipo do aviso",
+                "example": "silence"
+              },
+              "message": {
+                "type": "string",
+                "description": "Mensagem",
+                "example": "2 eventos não chegaram à Meta."
+              },
+              "at": {
+                "type": "string",
+                "description": "Data e hora",
+                "example": "2025-12-19T14:30:00Z"
+              }
+            }
+          },
+          "inboxes": {
+            "type": "array",
+            "description": "Caixas de entrada",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "ID do registro",
+                  "example": 12
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome",
+                  "example": "WhatsApp Vendas"
+                },
+                "provider": {
+                  "type": "string",
+                  "description": "Provedor",
+                  "example": "whatsapp_cloud"
+                },
+                "waba_id": {
+                  "type": "string",
+                  "description": "ID da conta do WhatsApp Business",
+                  "example": "123456789"
+                },
+                "unsupported_reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Por que esta caixa não pode ser usada, ou nulo"
+                },
+                "dataset_id": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "ID do conjunto de dados na Meta"
+                },
+                "page_id": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "ID da página na Meta"
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Se está ligado",
+                  "example": true
+                },
+                "linked_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Quando a ligação com a Meta foi feita, ou nulo"
+                }
+              }
+            }
+          },
+          "ads": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Anúncios",
+            "properties": {
+              "permission": {
+                "type": "string",
+                "description": "Situação da permissão de anúncios do acesso: `unchecked` quando ainda não foi conferida",
+                "example": "unchecked"
+              },
+              "required_permission": {
+                "type": "string",
+                "description": "Permissão que a Meta precisa liberar",
+                "example": "ads_read"
+              },
+              "accounts": {
+                "type": "array",
+                "description": "Contas de anúncios ligadas",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          }
+        }
+      },
+      "crm_send_guard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID do registro",
+            "example": 12
+          },
+          "inbox_id": {
+            "type": "integer",
+            "description": "ID da caixa de entrada",
+            "example": 3
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Se está ligado",
+            "example": false
+          },
+          "min_interval_seconds": {
+            "type": "integer",
+            "description": "Espera mínima entre envios, em segundos",
+            "example": 0
+          },
+          "random_delay_min_seconds": {
+            "type": "integer",
+            "description": "Espera extra mínima, sorteada, em segundos",
+            "example": 0
+          },
+          "random_delay_max_seconds": {
+            "type": "integer",
+            "description": "Espera extra máxima, sorteada, em segundos",
+            "example": 0
+          },
+          "window_start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hora em que os envios começam",
+            "example": "08:00"
+          },
+          "window_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hora em que os envios param",
+            "example": "18:00"
+          },
+          "window_days": {
+            "type": "array",
+            "description": "Dias com envio, de 0 (domingo) a 6 (sábado)",
+            "items": {
+              "type": "integer",
+              "example": 0
+            }
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Fuso horário",
+            "example": "UTC"
+          },
+          "effective_timezone": {
+            "type": "string",
+            "description": "Fuso horário usado de fato",
+            "example": "America/Sao_Paulo"
+          },
+          "hourly_cap": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Máximo de envios por hora, ou nulo quando não há limite",
+            "example": 20
+          },
+          "daily_cap": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Máximo de envios por dia, ou nulo quando não há limite"
+          },
+          "max_bubble_chars": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Máximo de letras por balão, ou nulo"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          }
+        }
+      },
+      "crm_send_settings": {
+        "type": "object",
+        "properties": {
+          "opt_out_keywords": {
+            "type": "array",
+            "description": "Palavras que tiram o cliente dos envios automáticos",
+            "items": {
+              "type": "string",
+              "example": "SAIR"
+            }
+          },
+          "default_keywords": {
+            "type": "array",
+            "description": "Palavras padrão para sair da lista",
+            "items": {
+              "type": "string",
+              "example": "SAIR"
+            }
+          },
+          "opt_out_enabled": {
+            "type": "boolean",
+            "description": "Se o cliente pode sair da lista por palavra-chave",
+            "example": true
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Se os envios automáticos estão pausados",
+            "example": false
+          },
+          "paused_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data em que foi pausado"
+          },
+          "pause_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo da pausa, ou nulo"
+          },
+          "paused_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem pausou, ou nulo"
+          },
+          "queued_count": {
+            "type": "integer",
+            "description": "Envios esperando a vez",
+            "example": 0
+          },
+          "opted_out_count": {
+            "type": "integer",
+            "description": "Contatos que pediram para não receber",
+            "example": 0
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data da última alteração"
           }
         }
       },
@@ -9374,12 +11837,12 @@
               "name": {
                 "type": "string",
                 "description": "Nome",
-                "example": "Carlos Lima"
+                "example": "Ana Souza"
               },
               "available_name": {
                 "type": "string",
                 "description": "Nome mostrado aos clientes",
-                "example": "Carlos Lima"
+                "example": "Ana Souza"
               },
               "thumbnail": {
                 "type": "string",
@@ -9554,7 +12017,7 @@
                     "name": {
                       "type": "string",
                       "description": "Nome",
-                      "example": "Carlos Lima"
+                      "example": "Ana Souza"
                     }
                   }
                 },
@@ -9565,6 +12028,101 @@
                 }
               }
             }
+          }
+        }
+      },
+      "mailbox_draft": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "mode": {
+            "type": "string",
+            "description": "Tipo do rascunho: novo, resposta ou encaminhamento",
+            "example": "new"
+          },
+          "inbox_id": {
+            "type": "integer",
+            "description": "ID da caixa de entrada",
+            "example": 3
+          },
+          "inbox_name": {
+            "type": "string",
+            "description": "Nome da caixa de entrada",
+            "example": "WhatsApp Vendas"
+          },
+          "conversation_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Número da conversa",
+            "example": 128
+          },
+          "forwarded_message_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID da mensagem encaminhada, ou nulo",
+            "example": 12
+          },
+          "to_emails": {
+            "type": "array",
+            "description": "Destinatários",
+            "items": {
+              "type": "string",
+              "example": "ana.souza@exemplo.com.br"
+            }
+          },
+          "cc_emails": {
+            "type": "array",
+            "description": "Destinatários em cópia",
+            "items": {
+              "type": "string",
+              "example": "ana.souza@exemplo.com.br"
+            }
+          },
+          "bcc_emails": {
+            "type": "array",
+            "description": "Destinatários em cópia oculta",
+            "items": {
+              "type": "string"
+            }
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Assunto",
+            "example": "Plano de atendimento"
+          },
+          "snippet": {
+            "type": "string",
+            "description": "Começo do texto",
+            "example": "Olá! Segue a proposta em anexo."
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Data de criação",
+            "example": 1766154600
+          },
+          "updated_at": {
+            "type": "integer",
+            "description": "Data da última alteração",
+            "example": 1766154600
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Texto",
+            "example": "Olá! Segue a proposta em anexo."
           }
         }
       },
@@ -9656,7 +12214,7 @@
           "inbox_name": {
             "type": "string",
             "description": "Nome da caixa de entrada",
-            "example": "WhatsApp da loja"
+            "example": "WhatsApp Vendas"
           },
           "acknowledged_by_name": {
             "type": [
@@ -9703,7 +12261,9 @@
           "events": {
             "type": "array",
             "description": "Histórico",
-            "items": {}
+            "items": {
+              "type": "object"
+            }
           }
         }
       },
@@ -9798,7 +12358,7 @@
           "inbox_name": {
             "type": "string",
             "description": "Nome da caixa de entrada",
-            "example": "WhatsApp da loja"
+            "example": "WhatsApp Vendas"
           },
           "acknowledged_by_name": {
             "type": [
@@ -9822,6 +12382,538 @@
               "null"
             ],
             "description": "Nome do agente de IA"
+          }
+        }
+      },
+      "twilio_voice_call": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "display_id": {
+            "type": "integer",
+            "description": "Número da conversa",
+            "example": 128
+          },
+          "account_id": {
+            "type": "integer",
+            "description": "ID da conta",
+            "example": 12
+          },
+          "inbox_id": {
+            "type": "integer",
+            "description": "ID da caixa de entrada",
+            "example": 3
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "completed"
+          },
+          "direction": {
+            "type": "string",
+            "description": "Sentido: `inbound` (recebida) ou `outbound` (feita)",
+            "example": "inbound"
+          },
+          "agent_id": {
+            "type": "integer",
+            "description": "ID de quem atende",
+            "example": 12
+          },
+          "from_number": {
+            "type": "string",
+            "description": "Número de quem ligou",
+            "example": "+5511999990000"
+          },
+          "to_number": {
+            "type": "string",
+            "description": "Número chamado",
+            "example": "+5511999990000"
+          },
+          "duration_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Duração, em segundos",
+            "example": 60
+          },
+          "recording_duration": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Duração da gravação, em segundos"
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo da falha"
+          },
+          "inbox_name": {
+            "type": "string",
+            "description": "Nome da caixa de entrada",
+            "example": "WhatsApp Vendas"
+          },
+          "inbox_phone_number": {
+            "type": "string",
+            "description": "Telefone da caixa",
+            "example": "+5511999990000"
+          },
+          "conversation_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Número da conversa"
+          },
+          "agent_name": {
+            "type": "string",
+            "description": "Nome do agente de IA",
+            "example": "Atendente virtual"
+          },
+          "contact": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Contato"
+          },
+          "has_recording": {
+            "type": "boolean",
+            "description": "Se há gravação",
+            "example": false
+          },
+          "recordings_count": {
+            "type": "integer",
+            "description": "Quantidade de gravações",
+            "example": 0
+          },
+          "transfer": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Passagem da ligação para outra pessoa, ou nulo",
+            "properties": {
+              "state": {
+                "type": "string",
+                "description": "Situação",
+                "example": "ringing"
+              },
+              "returned": {
+                "type": "boolean",
+                "description": "Se a ligação voltou para quem passou",
+                "example": false
+              },
+              "declined": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Se a outra pessoa recusou. Nulo enquanto toca"
+              },
+              "started_at": {
+                "type": "integer",
+                "description": "Início",
+                "example": 1766154600
+              },
+              "from_agent_id": {
+                "type": "integer",
+                "description": "ID de quem passou a ligação",
+                "example": 12
+              },
+              "from_agent_name": {
+                "type": "string",
+                "description": "Nome de quem passou a ligação",
+                "example": "Ana Souza"
+              },
+              "to_agent_id": {
+                "type": "integer",
+                "description": "ID de quem recebe a ligação",
+                "example": 12
+              },
+              "to_agent_name": {
+                "type": "string",
+                "description": "Nome de quem recebe a ligação",
+                "example": "Bruno Lima"
+              }
+            }
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Data de criação",
+            "example": 1766154600
+          },
+          "answered_at": {
+            "type": "integer",
+            "description": "Quando foi atendida",
+            "example": 1766154600
+          },
+          "ended_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Data em que terminou",
+            "example": 1766154600
+          }
+        }
+      },
+      "waha_session": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "SCAN_QR_CODE"
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Se está conectado",
+            "example": false
+          },
+          "me_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do WhatsApp conectado, ou nulo"
+          },
+          "me_phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Número do WhatsApp conectado, ou nulo"
+          },
+          "phone_mismatch": {
+            "type": "boolean",
+            "description": "Se o número conectado é diferente do número da caixa",
+            "example": false
+          },
+          "qr_code": {
+            "type": "string",
+            "description": "Imagem do QR Code para conectar, ou nulo",
+            "example": "data:image/png;base64,iVBORw0KGgo="
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Último erro da conexão, ou nulo"
+          }
+        }
+      },
+      "whatsapp_flow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "inbox_id": {
+            "type": "integer",
+            "description": "ID da caixa de entrada",
+            "example": 3
+          },
+          "flow_id": {
+            "type": "string",
+            "description": "ID do follow-up",
+            "example": "777"
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome",
+            "example": "Rascunho"
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "DRAFT"
+          },
+          "categories": {
+            "type": "array",
+            "description": "Categorias do formulário",
+            "items": {
+              "type": "string",
+              "example": "SURVEY"
+            }
+          },
+          "json_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Versão do formato das telas, ou nulo"
+          },
+          "validation_errors": {
+            "type": "array",
+            "description": "Erros que a Meta encontrou nas telas",
+            "items": {
+              "type": "object"
+            }
+          },
+          "screens": {
+            "type": "array",
+            "description": "Telas do formulário",
+            "items": {
+              "type": "object"
+            }
+          },
+          "field_labels": {
+            "type": "object",
+            "description": "Nome de cada campo do formulário"
+          },
+          "field_options": {
+            "type": "object",
+            "description": "Opções dos campos de escolha"
+          },
+          "contact_mapping": {
+            "type": "object",
+            "description": "Campo do contato que cada resposta do formulário preenche"
+          },
+          "synced_at": {
+            "type": "integer",
+            "description": "Última cópia dos dados da Meta",
+            "example": 1766154600
+          },
+          "has_local_pages": {
+            "type": "boolean",
+            "description": "Se as telas estão guardadas neste sistema",
+            "example": false
+          },
+          "pages_pending": {
+            "type": "boolean",
+            "description": "Se as telas mudaram aqui e ainda não foram aceitas pela Meta",
+            "example": false
+          },
+          "lead_rules": {
+            "type": "array",
+            "description": "Regras de leads que usam este formulário",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "ID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome"
+                }
+              }
+            }
+          }
+        }
+      },
+      "whatsapp_voice_call": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "display_id": {
+            "type": "integer",
+            "description": "Número da conversa",
+            "example": 128
+          },
+          "account_id": {
+            "type": "integer",
+            "description": "ID da conta",
+            "example": 12
+          },
+          "inbox_id": {
+            "type": "integer",
+            "description": "ID da caixa de entrada",
+            "example": 3
+          },
+          "inbox_name": {
+            "type": "string",
+            "description": "Nome da caixa de entrada",
+            "example": "WhatsApp Vendas"
+          },
+          "conversation_id": {
+            "type": "integer",
+            "description": "Número da conversa",
+            "example": 128
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "rejected"
+          },
+          "direction": {
+            "type": "string",
+            "description": "Sentido: `inbound` (recebida) ou `outbound` (feita)",
+            "example": "inbound"
+          },
+          "agent_id": {
+            "type": "integer",
+            "description": "ID de quem atende",
+            "example": 12
+          },
+          "agent_name": {
+            "type": "string",
+            "description": "Nome do agente de IA",
+            "example": "Atendente virtual"
+          },
+          "contact": {
+            "type": "object",
+            "description": "Contato",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Ana Souza"
+              },
+              "phone_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Telefone"
+              },
+              "thumbnail": {
+                "type": "string",
+                "description": "Endereço da foto",
+                "example": ""
+              }
+            }
+          },
+          "duration_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Duração, em segundos"
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo da falha"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Código do problema, ou nulo"
+          },
+          "has_sdp_answer": {
+            "type": "boolean",
+            "description": "Se a ligação feita já tem resposta técnica do áudio",
+            "example": false
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Data de criação",
+            "example": 1766154600
+          },
+          "ring_expires_at": {
+            "type": "integer",
+            "description": "Até quando a ligação toca",
+            "example": 1766154600
+          },
+          "answered_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando foi atendida"
+          },
+          "ended_at": {
+            "type": "integer",
+            "description": "Data em que terminou",
+            "example": 1766154600
+          }
+        }
+      },
+      "whatsapp_voice_call_settings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Se está ligado",
+            "example": false
+          },
+          "outbound_enabled": {
+            "type": "boolean",
+            "description": "Se dá para fazer ligações por esta caixa",
+            "example": false
+          },
+          "capture": {
+            "type": "object",
+            "description": "Gravação e transcrição da ligação",
+            "properties": {
+              "record": {
+                "type": "boolean",
+                "description": "Se a ligação é gravada",
+                "example": false
+              },
+              "transcribe": {
+                "type": "boolean",
+                "description": "Se a ligação é transcrita",
+                "example": false
+              },
+              "purpose": {
+                "type": "string",
+                "description": "Motivo da gravação informado ao cliente",
+                "example": "Qualidade do atendimento"
+              },
+              "language": {
+                "type": "string",
+                "description": "Idioma da transcrição",
+                "example": "pt"
+              }
+            }
+          },
+          "capture_languages": {
+            "type": "array",
+            "description": "Idiomas aceitos na transcrição",
+            "items": {
+              "type": "string",
+              "example": "pt"
+            }
+          },
+          "embedded_signup": {
+            "type": "boolean",
+            "description": "Se o número entrou pelo cadastro da Meta dentro do sistema",
+            "example": true
+          },
+          "phone_number": {
+            "type": "string",
+            "description": "Telefone",
+            "example": "+5511999990000"
+          },
+          "webhook_url": {
+            "type": "string",
+            "description": "Endereço que a Meta usa para avisar o sistema",
+            "example": "https://exemplo.com.br/arquivo"
+          },
+          "last_calls_event_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Último aviso de ligação recebido da Meta",
+            "example": "2025-12-19T14:30:00Z"
           }
         }
       }
@@ -10150,7 +13242,30 @@
         "Metas",
         "Casos",
         "Follow-ups",
-        "Campanhas do CRM"
+        "Campanhas do CRM",
+        "Leads e fontes de captação",
+        "Regras de leads",
+        "Anúncios",
+        "Links de anúncio",
+        "Conexão com a Meta",
+        "Conexão com o Google Ads",
+        "Agentes de IA",
+        "Passagens para pessoas",
+        "Uso da IA",
+        "Base de conhecimento",
+        "Memória da empresa",
+        "Memória do contato",
+        "Atendimento",
+        "Lembretes",
+        "Pagamento",
+        "Videochamada",
+        "Exportação de conversa",
+        "WhatsApp Flows",
+        "Ligações",
+        "Envios automáticos",
+        "Conexão WAHA",
+        "Webmail",
+        "Operações em massa"
       ]
     },
     {
@@ -10188,7 +13303,14 @@
         "Conversation Assignments",
         "Canned Responses",
         "Custom Filters",
-        "Casos"
+        "Casos",
+        "Atendimento",
+        "Lembretes",
+        "Pagamento",
+        "Videochamada",
+        "Exportação de conversa",
+        "Ligações",
+        "Operações em massa"
       ]
     },
     {
@@ -10197,7 +13319,8 @@
         "Contacts",
         "Contact Labels",
         "Custom Attributes",
-        "Labels"
+        "Labels",
+        "Memória do contato"
       ]
     },
     {
@@ -10208,13 +13331,38 @@
         "Cartões do funil",
         "Follow-ups",
         "Campanhas do CRM",
+        "Envios automáticos",
         "Campaigns"
+      ]
+    },
+    {
+      "name": "Leads e anúncios",
+      "tags": [
+        "Leads e fontes de captação",
+        "Regras de leads",
+        "Anúncios",
+        "Links de anúncio",
+        "Conexão com a Meta",
+        "Conexão com o Google Ads"
+      ]
+    },
+    {
+      "name": "Inteligência artificial",
+      "tags": [
+        "Agentes de IA",
+        "Passagens para pessoas",
+        "Uso da IA",
+        "Base de conhecimento",
+        "Memória da empresa"
       ]
     },
     {
       "name": "Canais e automação",
       "tags": [
         "Inboxes",
+        "WhatsApp Flows",
+        "Conexão WAHA",
+        "Webmail",
         "Account AgentBots",
         "Automation Rule",
         "Webhooks",

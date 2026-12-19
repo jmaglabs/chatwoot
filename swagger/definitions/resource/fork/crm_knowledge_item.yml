@@ -1,0 +1,58 @@
+type: object
+properties:
+  payload:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      title:
+        type: string
+        description: Título
+        example: Entrega
+      content:
+        type: string
+        description: Texto
+        example: Até 5 dias.
+      active:
+        type: boolean
+        description: Se está ligado
+        example: true
+      source:
+        type: string
+        description: Origem
+        example: manual
+      crm_ai_agent_id:
+        type:
+          - integer
+          - 'null'
+        description: ID do agente de IA
+      crm_ai_agent_name:
+        type:
+          - string
+          - 'null'
+        description: Nome do agente de IA
+      updated_at:
+        type: integer
+        description: Data da última alteração
+        example: 1766154600
+      mcp_access_name:
+        type:
+          - string
+          - 'null'
+        description: Nome do acesso MCP que escreveu, ou nulo
+      replaces_title:
+        type:
+          - string
+          - 'null'
+        description: Título do texto que esta proposta substitui, ou nulo
+      replaces_changed:
+        type: boolean
+        description: Se o texto original mudou depois desta proposta
+        example: false
+      revision:
+        type:
+          - string
+          - 'null'
+        description: Código da versão do texto. Envie de volta ao aprovar, para não aprovar algo que mudou

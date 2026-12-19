@@ -1,0 +1,50 @@
+type: object
+properties:
+  payload:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Promoção de verão
+      title:
+        type: string
+        description: Título
+        example: Loja
+      description:
+        type:
+          - string
+          - 'null'
+        description: Descrição
+      message:
+        type: string
+        description: Mensagem
+        example: Oi
+      inbox_id:
+        type: integer
+        description: ID da caixa de entrada
+        example: 3
+      url:
+        type: string
+        description: Endereço
+        example: https://exemplo.com.br/arquivo
+      clicks_count:
+        type: integer
+        description: Quantidade de mensagens que vieram dele
+        example: 0
+      conversations_count:
+        type: integer
+        description: Quantidade de conversas
+        example: 0
+      inbox_name:
+        type: string
+        description: Nome da caixa de entrada
+        example: WhatsApp Vendas
+      created_at:
+        type: integer
+        description: Data de criação
+        example: 1766154600

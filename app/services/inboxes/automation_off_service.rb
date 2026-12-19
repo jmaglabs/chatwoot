@@ -1,5 +1,5 @@
 # "Nenhum" in the inbox settings: nothing answers on its own in this inbox any
-# more. Removes what is connected here (internal AI agents, the external bot
+# more. Removes what is connected here (internal AI agent or router, the external bot
 # and Dialogflow), never the agents or bots themselves, which stay in their
 # other inboxes, and gives the conversations they were answering to the team.
 #
@@ -11,6 +11,7 @@ class Inboxes::AutomationOffService
   def perform
     ActiveRecord::Base.transaction do
       CrmAiAgentInbox.where(inbox_id: inbox.id).destroy_all
+      CrmAiRouterInbox.where(inbox_id: inbox.id).destroy_all
       AgentBotInbox.where(inbox_id: inbox.id).delete_all
       turn_off_dialogflow
       detach_bots_from_conversations
@@ -38,7 +39,7 @@ class Inboxes::AutomationOffService
   end
 
   def cancel_queued_answers
-    CrmOutboundMessage.queued.where(inbox_id: inbox.id, source_type: Crm::AiAgents::OUTBOUND_SOURCE)
+    CrmOutboundMessage.queued.where(inbox_id: inbox.id, source_type: Crm::AiAgents::WAITING_SOURCES)
                       .update_all(status: CrmOutboundMessage.statuses[:cancelled], updated_at: Time.current)
   end
   # rubocop:enable Rails/SkipsModelValidations

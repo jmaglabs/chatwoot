@@ -38,7 +38,8 @@
         "CRM_GOALS": "Metas de vendas",
         "PERSON_EXPORTS": "Dados da pessoa (exportações)",
         "EXTERNAL_AI": "IA externa (agentes de IA)",
-        "AI_AGENT_INBOXES": "Agentes de IA das caixas"
+        "AI_AGENT_INBOXES": "Agentes de IA das caixas",
+        "AI_ROUTER_INBOXES": "Roteadores de IA das caixas"
       },
       "SORT": {
         "NEWEST": "Mais recentes primeiro",
@@ -109,6 +110,10 @@
     "CRM_AI_AGENT_INBOX": {
       "ADD": "{agentName} colocou o agente de IA (#{aiAgentId}) na caixa de entrada (#{inboxId})",
       "REMOVE": "{agentName} tirou o agente de IA (#{aiAgentId}) da caixa de entrada (#{inboxId})"
+    },
+    "CRM_AI_ROUTER_INBOX": {
+      "ADD": "{agentName} colocou o roteador de IA (#{aiRouterId}) na caixa de entrada (#{inboxId})",
+      "REMOVE": "{agentName} tirou o roteador de IA (#{aiRouterId}) da caixa de entrada (#{inboxId})"
     },
     "TEAM_MEMBER": {
       "ADD": "{agentName} adicionou {user} ao time (#{team_id})",

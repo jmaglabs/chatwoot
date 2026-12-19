@@ -314,7 +314,7 @@ funnels_members:
                       available_name:
                         type: string
                         description: Nome mostrado aos clientes
-                        example: Shandra
+                        example: Ana Souza
                       email:
                         type: string
                         description: E-mail
@@ -394,7 +394,7 @@ funnels_members:
                       available_name:
                         type: string
                         description: Nome mostrado aos clientes
-                        example: Boyd
+                        example: Ana Souza
                       email:
                         type: string
                         description: E-mail
@@ -1138,6 +1138,7 @@ funnels_tasks:
                       description: Quantidade de cartões por etapa, com o ID da etapa como chave
                       additionalProperties:
                         type: integer
+                        description: Cartões nesta etapa
                         example: 1
       '401':
         description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
@@ -1723,7 +1724,7 @@ conversations_crm_tasks:
                       name:
                         type: string
                         description: Nome
-                        example: Funil 9
+                        example: Vendas
                       stages:
                         type: array
                         description: Etapas, na ordem do quadro
@@ -2081,11 +2082,11 @@ goals_progress:
                           name:
                             type: string
                             description: Nome
-                            example: Carlos Lima
+                            example: Ana Souza
                           available_name:
                             type: string
                             description: Nome mostrado aos clientes
-                            example: Carlos Lima
+                            example: Ana Souza
                           thumbnail:
                             type: string
                             description: Endereço da foto

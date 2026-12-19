@@ -4,7 +4,6 @@ json.payload @agents do |agent|
 end
 json.meta do
   json.capabilities CrmAiAgent::CAPABILITIES
-  json.roles CrmAiAgent::ROLES
   json.active_capabilities CrmAiAgent::ACTIVE_CAPABILITIES
   json.max_instructions CrmAiAgent::MAX_INSTRUCTIONS
   json.knowledge_scopes CrmAiAgent::KNOWLEDGE_SCOPES

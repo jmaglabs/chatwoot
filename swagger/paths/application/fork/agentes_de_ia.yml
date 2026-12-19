@@ -1,0 +1,1710 @@
+crm_ai_agents:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Agentes de IA
+    operationId: listar-agentes-de-ia
+    summary: Listar agentes de IA
+    description: Lista os agentes de IA, com as caixas em que respondem.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/crm_ai_agent'
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    capabilities:
+                      type: array
+                      description: Tudo o que um agente pode fazer
+                      items:
+                        type: string
+                        example: handoff
+                    roles:
+                      type: array
+                      description: Funções que um agente pode ter
+                      items:
+                        type: string
+                        example: triage
+                    active_capabilities:
+                      type: array
+                      description: O que a IA pode fazer hoje nesta conta, conforme os módulos ligados
+                      items:
+                        type: string
+                        example: handoff
+                    max_instructions:
+                      type: integer
+                      description: Máximo de letras nas instruções
+                      example: 8000
+                    knowledge_scopes:
+                      type: array
+                      description: Opções do que o agente lê da Base
+                      items:
+                        type: string
+                        example: all
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Agentes de IA
+    operationId: criar-agente-de-ia
+    summary: Criar agente de IA
+    description: Cria um agente. Ele só responde depois de ligado a uma caixa de entrada.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - provider
+              - model
+            properties:
+              name:
+                type: string
+                description: Nome, até 80 caracteres
+                example: Vendas
+              role:
+                type: string
+                enum:
+                  - triage
+                  - specialist
+                description: 'Papel: `triage` recebe a conversa e encaminha, `specialist` cuida de um assunto'
+                example: specialist
+              provider:
+                type: string
+                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta
+                example: openai
+              model:
+                type: string
+                description: Modelo do serviço
+                example: gpt-5-mini
+              routing_description:
+                type: string
+                description: Quando os outros agentes devem passar a conversa para este, até 500 caracteres
+                example: Dúvidas de preço e pedidos de orçamento
+              instructions:
+                type: string
+                description: Instruções, até 8.000 caracteres
+                example: Responda em português, com frases curtas. Não prometa prazo.
+              knowledge_scope:
+                type: string
+                enum:
+                  - all
+                  - selected
+                description: 'O que o agente lê da base de conhecimento: `all` tudo, `selected` só o que você escolher'
+                example: all
+              knowledge_item_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos textos, quando a escolha é `selected`
+                example: []
+              knowledge_file_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos arquivos, quando a escolha é `selected`
+                example: []
+              capabilities:
+                type: array
+                items:
+                  type: string
+                description: 'O que o agente pode fazer: `handoff` passar para pessoas, `move_card` mover cartões, `open_case` abrir casos, `schedule_followup` iniciar
+                  follow-ups'
+                example:
+                  - handoff
+              route_agent_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos agentes para quem ele pode passar a conversa
+                example: []
+              handoff_team_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID do time que recebe as conversas passadas para pessoas
+                example: 2
+              handoff_assignee_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID da pessoa que recebe essas conversas
+                example: 7
+              handoff_message:
+                type: string
+                description: Mensagem enviada ao cliente ao passar para uma pessoa, até 1.000 caracteres
+                example: Vou chamar alguém da equipe para ajudar você.
+              hear_audio:
+                type: boolean
+                description: Ouve os áudios do cliente. Só em serviços com `takes_audio` verdadeiro na configuração da IA
+                example: false
+              see_images:
+                type: boolean
+                description: Vê as fotos do cliente. Não vale para os modelos de `models_without_images`
+                example: false
+              enabled:
+                type: boolean
+                description: Liga ou desliga o agente
+                example: true
+          example:
+            name: Vendas
+            role: specialist
+            provider: openai
+            model: gpt-5-mini
+            instructions: Responda em português, com frases curtas. Não prometa prazo.
+            knowledge_scope: all
+            capabilities:
+              - handoff
+    responses:
+      '201':
+        description: Agente criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ai_agent'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_ai_agents_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do agente de IA
+      schema:
+        type: integer
+  get:
+    tags:
+      - Agentes de IA
+    operationId: ver-agente-de-ia
+    summary: Ver agente de IA
+    description: Mostra um agente, com a configuração publicada e o rascunho, se houver.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ai_agent'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Agentes de IA
+    operationId: alterar-agente-de-ia
+    summary: Alterar agente de IA
+    description: Altera a configuração publicada. Vale na hora, para os clientes. Para preparar sem publicar, use o rascunho.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                description: Nome, até 80 caracteres
+                example: Vendas
+              role:
+                type: string
+                enum:
+                  - triage
+                  - specialist
+                description: 'Papel: `triage` recebe a conversa e encaminha, `specialist` cuida de um assunto'
+                example: specialist
+              provider:
+                type: string
+                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta
+                example: openai
+              model:
+                type: string
+                description: Modelo do serviço
+                example: gpt-5-mini
+              routing_description:
+                type: string
+                description: Quando os outros agentes devem passar a conversa para este, até 500 caracteres
+                example: Dúvidas de preço e pedidos de orçamento
+              instructions:
+                type: string
+                description: Instruções, até 8.000 caracteres
+                example: Responda em português, com frases curtas. Não prometa prazo.
+              knowledge_scope:
+                type: string
+                enum:
+                  - all
+                  - selected
+                description: 'O que o agente lê da base de conhecimento: `all` tudo, `selected` só o que você escolher'
+                example: all
+              knowledge_item_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos textos, quando a escolha é `selected`
+                example: []
+              knowledge_file_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos arquivos, quando a escolha é `selected`
+                example: []
+              capabilities:
+                type: array
+                items:
+                  type: string
+                description: 'O que o agente pode fazer: `handoff` passar para pessoas, `move_card` mover cartões, `open_case` abrir casos, `schedule_followup` iniciar
+                  follow-ups'
+                example:
+                  - handoff
+              route_agent_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos agentes para quem ele pode passar a conversa
+                example: []
+              handoff_team_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID do time que recebe as conversas passadas para pessoas
+                example: 2
+              handoff_assignee_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID da pessoa que recebe essas conversas
+                example: 7
+              handoff_message:
+                type: string
+                description: Mensagem enviada ao cliente ao passar para uma pessoa, até 1.000 caracteres
+                example: Vou chamar alguém da equipe para ajudar você.
+              hear_audio:
+                type: boolean
+                description: Ouve os áudios do cliente. Só em serviços com `takes_audio` verdadeiro na configuração da IA
+                example: false
+              see_images:
+                type: boolean
+                description: Vê as fotos do cliente. Não vale para os modelos de `models_without_images`
+                example: false
+              enabled:
+                type: boolean
+                description: Liga ou desliga o agente
+                example: true
+          example:
+            enabled: false
+    responses:
+      '200':
+        description: Agente alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ai_agent'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Agentes de IA
+    operationId: excluir-agente-de-ia
+    summary: Excluir agente de IA
+    description: Exclui o agente e as versões dele. Não dá para desfazer.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '204':
+        description: Agente excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_agents_draft:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do agente de IA
+      schema:
+        type: integer
+  put:
+    tags:
+      - Agentes de IA
+    operationId: salvar-rascunho-do-agente
+    summary: Salvar rascunho
+    description: Guarda mudanças sem publicar. Os clientes continuam com a versão publicada.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                description: Nome, até 80 caracteres
+                example: Vendas
+              role:
+                type: string
+                enum:
+                  - triage
+                  - specialist
+                description: 'Papel: `triage` recebe a conversa e encaminha, `specialist` cuida de um assunto'
+                example: specialist
+              provider:
+                type: string
+                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta
+                example: openai
+              model:
+                type: string
+                description: Modelo do serviço
+                example: gpt-5-mini
+              routing_description:
+                type: string
+                description: Quando os outros agentes devem passar a conversa para este, até 500 caracteres
+                example: Dúvidas de preço e pedidos de orçamento
+              instructions:
+                type: string
+                description: Instruções, até 8.000 caracteres
+                example: Responda em português, com frases curtas. Não prometa prazo.
+              knowledge_scope:
+                type: string
+                enum:
+                  - all
+                  - selected
+                description: 'O que o agente lê da base de conhecimento: `all` tudo, `selected` só o que você escolher'
+                example: all
+              knowledge_item_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos textos, quando a escolha é `selected`
+                example: []
+              knowledge_file_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos arquivos, quando a escolha é `selected`
+                example: []
+              capabilities:
+                type: array
+                items:
+                  type: string
+                description: 'O que o agente pode fazer: `handoff` passar para pessoas, `move_card` mover cartões, `open_case` abrir casos, `schedule_followup` iniciar
+                  follow-ups'
+                example:
+                  - handoff
+              route_agent_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos agentes para quem ele pode passar a conversa
+                example: []
+              handoff_team_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID do time que recebe as conversas passadas para pessoas
+                example: 2
+              handoff_assignee_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID da pessoa que recebe essas conversas
+                example: 7
+              handoff_message:
+                type: string
+                description: Mensagem enviada ao cliente ao passar para uma pessoa, até 1.000 caracteres
+                example: Vou chamar alguém da equipe para ajudar você.
+              hear_audio:
+                type: boolean
+                description: Ouve os áudios do cliente. Só em serviços com `takes_audio` verdadeiro na configuração da IA
+                example: false
+              see_images:
+                type: boolean
+                description: Vê as fotos do cliente. Não vale para os modelos de `models_without_images`
+                example: false
+          example:
+            instructions: Responda em português e ofereça o frete grátis.
+    responses:
+      '200':
+        description: Rascunho salvo
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ai_agent'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Agentes de IA
+    operationId: descartar-rascunho-do-agente
+    summary: Descartar rascunho
+    description: Apaga o rascunho. A versão publicada não muda.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Rascunho descartado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ai_agent'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_agents_publish:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do agente de IA
+      schema:
+        type: integer
+  post:
+    tags:
+      - Agentes de IA
+    operationId: publicar-agente-de-ia
+    summary: Publicar agente
+    description: Publica o rascunho salvo, ou os campos enviados. Vale na hora.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                description: Nome, até 80 caracteres
+                example: Vendas
+              role:
+                type: string
+                enum:
+                  - triage
+                  - specialist
+                description: 'Papel: `triage` recebe a conversa e encaminha, `specialist` cuida de um assunto'
+                example: specialist
+              provider:
+                type: string
+                description: Serviço de IA usado, como `openai` ou `anthropic`. Precisa ter chave na conta
+                example: openai
+              model:
+                type: string
+                description: Modelo do serviço
+                example: gpt-5-mini
+              routing_description:
+                type: string
+                description: Quando os outros agentes devem passar a conversa para este, até 500 caracteres
+                example: Dúvidas de preço e pedidos de orçamento
+              instructions:
+                type: string
+                description: Instruções, até 8.000 caracteres
+                example: Responda em português, com frases curtas. Não prometa prazo.
+              knowledge_scope:
+                type: string
+                enum:
+                  - all
+                  - selected
+                description: 'O que o agente lê da base de conhecimento: `all` tudo, `selected` só o que você escolher'
+                example: all
+              knowledge_item_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos textos, quando a escolha é `selected`
+                example: []
+              knowledge_file_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos arquivos, quando a escolha é `selected`
+                example: []
+              capabilities:
+                type: array
+                items:
+                  type: string
+                description: 'O que o agente pode fazer: `handoff` passar para pessoas, `move_card` mover cartões, `open_case` abrir casos, `schedule_followup` iniciar
+                  follow-ups'
+                example:
+                  - handoff
+              route_agent_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos agentes para quem ele pode passar a conversa
+                example: []
+              handoff_team_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID do time que recebe as conversas passadas para pessoas
+                example: 2
+              handoff_assignee_id:
+                type:
+                  - integer
+                  - 'null'
+                description: ID da pessoa que recebe essas conversas
+                example: 7
+              handoff_message:
+                type: string
+                description: Mensagem enviada ao cliente ao passar para uma pessoa, até 1.000 caracteres
+                example: Vou chamar alguém da equipe para ajudar você.
+              hear_audio:
+                type: boolean
+                description: Ouve os áudios do cliente. Só em serviços com `takes_audio` verdadeiro na configuração da IA
+                example: false
+              see_images:
+                type: boolean
+                description: Vê as fotos do cliente. Não vale para os modelos de `models_without_images`
+                example: false
+          example:
+            instructions: Responda em português e ofereça o frete grátis.
+    responses:
+      '200':
+        description: Agente publicado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ai_agent'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_agents_test:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do agente de IA
+      schema:
+        type: integer
+  post:
+    tags:
+      - Agentes de IA
+    operationId: testar-agente-de-ia
+    summary: Testar agente
+    description: Pede uma resposta para uma conversa inventada. Nada é enviado a clientes, mas o teste usa o serviço de IA da conta e tem custo.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - messages
+            properties:
+              messages:
+                type: array
+                description: Conversa inventada, na ordem
+                items:
+                  type: object
+                  required:
+                    - role
+                  properties:
+                    role:
+                      type: string
+                      enum:
+                        - user
+                        - assistant
+                      description: 'Quem escreveu: `user` cliente, `assistant` agente'
+                      example: user
+                    content:
+                      type: string
+                      description: Texto da mensagem
+                      example: Quanto custa a camisa?
+                    kind:
+                      type: string
+                      enum:
+                        - audio
+                        - photo
+                      description: Quando a mensagem é um áudio ou uma foto
+                      example: audio
+                    photo:
+                      type: string
+                      description: Código da foto, devolvido por Ler áudio ou foto no teste
+                      example: CODIGO_DA_FOTO
+              config:
+                type: object
+                description: Configuração para testar sem salvar. Aceita os mesmos campos do agente
+                additionalProperties: true
+                example:
+                  instructions: Responda com uma frase.
+              answering_id:
+                type: integer
+                description: ID do agente que responde agora, quando a conversa do teste já passou para outro
+                example: 12
+              transfers:
+                type: integer
+                description: Quantas vezes a conversa do teste já trocou de agente
+                example: 0
+          example:
+            messages:
+              - role: user
+                content: Quanto custa a camisa?
+    responses:
+      '200':
+        description: Resposta do teste
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    agent_id:
+                      type: integer
+                      description: ID de quem atende
+                      example: 12
+                    agent_name:
+                      type: string
+                      description: Nome do agente de IA
+                      example: Atendente virtual
+                    reply_limit:
+                      type: object
+                      description: Máximo de respostas da IA por conversa nesta caixa
+                      properties:
+                        value:
+                          type: integer
+                          description: Quantidade
+                          example: 20
+                        inbox_name:
+                          type:
+                            - string
+                            - 'null'
+                          description: Nome da caixa de entrada
+                    reply:
+                      type: string
+                      description: Resposta da IA
+                      example: Oi!
+                    handoff:
+                      type:
+                        - object
+                        - 'null'
+                      description: Passagem para uma pessoa, quando a IA pediu
+                    transfer:
+                      type:
+                        - object
+                        - 'null'
+                      description: Passagem, ou nulo
+                    actions:
+                      type: array
+                      description: Ações que a IA quis fazer. No teste nada é feito de verdade
+                      items:
+                        type: object
+                    error:
+                      type:
+                        - string
+                        - 'null'
+                      description: Erro
+                    model:
+                      type: string
+                      description: Modelo de IA
+                      example: gpt-6-luna
+                    input_tokens:
+                      type: integer
+                      description: Unidades de texto enviadas à IA (tokens)
+                      example: 1000
+                    output_tokens:
+                      type: integer
+                      description: Unidades de texto escritas pela IA (tokens)
+                      example: 200
+                    cost_cents:
+                      type: number
+                      description: Custo, em centavos de dólar
+                      example: 0.12
+                    latency_ms:
+                      type: integer
+                      description: Tempo de resposta da IA, em milissegundos
+                      example: 500
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_agents_test_media:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do agente de IA
+      schema:
+        type: integer
+  post:
+    tags:
+      - Agentes de IA
+    operationId: ler-audio-ou-foto-no-teste
+    summary: Ler áudio ou foto no teste
+    description: Lê um arquivo para usar na conversa de teste. O áudio volta como texto, e a foto volta como um código que vale por 1 hora. O áudio tem custo no serviço
+      de IA da conta.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+              - file
+            properties:
+              file:
+                type: string
+                format: binary
+                description: Áudio ou imagem
+              answering_id:
+                type: integer
+                description: ID do agente que responde agora, quando a conversa do teste já passou para outro
+                example: 12
+    responses:
+      '200':
+        description: Arquivo lido. `error` traz o motivo quando o agente não consegue ler
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    agent_id:
+                      type: integer
+                      description: ID de quem atende
+                      example: 12
+                    agent_name:
+                      type: string
+                      description: Nome do agente de IA
+                      example: Atendente virtual
+                    kind:
+                      type: string
+                      description: Tipo
+                      example: audio
+                    text:
+                      type:
+                        - string
+                        - 'null'
+                      description: Texto lido do arquivo
+                      example: Quero um orçamento.
+                    photo:
+                      type:
+                        - string
+                        - 'null'
+                      description: Código da foto para usar na próxima mensagem do teste
+                      example: codigo-da-foto
+                    handoff:
+                      type:
+                        - object
+                        - 'null'
+                      description: Passagem para uma pessoa, quando a IA pediu
+                    error:
+                      type:
+                        - string
+                        - 'null'
+                      description: Erro
+                    model:
+                      type:
+                        - string
+                        - 'null'
+                      description: Modelo de IA
+                      example: gpt-6-luna
+                    input_tokens:
+                      type: integer
+                      description: Unidades de texto enviadas à IA (tokens)
+                      example: 1000
+                    output_tokens:
+                      type: integer
+                      description: Unidades de texto escritas pela IA (tokens)
+                      example: 200
+                    cost_cents:
+                      type: number
+                      description: Custo, em centavos de dólar
+                      example: 0.12
+                    latency_ms:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Tempo de resposta da IA, em milissegundos
+                      example: 500
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_agents_versions:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: ai_agent_id
+      in: path
+      required: true
+      description: ID do agente de IA
+      schema:
+        type: integer
+  get:
+    tags:
+      - Agentes de IA
+    operationId: listar-versoes-do-agente
+    summary: Listar versões do agente
+    description: Mostra o que foi publicado, quando e por quem.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      number:
+                        type: integer
+                        description: Telefone
+                        example: 2
+                      source:
+                        type: string
+                        description: Origem
+                        example: edited
+                      user_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quem salvou
+                        example: Ana Souza
+                      mcp_access_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome do acesso MCP que escreveu, ou nulo
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      current:
+                        type: boolean
+                        description: Se é a versão em uso
+                        example: true
+                      changed_fields:
+                        type: array
+                        description: Campos que mudaram nesta versão
+                        items:
+                          type: string
+                          example: instructions
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_agents_versions_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: ai_agent_id
+      in: path
+      required: true
+      description: ID do agente de IA
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID da versão
+      schema:
+        type: integer
+  get:
+    tags:
+      - Agentes de IA
+    operationId: ver-versao-do-agente
+    summary: Ver versão do agente
+    description: Mostra a configuração de uma versão.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    number:
+                      type: integer
+                      description: Telefone
+                      example: 1
+                    source:
+                      type: string
+                      description: Origem
+                      example: initial
+                    user_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quem salvou
+                    mcp_access_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do acesso MCP que escreveu, ou nulo
+                    created_at:
+                      type: string
+                      description: Data de criação
+                      example: '2025-12-19T14:30:00Z'
+                    current:
+                      type: boolean
+                      description: Se é a versão em uso
+                      example: false
+                    config:
+                      type: object
+                      description: Configuração do agente nesta versão
+                      properties:
+                        knowledge_scope:
+                          type: string
+                          description: 'O que o agente lê da Base: `all` (tudo) ou `selected` (só o escolhido)'
+                          example: all
+                        knowledge_item_ids:
+                          type: array
+                          description: IDs dos textos da Base que o agente lê
+                          items:
+                            type: integer
+                        knowledge_file_ids:
+                          type: array
+                          description: IDs dos arquivos da Base que o agente lê
+                          items:
+                            type: integer
+                        name:
+                          type: string
+                          description: Nome
+                          example: Assistente de vendas
+                        role:
+                          type: string
+                          description: 'Função: `triage` (recebe e encaminha) ou `specialist` (atende um assunto)'
+                          example: specialist
+                        model:
+                          type: string
+                          description: Modelo de IA
+                          example: gpt-6-luna
+                        provider:
+                          type: string
+                          description: Provedor
+                          example: openai
+                        capabilities:
+                          type: array
+                          description: 'O que o agente pode fazer: `handoff`, `move_card`, `open_case`, `schedule_followup`'
+                          items:
+                            type: string
+                            example: handoff
+                        instructions:
+                          type: string
+                          description: Instruções do agente
+                          example: Seja breve e cordial.
+                        handoff_message:
+                          type:
+                            - string
+                            - 'null'
+                          description: Mensagem enviada ao cliente ao passar para uma pessoa
+                        handoff_team_id:
+                          type:
+                            - integer
+                            - 'null'
+                          description: ID do time que recebe as conversas
+                        route_agent_ids:
+                          type: array
+                          description: IDs dos agentes para quem este encaminha
+                          items:
+                            type: integer
+                        handoff_assignee_id:
+                          type:
+                            - integer
+                            - 'null'
+                          description: ID da pessoa que recebe as conversas
+                        routing_description:
+                          type:
+                            - string
+                            - 'null'
+                          description: Quando encaminhar conversas para este agente
+                        hear_audio:
+                          type: boolean
+                          description: Se o agente ouve áudios
+                          example: false
+                        see_images:
+                          type: boolean
+                          description: Se o agente vê fotos
+                          example: false
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+versions_restore:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: ai_agent_id
+      in: path
+      required: true
+      description: ID do agente de IA
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID da versão
+      schema:
+        type: integer
+  post:
+    tags:
+      - Agentes de IA
+    operationId: voltar-versao-do-agente
+    summary: Voltar para uma versão
+    description: Publica de novo a configuração antiga, como uma versão nova. `missing_fields` lista o que não existe mais na conta.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Versão publicada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                number:
+                  type: integer
+                  description: Telefone
+                  example: 3
+                missing_fields:
+                  type: array
+                  description: Campos que esta versão não tinha e ficaram vazios
+                  items:
+                    type: string
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_ai_agents:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  get:
+    tags:
+      - Agentes de IA
+    operationId: ver-agentes-da-caixa
+    summary: Ver agentes da caixa
+    description: Mostra quais agentes de IA respondem na caixa e o limite de respostas por conversa.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    reply_limit:
+                      type: integer
+                      description: Máximo de respostas da IA por conversa nesta caixa
+                      example: 20
+                    agents:
+                      type: array
+                      description: Agentes
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Carlos Lima
+                          role:
+                            type: string
+                            description: 'Função: `triage` (recebe e encaminha) ou `specialist` (atende um assunto)'
+                            example: specialist
+                          routing_description:
+                            type:
+                              - string
+                              - 'null'
+                            description: Quando encaminhar conversas para este agente
+                          enabled:
+                            type: boolean
+                            description: Se está ligado
+                            example: false
+                          linked:
+                            type: boolean
+                            description: Se o agente atende esta caixa
+                            example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Agentes de IA
+    operationId: alterar-agentes-da-caixa
+    summary: Alterar agentes da caixa
+    description: Liga e desliga agentes nesta caixa. Vale na hora.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              add_agent_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos agentes que passam a responder
+                example:
+                  - 12
+              remove_agent_ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos agentes que param de responder
+                example: []
+              reply_limit:
+                type: integer
+                description: Quantas respostas a IA dá em cada conversa antes de passar para uma pessoa, de 1 a 200
+                example: 20
+          example:
+            reply_limit: 20
+    responses:
+      '200':
+        description: Caixa alterada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    reply_limit:
+                      type: integer
+                      description: Máximo de respostas da IA por conversa nesta caixa
+                      example: 20
+                    agents:
+                      type: array
+                      description: Agentes
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Carlos Lima
+                          role:
+                            type: string
+                            description: 'Função: `triage` (recebe e encaminha) ou `specialist` (atende um assunto)'
+                            example: specialist
+                          routing_description:
+                            type:
+                              - string
+                              - 'null'
+                            description: Quando encaminhar conversas para este agente
+                          enabled:
+                            type: boolean
+                            description: Se está ligado
+                            example: true
+                          linked:
+                            type: boolean
+                            description: Se o agente atende esta caixa
+                            example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_ai_reply_suggestion:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Agentes de IA
+    operationId: ver-se-ha-sugestao-de-resposta
+    summary: Ver se a sugestão está disponível
+    description: Diz se dá para pedir uma sugestão de resposta agora e, se não, o motivo.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: conversation_id
+        in: query
+        description: Número da conversa
+        schema:
+          type: integer
+          example: 128
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                available:
+                  type: boolean
+                  description: Se está disponível
+                  example: false
+                reason:
+                  type:
+                    - string
+                    - 'null'
+                  description: Motivo
+                  example: provider_missing
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A conversa não existe, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Agentes de IA
+    operationId: pedir-sugestao-de-resposta
+    summary: Pedir sugestão de resposta
+    description: Escreve uma resposta para a conversa, sem enviar. Usa o serviço de IA da conta e tem custo.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - conversation_id
+            properties:
+              conversation_id:
+                type: integer
+                description: Número da conversa
+                example: 128
+    responses:
+      '200':
+        description: Sugestão pronta
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  description: Texto
+                  example: Rascunho
+      '400':
+        description: Falta `conversation_id`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A conversa não existe, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A IA não pode responder agora. `reason` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

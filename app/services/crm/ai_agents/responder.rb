@@ -1,6 +1,6 @@
 # Answers the last customer message of a conversation with the AI agent in
-# charge of it (CrmAiAgent.for_conversation: the inbox triage agent, or the
-# agent the conversation was passed to).
+# charge of it (CrmAiAgent.for_conversation: the one that answers first in the
+# inbox, or the agent the conversation was passed to).
 #
 # It answers only when the inbox has a linked agent, no human is assigned,
 # no handoff pauses the conversation and the reply limit is not reached. A
@@ -8,6 +8,9 @@
 # customer message (one Crm::Outbound source per customer message). Replies go
 # through Crm::Outbound, so the inbox CrmSendGuard applies. The provider call
 # runs outside the conversation lock; the answer re-checks everything inside it.
+#
+# In an inbox with a router (CrmAiRouter), the router first chooses the agent of
+# each message (Crm::AiAgents::RouterTurn), once per message.
 #
 # An agent with routes may pass the conversation to one of its targets
 # (transfer_to_agent): the target then answers the same customer message, up to
@@ -30,21 +33,51 @@ class Crm::AiAgents::Responder
   def initialize(message)
     @message = message
     @conversation = Conversation.find(message.conversation_id)
+    @guard = Crm::AiAgents::TurnGuard.new(message, @conversation)
   end
 
   def perform
     return unless AccountModules.enabled?(@conversation.account, 'ai_agents')
 
-    agent = answerable_agent
+    agent = @guard.agent
     return if agent.nil?
 
     Crm::AiAgents::RunRecorder.record(conversation: @conversation, kind: CrmAiRun::MESSAGE, source_id: @message.id, agent: agent) do |run|
       @run = run
-      reply_limit_reached? ? reply_limit_handoff(agent) : answer(agent, 0)
+      next reply_limit_handoff(agent) if @guard.reply_limit_reached?
+
+      agent = routed(agent)
+      answer(agent, 0) if agent
     end
   end
 
   private
+
+  # The agent the router of the inbox chose, or the same one without a router.
+  # nil when nobody must answer any more.
+  def routed(agent)
+    turn = Crm::AiAgents::RouterTurn.new(@conversation)
+    # The agent in charge hears the audio before the router sorts it. When it cannot, #answer says so.
+    return agent if !turn.router? || reading.problem(agent) || outdated?(agent)
+
+    choice = turn.choose(reading.history(agent))
+    @conversation.with_lock do
+      @conversation.reload
+      @run.router(choice)
+      current = @guard.agent
+      next not_used(agent, nil) if current.nil?
+
+      # Meanwhile the conversation got another agent, or the chosen one was turned off.
+      current.id == agent.id && choice.agent.reload.enabled? ? hand_to(choice, turn) : current
+    end
+  end
+
+  def hand_to(choice, turn)
+    turn.apply!(choice, @message.id)
+    @came_from = choice.from
+    @guard.passed_on!
+    choice.agent
+  end
 
   def answer(agent, transfers)
     result = read_and_ask(agent, transfers)
@@ -54,7 +87,7 @@ class Crm::AiAgents::Responder
     action_calls = []
     @conversation.with_lock do
       @conversation.reload
-      unless answerable_agent&.id == agent.id
+      unless @guard.agent&.id == agent.id
         next_agent = replacement_for(agent, transfers)
         not_used(agent, next_agent)
         next
@@ -73,10 +106,15 @@ class Crm::AiAgents::Responder
   def read_and_ask(agent, transfers)
     problem = reading.problem(agent)
     return problem if problem
-    return ask(agent, transfers) unless reading.transcribed?(agent) && newer_customer_message?(agent)
+    return ask(agent, transfers) unless outdated?(agent)
 
     @run.not_used('newer_message')
     nil
+  end
+
+  # Transcribing takes time.
+  def outdated?(agent)
+    reading.transcribed?(agent) && @guard.newer_message?(agent)
   end
 
   def ask(agent, transfers)
@@ -95,66 +133,14 @@ class Crm::AiAgents::Responder
 
   # Another agent is in charge now, but it only goes on from here as a replacement.
   def not_used(agent, next_agent)
-    reason = not_used_reason(agent)
+    reason = @guard.why_not(agent)
     reason == 'agent_changed' && next_agent.nil? ? @run.left_unanswered(reason) : @run.not_used(reason)
-  end
-
-  # Why the answer just written is not for this agent to give any more.
-  def not_used_reason(agent)
-    return 'newer_message' if newer_customer_message?(agent)
-    return 'already_answered' if already_answered?
-    return 'conversation_closed' if @conversation.resolved? || @conversation.snoozed?
-
-    return Crm::AiAgents::HUMAN_TOOK_OVER if with_people?
-
-    CrmAiAgent.for_conversation(@conversation) ? 'agent_changed' : 'ai_turned_off'
+    nil
   end
 
   # The agent was turned off while it was writing: whoever answers here now takes the message.
   def replacement_for(agent, transfers)
-    answerable_agent if transfers < MAX_TRANSFERS && !agent.reload.enabled?
-  end
-
-  def answerable_agent
-    return unless customer_message?
-    return if already_answered? || with_people?
-
-    agent = CrmAiAgent.for_conversation(@conversation)
-    agent if agent && answers?(agent) && !newer_customer_message?(agent)
-  end
-
-  def customer_message?
-    @message.incoming? && !@message.private?
-  end
-
-  # A message with only an audio or a photo is for an agent that reads it, or
-  # for the one that received the conversation in this turn.
-  def answers?(agent)
-    @passed_on || Crm::AiAgents::Media.readable_by(agent, Message.where(id: @message.id)).exists?
-  end
-
-  def with_people?
-    @conversation.assignee_id.present? || @conversation.resolved? || @conversation.snoozed? ||
-      CrmAiHandoff.paused_for?(@conversation)
-  end
-
-  # Only what this agent answers counts: the job of that message answers everything.
-  def newer_customer_message?(agent)
-    newer = @conversation.messages.incoming.where(private: false).where('messages.id > ?', @message.id)
-    Crm::AiAgents::Media.readable_by(agent, newer).exists?
-  end
-
-  def already_answered?
-    Crm::AiAgents.answered?(@conversation, @message.id)
-  end
-
-  # AI answers (sent or queued, one per customer message) since the
-  # conversation was last given back to the AI, whichever agents gave them.
-  def reply_limit_reached?
-    scope = Crm::AiAgents.outbound_rows(@conversation).counting
-    released_at = CrmAiHandoff.where(conversation_id: @conversation.id, status: 'released').maximum(:released_at)
-    scope = scope.where('crm_outbound_messages.created_at > ?', released_at) if released_at
-    scope.distinct.count(:source_id) >= @conversation.inbox.ai_reply_limit
+    @guard.agent if transfers < MAX_TRANSFERS && !agent.reload.enabled?
   end
 
   def reply_limit_handoff(agent)
@@ -190,7 +176,7 @@ class Crm::AiAgents::Responder
       @run.failed(result.code)
       handoff(agent, result.handoff_reason, Crm::AiAgents.in_account_language(@conversation.account) { result.summary }, agent.handoff_message)
     else
-      handoff(agent, 'ai_unavailable', (result.blocked_reason || result.error_code).to_s, nil)
+      handoff(agent, 'ai_unavailable', result.problem, nil)
     end
     nil
   end
@@ -218,10 +204,12 @@ class Crm::AiAgents::Responder
       return
     end
 
-    CrmAiConversationAgent.assign!(@conversation, target, from: agent)
-    Crm::AiAgents::TransferNote.add(@conversation, from: agent, to: target, summary: arguments['summary'])
+    CrmAiConversationAgent.assign!(@conversation, target, from: agent, on_purpose: true)
+    @came_from = agent
+    Crm::AiAgents.add_note(agent, @conversation, 'crm_ai_agents.transfer.note',
+                           from: agent.name, to: target.name, summary: arguments['summary'].to_s.strip.presence || '-')
     @run.transfer(agent, target)
-    @passed_on = true
+    @guard.passed_on!
     target
   end
 
@@ -247,7 +235,7 @@ class Crm::AiAgents::Responder
   end
 
   def prompt(agent, transfers)
-    Crm::AiAgents::Prompt.new(agent: agent, context: reading.context(agent), targets: targets(agent, transfers),
+    Crm::AiAgents::Prompt.new(agent: agent, context: reading.context(agent), targets: targets(agent, transfers), came_from: @came_from&.name,
                               actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation))
   end
 

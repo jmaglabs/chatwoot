@@ -31,7 +31,7 @@ import {
 // Create one AI agent, or edit it: the configuration goes through draft and
 // publish, can be tested without sending anything, and keeps its versions.
 // The on/off switch changes right away. Where it answers is chosen in the
-// settings of each inbox.
+// settings of each inbox or in a router.
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -234,7 +234,10 @@ watch(
           :disabled="Boolean(busy)"
           @toggle="toggleEnabled"
         />
-        <AiAgentInboxes :inboxes="agent.inboxes || []" />
+        <AiAgentInboxes
+          :inboxes="agent.inboxes || []"
+          :routers="agent.routers || []"
+        />
         <p
           v-if="lacksKnowledge(agent)"
           role="status"

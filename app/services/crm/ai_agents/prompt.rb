@@ -3,16 +3,18 @@
 # for a test (Crm::AiAgents::TestRun).
 #
 # targets: agents this one may pass the conversation to now.
+# came_from: name of the agent that had the conversation, only in the first answer after it changed.
 # context: Crm::Ai::Context with the company memory, what this agent may read of the knowledge base and the contact notes.
 class Crm::AiAgents::Prompt
   MAX_TOKENS = 800
   TEMPERATURE = 0.3
 
-  def initialize(agent:, actions:, context:, targets: [])
+  def initialize(agent:, actions:, context:, targets: [], came_from: nil)
     @agent = agent
     @actions = actions
     @context = context
     @targets = targets
+    @came_from = came_from
   end
 
   def request(history)
@@ -39,12 +41,21 @@ class Crm::AiAgents::Prompt
       'When what the customer asks is not there, do not answer it: call the handoff tool with the reason no_information. ' \
       'The customer is told that you do not have the information and a person takes over.',
       'Also call the handoff tool when the customer asks for a person or when you cannot help.',
+      came_from_section,
       routes_section,
       @actions.prompt_section,
       media_section(history),
       section('Instructions', @agent.instructions),
       *@context.sections
     ].compact.join("\n\n")
+  end
+
+  # Without this the new agent greets again and asks what the customer already said.
+  def came_from_section
+    return if @came_from.blank?
+
+    "## This conversation was with #{@came_from} until now\nYou take it from here. Go on from where it stopped: do not greet again, do not ask " \
+      'what the customer already answered, and do not say that the conversation was transferred.'
   end
 
   def routes_section

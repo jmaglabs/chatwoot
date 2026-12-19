@@ -1,0 +1,1298 @@
+webmail_accounts:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Webmail
+    operationId: listar-contas-de-email
+    summary: Listar contas de e-mail
+    description: Caixas de e-mail da pessoa dona do token, com as não lidas.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: WhatsApp Vendas
+                      email:
+                        type: string
+                        description: E-mail
+                        example: ana.souza@exemplo.com.br
+                      unread_count:
+                        type: integer
+                        description: Quantidade de não lidos
+                        example: 2
+                      needs_reconnect:
+                        type: boolean
+                        description: Se a conta de e-mail precisa ser conectada de novo
+                        example: false
+                      sync:
+                        type: object
+                        description: Leitura da caixa de e-mail
+                        properties:
+                          last_success_at:
+                            type:
+                              - integer
+                              - 'null'
+                            description: Última leitura que deu certo
+                            example: 1766154600
+                          last_error_at:
+                            type:
+                              - integer
+                              - 'null'
+                            description: Último erro
+                            example: 1766154600
+                          error:
+                            type:
+                              - string
+                              - 'null'
+                            description: Erro
+                            example: auth
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    total_unread:
+                      type: integer
+                      description: Total de e-mails não lidos
+                      example: 3
+                    can_connect:
+                      type: boolean
+                      description: Se a pessoa pode ligar uma nova conta de e-mail
+                      example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+webmail_folders:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Webmail
+    operationId: ver-pastas-de-email
+    summary: Ver pastas
+    description: Quantidade em cada pasta e etiquetas da conta.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: inbox_id
+        in: query
+        description: ID de uma caixa de e-mail
+        schema:
+          type: integer
+          example: 5
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                counts:
+                  type: object
+                  description: Quantidades
+                  properties:
+                    inbox_unread:
+                      type: integer
+                      description: E-mails não lidos na entrada
+                      example: 1
+                    drafts:
+                      type: integer
+                      description: Rascunhos
+                      example: 1
+                    spam:
+                      type: integer
+                      description: E-mails no spam
+                      example: 1
+                labels:
+                  type: array
+                  description: Etiquetas
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      title:
+                        type: string
+                        description: Título
+                        example: vip
+                      color:
+                        type: string
+                        description: Cor, em hexadecimal
+                        example: '#3B82F6'
+                      description:
+                        type: string
+                        description: Descrição
+                        example: Clientes importantes
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A caixa de e-mail não existe ou não é sua.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+webmail_threads:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Webmail
+    operationId: listar-emails
+    summary: Listar e-mails
+    description: Conversas de e-mail de uma pasta, 25 por página.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: folder
+        in: query
+        description: Pasta
+        schema:
+          type: string
+          enum:
+            - inbox
+            - starred
+            - sent
+            - archived
+            - spam
+            - trash
+            - all
+          example: inbox
+      - name: inbox_id
+        in: query
+        description: ID de uma caixa de e-mail
+        schema:
+          type: integer
+          example: 5
+      - name: label
+        in: query
+        description: Etiqueta
+        schema:
+          type: string
+          example: vendas
+      - name: q
+        in: query
+        description: Texto procurado
+        schema:
+          type: string
+          example: orçamento
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      inbox_id:
+                        type: integer
+                        description: ID da caixa de entrada
+                        example: 3
+                      inbox_name:
+                        type: string
+                        description: Nome da caixa de entrada
+                        example: WhatsApp Vendas
+                      subject:
+                        type: string
+                        description: Assunto
+                        example: Proposta comercial
+                      status:
+                        type: string
+                        description: Situação
+                        example: pending
+                      snippet:
+                        type: string
+                        description: Começo do texto
+                        example: Olá! Segue a proposta em anexo.
+                      unread:
+                        type: boolean
+                        description: Se não foi lido
+                        example: true
+                      messages_count:
+                        type: integer
+                        description: Quantidade máxima de mensagens que o cliente recebe
+                        example: 1
+                      has_attachments:
+                        type: boolean
+                        description: Se tem anexo
+                        example: false
+                      starred:
+                        type: boolean
+                        description: Se está com estrela
+                        example: false
+                      mailbox_folder:
+                        type:
+                          - string
+                          - 'null'
+                        description: 'Pasta: `spam`, `trash` ou nulo na entrada'
+                        example: spam
+                      labels:
+                        type: array
+                        description: Etiquetas
+                        items:
+                          type: string
+                          example: financeiro
+                      last_activity_at:
+                        type: integer
+                        description: Última atividade
+                        example: 1766154600
+                      last_outgoing_at:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Última mensagem enviada
+                        example: 1766154600
+                      last_message_at:
+                        type: integer
+                        description: Última mensagem
+                        example: 1766154600
+                      contact:
+                        type: object
+                        description: Contato
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Ana Souza
+                          email:
+                            type: string
+                            description: E-mail
+                            example: ana.souza@exemplo.com.br
+                          thumbnail:
+                            type: string
+                            description: Endereço da foto
+                            example: ''
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    total:
+                      type: integer
+                      description: Total
+                      example: 2
+                    page:
+                      type: integer
+                      description: Página atual
+                      example: 1
+                    per_page:
+                      type: integer
+                      description: Itens por página
+                      example: 25
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A caixa de e-mail não existe ou não é sua.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A pasta não existe.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+webmail_threads_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: Número da conversa
+      schema:
+        type: integer
+  get:
+    tags:
+      - Webmail
+    operationId: ler-email
+    summary: Ler e-mail
+    description: Mostra as mensagens de uma conversa de e-mail.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                thread:
+                  type: object
+                  description: Conversa de e-mail
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    inbox_id:
+                      type: integer
+                      description: ID da caixa de entrada
+                      example: 3
+                    inbox_name:
+                      type: string
+                      description: Nome da caixa de entrada
+                      example: WhatsApp Vendas
+                    subject:
+                      type: string
+                      description: Assunto
+                      example: Pedido 7
+                    status:
+                      type: string
+                      description: Situação
+                      example: open
+                    snippet:
+                      type: string
+                      description: Começo do texto
+                      example: 'Re: Olá! Segue a proposta em anexo.'
+                    unread:
+                      type: boolean
+                      description: Se não foi lido
+                      example: true
+                    messages_count:
+                      type: integer
+                      description: Quantidade máxima de mensagens que o cliente recebe
+                      example: 2
+                    has_attachments:
+                      type: boolean
+                      description: Se tem anexo
+                      example: false
+                    starred:
+                      type: boolean
+                      description: Se está com estrela
+                      example: false
+                    mailbox_folder:
+                      type:
+                        - string
+                        - 'null'
+                      description: 'Pasta: `spam`, `trash` ou nulo na entrada'
+                      example: trash
+                    labels:
+                      type: array
+                      description: Etiquetas
+                      items:
+                        type: string
+                    last_activity_at:
+                      type: integer
+                      description: Última atividade
+                      example: 1766154600
+                    last_outgoing_at:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Última mensagem enviada
+                      example: 1766154600
+                    last_message_at:
+                      type: integer
+                      description: Última mensagem
+                      example: 1766154600
+                    contact:
+                      type: object
+                      description: Contato
+                      properties:
+                        id:
+                          type: integer
+                          description: ID do registro
+                          example: 12
+                        name:
+                          type: string
+                          description: Nome
+                          example: Ana Souza
+                        email:
+                          type: string
+                          description: E-mail
+                          example: ana.souza@exemplo.com.br
+                        thumbnail:
+                          type: string
+                          description: Endereço da foto
+                          example: ''
+                    inbox_email:
+                      type: string
+                      description: E-mail da caixa
+                      example: ana.souza@exemplo.com.br
+                    can_delete:
+                      type: boolean
+                      description: Se a pessoa pode apagar de vez
+                      example: false
+                messages:
+                  type: array
+                  description: Mensagens
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      content:
+                        type: string
+                        description: Texto
+                        example: Olá! Segue a proposta em anexo.
+                      inbox_id:
+                        type: integer
+                        description: ID da caixa de entrada
+                        example: 3
+                      conversation_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      message_type:
+                        type: integer
+                        description: Tipo da mensagem
+                        example: 0
+                      content_type:
+                        type: string
+                        description: Tipo do conteúdo
+                        example: text
+                      status:
+                        type: string
+                        description: Situação
+                        example: sent
+                      content_attributes:
+                        type: object
+                        description: Dados extras da mensagem
+                        properties:
+                          email:
+                            type: object
+                            description: E-mail
+                            properties:
+                              date:
+                                type: string
+                                description: Data do e-mail
+                                example: '2025-12-19T14:30:00.000Z'
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      private:
+                        type: boolean
+                        description: Se é nota interna
+                        example: false
+                      source_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID de origem
+                      sender:
+                        type: object
+                        description: Quem enviou
+                        properties:
+                          additional_attributes:
+                            type: object
+                            description: Dados extras
+                            properties:
+                              company_name:
+                                type: string
+                                description: Nome da empresa
+                                example: Loja Exemplo
+                          custom_attributes:
+                            type: object
+                            description: Campos personalizados
+                          email:
+                            type:
+                              - string
+                              - 'null'
+                            description: E-mail
+                            example: ana.souza@exemplo.com.br
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          identifier:
+                            type:
+                              - string
+                              - 'null'
+                            description: Identificador do contato no seu sistema
+                          name:
+                            type: string
+                            description: Nome
+                            example: Maria Silva
+                          phone_number:
+                            type:
+                              - string
+                              - 'null'
+                            description: Telefone
+                          thumbnail:
+                            type: string
+                            description: Endereço da foto
+                            example: ''
+                          blocked:
+                            type: boolean
+                            description: Se o contato está bloqueado
+                            example: false
+                          contact_type:
+                            type: string
+                            description: Tipo do contato
+                            example: lead
+                          type:
+                            type: string
+                            description: Tipo
+                            example: contact
+                          company_id:
+                            type:
+                              - integer
+                              - 'null'
+                            description: ID da empresa do contato
+                            example: 12
+                          available_name:
+                            type: string
+                            description: Nome mostrado aos clientes
+                            example: Ana Souza
+                          avatar_url:
+                            type: string
+                            description: Endereço da foto
+                            example: ''
+                          availability_status:
+                            type: string
+                            description: 'Disponibilidade: `online`, `busy` ou `offline`'
+                            example: offline
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Webmail
+    operationId: excluir-email
+    summary: Excluir e-mail
+    description: Apaga a conversa de vez. Ela precisa estar na lixeira.
+    x-new: true
+    x-permission: administrator
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: E-mail excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A conversa não está na lixeira.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+threads_bulk:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Webmail
+    operationId: organizar-emails
+    summary: Organizar e-mails
+    description: Faz a mesma ação em até 100 conversas de e-mail.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - ids
+              - bulk_action
+            properties:
+              ids:
+                type: array
+                items:
+                  type: integer
+                description: Números das conversas
+                example:
+                  - 1024
+                  - 1025
+              bulk_action:
+                type: string
+                enum:
+                  - read
+                  - unread
+                  - star
+                  - unstar
+                  - archive
+                  - unarchive
+                  - trash
+                  - restore
+                  - spam
+                  - not_spam
+                  - add_labels
+                  - remove_labels
+                description: O que fazer
+                example: archive
+              labels:
+                type: array
+                items:
+                  type: string
+                description: Etiquetas, nas ações de etiqueta
+                example:
+                  - vendas
+          example:
+            ids:
+              - 1024
+              - 1025
+            bulk_action: archive
+    responses:
+      '200':
+        description: Quantas mudaram
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updated:
+                  type: integer
+                  description: Quantas conversas mudaram
+                  example: 1
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A ação, as conversas ou as etiquetas não valem.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+webmail_compose:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Webmail
+    operationId: enviar-email
+    summary: Enviar e-mail novo
+    description: Cria uma conversa de e-mail e envia a mensagem.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+              - inbox_id
+              - subject
+              - content
+              - to_emails
+            properties:
+              inbox_id:
+                type: integer
+                description: ID da caixa de e-mail
+                example: 5
+              subject:
+                type: string
+                description: Assunto
+                example: Orçamento do pedido 4521
+              content:
+                type: string
+                description: Texto
+                example: Olá, Ana. Segue o orçamento.
+              to_emails:
+                type: array
+                items:
+                  type: string
+                description: Para
+                example:
+                  - ana@exemplo.com.br
+              cc_emails:
+                type: array
+                items:
+                  type: string
+                description: Cópia
+                example: []
+              bcc_emails:
+                type: array
+                items:
+                  type: string
+                description: Cópia oculta
+                example: []
+              attachments:
+                type: array
+                items:
+                  type: binary
+                description: Anexos
+              draft_id:
+                type: integer
+                description: ID do rascunho que vira este e-mail
+                example: 3
+    responses:
+      '200':
+        description: E-mail na fila de envio. `id` é o número da conversa
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  description: ID do registro
+                  example: 12
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Falta destinatário, assunto ou texto, ou há um e-mail inválido.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+webmail_drafts:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Webmail
+    operationId: listar-rascunhos-de-email
+    summary: Listar rascunhos
+    description: Rascunhos da pessoa dona do token, 25 por página.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: inbox_id
+        in: query
+        description: ID de uma caixa de e-mail
+        schema:
+          type: integer
+          example: 5
+      - name: conversation_id
+        in: query
+        description: Número da conversa
+        schema:
+          type: integer
+          example: 1024
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      mode:
+                        type: string
+                        description: 'Tipo do rascunho: novo, resposta ou encaminhamento'
+                        example: new
+                      inbox_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da caixa de entrada
+                        example: 3
+                      inbox_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da caixa de entrada
+                        example: WhatsApp Vendas
+                      conversation_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Número da conversa
+                        example: 128
+                      forwarded_message_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da mensagem encaminhada, ou nulo
+                      to_emails:
+                        type: array
+                        description: Destinatários
+                        items:
+                          type: string
+                      cc_emails:
+                        type: array
+                        description: Destinatários em cópia
+                        items:
+                          type: string
+                      bcc_emails:
+                        type: array
+                        description: Destinatários em cópia oculta
+                        items:
+                          type: string
+                      subject:
+                        type: string
+                        description: Assunto
+                        example: Proposta comercial
+                      snippet:
+                        type: string
+                        description: Começo do texto
+                        example: Olá! Segue a proposta em anexo.
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      updated_at:
+                        type: integer
+                        description: Data da última alteração
+                        example: 1766154600
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    total:
+                      type: integer
+                      description: Total
+                      example: 2
+                    page:
+                      type: integer
+                      description: Página atual
+                      example: 1
+                    per_page:
+                      type: integer
+                      description: Itens por página
+                      example: 25
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A caixa ou a conversa não existe ou não é sua.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Webmail
+    operationId: criar-rascunho-de-email
+    summary: Criar rascunho
+    description: Guarda um e-mail sem enviar.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              mode:
+                type: string
+                enum:
+                  - new
+                  - reply
+                  - reply_all
+                  - forward
+                description: 'Tipo: novo, resposta, resposta a todos ou encaminhar'
+                example: new
+              inbox_id:
+                type: integer
+                description: ID da caixa de e-mail
+                example: 5
+              conversation_id:
+                type: integer
+                description: Número da conversa respondida
+                example: 1024
+              forwarded_message_id:
+                type: integer
+                description: ID da mensagem encaminhada
+                example: 501
+              subject:
+                type: string
+                description: Assunto
+                example: Orçamento do pedido 4521
+              content:
+                type: string
+                description: Texto
+                example: Olá, Ana. Segue o orçamento.
+              to_emails:
+                type: array
+                items:
+                  type: string
+                description: Para
+                example:
+                  - ana@exemplo.com.br
+              cc_emails:
+                type: array
+                items:
+                  type: string
+                description: Cópia
+                example: []
+              bcc_emails:
+                type: array
+                items:
+                  type: string
+                description: Cópia oculta
+                example: []
+          example:
+            mode: new
+            inbox_id: 5
+            subject: Orçamento do pedido 4521
+            content: Olá, Ana.
+            to_emails:
+              - ana@exemplo.com.br
+    responses:
+      '200':
+        description: Rascunho criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/mailbox_draft'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+webmail_drafts_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do rascunho
+      schema:
+        type: integer
+  get:
+    tags:
+      - Webmail
+    operationId: ver-rascunho-de-email
+    summary: Ver rascunho
+    description: Mostra um rascunho.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/mailbox_draft'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Webmail
+    operationId: alterar-rascunho-de-email
+    summary: Alterar rascunho
+    description: Altera só o que você enviar.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              mode:
+                type: string
+                enum:
+                  - new
+                  - reply
+                  - reply_all
+                  - forward
+                description: 'Tipo: novo, resposta, resposta a todos ou encaminhar'
+                example: new
+              inbox_id:
+                type: integer
+                description: ID da caixa de e-mail
+                example: 5
+              conversation_id:
+                type: integer
+                description: Número da conversa respondida
+                example: 1024
+              forwarded_message_id:
+                type: integer
+                description: ID da mensagem encaminhada
+                example: 501
+              subject:
+                type: string
+                description: Assunto
+                example: Orçamento do pedido 4521
+              content:
+                type: string
+                description: Texto
+                example: Olá, Ana. Segue o orçamento.
+              to_emails:
+                type: array
+                items:
+                  type: string
+                description: Para
+                example:
+                  - ana@exemplo.com.br
+              cc_emails:
+                type: array
+                items:
+                  type: string
+                description: Cópia
+                example: []
+              bcc_emails:
+                type: array
+                items:
+                  type: string
+                description: Cópia oculta
+                example: []
+          example:
+            subject: Orçamento atualizado
+    responses:
+      '200':
+        description: Rascunho alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/mailbox_draft'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Webmail
+    operationId: excluir-rascunho-de-email
+    summary: Excluir rascunho
+    description: Exclui o rascunho.
+    x-new: true
+    x-permission: agent
+    x-module: webmail
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Rascunho excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

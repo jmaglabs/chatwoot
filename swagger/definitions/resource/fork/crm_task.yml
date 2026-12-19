@@ -77,11 +77,11 @@ properties:
       name:
         type: string
         description: Nome
-        example: Carlos Lima
+        example: Ana Souza
       available_name:
         type: string
         description: Nome mostrado aos clientes
-        example: Carlos Lima
+        example: Ana Souza
       thumbnail:
         type: string
         description: Endereço da foto
@@ -215,7 +215,7 @@ properties:
             name:
               type: string
               description: Nome
-              example: Carlos Lima
+              example: Ana Souza
         changed_at:
           type: string
           description: Data da mudança

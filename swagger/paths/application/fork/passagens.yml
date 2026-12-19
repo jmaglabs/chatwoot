@@ -1,0 +1,191 @@
+crm_ai_handoffs:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Passagens para pessoas
+    operationId: listar-passagens
+    summary: Listar passagens
+    description: Conversas que a IA passou para pessoas, as 100 mais recentes. Administradores veem todas. Agentes veem as das caixas de que fazem parte.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: status
+        in: query
+        description: 'Situação: `open` ninguém assumiu, `acknowledged` assumida, `released` devolvida à IA. Sem valor, vêm as abertas e as assumidas'
+        schema:
+          type: string
+          enum:
+            - open
+            - acknowledged
+            - released
+          example: open
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/crm_ai_handoff'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_handoffs_summary:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Passagens para pessoas
+    operationId: contar-passagens
+    summary: Contar passagens
+    description: Quantas passagens esperam alguém e quantas já foram assumidas.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                open:
+                  type: integer
+                  description: Abertos
+                  example: 1
+                acknowledged:
+                  type: integer
+                  description: Em andamento
+                  example: 1
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_handoffs_acknowledge:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da passagem
+      schema:
+        type: integer
+  post:
+    tags:
+      - Passagens para pessoas
+    operationId: assumir-passagem
+    summary: Assumir passagem
+    description: Marca que a pessoa dona do token cuida da conversa. Se ninguém está com ela, a conversa vai para essa pessoa.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Passagem assumida
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ai_handoff'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A conversa já voltou para a IA.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_handoffs_resolve:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da passagem
+      schema:
+        type: integer
+  post:
+    tags:
+      - Passagens para pessoas
+    operationId: devolver-conversa-a-ia
+    summary: Devolver conversa à IA
+    description: Tira a pessoa responsável e a IA volta a responder. Se nenhuma IA responde na caixa, só o aviso é encerrado.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Conversa devolvida
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ai_handoff'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

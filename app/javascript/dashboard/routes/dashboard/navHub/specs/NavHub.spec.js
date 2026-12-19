@@ -33,6 +33,7 @@ const buildRouter = () =>
       },
       ...[
         ['crm_ai_agents_index', 'ai-agents', adminOnly],
+        ['crm_ai_routers_index', 'ai-routers', adminOnly],
         ['crm_ai_knowledge', 'ai-knowledge', adminOnly],
         ['crm_ai_memory', 'ai-memory', adminOnly],
         ['crm_ai_runs', 'ai-runs', adminOnly],

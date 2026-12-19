@@ -1,0 +1,78 @@
+type: object
+properties:
+  id:
+    type:
+      - integer
+      - 'null'
+    description: ID do registro
+    example: 12
+  inbox_id:
+    type: integer
+    description: ID da caixa de entrada
+    example: 3
+  enabled:
+    type: boolean
+    description: Se está ligado
+    example: false
+  min_interval_seconds:
+    type: integer
+    description: Espera mínima entre envios, em segundos
+    example: 0
+  random_delay_min_seconds:
+    type: integer
+    description: Espera extra mínima, sorteada, em segundos
+    example: 0
+  random_delay_max_seconds:
+    type: integer
+    description: Espera extra máxima, sorteada, em segundos
+    example: 0
+  window_start:
+    type:
+      - string
+      - 'null'
+    description: Hora em que os envios começam
+    example: '08:00'
+  window_end:
+    type:
+      - string
+      - 'null'
+    description: Hora em que os envios param
+    example: '18:00'
+  window_days:
+    type: array
+    description: Dias com envio, de 0 (domingo) a 6 (sábado)
+    items:
+      type: integer
+      example: 0
+  timezone:
+    type:
+      - string
+      - 'null'
+    description: Fuso horário
+    example: UTC
+  effective_timezone:
+    type: string
+    description: Fuso horário usado de fato
+    example: America/Sao_Paulo
+  hourly_cap:
+    type:
+      - integer
+      - 'null'
+    description: Máximo de envios por hora, ou nulo quando não há limite
+    example: 20
+  daily_cap:
+    type:
+      - integer
+      - 'null'
+    description: Máximo de envios por dia, ou nulo quando não há limite
+  max_bubble_chars:
+    type:
+      - integer
+      - 'null'
+    description: Máximo de letras por balão, ou nulo
+  updated_at:
+    type:
+      - string
+      - 'null'
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'

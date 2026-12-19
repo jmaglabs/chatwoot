@@ -1,0 +1,213 @@
+type: object
+properties:
+  module_enabled:
+    type: boolean
+    description: Se o módulo está ligado na conta
+    example: false
+  enabled:
+    type: boolean
+    description: Se está ligado
+    example: false
+  ready:
+    type: boolean
+    description: Se está pronto para enviar eventos
+    example: false
+  graph_version:
+    type: string
+    description: Versão da API da Meta
+    example: v27.0
+  token_configured:
+    type: boolean
+    description: Se há acesso guardado. Ele nunca é devolvido
+    example: true
+  token_status:
+    type: string
+    description: Situação do acesso
+    example: ok
+  token_error:
+    type:
+      - string
+      - 'null'
+    description: Erro do acesso, ou nulo
+  token_checked_at:
+    type:
+      - string
+      - 'null'
+    description: Última conferência do acesso, ou nulo
+  required_permissions:
+    type: array
+    description: Permissões que o acesso da Meta precisa ter
+    items:
+      type: string
+      example: whatsapp_business_management
+  test_event_code:
+    type:
+      - string
+      - 'null'
+    description: Código de teste da Meta, ou nulo
+  test_mode:
+    type: boolean
+    description: Se os eventos saem como teste
+    example: false
+  ldu_enabled:
+    type: boolean
+    description: Se o uso limitado de dados da Meta está ligado
+    example: false
+  currency:
+    type: string
+    description: Moeda
+    example: BRL
+  terms_version:
+    type: string
+    description: Versão dos termos
+    example: '2025-12-19'
+  terms_accepted:
+    type: boolean
+    description: Se os termos foram aceitos
+    example: true
+  terms_accepted_at:
+    type:
+      - string
+      - 'null'
+    description: Quando os termos foram aceitos
+    example: '2025-12-19T14:30:00Z'
+  terms_accepted_by:
+    type:
+      - object
+      - 'null'
+    description: Quem aceitou os termos
+  last_test:
+    type: object
+    description: Último teste feito
+    properties:
+      at:
+        type:
+          - string
+          - 'null'
+        description: Quando foi feito, ou nulo
+      status:
+        type:
+          - string
+          - 'null'
+        description: Resultado, ou nulo
+      message:
+        type:
+          - string
+          - 'null'
+        description: Mensagem
+  events:
+    type: array
+    description: Histórico
+    items:
+      type: string
+      example: LeadSubmitted
+  summary:
+    type: object
+    description: Resumo
+    properties:
+      last_sent_at:
+        type:
+          - string
+          - 'null'
+        description: Último envio, ou nulo
+      sent_24h:
+        type: integer
+        description: Enviados nas últimas 24 horas
+        example: 0
+      failed_24h:
+        type: integer
+        description: Falhas nas últimas 24 horas
+        example: 0
+      waiting:
+        type: integer
+        description: Esperando envio
+        example: 0
+  alert:
+    type:
+      - object
+      - 'null'
+    description: Aviso de problema nos envios, ou nulo
+    properties:
+      kind:
+        type: string
+        description: Tipo do aviso
+        example: silence
+      message:
+        type: string
+        description: Mensagem
+        example: 2 eventos não chegaram à Meta.
+      at:
+        type: string
+        description: Data e hora
+        example: '2025-12-19T14:30:00Z'
+  inboxes:
+    type: array
+    description: Caixas de entrada
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID do registro
+          example: 12
+        name:
+          type: string
+          description: Nome
+          example: WhatsApp Vendas
+        provider:
+          type: string
+          description: Provedor
+          example: whatsapp_cloud
+        waba_id:
+          type: string
+          description: ID da conta do WhatsApp Business
+          example: '123456789'
+        unsupported_reason:
+          type:
+            - string
+            - 'null'
+          description: Por que esta caixa não pode ser usada, ou nulo
+        dataset_id:
+          type:
+            - integer
+            - 'null'
+          description: ID do conjunto de dados na Meta
+        page_id:
+          type:
+            - integer
+            - 'null'
+          description: ID da página na Meta
+        enabled:
+          type: boolean
+          description: Se está ligado
+          example: true
+        linked_at:
+          type:
+            - string
+            - 'null'
+          description: Quando a ligação com a Meta foi feita, ou nulo
+  ads:
+    type:
+      - object
+      - 'null'
+    description: Anúncios
+    properties:
+      permission:
+        type: string
+        description: 'Situação da permissão de anúncios do acesso: `unchecked` quando ainda não foi conferida'
+        example: unchecked
+      required_permission:
+        type: string
+        description: Permissão que a Meta precisa liberar
+        example: ads_read
+      accounts:
+        type: array
+        description: Contas de anúncios ligadas
+        items:
+          type: object
+  updated_at:
+    type:
+      - string
+      - 'null'
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'

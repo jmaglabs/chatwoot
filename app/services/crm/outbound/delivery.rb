@@ -119,7 +119,7 @@ class Crm::Outbound::Delivery
   # have taken the conversation in the meantime.
   def ai_skip_reason(conversation)
     case @outbound.source_type
-    when Crm::AiAgents::OUTBOUND_SOURCE then Crm::AiAgents.delivery_skip_reason(conversation)
+    when *Crm::AiAgents::WAITING_SOURCES then Crm::AiAgents.delivery_skip_reason(conversation)
     when Crm::SupportCases::OUTBOUND_SOURCE then Crm::SupportCases.outbound_skip_reason(@outbound, conversation)
     end
   end
