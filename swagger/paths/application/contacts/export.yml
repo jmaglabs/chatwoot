@@ -2,6 +2,7 @@ post:
   tags:
     - Contacts
   operationId: contactExport
+  x-permission: administrator
   summary: Queue a contact export from Contacts
   description: The existing Contacts endpoint returns an empty success response. The export appears in the account export history.
   security:

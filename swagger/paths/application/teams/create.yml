@@ -1,6 +1,7 @@
 tags:
   - Teams
 operationId: create-a-team
+x-permission: administrator
 summary: Create a team
 security:
   - userBearerAuth: []

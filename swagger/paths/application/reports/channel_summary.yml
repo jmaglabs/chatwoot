@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: get-channel-summary-report
+x-permission: administrator
 summary: Get conversation statistics grouped by channel type
 security:
   - userBearerAuth: []

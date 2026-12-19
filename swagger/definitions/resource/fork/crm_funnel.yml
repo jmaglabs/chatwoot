@@ -1,0 +1,100 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 5
+  name:
+    type: string
+    description: Nome
+    example: Vendas
+  description:
+    type:
+      - string
+      - 'null'
+    description: Descrição
+  template:
+    type: string
+    description: Modelo usado para criar o funil
+    example: sales
+  event_routes:
+    type: object
+    description: Evento que move o cartão, e a etapa para onde ele vai
+  auto_create_tasks:
+    type: boolean
+    description: Cria um cartão para cada conversa nova das caixas ligadas ao funil
+    example: false
+  auto_assign_task:
+    type: boolean
+    description: Distribui os cartões novos entre as pessoas do funil
+    example: false
+  auto_assign_conversation:
+    type: boolean
+    description: Passa também a conversa para quem recebeu o cartão
+    example: false
+  resolve_conversation_on_task_done:
+    type: boolean
+    description: Resolve a conversa quando o cartão chega a uma etapa de ganho ou perda
+    example: false
+  win_task_on_conversation_resolved:
+    type: boolean
+    description: Move o cartão para a etapa de ganho quando a conversa é resolvida
+    example: false
+  member_ids:
+    type: array
+    description: Pessoas que podem ver o funil. Administradores sempre veem
+    items:
+      type: integer
+      example: 962
+  inbox_ids:
+    type: array
+    description: IDs das caixas de entrada
+    items: {}
+  stages:
+    type: array
+    description: Etapas, na ordem do quadro
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID do registro
+          example: 12
+        funnel_id:
+          type: integer
+          description: ID do funil
+          example: 5
+        name:
+          type: string
+          description: Nome
+          example: Proposta enviada
+        color:
+          type: string
+          description: Cor, em hexadecimal
+          example: '#3B82F6'
+        kind:
+          type: string
+          description: 'Tipo da etapa: `open`, `won` ou `lost`'
+          example: open
+        position:
+          type: integer
+          description: Posição, a partir de 0
+          example: 0
+        meaning:
+          type:
+            - string
+            - 'null'
+          description: O que a etapa significa para o negócio
+        ai_description:
+          type:
+            - string
+            - 'null'
+          description: Quando a IA deve usar esta etapa
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  updated_at:
+    type: string
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'

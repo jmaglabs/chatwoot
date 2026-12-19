@@ -7,21 +7,11 @@ require 'json'
 module SwaggerTaskActions
   def self.execute_build
     swagger_dir = Rails.root.join('swagger')
-    # Paths relative to swagger_dir for use within Dir.chdir
-    index_yml_relative_path = 'index.yml'
+    # Path relative to swagger_dir for use within Dir.chdir
     swagger_json_relative_path = 'swagger.json'
 
     Dir.chdir(swagger_dir) do
-      # Operations within this block are relative to swagger_dir
-      swagger_index_content = File.read(index_yml_relative_path)
-      swagger_index = YAML.safe_load(swagger_index_content)
-
-      final_build = JsonRefs.call(
-        swagger_index,
-        resolve_local_ref: false,
-        resolve_file_ref: true, # Uses CWD (swagger_dir) for resolving file refs
-        logging: true
-      )
+      final_build = build_document
       File.write(swagger_json_relative_path, JSON.pretty_generate(final_build))
 
       # For user messages, provide the absolute path
@@ -33,6 +23,16 @@ module SwaggerTaskActions
       # Trigger dependent task
       Rake::Task['swagger:build_tag_groups'].invoke
     end
+  end
+
+  # swagger/index.yml with every file it points to. Runs inside the swagger folder.
+  def self.build_document(logging: true)
+    JsonRefs.call(
+      YAML.safe_load(File.read('index.yml')),
+      resolve_local_ref: false,
+      resolve_file_ref: true, # Uses CWD (swagger_dir) for resolving file refs
+      logging: logging
+    )
   end
 
   def self.execute_build_tag_groups

@@ -1,6 +1,7 @@
 tags:
   - Webhooks
 operationId: create-a-webhook
+x-permission: administrator
 summary: Add a webhook
 security:
   - userBearerAuth: []

@@ -2,6 +2,7 @@ tags:
   - Contacts
   - Conversations
 operationId: dataExportDownload
+x-permission: administrator
 summary: Download an export
 description: Get a private attachment URL valid for at most five minutes and capped at file expiry.
 security:

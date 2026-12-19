@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: get-account-conversation-metrics
+x-permission: administrator
 summary: Account Conversation Metrics
 security:
   - userBearerAuth: []

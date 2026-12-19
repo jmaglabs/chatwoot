@@ -38,6 +38,7 @@ patch:
   tags:
     - Inboxes
   operationId: updateInbox
+  x-permission: administrator
   summary: Update Inbox
   security:
     - userBearerAuth: []

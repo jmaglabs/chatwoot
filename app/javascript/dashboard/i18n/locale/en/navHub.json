@@ -229,6 +229,10 @@
         "TITLE": "Assignment",
         "DESCRIPTION": "How new conversations are split among the team."
       },
+      "API_REFERENCE": {
+        "TITLE": "API reference",
+        "DESCRIPTION": "Every route of this system, with examples and a test call."
+      },
       "AUTOMATION": {
         "TITLE": "Automation",
         "DESCRIPTION": "Rules that act on their own when something happens."

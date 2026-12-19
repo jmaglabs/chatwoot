@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: get-inbox-label-matrix
+x-permission: administrator
 summary: Get inbox-label matrix report
 security:
   - userBearerAuth: []

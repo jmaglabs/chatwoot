@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: downloadConversationSummary
+x-permission: administrator
 summary: Download aggregate conversation metrics as CSV
 deprecated: true
 description: Use GET /api/v2/accounts/{account_id}/reports/summary with type=account for the aggregate metrics in JSON.

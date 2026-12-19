@@ -1,6 +1,7 @@
 tags:
   - Teams
 operationId: add-new-agent-to-team
+x-permission: administrator
 summary: Add a New Agent
 description: Add a new Agent to Team
 security:

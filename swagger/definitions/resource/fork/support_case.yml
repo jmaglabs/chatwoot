@@ -1,0 +1,103 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 42
+  title:
+    type: string
+    description: Título
+    example: Confirmar prazo de entrega
+  details:
+    type: string
+    description: Detalhes do caso
+    example: O cliente quer saber se o pedido chega até sexta.
+  resolution:
+    type:
+      - string
+      - 'null'
+    description: Como o caso foi resolvido
+  status:
+    type: string
+    description: Situação
+    example: open
+  outcome:
+    type:
+      - string
+      - 'null'
+    description: O que a equipe decidiu
+  waiting_on:
+    type:
+      - string
+      - 'null'
+    description: 'O que o caso espera: `delivery` (a resposta sair) ou `customer` (o cliente)'
+  attention:
+    type:
+      - string
+      - 'null'
+    description: 'Aviso que pede atenção: `not_sent` ou `customer_answered`'
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00.000Z'
+  acknowledged_at:
+    type:
+      - string
+      - 'null'
+    description: Data em que alguém assumiu
+  resolved_at:
+    type:
+      - string
+      - 'null'
+    description: Data da solução
+  conversation_id:
+    type: integer
+    description: Número da conversa
+    example: 128
+  pilot_origin:
+    type: boolean
+    description: Se o caso veio do teste piloto
+    example: false
+  contact_name:
+    type: string
+    description: Nome do contato
+    example: Ana Souza
+  inbox_name:
+    type: string
+    description: Nome da caixa de entrada
+    example: WhatsApp da loja
+  acknowledged_by_name:
+    type:
+      - string
+      - 'null'
+    description: Quem assumiu
+  resolved_by_name:
+    type:
+      - string
+      - 'null'
+    description: Quem resolveu
+  agent_name:
+    type:
+      - string
+      - 'null'
+    description: Nome do agente de IA
+  delivery_block:
+    type: object
+    description: Motivo que impede a IA de responder ao cliente agora, ou nulo
+    properties:
+      code:
+        type: string
+        description: Código
+        example: ai_turned_off
+      message:
+        type: string
+        description: Mensagem
+        example: Nenhum agente de IA atende esta caixa agora. Responda na conversa.
+  can_retry:
+    type: boolean
+    description: Se dá para tentar enviar de novo
+    example: false
+  events:
+    type: array
+    description: Histórico
+    items: {}
