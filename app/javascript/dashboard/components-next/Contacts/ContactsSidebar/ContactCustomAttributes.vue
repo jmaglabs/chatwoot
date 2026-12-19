@@ -3,6 +3,9 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+
+import Button from 'dashboard/components-next/button/Button.vue';
 
 import ContactCustomAttributeItem from 'dashboard/components-next/Contacts/ContactsSidebar/ContactCustomAttributeItem.vue';
 
@@ -16,6 +19,7 @@ const props = defineProps({
 const { t } = useI18n();
 
 const { uiSettings } = useUISettings();
+const { isAdmin } = useAdmin();
 
 const searchQuery = ref('');
 
@@ -155,7 +159,29 @@ const hasNoUsedAttributes = computed(() => usedAttributes.value.length === 0);
       </div>
     </div>
   </div>
-  <p v-else class="px-6 py-10 text-sm leading-6 text-center text-n-slate-11">
-    {{ t('CONTACTS_LAYOUT.SIDEBAR.ATTRIBUTES.EMPTY_STATE') }}
-  </p>
+  <div
+    v-else
+    class="flex flex-col items-center gap-3 px-6 py-10 text-center"
+    data-testid="contact-attributes-empty"
+  >
+    <p class="mb-0 text-sm leading-6 text-n-slate-11">
+      {{ t('CONTACTS_LAYOUT.SIDEBAR.ATTRIBUTES.EMPTY_STATE_SHORT') }}
+    </p>
+    <router-link
+      v-if="isAdmin"
+      v-slot="{ navigate }"
+      :to="{ name: 'attributes_list' }"
+      custom
+    >
+      <Button
+        icon="i-lucide-plus"
+        :label="t('CONTACTS_LAYOUT.SIDEBAR.ATTRIBUTES.CREATE_ATTRIBUTE')"
+        size="sm"
+        variant="faded"
+        color="slate"
+        data-testid="create-contact-attribute"
+        @click="navigate"
+      />
+    </router-link>
+  </div>
 </template>

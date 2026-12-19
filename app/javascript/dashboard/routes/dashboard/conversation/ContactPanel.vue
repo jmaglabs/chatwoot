@@ -123,6 +123,7 @@ const inbox = computed(() => {
 });
 
 // The CRM section opens by default; the choice is remembered like the others.
+// It can be dragged like the other sections (default position: first).
 const isCrmSectionOpen = computed(
   () => uiSettings.value?.is_crm_section_open !== false
 );
@@ -269,39 +270,6 @@ onMounted(() => {
         />
       </AccordionItem>
     </div>
-    <div v-if="canUseCrm" class="px-2 pb-3" data-testid="contact-panel-crm">
-      <AccordionItem
-        :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CRM')"
-        :is-open="isCrmSectionOpen"
-        compact
-        fixed
-        @toggle="toggleCrmSection"
-      >
-        <div class="flex flex-col divide-y divide-n-weak">
-          <ConversationFunnels
-            v-if="isModuleOn(FEATURE_FLAGS.CRM_FUNNELS)"
-            :conversation-id="conversationId"
-            class="p-3"
-          />
-          <ConversationCases
-            v-if="isModuleOn(FEATURE_FLAGS.SUPPORT_CASES)"
-            :conversation-id="conversationId"
-            class="p-3"
-          />
-          <ConversationFollowups
-            v-if="isModuleOn(FEATURE_FLAGS.CRM_FOLLOWUPS)"
-            :conversation-id="conversationId"
-            class="p-3"
-          />
-          <ContactOwner v-if="contactId" :contact-id="contactId" class="p-3" />
-          <ContactAiMemory
-            v-if="contactId && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
-            :contact-id="contactId"
-            class="p-3"
-          />
-        </div>
-      </AccordionItem>
-    </div>
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="conversationSidebarItems"
@@ -315,7 +283,46 @@ onMounted(() => {
       >
         <template #item="{ element }">
           <div
-            v-if="element.name === 'contact_marks' && contact.id"
+            v-if="element.name === 'crm' && canUseCrm"
+            data-testid="contact-panel-crm"
+          >
+            <AccordionItem
+              :title="$t('CONVERSATION_SIDEBAR.ACCORDION.CRM')"
+              :is-open="isCrmSectionOpen"
+              compact
+              @toggle="toggleCrmSection"
+            >
+              <div class="flex flex-col divide-y divide-n-weak">
+                <ConversationFunnels
+                  v-if="isModuleOn(FEATURE_FLAGS.CRM_FUNNELS)"
+                  :conversation-id="conversationId"
+                  class="p-3"
+                />
+                <ConversationCases
+                  v-if="isModuleOn(FEATURE_FLAGS.SUPPORT_CASES)"
+                  :conversation-id="conversationId"
+                  class="p-3"
+                />
+                <ConversationFollowups
+                  v-if="isModuleOn(FEATURE_FLAGS.CRM_FOLLOWUPS)"
+                  :conversation-id="conversationId"
+                  class="p-3"
+                />
+                <ContactOwner
+                  v-if="contactId"
+                  :contact-id="contactId"
+                  class="p-3"
+                />
+                <ContactAiMemory
+                  v-if="contactId && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
+                  :contact-id="contactId"
+                  class="p-3"
+                />
+              </div>
+            </AccordionItem>
+          </div>
+          <div
+            v-else-if="element.name === 'contact_marks' && contact.id"
             data-testid="contact-marks-section"
           >
             <AccordionItem

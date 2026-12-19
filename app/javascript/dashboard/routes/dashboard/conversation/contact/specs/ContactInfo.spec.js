@@ -46,9 +46,10 @@ const mountInfo = ({
       mocks: { $t: key => key, $route: { params: { accountId: '1' } } },
       stubs: {
         Avatar: { props: ['name', 'size'], template: '<div class="avatar" />' },
-        InboxName: {
+        ChannelIcon: {
+          name: 'ChannelIcon',
           props: ['inbox'],
-          template: '<span>{{ inbox.name }}</span>',
+          template: '<span class="channel-icon" />',
         },
         ComposeConversation: TriggerStub,
         ContactMergeModal: TriggerStub,
@@ -131,11 +132,23 @@ describe('ContactInfo', () => {
     );
   });
 
-  it('shows the channel of the conversation under the name', () => {
+  it('shows the channel of the conversation under the name, after "via"', () => {
     const wrapper = mountInfo({ inbox: { id: 3, name: 'WhatsApp Vendas' } });
+    const channel = wrapper.find('[data-testid="contact-channel"]');
 
-    expect(wrapper.find('[data-testid="contact-channel"]').text()).toBe(
-      'WhatsApp Vendas'
+    expect(
+      channel.findAll('span:not(.channel-icon)').map(el => el.text())
+    ).toEqual(['CONTACT_PANEL.VIA', 'WhatsApp Vendas']);
+    expect(
+      channel.findComponent({ name: 'ChannelIcon' }).props('inbox')
+    ).toEqual({ id: 3, name: 'WhatsApp Vendas' });
+  });
+
+  it('hides the channel line when the conversation has no inbox', () => {
+    const wrapper = mountInfo();
+
+    expect(wrapper.find('[data-testid="contact-channel"]').exists()).toBe(
+      false
     );
   });
 

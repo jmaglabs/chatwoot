@@ -1,12 +1,16 @@
 <script setup>
-import { useId } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useUISettings } from 'dashboard/composables/useUISettings';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import ContactLeadToggle from './ContactLeadToggle.vue';
 import ContactOptOutToggle from './ContactOptOutToggle.vue';
+import ContactMarksSummary from './ContactMarksSummary.vue';
 
-// The contact's on/off marks (lead, no automated messages) in one block.
+// The contact's on/off marks (lead, no automated messages) on the contact
+// page, as the same section used in the conversation panel: title, border,
+// and the tags of the active marks while it is closed. Open or closed is
+// remembered with the same setting as the panel.
 defineProps({
   contactId: {
     type: [Number, String],
@@ -14,28 +18,35 @@ defineProps({
   },
 });
 
-const { t } = useI18n();
 const { isModuleOn } = useAccount();
-const titleId = `contact-marks-title-${useId()}`;
+const { isContactSidebarItemOpen, toggleSidebarUIState } = useUISettings();
+const OPEN_KEY = 'is_contact_marks_open';
 </script>
 
 <template>
-  <section
-    class="flex flex-col w-full overflow-hidden border rounded-lg border-n-weak"
-    :aria-labelledby="titleId"
-    data-testid="contact-marks"
-  >
-    <h4
-      :id="titleId"
-      class="px-3 pt-2 mb-0 text-xs font-medium text-n-slate-11"
+  <div class="w-full" data-testid="contact-marks">
+    <AccordionItem
+      :title="$t('CONTACT_PANEL.MARKS')"
+      :is-open="isContactSidebarItemOpen(OPEN_KEY)"
+      compact
+      fixed
+      @toggle="toggleSidebarUIState(OPEN_KEY)"
     >
-      {{ t('CONTACT_PANEL.MARKS') }}
-    </h4>
-    <ContactLeadToggle
-      v-if="isModuleOn(FEATURE_FLAGS.CRM_LEADS)"
-      :contact-id="contactId"
-      class="border-b border-n-weak"
-    />
-    <ContactOptOutToggle :contact-id="contactId" />
-  </section>
+      <template v-if="!isContactSidebarItemOpen(OPEN_KEY)" #button>
+        <ContactMarksSummary
+          :contact-id="contactId"
+          :show-lead="isModuleOn(FEATURE_FLAGS.CRM_LEADS)"
+        />
+      </template>
+      <div
+        class="flex flex-col overflow-hidden divide-y rounded-b-lg divide-n-weak"
+      >
+        <ContactLeadToggle
+          v-if="isModuleOn(FEATURE_FLAGS.CRM_LEADS)"
+          :contact-id="contactId"
+        />
+        <ContactOptOutToggle :contact-id="contactId" />
+      </div>
+    </AccordionItem>
+  </div>
 </template>

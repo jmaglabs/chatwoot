@@ -2,16 +2,20 @@ import { computed } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import wootConstants from 'dashboard/constants/globals';
 
+// Default order of the contact panel sections in a conversation. People who
+// already reordered keep their order; a section they do not have yet is added
+// at its default position (see below), so CRM stays on top for them too.
 export const DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER = Object.freeze([
+  { name: 'crm' },
   { name: 'contact_marks' },
   { name: 'conversation_actions' },
-  { name: 'macros' },
-  { name: 'conversation_info' },
-  { name: 'contact_attributes' },
   { name: 'contact_notes' },
   { name: 'conversation_reminders' },
-  { name: 'shared_files' },
+  { name: 'contact_attributes' },
+  { name: 'conversation_info' },
   { name: 'previous_conversation' },
+  { name: 'shared_files' },
+  { name: 'macros' },
   { name: 'conversation_participants' },
   { name: 'linear_issues' },
   { name: 'stripe_customer' },

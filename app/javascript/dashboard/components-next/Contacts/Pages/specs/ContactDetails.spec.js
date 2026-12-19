@@ -1,8 +1,11 @@
+import { nextTick } from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import ContactDetails from '../ContactDetails.vue';
 
 const role = { current: 'administrator' };
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: key => key, locale: { value: 'pt_BR' } }),
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: vi.fn(), getters: {} }),
@@ -13,11 +16,15 @@ vi.mock('shared/composables/useExactTimestamp', () => ({
 }));
 
 const open = vi.fn();
-const mountDetails = () =>
+const mountDetails = (contact = {}) =>
   shallowMount(ContactDetails, {
-    props: { selectedContact: { id: 12, name: 'Contato fictício' } },
+    props: {
+      selectedContact: { id: 12, name: 'Contato fictício', ...contact },
+    },
     global: {
-      mocks: { $t: key => key },
+      mocks: {
+        $t: (key, params) => (params?.date ? `${key} ${params.date}` : key),
+      },
       directives: { tooltip: {} },
       stubs: {
         Policy: {
@@ -70,5 +77,42 @@ describe('ContactDetails · personal data (LGPD)', () => {
 
     expect(exportButton(wrapper)).toBeUndefined();
     expect(wrapper.find('[data-export-dialog]').exists()).toBe(false);
+  });
+});
+
+describe('ContactDetails · dates and labels', () => {
+  const now = Date.now() / 1000;
+
+  it('says when the contact was created and last active, in Portuguese', async () => {
+    const wrapper = mountDetails({
+      createdAt: now - 22 * 60 * 60,
+      lastActivityAt: now - 5 * 60,
+    });
+    await nextTick();
+
+    const dates = wrapper.find('[data-testid="contact-dates"]').text();
+    expect(dates).toContain('CONTACTS_LAYOUT.DETAILS.CREATED_AT há 22 horas');
+    expect(dates).toContain('•');
+    expect(dates).toContain(
+      'CONTACTS_LAYOUT.DETAILS.LAST_ACTIVITY há 5 minutos'
+    );
+  });
+
+  it('hides the last activity when the contact never had one', async () => {
+    const wrapper = mountDetails({ createdAt: now - 22 * 60 * 60 });
+    await nextTick();
+
+    const dates = wrapper.find('[data-testid="contact-dates"]').text();
+    expect(dates).toContain('CONTACTS_LAYOUT.DETAILS.CREATED_AT há 22 horas');
+    expect(dates).not.toContain('LAST_ACTIVITY');
+    expect(dates).not.toContain('•');
+  });
+
+  it('puts a title above the labels', () => {
+    const wrapper = mountDetails();
+
+    expect(
+      wrapper.find('[data-testid="contact-labels-block"] span').text()
+    ).toBe('CONTACTS_LAYOUT.DETAILS.LABELS_TITLE');
   });
 });

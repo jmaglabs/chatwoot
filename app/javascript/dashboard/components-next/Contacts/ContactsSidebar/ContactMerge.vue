@@ -125,7 +125,9 @@ const onMergeContacts = async () => {
       "
       @search="onContactSearch"
     />
-    <div class="flex items-center justify-between gap-3">
+    <div
+      class="flex flex-col-reverse gap-3 xs:flex-row xs:items-center xs:justify-between"
+    >
       <Button
         variant="faded"
         color="slate"

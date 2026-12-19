@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import { vOnClickOutside } from '@vueuse/components';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Breadcrumb from 'dashboard/components-next/breadcrumb/Breadcrumb.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 
@@ -19,7 +20,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['goToContactsList', 'toggleBlock']);
+const emit = defineEmits(['goToContactsList', 'toggleBlock', 'merge']);
 
 const { t } = useI18n();
 const slots = useSlots();
@@ -60,6 +61,30 @@ const toggleBlock = () => {
   emit('toggleBlock', isContactBlocked.value);
 };
 
+// Block and merge are actions, not things to look at: they live in the "⋯" menu.
+const showMoreActions = ref(false);
+const moreActionsItems = computed(() => [
+  {
+    label: isContactBlocked.value
+      ? t('CONTACTS_LAYOUT.HEADER.UNBLOCK_CONTACT')
+      : t('CONTACTS_LAYOUT.HEADER.BLOCK_CONTACT'),
+    action: 'toggleBlock',
+    value: 'toggleBlock',
+    icon: isContactBlocked.value ? 'i-lucide-circle-check' : 'i-lucide-ban',
+  },
+  {
+    label: t('CONTACTS_LAYOUT.HEADER.MERGE_CONTACT'),
+    action: 'merge',
+    value: 'merge',
+    icon: 'i-lucide-merge',
+  },
+]);
+const handleMoreAction = ({ action }) => {
+  showMoreActions.value = false;
+  if (action === 'toggleBlock') toggleBlock();
+  if (action === 'merge') emit('merge');
+};
+
 const handleConversationSidebarToggle = () => {
   isContactSidebarOpen.value = !isContactSidebarOpen.value;
 };
@@ -87,18 +112,32 @@ const closeMobileSidebar = () => {
               @click="handleBreadcrumbClick"
             />
             <div class="flex items-center gap-2">
-              <Button
-                :label="
-                  !isContactBlocked
-                    ? $t('CONTACTS_LAYOUT.HEADER.BLOCK_CONTACT')
-                    : $t('CONTACTS_LAYOUT.HEADER.UNBLOCK_CONTACT')
-                "
-                size="sm"
-                slate
-                :is-loading="isUpdating"
-                :disabled="isUpdating"
-                @click="toggleBlock"
-              />
+              <div
+                v-on-click-outside="() => (showMoreActions = false)"
+                class="relative"
+              >
+                <Button
+                  icon="i-lucide-ellipsis-vertical"
+                  size="sm"
+                  slate
+                  faded
+                  :title="$t('CONTACTS_LAYOUT.HEADER.MORE_ACTIONS')"
+                  :aria-label="$t('CONTACTS_LAYOUT.HEADER.MORE_ACTIONS')"
+                  :aria-expanded="showMoreActions ? 'true' : 'false'"
+                  :is-loading="isUpdating"
+                  :disabled="isUpdating"
+                  data-testid="contact-more-actions"
+                  @click="showMoreActions = !showMoreActions"
+                />
+                <!-- On phones the buttons sit at the start of the line, so the
+                     menu opens toward the screen, not past its edge. -->
+                <DropdownMenu
+                  v-if="showMoreActions"
+                  :menu-items="moreActionsItems"
+                  class="z-20 w-52 mt-1 top-full ltr:left-0 rtl:right-0 xs:ltr:left-auto xs:ltr:right-0 xs:rtl:right-auto xs:rtl:left-0"
+                  @action="handleMoreAction"
+                />
+              </div>
               <ComposeConversation :contact-id="contactId">
                 <template #trigger>
                   <Button
