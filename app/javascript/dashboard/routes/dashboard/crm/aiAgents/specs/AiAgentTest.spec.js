@@ -118,6 +118,26 @@ describe('AI agent test', () => {
     ]);
   });
 
+  it('says which reply limit was used: of the inbox or the default', async () => {
+    CrmAiAgentsAPI.test.mockResolvedValueOnce(
+      answer({ reply_limit: { value: 15, inbox_name: 'Site' } })
+    );
+    const wrapper = mountTest();
+    expect(find(wrapper, 'ai-agent-test-limit').exists()).toBe(false);
+    await say(wrapper, 'Oi');
+    expect(find(wrapper, 'ai-agent-test-limit').text()).toBe(
+      'CRM_AI_AGENTS.TEST.LIMIT_INBOX'
+    );
+
+    CrmAiAgentsAPI.test.mockResolvedValueOnce(
+      answer({ reply_limit: { value: 20, inbox_name: null } })
+    );
+    await say(wrapper, 'E agora?');
+    expect(find(wrapper, 'ai-agent-test-limit').text()).toBe(
+      'CRM_AI_AGENTS.TEST.LIMIT_DEFAULT'
+    );
+  });
+
   it('asks once while the answer is on its way', async () => {
     let finish;
     CrmAiAgentsAPI.test.mockReturnValue(

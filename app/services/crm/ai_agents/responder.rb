@@ -40,7 +40,7 @@ class Crm::AiAgents::Responder
 
     Crm::AiAgents::RunRecorder.record(conversation: @conversation, kind: CrmAiRun::MESSAGE, source_id: @message.id, agent: agent) do |run|
       @run = run
-      reply_limit_reached?(agent) ? reply_limit_handoff(agent) : answer(agent, 0)
+      reply_limit_reached? ? reply_limit_handoff(agent) : answer(agent, 0)
     end
   end
 
@@ -149,12 +149,12 @@ class Crm::AiAgents::Responder
   end
 
   # AI answers (sent or queued, one per customer message) since the
-  # conversation was last given back to the AI.
-  def reply_limit_reached?(agent)
+  # conversation was last given back to the AI, whichever agents gave them.
+  def reply_limit_reached?
     scope = Crm::AiAgents.outbound_rows(@conversation).counting
     released_at = CrmAiHandoff.where(conversation_id: @conversation.id, status: 'released').maximum(:released_at)
     scope = scope.where('crm_outbound_messages.created_at > ?', released_at) if released_at
-    scope.distinct.count(:source_id) >= agent.max_replies_per_conversation
+    scope.distinct.count(:source_id) >= @conversation.inbox.ai_reply_limit
   end
 
   def reply_limit_handoff(agent)

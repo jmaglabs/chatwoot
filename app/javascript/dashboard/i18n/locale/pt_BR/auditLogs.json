@@ -37,7 +37,8 @@
         "AI_KEYS": "Keys de IA",
         "CRM_GOALS": "Metas de vendas",
         "PERSON_EXPORTS": "Dados da pessoa (exportações)",
-        "EXTERNAL_AI": "IA externa (agentes de IA)"
+        "EXTERNAL_AI": "IA externa (agentes de IA)",
+        "AI_AGENT_INBOXES": "Agentes de IA das caixas"
       },
       "SORT": {
         "NEWEST": "Mais recentes primeiro",
@@ -79,7 +80,8 @@
       "DELETE": "{agentName} excluiu uma caixa de entrada (#{id})",
       "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revelou o token de verificação do webhook numa caixa de entrada (#{id})",
       "SECRET_REVEALED_API_KEY": "{agentName} revelou a chave API de uma caixa de entrada (#{id})",
-      "SECRET_REVEALED_APP_SECRET": "{agentName} revelou o segredo do aplicativo de uma caixa de entrada (#{id})"
+      "SECRET_REVEALED_APP_SECRET": "{agentName} revelou o segredo do aplicativo de uma caixa de entrada (#{id})",
+      "AI_REPLY_LIMIT": "{agentName} mudou o limite de respostas da IA na caixa de entrada (#{id}) de {from} para {to}"
     },
     "WEBHOOK": {
       "ADD": "{agentName} criou um webhook (#{id})",
@@ -103,6 +105,10 @@
     "INBOX_MEMBER": {
       "ADD": "{agentName} adicionou {user} à caixa de entrada (#{inbox_id})",
       "REMOVE": "{agentName} removeu {user} da caixa de entrada (#{inbox_id})"
+    },
+    "CRM_AI_AGENT_INBOX": {
+      "ADD": "{agentName} colocou o agente de IA (#{aiAgentId}) na caixa de entrada (#{inboxId})",
+      "REMOVE": "{agentName} tirou o agente de IA (#{aiAgentId}) da caixa de entrada (#{inboxId})"
     },
     "TEAM_MEMBER": {
       "ADD": "{agentName} adicionou {user} ao time (#{team_id})",

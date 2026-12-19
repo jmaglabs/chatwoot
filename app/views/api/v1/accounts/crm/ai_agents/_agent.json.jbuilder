@@ -19,7 +19,6 @@ json.handoff_assignee_name agent.handoff_assignee&.name
 json.handoff_message agent.handoff_message
 json.hear_audio agent.hear_audio
 json.see_images agent.see_images
-json.max_replies_per_conversation agent.max_replies_per_conversation
 json.agent_bot_id agent.agent_bot_id
 json.inboxes agent.inboxes.sort_by(&:id) do |inbox|
   json.id inbox.id

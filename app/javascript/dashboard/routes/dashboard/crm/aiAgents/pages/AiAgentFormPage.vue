@@ -20,20 +20,18 @@ import {
   ROUTES,
   apiErrorMessage,
   buildConfig,
-  buildPayload,
   emptyAgent,
   formFromAgent,
   formToEdit,
   formatDate,
   lacksKnowledge,
   providerChoiceProblem,
-  toggledIds,
-  validReplyLimit,
 } from '../helpers';
 
 // Create one AI agent, or edit it: the configuration goes through draft and
 // publish, can be tested without sending anything, and keeps its versions.
-// The on/off switch and the inboxes change right away.
+// The on/off switch changes right away. Where it answers is chosen in the
+// settings of each inbox.
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -49,10 +47,9 @@ const aiSettings = ref(null);
 const isLoading = ref(false);
 const hasError = ref(false);
 const errorMessage = ref('');
-// Name of the action in progress: save, publish, discard, enabled or inboxes.
+// Name of the action in progress: save, publish, discard or enabled.
 const busy = ref('');
 const isDiscarding = ref(false);
-const inboxRevision = ref(0);
 const activeTab = ref(0);
 
 const configText = () => JSON.stringify(buildConfig(form.value));
@@ -118,9 +115,6 @@ const validate = () => {
   if (lacksKnowledge(form.value)) {
     return t('CRM_AI_AGENTS.KNOWLEDGE.REQUIRED');
   }
-  if (!validReplyLimit(form.value.max_replies_per_conversation)) {
-    return t('CRM_AI_AGENTS.FORM.REPLY_LIMIT_INVALID');
-  }
   return '';
 };
 
@@ -146,7 +140,7 @@ const create = () =>
   run('save', async () => {
     // Born off: nobody gets an answer from an agent that was never tested.
     const { data } = await CrmAiAgentsAPI.create({
-      ...buildPayload(form.value),
+      ...buildConfig(form.value),
       enabled: false,
     });
     useAlert(t('CRM_AI_AGENTS.FORM.CREATED'));
@@ -188,37 +182,17 @@ const submit = (action = isEditing.value ? publish : create) => {
   if (!errorMessage.value) action();
 };
 
-// The switch and the inboxes are saved alone and leave the form as it is.
-const updateNow = (name, attributes, message) =>
-  run(name, async () => {
-    const { data } = await CrmAiAgentsAPI.update(agentId.value, attributes);
-    agent.value = data.payload;
-    form.value.inbox_ids = [...(data.payload.inbox_ids || [])];
-    useAlert(message);
-  });
-
+// The switch is saved alone and leaves the form as it is.
 const toggleEnabled = enabled =>
-  updateNow(
-    'enabled',
-    { enabled },
-    enabled
-      ? t('CRM_AI_AGENTS.STATUS.TURNED_ON')
-      : t('CRM_AI_AGENTS.STATUS.TURNED_OFF')
-  );
-
-const toggleInbox = async (id, checked) => {
-  const ids = toggledIds(form.value.inbox_ids, id, checked);
-  if (!isEditing.value) {
-    form.value.inbox_ids = ids;
-    return;
-  }
-  const saved = await updateNow(
-    'inboxes',
-    { inbox_ids: ids },
-    t('CRM_AI_AGENTS.FORM.INBOXES_SAVED')
-  );
-  if (!saved) inboxRevision.value += 1;
-};
+  run('enabled', async () => {
+    const { data } = await CrmAiAgentsAPI.update(agentId.value, { enabled });
+    agent.value = data.payload;
+    useAlert(
+      enabled
+        ? t('CRM_AI_AGENTS.STATUS.TURNED_ON')
+        : t('CRM_AI_AGENTS.STATUS.TURNED_OFF')
+    );
+  });
 
 watch(
   agentId,
@@ -260,6 +234,7 @@ watch(
           :disabled="Boolean(busy)"
           @toggle="toggleEnabled"
         />
+        <AiAgentInboxes :inboxes="agent.inboxes || []" />
         <p
           v-if="lacksKnowledge(agent)"
           role="status"
@@ -298,23 +273,11 @@ watch(
           :published="buildConfig(formFromAgent(agent))"
           :draft="buildConfig(form)"
         />
-        <AiAgentInboxes
-          v-if="isEditing"
-          :ids="form.inbox_ids"
-          :disabled="Boolean(busy)"
-          :revision="inboxRevision"
-          @toggle="toggleInbox"
-        />
         <AiAgentConfigFields
           :key="agentId"
           v-model="form"
           :agent-id="agentId"
           :ai-settings="aiSettings"
-        />
-        <AiAgentInboxes
-          v-if="!isEditing"
-          :ids="form.inbox_ids"
-          @toggle="toggleInbox"
         />
 
         <!-- Reaches the edge of the screen, past the padding of the page, and on

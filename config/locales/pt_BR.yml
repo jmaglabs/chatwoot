@@ -972,6 +972,7 @@ pt_BR:
       team_invalid: 'Escolha um time desta conta.'
       assignee_invalid: 'Escolha um agente desta conta.'
       invalid_inbox: 'Escolha caixas de entrada desta conta.'
+      agent_gone: 'Um dos agentes de IA não existe mais. Atualize a página e escolha de novo.'
       inbox_taken: 'Uma das caixas de entrada já tem outro agente de IA.'
       role_invalid: 'Escolha o papel do agente: triagem ou especialista.'
       model_invalid: 'Informe o identificador do modelo sem espaços.'
