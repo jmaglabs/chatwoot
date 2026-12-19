@@ -139,6 +139,24 @@ describe('AI agent versions', () => {
     expect(wrapper.emitted('restored')).toHaveLength(1);
   });
 
+  it('warns when the restored version chose articles that are off now', async () => {
+    CrmAiAgentsAPI.restoreVersion.mockResolvedValue({
+      data: {
+        number: 3,
+        missing_fields: [],
+        off_knowledge: [{ kind: 'article', id: 7, name: 'Entrega' }],
+      },
+    });
+    const wrapper = await mountVersions();
+
+    await find(wrapper, 'ai-agent-version-restore').trigger('click');
+    await find(wrapper, 'ai-agent-version-confirm').trigger('click');
+    await flushPromises();
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'CRM_AI_AGENTS.VERSIONS.RESTORED CRM_AI_AGENTS.VERSIONS.RESTORED_OFF'
+    );
+  });
+
   it('keeps the version in use when the restore is refused', async () => {
     CrmAiAgentsAPI.restoreVersion.mockRejectedValue({
       response: { data: { message: 'O nome já está em uso.' } },

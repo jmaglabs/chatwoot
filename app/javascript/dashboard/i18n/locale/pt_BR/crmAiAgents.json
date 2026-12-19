@@ -37,6 +37,7 @@
       "REPLY_LIMIT": "Limite de respostas atingido",
       "AUDIO_UNREAD": "A IA não conseguiu ouvir um áudio",
       "PHOTO_UNREAD": "A IA não conseguiu ver uma foto",
+      "CHATBOT": "O chatbot passou a conversa",
       "MANUAL": "Uma pessoa assumiu",
       "FOLLOWUP": "Follow-up pediu uma pessoa",
       "CASE_ESCALATED": "A equipe passou um caso para uma pessoa"
@@ -304,6 +305,7 @@
       "CONFIRM_UNSAVED": "As alterações não salvas na aba Configuração serão perdidas.",
       "RESTORED": "Versão {number} em uso de novo.",
       "RESTORED_PARTLY": "Versão {number} em uso de novo. Confira estes campos, que não voltaram como eram porque algo foi apagado ou está sem key: {fields}.",
+      "RESTORED_OFF": "Atenção: esta versão escolhe itens da Base de conhecimento que estão desligados, e o agente não os lê: {names}. Ligue-os na Base de conhecimento ou escolha outros na aba Configuração.",
       "GONE": "(não existe mais)",
       "ARTICLES": "Artigos escolhidos",
       "FILES": "Arquivos escolhidos",
@@ -315,7 +317,8 @@
         "PUBLISHED": "Publicação",
         "EDITED": "Alteração direta",
         "RESTORED": "Restauração",
-        "SUGGESTION": "Sugestão aprovada"
+        "SUGGESTION": "Sugestão aprovada",
+        "ARTICLE_REPLACED": "Nova versão de artigo ligada"
       }
     },
     "MCP": {
@@ -355,7 +358,7 @@
         "TEST": "Testar agentes",
         "TEST_HELP": "Nada é enviado a clientes, mas cada teste gasta o limite de IA da conta.",
         "PUBLISH": "Publicar rascunhos",
-        "PUBLISH_HELP": "Se o agente estiver ligado, os clientes passam a falar com a nova versão na hora, sem uma pessoa conferir.",
+        "PUBLISH_HELP": "Se o agente estiver ligado, os clientes passam a falar com a nova versão na hora, sem uma pessoa conferir. Também deixa mudar quantas respostas a IA dá por conversa em cada caixa de entrada.",
         "SAVED": "Permissões salvas."
       },
       "CONNECT": {

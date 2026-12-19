@@ -37,6 +37,7 @@
       "REPLY_LIMIT": "Reply limit reached",
       "AUDIO_UNREAD": "The AI could not hear an audio",
       "PHOTO_UNREAD": "The AI could not see a photo",
+      "CHATBOT": "The chatbot passed the conversation on",
       "MANUAL": "A person took over",
       "FOLLOWUP": "A follow-up asked for a person",
       "CASE_ESCALATED": "The team passed a case to a person"
@@ -304,6 +305,7 @@
       "CONFIRM_UNSAVED": "The unsaved changes in the Configuration tab will be lost.",
       "RESTORED": "Version {number} is in use again.",
       "RESTORED_PARTLY": "Version {number} is in use again. Check these fields, which did not come back as they were because something was deleted or has no key: {fields}.",
+      "RESTORED_OFF": "Attention: this version chooses items of the knowledge base that are turned off, and the agent does not read them: {names}. Turn them on in the knowledge base or choose others in the Configuration tab.",
       "GONE": "(no longer exists)",
       "ARTICLES": "Chosen articles",
       "FILES": "Chosen files",
@@ -315,7 +317,8 @@
         "PUBLISHED": "Publication",
         "EDITED": "Direct change",
         "RESTORED": "Restored",
-        "SUGGESTION": "Approved suggestion"
+        "SUGGESTION": "Approved suggestion",
+        "ARTICLE_REPLACED": "New version of an article turned on"
       }
     },
     "MCP": {
@@ -355,7 +358,7 @@
         "TEST": "Test agents",
         "TEST_HELP": "Nothing is sent to customers, but each test spends the AI limit of the account.",
         "PUBLISH": "Publish drafts",
-        "PUBLISH_HELP": "If the agent is on, customers get the new version right away, without a person checking it.",
+        "PUBLISH_HELP": "If the agent is on, customers get the new version right away, without a person checking it. It also lets it change how many answers the AI gives per conversation in each inbox.",
         "SAVED": "Permissions saved."
       },
       "CONNECT": {

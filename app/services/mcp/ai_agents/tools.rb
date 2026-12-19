@@ -1,11 +1,13 @@
 # Runs the MCP tools of a configuration access (CrmAiMcpAccess): everything inside its account, only
 # what it is allowed to, and every change of an agent goes through Crm::AiAgents::Versions like the
 # ones made on the screen. It never turns an agent on or off, links inboxes, deletes anything, or
-# reads provider keys, limits, conversations or contacts.
+# reads provider keys, spending limits, conversations or contacts. Of an inbox it changes only how many
+# AI answers a conversation gets there, with the permission to publish.
 class Mcp::AiAgents::Tools
   include Mcp::AiAgents::AgentTools
   include Mcp::AiAgents::RunTools
   include Mcp::AiAgents::ArticleTools
+  include Mcp::AiAgents::InboxTools
 
   Error = Mcp::Tools::Error
 

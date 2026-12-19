@@ -24,7 +24,7 @@ module AccountModules
     ],
     'calls' => %w[whatsapp_calls whatsapp_outbound_calls],
     'crm' => %w[inbox_hub crm_funnels crm_leads crm_ads crm_followups crm_campaigns campaigns support_cases],
-    'ai' => %w[ai_agents agent_bots],
+    'ai' => %w[ai_agents chatbots agent_bots],
     'integrations' => %w[external_contact_lookup whatsapp_flows meta_capi api_and_webhooks integrations],
     'reports' => %w[reports new_reports conversation_pdf_export help_center automations macros data_import companies]
   }.freeze
@@ -56,7 +56,8 @@ module AccountModules
     'ai_router' => 'ai_agents',
     'ai_closed' => 'ai_agents',
     'ai_case' => 'ai_agents',
-    'lead_source' => 'crm_leads'
+    'lead_source' => 'crm_leads',
+    'chatbot' => 'chatbots'
   }.freeze
 
   module_function

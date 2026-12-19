@@ -461,3 +461,8 @@
   enabled: true
   module: true
   column: feature_flags_ext_1
+- name: chatbots
+  display_name: Chatbot
+  enabled: true
+  module: true
+  column: feature_flags_ext_1

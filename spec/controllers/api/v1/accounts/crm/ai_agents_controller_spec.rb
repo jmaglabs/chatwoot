@@ -261,7 +261,7 @@ RSpec.describe 'CRM AI agents API', type: :request do
       expect(payload['config']).to include('instructions' => 'Antigas')
 
       post "#{agent_path}/versions/#{first}/restore", headers: headers, as: :json
-      expect(response.parsed_body).to eq('number' => 3, 'missing_fields' => [])
+      expect(response.parsed_body).to eq('number' => 3, 'missing_fields' => [], 'off_knowledge' => [])
       expect(agent.reload.instructions).to eq('Antigas')
     end
 

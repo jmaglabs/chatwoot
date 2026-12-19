@@ -62,7 +62,7 @@ class Crm::Ai::Evolution
 
   def agent_metrics(agent_id, calls, handoffs)
     by_status = calls.each_with_object(Hash.new(0)) { |((id, status), count), sum| sum[status] += count if id == agent_id }
-    by_reason = CrmAiHandoff::REASONS.index_with { |reason| handoffs[[agent_id, reason]].to_i }
+    by_reason = CrmAiHandoff::AI_REASONS.index_with { |reason| handoffs[[agent_id, reason]].to_i }
     { replies: by_status['ok'], errors: by_status['error'], blocked: by_status.values_at(*CrmAiUsage::BLOCKED_STATUSES).sum,
       handoffs: by_reason.values.sum, handoffs_by_reason: by_reason }
   end
@@ -73,7 +73,7 @@ class Crm::Ai::Evolution
   end
 
   def handoff_failures
-    scoped(CrmAiHandoff).where(created_at: current_range).where.not(reason: 'manual')
+    scoped(CrmAiHandoff).by_ai.where(created_at: current_range).where.not(reason: 'manual')
                         .includes(:crm_ai_agent, :conversation).recent_first.limit(FAILURES_LIMIT).map do |handoff|
       { key: "handoff-#{handoff.id}", kind: 'handoff', reason: handoff.reason, agent_name: handoff.crm_ai_agent&.name,
         conversation_display_id: handoff.conversation&.display_id, summary: handoff.summary&.truncate(SUMMARY_LIMIT),

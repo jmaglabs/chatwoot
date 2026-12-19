@@ -44,6 +44,7 @@ const ROUTES = {
   crm_ai_memory: ADMIN,
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
+  crm_chatbots: ADMIN,
   crm_followups: ADMIN,
   crm_followup_queue: EVERYONE,
   settings_inbox_list: ADMIN,
@@ -78,6 +79,7 @@ const FLAGS = {
   crm_ai_memory: 'ai_agents',
   crm_ai_runs: 'ai_agents',
   crm_ai_usage: 'ai_agents',
+  crm_chatbots: 'chatbots',
   settings_integrations_webhook: 'api_and_webhooks',
 };
 
@@ -228,6 +230,7 @@ describe('Sidebar sections', () => {
       'CRM Alerts',
       'CRM AI Agents',
       'CRM AI Routers',
+      'CRM Chatbots',
       'CRM AI Knowledge',
       'CRM AI Memory',
       'CRM AI Runs',
@@ -283,8 +286,19 @@ describe('Sidebar sections', () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM Alerts',
+      'CRM Chatbots',
       'CRM Followups',
       'See all ai',
+    ]);
+  });
+
+  it('shows the chatbots only with their resource on', async () => {
+    const wrapper = await mountSidebar({ offFlags: ['chatbots'] });
+    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM Chatbots');
+    const on = await mountSidebar();
+    expect(groupNamed(on, 'CRM Chatbots').props('activeOn')).toEqual([
+      'crm_chatbots',
+      'crm_chatbot',
     ]);
   });
 

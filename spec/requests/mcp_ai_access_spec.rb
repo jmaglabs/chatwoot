@@ -102,7 +102,7 @@ RSpec.describe 'MCP server with a configuration access', type: :request do
 
     it 'lists only what the administrator allowed, reading always' do
       expect(tool_names).to include('create_ai_agent', 'create_knowledge_article')
-      expect(tool_names).not_to include('test_ai_agent_draft', 'publish_ai_agent_draft')
+      expect(tool_names).not_to include('test_ai_agent_draft', 'publish_ai_agent_draft', 'set_inbox_ai_reply_limit')
       expect(tool_names(token: off.token)).to match_array(Mcp::AiAgents::ToolDefinitions::READING.pluck(:name))
 
       access.update!(can_test: true, can_publish: true)
@@ -115,18 +115,21 @@ RSpec.describe 'MCP server with a configuration access', type: :request do
                 'save_ai_agent_draft' => { agent_id: agent.id, revision: 'x', name: 'x' },
                 'create_knowledge_article' => { title: 'x', content: 'x' }, 'update_knowledge_article' => { article_id: 1, revision: 'x' },
                 'test_ai_agent_draft' => { agent_id: agent.id, messages: [{ role: 'user', content: 'Oi' }] },
-                'publish_ai_agent_draft' => { agent_id: agent.id, revision: 'x' } }
+                'publish_ai_agent_draft' => { agent_id: agent.id, revision: 'x' },
+                'set_inbox_ai_reply_limit' => { inbox_id: create(:inbox, account: account).id, reply_limit: 1, previous_reply_limit: 20 } }
 
       calls.each do |name, arguments|
         result = rpc('tools/call', { name: name, arguments: arguments }, token: off.token)
         expect(refusal(result)).to include('not allowed')
       end
       expect(Crm::AiAgents::TestRun).not_to have_received(:new)
-      expect(Audited::Audit.where(auditable: off, action: 'mcp_call').map { |audit| audit.audited_changes['ok'] }).to eq([false] * 6)
+      expect(Audited::Audit.where(auditable: off, action: 'mcp_call').map { |audit| audit.audited_changes['ok'] }).to eq([false] * 7)
     end
 
     it 'has no tool to turn on, delete, or touch keys, limits, webhooks or people' do
-      expect(Mcp::AiAgents::ToolDefinitions::NAMES.grep(/enable|disable|turn|delete|remove|key|limit|webhook|user/)).to eq([])
+      # The only limit is how many answers a conversation gets in an inbox, never what the account spends.
+      names = Mcp::AiAgents::ToolDefinitions::NAMES
+      expect(names.grep(/enable|disable|turn|delete|remove|key|limit|webhook|user/)).to eq(['set_inbox_ai_reply_limit'])
       fields = { enabled: true, inbox_ids: [1], monthly_limit: 1, api_key: 'x' }
 
       fields.each do |field, value|

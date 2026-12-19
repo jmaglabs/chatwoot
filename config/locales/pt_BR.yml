@@ -337,6 +337,7 @@ pt_BR:
     inboxes:
       bot_provider_conflict: 'Desconecte %{current_provider} antes de conectar %{requested_provider}'
       crm_ai_agents_provider: 'Agentes de IA internos'
+      chatbot_provider: 'Chatbot'
       internal_bot_not_allowed: 'O robô interno de um agente de IA não pode ser conectado como robô externo.'
       imap:
         socket_error: Por favor, verifique a conexão de rede, endereço IMAP e tente novamente.
@@ -991,6 +992,7 @@ pt_BR:
         case_escalated: 'a equipe passou um caso para atendimento humano'
         audio_unread: 'a IA não conseguiu ouvir um áudio do cliente'
         photo_unread: 'a IA não conseguiu ver uma foto do cliente'
+        chatbot: 'o chatbot passou a conversa para uma pessoa'
       media:
         audio_not_accepted: 'Este agente não ouve áudios.'
         audio_too_big: 'O áudio é grande demais para a IA (até 14 MB).'

@@ -6,6 +6,6 @@ class SyncDispatcher < BaseDispatcher
 
   def listeners
     [ActionCableListener.instance, AgentBotListener.instance, CrmFunnelCableListener.instance,
-     CrmAiAgentListener.instance]
+     CrmAiAgentListener.instance, CrmChatbotListener.instance]
   end
 end

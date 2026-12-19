@@ -39,6 +39,7 @@ const SOURCES = {
   edited: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.EDITED'),
   restored: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.RESTORED'),
   suggestion: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.SUGGESTION'),
+  article_replaced: () => t('CRM_AI_AGENTS.VERSIONS.SOURCES.ARTICLE_REPLACED'),
 };
 
 const author = version =>
@@ -98,13 +99,20 @@ const restore = version =>
       version.id
     );
     confirmingId.value = null;
+    const restored = data.missing_fields?.length
+      ? t('CRM_AI_AGENTS.VERSIONS.RESTORED_PARTLY', {
+          number: version.number,
+          fields: fieldNames(data.missing_fields),
+        })
+      : t('CRM_AI_AGENTS.VERSIONS.RESTORED', { number: version.number });
+    // Chosen articles or files that are off now: the agent does not read them.
+    const off = data.off_knowledge || [];
     useAlert(
-      data.missing_fields?.length
-        ? t('CRM_AI_AGENTS.VERSIONS.RESTORED_PARTLY', {
-            number: version.number,
-            fields: fieldNames(data.missing_fields),
-          })
-        : t('CRM_AI_AGENTS.VERSIONS.RESTORED', { number: version.number })
+      off.length
+        ? `${restored} ${t('CRM_AI_AGENTS.VERSIONS.RESTORED_OFF', {
+            names: off.map(item => item.name).join(', '),
+          })}`
+        : restored
     );
     emit('restored');
   });
