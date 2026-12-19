@@ -204,6 +204,8 @@ RSpec.describe 'Call logs API', type: :request do
 
     it 'does not break with an absurd page' do
       expect(list(page: '99999999999999999999')['payload']).to be_empty
+      expect(list(inbox_id: '99999999999999999999', agent_id: '99999999999999999999')['payload']).to be_empty
+      expect(list(q: '#99999999999999999999')['payload']).to be_empty
     end
 
     it 'does not show an id of Meta as if it were a number' do
@@ -266,6 +268,16 @@ RSpec.describe 'Call logs API', type: :request do
       whatsapp_call(contact: create(:contact, account: account, phone_number: '+5541977778888'), created_at: 1.day.ago,
                     direction: 'outbound', details: { 'to' => '5541977778888' })
       expect(unreturned).to eq([key(call)])
+    end
+
+    it 'never takes two hidden numbers for the same person' do
+      hidden = ['anonymous', '+266696687'].map do |number|
+        missed_call = twilio_call(contact: create(:contact, account: account), created_at: 2.days.ago, from_number: number, **missed)
+        twilio_call(contact: create(:contact, account: account), created_at: 1.day.ago, from_number: number)
+        missed_call
+      end
+
+      expect(unreturned).to match_array([call, *hidden].map { |item| key(item) })
     end
 
     it 'still counts after a call made before it, another missed call or the calls of another customer' do

@@ -3,9 +3,6 @@ require 'rails_helper'
 RSpec.describe Crm::Ai::Budget do
   let(:account) { create(:account) }
   let(:setting) { create(:crm_ai_setting, :active, account: account, monthly_budget_cents: 10_000, alert_threshold_percent: 80) }
-  let(:dispatcher) { Rails.configuration.dispatcher }
-
-  before { allow(dispatcher).to receive(:dispatch) }
 
   def spend(cents, at:, on: account)
     create(:crm_ai_usage, account: on, cost_cents: cents, created_at: at)
@@ -88,11 +85,11 @@ RSpec.describe Crm::Ai::Budget do
     end
   end
 
-  describe '#check_threshold!' do
+  describe 'the alerts of the administrators' do
     let(:now) { Time.zone.parse('2026-12-16 15:00 -03:00') }
 
-    def threshold_events
-      have_received(:dispatch).with(Events::Types::CRM_AI_BUDGET_THRESHOLD_REACHED, anything, anything)
+    def alerts
+      CrmAiBudgetAlert.where(account: account).order(:id)
     end
 
     it 'does nothing below the threshold, even when the rounded percent shows 80%' do
@@ -102,27 +99,49 @@ RSpec.describe Crm::Ai::Budget do
       expect(budget.percent_used).to eq(80.0)
       expect(budget.threshold_reached?).to be(false)
       expect(budget.check_threshold!).to be(false)
-      expect(dispatcher).not_to threshold_events
+      expect(alerts).to be_empty
     end
 
-    it 'dispatches the event once per month' do
+    it 'alerts once per month and level' do
       spend(8_000, at: now)
 
       expect(budget_at(now).check_threshold!).to be(true)
-      expect(dispatcher).to have_received(:dispatch).with(
-        Events::Types::CRM_AI_BUDGET_THRESHOLD_REACHED, now,
-        hash_including(account: account, percent_used: 80.0, budget_cents: 10_000, spent_cents: 8_000.0, threshold_percent: 80)
-      ).once
+      expect(alerts.sole).to have_attributes(month: Date.new(2026, 12, 1), percent: 80, budget_cents: 10_000, spent_cents: 8_000)
 
-      spend(2_000, at: now + 1.hour)
+      spend(1_000, at: now + 1.hour)
       expect(budget_at(now + 1.hour).check_threshold!).to be(false)
-      expect(dispatcher).to threshold_events.once
-      expect(setting.reload.threshold_alerted_at).to be_within(1.second).of(now)
+      spend(1_000, at: now + 2.hours)
+      expect(budget_at(now + 2.hours).check_threshold!).to be(true)
+      expect(budget_at(now + 3.hours).limit_reached!).to be(false)
+      expect(alerts.pluck(:percent)).to eq([80, 100])
+    end
+
+    it 'alerts again in the next month' do
+      spend(8_000, at: now)
+      budget_at(now).check_threshold!
 
       next_month = Time.zone.parse('2027-01-05 10:00 -03:00')
       spend(9_000, at: next_month)
       expect(budget_at(next_month).check_threshold!).to be(true)
-      expect(dispatcher).to threshold_events.twice
+      expect(alerts.last).to have_attributes(month: Date.new(2027, 1, 1), percent: 80)
+    end
+
+    it 'alerts again for a new limit, and closes the alerts of the old one' do
+      spend(8_000, at: now)
+      budget_at(now).check_threshold!
+      setting.assign_budget(9_000, 80).save!
+
+      expect(alerts.sole.acknowledged_at).to be_present
+      expect(budget_at(now).check_threshold!).to be(true)
+      expect(alerts.last).to have_attributes(budget_cents: 9_000, acknowledged_at: nil)
+    end
+
+    it 'alerts when the limit stops a call, a little below 100%' do
+      spend(9_999, at: now)
+
+      expect(budget_at(now).limit_reached!).to be(true)
+      expect(budget_at(now).limit_reached!).to be(false)
+      expect(alerts.sole.percent).to eq(100)
     end
 
     it 'does not alert for unsaved settings' do
@@ -130,7 +149,7 @@ RSpec.describe Crm::Ai::Budget do
       spend(9_000, at: now)
 
       expect(budget.check_threshold!).to be(false)
-      expect(dispatcher).not_to threshold_events
+      expect(alerts).to be_empty
     end
   end
 end

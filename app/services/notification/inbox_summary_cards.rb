@@ -39,12 +39,12 @@ class Notification::InboxSummaryCards
     CallLogFinder.new(account: @account, user: @user, params: { situation: CallLogFinder::UNRETURNED, since: since.to_i }).totals[:total]
   end
 
-  # New alerts, as the sidebar badge: conversations passed by the AI plus cases nobody took.
+  # New alerts, as the sidebar badge: conversations passed by the AI, cases nobody took and the limit of AI spending.
   def ai_alerts
     return unless ai_on?
 
     scope = Crm::AiAlertScope.new(@account, @user)
-    count = scope.handoffs.alerts.count
+    count = scope.handoffs.alerts.count + scope.budget.count
     count += scope.cases.unacknowledged.count if AccountModules.enabled?(@account, 'support_cases')
     count if count.positive? || ai_in_use?
   end

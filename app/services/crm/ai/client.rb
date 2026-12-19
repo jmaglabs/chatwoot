@@ -110,8 +110,8 @@ class Crm::Ai::Client
     llm = build_chat(request)
     first_new_message = llm.messages.length
     response = send_request(llm, request[:prompt])
-    usage = record_usage('ok', llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
-    Crm::Ai::Result.success(content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message), usage: usage)
+    answer = { content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message) }
+    finish(answer, llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
   rescue *Crm::Ai::Errors::PROVIDER => e
     Rails.logger.warn("CRM AI #{feature} call failed for account #{account.id}: #{Crm::Ai::Errors.log_detail(e)}")
     usage = record_usage('error', llm: llm, error_code: Crm::Ai::Errors.code_for(e), latency_ms: elapsed_ms(started), reservation: reservation)
@@ -119,6 +119,17 @@ class Crm::Ai::Client
   rescue StandardError
     release(reservation)
     raise
+  end
+
+  # A model that spends its whole output limit thinking (Gemini with a low limit) answers without a text and
+  # without an error. That is no answer, though the tokens were spent and are charged.
+  def finish(answer, **details)
+    if answer[:content].blank? && answer[:tool_calls].empty?
+      usage = record_usage('error', error_code: Crm::Ai::Errors::EMPTY_REPLY, **details)
+      return Crm::Ai::Result.failure(usage.error_code, usage: usage)
+    end
+
+    Crm::Ai::Result.success(**answer, usage: record_usage('ok', **details))
   end
 
   # Programming errors still raise, but never leave the estimate reserved.
@@ -149,6 +160,7 @@ class Crm::Ai::Client
 
   def blocked(reason)
     usage = record_usage(BLOCKED_STATUSES.fetch(reason), error_code: reason.to_s)
+    budget.limit_reached! if reason == :over_budget
     Crm::Ai::Result.blocked(reason, usage: usage)
   end
 

@@ -136,6 +136,10 @@ Rails.application.routes.draw do
                 post :resolve
               end
             end
+            resources :ai_budget_alerts, only: [:index] do
+              get :summary, on: :collection
+              post :acknowledge, on: :member
+            end
             resources :activities, only: [:index]
             resources :goals, only: [:index, :create, :update, :destroy] do
               get :progress, on: :collection

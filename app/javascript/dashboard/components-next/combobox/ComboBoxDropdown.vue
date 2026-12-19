@@ -63,6 +63,11 @@ const onInputSearch = event => {
   emit('search', event.target.value);
 };
 
+// While a call rings over a window (CallWindowLayer), the room below the menu
+// lets the window scroll until its last options are above the call.
+const CALL_ROOM =
+  'after:absolute after:top-full after:w-px after:h-[var(--call-space,0px)]';
+
 defineExpose({
   focus: () => searchInput.value?.focus(),
 });
@@ -72,7 +77,7 @@ defineExpose({
   <div
     v-show="open"
     class="absolute z-50 w-full transition-opacity duration-200 border rounded-md shadow-lg bg-n-solid-1 border-n-strong"
-    :class="direction === 'up' ? 'bottom-full mb-1' : 'mt-1'"
+    :class="direction === 'up' ? 'bottom-full mb-1' : `mt-1 ${CALL_ROOM}`"
   >
     <div class="relative border-b border-n-strong">
       <Spinner

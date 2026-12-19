@@ -123,8 +123,11 @@ class CallLogFinder
       end
   end
 
+  # Null for a hidden number ("anonymous", +266696687): two of them are not the same person, so they match nothing.
   def digits_of(table)
-    "regexp_replace(#{table}.number, '\\D', '', 'g')"
+    digits = "regexp_replace(#{table}.number, '\\D', '', 'g')"
+    hidden = ['', *TwilioVoice::Inbound::HIDDEN_NUMBERS.map { |number| number.delete('+') }]
+    "(CASE WHEN #{digits} NOT IN (#{hidden.map { |number| "'#{number}'" }.join(', ')}) THEN #{digits} END)"
   end
 
   # A return comes after the missed call, so calls from before the period never matter.
