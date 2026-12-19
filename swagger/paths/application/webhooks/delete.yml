@@ -1,6 +1,7 @@
 tags:
   - Webhooks
 operationId: delete-a-webhook
+x-permission: administrator
 summary: Delete a webhook
 security:
   - userBearerAuth: []

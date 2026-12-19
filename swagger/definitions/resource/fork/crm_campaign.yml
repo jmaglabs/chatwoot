@@ -1,0 +1,247 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 15
+  name:
+    type: string
+    description: Nome
+    example: Volta de clientes
+  kind:
+    type: string
+    description: Tipo
+    example: message
+  status:
+    type: string
+    description: Situação
+    example: draft
+  content:
+    type: string
+    description: Texto
+    example: Oi {{contact.first_name}}, temos novidades para você
+  followup_flow:
+    type:
+      - object
+      - 'null'
+    description: Follow-up que a campanha inicia
+  audience:
+    type: object
+    description: Público da campanha
+    properties:
+      label:
+        type:
+          - string
+          - 'null'
+        description: Etiqueta
+      funnel_id:
+        type: integer
+        description: ID do funil
+        example: 5
+      inbox_ids:
+        type: array
+        description: IDs das caixas de entrada
+        items: {}
+      stage_ids:
+        type: array
+        description: IDs das etapas
+        items:
+          type: integer
+          example: 153
+  recipients_count:
+    type: integer
+    description: Quantidade de pessoas
+    example: 0
+  counts:
+    type: object
+    description: Quantidades
+    properties:
+      pending:
+        type: integer
+        description: Ainda não processados
+        example: 0
+      queued:
+        type: integer
+        description: Na fila de envio
+        example: 0
+      sent:
+        type: integer
+        description: Enviados
+        example: 0
+      enrolled:
+        type: integer
+        description: Entraram no follow-up
+        example: 0
+      skipped:
+        type: integer
+        description: Não receberam, com o motivo em `error_code`
+        example: 1
+      failed:
+        type: integer
+        description: Falharam
+        example: 0
+      cancelled:
+        type: integer
+        description: Cancelados
+        example: 0
+  editable:
+    type: boolean
+    description: Se dá para alterar
+    example: true
+  cancellable:
+    type: boolean
+    description: Se dá para parar
+    example: false
+  deletable:
+    type: boolean
+    description: Se dá para excluir
+    example: true
+  created_by:
+    type: object
+    description: Quem criou
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Carlos Lima
+  started_by:
+    type:
+      - object
+      - 'null'
+    description: Quem iniciou
+  started_at:
+    type:
+      - string
+      - 'null'
+    description: Início
+  finished_at:
+    type:
+      - string
+      - 'null'
+    description: Fim
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  updated_at:
+    type: string
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'
+  audience_names:
+    type: object
+    description: Nomes do público escolhido
+    properties:
+      funnel:
+        type: object
+        description: Funil
+        properties:
+          id:
+            type: integer
+            description: ID do registro
+            example: 12
+          name:
+            type: string
+            description: Nome
+            example: Vendas
+      stages:
+        type: array
+        description: Etapas, na ordem do quadro
+        items:
+          type: object
+          properties:
+            id:
+              type: integer
+              description: ID do registro
+              example: 12
+            name:
+              type: string
+              description: Nome
+              example: Proposta enviada
+      inboxes:
+        type: array
+        description: Nomes das caixas de entrada
+        items: {}
+      label:
+        type:
+          - string
+          - 'null'
+        description: Etiqueta
+  recipients:
+    type: array
+    description: Pessoas da campanha
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID do registro
+          example: 12
+        status:
+          type: string
+          description: Situação
+          example: skipped
+        error_code:
+          type: string
+          description: Motivo da falha
+          example: contact_opted_out
+        card:
+          type: object
+          description: Cartão
+          properties:
+            id:
+              type: integer
+              description: ID do registro
+              example: 12
+            title:
+              type: string
+              description: Título
+              example: Orçamento de 3 camisas
+        contact:
+          type: object
+          description: Contato
+          properties:
+            id:
+              type: integer
+              description: ID do registro
+              example: 12
+            name:
+              type: string
+              description: Nome
+              example: Ana Souza
+        conversation:
+          type: object
+          description: Conversa
+          properties:
+            id:
+              type: integer
+              description: ID do registro
+              example: 12
+            display_id:
+              type: integer
+              description: Número da conversa
+              example: 128
+        inbox:
+          type: object
+          description: Caixa de entrada
+          properties:
+            id:
+              type: integer
+              description: ID do registro
+              example: 12
+            name:
+              type: string
+              description: Nome
+              example: WhatsApp da loja
+        followup_run:
+          type:
+            - object
+            - 'null'
+          description: Follow-up iniciado para a pessoa
+        updated_at:
+          type: string
+          description: Data da última alteração
+          example: '2025-12-19T14:30:00Z'

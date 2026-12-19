@@ -1,6 +1,7 @@
 tags:
   - Help Center
 operationId: add-new-category-to-account
+x-permission: administrator
 summary: Add a new category
 description: Add a new category to portal
 security:

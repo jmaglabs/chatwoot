@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <title>Referência da API | <%= @config[:brand] %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Rotas, parâmetros e exemplos da API <%= @config[:brand] %>." />
+    <script nonce="<%= @nonce %>">
+      window.globalConfig = <%= raw json_escape(@global_config.to_json) %>;
+      window.apiReferenceConfig = <%= raw json_escape(@config.to_json) %>;
+    </script>
+    <%= vite_client_tag %>
+    <%= vite_javascript_tag 'api_reference' %>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

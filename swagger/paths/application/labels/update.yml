@@ -1,6 +1,7 @@
 tags:
   - Labels
 operationId: update-a-label
+x-permission: administrator
 summary: Update a label
 security:
   - userBearerAuth: []

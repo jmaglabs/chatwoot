@@ -101,6 +101,7 @@
         "TITLE": "Token de acesso",
         "NOTE": "Esse token pode ser usado se você estiver criando uma integração baseada em API",
         "PAID_PLAN_NOTE": "Os tokens de acesso à API estão disponíveis apenas nos planos pagos.",
+        "API_REFERENCE": "Abrir a referência da API",
         "COPY": "Copiar",
         "RESET": "Reiniciar",
         "CONFIRM_RESET": "Você tem certeza?",

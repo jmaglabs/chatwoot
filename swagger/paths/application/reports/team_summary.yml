@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: get-team-summary-report
+x-permission: administrator
 summary: Get conversation statistics grouped by team
 security:
   - userBearerAuth: []

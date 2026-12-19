@@ -1,6 +1,7 @@
 tags:
   - Agents
 operationId: add-new-agent-to-account
+x-permission: administrator
 summary: Add a New Agent
 description: Add a new Agent to Account
 security:

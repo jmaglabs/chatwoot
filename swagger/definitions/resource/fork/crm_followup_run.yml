@@ -1,0 +1,100 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 8
+  flow_id:
+    type: integer
+    description: ID do follow-up
+    example: 12
+  flow_name:
+    type: string
+    description: Nome do follow-up
+    example: Retomar orçamento
+  status:
+    type: string
+    description: Situação
+    example: running
+  start_reason:
+    type: string
+    description: O que iniciou
+    example: manual
+  end_reason:
+    type:
+      - string
+      - 'null'
+    description: Por que terminou
+  current_step_id:
+    type: string
+    description: Etapa atual
+    example: espera_1
+  current_step_type:
+    type: string
+    description: Tipo da etapa atual
+    example: wait
+  wake_at:
+    type:
+      - string
+      - 'null'
+    description: Quando a próxima etapa roda
+  paused_at:
+    type:
+      - string
+      - 'null'
+    description: Data em que foi pausado
+  started_by:
+    type: object
+    description: Quem iniciou
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Carlos Lima
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  ended_at:
+    type:
+      - string
+      - 'null'
+    description: Data em que terminou
+  next_step:
+    type: object
+    description: Próxima etapa, ou nulo quando não há
+    properties:
+      type:
+        type: string
+        description: Tipo da etapa
+        example: send_message
+      at:
+        type: string
+        description: Quando a etapa roda. Nulo quando está pausado
+        example: '2025-12-19T14:30:00Z'
+      remaining:
+        type:
+          - integer
+          - 'null'
+        description: Segundos que faltam para a etapa, quando está pausado
+      awaiting_reply:
+        type: boolean
+        description: Espera a resposta do cliente
+        example: false
+      preview:
+        type: string
+        description: Começo do texto que será enviado
+        example: Oi Ana, tudo bem?
+      action:
+        type:
+          - string
+          - 'null'
+        description: O que a etapa faz, quando o tipo é `action`
+      window_closed:
+        type: boolean
+        description: A janela de atendimento do WhatsApp estará fechada na hora do envio
+        example: false

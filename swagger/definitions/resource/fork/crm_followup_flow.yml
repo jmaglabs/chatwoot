@@ -1,0 +1,97 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 8
+  name:
+    type: string
+    description: Nome
+    example: Retomar orçamento
+  description:
+    type:
+      - string
+      - 'null'
+    description: Descrição
+  trigger_type:
+    type: string
+    description: O que inicia o follow-up
+    example: manual
+  trigger_config:
+    type: object
+    description: Opções do gatilho
+  stop_on_reply:
+    type: boolean
+    description: Se para quando o cliente responde
+    example: true
+  active:
+    type: boolean
+    description: Se está ligado
+    example: false
+  activated_at:
+    type:
+      - string
+      - 'null'
+    description: Data em que foi ligado
+  steps_count:
+    type: integer
+    description: Quantidade de etapas
+    example: 2
+  legacy_case_step:
+    type: boolean
+    description: Se usa uma etapa antiga que abria casos
+    example: false
+  runs_count:
+    type: integer
+    description: Quantidade de vezes que rodou
+    example: 0
+  created_by:
+    type: object
+    description: Quem criou
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Carlos Lima
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  updated_at:
+    type: string
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'
+  steps:
+    type: array
+    description: Etapas do follow-up
+    items:
+      type: object
+      properties:
+        id:
+          type: string
+          description: ID do registro
+          example: espera_1
+        type:
+          type: string
+          description: Tipo da etapa
+          example: wait
+        unit:
+          type: string
+          description: Unidade do tempo
+          example: days
+        amount:
+          type: integer
+          description: Quantidade de tempo
+          example: 1
+        content:
+          type: string
+          description: Texto
+          example: Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?
+  active_runs_count:
+    type: integer
+    description: Quantas conversas estão nele agora
+    example: 0

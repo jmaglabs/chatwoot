@@ -1,0 +1,37 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 34
+  funnel_id:
+    type: integer
+    description: ID do funil
+    example: 5
+  name:
+    type: string
+    description: Nome
+    example: Proposta enviada
+  color:
+    type: string
+    description: Cor, em hexadecimal
+    example: '#3B82F6'
+  kind:
+    type: string
+    description: Tipo
+    example: open
+  position:
+    type: integer
+    description: Posição, a partir de 0
+    example: 4
+  meaning:
+    type:
+      - string
+      - 'null'
+    description: O que a etapa significa para o negócio
+    example: proposal
+  ai_description:
+    type:
+      - string
+      - 'null'
+    description: Quando a IA deve usar esta etapa

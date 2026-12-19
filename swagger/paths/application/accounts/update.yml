@@ -1,6 +1,7 @@
 tags:
   - Account
 operationId: update-account
+x-permission: administrator
 summary: Update account
 description: Update account details, settings, and custom attributes
 security:

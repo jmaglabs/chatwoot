@@ -1,0 +1,453 @@
+support_cases:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Casos
+    operationId: listar-casos
+    summary: Listar casos
+    description: Lista os casos que a IA abriu para a equipe, do mais novo para o mais antigo, 25 por página. Agentes veem só os casos das conversas que podem ver.
+      Sem `status`, vêm os que ainda não foram resolvidos.
+    x-new: true
+    x-permission: agent
+    x-module: support_cases
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: status
+        in: query
+        description: 'Situação: `open` ninguém assumiu, `acknowledged` em andamento, `resolved` resolvido. Para mais de uma, repita `status[]`'
+        schema:
+          type: string
+          enum:
+            - open
+            - acknowledged
+            - resolved
+          example: open
+      - name: conversation_id
+        in: query
+        description: Número da conversa
+        schema:
+          type: integer
+          example: 128
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/support_case_item'
+                next_page:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Próxima página, ou nulo quando acabou
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+support_cases_summary:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Casos
+    operationId: contar-casos
+    summary: Contar casos
+    description: Quantos casos esperam alguém e quantos estão em andamento.
+    x-new: true
+    x-permission: agent
+    x-module: support_cases
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                open:
+                  type: integer
+                  description: Abertos
+                  example: 0
+                acknowledged:
+                  type: integer
+                  description: Em andamento
+                  example: 1
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+support_cases_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do caso
+      schema:
+        type: integer
+  get:
+    tags:
+      - Casos
+    operationId: ver-caso
+    summary: Ver caso
+    description: Mostra um caso com o histórico.
+    x-new: true
+    x-permission: agent
+    x-module: support_cases
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/support_case'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+support_cases_acknowledge:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do caso
+      schema:
+        type: integer
+  post:
+    tags:
+      - Casos
+    operationId: assumir-caso
+    summary: Assumir caso
+    description: Marca que a pessoa dona do token cuida deste caso.
+    x-new: true
+    x-permission: agent
+    x-module: support_cases
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Caso assumido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/support_case'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+support_cases_reply:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do caso
+      schema:
+        type: integer
+  post:
+    tags:
+      - Casos
+    operationId: responder-caso
+    summary: Responder caso
+    description: Grava a decisão da equipe. Em `done` e `ask_customer`, a IA escreve ao cliente com base no seu texto. Em `escalate`, a conversa passa para pessoas.
+      Em `close`, o caso termina sem avisar o cliente.
+    x-new: true
+    x-permission: agent
+    x-module: support_cases
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - outcome
+              - content
+            properties:
+              outcome:
+                type: string
+                enum:
+                  - done
+                  - ask_customer
+                  - escalate
+                  - close
+                description: 'O que fazer: `done` pronto, avisar o cliente; `ask_customer` perguntar algo ao cliente; `escalate` passar para pessoas; `close` encerrar
+                  sem avisar'
+                example: done
+              content:
+                type: string
+                description: Resposta da equipe, até 4.000 caracteres
+                example: O pedido sai amanhã pela manhã
+              request_token:
+                type: string
+                description: Texto único por resposta, até 64 caracteres. Repetir o mesmo valor não envia de novo
+                example: resposta-128-1
+    responses:
+      '200':
+        description: Resposta gravada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/support_case'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O caso não aceita esta resposta agora. `code` traz o motivo, como `resolved`, `waiting_customer` ou `messaging_window_closed`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+support_cases_retry_reply:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do caso
+      schema:
+        type: integer
+  post:
+    tags:
+      - Casos
+    operationId: reenviar-resposta-do-caso
+    summary: Enviar a resposta de novo
+    description: Tenta enviar de novo a última resposta que não chegou ao cliente.
+    x-new: true
+    x-permission: agent
+    x-module: support_cases
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Nova tentativa na fila
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/support_case'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Não dá para enviar agora. `code` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+support_cases_stop_waiting:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do caso
+      schema:
+        type: integer
+  post:
+    tags:
+      - Casos
+    operationId: parar-de-esperar-cliente
+    summary: Parar de esperar o cliente
+    description: Libera o caso que esperava a resposta do cliente, para a equipe responder de novo.
+    x-new: true
+    x-permission: agent
+    x-module: support_cases
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Caso liberado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/support_case'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+support_cases_resolve:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do caso
+      schema:
+        type: integer
+  post:
+    tags:
+      - Casos
+    operationId: resolver-caso
+    summary: Resolver caso
+    description: Marca o caso como resolvido, sem mandar nada ao cliente.
+    x-new: true
+    x-permission: agent
+    x-module: support_cases
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - resolution
+            properties:
+              resolution:
+                type: string
+                description: Como foi resolvido, até 4.000 caracteres
+                example: Pedido reenviado pela transportadora
+    responses:
+      '200':
+        description: Caso resolvido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/support_case'
+      '400':
+        description: Falta `resolution`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

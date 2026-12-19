@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: get-agent-summary-report
+x-permission: administrator
 summary: Get conversation statistics grouped by agent
 security:
   - userBearerAuth: []

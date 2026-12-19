@@ -1,6 +1,7 @@
 tags:
   - Inboxes
 operationId: update-agents-in-inbox
+x-permission: administrator
 summary: Update Agents in Inbox
 description: All agents except the one passed in params will be removed
 security:

@@ -1,6 +1,7 @@
 tags:
   - Teams
 operationId: delete-a-team
+x-permission: administrator
 summary: Delete a team
 security:
   - userBearerAuth: []

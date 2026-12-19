@@ -1,6 +1,8 @@
 tags:
   - Campaigns
 operationId: list-campaigns
+x-module: campaigns
+x-permission: administrator
 summary: List campaigns
 security:
   - userBearerAuth: []

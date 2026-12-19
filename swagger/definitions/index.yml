@@ -336,3 +336,25 @@ data_export_page:
   $ref: ./resource/data_export_page.yml
 data_export_capacity_conflict:
   $ref: ./resource/data_export_capacity_conflict.yml
+
+## ---------- FORK ---------- ##
+api_error:
+  $ref: ./resource/fork/api_error.yml
+crm_campaign:
+  $ref: ./resource/fork/crm_campaign.yml
+crm_followup_flow:
+  $ref: ./resource/fork/crm_followup_flow.yml
+crm_followup_run:
+  $ref: ./resource/fork/crm_followup_run.yml
+crm_funnel:
+  $ref: ./resource/fork/crm_funnel.yml
+crm_goal:
+  $ref: ./resource/fork/crm_goal.yml
+crm_stage:
+  $ref: ./resource/fork/crm_stage.yml
+crm_task:
+  $ref: ./resource/fork/crm_task.yml
+support_case:
+  $ref: ./resource/fork/support_case.yml
+support_case_item:
+  $ref: ./resource/fork/support_case_item.yml

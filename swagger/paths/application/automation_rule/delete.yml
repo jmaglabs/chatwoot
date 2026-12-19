@@ -1,6 +1,7 @@
 tags:
   - Automation Rule
 operationId: delete-automation-rule-from-account
+x-permission: administrator
 summary: Remove a automation rule from account
 description: Remove a automation rule from account
 security:

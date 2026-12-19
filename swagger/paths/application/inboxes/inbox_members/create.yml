@@ -1,6 +1,7 @@
 tags:
   - Inboxes
 operationId: add-new-agent-to-inbox
+x-permission: administrator
 summary: Add a New Agent
 description: Add a new Agent to Inbox
 security:
