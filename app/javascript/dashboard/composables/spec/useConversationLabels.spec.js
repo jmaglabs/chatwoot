@@ -46,6 +46,24 @@ describe('useConversationLabels', () => {
     expect(inactiveLabels.value).toEqual([{ id: 3, title: 'Label 3' }]);
   });
 
+  it('offers only labels used on conversations, keeping the ones already saved', () => {
+    getters['labels/getLabels'].value = [
+      { id: 1, title: 'Label 1', applies_to: 'contact' },
+      { id: 2, title: 'Label 2', applies_to: 'contact' },
+      { id: 3, title: 'Label 3', applies_to: 'conversation' },
+      { id: 4, title: 'Label 4', applies_to: 'both' },
+    ];
+    store.getters['conversationLabels/getConversationLabels'].mockReturnValue([
+      'Label 1',
+    ]);
+    const { labelOptions, inactiveLabels, activeLabels } =
+      useConversationLabels();
+
+    expect(labelOptions.value.map(({ id }) => id)).toEqual([1, 3, 4]);
+    expect(inactiveLabels.value.map(({ id }) => id)).toEqual([3, 4]);
+    expect(activeLabels.value.map(({ id }) => id)).toEqual([1]);
+  });
+
   it('should update labels correctly', async () => {
     const { onUpdateLabels } = useConversationLabels();
     await onUpdateLabels(['Label 1', 'Label 3']);

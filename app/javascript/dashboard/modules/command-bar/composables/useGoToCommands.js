@@ -392,7 +392,7 @@ const TARGET_PAGES = [
     title: 'COMMAND_BAR.COMMANDS.GO_TO_LABEL',
     icon: 'i-lucide-tag',
     routeName: 'label_conversations',
-    getter: 'labels/getLabels',
+    getter: 'labels/getConversationLabels',
     target: label => ({
       id: `label-${label.title}`,
       title: label.title,
@@ -432,7 +432,7 @@ const TARGET_PAGES = [
     title: 'COMMAND_BAR.COMMANDS.GO_TO_TAGGED_CONTACTS',
     icon: 'i-lucide-tag',
     routeName: 'contacts_dashboard_labels_index',
-    getter: 'labels/getLabelsOnSidebar',
+    getter: 'labels/getContactLabelsOnSidebar',
     target: label => ({
       id: `tagged-${label.title}`,
       title: label.title,

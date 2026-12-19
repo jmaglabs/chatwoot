@@ -18,7 +18,7 @@ const form = defineModel({ type: Object, required: true });
 
 const { t } = useI18n();
 const store = useStore();
-const labels = useMapGetter('labels/getLabels');
+const labels = useMapGetter('labels/getConversationLabels');
 const funnels = ref([]);
 const keyword = ref('');
 

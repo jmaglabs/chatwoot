@@ -99,6 +99,14 @@ RSpec.describe 'MCP server tools', type: :request do
     expect(call_tool('update_labels', conversation_id: conversation.display_id, add: ['nope'])['isError']).to be(true)
   end
 
+  it 'refuses a label that is only for contacts' do
+    create(:label, account: account, title: 'cliente_antigo', applies_to: :contact)
+    create(:label, account: account, title: 'suporte', applies_to: :conversation)
+
+    expect(call_tool('update_labels', conversation_id: conversation.display_id, add: ['cliente_antigo'])['isError']).to be(true)
+    expect(data(call_tool('update_labels', conversation_id: conversation.display_id, add: ['suporte']))['labels']).to eq(['suporte'])
+  end
+
   it 'hands the conversation to a team and an inbox agent with a private note' do
     team = create(:team, account: account)
     agent = create(:user, account: account)

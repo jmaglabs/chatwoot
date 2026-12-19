@@ -137,4 +137,56 @@ RSpec.describe 'Label API', type: :request do
       end
     end
   end
+
+  describe 'applies_to' do
+    let(:admin) { create(:user, account: account, role: :administrator) }
+    let(:agent) { create(:user, account: account, role: :agent) }
+
+    it 'lists the use of each label, both for the labels that already exist' do
+      create(:label, account: account, title: 'so_contato', applies_to: :contact)
+
+      get "/api/v1/accounts/#{account.id}/labels", headers: agent.create_new_auth_token, as: :json
+
+      uses = response.parsed_body['payload'].to_h { |item| [item['title'], item['applies_to']] }
+      expect(uses).to eq(label.title => 'both', 'so_contato' => 'contact')
+    end
+
+    it 'creates a label with a use and keeps both when none is sent' do
+      post "/api/v1/accounts/#{account.id}/labels", headers: admin.create_new_auth_token,
+                                                    params: { label: { title: 'vip', applies_to: 'contact' } }, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['applies_to']).to eq('contact')
+
+      post "/api/v1/accounts/#{account.id}/labels", headers: admin.create_new_auth_token,
+                                                    params: { label: { title: 'geral' } }, as: :json
+
+      expect(response.parsed_body['applies_to']).to eq('both')
+    end
+
+    it 'refuses an unknown use without creating the label' do
+      expect do
+        post "/api/v1/accounts/#{account.id}/labels", headers: admin.create_new_auth_token,
+                                                      params: { label: { title: 'vip', applies_to: 'everything' } }, as: :json
+      end.not_to change(Label, :count)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'lets an administrator change the use' do
+      patch "/api/v1/accounts/#{account.id}/labels/#{label.id}", headers: admin.create_new_auth_token,
+                                                                 params: { applies_to: 'conversation' }, as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(label.reload.applies_to).to eq('conversation')
+    end
+
+    it 'does not let an agent change the use' do
+      patch "/api/v1/accounts/#{account.id}/labels/#{label.id}", headers: agent.create_new_auth_token,
+                                                                 params: { applies_to: 'contact' }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(label.reload.applies_to).to eq('both')
+    end
+  end
 end

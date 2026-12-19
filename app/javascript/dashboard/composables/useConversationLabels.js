@@ -1,5 +1,6 @@
 import { computed } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
+import { isConversationLabel } from 'dashboard/helper/labelUsage';
 
 /**
  * Composable for managing conversation labels
@@ -48,12 +49,25 @@ export function useConversationLabels() {
   );
 
   /**
-   * Labels available but not active on the conversation
+   * Labels the picker offers: the ones used on conversations, plus any label
+   * already on this conversation so it can still be removed
+   * @type {import('vue').ComputedRef<Array>}
+   */
+  const labelOptions = computed(() =>
+    accountLabels.value.filter(
+      label =>
+        isConversationLabel(label) || savedLabels.value.includes(label.title)
+    )
+  );
+
+  /**
+   * Labels that can be added: used on conversations and not active yet
    * @type {import('vue').ComputedRef<Array>}
    */
   const inactiveLabels = computed(() =>
     accountLabels.value.filter(
-      ({ title }) => !savedLabels.value.includes(title)
+      label =>
+        isConversationLabel(label) && !savedLabels.value.includes(label.title)
     )
   );
 
@@ -95,6 +109,7 @@ export function useConversationLabels() {
     accountLabels,
     savedLabels,
     activeLabels,
+    labelOptions,
     inactiveLabels,
     addLabelToConversation,
     removeLabelFromConversation,

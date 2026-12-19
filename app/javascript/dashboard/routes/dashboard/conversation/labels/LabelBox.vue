@@ -27,7 +27,7 @@ const { isAdmin } = useAdmin();
 const {
   savedLabels,
   activeLabels,
-  accountLabels,
+  labelOptions,
   addLabelToConversation,
   removeLabelFromConversation,
 } = useConversationLabels();
@@ -148,7 +148,7 @@ useKeyboardEvents({
         >
           <LabelDropdown
             v-if="showSearchDropdownLabel"
-            :account-labels="accountLabels"
+            :account-labels="labelOptions"
             :selected-labels="savedLabels"
             :allow-creation="isAdmin"
             @add="addLabelToConversation"

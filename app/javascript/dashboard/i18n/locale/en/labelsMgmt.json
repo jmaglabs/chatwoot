@@ -17,7 +17,8 @@
         "NAME": "Name",
         "DESCRIPTION": "Description",
         "COLOR": "Color",
-        "ACTION": "Actions"
+        "ACTION": "Actions",
+        "USE": "Used on"
       }
     },
     "FORM": {
@@ -41,7 +42,11 @@
       "EDIT": "Edit",
       "CREATE": "Create",
       "DELETE": "Delete",
-      "CANCEL": "Cancel"
+      "CANCEL": "Cancel",
+      "USE": {
+        "LABEL": "Used on",
+        "HELP": "Where the label can be picked. Labels already applied stay visible."
+      }
     },
     "ADD": {
       "TITLE": "Add label",
@@ -69,6 +74,23 @@
         "MESSAGE": "Are you sure to delete ",
         "YES": "Yes, Delete ",
         "NO": "No, Keep "
+      }
+    },
+    "USE": {
+      "TABS": {
+        "ALL": "All",
+        "CONVERSATION": "Conversations",
+        "CONTACT": "Contacts"
+      },
+      "OPTION": {
+        "BOTH": "Contacts and conversations",
+        "CONVERSATION": "Conversations only",
+        "CONTACT": "Contacts only"
+      },
+      "BADGE": {
+        "BOTH": "Both",
+        "CONVERSATION": "Conversation",
+        "CONTACT": "Contact"
       }
     }
   }

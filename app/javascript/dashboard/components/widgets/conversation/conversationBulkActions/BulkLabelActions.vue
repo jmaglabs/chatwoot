@@ -33,7 +33,7 @@ const emit = defineEmits(['assign', 'remove']);
 
 const { t } = useI18n();
 
-const labels = useMapGetter('labels/getLabels');
+const labels = useMapGetter('labels/getConversationLabels');
 
 const containerRef = useTemplateRef('containerRef');
 const [showDropdown, toggleDropdown] = useToggle(false);

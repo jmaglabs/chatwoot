@@ -5,7 +5,11 @@ import BulkLabelPicker from '../BulkLabelPicker.vue';
 
 withFullI18n();
 vi.mock('dashboard/composables/store', () => ({
-  useMapGetter: () => ref([{ id: 1, title: 'vip', color: '#f00' }]),
+  useMapGetter: () =>
+    ref([
+      { id: 1, title: 'vip', color: '#f00' },
+      { id: 2, title: 'chat-only', color: '#0f0', applies_to: 'conversation' },
+    ]),
 }));
 
 describe('BulkLabelPicker', () => {
@@ -36,6 +40,27 @@ describe('BulkLabelPicker', () => {
     );
     await flushPromises();
     expect(document.activeElement).toBe(wrapper.get('button').element);
+  });
+
+  it('offers every label unless asked for contact labels only', async () => {
+    await open();
+    expect(document.body.textContent).toContain('chat-only');
+
+    wrapper.unmount();
+    wrapper = mount(BulkLabelPicker, {
+      props: {
+        label: 'Add label',
+        icon: 'i-lucide-tag',
+        contactLabelsOnly: true,
+      },
+      attachTo: document.body,
+      global: {
+        stubs: { TeleportWithDirection: { template: '<div><slot /></div>' } },
+      },
+    });
+    await open();
+    expect(document.body.textContent).toContain('vip');
+    expect(document.body.textContent).not.toContain('chat-only');
   });
 
   it('leaves the focus where the person clicked outside', async () => {

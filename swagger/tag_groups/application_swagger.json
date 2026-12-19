@@ -46748,6 +46748,15 @@
           "show_on_sidebar": {
             "type": "boolean",
             "description": "Whether the label should appear in the sidebar"
+          },
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "both",
+              "contact",
+              "conversation"
+            ],
+            "description": "Where the label is used: on contacts, on conversations or on both"
           }
         }
       },
@@ -49477,6 +49486,16 @@
             "type": "boolean",
             "description": "Whether the label should appear in the sidebar",
             "example": true
+          },
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "both",
+              "contact",
+              "conversation"
+            ],
+            "description": "Where the label is used: on contacts, on conversations or on both. Defaults to both",
+            "example": "both"
           }
         }
       },

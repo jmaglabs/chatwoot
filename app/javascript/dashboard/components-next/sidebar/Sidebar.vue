@@ -242,7 +242,8 @@ useEventListener(document, 'touchmove', onResizeMove, { passive: false });
 useEventListener(document, 'touchend', onResizeEnd);
 
 const inboxes = useMapGetter('inboxes/getInboxes');
-const labels = useMapGetter('labels/getLabelsOnSidebar');
+const labels = useMapGetter('labels/getConversationLabelsOnSidebar');
+const contactLabels = useMapGetter('labels/getContactLabelsOnSidebar');
 const allUnreadCount = useMapGetter(
   'conversationUnreadCounts/getAllUnreadCount'
 );
@@ -681,7 +682,7 @@ const sectionEntries = computed(() => ({
           label: t('SIDEBAR.TAGGED_WITH'),
           collapsible: true,
           showTreeLine: true,
-          children: labels.value.map(label => ({
+          children: contactLabels.value.map(label => ({
             name: `${label.title}-${label.id}`,
             label: label.title,
             icon: h('span', {

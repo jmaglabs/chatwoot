@@ -35,7 +35,7 @@ const store = useStore();
 const { accountScopedRoute } = useAccount();
 
 const inboxes = useMapGetter('inboxes/getInboxes');
-const labels = useMapGetter('labels/getLabels');
+const labels = useMapGetter('labels/getContactLabels');
 
 const campaignId = computed(() => route.params.campaignId || null);
 const isEdit = computed(() => Boolean(campaignId.value));

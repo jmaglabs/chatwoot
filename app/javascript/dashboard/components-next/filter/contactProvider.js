@@ -51,7 +51,7 @@ export function useContactFilterContext() {
   const { t } = useI18n();
 
   const contactAttributes = useMapGetter('attributes/getContactAttributes');
-  const labels = useMapGetter('labels/getLabels');
+  const labels = useMapGetter('labels/getContactLabels');
 
   const {
     equalityOperators,
