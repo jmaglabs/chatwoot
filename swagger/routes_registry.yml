@@ -28,6 +28,11 @@ internal:
     routes:
       - GET /api/v1/accounts/:account_id/crm/setup
       - PATCH /api/v1/accounts/:account_id/crm/setup
+  - reason: 'Assistente da configuração inicial: entrevista, proposta e criação do primeiro agente; só administradores, usa a key da conta e nunca a devolve.'
+    routes:
+      - POST /api/v1/accounts/:account_id/crm/setup/assistant
+      - POST /api/v1/accounts/:account_id/crm/setup/proposal
+      - POST /api/v1/accounts/:account_id/crm/setup/apply
   - reason: 'Super Admin: administração da instalação, com login próprio.'
     areas:
       - '/super_admin*'

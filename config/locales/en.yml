@@ -902,6 +902,11 @@ en:
       content_long: 'The note can have up to 500 characters.'
       contact_invalid: 'Choose a contact of this account.'
       too_many: 'A contact can have up to %{max} notes.'
+  crm_setup:
+    default_agent_name: 'Customer service'
+    errors:
+      too_many: 'Send up to %{facts} facts and %{articles} articles.'
+      agent_blank: 'The proposal has no agent.'
   crm_company_memories:
     errors:
       content_blank: 'Write the information.'

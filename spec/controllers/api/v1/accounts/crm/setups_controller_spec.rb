@@ -22,6 +22,7 @@ RSpec.describe 'CRM Configuração inicial API', type: :request do
         'status' => 'pending',
         'inboxes' => [{ 'id' => inbox.id, 'name' => 'Site da loja', 'channel_type' => inbox.channel_type }],
         'ai_providers' => ['anthropic'],
+        'assistant_providers' => [{ 'id' => 'anthropic', 'model' => 'claude-haiku-4-5' }],
         'monthly_budget_cents' => 1_000,
         'ai_agents_count' => 0
       )
@@ -78,6 +79,87 @@ RSpec.describe 'CRM Configuração inicial API', type: :request do
 
       expect(response).to have_http_status(:unauthorized)
       expect(account.reload.custom_attributes['crm_setup']).to be_nil
+    end
+  end
+
+  describe 'the assistant' do
+    let(:client) { instance_double(Crm::Ai::Client) }
+    let(:messages) { [{ role: 'assistant', content: 'O que a empresa faz?' }, { role: 'user', content: 'Uma padaria.' }] }
+
+    # No call reaches a provider: the AI client is replaced.
+    before do
+      create(:crm_ai_provider_key, account: account, provider: 'gemini')
+      allow(Crm::Ai::Client).to receive(:new).and_return(client)
+    end
+
+    it 'answers the next question' do
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: '{"reply":"Qual o horário?","ready":false}', usage: nil))
+
+      post "#{path}/assistant", params: { messages: messages, provider: 'gemini' }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('reply' => 'Qual o horário?', 'ready' => false)
+    end
+
+    it 'says why the AI did not answer' do
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.blocked(:over_budget, usage: nil))
+
+      post "#{path}/assistant", params: { messages: messages }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'failed', 'reason' => 'over_budget')
+    end
+
+    it 'refuses an interview without an answer' do
+      allow(client).to receive(:chat)
+
+      post "#{path}/assistant", params: { messages: messages.first(1) }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to eq('error' => 'invalid_messages')
+      expect(client).not_to have_received(:chat)
+    end
+
+    it 'gives the proposal' do
+      proposal = { facts: ['Abre às 7h.'], articles: [], agent: { name: 'Padaria', instructions: 'Você atende.', handoff_message: '' } }
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: proposal.to_json, usage: nil))
+
+      post "#{path}/proposal", params: { messages: messages }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq(proposal.deep_stringify_keys)
+    end
+
+    it 'creates what the administrator reviewed, with the agent turned off' do
+      post "#{path}/apply", params: { facts: ['Abre às 7h.'], articles: [{ title: 'Preços', content: 'Pão: R$ 1' }],
+                                      agent: { name: 'Padaria', instructions: 'Você atende.', enabled: true }, provider: 'gemini' },
+                            headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:created)
+      created = CrmAiAgent.find(response.parsed_body['agent_id'])
+      expect(created).to have_attributes(account_id: account.id, enabled: false, provider: 'gemini', model: 'gemini-3.5-flash-lite')
+      expect(response.parsed_body).to include('facts_count' => 1, 'articles_count' => 1)
+      expect(account.reload.crm_setup_status).to eq('not_needed')
+    end
+
+    it 'answers a readable error and saves nothing' do
+      post "#{path}/apply", params: { facts: ['Abre às 7h.'], articles: [], agent: { name: '' }, provider: 'gemini' },
+                            headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to be_present
+      expect([CrmCompanyMemory.count, CrmAiAgent.count]).to eq([0, 0])
+    end
+
+    it 'is for administrators only' do
+      allow(client).to receive(:chat)
+
+      post "#{path}/assistant", params: { messages: messages }, headers: agent.create_new_auth_token, as: :json
+      post "#{path}/apply", params: { facts: ['Abre às 7h.'], agent: { name: 'X' } }, headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(client).not_to have_received(:chat)
+      expect(CrmCompanyMemory.count).to eq(0)
     end
   end
 

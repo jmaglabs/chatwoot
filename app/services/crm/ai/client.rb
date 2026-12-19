@@ -9,7 +9,9 @@
 #
 # The provider and model are the ones of the AI agent: agent:, else the agent that
 # answers in the conversation. Without one, the choice in "Funções sem agente"
-# (see Crm::Ai::AccountProvider.resolve).
+# (see Crm::Ai::AccountProvider.resolve). A screen that picks its own provider
+# and model (the Configuração inicial assistant) passes provider: (a
+# Crm::Ai::AccountProvider); the account key, the switch and the budget still apply.
 #
 # Before calling it checks, in order: AI enabled for the account, the
 # account's own key of that provider, and, when the account set a monthly budget,
@@ -36,7 +38,7 @@ class Crm::Ai::Client
     new(account: account, feature: 'agent').reason_with(provider_ready)
   end
 
-  def initialize(account:, feature:, source: nil, conversation: nil, agent: nil)
+  def initialize(account:, feature:, source: nil, conversation: nil, agent: nil, provider: nil) # rubocop:disable Metrics/ParameterLists
     raise ArgumentError, 'account is required' if account.nil?
     raise ArgumentError, "invalid feature: #{feature.inspect}" unless CrmAiUsage::FEATURE_FORMAT.match?(feature.to_s)
     raise ArgumentError, 'conversation of another account' if conversation && conversation.account_id != account.id
@@ -47,6 +49,7 @@ class Crm::Ai::Client
     @source = source
     @conversation = conversation
     @agent = agent
+    @provider = provider
   end
 
   def settings

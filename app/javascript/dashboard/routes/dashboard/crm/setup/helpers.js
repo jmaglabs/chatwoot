@@ -39,3 +39,31 @@ export const shouldOpenSetup = ({
   }
   return true;
 };
+
+// The assistant of the first agent (Crm::Ai::SetupAssistant): answers per
+// interview and what it may propose, as checked by the server.
+export const ASSISTANT_LIMITS = {
+  TURNS: 12,
+  MESSAGE: 2000,
+  FACTS: 10,
+  FACT: 300,
+  ARTICLES: 5,
+  ARTICLE_TITLE: 150,
+  ARTICLE: 4000,
+  NAME: 80,
+  INSTRUCTIONS: 8000,
+  HANDOFF_MESSAGE: 1000,
+};
+
+const ASSISTANT_ERRORS = {
+  disabled: 'CRM_SETUP.ASSISTANT.ERRORS.DISABLED',
+  provider_missing: 'CRM_SETUP.ASSISTANT.ERRORS.PROVIDER_MISSING',
+  over_budget: 'CRM_SETUP.ASSISTANT.ERRORS.OVER_BUDGET',
+  unauthorized: 'CRM_SETUP.ASSISTANT.ERRORS.UNAUTHORIZED',
+  payment_required: 'CRM_SETUP.ASSISTANT.ERRORS.PAYMENT_REQUIRED',
+  invalid_answer: 'CRM_SETUP.ASSISTANT.ERRORS.INVALID_ANSWER',
+};
+
+// The i18n key of a failed assistant call (422 body { error, reason }).
+export const assistantErrorKey = body =>
+  ASSISTANT_ERRORS[body?.reason] || 'CRM_SETUP.ASSISTANT.ERRORS.FAILED';

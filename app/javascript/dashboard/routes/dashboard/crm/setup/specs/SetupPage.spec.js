@@ -37,6 +37,14 @@ vi.mock('dashboard/routes/dashboard/settings/crmAi/Provider.vue', () => ({
     template: '<div data-testid="provider-stub" />',
   },
 }));
+vi.mock('../SetupAssistant.vue', () => ({
+  default: {
+    name: 'SetupAssistantStub',
+    props: ['providers'],
+    emits: ['created'],
+    template: '<div data-testid="setup-assistant-stub" />',
+  },
+}));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -198,6 +206,46 @@ describe('Configuração inicial', () => {
       params: { accountId: 1 },
     });
     expect(window.open).toHaveBeenCalled();
+  });
+
+  it('offers the assistant once a key is saved and refreshes after it creates', async () => {
+    CrmSetupAPI.get.mockResolvedValue({
+      data: summary({
+        ai_providers: ['gemini'],
+        assistant_providers: [{ id: 'gemini', model: 'gemini-3.5-flash-lite' }],
+      }),
+    });
+    const wrapper = await mountPage();
+
+    await click(wrapper, 'setup-step-agent');
+
+    const assistant = wrapper.findComponent({ name: 'SetupAssistantStub' });
+    expect(assistant.props('providers')).toEqual([
+      { id: 'gemini', model: 'gemini-3.5-flash-lite' },
+    ]);
+    expect(wrapper.find('[data-testid="setup-agent-manual"]').exists()).toBe(
+      true
+    );
+
+    CrmSetupAPI.get.mockResolvedValue({
+      data: summary({ ai_providers: ['gemini'], ai_agents_count: 1 }),
+    });
+    const loads = CrmSetupAPI.get.mock.calls.length;
+    assistant.vm.$emit('created', { agent_id: 7 });
+    await flushPromises();
+
+    expect(CrmSetupAPI.get).toHaveBeenCalledTimes(loads + 1);
+    expect(wrapper.text()).toContain('CRM_SETUP.AGENT.HAS_AGENTS');
+  });
+
+  it('hides the assistant without a key', async () => {
+    const wrapper = await mountPage();
+
+    await click(wrapper, 'setup-step-agent');
+
+    expect(wrapper.findComponent({ name: 'SetupAssistantStub' }).exists()).toBe(
+      false
+    );
   });
 
   it('shows what is ready on the last step and finishes on the AI agents page', async () => {

@@ -172,6 +172,8 @@ onMounted(load);
         v-else-if="step === 'agent'"
         :has-key="hasKey"
         :agents-count="summary.ai_agents_count || 0"
+        :assistant-providers="summary.assistant_providers || []"
+        @changed="refresh"
       />
       <SetupDone v-else :summary="summary" />
 
