@@ -4,8 +4,8 @@ RSpec.describe Crm::Ai::Context do
   let(:account) { create(:account) }
   let(:conversation) { create(:conversation, account: account) }
 
-  def context(query = nil)
-    described_class.new(conversation: conversation, query: query)
+  def context(query = nil, agent: nil)
+    described_class.new(conversation: conversation, query: query, agent: agent)
   end
 
   it 'returns no section when the account has no knowledge and the contact no notes' do
@@ -37,6 +37,35 @@ RSpec.describe Crm::Ai::Context do
     expect(context('Quanto custa o frete para São Paulo?').knowledge_items.map(&:title)).to eq(['Frete'])
     expect(context('qual a garantia').knowledge_items.map(&:title)).to eq(['Garantia'])
     expect(context.knowledge_items.map(&:title)).to eq(['Horário'])
+  end
+
+  describe 'with an agent' do
+    let(:agent) { create(:crm_ai_agent, account: account) }
+    let!(:shared) { create(:crm_knowledge_item, account: account, title: 'Entrega') }
+    let!(:own) { create(:crm_knowledge_item, account: account, title: 'Só da Luna', crm_ai_agent: agent) }
+    let!(:file) { create(:crm_knowledge_file, account: account, name: 'manual.txt', text: 'Como trocar') }
+
+    def titles(agent)
+      context('entrega', agent: agent).then { |read| [read.knowledge_items.map(&:title).sort, read.files_count] }
+    end
+
+    it 'reads the whole base and the articles that are only of this agent' do
+      expect(titles(agent)).to eq([['Entrega', 'Só da Luna'], 1])
+      expect(titles(create(:crm_ai_agent, account: account))).to eq([['Entrega'], 1])
+      expect(titles(nil)).to eq([['Entrega'], 1])
+    end
+
+    it 'reads only what was chosen, while it is on and ready' do
+      agent.update!(knowledge_scope: 'selected', knowledge_item_ids: [own.id])
+      expect(titles(agent)).to eq([['Só da Luna'], 0])
+
+      agent.update!(knowledge_item_ids: [shared.id], knowledge_file_ids: [file.id])
+      expect(titles(agent)).to eq([['Entrega'], 1])
+
+      shared.update!(active: false)
+      file.update!(status: 'reading')
+      expect(context('entrega', agent: agent).sections).to eq([])
+    end
   end
 
   describe 'files' do

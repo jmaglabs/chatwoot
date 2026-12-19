@@ -937,7 +937,9 @@ en:
       name_blank: 'Enter a name for the AI agent.'
       name_long: 'The name can have up to 80 characters.'
       instructions_long: 'The instructions can have up to 8,000 characters.'
-      knowledge_long: 'The knowledge can have up to 30,000 characters.'
+      knowledge_scope_invalid: 'Choose whether the agent uses the whole Knowledge base or only what you choose.'
+      knowledge_choice_blank: 'Choose at least one article or file of the Knowledge base, or use the whole base.'
+      knowledge_choice_invalid: 'One of the chosen articles or files is no longer in the Knowledge base. Refresh the page and choose again.'
       handoff_message_long: 'The handoff message can have up to 1,000 characters.'
       reply_limit_invalid: 'The reply limit must be a whole number from 1 to 200.'
       capability_invalid: 'Unknown capability.'
@@ -958,6 +960,8 @@ en:
       handoff_released: 'This conversation was already given back to the AI.'
       test_message_blank: 'Write the customer message to test.'
     handoff:
+      # Sent to the customer when the agent has no handoff message of its own.
+      no_information: "I don't have that information here. I'll call someone from the team to help you."
       note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
       summary: 'Summary'
       reasons:

@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
+import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -25,6 +27,9 @@ const people = useMapGetter('agents/getAgents');
 
 const versions = ref([]);
 const agents = ref([]);
+// null: the list could not be loaded.
+const articles = ref(null);
+const files = ref(null);
 const isLoading = ref(true);
 const hasError = ref(false);
 const busyId = ref(null);
@@ -50,7 +55,10 @@ const FIELDS = {
   provider: () => t('CRM_AI.CHOICE.PROVIDER'),
   model: () => t('CRM_AI.CHOICE.MODEL'),
   instructions: () => t('CRM_AI_AGENTS.FORM.INSTRUCTIONS'),
-  knowledge: () => t('CRM_AI_AGENTS.FORM.KNOWLEDGE'),
+  knowledge_scope: () => t('CRM_AI_AGENTS.FORM.KNOWLEDGE'),
+  knowledge_item_ids: () => t('CRM_AI_AGENTS.VERSIONS.ARTICLES'),
+  knowledge_file_ids: () => t('CRM_AI_AGENTS.VERSIONS.FILES'),
+  knowledge: () => t('CRM_AI_AGENTS.VERSIONS.OLD_KNOWLEDGE'),
   route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
   capabilities: () => t('CRM_AI_AGENTS.FORM.CAPABILITIES'),
   handoff_team_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_TEAM'),
@@ -73,18 +81,38 @@ const nameIn = (list, id) =>
   (list || []).find(item => item.id === id)?.name ||
   t('CRM_AI_AGENTS.VERSIONS.GONE');
 
+const namesIn = (list, ids) =>
+  ids?.map(id => (list ? nameIn(list, id) : `#${id}`)).join(', ');
+
 const VALUES = {
   role: value =>
     value === 'triage'
       ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
       : t('CRM_AI_AGENTS.ROLES.SPECIALIST'),
   provider: value => providerName(value),
+  knowledge_scope: value =>
+    value === 'selected'
+      ? t('CRM_AI_AGENTS.KNOWLEDGE.SELECTED')
+      : t('CRM_AI_AGENTS.KNOWLEDGE.ALL'),
+  knowledge_item_ids: ids => namesIn(articles.value, ids),
+  knowledge_file_ids: ids => namesIn(files.value, ids),
   route_agent_ids: ids => ids?.map(id => nameIn(agents.value, id)).join(', '),
   capabilities: items =>
     items?.map(item => CAPABILITY_LABELS[item]?.() || item).join(', '),
   handoff_team_id: id => id && nameIn(teams.value, id),
   handoff_assignee_id: id => id && nameIn(people.value, id),
 };
+// The lists only matter when the agent does not read the whole base, and the
+// old text only when the version still has one.
+const isShown = (field, config) => {
+  if (field === 'knowledge') return Boolean(config.knowledge);
+  if (field === 'knowledge_item_ids' || field === 'knowledge_file_ids') {
+    return config.knowledge_scope === 'selected';
+  }
+  return true;
+};
+const shownFields = config =>
+  Object.keys(FIELDS).filter(field => isShown(field, config));
 const valueText = (field, config) => {
   const value = config[field];
   return (
@@ -97,6 +125,18 @@ const byline = version =>
   [formatDate(version.created_at, locale.value), version.user_name]
     .filter(Boolean)
     .join(' · ');
+
+// Only for the names: without them the versions still open.
+const loadKnowledge = async () => {
+  const [items, uploads] = await Promise.allSettled([
+    CrmKnowledgeItemsAPI.get(),
+    CrmKnowledgeFilesAPI.get(),
+  ]);
+  articles.value =
+    items.value?.data.payload?.map(({ id, title }) => ({ id, name: title })) ||
+    null;
+  files.value = uploads.value?.data.payload || null;
+};
 
 const load = async () => {
   isLoading.value = true;
@@ -156,7 +196,10 @@ const restore = version =>
     emit('restored');
   });
 
-onMounted(load);
+onMounted(() => {
+  load();
+  loadKnowledge();
+});
 </script>
 
 <template>
@@ -308,11 +351,13 @@ onMounted(load);
         class="flex flex-col gap-4 m-0 overflow-y-auto max-h-[60vh]"
       >
         <div
-          v-for="(label, field) in FIELDS"
+          v-for="field in shownFields(openVersion.config)"
           :key="field"
           class="flex flex-col min-w-0 gap-1"
         >
-          <dt class="text-xs font-medium text-n-slate-11">{{ label() }}</dt>
+          <dt class="text-xs font-medium text-n-slate-11">
+            {{ FIELDS[field]() }}
+          </dt>
           <dd
             class="m-0 text-sm whitespace-pre-wrap break-words text-n-slate-12"
           >

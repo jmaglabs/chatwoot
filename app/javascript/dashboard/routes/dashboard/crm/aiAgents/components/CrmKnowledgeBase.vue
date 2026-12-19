@@ -14,9 +14,9 @@ import KnowledgeFileRow from './KnowledgeFileRow.vue';
 import KnowledgeFileTextDialog from './KnowledgeFileTextDialog.vue';
 import { useFileDrop } from '../composables/useFileDrop';
 import { useKnowledgeFiles } from '../composables/useKnowledgeFiles';
-import { apiErrorMessage } from '../helpers';
+import { apiErrorMessage, normalizeText as normalize } from '../helpers';
 
-// Content of the "Base de conhecimento" page: articles and files of the account that every CRM AI agent and "Sugerir resposta" read as facts.
+// Content of the "Base de conhecimento" page: articles and files of the account that the CRM AI agents and "Sugerir resposta" read as facts.
 const { t } = useI18n();
 
 const DEFAULT_META = { max_title: 150, max_content: 4000, max_items: 300 };
@@ -47,12 +47,6 @@ const {
 const busyFileId = ref(null);
 const fileInput = useTemplateRef('fileInput');
 const textDialog = useTemplateRef('textDialog');
-
-const normalize = text =>
-  (text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
 
 const term = computed(() => normalize(search.value.trim()));
 const filteredItems = computed(() =>
@@ -518,6 +512,15 @@ onMounted(load);
               class="px-2 py-0.5 text-xs rounded-full bg-n-alpha-2 text-n-slate-11"
             >
               {{ t('CRM_KNOWLEDGE.OFF') }}
+            </span>
+            <span
+              v-if="item.crm_ai_agent_name"
+              data-testid="knowledge-only-agent"
+              class="min-w-0 px-2 py-0.5 text-xs break-words rounded-full bg-n-alpha-2 text-n-slate-11"
+            >
+              {{
+                t('CRM_KNOWLEDGE.ONLY_AGENT', { name: item.crm_ai_agent_name })
+              }}
             </span>
             <template v-if="confirmingId === item.id">
               <span class="text-xs text-n-ruby-11">

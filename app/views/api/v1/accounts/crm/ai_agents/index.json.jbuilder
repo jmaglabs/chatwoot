@@ -7,5 +7,5 @@ json.meta do
   json.roles CrmAiAgent::ROLES
   json.active_capabilities CrmAiAgent::ACTIVE_CAPABILITIES
   json.max_instructions CrmAiAgent::MAX_INSTRUCTIONS
-  json.max_knowledge CrmAiAgent::MAX_KNOWLEDGE
+  json.knowledge_scopes CrmAiAgent::KNOWLEDGE_SCOPES
 end
