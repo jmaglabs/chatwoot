@@ -13,6 +13,12 @@ class CrmAiToolsAPI extends ApiClient {
   test(data) {
     return axios.post(`${this.url}/test`, data);
   }
+
+  // The tools a server MCP offers, read with what is on the form. Nothing is
+  // saved and no tool of the server is called.
+  discover(data) {
+    return axios.post(`${this.url}/discover`, data);
+  }
 }
 
 export default new CrmAiToolsAPI();

@@ -3,6 +3,7 @@ import {
   emptyParameter,
   emptyTool,
   formFromTool,
+  mcpParams,
   placeholdersIn,
   testArguments,
   toolProblem,
@@ -25,6 +26,7 @@ describe('tools of other systems', () => {
   describe('buildTool', () => {
     it('trims the texts and sends the secret only when typed', () => {
       expect(buildTool(form())).toEqual({
+        kind: 'http',
         name: 'Consultar pedido',
         description: 'Busca o pedido pelo número.',
         http_method: 'GET',
@@ -123,6 +125,88 @@ describe('tools of other systems', () => {
         ''
       );
       expect(toolProblem(form({ secret: '', auth_type: 'none' }))).toBe('');
+    });
+  });
+
+  describe('a server MCP', () => {
+    const getOrder = {
+      name: 'get_order',
+      title: 'Pedido',
+      description: 'Busca o pedido.',
+      input_schema: {
+        type: 'object',
+        properties: { order_id: { type: 'string', description: 'Número' } },
+        required: ['order_id'],
+      },
+      read_only: true,
+      too_large: false,
+    };
+    const server = (overrides = {}) => ({
+      ...emptyTool('mcp'),
+      name: ' Pedidos ',
+      description: ' Servidor de pedidos. ',
+      url: ' https://mcp.example.com/mcp ',
+      secret: ' segredo-ficticio ',
+      mcp_tools: [getOrder],
+      ...overrides,
+    });
+
+    it('sends the server, its auth and only the saved fields of each tool', () => {
+      expect(buildTool(server())).toEqual({
+        kind: 'mcp',
+        name: 'Pedidos',
+        description: 'Servidor de pedidos.',
+        url: 'https://mcp.example.com/mcp',
+        auth_type: 'bearer',
+        auth_header_name: null,
+        mcp_tools: [
+          {
+            name: 'get_order',
+            description: 'Busca o pedido.',
+            input_schema: getOrder.input_schema,
+            read_only: true,
+          },
+        ],
+        secret: 'segredo-ficticio',
+      });
+    });
+
+    it('opens a saved server with its tools', () => {
+      const opened = formFromTool({
+        kind: 'mcp',
+        name: 'Pedidos',
+        url: 'https://mcp.example.com/mcp',
+        auth_type: 'none',
+        mcp_tools: [getOrder],
+      });
+      expect(opened.kind).toBe('mcp');
+      expect(opened.mcp_tools).toEqual([getOrder]);
+      expect(opened.mcp_tools[0]).not.toBe(getOrder);
+    });
+
+    it.each([
+      [{ url: 'https://mcp.example.com/{{id}}' }, 'MCP_URL'],
+      [{ secret: '' }, 'SECRET'],
+      [{ mcp_tools: [] }, 'MCP_TOOLS'],
+      [{ mcp_tools: Array(16).fill(getOrder) }, 'MCP_TOOLS_MANY'],
+    ])('%j is %s', (overrides, problem) => {
+      expect(toolProblem(server(overrides))).toBe(problem);
+    });
+
+    it('accepts a good server without the HTTP checks', () => {
+      expect(toolProblem(server())).toBe('');
+    });
+
+    it('lists the parameters of a tool', () => {
+      expect(mcpParams(getOrder)).toEqual([
+        {
+          name: 'order_id',
+          type: 'string',
+          description: 'Número',
+          required: true,
+        },
+      ]);
+      expect(mcpParams({})).toEqual([]);
     });
   });
 

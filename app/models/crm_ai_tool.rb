@@ -10,6 +10,7 @@
 #  enabled          :boolean          default(TRUE), not null
 #  http_method      :string(10)       default("GET"), not null
 #  kind             :string(10)       default("http"), not null
+#  mcp_tools        :jsonb            not null
 #  name             :string(80)       not null
 #  parameters       :jsonb            not null
 #  secret           :text
@@ -28,11 +29,20 @@
 # {{name}} in the path or query of the URL, or in a string of the JSON body
 # template, is replaced by the value of that parameter.
 #
+# A tool of kind "mcp" is a remote MCP server (Streamable HTTP): the URL of the
+# server, its authentication, and in mcp_tools the tools of the server the
+# administrator allowed, as the server described them when they were chosen
+# ([{ name, description, input_schema, read_only }], Crm::AiTools::McpClient).
+# The agent sees those words, not what the server says later (CrmAiToolMcp).
+#
 # The secret (Bearer token or API key) is encrypted and never shown again: only
 # its last characters. Changing where the requests go asks for the secret again,
 # so nobody can send a saved token to another server.
 class CrmAiTool < ApplicationRecord
-  KINDS = %w[http].freeze
+  include CrmAiToolMcp
+  include CrmAiToolSecret
+
+  KINDS = %w[http mcp].freeze
   METHODS = %w[GET POST PUT PATCH DELETE].freeze
   BODY_METHODS = %w[POST PUT PATCH].freeze
   AUTH_TYPES = %w[none bearer header].freeze
@@ -52,7 +62,7 @@ class CrmAiTool < ApplicationRecord
   PLACEHOLDER = /\{\{\s*([a-z][a-z0-9_]{0,39})\s*\}\}/
   # The secret itself is never audited, only its last characters.
   AUDITED_ATTRIBUTES = %w[kind name description enabled http_method url auth_type auth_header_name secret_hint parameters
-                          body_template].freeze
+                          body_template mcp_tools].freeze
 
   belongs_to :account
 
@@ -60,7 +70,7 @@ class CrmAiTool < ApplicationRecord
 
   audited associated_with: :account, only: AUDITED_ATTRIBUTES.map(&:to_sym), on: %i[create update destroy]
 
-  validates :kind, inclusion: { in: KINDS }
+  validates :kind, inclusion: { in: KINDS, message: ->(*) { error_text(:kind_invalid) } }
   validates :name, presence: { message: ->(*) { error_text(:name_blank) } },
                    length: { maximum: MAX_NAME, message: ->(*) { error_text(:name_long) } }
   validates :description, presence: { message: ->(*) { error_text(:description_blank) } },
@@ -86,12 +96,7 @@ class CrmAiTool < ApplicationRecord
 
   # The name the AI calls it by: ASCII, unique in the account, at most 64 characters.
   def model_tool_name
-    slug = I18n.transliterate(name.to_s).downcase.gsub(/[^a-z0-9]+/, '_').gsub(/\A_+|_+\z/, '')
-    "api_#{id}_#{slug}".first(64).delete_suffix('_')
-  end
-
-  def secret_present?
-    secret.present?
+    "api_#{id}_#{slug_of(name)}".first(64).delete_suffix('_')
   end
 
   def body?
@@ -112,15 +117,19 @@ class CrmAiTool < ApplicationRecord
   def normalize
     self.name = name.to_s.squish.presence
     self.description = description.to_s.strip.presence
+    self.kind = kind.to_s.strip.downcase.presence || 'http'
     normalize_request
     normalize_auth
   end
 
   def normalize_request
-    self.http_method = http_method.to_s.strip.upcase.presence || 'GET'
     self.url = url.to_s.strip.presence
+    return normalize_mcp if mcp?
+
+    self.http_method = http_method.to_s.strip.upcase.presence || 'GET'
     self.body_template = body? ? body_template.to_s.strip.presence : nil
     self.parameters = normalized_parameters
+    self.mcp_tools = []
   end
 
   def normalize_auth
@@ -141,10 +150,8 @@ class CrmAiTool < ApplicationRecord
     end
   end
 
-  def stamp_secret
-    return unless secret_changed?
-
-    self.secret_hint = secret&.last(HINT_LENGTH)
+  def slug_of(text)
+    I18n.transliterate(text.to_s).downcase.gsub(/[^a-z0-9]+/, '_').gsub(/\A_+|_+\z/, '')
   end
 
   def name_unique
@@ -163,12 +170,20 @@ class CrmAiTool < ApplicationRecord
 
   def url_allowed
     return errors.add(:url, self.class.error_text(:url_blank)) if url.blank?
-    # The server never comes from the AI: no {{...}} before the path.
-    return errors.add(:url, self.class.error_text(:url_placeholder_in_host)) if url.match?(%r{\A[^/]*//[^/?#]*\{\{})
+
+    placeholder = url_placeholder_error
+    return errors.add(:url, self.class.error_text(placeholder)) if placeholder
 
     violation = Integrations::ExternalContactLookup::EndpointPolicy.violation(url.gsub(PLACEHOLDER, 'x'))
     errors.add(:url, self.class.error_text("url_#{violation}")) if violation
     unknown_placeholders(url, :url)
+  end
+
+  # The server never comes from the AI: no {{...}} before the path, and none at all for a server MCP.
+  def url_placeholder_error
+    return :url_placeholder_mcp if mcp? && url.include?('{{')
+
+    :url_placeholder_in_host if url.match?(%r{\A[^/]*//[^/?#]*\{\{})
   end
 
   def parameters_valid
@@ -208,34 +223,6 @@ class CrmAiTool < ApplicationRecord
     return if auth_type == 'none'
 
     secret_valid
-  end
-
-  def secret_valid
-    return errors.add(:secret, self.class.error_text(:secret_blank)) if secret.blank?
-    return errors.add(:secret, self.class.error_text(:secret_invalid)) if secret.length > MAX_SECRET || secret.match?(/[\r\n]/)
-    # A saved secret only goes to the server it was given for.
-    return unless persisted? && !secret_changed? && server_changed?
-
-    errors.add(:secret, self.class.error_text(:secret_again))
-  end
-
-  def server_changed?
-    return false unless url_changed? && url_was.present?
-
-    origin(url_was) != origin(url)
-  end
-
-  def origin(value)
-    uri = URI.parse(value.to_s.gsub(PLACEHOLDER, 'x'))
-    [uri.scheme, uri.host&.downcase, uri.port]
-  rescue URI::InvalidURIError
-    nil
-  end
-
-  def secret_needs_encryption
-    return if CrmAiSetting.encryption_available? || !secret_changed? || secret.blank?
-
-    errors.add(:secret, self.class.error_text(:encryption_unavailable))
   end
 
   # The published configuration of the agents stops naming it; drafts and

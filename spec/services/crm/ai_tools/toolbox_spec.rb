@@ -136,6 +136,63 @@ RSpec.describe Crm::AiTools::Toolbox do
     expect(a_request(:post, /cancel/)).not_to have_been_made
   end
 
+  describe 'a server MCP' do
+    let(:mcp) { create(:crm_ai_tool, :mcp, account: account, name: 'Loja') }
+    let(:server) { CrmAiMcpServer.new }
+    let(:agent) { create(:crm_ai_agent, account: account, tool_choices: [{ tool_id: mcp.id, mode: 'action' }]) }
+
+    before do
+      allow(Resolv).to receive(:getaddresses).with('mcp.example.com').and_return(['93.184.216.40'])
+      stub_request(:post, 'https://mcp.example.com/mcp').to_rack(server)
+    end
+
+    it 'gives the model each allowed tool with the description and schema saved when it was chosen' do
+      tools = toolbox.tools
+
+      expect(tools.map(&:name)).to eq(["mcp_#{mcp.id}_get_order", "mcp_#{mcp.id}_cancel_order"])
+      expect(tools.first.description).to include('Consulta um pedido pelo número.', 'Loja: Sistema de pedidos da loja.')
+      expect(tools.first.parameters_schema).to include('properties' => { 'order_id' => { 'type' => 'string' } }, 'required' => ['order_id'])
+      expect(toolbox.prompt_section).to include('mcp_...')
+    end
+
+    it 'asks for the confirmation, then calls the tool and records only its label and status' do
+      box = toolbox(source_id: 10)
+      expect(box.tools.last.execute(order_id: 'A1')).to include(status: 'needs_confirmation')
+      expect(server.calls('tools/call')).to be_empty
+
+      box = toolbox(source_id: 11)
+      answer = box.tools.last.execute(order_id: 'A1')
+
+      expect(answer).to include(status: 'ok', note: described_class::DATA_NOTE, data: 'Chamou cancel_order')
+      expect(box.results).to match([a_hash_including(tool: 'Loja · cancel_order', mode: 'action', status: 'ok')])
+      expect(box.results.first).not_to have_key(:http_status)
+    end
+
+    it 'in "Só consulta" asks the customer first for a tool the server does not mark read only' do
+      agent.update!(tool_choices: [{ tool_id: mcp.id, mode: 'read' }])
+      lookup_tool, cancel_tool = toolbox.tools
+
+      expect([lookup_tool.mode, cancel_tool.mode]).to eq(%w[read action])
+      expect(cancel_tool.description).to include(Crm::AiTools::HttpTool::MODE_NOTES['action'])
+      expect(toolbox(source_id: 10).tools.last.execute(order_id: 'A1')).to include(status: 'needs_confirmation')
+      expect(server.calls('tools/call')).to be_empty
+
+      box = toolbox(source_id: 11)
+      expect(box.tools.first.execute(order_id: 'A1')).to include(status: 'ok')
+      expect(box.results).to match([a_hash_including(tool: 'Loja · get_order', mode: 'read', status: 'ok')])
+    end
+
+    it 'hands off when the server fails' do
+      server.token = 'outro-token'
+      agent.update!(tool_choices: [{ tool_id: mcp.id, mode: 'read' }])
+      box = toolbox
+
+      expect(box.tools.first.execute(order_id: 'A1')).to include(error: 'tool_failed')
+      expect(box.results).to match([a_hash_including(tool: 'Loja · get_order', status: 'unauthorized')])
+      expect(box).to be_failed
+    end
+  end
+
   it 'leaves the tool steps in the run even when the provider call raised' do
     run = instance_double(Crm::AiAgents::RunRecorder, tools: nil)
     box = toolbox

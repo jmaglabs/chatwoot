@@ -6,8 +6,14 @@
 #   Crm::AiTools::Tester.new(account: account, attributes: { url: ... }, tool: saved_or_nil, arguments: { 'id' => '1' }).perform
 #   # => { ok:, status:, http_status:, latency_ms:, content_type:, preview:, missing: }
 #
+# For a server MCP, discover lists the tools of the server, for the administrator to
+# choose (nothing is called):
+#
+#   Crm::AiTools::Tester.new(account: account, attributes: { kind: 'mcp', url: ... }, tool: saved_or_nil).discover
+#   # => { ok:, status:, latency_ms:, tools: [{ name:, title:, description:, input_schema:, read_only: }] }
+#
 # Raises ActiveRecord::RecordInvalid when the form is not valid, and LimitReached
-# after MAX_PER_MINUTE tests of the account in a minute.
+# after MAX_PER_MINUTE tests of the account in a minute (lists included).
 class Crm::AiTools::Tester
   class LimitReached < StandardError; end
 
@@ -22,14 +28,44 @@ class Crm::AiTools::Tester
   end
 
   def perform
+    record = checked_tool
+    report(Crm::AiTools::HttpCall.new(record, @arguments).perform)
+  end
+
+  def discover
+    record = checked_tool
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    tools = Crm::AiTools::McpClient.new(record).list_tools.filter_map { |item| listed_tool(item) }
+    { ok: true, status: 'ok', latency_ms: since(started), tools: tools }
+  rescue Crm::AiTools::HttpClient::Error => e
+    { ok: false, status: e.code, latency_ms: since(started), tools: [] }
+  end
+
+  private
+
+  def checked_tool
     record = form_tool
     raise ActiveRecord::RecordInvalid, record unless record.validate(:tool_test)
 
     count!
-    report(Crm::AiTools::HttpCall.new(record, @arguments).perform)
+    record
   end
 
-  private
+  def since(started)
+    started && ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
+  end
+
+  # A tool of the server as the screen shows it; the name must be one CrmAiTool can keep.
+  def listed_tool(item)
+    name = item['name'].to_s
+    return unless CrmAiTool::MCP_TOOL_NAME.match?(name)
+
+    schema = item['inputSchema'].is_a?(Hash) ? item['inputSchema'] : {}
+    { name: name, title: (item['title'].presence || item.dig('annotations', 'title')).to_s.first(120).presence,
+      description: item['description'].to_s.squish.first(CrmAiTool::MAX_MCP_DESCRIPTION),
+      input_schema: schema, read_only: item.dig('annotations', 'readOnlyHint') == true,
+      too_large: JSON.generate(schema).bytesize > CrmAiTool::MAX_MCP_SCHEMA }
+  end
 
   # Never saved: the changes live only in this object.
   def form_tool

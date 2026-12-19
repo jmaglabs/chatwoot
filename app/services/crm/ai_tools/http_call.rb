@@ -13,10 +13,11 @@
 #   missing_arguments  nothing was sent: the AI must first ask the customer;
 #   failure codes the call did not work, nothing in it may be used:
 #     unsafe_url, timeout, connection, too_large, not_text, redirect,
-#     unauthorized (401, 403), rate_limited (429), server_error (5xx).
+#     unauthorized (401, 403), rate_limited (429), server_error (5xx),
+#     protocol (a server MCP answered something that is not MCP, Crm::AiTools::McpClient).
 class Crm::AiTools::HttpCall
   MISSING = 'missing_arguments'.freeze
-  FAILURES = %w[unsafe_url timeout connection too_large not_text redirect unauthorized rate_limited server_error].freeze
+  FAILURES = %w[unsafe_url timeout connection too_large not_text redirect unauthorized rate_limited server_error protocol].freeze
 
   Outcome = Data.define(:status, :http_status, :latency_ms, :content_type, :body, :missing) do
     def failed?

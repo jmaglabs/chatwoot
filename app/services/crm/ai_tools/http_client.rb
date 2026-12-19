@@ -9,6 +9,9 @@
 # - the secret header is dropped if a redirect goes to another origin; only GET follows
 #   redirects, so a POST is never sent twice nor to another place;
 # - 5 seconds in total, 100 KB at most, only text answers (JSON, text, XML), no cookies.
+#
+# stop_when: a block that reads the text received so far; when it says the answer is
+# complete, the reading stops there (a stream of events of a server MCP may stay open).
 class Crm::AiTools::HttpClient
   TOTAL_TIMEOUT = 5.seconds
   OPEN_TIMEOUT = 3
@@ -32,19 +35,25 @@ class Crm::AiTools::HttpClient
   class NotTextError < Error; end
   class RedirectError < Error; end
 
-  Response = Data.define(:status, :body, :content_type)
+  # session_id: the Mcp-Session-Id header of the answer (Crm::AiTools::McpClient).
+  Response = Data.define(:status, :body, :content_type, :session_id)
+
+  # Raised by the reading to stop it once stop_when is satisfied.
+  class Complete < StandardError; end
+  private_constant :Complete
 
   def self.policy
     Integrations::ExternalContactLookup::EndpointPolicy
   end
 
   # headers: the headers of the tool (with the secret); sensitive: their names, dropped on a redirect to another origin.
-  def initialize(method:, url:, headers: {}, body: nil, sensitive: [])
+  def initialize(method:, url:, headers: {}, body: nil, sensitive: [], stop_when: nil) # rubocop:disable Metrics/ParameterLists
     @verb = VERBS.fetch(method.to_s.upcase)
     @url = url.to_s
     @headers = headers
     @body = body
     @sensitive = sensitive.map { |name| name.to_s.downcase }
+    @stop_when = stop_when
   end
 
   def perform
@@ -65,15 +74,22 @@ class Crm::AiTools::HttpClient
   private
 
   def request
-    body = +''
-    content_type = nil
+    @received = +''
     response = SsrfFilter.public_send(@verb, @url, **options) do |res|
-      content_type = media_type(res['content-type'])
-      body = read_response(res, content_type)
+      @status = res.code.to_i
+      @content_type = media_type(res['content-type'])
+      @session_id = res['mcp-session-id']
+      @received = read_response(res, @content_type)
     end
     raise RedirectError, 'redirect' if response.is_a?(Net::HTTPRedirection)
 
-    Response.new(status: response.code.to_i, body: body, content_type: content_type)
+    received
+  rescue Complete
+    received
+  end
+
+  def received
+    Response.new(status: @status, body: @received, content_type: @content_type, session_id: @session_id)
   end
 
   def options
@@ -117,8 +133,18 @@ class Crm::AiTools::HttpClient
     res.read_body do |chunk|
       body << chunk
       raise TooLargeError, 'response too large' if body.bytesize > MAX_BYTES
+
+      complete!(body) if @stop_when && !res.is_a?(Net::HTTPRedirection)
     end
     body.force_encoding(Encoding::UTF_8).scrub
+  end
+
+  def complete!(body)
+    text = body.dup.force_encoding(Encoding::UTF_8).scrub
+    return unless @stop_when.call(text)
+
+    @received = text
+    raise Complete
   end
 
   def drain(res)

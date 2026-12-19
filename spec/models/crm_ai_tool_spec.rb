@@ -79,6 +79,52 @@ RSpec.describe CrmAiTool do
     expect(tool.update(url: 'https://evil.example.net/orders/{{order_id}}', secret: 'outro-token-ficticio')).to be(true)
   end
 
+  describe 'a server MCP' do
+    it 'keeps only its URL, authentication and chosen tools, with unique names for the AI' do
+      tool = create(:crm_ai_tool, :mcp, account: account, http_method: 'GET', body_template: '{"a":1}',
+                                        parameters: [{ 'name' => 'x', 'type' => 'string' }],
+                                        mcp_tools: [{ name: 'get.order', description: "  Consulta\n#{'x' * 2000}", read_only: 'true',
+                                                      input_schema: { properties: { id: { type: 'string' } } }, extra: 'drop' },
+                                                    { name: 'get/order' }])
+
+      expect(tool.reload).to have_attributes(kind: 'mcp', http_method: 'POST', body_template: nil, parameters: [])
+      first = tool.mcp_tools.first
+      expect(first.keys).to match_array(%w[name description input_schema read_only])
+      expect(first).to include('read_only' => true, 'input_schema' => { 'type' => 'object', 'properties' => { 'id' => { 'type' => 'string' } } })
+      expect(first['description'].length).to eq(described_class::MAX_MCP_DESCRIPTION)
+      expect(tool.mcp_tools.second).to eq('name' => 'get/order', 'input_schema' => { 'type' => 'object' }, 'read_only' => false)
+      expect(tool.mcp_model_tool_names).to eq('get.order' => "mcp_#{tool.id}_get_order", 'get/order' => "mcp_#{tool.id}_get_order_2")
+      expect(tool.auth_headers).to eq('Authorization' => 'Bearer token-ficticio-abcd')
+    end
+
+    it 'asks for at least one valid tool' do
+      expect(errors_of(kind: 'mcp', mcp_tools: [])).to include(described_class.error_text(:mcp_tools_blank))
+      expect(errors_of(kind: 'mcp', mcp_tools: [{ name: 'a' }, { name: 'a' }])).to include(described_class.error_text(:mcp_tool_taken))
+      expect(errors_of(kind: 'mcp', mcp_tools: [{ name: 'tem espaço' }]))
+        .to include(described_class.error_text(:mcp_tool_invalid, name: 'tem espaço'))
+      many = Array.new(described_class::MAX_MCP_TOOLS + 1) { |index| { name: "t#{index}" } }
+      expect(errors_of(kind: 'mcp', mcp_tools: many)).to include(described_class.error_text(:mcp_tools_too_many, max: described_class::MAX_MCP_TOOLS))
+      expect(errors_of(kind: 'outro')).to include(described_class.error_text(:kind_invalid))
+    end
+
+    it 'refuses schemas it cannot keep and placeholders in the URL' do
+      expect(errors_of(kind: 'mcp', mcp_tools: [{ name: 'a', input_schema: { properties: [1] } }]))
+        .to include(described_class.error_text(:mcp_tool_schema, name: 'a'))
+      big = { properties: { a: { description: 'x' * described_class::MAX_MCP_SCHEMA } } }
+      expect(errors_of(kind: 'mcp', mcp_tools: [{ name: 'a', input_schema: big }]))
+        .to include(described_class.error_text(:mcp_tool_schema, name: 'a'))
+      expect(errors_of(kind: 'mcp', mcp_tools: [{ name: 'a' }], url: 'https://mcp.example.com/{{x}}'))
+        .to include(described_class.error_text(:url_placeholder_mcp))
+    end
+
+    it 'never changes kind after it is saved' do
+      tool = create(:crm_ai_tool, :mcp, account: account)
+
+      expect(tool.update(kind: 'http')).to be(false)
+      expect(tool.errors[:kind]).to include(described_class.error_text(:kind_change))
+    end
+  end
+
   it 'leaves the agents that used it when it is removed' do
     tool = create(:crm_ai_tool, account: account)
     other = create(:crm_ai_tool, account: account)
