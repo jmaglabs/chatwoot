@@ -20,7 +20,6 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
 import InboxName from 'dashboard/components-next/Conversation/InboxName.vue';
-import ContactMarks from './ContactMarks.vue';
 
 export default {
   components: {
@@ -36,7 +35,6 @@ export default {
     InlineInput,
     Flag,
     InboxName,
-    ContactMarks,
   },
   props: {
     contact: {
@@ -495,7 +493,6 @@ export default {
           </ContactDeleteModal>
         </div>
       </div>
-      <ContactMarks v-if="contact.id" :contact-id="contact.id" />
       <EditContact
         :show="showEditModal"
         :contact="contact"

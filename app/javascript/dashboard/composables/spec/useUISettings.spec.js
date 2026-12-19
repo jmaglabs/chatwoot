@@ -76,6 +76,29 @@ describe('useUISettings', () => {
     );
   });
 
+  it('adds a new section at its default position in a saved order', () => {
+    const saved = getUISettingsMock.value;
+    getUISettingsMock.value = {
+      ...saved,
+      conversation_sidebar_items_order: [
+        { name: 'macros' },
+        { name: 'conversation_actions' },
+      ],
+    };
+    const { conversationSidebarItemsOrder } = useUISettings();
+    const names = conversationSidebarItemsOrder.value.map(item => item.name);
+    getUISettingsMock.value = saved;
+
+    expect(names.slice(0, 3)).toEqual([
+      'contact_marks',
+      'macros',
+      'conversation_actions',
+    ]);
+    expect([...names].sort()).toEqual(
+      DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER.map(item => item.name).sort()
+    );
+  });
+
   it('returns correct contact sidebar items order', () => {
     const { contactSidebarItemsOrder } = useUISettings();
     expect(contactSidebarItemsOrder.value).toEqual(
