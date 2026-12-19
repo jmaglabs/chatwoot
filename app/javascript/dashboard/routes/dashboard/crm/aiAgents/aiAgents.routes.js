@@ -1,5 +1,10 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
-import { OLD_TAB_ROUTES, ROUTES } from './helpers';
+import {
+  KNOWLEDGE_TABS,
+  OLD_TAB_ROUTES,
+  ROUTES,
+  knowledgeTab,
+} from './helpers';
 
 const administrators = {
   permissions: ['administrator'],
@@ -11,6 +16,19 @@ export const redirectOldTab = to => {
   const name = OLD_TAB_ROUTES[to.query?.tab];
   if (!name) return true;
   return { name, params: { accountId: to.params.accountId }, replace: true };
+};
+
+// The knowledge page always shows its tab in the address.
+export const keepKnowledgeTab = to => {
+  const aba = knowledgeTab(to.query);
+  if (to.query?.aba === aba) return true;
+  return {
+    name: to.name,
+    params: to.params,
+    query: { ...to.query, aba },
+    hash: to.hash,
+    replace: true,
+  };
 };
 
 export const routes = [
@@ -55,13 +73,19 @@ export const routes = [
     path: 'ai-knowledge',
     name: ROUTES.KNOWLEDGE,
     meta: administrators,
+    beforeEnter: keepKnowledgeTab,
     component: () => import('./pages/AiKnowledgePage.vue'),
   },
   {
+    // The company memory had its own page: it is a tab of the knowledge page now.
     path: 'ai-memory',
     name: ROUTES.MEMORY,
     meta: administrators,
-    component: () => import('./pages/AiCompanyMemoryPage.vue'),
+    redirect: to => ({
+      name: ROUTES.KNOWLEDGE,
+      params: to.params,
+      query: { aba: KNOWLEDGE_TABS.MEMORY },
+    }),
   },
   {
     path: 'ai-runs',

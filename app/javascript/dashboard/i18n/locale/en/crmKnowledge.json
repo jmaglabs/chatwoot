@@ -1,7 +1,17 @@
 {
+  "CRM_AI_KNOWLEDGE": {
+    "PAGE_TITLE": "AI knowledge",
+    "INTRO": "What the AI agents know about your company.",
+    "TABS": {
+      "BASE": "Knowledge base",
+      "MEMORY": "Company memory"
+    },
+    "HELP": {
+      "BASE": "For longer articles and files, like a price list, a return policy or a manual. Each agent reads only the ones it may use and, when the base is big, only the parts related to the customer's question.",
+      "MEMORY": "For short facts, like opening hours, address and way of speaking: up to 30, of up to 300 characters each. All AI agents read these facts in every reply."
+    }
+  },
   "CRM_KNOWLEDGE": {
-    "PAGE_TITLE": "Knowledge base",
-    "INTRO": "Articles and files the AI agents and \"Suggest reply\" use as facts: prices, delivery, policies, opening hours. Each agent uses the whole base or only the items you choose for it. When the base gets big, the AI gets only the parts closest to what the customer asked.",
     "COUNT": "{count} of {max} items · {active} on",
     "SEARCH": "Search the base",
     "NEW": "New article",
@@ -70,8 +80,6 @@
     }
   },
   "CRM_COMPANY_MEMORY": {
-    "PAGE_TITLE": "Company memory",
-    "INTRO": "Short facts that all AI agents know.",
     "NEW": "New fact",
     "COUNT": "{count} of {max} facts, {used} in use",
     "CONTENT_LABEL": "Fact",

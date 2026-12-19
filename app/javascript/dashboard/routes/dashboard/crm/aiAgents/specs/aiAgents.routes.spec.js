@@ -39,7 +39,6 @@ describe('AI agent routes', () => {
     ['ai-routers/new', 'crm_ai_routers_new'],
     ['ai-routers/2', 'crm_ai_routers_edit'],
     ['ai-knowledge', 'crm_ai_knowledge'],
-    ['ai-memory', 'crm_ai_memory'],
     ['ai-runs', 'crm_ai_runs'],
     ['ai-usage', 'crm_ai_usage'],
   ])('opens %s with its own address', async (path, name) => {
@@ -54,7 +53,15 @@ describe('AI agent routes', () => {
 
   it.each([
     ['ai-agents?tab=agents', 'crm_ai_agents_index', '/ai-agents?tab=agents'],
-    ['ai-agents?tab=knowledge', 'crm_ai_knowledge', '/ai-knowledge'],
+    ['ai-agents?tab=knowledge', 'crm_ai_knowledge', '/ai-knowledge?aba=base'],
+    ['ai-knowledge', 'crm_ai_knowledge', '/ai-knowledge?aba=base'],
+    ['ai-knowledge?aba=nada', 'crm_ai_knowledge', '/ai-knowledge?aba=base'],
+    [
+      'ai-knowledge?aba=memoria',
+      'crm_ai_knowledge',
+      '/ai-knowledge?aba=memoria',
+    ],
+    ['ai-memory', 'crm_ai_knowledge', '/ai-knowledge?aba=memoria'],
     ['ai-agents?tab=costs', 'crm_ai_usage', '/ai-usage'],
     ['ai-agents?tab=handoffs', 'crm_alerts', '/alerts'],
     ['ai-agents?tab=provider', 'settings_ai', '/settings/ai'],
