@@ -484,6 +484,7 @@ Rails.application.routes.draw do
             end
             resource :automation, only: [:destroy], controller: 'inboxes/automations'
             resource :ai_agents, only: [:show, :update], controller: 'inboxes/ai_agents'
+            resource :chatbots, only: [:show, :update], controller: 'inboxes/chatbots'
             resource :crm_send_guard, only: [:show, :update], controller: 'inboxes/crm_send_guards'
             resources :crm_outbound_messages, only: [:index], controller: 'inboxes/crm_outbound_messages'
 

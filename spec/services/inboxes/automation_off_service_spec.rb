@@ -51,6 +51,27 @@ RSpec.describe Inboxes::AutomationOffService do
     end
   end
 
+  describe 'chatbots' do
+    let(:flow) do
+      { 'triggers' => [{ 'type' => 'any_message' }], 'start' => 'b1', 'blocks' => [{ 'id' => 'b1', 'type' => 'message', 'text' => 'Oi' }] }
+    end
+    let(:chatbot) { create(:crm_chatbot, account: account, inbox: inbox, flow: flow) }
+
+    before { chatbot.chatbot_inboxes.create!(inbox: other_inbox) }
+
+    it 'removes them from this inbox only, keeps the chatbot and ends its conversations here' do
+      conversation = create(:conversation, account: account, inbox: inbox)
+      run = CrmChatbotRun.create!(account: account, chatbot: chatbot, version: chatbot.published_version, conversation: conversation)
+
+      turn_off
+
+      expect(chatbot.reload.chatbot_inboxes.pluck(:inbox_id)).to eq([other_inbox.id])
+      expect(run.reload).to have_attributes(status: 'cancelled', end_reason: 'chatbot_left_inbox')
+      expect(inbox.reload.automation_mode).to be_nil
+      expect(other_inbox.reload.automation_mode).to eq('chatbot')
+    end
+  end
+
   describe 'external bot' do
     let(:agent_bot) { create(:agent_bot, account: account) }
 
