@@ -89,14 +89,49 @@ describe('useUISettings', () => {
     const names = conversationSidebarItemsOrder.value.map(item => item.name);
     getUISettingsMock.value = saved;
 
-    expect(names.slice(0, 3)).toEqual([
-      'contact_marks',
-      'macros',
-      'conversation_actions',
-    ]);
+    expect(names.slice(0, 3)).toEqual(['crm', 'contact_marks', 'macros']);
     expect([...names].sort()).toEqual(
       DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER.map(item => item.name).sort()
     );
+  });
+
+  it('puts CRM first, then marks, actions, notes and reminders by default', () => {
+    expect(
+      DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER.map(item => item.name)
+    ).toEqual([
+      'crm',
+      'contact_marks',
+      'conversation_actions',
+      'contact_notes',
+      'conversation_reminders',
+      'contact_attributes',
+      'conversation_info',
+      'previous_conversation',
+      'shared_files',
+      'macros',
+      'conversation_participants',
+      'linear_issues',
+      'stripe_customer',
+      'shopify_orders',
+    ]);
+  });
+
+  it('keeps a saved order and adds CRM on top of it', () => {
+    const saved = getUISettingsMock.value;
+    getUISettingsMock.value = {
+      ...saved,
+      conversation_sidebar_items_order:
+        DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER.filter(
+          item => item.name !== 'crm'
+        ).reverse(),
+    };
+    const { conversationSidebarItemsOrder } = useUISettings();
+    const names = conversationSidebarItemsOrder.value.map(item => item.name);
+    getUISettingsMock.value = saved;
+
+    expect(names[0]).toBe('crm');
+    expect(names[1]).toBe('shopify_orders');
+    expect(names.at(-1)).toBe('contact_marks');
   });
 
   it('returns correct contact sidebar items order', () => {

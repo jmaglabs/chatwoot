@@ -4,6 +4,7 @@
     "ADD_PHONE": "Adicionar telefone",
     "ADD_COMPANY": "Adicionar empresa",
     "MORE_ACTIONS": "Mais ações",
+    "VIA": "via",
     "MARKS": "Marcações",
     "MARK_HELP": "Ver explicação",
     "MARKS_BADGE": {
@@ -311,6 +312,8 @@
       "SEND_MESSAGE": "Enviar mensagem",
       "BLOCK_CONTACT": "Bloquear contato",
       "UNBLOCK_CONTACT": "Desbloquear contato",
+      "MORE_ACTIONS": "Mais ações",
+      "MERGE_CONTACT": "Mesclar contato",
       "BREADCRUMB": {
         "CONTACTS": "Contatos"
       },
@@ -445,6 +448,7 @@
       },
       "SOCIAL_MEDIA": {
         "TITLE": "Editar redes sociais",
+        "ADD_BUTTON": "Rede social",
         "FORM": {
           "FACEBOOK": {
             "PLACEHOLDER": "Adicionar Facebook"
@@ -480,6 +484,7 @@
     "DETAILS": {
       "CREATED_AT": "Criado {date}",
       "LAST_ACTIVITY": "Última atividade {date}",
+      "LABELS_TITLE": "Etiquetas",
       "DELETE_CONTACT_DESCRIPTION": "Excluir permanentemente este contato. Esta ação é irreversível",
       "DELETE_CONTACT": "Excluir contato",
       "DELETE_DIALOG": {
@@ -531,6 +536,8 @@
         "SEARCH_PLACEHOLDER": "Pesquisar atributos",
         "UNUSED_ATTRIBUTES": "{count} atributos utilizados | {count} atributos não utilizados",
         "EMPTY_STATE": "Não há atributos personalizados de contatos disponíveis nesta conta. Você pode criar um atributo personalizado nas configurações.",
+        "EMPTY_STATE_SHORT": "Ainda não há atributos personalizados de contato.",
+        "CREATE_ATTRIBUTE": "Criar atributo",
         "YES": "Sim",
         "NO": "Não",
         "TRIGGER": {

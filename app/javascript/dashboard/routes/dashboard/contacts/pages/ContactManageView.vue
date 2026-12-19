@@ -9,6 +9,7 @@ import ContactsDetailsLayout from 'dashboard/components-next/Contacts/ContactsDe
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import ContactDetails from 'dashboard/components-next/Contacts/Pages/ContactDetails.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ContactNotes from 'dashboard/components-next/Contacts/ContactsSidebar/ContactNotes.vue';
 import ContactHistory from 'dashboard/components-next/Contacts/ContactsSidebar/ContactHistory.vue';
 import ContactMedia from 'dashboard/components-next/Contacts/ContactsSidebar/ContactMedia.vue';
@@ -23,7 +24,7 @@ const contact = useMapGetter('contacts/getContactById');
 const uiFlags = useMapGetter('contacts/getUIFlags');
 
 const activeTab = ref('attributes');
-const contactMergeRef = ref(null);
+const mergeDialogRef = ref(null);
 
 const isFetchingItem = computed(() => uiFlags.value.isFetchingItem);
 const isMergingContact = computed(() => uiFlags.value.isMerging);
@@ -43,7 +44,6 @@ const CONTACT_TABS_OPTIONS = [
   { key: 'HISTORY', value: 'history' },
   { key: 'NOTES', value: 'notes' },
   { key: 'MEDIA', value: 'media' },
-  { key: 'MERGE', value: 'merge' },
 ];
 
 const tabs = computed(() => {
@@ -56,6 +56,10 @@ const tabs = computed(() => {
 const activeTabIndex = computed(() => {
   return CONTACT_TABS_OPTIONS.findIndex(v => v.value === activeTab.value);
 });
+
+// Merging is an action, so it opens from the "⋯" menu instead of being a tab.
+const openMergeDialog = () => mergeDialogRef.value?.open();
+const closeMergeDialog = () => mergeDialogRef.value?.close();
 
 const goToContactsList = () => {
   if (window.history.state?.back || window.history.length > 1) {
@@ -133,6 +137,11 @@ onMounted(() => {
   fetchAttributes();
 });
 
+const handleContactsMerged = () => {
+  closeMergeDialog();
+  goToContactsList();
+};
+
 watch(contactId, fetchContact);
 </script>
 
@@ -148,6 +157,7 @@ watch(contactId, fetchContact);
       :is-updating="isUpdatingContact"
       @go-to-contacts-list="goToContactsList"
       @toggle-block="toggleContactBlock"
+      @merge="openMergeDialog"
     >
       <div
         v-if="showSpinner"
@@ -162,11 +172,13 @@ watch(contactId, fetchContact);
         @go-to-contacts-list="goToContactsList"
       />
       <template #sidebarHeader>
-        <div class="px-6 pt-6 pb-3">
+        <div class="px-4 pt-6 pb-3 lg:px-6">
+          <!-- Each tab takes the room its name needs, so the four names fit
+               whole even in the narrow phone drawer. -->
           <TabBar
             :tabs="tabs"
             :initial-active-tab="activeTabIndex"
-            class="w-full [&>button]:w-full bg-n-alpha-black2"
+            class="w-full [&>button]:flex-auto [&>button]:justify-center [&>button]:px-1 sm:[&>button]:px-2 bg-n-alpha-black2"
             @tab-changed="handleTabChange"
           />
         </div>
@@ -186,16 +198,24 @@ watch(contactId, fetchContact);
           <ContactNotes v-if="activeTab === 'notes'" :key="contactId" />
           <ContactHistory v-if="activeTab === 'history'" :key="contactId" />
           <ContactMedia v-if="activeTab === 'media'" :key="contactId" />
-          <ContactMerge
-            v-if="activeTab === 'merge'"
-            :key="contactId"
-            ref="contactMergeRef"
-            :selected-contact="selectedContact"
-            @go-to-contacts-list="goToContactsList"
-            @reset-tab="handleTabChange(CONTACT_TABS_OPTIONS[0])"
-          />
         </template>
       </template>
     </ContactsDetailsLayout>
+    <Dialog
+      ref="mergeDialogRef"
+      :show-cancel-button="false"
+      :show-confirm-button="false"
+      width="md"
+    >
+      <ContactMerge
+        v-if="selectedContact"
+        :key="contactId"
+        class="!px-0"
+        :selected-contact="selectedContact"
+        data-testid="contact-merge-dialog"
+        @go-to-contacts-list="handleContactsMerged"
+        @reset-tab="closeMergeDialog"
+      />
+    </Dialog>
   </div>
 </template>

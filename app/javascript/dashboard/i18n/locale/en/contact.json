@@ -4,6 +4,7 @@
     "ADD_PHONE": "Add phone",
     "ADD_COMPANY": "Add company",
     "MORE_ACTIONS": "More actions",
+    "VIA": "via",
     "MARKS": "Marks",
     "MARK_HELP": "Show explanation",
     "MARKS_BADGE": {
@@ -311,6 +312,8 @@
       "SEND_MESSAGE": "Send message",
       "BLOCK_CONTACT": "Block contact",
       "UNBLOCK_CONTACT": "Unblock contact",
+      "MORE_ACTIONS": "More actions",
+      "MERGE_CONTACT": "Merge contact",
       "BREADCRUMB": {
         "CONTACTS": "Contacts"
       },
@@ -445,6 +448,7 @@
       },
       "SOCIAL_MEDIA": {
         "TITLE": "Edit social links",
+        "ADD_BUTTON": "Social network",
         "FORM": {
           "FACEBOOK": {
             "PLACEHOLDER": "Add Facebook"
@@ -480,6 +484,7 @@
     "DETAILS": {
       "CREATED_AT": "Created {date}",
       "LAST_ACTIVITY": "Last active {date}",
+      "LABELS_TITLE": "Labels",
       "DELETE_CONTACT_DESCRIPTION": "Permanently delete this contact. This action is irreversible",
       "DELETE_CONTACT": "Delete contact",
       "PERSON_DATA": {
@@ -531,6 +536,8 @@
         "SEARCH_PLACEHOLDER": "Search for attributes",
         "UNUSED_ATTRIBUTES": "{count} Used attribute | {count} Unused attributes",
         "EMPTY_STATE": "There are no contact custom attributes available in this account. You can create a custom attribute in settings.",
+        "EMPTY_STATE_SHORT": "No custom contact attributes yet.",
+        "CREATE_ATTRIBUTE": "Create attribute",
         "YES": "Yes",
         "NO": "No",
         "TRIGGER": {

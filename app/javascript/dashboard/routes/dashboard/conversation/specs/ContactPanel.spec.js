@@ -8,7 +8,7 @@ const { state, updateUISettings, toggleSidebarUIState } = vi.hoisted(() => ({
     uiSettings: {},
     lookupEnabled: false,
     leadsOn: true,
-    order: [{ name: 'conversation_actions' }],
+    order: [{ name: 'crm' }, { name: 'conversation_actions' }],
   },
   updateUISettings: vi.fn(),
   toggleSidebarUIState: vi.fn(),
@@ -113,7 +113,7 @@ describe('ContactPanel', () => {
     state.uiSettings = {};
     state.lookupEnabled = false;
     state.leadsOn = true;
-    state.order = [{ name: 'conversation_actions' }];
+    state.order = [{ name: 'crm' }, { name: 'conversation_actions' }];
     updateUISettings.mockClear();
     toggleSidebarUIState.mockClear();
   });
@@ -126,12 +126,13 @@ describe('ContactPanel', () => {
     ).toEqual(INBOX);
   });
 
-  it('groups funnel, cases, follow-ups, seller and AI memory in one CRM section, open by default', () => {
+  it('groups funnel, cases, follow-ups, seller and AI memory in one CRM section, open by default', async () => {
     const wrapper = mountPanel();
+    await nextTick();
     const section = crmSection(wrapper);
 
     expect(section.props('isOpen')).toBe(true);
-    expect(section.props('fixed')).toBe(true);
+    expect(section.props('fixed')).toBe(false);
     const html = section.html();
     const positions = [
       'conversation-funnels-stub',
@@ -152,6 +153,7 @@ describe('ContactPanel', () => {
 
   it('remembers when the CRM section is closed', async () => {
     const wrapper = mountPanel();
+    await nextTick();
 
     await crmSection(wrapper).vm.$emit('toggle');
 
@@ -160,16 +162,18 @@ describe('ContactPanel', () => {
     });
   });
 
-  it('keeps the CRM section closed when the user closed it', () => {
+  it('keeps the CRM section closed when the user closed it', async () => {
     state.uiSettings = { is_crm_section_open: false };
     const wrapper = mountPanel();
+    await nextTick();
 
     expect(crmSection(wrapper).props('isOpen')).toBe(false);
   });
 
-  it('hides the CRM section from users without an agent role', () => {
+  it('hides the CRM section from users without an agent role', async () => {
     state.role = undefined;
     const wrapper = mountPanel();
+    await nextTick();
 
     expect(crmSection(wrapper)).toBeUndefined();
   });
@@ -189,9 +193,10 @@ describe('ContactPanel', () => {
       expect(lookupSection(wrapper)).toBeUndefined();
     });
 
-    it('shows a fixed section, open by default, right before CRM', () => {
+    it('shows a fixed section, open by default, right before CRM', async () => {
       state.lookupEnabled = true;
       const wrapper = mountPanel();
+      await nextTick();
       const html = wrapper.html();
 
       expect(lookupSection(wrapper).props('isOpen')).toBe(true);
