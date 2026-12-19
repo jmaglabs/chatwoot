@@ -246,6 +246,9 @@ describe('Configuração inicial', () => {
     expect(wrapper.findComponent({ name: 'SetupAssistantStub' }).exists()).toBe(
       false
     );
+    expect(wrapper.find('[data-testid="setup-agent-manual"]').exists()).toBe(
+      false
+    );
   });
 
   it('shows what is ready on the last step and finishes on the AI agents page', async () => {
@@ -268,6 +271,9 @@ describe('Configuração inicial', () => {
     expect(check('key')).toBe('true');
     expect(check('budget')).toBe('false');
     expect(check('agent')).toBe('false');
+    expect(wrapper.get('[data-testid="setup-done-title"]').text()).toBe(
+      'CRM_SETUP.DONE.TITLE_PENDING'
+    );
 
     await click(wrapper, 'setup-finish');
 
@@ -276,6 +282,23 @@ describe('Configuração inicial', () => {
       name: 'crm_ai_agents_index',
       params: { accountId: 1 },
     });
+  });
+
+  it('says all set when only optional items are missing', async () => {
+    CrmSetupAPI.get.mockResolvedValue({
+      data: summary({
+        inboxes: [{ id: 3, name: 'Site' }],
+        ai_providers: ['openai'],
+        ai_agents_count: 1,
+      }),
+    });
+    const wrapper = await mountPage();
+
+    await click(wrapper, 'setup-step-done');
+
+    expect(wrapper.get('[data-testid="setup-done-title"]').text()).toBe(
+      'CRM_SETUP.DONE.TITLE'
+    );
   });
 
   it('can be left at any step', async () => {

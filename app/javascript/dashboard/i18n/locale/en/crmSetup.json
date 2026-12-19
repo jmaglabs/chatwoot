@@ -106,6 +106,7 @@
     },
     "DONE": {
       "TITLE": "All set here",
+      "TITLE_PENDING": "Check what is left",
       "HELP": "Check what is ready and what is left for AI to start answering.",
       "CHECK_CHANNELS": "Channels connected",
       "CHECK_KEY": "AI key saved",
