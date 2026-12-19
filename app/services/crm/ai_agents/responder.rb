@@ -17,8 +17,8 @@
 # Agents with action capabilities may also move the card, open a case or start
 # and stop a follow-up in the same answer (Crm::AiAgents::Actions).
 #
-# Besides its own instructions and knowledge, every agent reads the account
-# knowledge base and the contact memory (Crm::Ai::Context).
+# Besides its own instructions, every agent reads the contact memory and what it
+# may read of the knowledge base (Crm::Ai::Context).
 #
 # Each turn leaves its trail in a CrmAiRun (Crm::AiAgents::RunRecorder).
 class Crm::AiAgents::Responder
@@ -66,7 +66,7 @@ class Crm::AiAgents::Responder
 
   def ask(agent, transfers)
     request = prompt(agent, transfers).request(history)
-    @run.context(history, ai_context) if transfers.zero?
+    @run.context(agent, history, ai_context(agent))
     client(agent).chat(**request).tap { |result| @run.model_call(agent, result) }
   end
 
@@ -151,8 +151,8 @@ class Crm::AiAgents::Responder
     if call
       arguments = call[:arguments].to_h.stringify_keys
       reason = Crm::AiAgents::HandoffTool.normalize_reason(arguments['reason'])
-      # Only the configured handoff message reaches the customer, never the model text.
-      handoff(agent, reason, arguments['summary'], agent.handoff_message)
+      # Only a fixed text reaches the customer, never the model text.
+      handoff(agent, reason, arguments['summary'], Crm::AiAgents::HandoffTool.customer_message(agent, arguments['reason']))
       return
     end
 
@@ -229,7 +229,7 @@ class Crm::AiAgents::Responder
   end
 
   def prompt(agent, transfers)
-    Crm::AiAgents::Prompt.new(agent: agent, context: ai_context, targets: targets(agent, transfers),
+    Crm::AiAgents::Prompt.new(agent: agent, context: ai_context(agent), targets: targets(agent, transfers),
                               actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation))
   end
 
@@ -237,9 +237,11 @@ class Crm::AiAgents::Responder
     @history ||= Crm::AiAgents::Transcript.call(@conversation, up_to_id: @message.id)
   end
 
-  # Account knowledge base and contact memory (Crm::Ai::Context), matched to
-  # the recent customer messages. The same for every agent of a transfer.
-  def ai_context
-    @ai_context ||= Crm::Ai::Context.new(conversation: @conversation, query: Crm::AiAgents::Prompt.recent_customer_text(history))
+  # Knowledge base and contact memory (Crm::Ai::Context), matched to the recent
+  # customer messages. After a transfer, the base is the one of the new agent.
+  def ai_context(agent)
+    @ai_contexts ||= {}
+    @ai_contexts[agent.id] ||= Crm::Ai::Context.new(conversation: @conversation, agent: agent,
+                                                    query: Crm::AiAgents::Prompt.recent_customer_text(history))
   end
 end

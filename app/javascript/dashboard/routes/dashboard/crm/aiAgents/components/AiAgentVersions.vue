@@ -22,7 +22,8 @@ const { t, locale } = useI18n();
 
 const versions = ref([]);
 const agents = ref([]);
-const { FIELDS, fieldNames, valueText } = useAgentConfigText(agents);
+const { FIELDS, fieldNames, shownFields, valueText, loadKnowledge } =
+  useAgentConfigText(agents);
 const isLoading = ref(true);
 const hasError = ref(false);
 const busyId = ref(null);
@@ -108,7 +109,10 @@ const restore = version =>
     emit('restored');
   });
 
-onMounted(load);
+onMounted(() => {
+  load();
+  loadKnowledge();
+});
 </script>
 
 <template>
@@ -260,11 +264,13 @@ onMounted(load);
         class="flex flex-col gap-4 m-0 overflow-y-auto max-h-[60vh]"
       >
         <div
-          v-for="(label, field) in FIELDS"
+          v-for="field in shownFields(openVersion.config)"
           :key="field"
           class="flex flex-col min-w-0 gap-1"
         >
-          <dt class="text-xs font-medium text-n-slate-11">{{ label() }}</dt>
+          <dt class="text-xs font-medium text-n-slate-11">
+            {{ FIELDS[field]() }}
+          </dt>
           <dd
             class="m-0 text-sm whitespace-pre-wrap break-words text-n-slate-12"
           >

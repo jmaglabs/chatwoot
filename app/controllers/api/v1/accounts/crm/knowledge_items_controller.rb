@@ -1,4 +1,4 @@
-# Knowledge base of the account, read by every CRM AI agent and by "Sugerir
+# Knowledge base of the account, read by the CRM AI agents and by "Sugerir
 # resposta" (Crm::Ai::Context). Administrators only.
 class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
@@ -8,7 +8,7 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
   def index
     authorize CrmKnowledgeItem, :index?
     render json: {
-      payload: item_scope.includes(:mcp_access, :replaces).recent_first.map { |item| item_json(item) },
+      payload: item_scope.includes(:crm_ai_agent, :mcp_access, :replaces).recent_first.map { |item| item_json(item) },
       meta: { max_title: CrmKnowledgeItem::MAX_TITLE, max_content: CrmKnowledgeItem::MAX_CONTENT,
               max_items: CrmKnowledgeItem::MAX_PER_ACCOUNT }
     }
@@ -61,9 +61,11 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
   end
 
   def item_json(item)
-    item.slice(:id, :title, :content, :active, :source).merge(
-      updated_at: item.updated_at.to_i, mcp_access_name: item.mcp_access&.name, replaces_title: item.replaces&.title,
-      replaces_changed: item.replaced_changed?, revision: (item.review_revision if item.waiting_review?)
+    # With an agent, only that agent reads it.
+    item.slice(:id, :title, :content, :active, :source, :crm_ai_agent_id).merge(
+      crm_ai_agent_name: item.crm_ai_agent&.name, updated_at: item.updated_at.to_i, mcp_access_name: item.mcp_access&.name,
+      replaces_title: item.replaces&.title, replaces_changed: item.replaced_changed?,
+      revision: (item.review_revision if item.waiting_review?)
     )
   end
 

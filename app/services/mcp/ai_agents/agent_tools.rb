@@ -35,6 +35,11 @@ module Mcp::AiAgents::AgentTools
   end
 
   def config_arguments
+    chosen = @args.values_at('knowledge_item_ids', 'knowledge_file_ids').any?(&:present?)
+    if chosen && @args['knowledge_scope'] != 'selected'
+      raise Mcp::Tools::Error, 'Send knowledge_scope "selected" together with the articles or files: with "all" the agent reads the whole base.'
+    end
+
     @args.slice(*Mcp::AiAgents::ToolFields::CONFIG.keys.map(&:to_s))
   end
 

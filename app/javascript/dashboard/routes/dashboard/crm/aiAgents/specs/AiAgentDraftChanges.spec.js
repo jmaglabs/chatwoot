@@ -1,5 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
+import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import AiAgentDraftChanges from '../components/AiAgentDraftChanges.vue';
 
 const mocks = vi.hoisted(() => ({ open: vi.fn() }));
@@ -9,6 +11,12 @@ vi.mock('dashboard/composables/store', async () => {
   return { useMapGetter: () => ref([]) };
 });
 vi.mock('dashboard/api/crmAiAgents', () => ({ default: { get: vi.fn() } }));
+vi.mock('dashboard/api/crmKnowledgeItems', () => ({
+  default: { get: vi.fn() },
+}));
+vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
+  default: { get: vi.fn() },
+}));
 
 const DialogStub = {
   methods: { open: mocks.open },
@@ -64,6 +72,28 @@ describe('Changes of a draft', () => {
     await flushPromises();
 
     expect(find(wrapper, 'ai-agent-change-draft').text()).toContain('Sol');
+  });
+
+  it('names the articles and the files it would read', async () => {
+    CrmKnowledgeItemsAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 7, title: 'Trocas' }] },
+    });
+    CrmKnowledgeFilesAPI.get.mockRejectedValue(new Error('offline'));
+    const wrapper = mountChanges(
+      config({
+        knowledge_scope: 'selected',
+        knowledge_item_ids: [7],
+        knowledge_file_ids: [9],
+      })
+    );
+
+    await find(wrapper, 'ai-agent-compare').trigger('click');
+    await flushPromises();
+
+    const drafts = wrapper.findAll('[data-testid="ai-agent-change-draft"]');
+    expect(drafts).toHaveLength(3);
+    expect(drafts[1].text()).toContain('Trocas');
+    expect(drafts[2].text()).toContain('#9');
   });
 
   it('says when the draft is the same', () => {

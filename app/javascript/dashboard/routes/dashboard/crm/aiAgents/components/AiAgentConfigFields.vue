@@ -5,6 +5,7 @@ import { useStore } from 'vuex';
 import { useMapGetter } from 'dashboard/composables/store';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import AiAgentKnowledge from './AiAgentKnowledge.vue';
 import AiProviderModelFields from './AiProviderModelFields.vue';
 import AiSetupNotice from './AiSetupNotice.vue';
 import {
@@ -182,26 +183,9 @@ onMounted(() => {
           {{ form.instructions.length }} / {{ LIMITS.INSTRUCTIONS }}
         </span>
       </label>
-      <label class="flex flex-col gap-1 text-sm text-n-slate-12">
-        {{ t('CRM_AI_AGENTS.FORM.KNOWLEDGE') }}
-        <span class="text-xs text-n-slate-11">
-          {{ t('CRM_AI_AGENTS.FORM.KNOWLEDGE_HELP') }}
-        </span>
-        <textarea
-          v-model="form.knowledge"
-          data-testid="ai-agent-knowledge"
-          rows="10"
-          :maxlength="LIMITS.KNOWLEDGE"
-          :class="fieldClass"
-        />
-        <span
-          data-testid="ai-agent-knowledge-count"
-          class="text-xs text-end text-n-slate-11"
-        >
-          {{ form.knowledge.length }} / {{ LIMITS.KNOWLEDGE }}
-        </span>
-      </label>
     </section>
+
+    <AiAgentKnowledge v-model="form" :agent-id="agentId" />
 
     <section class="flex flex-col gap-2">
       <h2 class="mb-0 text-sm font-medium text-n-slate-12">
@@ -341,6 +325,9 @@ onMounted(() => {
           :placeholder="t('CRM_AI_AGENTS.FORM.HANDOFF_MESSAGE_PLACEHOLDER')"
           :class="fieldClass"
         />
+        <span class="text-xs text-n-slate-11">
+          {{ t('CRM_AI_AGENTS.FORM.HANDOFF_MESSAGE_HELP') }}
+        </span>
       </label>
       <label class="flex flex-col gap-1 text-sm text-n-slate-12 sm:w-1/2">
         {{ t('CRM_AI_AGENTS.FORM.REPLY_LIMIT') }}

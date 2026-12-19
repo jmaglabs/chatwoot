@@ -64,7 +64,14 @@ module Mcp::AiAgents::Presenter
   def article_summary(item)
     { id: item.id, title: item.title, on: item.active, source: item.source, characters: item.content.length,
       written_by: item.mcp_access && author(nil, item.mcp_access), replaces_article_id: item.replaces_id,
+      only_read_by_agent_id: item.crm_ai_agent_id,
       updated_at: item.updated_at.iso8601 }.compact
+  end
+
+  # ready: its text was read and can go to the agents. failure says why not.
+  def file_summary(file)
+    { id: file.id, name: file.name, kind: file.kind, on: file.active, ready: file.status == CrmKnowledgeFile::READY, failure: file.failure,
+      characters: file.chars, updated_at: file.updated_at.iso8601 }.compact
   end
 
   def article(item)

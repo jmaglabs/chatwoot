@@ -22,6 +22,8 @@ class Mcp::AiAgents::WritingGuide
   TIPS = [
     'Instructions say how the agent talks and acts. Facts (prices, policies, opening hours, deadlines) go in the knowledge base, as ' \
     'articles: one subject per article, with a title made of words customers use. Do not copy facts into the instructions.',
+    'Leave knowledge_scope on all unless the agent must not see part of the base. With selected, what is added later does not enter by ' \
+    'itself, and what is not chosen does not exist for that agent.',
     'Write the instructions in the language of the administrator, in short direct sentences or lists. Say what to do, not only what ' \
     'to avoid.',
     'Do not repeat what the system already adds: who the agent is, answering in the language of the customer, being brief and polite, ' \
@@ -60,9 +62,11 @@ class Mcp::AiAgents::WritingGuide
     [
       '"Agents you can pass to": only with route_agent_ids of agents that are on.',
       '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids.',
-      '"Knowledge": a text of its own that an older agent may still have. You can read it, not write it: propose its facts as articles.',
-      "\"Company knowledge base\": the articles that are on, up to #{Crm::Ai::Context::KNOWLEDGE_CHARS} characters. When they do not all " \
-      'fit, the ones that share more words with the last customer messages go first, and words of the title count double.',
+      '"Company knowledge base": the articles this agent reads (knowledge_scope) that are on, up to ' \
+      "#{Crm::Ai::Context::KNOWLEDGE_CHARS} characters. When they do not all fit, the " \
+      ' ones that share more words with the last customer messages go first, and words of the title count double.',
+      "\"Company files\": up to #{Crm::Knowledge::Excerpts::MAX_CHARS} characters of the files this agent reads that are on and ready, the parts " \
+      'that match the last customer messages when they do not all fit.',
       '"What the team knows about this customer": short notes the team saved about that customer.'
     ]
   end

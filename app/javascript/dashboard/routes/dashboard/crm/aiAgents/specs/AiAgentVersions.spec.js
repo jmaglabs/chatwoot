@@ -1,5 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
+import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import AiAgentVersions from '../components/AiAgentVersions.vue';
 
 const mocks = vi.hoisted(() => ({ alert: vi.fn(), open: vi.fn() }));
@@ -20,6 +22,13 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
     getVersion: vi.fn(),
     restoreVersion: vi.fn(),
   },
+}));
+
+vi.mock('dashboard/api/crmKnowledgeItems', () => ({
+  default: { get: vi.fn() },
+}));
+vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
+  default: { get: vi.fn() },
 }));
 
 const DialogStub = {
@@ -52,6 +61,12 @@ const find = (wrapper, id) => wrapper.find(`[data-testid="${id}"]`);
 describe('AI agent versions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    CrmKnowledgeItemsAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 21, title: 'Horários' }] },
+    });
+    CrmKnowledgeFilesAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 31, name: 'Tabela.pdf' }] },
+    });
     CrmAiAgentsAPI.get.mockResolvedValue({
       data: { payload: [{ id: 4, name: 'Sol' }] },
     });
@@ -163,6 +178,43 @@ describe('AI agent versions', () => {
     expect(text).toContain('Sol, CRM_AI_AGENTS.VERSIONS.GONE');
     expect(text).toContain('Suporte');
     expect(text).toContain('CRM_AI_AGENTS.VERSIONS.BLANK');
+  });
+
+  const openVersion = async config => {
+    CrmAiAgentsAPI.getVersion.mockResolvedValue({
+      data: { payload: version({ config }) },
+    });
+    const wrapper = await mountVersions();
+    await find(wrapper, 'ai-agent-version-view').trigger('click');
+    await flushPromises();
+    return find(wrapper, 'ai-agent-version-config').text();
+  };
+
+  it('names what a version chose from the knowledge base, even what is gone', async () => {
+    const chosen = {
+      knowledge_scope: 'selected',
+      knowledge_item_ids: [21, 22],
+      knowledge_file_ids: [31],
+    };
+    const text = await openVersion(chosen);
+    expect(text).toContain('CRM_AI_AGENTS.KNOWLEDGE.SELECTED');
+    expect(text).toContain('Horários, CRM_AI_AGENTS.VERSIONS.GONE');
+    expect(text).toContain('Tabela.pdf');
+    expect(text).not.toContain('CRM_AI_AGENTS.VERSIONS.OLD_KNOWLEDGE');
+
+    // Without the list nothing is said to be gone.
+    CrmKnowledgeFilesAPI.get.mockRejectedValueOnce(new Error('offline'));
+    const offline = await openVersion(chosen);
+    expect(offline).toContain('#31');
+    expect(offline).toContain('Horários');
+  });
+
+  it('still shows the old text of a version from before the choice', async () => {
+    const text = await openVersion({ knowledge: 'Abrimos às 9h.' });
+    expect(text).toContain('CRM_AI_AGENTS.KNOWLEDGE.ALL');
+    expect(text).toContain('CRM_AI_AGENTS.VERSIONS.OLD_KNOWLEDGE');
+    expect(text).toContain('Abrimos às 9h.');
+    expect(text).not.toContain('CRM_AI_AGENTS.VERSIONS.ARTICLES');
   });
 
   it('says the history is empty, or offers a retry', async () => {

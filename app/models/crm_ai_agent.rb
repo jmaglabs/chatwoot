@@ -1,6 +1,7 @@
 # An AI agent of the account: answers customers in the inboxes it is linked
-# to, using its instructions and knowledge text, and hands the conversation to
-# a human when it cannot help. An agent acts where it is linked while it is
+# to, using its instructions and the knowledge base of the account (all of it or
+# the chosen articles and files), and hands the conversation to a human when it
+# cannot help. An agent acts where it is linked while it is
 # turned on (`enabled`); turned off, it keeps its links and answers nowhere.
 #
 # The columns are the published configuration. Changes may wait in `draft`, and
@@ -22,7 +23,9 @@ class CrmAiAgent < ApplicationRecord
   CAPABILITIES = %w[handoff move_card open_case schedule_followup].freeze
   ACTIVE_CAPABILITIES = CAPABILITIES
   MAX_INSTRUCTIONS = 8_000
-  MAX_KNOWLEDGE = 30_000
+  # What it reads of the base: everything, also what is added later, or only
+  # knowledge_item_ids (articles) and knowledge_file_ids.
+  KNOWLEDGE_SCOPES = %w[all selected].freeze
   MAX_HANDOFF_MESSAGE = 1_000
   BOT_MARKER = 'crm_ai_agent'.freeze
   # Which linked agent answers first in an inbox: its triage agent, else the oldest.
@@ -41,13 +44,15 @@ class CrmAiAgent < ApplicationRecord
                              inverse_of: :target_agent
   has_many :conversation_agents, class_name: 'CrmAiConversationAgent', dependent: :destroy
   has_many :versions, class_name: 'CrmAiAgentVersion', dependent: :delete_all
+  # Articles that only this agent reads.
+  has_many :own_knowledge_items, class_name: 'CrmKnowledgeItem', dependent: nil, inverse_of: :crm_ai_agent
   # Who saved the draft: a person or an external AI (one of them).
   belongs_to :draft_saved_by, class_name: 'User', optional: true
   belongs_to :draft_mcp_access, class_name: 'CrmAiMcpAccess', optional: true
 
   validates :name, presence: { message: ->(*) { error_text(:name_blank) } }, length: { maximum: 80, message: ->(*) { error_text(:name_long) } }
   validates :instructions, length: { maximum: MAX_INSTRUCTIONS, message: ->(*) { error_text(:instructions_long) } }
-  validates :knowledge, length: { maximum: MAX_KNOWLEDGE, message: ->(*) { error_text(:knowledge_long) } }
+  validates :knowledge_scope, inclusion: { in: KNOWLEDGE_SCOPES, message: ->(*) { error_text(:knowledge_scope_invalid) } }
   validates :handoff_message, length: { maximum: MAX_HANDOFF_MESSAGE, message: ->(*) { error_text(:handoff_message_long) } }
   validates :role, inclusion: { in: ROLES, message: ->(*) { error_text(:role_invalid) } }
   validates :routing_description, length: { maximum: MAX_ROUTING_DESCRIPTION, message: ->(*) { error_text(:routing_description_long) } }
@@ -59,11 +64,14 @@ class CrmAiAgent < ApplicationRecord
   # Checked when chosen: an agent that names a person who left can still be turned off.
   validate :handoff_team_in_account, if: :will_save_change_to_handoff_team_id?
   validate :handoff_assignee_in_account, if: :will_save_change_to_handoff_assignee_id?
+  validate :knowledge_choice_in_base, if: :knowledge_choice_changed?
   validate :one_triage_per_inbox, if: -> { triage? && persisted? && will_save_change_to_role? }
 
   before_validation :normalize_capabilities
   before_validation :normalize_provider_choice
+  before_validation :normalize_knowledge_choice
   before_save :sync_agent_bot
+  before_destroy :release_own_knowledge_items
   after_update_commit -> { Crm::AiAgents::TurnedOffJob.perform_later(self) }, if: -> { saved_change_to_enabled? && !enabled? }
 
   # Agents turned on and linked to this inbox, triage first.
@@ -109,12 +117,35 @@ class CrmAiAgent < ApplicationRecord
     found
   end
 
+  # An article or file that was deleted leaves the choices. An agent left with
+  # nothing stays without a base: it never starts reading all of it.
+  def self.forget_knowledge(account_id, column, id)
+    column = connection.quote_column_name(column)
+    chosen = where(account_id: account_id).where("#{column} @> ARRAY[?]::bigint[]", id)
+    chosen.update_all(["#{column} = array_remove(#{column}, ?)", id]) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # The new version of an article takes the place of the old one in the agents that chose it, and
+  # in their drafts: turning it on must not leave them without that article.
+  def self.replace_knowledge_item(account_id, old_id, new_id)
+    swap = ->(ids) { ids.include?(old_id) ? ((ids - [old_id]) | [new_id]).sort : ids }
+    where(account_id: account_id).where("knowledge_item_ids @> ARRAY[:id]::bigint[] OR draft -> 'knowledge_item_ids' @> :json::jsonb",
+                                        id: old_id, json: [old_id].to_json).lock.find_each do |agent|
+      draft = agent.draft&.merge('knowledge_item_ids' => swap.call(Array(agent.draft['knowledge_item_ids'])))
+      agent.update_columns(knowledge_item_ids: swap.call(agent.knowledge_item_ids), draft: draft) # rubocop:disable Rails/SkipsModelValidations
+    end
+  end
+
   def self.error_text(key)
     I18n.t("crm_ai_agents.errors.#{key}")
   end
 
   def triage?
     role == 'triage'
+  end
+
+  def whole_base?
+    knowledge_scope == 'all'
   end
 
   def capability?(name)
@@ -132,6 +163,37 @@ class CrmAiAgent < ApplicationRecord
   def normalize_provider_choice
     self.provider = provider.to_s.strip.downcase.presence
     self.model = model.to_s.strip.presence
+  end
+
+  def normalize_knowledge_choice
+    self.knowledge_scope = knowledge_scope.to_s.strip.presence || 'all'
+    self.knowledge_item_ids = whole_base? ? [] : Array(knowledge_item_ids).compact.uniq.sort
+    self.knowledge_file_ids = whole_base? ? [] : Array(knowledge_file_ids).compact.uniq.sort
+  end
+
+  def knowledge_choice_changed?
+    will_save_change_to_knowledge_scope? || will_save_change_to_knowledge_item_ids? || will_save_change_to_knowledge_file_ids?
+  end
+
+  # An old version may come back with nothing left of its choice (context
+  # :restore): the agent is then without a base, and its screen says so.
+  def knowledge_choice_in_base
+    return if whole_base?
+
+    if knowledge_item_ids.empty? && knowledge_file_ids.empty?
+      errors.add(:knowledge_item_ids, self.class.error_text(:knowledge_choice_blank)) unless validation_context == :restore
+    elsif !offered?(CrmKnowledgeItem, knowledge_item_ids) || !offered?(CrmKnowledgeFile, knowledge_file_ids)
+      errors.add(:knowledge_item_ids, self.class.error_text(:knowledge_choice_invalid))
+    end
+  end
+
+  def offered?(model, ids)
+    model.offered_to(self).where(id: ids).count == ids.size
+  end
+
+  # What only this agent read must not become everybody's: it stays, turned off.
+  def release_own_knowledge_items
+    own_knowledge_items.update_all(active: false, crm_ai_agent_id: nil, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def provider_choice_usable

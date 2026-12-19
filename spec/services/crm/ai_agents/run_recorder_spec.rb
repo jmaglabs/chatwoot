@@ -49,7 +49,7 @@ RSpec.describe Crm::AiAgents::RunRecorder do
     expect(run).to have_attributes(account: account, conversation: conversation, crm_ai_agent: agent, kind: 'message', source_id: message.id,
                                    outcome: 'replied', problem: nil, input_tokens: 900, output_tokens: 80, cost_cents: 0.25)
     expect(run.finished_at).to be_present
-    expect(run.steps).to match([{ 'type' => 'context', 'messages' => 1, 'articles' => 1, 'notes' => 0 },
+    expect(run.steps).to match([{ 'type' => 'context', 'agent' => 'Luna', 'messages' => 1, 'articles' => 1, 'files' => 0, 'notes' => 0 },
                                 hash_including('type' => 'model', 'agent' => 'Luna', 'model' => 'gpt-6-luna', 'cost_cents' => 0.25),
                                 { 'type' => 'reply', 'agent' => 'Luna' }])
     expect(run.steps.to_json).not_to match(/frete|grátis/i)
@@ -108,7 +108,7 @@ RSpec.describe Crm::AiAgents::RunRecorder do
     respond(customer_says('Quero comprar'))
 
     run = CrmAiRun.last
-    expect(step_types(run)).to eq(%w[context model transfer model reply])
+    expect(step_types(run)).to eq(%w[context model transfer context model reply])
     expect(run.steps[2]).to include('agent' => 'Luna', 'to' => 'Vendas')
     expect(run).to have_attributes(crm_ai_agent: sales, input_tokens: 1_800, cost_cents: 0.5)
   end
@@ -187,7 +187,7 @@ RSpec.describe Crm::AiAgents::RunRecorder do
 
       run = CrmAiRun.last
       expect(run).to have_attributes(outcome: 'replied', problem: nil, crm_ai_agent: other)
-      expect(step_types(run)).to eq(%w[context model not_used model reply])
+      expect(step_types(run)).to eq(%w[context model not_used context model reply])
     end
   end
 

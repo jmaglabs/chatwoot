@@ -2,6 +2,8 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiAPI from 'dashboard/api/crmAi';
+import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
+import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import AiAgentFormPage from '../pages/AiAgentFormPage.vue';
 
 const mocks = vi.hoisted(() => ({
@@ -14,7 +16,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
+  useRouter: () => ({
+    push: mocks.push,
+    replace: mocks.replace,
+    resolve: () => ({ href: '/app/accounts/1/ai-knowledge' }),
+  }),
   useRoute: () => ({ params: mocks.params }),
 }));
 vi.mock('vuex', () => ({ useStore: () => ({ dispatch: mocks.dispatch }) }));
@@ -48,6 +54,12 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
     test: vi.fn(),
     getVersions: vi.fn(),
   },
+}));
+vi.mock('dashboard/api/crmKnowledgeItems', () => ({
+  default: { get: vi.fn() },
+}));
+vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
+  default: { get: vi.fn() },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
@@ -91,6 +103,11 @@ const inboxCheckbox = (wrapper, index) =>
 const routeCheckbox = (wrapper, index) =>
   wrapper.findAll('[data-testid="ai-agent-route"]')[index].get('input');
 
+const knowledgeCheckbox = (wrapper, index) =>
+  wrapper
+    .findAll('[data-testid="ai-agent-knowledge-entry"]')
+    [index].get('input');
+
 const luna = (overrides = {}) => ({
   id: 3,
   name: 'Luna',
@@ -104,7 +121,9 @@ const luna = (overrides = {}) => ({
   routing_description: 'Vendas',
   route_agent_ids: [4],
   instructions: 'Oi',
-  knowledge: '',
+  knowledge_scope: 'all',
+  knowledge_item_ids: [],
+  knowledge_file_ids: [],
   inbox_ids: [8],
   capabilities: ['handoff'],
   handoff_team_id: null,
@@ -122,7 +141,9 @@ const lunaConfig = {
   routing_description: 'Vendas',
   route_agent_ids: [4],
   instructions: 'Oi',
-  knowledge: '',
+  knowledge_scope: 'all',
+  knowledge_item_ids: [],
+  knowledge_file_ids: [],
   capabilities: ['handoff'],
   handoff_team_id: null,
   handoff_assignee_id: null,
@@ -153,6 +174,22 @@ describe('AI agent form', () => {
     ]);
     CrmAiAgentsAPI.create.mockResolvedValue({ data: { payload: { id: 1 } } });
     CrmAiAgentsAPI.update.mockResolvedValue({ data: { payload: { id: 3 } } });
+    CrmKnowledgeItemsAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 21, title: 'Horários', active: true }] },
+    });
+    CrmKnowledgeFilesAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            id: 31,
+            name: 'Tabela.pdf',
+            kind: 'pdf',
+            status: 'ready',
+            active: true,
+          },
+        ],
+      },
+    });
     CrmAiAgentsAPI.get.mockResolvedValue({
       data: {
         payload: [
@@ -186,8 +223,10 @@ describe('AI agent form', () => {
       .get('[data-testid="ai-agent-instructions"]')
       .setValue('Seja breve.');
     await wrapper
-      .get('[data-testid="ai-agent-knowledge"]')
-      .setValue('Abrimos às 9h.');
+      .get('[data-testid="ai-agent-knowledge-selected"] input')
+      .setValue();
+    await knowledgeCheckbox(wrapper, 0).setValue(true);
+    await knowledgeCheckbox(wrapper, 1).setValue(true);
     await inboxCheckbox(wrapper, 1).setValue(true);
     await wrapper.get('[data-testid="ai-agent-team"]').setValue(5);
     await wrapper.get('[data-testid="ai-agent-assignee"]').setValue(9);
@@ -212,7 +251,9 @@ describe('AI agent form', () => {
       routing_description: 'Recepção',
       route_agent_ids: [4],
       instructions: 'Seja breve.',
-      knowledge: 'Abrimos às 9h.',
+      knowledge_scope: 'selected',
+      knowledge_item_ids: [21],
+      knowledge_file_ids: [31],
       inbox_ids: [7],
       capabilities: ['handoff', 'open_case'],
       handoff_team_id: 5,
@@ -228,16 +269,8 @@ describe('AI agent form', () => {
     });
   });
 
-  it('counts knowledge characters and starts every action off except handoff', async () => {
+  it('starts every action off except handoff', async () => {
     const wrapper = await mountPage();
-
-    await wrapper.get('[data-testid="ai-agent-knowledge"]').setValue('12345');
-    expect(wrapper.get('[data-testid="ai-agent-knowledge-count"]').text()).toBe(
-      '5 / 30000'
-    );
-    expect(
-      wrapper.get('[data-testid="ai-agent-knowledge"]').attributes('maxlength')
-    ).toBe('30000');
 
     const capabilities = wrapper.findAll('[data-testid="ai-agent-capability"]');
     expect(capabilities).toHaveLength(4);
@@ -283,6 +316,41 @@ describe('AI agent form', () => {
       'CRM_AI_AGENTS.FORM.REPLY_LIMIT_INVALID'
     );
     expect(CrmAiAgentsAPI.create).not.toHaveBeenCalled();
+  });
+
+  it('asks to choose from the knowledge base, and keeps the ticks aside when the agent reads it all', async () => {
+    CrmAiAgentsAPI.publish.mockResolvedValue({ data: { payload: luna() } });
+    const wrapper = await openAgent();
+
+    await find(wrapper, 'ai-agent-knowledge-selected').get('input').setValue();
+    await find(wrapper, 'ai-agent-form').trigger('submit');
+    expect(find(wrapper, 'ai-agent-error').text()).toBe(
+      'CRM_AI_AGENTS.KNOWLEDGE.REQUIRED'
+    );
+    expect(CrmAiAgentsAPI.publish).not.toHaveBeenCalled();
+
+    await knowledgeCheckbox(wrapper, 0).setValue(true);
+    await find(wrapper, 'ai-agent-knowledge-all').get('input').setValue();
+    expect(find(wrapper, 'ai-agent-unsaved').exists()).toBe(false);
+    await find(wrapper, 'ai-agent-knowledge-selected').get('input').setValue();
+    expect(knowledgeCheckbox(wrapper, 0).element.checked).toBe(true);
+    await find(wrapper, 'ai-agent-form').trigger('submit');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.publish).toHaveBeenCalledWith('3', {
+      ...lunaConfig,
+      knowledge_scope: 'selected',
+      knowledge_item_ids: [21],
+    });
+  });
+
+  it('warns when everything chosen for the published agent was deleted', async () => {
+    const wrapper = await openAgent({ knowledge_scope: 'selected' });
+    expect(find(wrapper, 'ai-agent-knowledge-lost').text()).toBe(
+      'CRM_AI_AGENTS.KNOWLEDGE.LOST'
+    );
+    expect(find(await openAgent(), 'ai-agent-knowledge-lost').exists()).toBe(
+      false
+    );
   });
 
   it('asks for a key in the place of the fields when the account has none', async () => {

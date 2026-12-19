@@ -11,9 +11,9 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
   include CrmAiAgentErrors
 
   requires_account_module :ai_agents
-  PERMITTED = %i[name role provider model routing_description instructions knowledge handoff_team_id handoff_assignee_id handoff_message
+  PERMITTED = %i[name role provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message
                  max_replies_per_conversation].freeze
-  LISTS = %i[capabilities route_agent_ids].freeze
+  LISTS = %i[capabilities route_agent_ids knowledge_item_ids knowledge_file_ids].freeze
 
   before_action :fetch_agent, except: %i[index create]
 

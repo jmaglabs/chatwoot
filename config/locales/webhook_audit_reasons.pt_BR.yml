@@ -1,0 +1,18 @@
+pt_BR:
+  super_admin:
+    webhook_audits:
+      reason: 'Motivo'
+      reasons:
+        repeated_from_other_app: 'Ignorado: repetido, veio de outro app da Meta. O original já foi aceito.'
+        unknown_number: 'Número sem caixa no Chatwoot.'
+        not_cloud_inbox: 'A caixa deste número não é do WhatsApp Oficial.'
+        inactive_number: 'Número desativado pelo administrador.'
+        inactive_account: 'A conta deste número está suspensa.'
+        app_secret_missing: 'A caixa está sem o segredo do app, então não dá para conferir a assinatura.'
+        reauthorization_required: 'A caixa precisa ser reconectada à Meta.'
+        unused_event: 'Tipo de aviso que o Chatwoot não usa.'
+        invalid_app_signature: 'Assinatura não confere: o aviso veio de outro app da Meta ou o segredo do app na caixa está errado.'
+        facebook_app_secret_missing: 'Instagram/Facebook: segredo do app não configurado.'
+        facebook_refused: 'Instagram/Facebook: a assinatura não confere ou o segredo do app não está configurado.'
+        unauthorized: 'A assinatura ou o token do aviso não confere.'
+        old_url: 'Endereço antigo do webhook. Use o endereço único mostrado na caixa.'

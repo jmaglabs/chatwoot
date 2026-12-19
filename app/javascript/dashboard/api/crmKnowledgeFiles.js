@@ -1,0 +1,23 @@
+/* global axios */
+import ApiClient from './ApiClient';
+
+// Files of the account knowledge base, next to the articles
+// (crmKnowledgeItems). Administrators only.
+class CrmKnowledgeFilesAPI extends ApiClient {
+  constructor() {
+    super('crm/knowledge_files', { accountScoped: true });
+  }
+
+  upload(file) {
+    const data = new FormData();
+    data.append('file', file);
+    return axios.post(this.url, data);
+  }
+
+  // The original comes through this authenticated route (no public link).
+  download(id) {
+    return axios.get(`${this.url}/${id}/download`, { responseType: 'blob' });
+  }
+}
+
+export default new CrmKnowledgeFilesAPI();

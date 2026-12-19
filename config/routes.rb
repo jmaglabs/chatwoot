@@ -166,6 +166,9 @@ Rails.application.routes.draw do
             end
             resources :ad_links, only: [:index, :create, :update, :destroy]
             resources :knowledge_items, only: [:index, :create, :update, :destroy]
+            resources :knowledge_files, only: [:index, :show, :create, :update, :destroy] do
+              get :download, on: :member
+            end
             resources :contact_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]
             resources :knowledge_suggestions, only: [:index] do

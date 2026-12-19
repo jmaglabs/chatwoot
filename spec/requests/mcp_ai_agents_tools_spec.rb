@@ -30,7 +30,7 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       payload = read
 
       expect(payload['published']).to include('instructions' => 'Publicadas')
-      expect(payload['draft']).to include('instructions' => 'Rascunho', 'knowledge' => 'Abrimos das 9h às 18h.')
+      expect(payload['draft']).to include('instructions' => 'Rascunho', 'knowledge_scope' => 'all')
       expect(payload).to include('draft_changes' => ['instructions'], 'draft_saved_by' => access.created_by.name, 'draft_outdated' => false)
       expect(data(call_tool('list_ai_agents'))['agents']).to match([include('id' => agent.id, 'has_draft' => true)])
     end
@@ -116,7 +116,7 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
           .to include("Unknown argument: #{field}.")
       end
 
-      expect(agent.reload).to have_attributes(draft: nil, knowledge: 'Abrimos das 9h às 18h.', inboxes: [])
+      expect(agent.reload).to have_attributes(draft: nil, knowledge: nil, inboxes: [])
       expect(CrmAiAgent.where(account: account)).to eq([agent])
       expect(data(call_tool('list_options'))['limits']).not_to include('knowledge', 'max_replies_per_conversation')
     end
@@ -130,8 +130,36 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       expect(refusal(call_tool('publish_ai_agent_draft', agent_id: agent.id, revision: revision))).to include('changed after you read it')
 
       revision = read['revision']
-      agent.update!(knowledge: 'Publicado por uma pessoa')
+      agent.update!(handoff_message: 'Publicado por uma pessoa')
       expect(refusal(save(revision: revision, instructions: 'Da IA'))).to include('changed after you read it')
+    end
+
+    it 'chooses the articles and the files the agent reads' do
+      item = create(:crm_knowledge_item, account: account)
+      file = create(:crm_knowledge_file, account: account, text: 'Tabela de preços')
+
+      payload = data(save(revision: read['revision'], knowledge_scope: 'selected', knowledge_item_ids: [item.id], knowledge_file_ids: [file.id]))
+
+      expect(payload['draft']).to include('knowledge_scope' => 'selected', 'knowledge_item_ids' => [item.id], 'knowledge_file_ids' => [file.id])
+      expect(agent.reload).to have_attributes(knowledge_scope: 'all', knowledge_item_ids: [])
+      payload = data(save(revision: payload['revision'], knowledge_scope: 'all'))
+      expect(payload['draft_changes']).to eq([])
+    end
+
+    it 'refuses a choice that would be lost, empty, or of another account or agent' do
+      item = create(:crm_knowledge_item, account: account)
+      others = [create(:crm_knowledge_item), create(:crm_knowledge_item, account: account, crm_ai_agent: create(:crm_ai_agent, account: account))]
+
+      expect(refusal(save(revision: read['revision'], knowledge_item_ids: [item.id]))).to include('Send knowledge_scope "selected" together')
+      expect(refusal(call_tool('create_ai_agent', name: 'x', provider: 'openai', model: 'gpt-6-luna', knowledge_scope: 'all',
+                                                  knowledge_item_ids: [item.id]))).to include('Send knowledge_scope "selected" together')
+      expect(refusal(save(revision: read['revision'], knowledge_scope: 'selected')))
+        .to eq(I18n.t('crm_ai_agents.errors.knowledge_choice_blank', locale: :en))
+      others.each do |other|
+        expect(refusal(save(revision: read['revision'], knowledge_scope: 'selected', knowledge_item_ids: [other.id])))
+          .to eq(I18n.t('crm_ai_agents.errors.knowledge_choice_invalid', locale: :en))
+      end
+      expect(agent.reload.draft).to be_nil
     end
 
     it 'refuses another account in the configuration' do
@@ -179,14 +207,14 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
 
     it 'leaves a draft older than what is published for a person' do
       save(revision: read['revision'], instructions: 'Da IA')
-      agent.reload.update!(knowledge: 'Outra')
+      agent.reload.update!(handoff_message: 'Outra')
       Crm::AiAgents::Versions.new(agent, user: access.created_by).record('published')
       expect(read['draft_outdated']).to be(true)
 
       text = refusal(call_tool('publish_ai_agent_draft', agent_id: agent.id, revision: read['revision']))
 
       expect(text).to include('An administrator has to compare')
-      expect(agent.reload.knowledge).to eq('Outra')
+      expect(agent.reload.handoff_message).to eq('Outra')
     end
   end
 
@@ -297,6 +325,45 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
                                         headers: access.created_by.create_new_auth_token, as: :json
       expect(response).to have_http_status(:success)
       expect(CrmKnowledgeItem.active.where(account: account).pluck(:content)).to eq(['Em 3 dias.'])
+    end
+
+    it 'keeps the agent of an article that only one agent reads' do
+      item = create(:crm_knowledge_item, account: account, crm_ai_agent: agent)
+      expect(article(item.id)).to include('only_read_by_agent_id' => agent.id)
+
+      payload = data(call_tool('update_knowledge_article', article_id: item.id, revision: article(item.id)['revision'], content: 'Novo'))
+
+      expect(payload).to include('only_read_by_agent_id' => agent.id, 'replaces_article_id' => item.id)
+      expect(CrmKnowledgeItem.find(payload['id']).crm_ai_agent).to eq(agent)
+    end
+
+    it 'puts the new version in the place of the old one for the agents that chose it' do
+      item = create(:crm_knowledge_item, account: account)
+      other = create(:crm_knowledge_item, account: account)
+      agent.update!(knowledge_scope: 'selected', knowledge_item_ids: [item.id])
+      whole = create(:crm_ai_agent, account: account)
+      drafting = create(:crm_ai_agent, account: account)
+      Crm::AiAgents::Versions.new(drafting, user: access.created_by)
+                             .save_draft!('knowledge_scope' => 'selected', 'knowledge_item_ids' => [item.id, other.id])
+
+      payload = data(call_tool('update_knowledge_article', article_id: item.id, revision: article(item.id)['revision'], content: 'Novo'))
+      expect(agent.reload.knowledge_item_ids).to eq([item.id])
+      CrmKnowledgeItem.find(payload['id']).update!(active: true)
+
+      expect(agent.reload.knowledge_item_ids).to eq([payload['id']])
+      expect(CrmKnowledgeItem.active.readable_by(agent).pluck(:content)).to eq(['Novo'])
+      expect(drafting.reload.draft['knowledge_item_ids']).to eq([other.id, payload['id']])
+      expect(whole.reload).to have_attributes(knowledge_item_ids: [], draft: nil)
+    end
+
+    it 'lists the files without their text, and only the ones of the account' do
+      file = create(:crm_knowledge_file, account: account, name: 'precos.txt', text: 'Camiseta custa 50 reais')
+      create(:crm_knowledge_file)
+
+      response = call_tool('list_knowledge_files')
+
+      expect(data(response)['files']).to match([include('id' => file.id, 'name' => 'precos.txt', 'on' => true, 'ready' => true)])
+      expect(data(response).to_json).not_to include('Camiseta')
     end
 
     it 'refuses an old read, and does not edit what a person touched' do

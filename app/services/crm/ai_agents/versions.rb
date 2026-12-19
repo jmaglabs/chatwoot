@@ -76,7 +76,7 @@ class Crm::AiAgents::Versions
     missing = []
     change!('restored') do
       config, missing = Crm::AiAgents::Config.still_valid(@agent, version.config)
-      Crm::AiAgents::Config.apply!(@agent, config)
+      Crm::AiAgents::Config.apply!(@agent, config, context: :restore)
     end
     missing
   end

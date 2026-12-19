@@ -25,6 +25,14 @@ RSpec.describe 'CRM knowledge base API', type: :request do
     expect(CrmKnowledgeItem.count).to eq(0)
   end
 
+  it 'says which agent is the only one to read an article' do
+    agent = create(:crm_ai_agent, account: account, name: 'Luna')
+    create(:crm_knowledge_item, account: account, crm_ai_agent: agent)
+
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].first).to include('crm_ai_agent_id' => agent.id, 'crm_ai_agent_name' => 'Luna')
+  end
+
   it 'rejects invalid data with a readable message' do
     post path, params: { title: '', content: '' }, headers: admin.create_new_auth_token, as: :json
 

@@ -26,7 +26,11 @@ module Mcp::AiAgents::ArticleTools
   def tool_list_knowledge_articles
     list = articles.includes(:mcp_access).recent_first
     list = list.where(active: @args['status'] == 'on') if %w[on off].include?(@args['status'])
-    { articles: list.map { |item| Mcp::AiAgents::Presenter.article_summary(item) }, max_articles: CrmKnowledgeItem::MAX_PER_ACCOUNT }
+    { articles: list.map { |item| Mcp::AiAgents::Presenter.article_summary(item) }, max_articles_and_files: CrmKnowledgeItem::MAX_PER_ACCOUNT }
+  end
+
+  def tool_list_knowledge_files
+    { files: CrmKnowledgeFile.where(account_id: @account.id).recent_first.map { |file| Mcp::AiAgents::Presenter.file_summary(file) } }
   end
 
   def tool_get_knowledge_article
@@ -66,7 +70,8 @@ module Mcp::AiAgents::ArticleTools
                                'that one instead.'
     end
 
-    write_new(item.slice(:title, :content).merge(changes), replaces: item)
+    # An article that only one agent reads goes on being only of that agent.
+    write_new(item.slice(:title, :content, :crm_ai_agent_id).merge(changes), replaces: item)
   end
 
   def write_new(attributes, replaces: nil)

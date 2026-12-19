@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -9,9 +10,13 @@ import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmKnowledgeSuggestions from './CrmKnowledgeSuggestions.vue';
-import { apiErrorMessage } from '../helpers';
+import KnowledgeFileRow from './KnowledgeFileRow.vue';
+import KnowledgeFileTextDialog from './KnowledgeFileTextDialog.vue';
+import { useFileDrop } from '../composables/useFileDrop';
+import { useKnowledgeFiles } from '../composables/useKnowledgeFiles';
+import { apiErrorMessage, normalizeText as normalize } from '../helpers';
 
-// Content of the "Base de conhecimento" page: articles of the account that every CRM AI agent and "Sugerir resposta" read as facts.
+// Content of the "Base de conhecimento" page: articles and files of the account that the CRM AI agents and "Sugerir resposta" read as facts.
 const { t } = useI18n();
 
 const DEFAULT_META = { max_title: 150, max_content: 4000, max_items: 300 };
@@ -28,24 +33,42 @@ const isSaving = ref(false);
 const busyId = ref(null);
 const confirmingId = ref(null);
 
-const normalize = text =>
-  (text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+const {
+  files,
+  queue,
+  refused,
+  accept,
+  maxMegabytes,
+  load: loadFiles,
+  add: addFiles,
+  setActive: setFileActive,
+  remove: removeFile,
+} = useKnowledgeFiles();
+const busyFileId = ref(null);
+const fileInput = useTemplateRef('fileInput');
+const textDialog = useTemplateRef('textDialog');
 
-const filteredItems = computed(() => {
-  const term = normalize(search.value.trim());
-  if (!term) return items.value;
-  return items.value.filter(item =>
-    normalize(`${item.title} ${item.content}`).includes(term)
-  );
-});
-
-const activeCount = computed(
-  () => items.value.filter(item => item.active).length
+const term = computed(() => normalize(search.value.trim()));
+const filteredItems = computed(() =>
+  items.value.filter(item =>
+    normalize(`${item.title} ${item.content}`).includes(term.value)
+  )
 );
-const isFull = computed(() => items.value.length >= meta.value.max_items);
+const filteredFiles = computed(() =>
+  files.value.filter(file => normalize(file.name).includes(term.value))
+);
+
+// A file counts as one item, whatever its size.
+const totalCount = computed(() => items.value.length + files.value.length);
+const activeCount = computed(
+  () =>
+    items.value.filter(item => item.active).length +
+    files.value.filter(file => file.active && file.status === 'ready').length
+);
+const isFull = computed(() => totalCount.value >= meta.value.max_items);
+const isEmpty = computed(
+  () => !totalCount.value && !queue.value.length && editingId.value === null
+);
 const canSave = computed(
   () => !!form.title.trim() && !!form.content.trim() && !isSaving.value
 );
@@ -54,7 +77,10 @@ const load = async () => {
   isLoading.value = true;
   hasError.value = false;
   try {
-    const { data } = await CrmKnowledgeItemsAPI.get();
+    const [{ data }] = await Promise.all([
+      CrmKnowledgeItemsAPI.get(),
+      loadFiles(),
+    ]);
     items.value = data.payload || [];
     meta.value = { ...DEFAULT_META, ...(data.meta || {}) };
   } catch (error) {
@@ -143,12 +169,79 @@ const remove = async item => {
   }
 };
 
+const sendFiles = chosen => {
+  if (!chosen?.length || isLoading.value || hasError.value) return;
+  if (isFull.value) {
+    useAlert(t('CRM_KNOWLEDGE.FULL', { max: meta.value.max_items }));
+    return;
+  }
+  addFiles(chosen);
+};
+
+const onFilesChosen = event => {
+  // The list is live: clearing the input would empty it.
+  const chosen = Array.from(event.target.files);
+  event.target.value = '';
+  sendFiles(chosen);
+};
+
+// The whole page: a file dropped beside the list would open in the browser.
+const { isOver: isOverDropZone } = useFileDrop(sendFiles);
+
+const withFile = async (file, action) => {
+  busyFileId.value = file.id;
+  try {
+    await action();
+  } catch (error) {
+    useAlert(apiErrorMessage(error, t('CRM_KNOWLEDGE.GENERIC_ERROR')));
+  } finally {
+    busyFileId.value = null;
+  }
+};
+
+const toggleFile = (file, active) =>
+  withFile(file, () => setFileActive(file, active));
+
+const deleteFile = file =>
+  withFile(file, async () => {
+    await removeFile(file);
+    useAlert(t('CRM_KNOWLEDGE.FILES.DELETED'));
+  });
+
+const downloadFile = async file => {
+  try {
+    const { data } = await CrmKnowledgeFilesAPI.download(file.id);
+    const url = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    useAlert(t('CRM_KNOWLEDGE.FILES.DOWNLOAD_ERROR'));
+  }
+};
+
 onMounted(load);
 </script>
 
 <template>
-  <section class="flex flex-col gap-4" data-testid="crm-knowledge">
+  <section
+    class="flex flex-col gap-4 rounded-xl outline-dashed outline-2 outline-offset-8"
+    :class="isOverDropZone ? 'outline-n-brand' : 'outline-transparent'"
+    data-testid="crm-knowledge"
+  >
     <CrmKnowledgeSuggestions @approved="addApproved" />
+    <input
+      ref="fileInput"
+      type="file"
+      multiple
+      class="hidden"
+      :accept="accept"
+      data-testid="knowledge-file-input"
+      @change="onFilesChosen"
+    />
+    <KnowledgeFileTextDialog ref="textDialog" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />
@@ -169,7 +262,7 @@ onMounted(load);
       />
     </div>
     <template v-else>
-      <div class="flex flex-wrap items-center gap-2">
+      <div v-if="!isEmpty" class="flex flex-wrap items-center gap-2">
         <div class="flex-1 min-w-0 basis-48">
           <Input
             v-model="search"
@@ -179,25 +272,74 @@ onMounted(load);
             data-testid="knowledge-search"
           />
         </div>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            data-testid="knowledge-new"
+            :label="t('CRM_KNOWLEDGE.NEW')"
+            icon="i-lucide-plus"
+            size="sm"
+            type="button"
+            :disabled="isFull || editingId === 'new'"
+            @click="openForm()"
+          />
+          <Button
+            data-testid="knowledge-upload"
+            :label="t('CRM_KNOWLEDGE.FILES.SEND')"
+            icon="i-lucide-upload"
+            variant="faded"
+            size="sm"
+            type="button"
+            :disabled="isFull"
+            @click="fileInput.click()"
+          />
+        </div>
+      </div>
+      <div v-if="!isEmpty" class="flex flex-col gap-1 text-xs text-n-slate-11">
+        <p class="mb-0" data-testid="knowledge-count">
+          {{
+            t('CRM_KNOWLEDGE.COUNT', {
+              count: totalCount,
+              max: meta.max_items,
+              active: activeCount,
+            })
+          }}
+        </p>
+        <p class="mb-0">
+          {{ t('CRM_KNOWLEDGE.FILES.HINT', { max: maxMegabytes }) }}
+        </p>
+      </div>
+
+      <div
+        v-if="refused.length"
+        role="alert"
+        class="flex items-start gap-3 p-3 border rounded-xl border-n-ruby-6 bg-n-ruby-2"
+        data-testid="knowledge-refused"
+      >
+        <div class="flex flex-col flex-1 min-w-0 gap-2 text-sm">
+          <span class="font-medium text-n-ruby-11">
+            {{ t('CRM_KNOWLEDGE.FILES.REFUSED') }}
+          </span>
+          <p
+            v-for="row in refused"
+            :key="row.key"
+            class="mb-0 break-words text-n-slate-12"
+          >
+            <span class="font-medium">{{ row.name }}</span>
+            <br />
+            {{ row.reason }}
+          </p>
+        </div>
         <Button
-          data-testid="knowledge-new"
-          :label="t('CRM_KNOWLEDGE.NEW')"
-          icon="i-lucide-plus"
-          size="sm"
+          icon="i-lucide-x"
+          variant="ghost"
+          color="slate"
+          size="xs"
           type="button"
-          :disabled="isFull || editingId === 'new'"
-          @click="openForm()"
+          :aria-label="t('CRM_KNOWLEDGE.FILES.DISMISS')"
+          data-testid="knowledge-refused-close"
+          @click="refused = []"
         />
       </div>
-      <p class="mb-0 text-xs text-n-slate-11" data-testid="knowledge-count">
-        {{
-          t('CRM_KNOWLEDGE.COUNT', {
-            count: items.length,
-            max: meta.max_items,
-            active: activeCount,
-          })
-        }}
-      </p>
 
       <form
         v-if="editingId !== null"
@@ -243,22 +385,102 @@ onMounted(load);
         </div>
       </form>
 
-      <p
-        v-if="!items.length"
+      <div
+        v-if="isEmpty"
         data-testid="knowledge-empty"
-        class="py-6 mb-0 text-sm text-center text-n-slate-11"
+        class="flex flex-col items-center gap-4 px-4 py-10 text-center border border-dashed rounded-xl border-n-strong"
       >
-        {{ t('CRM_KNOWLEDGE.EMPTY') }}
-      </p>
+        <div class="flex flex-col gap-1 max-w-md w-full">
+          <p class="mb-0 text-sm font-medium text-n-slate-12">
+            {{ t('CRM_KNOWLEDGE.EMPTY') }}
+          </p>
+          <p class="mb-0 text-sm text-n-slate-11">
+            {{ t('CRM_KNOWLEDGE.EMPTY_HINT') }}
+          </p>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2">
+          <Button
+            data-testid="knowledge-upload"
+            :label="t('CRM_KNOWLEDGE.FILES.SEND')"
+            icon="i-lucide-upload"
+            size="sm"
+            type="button"
+            @click="fileInput.click()"
+          />
+          <Button
+            data-testid="knowledge-new"
+            :label="t('CRM_KNOWLEDGE.NEW')"
+            icon="i-lucide-plus"
+            variant="faded"
+            size="sm"
+            type="button"
+            @click="openForm()"
+          />
+        </div>
+        <p class="mb-0 text-xs max-w-md w-full text-n-slate-11">
+          {{ t('CRM_KNOWLEDGE.FILES.HINT', { max: maxMegabytes }) }}
+        </p>
+      </div>
       <p
-        v-else-if="!filteredItems.length"
+        v-else-if="totalCount && !filteredItems.length && !filteredFiles.length"
         data-testid="knowledge-no-results"
         class="py-6 mb-0 text-sm text-center text-n-slate-11"
       >
         {{ t('CRM_KNOWLEDGE.NO_RESULTS') }}
       </p>
+
+      <h3
+        v-if="queue.length || filteredFiles.length"
+        class="mt-2 mb-0 text-sm font-medium text-n-slate-12"
+      >
+        {{ t('CRM_KNOWLEDGE.FILES.TITLE') }}
+      </h3>
       <ul
-        v-else
+        v-if="queue.length || filteredFiles.length"
+        class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+      >
+        <li
+          v-for="(row, index) in queue"
+          :key="`sending-${row.key}`"
+          data-testid="knowledge-file-sending"
+          class="flex items-center gap-3 px-4 py-3"
+        >
+          <span class="grid flex-shrink-0 size-9 place-content-center">
+            <Spinner :size="16" class="text-n-slate-11" />
+          </span>
+          <div class="flex flex-col flex-1 min-w-0 gap-1">
+            <span class="text-sm font-medium break-words text-n-slate-12">
+              {{ row.name }}
+            </span>
+            <span class="text-xs text-n-slate-11">
+              {{
+                index
+                  ? t('CRM_KNOWLEDGE.FILES.WAITING')
+                  : t('CRM_KNOWLEDGE.FILES.SENDING')
+              }}
+            </span>
+          </div>
+        </li>
+        <KnowledgeFileRow
+          v-for="file in filteredFiles"
+          :key="file.id"
+          :file="file"
+          :is-busy="busyFileId === file.id"
+          @toggle="active => toggleFile(file, active)"
+          @view="textDialog.open(file)"
+          @download="downloadFile(file)"
+          @remove="deleteFile(file)"
+        />
+      </ul>
+
+      <h3
+        v-if="filteredItems.length && totalCount > items.length"
+        class="mt-2 mb-0 text-sm font-medium text-n-slate-12"
+      >
+        {{ t('CRM_KNOWLEDGE.ARTICLES') }}
+      </h3>
+      <ul
+        v-if="filteredItems.length"
         class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
       >
         <li
@@ -321,6 +543,15 @@ onMounted(load);
               class="min-w-0 px-2 py-0.5 text-xs break-words rounded-xl bg-n-amber-3 text-n-amber-11"
             >
               {{ t('CRM_KNOWLEDGE.BY_MCP', { name: item.mcp_access_name }) }}
+            </span>
+            <span
+              v-if="item.crm_ai_agent_name"
+              data-testid="knowledge-only-agent"
+              class="min-w-0 px-2 py-0.5 text-xs break-words rounded-full bg-n-alpha-2 text-n-slate-11"
+            >
+              {{
+                t('CRM_KNOWLEDGE.ONLY_AGENT', { name: item.crm_ai_agent_name })
+              }}
             </span>
             <template v-if="confirmingId === item.id">
               <span class="text-xs text-n-ruby-11">

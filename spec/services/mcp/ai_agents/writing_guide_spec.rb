@@ -7,7 +7,7 @@ RSpec.describe Mcp::AiAgents::WritingGuide do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
   let(:target) { create(:crm_ai_agent, account: account, name: 'Vendas', routing_description: 'Preços e pedidos', enabled: true) }
-  let(:agent) { create(:crm_ai_agent, account: account, name: 'Luna', knowledge: nil, capabilities: CrmAiAgent::CAPABILITIES) }
+  let(:agent) { create(:crm_ai_agent, account: account, name: 'Luna', capabilities: CrmAiAgent::CAPABILITIES) }
   let(:request) do
     context = Struct.new(:sections).new([])
     actions = Crm::AiAgents::TestActions.new(agent: agent, inbox_ids: [inbox.id])

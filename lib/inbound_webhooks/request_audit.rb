@@ -27,7 +27,7 @@ class InboundWebhooks::RequestAudit
     status, headers, body = @app.call(env)
     body, response_data = response_data(status, headers, body)
     record_form_params(delivery, env)
-    InboundWebhooks::Audit.respond(delivery, status, response_data: response_data)
+    InboundWebhooks::Audit.respond(delivery, status, response_data: response_data, reason: env[InboundWebhooks::Reason::ENV_KEY])
     [status, headers, body]
   rescue StandardError => e
     status = ActionDispatch::ExceptionWrapper.status_code_for_exception(e.class.name)

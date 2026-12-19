@@ -15,7 +15,8 @@ const props = defineProps({
 
 const { t } = useI18n();
 const agents = ref([]);
-const { FIELDS, fieldNames, valueText } = useAgentConfigText(agents);
+const { FIELDS, fieldNames, valueText, loadKnowledge } =
+  useAgentConfigText(agents);
 const isOpen = ref(false);
 const dialogRef = ref(null);
 
@@ -65,6 +66,12 @@ const open = async () => {
   if (changed.value.includes('route_agent_ids') && !agents.value.length) {
     const { data } = await CrmAiAgentsAPI.get().catch(() => ({ data: {} }));
     agents.value = data.payload || [];
+  }
+  if (
+    changed.value.includes('knowledge_item_ids') ||
+    changed.value.includes('knowledge_file_ids')
+  ) {
+    await loadKnowledge();
   }
   isOpen.value = true;
   await nextTick();

@@ -2,9 +2,8 @@
 module Mcp::AiAgents::ToolFields
   Agent = CrmAiAgent
 
-  # The fields of Crm::AiAgents::Config an external AI can write. Not the own knowledge text of the
-  # agent (facts go in the knowledge base), nor its inboxes or how many answers it gives: a person
-  # decides where it works and how much.
+  # The fields of Crm::AiAgents::Config an external AI can write. Not its inboxes nor how many
+  # answers it gives: a person decides where it works and how much.
   CONFIG = {
     name: { type: 'string', maxLength: 80, description: 'Shown to customers as the sender and used in the prompt ("You are {name}").' },
     role: { type: 'string', enum: Agent::ROLES,
@@ -15,6 +14,12 @@ module Mcp::AiAgents::ToolFields
                            description: 'When other agents should pass a conversation to this one.' },
     instructions: { type: %w[string null], maxLength: Agent::MAX_INSTRUCTIONS,
                     description: 'How the agent talks and acts; facts go in articles. The whole text: it replaces the current one.' },
+    knowledge_scope: { type: 'string', enum: Agent::KNOWLEDGE_SCOPES,
+                       description: 'all: every article and file that is on, also the ones added later. selected: only the ones chosen below.' },
+    knowledge_item_ids: { type: 'array', items: { type: 'integer' },
+                          description: 'Articles this agent reads (list_knowledge_articles). Only together with knowledge_scope selected.' },
+    knowledge_file_ids: { type: 'array', items: { type: 'integer' },
+                          description: 'Files this agent reads (list_knowledge_files). Only together with knowledge_scope selected.' },
     capabilities: { type: 'array', items: { type: 'string', enum: Agent::CAPABILITIES },
                     description: 'What the agent may do (list_options explains each one). handoff is always on.' },
     handoff_team_id: { type: %w[integer null], description: 'Team that receives the conversation when the agent passes it to a person.' },

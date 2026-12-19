@@ -64,7 +64,7 @@ class Crm::AiAgents::TestRun
 
   def prompt
     query = Crm::AiAgents::Prompt.recent_customer_text(@messages)
-    context = Crm::Ai::Context.new(conversation: Conversation.new(account: @agent.account), query: query)
+    context = Crm::Ai::Context.new(conversation: Conversation.new(account: @agent.account), query: query, agent: @answering)
     Crm::AiAgents::Prompt.new(agent: @answering, actions: actions, context: context, targets: targets)
   end
 
@@ -84,7 +84,7 @@ class Crm::AiAgents::TestRun
     call = call_arguments(result, Crm::AiAgents::HandoffTool)
     if call
       reason = Crm::AiAgents::HandoffTool.normalize_reason(call['reason'])
-      return { handoff: handoff(reason, call['summary'], @answering.handoff_message) }
+      return { handoff: handoff(reason, call['summary'], Crm::AiAgents::HandoffTool.customer_message(@answering, call['reason'])) }
     end
 
     call = call_arguments(result, Crm::AiAgents::TransferTool) if targets.any?

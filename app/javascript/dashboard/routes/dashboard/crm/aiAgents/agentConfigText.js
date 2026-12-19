@@ -1,4 +1,7 @@
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
+import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import { useMapGetter } from 'dashboard/composables/store';
 import { providerName } from '../../settings/crmAi/helpers';
 
@@ -9,6 +12,23 @@ export const useAgentConfigText = agents => {
   const { t } = useI18n();
   const teams = useMapGetter('teams/getTeams');
   const people = useMapGetter('agents/getAgents');
+  // null: the list could not be loaded.
+  const articles = ref(null);
+  const files = ref(null);
+
+  // Only for the names: without them the rest still shows.
+  const loadKnowledge = async () => {
+    const [items, uploads] = await Promise.allSettled([
+      CrmKnowledgeItemsAPI.get(),
+      CrmKnowledgeFilesAPI.get(),
+    ]);
+    articles.value =
+      items.value?.data.payload?.map(({ id, title }) => ({
+        id,
+        name: title,
+      })) || null;
+    files.value = uploads.value?.data.payload || null;
+  };
 
   // Same order and same names as the form.
   const FIELDS = {
@@ -18,7 +38,10 @@ export const useAgentConfigText = agents => {
     provider: () => t('CRM_AI.CHOICE.PROVIDER'),
     model: () => t('CRM_AI.CHOICE.MODEL'),
     instructions: () => t('CRM_AI_AGENTS.FORM.INSTRUCTIONS'),
-    knowledge: () => t('CRM_AI_AGENTS.FORM.KNOWLEDGE'),
+    knowledge_scope: () => t('CRM_AI_AGENTS.FORM.KNOWLEDGE'),
+    knowledge_item_ids: () => t('CRM_AI_AGENTS.VERSIONS.ARTICLES'),
+    knowledge_file_ids: () => t('CRM_AI_AGENTS.VERSIONS.FILES'),
+    knowledge: () => t('CRM_AI_AGENTS.VERSIONS.OLD_KNOWLEDGE'),
     route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
     capabilities: () => t('CRM_AI_AGENTS.FORM.CAPABILITIES'),
     handoff_team_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_TEAM'),
@@ -41,18 +64,38 @@ export const useAgentConfigText = agents => {
     (list || []).find(item => item.id === id)?.name ||
     t('CRM_AI_AGENTS.VERSIONS.GONE');
 
+  const namesIn = (list, ids) =>
+    ids?.map(id => (list ? nameIn(list, id) : `#${id}`)).join(', ');
+
   const VALUES = {
     role: value =>
       value === 'triage'
         ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
         : t('CRM_AI_AGENTS.ROLES.SPECIALIST'),
     provider: value => providerName(value),
+    knowledge_scope: value =>
+      value === 'selected'
+        ? t('CRM_AI_AGENTS.KNOWLEDGE.SELECTED')
+        : t('CRM_AI_AGENTS.KNOWLEDGE.ALL'),
+    knowledge_item_ids: ids => namesIn(articles.value, ids),
+    knowledge_file_ids: ids => namesIn(files.value, ids),
     route_agent_ids: ids => ids?.map(id => nameIn(agents.value, id)).join(', '),
     capabilities: items =>
       items?.map(item => CAPABILITY_LABELS[item]?.() || item).join(', '),
     handoff_team_id: id => id && nameIn(teams.value, id),
     handoff_assignee_id: id => id && nameIn(people.value, id),
   };
+  // The lists only matter when the agent does not read the whole base, and the
+  // old text only when the version still has one.
+  const isShown = (field, config) => {
+    if (field === 'knowledge') return Boolean(config.knowledge);
+    if (field === 'knowledge_item_ids' || field === 'knowledge_file_ids') {
+      return config.knowledge_scope === 'selected';
+    }
+    return true;
+  };
+  const shownFields = config =>
+    Object.keys(FIELDS).filter(field => isShown(field, config));
   const valueText = (field, config) => {
     const value = config[field];
     return (
@@ -61,5 +104,5 @@ export const useAgentConfigText = agents => {
     );
   };
 
-  return { FIELDS, fieldNames, valueText };
+  return { FIELDS, fieldNames, shownFields, valueText, loadKnowledge };
 };

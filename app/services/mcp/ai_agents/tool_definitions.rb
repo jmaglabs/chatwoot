@@ -45,8 +45,12 @@ module Mcp::AiAgents::ToolDefinitions
                   days: { type: 'integer', enum: [1, 7, 30, 90], description: 'Only the last days.' }, page: PAGE }), read_only: true),
     tool('get_ai_run', 'Reads one run with its steps: tools used, agents it passed through, model calls and cost. No customer text.',
          schema({ run_id: { type: 'integer' } }, ['run_id']), read_only: true),
-    tool('list_knowledge_articles', 'Lists the articles of the knowledge base that every agent reads, without their text.',
+    tool('list_knowledge_articles',
+         'Lists the articles of the knowledge base, without their text. An agent reads all of them or only the ones chosen for it.',
          schema({ status: { type: 'string', enum: %w[on off all], default: 'all' } }), read_only: true),
+    tool('list_knowledge_files',
+         'Lists the files of the knowledge base (PDF, Word, spreadsheets...): name, whether it is on and ready. People send, turn on and ' \
+         'delete files in Chatwoot; here you can only choose which ones an agent reads.', schema, read_only: true),
     tool('get_knowledge_article', 'Reads one article and the revision a change needs.',
          schema({ article_id: ARTICLE_ID }, ['article_id']), read_only: true)
   ].freeze

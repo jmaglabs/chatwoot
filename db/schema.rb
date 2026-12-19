@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_05_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_06_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1475,6 +1475,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_05_100000) do
     t.integer "draft_base_version"
     t.integer "published_version"
     t.bigint "draft_saved_by_id"
+    t.string "knowledge_scope", limit: 20, default: "all", null: false
+    t.bigint "knowledge_item_ids", default: [], null: false, array: true
+    t.bigint "knowledge_file_ids", default: [], null: false, array: true
     t.bigint "draft_mcp_access_id"
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
@@ -1853,6 +1856,38 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_05_100000) do
     t.index ["account_id"], name: "index_crm_google_connections_on_account_id", unique: true
   end
 
+  create_table "crm_knowledge_chunks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "crm_knowledge_file_id", null: false
+    t.integer "position", null: false
+    t.string "heading", limit: 300
+    t.text "content", null: false
+    t.tsvector "search"
+    t.index ["account_id"], name: "index_crm_knowledge_chunks_on_account_id"
+    t.index ["crm_knowledge_file_id", "position"], name: "index_crm_knowledge_chunks_on_file_and_position", unique: true
+    t.index ["search"], name: "index_crm_knowledge_chunks_on_search", using: :gin
+  end
+
+  create_table "crm_knowledge_files", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 255, null: false
+    t.string "kind", limit: 10, null: false
+    t.bigint "byte_size", null: false
+    t.string "status", limit: 20, default: "reading", null: false
+    t.string "failure", limit: 40
+    t.boolean "active", default: true, null: false
+    t.integer "chars", default: 0, null: false
+    t.integer "pages"
+    t.integer "image_pages"
+    t.integer "read_attempts", default: 0, null: false
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_knowledge_files_on_account_id"
+    t.index ["created_by_id"], name: "index_crm_knowledge_files_on_created_by_id"
+    t.index ["read_attempts", "id"], name: "index_crm_knowledge_files_waiting", where: "((status)::text = 'reading'::text)"
+  end
+
   create_table "crm_knowledge_items", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "title", limit: 150, null: false
@@ -1863,9 +1898,11 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_05_100000) do
     t.bigint "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "crm_ai_agent_id"
     t.bigint "mcp_access_id"
     t.bigint "replaces_id"
     t.index ["account_id", "active", "updated_at"], name: "index_crm_knowledge_items_on_account_active_updated"
+    t.index ["crm_ai_agent_id"], name: "index_crm_knowledge_items_on_crm_ai_agent_id"
     t.index ["replaces_id"], name: "index_crm_knowledge_items_on_replaces_id"
   end
 
@@ -3246,7 +3283,12 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_05_100000) do
   add_foreign_key "crm_goals", "users", on_delete: :cascade
   add_foreign_key "crm_google_connections", "accounts", on_delete: :cascade
   add_foreign_key "crm_google_connections", "users", column: "connected_by_id", on_delete: :nullify
+  add_foreign_key "crm_knowledge_chunks", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_chunks", "crm_knowledge_files", on_delete: :cascade
+  add_foreign_key "crm_knowledge_files", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_files", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_items", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_knowledge_items", "crm_ai_mcp_accesses", column: "mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "crm_knowledge_items", column: "replaces_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "created_by_id", on_delete: :nullify

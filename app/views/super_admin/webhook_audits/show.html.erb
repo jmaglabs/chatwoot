@@ -21,7 +21,7 @@
     [t("#{scope}.http"), @delivery.http_status || "—"],
     ([t("#{scope}.detail.ip"), request_data&.dig("ip") || "—"] unless outbound),
     ([t("#{scope}.outbound.attempts"), @delivery.attempts] if outbound),
-    [t("#{scope}.error"), (outbound ? @delivery.error_type : @delivery.audit_error_type) || "—"]
+    ([t("#{scope}.error"), @delivery.error_type || "—"] if outbound)
   ].compact
 %>
 <%= render "section", title: t("#{scope}.detail.title", id: @delivery.id), description: t("#{scope}.detail.description"),
@@ -33,6 +33,12 @@
         <div>
           <dt class="text-n-slate-11"><%= label %></dt>
           <dd class="break-all font-medium text-n-slate-12"><%= value %></dd>
+        </div>
+      <% end %>
+      <% unless outbound %>
+        <div class="col-span-full">
+          <dt class="text-n-slate-11"><%= t("#{scope}.reason") %></dt>
+          <dd class="break-words font-medium text-n-slate-12"><%= webhook_audit_reason(@delivery) %></dd>
         </div>
       <% end %>
     </dl>
