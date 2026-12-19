@@ -1,0 +1,25 @@
+type: object
+properties:
+  payload:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      content:
+        type: string
+        description: Texto
+        example: Tem dois filhos.
+      source:
+        type: string
+        description: Origem
+        example: manual
+      created_at:
+        type: integer
+        description: Data de criação
+        example: 1766154600
+      created_by:
+        type: string
+        description: Quem criou
+        example: Ana Souza

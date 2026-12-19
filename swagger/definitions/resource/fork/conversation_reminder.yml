@@ -1,0 +1,101 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 12
+  conversation_id:
+    type: integer
+    description: Número da conversa
+    example: 128
+  account_id:
+    type: integer
+    description: ID da conta
+    example: 12
+  remind_at:
+    type: string
+    description: Quando avisar
+    example: '2025-12-19T14:30:00Z'
+  note:
+    type: string
+    description: Observação
+    example: Ligar para confirmar o orçamento
+  status:
+    type: string
+    description: Situação
+    example: scheduled
+  cancel_on_reply:
+    type: boolean
+    description: Se o lembrete é cancelado quando o cliente responde
+    example: false
+  cancelled_reason:
+    type:
+      - string
+      - 'null'
+    description: Por que o lembrete foi cancelado, ou nulo
+  notified_at:
+    type:
+      - string
+      - 'null'
+    description: Quando a pessoa foi avisada, ou nulo
+  completed_at:
+    type:
+      - string
+      - 'null'
+    description: Quando terminou
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  user:
+    type: object
+    description: Pessoa
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Ana Souza
+      thumbnail:
+        type: string
+        description: Endereço da foto
+        example: ''
+  created_by:
+    type: object
+    description: Quem criou
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Carlos Lima
+  conversation:
+    type: object
+    description: Conversa
+    properties:
+      display_id:
+        type: integer
+        description: Número da conversa
+        example: 128
+      contact_name:
+        type: string
+        description: Nome do contato
+        example: Ana Souza
+      inbox_id:
+        type: integer
+        description: ID da caixa de entrada
+        example: 3
+      inbox_name:
+        type: string
+        description: Nome da caixa de entrada
+        example: WhatsApp Vendas
+  can_manage:
+    type: boolean
+    description: Se a pessoa pode alterar
+    example: true

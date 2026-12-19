@@ -1,0 +1,54 @@
+type: object
+properties:
+  enabled:
+    type: boolean
+    description: Se está ligado
+    example: false
+  outbound_enabled:
+    type: boolean
+    description: Se dá para fazer ligações por esta caixa
+    example: false
+  capture:
+    type: object
+    description: Gravação e transcrição da ligação
+    properties:
+      record:
+        type: boolean
+        description: Se a ligação é gravada
+        example: false
+      transcribe:
+        type: boolean
+        description: Se a ligação é transcrita
+        example: false
+      purpose:
+        type: string
+        description: Motivo da gravação informado ao cliente
+        example: Qualidade do atendimento
+      language:
+        type: string
+        description: Idioma da transcrição
+        example: pt
+  capture_languages:
+    type: array
+    description: Idiomas aceitos na transcrição
+    items:
+      type: string
+      example: pt
+  embedded_signup:
+    type: boolean
+    description: Se o número entrou pelo cadastro da Meta dentro do sistema
+    example: true
+  phone_number:
+    type: string
+    description: Telefone
+    example: '+5511999990000'
+  webhook_url:
+    type: string
+    description: Endereço que a Meta usa para avisar o sistema
+    example: https://exemplo.com.br/arquivo
+  last_calls_event_at:
+    type:
+      - string
+      - 'null'
+    description: Último aviso de ligação recebido da Meta
+    example: '2025-12-19T14:30:00Z'

@@ -1,0 +1,76 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 12
+  inbox_id:
+    type: integer
+    description: ID da caixa de entrada
+    example: 3
+  flow_id:
+    type: string
+    description: ID do follow-up
+    example: '777'
+  name:
+    type: string
+    description: Nome
+    example: Rascunho
+  status:
+    type: string
+    description: Situação
+    example: DRAFT
+  categories:
+    type: array
+    description: Categorias do formulário
+    items:
+      type: string
+      example: SURVEY
+  json_version:
+    type:
+      - string
+      - 'null'
+    description: Versão do formato das telas, ou nulo
+  validation_errors:
+    type: array
+    description: Erros que a Meta encontrou nas telas
+    items:
+      type: object
+  screens:
+    type: array
+    description: Telas do formulário
+    items:
+      type: object
+  field_labels:
+    type: object
+    description: Nome de cada campo do formulário
+  field_options:
+    type: object
+    description: Opções dos campos de escolha
+  contact_mapping:
+    type: object
+    description: Campo do contato que cada resposta do formulário preenche
+  synced_at:
+    type: integer
+    description: Última cópia dos dados da Meta
+    example: 1766154600
+  has_local_pages:
+    type: boolean
+    description: Se as telas estão guardadas neste sistema
+    example: false
+  pages_pending:
+    type: boolean
+    description: Se as telas mudaram aqui e ainda não foram aceitas pela Meta
+    example: false
+  lead_rules:
+    type: array
+    description: Regras de leads que usam este formulário
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID
+        name:
+          type: string
+          description: Nome

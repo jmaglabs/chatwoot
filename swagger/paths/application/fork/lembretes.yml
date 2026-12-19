@@ -1,0 +1,586 @@
+conversation_reminders:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Lembretes
+    operationId: listar-meus-lembretes
+    summary: Listar meus lembretes
+    description: Lembretes da pessoa dona do token, 25 por página.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: scope
+        in: query
+        description: Com `created`, os que a pessoa criou, mesmo para outras
+        schema:
+          type: string
+          enum:
+            - created
+          example: created
+      - name: status
+        in: query
+        description: Com `done`, os já concluídos. Sem valor, os que faltam
+        schema:
+          type: string
+          enum:
+            - done
+          example: done
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      conversation_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      account_id:
+                        type: integer
+                        description: ID da conta
+                        example: 12
+                      remind_at:
+                        type: string
+                        description: Quando avisar
+                        example: '2025-12-19T14:30:00Z'
+                      note:
+                        type: string
+                        description: Observação
+                        example: Retomar esta conversa
+                      status:
+                        type: string
+                        description: Situação
+                        example: scheduled
+                      cancel_on_reply:
+                        type: boolean
+                        description: Se o lembrete é cancelado quando o cliente responde
+                        example: false
+                      cancelled_reason:
+                        type:
+                          - string
+                          - 'null'
+                        description: Por que o lembrete foi cancelado, ou nulo
+                        example: customer_replied
+                      notified_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando a pessoa foi avisada, ou nulo
+                      completed_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando terminou
+                        example: '2025-12-19T14:30:00Z'
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      user:
+                        type: object
+                        description: Pessoa
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Ana Souza
+                          thumbnail:
+                            type: string
+                            description: Endereço da foto
+                            example: ''
+                      created_by:
+                        type: object
+                        description: Quem criou
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Carlos Lima
+                      conversation:
+                        type: object
+                        description: Conversa
+                        properties:
+                          display_id:
+                            type: integer
+                            description: Número da conversa
+                            example: 128
+                          contact_name:
+                            type: string
+                            description: Nome do contato
+                            example: Ana Souza
+                          inbox_id:
+                            type: integer
+                            description: ID da caixa de entrada
+                            example: 3
+                          inbox_name:
+                            type: string
+                            description: Nome da caixa de entrada
+                            example: WhatsApp Vendas
+                      can_manage:
+                        type: boolean
+                        description: Se a pessoa pode alterar
+                        example: true
+                next_page:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Próxima página, ou nulo quando acabou
+                  example: 2
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+conversations_reminders:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+  get:
+    tags:
+      - Lembretes
+    operationId: listar-lembretes-da-conversa
+    summary: Listar lembretes da conversa
+    description: Até 50 lembretes da conversa, primeiro os que faltam.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      conversation_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      account_id:
+                        type: integer
+                        description: ID da conta
+                        example: 12
+                      remind_at:
+                        type: string
+                        description: Quando avisar
+                        example: '2025-12-19T14:30:00Z'
+                      note:
+                        type: string
+                        description: Observação
+                        example: Retomar esta conversa
+                      status:
+                        type: string
+                        description: Situação
+                        example: scheduled
+                      cancel_on_reply:
+                        type: boolean
+                        description: Se o lembrete é cancelado quando o cliente responde
+                        example: false
+                      cancelled_reason:
+                        type:
+                          - string
+                          - 'null'
+                        description: Por que o lembrete foi cancelado, ou nulo
+                        example: customer_replied
+                      notified_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando a pessoa foi avisada, ou nulo
+                      completed_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando terminou
+                        example: '2025-12-19T14:30:00Z'
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      user:
+                        type: object
+                        description: Pessoa
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Ana Souza
+                          thumbnail:
+                            type: string
+                            description: Endereço da foto
+                            example: ''
+                      created_by:
+                        type: object
+                        description: Quem criou
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Carlos Lima
+                      conversation:
+                        type: object
+                        description: Conversa
+                        properties:
+                          display_id:
+                            type: integer
+                            description: Número da conversa
+                            example: 128
+                          contact_name:
+                            type: string
+                            description: Nome do contato
+                            example: Ana Souza
+                          inbox_id:
+                            type: integer
+                            description: ID da caixa de entrada
+                            example: 3
+                          inbox_name:
+                            type: string
+                            description: Nome da caixa de entrada
+                            example: WhatsApp Vendas
+                      can_manage:
+                        type: boolean
+                        description: Se a pessoa pode alterar
+                        example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Lembretes
+    operationId: criar-lembrete
+    summary: Criar lembrete
+    description: Cria um lembrete na conversa.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - conversation_reminder
+            properties:
+              conversation_reminder:
+                type: object
+                description: Lembrete
+                required:
+                  - remind_at
+                properties:
+                  user_id:
+                    type: integer
+                    description: ID de quem será lembrado
+                    example: 7
+                  remind_at:
+                    type: string
+                    format: date-time
+                    description: Quando avisar, em ISO 8601, até 366 dias à frente
+                    example: '2027-06-15T13:00:00Z'
+                  note:
+                    type: string
+                    description: O que lembrar
+                    example: Ligar para confirmar o pedido
+                  cancel_on_reply:
+                    type: boolean
+                    description: Cancela se o cliente responder antes
+                    example: true
+    responses:
+      '200':
+        description: Lembrete criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/conversation_reminder'
+      '400':
+        description: Falta um campo obrigatório.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+conversations_reminders_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID do lembrete
+      schema:
+        type: integer
+  patch:
+    tags:
+      - Lembretes
+    operationId: alterar-lembrete
+    summary: Alterar lembrete
+    description: Altera um lembrete que ainda não foi concluído.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - conversation_reminder
+            properties:
+              conversation_reminder:
+                type: object
+                description: Lembrete
+                properties:
+                  user_id:
+                    type: integer
+                    description: ID de quem será lembrado
+                    example: 7
+                  remind_at:
+                    type: string
+                    format: date-time
+                    description: Quando avisar, em ISO 8601, até 366 dias à frente
+                    example: '2027-06-15T13:00:00Z'
+                  note:
+                    type: string
+                    description: O que lembrar
+                    example: Ligar para confirmar o pedido
+                  cancel_on_reply:
+                    type: boolean
+                    description: Cancela se o cliente responder antes
+                    example: true
+          example:
+            conversation_reminder:
+              note: Ligar depois do almoço
+    responses:
+      '200':
+        description: Lembrete alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/conversation_reminder'
+      '400':
+        description: Falta um campo obrigatório.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O lembrete já terminou, ou há dados inválidos.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Lembretes
+    operationId: excluir-lembrete
+    summary: Excluir lembrete
+    description: Exclui o lembrete.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Lembrete excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+reminders_complete:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID do lembrete
+      schema:
+        type: integer
+  post:
+    tags:
+      - Lembretes
+    operationId: concluir-lembrete
+    summary: Concluir lembrete
+    description: Marca o lembrete como feito.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Lembrete concluído
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/conversation_reminder'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O lembrete já terminou.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

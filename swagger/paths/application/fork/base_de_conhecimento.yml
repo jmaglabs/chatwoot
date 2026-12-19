@@ -1,0 +1,1753 @@
+crm_knowledge_items:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Base de conhecimento
+    operationId: listar-textos-da-base
+    summary: Listar textos da base
+    description: Lista os textos que a IA consulta para responder. `meta` traz os tamanhos máximos.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      title:
+                        type: string
+                        description: Título
+                        example: Entrega
+                      content:
+                        type: string
+                        description: Texto
+                        example: Até 5 dias.
+                      active:
+                        type: boolean
+                        description: Se está ligado
+                        example: true
+                      source:
+                        type: string
+                        description: Origem
+                        example: manual
+                      crm_ai_agent_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID do agente de IA
+                        example: 12
+                      crm_ai_agent_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome do agente de IA
+                        example: Assistente de vendas
+                      updated_at:
+                        type: integer
+                        description: Data da última alteração
+                        example: 1766154600
+                      mcp_access_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome do acesso MCP que escreveu, ou nulo
+                        example: Claude
+                      replaces_title:
+                        type:
+                          - string
+                          - 'null'
+                        description: Título do texto que esta proposta substitui, ou nulo
+                        example: Entrega
+                      replaces_changed:
+                        type: boolean
+                        description: Se o texto original mudou depois desta proposta
+                        example: false
+                      revision:
+                        type:
+                          - string
+                          - 'null'
+                        description: Código da versão do texto. Envie de volta ao aprovar, para não aprovar algo que mudou
+                        example: fcea9868a0da3023
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    max_title:
+                      type: integer
+                      description: Máximo de letras no título
+                      example: 150
+                    max_content:
+                      type: integer
+                      description: Máximo de letras no texto
+                      example: 4000
+                    max_items:
+                      type: integer
+                      description: Máximo de itens
+                      example: 300
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Base de conhecimento
+    operationId: criar-texto-da-base
+    summary: Criar texto da base
+    description: Cria um texto para a IA consultar.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - title
+              - content
+            properties:
+              title:
+                type: string
+                description: Título
+                example: Prazo de entrega
+              content:
+                type: string
+                description: Texto que a IA pode usar
+                example: Entregamos em até 5 dias úteis na capital.
+              active:
+                type: boolean
+                description: Se a IA pode usar
+                example: true
+    responses:
+      '201':
+        description: Texto criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_knowledge_item'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_knowledge_items_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do texto
+      schema:
+        type: integer
+  patch:
+    tags:
+      - Base de conhecimento
+    operationId: alterar-texto-da-base
+    summary: Alterar texto da base
+    description: Altera um texto. Para aprovar um texto escrito por uma IA externa, mande `active` e a `revision` que você leu.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Título
+                example: Prazo de entrega
+              content:
+                type: string
+                description: Texto que a IA pode usar
+                example: Entregamos em até 5 dias úteis na capital.
+              active:
+                type: boolean
+                description: Se a IA pode usar
+                example: true
+              revision:
+                type: string
+                description: Código da versão lida. Só para aprovar um texto que espera revisão
+                example: a1b2c3
+          example:
+            active: false
+    responses:
+      '200':
+        description: Texto alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_knowledge_item'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '409':
+        description: O texto mudou depois que você leu. Leia de novo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Base de conhecimento
+    operationId: excluir-texto-da-base
+    summary: Excluir texto da base
+    description: Exclui o texto. A IA deixa de usar.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '204':
+        description: Texto excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_knowledge_files:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Base de conhecimento
+    operationId: listar-arquivos-da-base
+    summary: Listar arquivos da base
+    description: Lista os arquivos que a IA consulta. `meta` traz os tipos aceitos e o tamanho máximo.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Política de trocas.docx
+                      kind:
+                        type: string
+                        description: Tipo
+                        example: docx
+                      byte_size:
+                        type: integer
+                        description: Tamanho do arquivo, em bytes
+                        example: 723
+                      status:
+                        type: string
+                        description: Situação
+                        example: ready
+                      failure:
+                        type:
+                          - string
+                          - 'null'
+                        description: Motivo de o arquivo não ter sido lido, ou nulo
+                      active:
+                        type: boolean
+                        description: Se está ligado
+                        example: true
+                      pages:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Páginas do arquivo, ou nulo
+                      image_pages:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Páginas que eram imagem, lidas pela IA
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    kinds:
+                      type: array
+                      description: Tipos de arquivo aceitos
+                      items:
+                        type: string
+                        example: pdf
+                    max_file_size:
+                      type: integer
+                      description: Tamanho máximo do arquivo, em bytes
+                      example: 10485760
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Base de conhecimento
+    operationId: enviar-arquivo-da-base
+    summary: Enviar arquivo para a base
+    description: 'Envia um arquivo. O texto é lido em segundo plano: acompanhe pelo `status`.'
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+              - file
+            properties:
+              file:
+                type: string
+                format: binary
+                description: Arquivo
+    responses:
+      '201':
+        description: Arquivo recebido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_knowledge_file'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_knowledge_files_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do arquivo
+      schema:
+        type: integer
+  get:
+    tags:
+      - Base de conhecimento
+    operationId: ver-arquivo-da-base
+    summary: Ver arquivo da base
+    description: Mostra um arquivo com o texto que a IA consegue usar.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    name:
+                      type: string
+                      description: Nome
+                      example: a.txt
+                    kind:
+                      type: string
+                      description: Tipo
+                      example: txt
+                    byte_size:
+                      type: integer
+                      description: Tamanho do arquivo, em bytes
+                      example: 10
+                    status:
+                      type: string
+                      description: Situação
+                      example: ready
+                    failure:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo de o arquivo não ter sido lido, ou nulo
+                    active:
+                      type: boolean
+                      description: Se está ligado
+                      example: true
+                    pages:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Páginas do arquivo, ou nulo
+                    image_pages:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Páginas que eram imagem, lidas pela IA
+                    created_at:
+                      type: integer
+                      description: Data de criação
+                      example: 1766154600
+                    text:
+                      type: string
+                      description: Texto lido do arquivo
+                      example: Trocas em até 30 dias
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Base de conhecimento
+    operationId: ligar-arquivo-da-base
+    summary: Ligar ou desligar arquivo
+    description: Liga ou desliga o uso do arquivo pela IA.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - active
+            properties:
+              active:
+                type: boolean
+                description: Se a IA pode usar
+                example: false
+    responses:
+      '200':
+        description: Arquivo alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_knowledge_file'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Base de conhecimento
+    operationId: excluir-arquivo-da-base
+    summary: Excluir arquivo da base
+    description: Exclui o arquivo e o texto lido dele.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '204':
+        description: Arquivo excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+knowledge_files_download:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do arquivo
+      schema:
+        type: integer
+  get:
+    tags:
+      - Base de conhecimento
+    operationId: baixar-arquivo-da-base
+    summary: Baixar arquivo da base
+    description: Devolve o arquivo original.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Arquivo
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_knowledge_suggestions:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Base de conhecimento
+    operationId: listar-sugestoes-da-base
+    summary: Listar sugestões
+    description: O que a IA encontrou nas conversas e espera a aprovação de um administrador. `history` traz as 30 últimas decisões.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      kind:
+                        type: string
+                        description: Tipo
+                        example: knowledge
+                      title:
+                        type:
+                          - string
+                          - 'null'
+                        description: Título
+                        example: Trocas
+                      content:
+                        type: string
+                        description: Texto
+                        example: Até 30 dias.
+                      status:
+                        type: string
+                        description: Situação
+                        example: pending
+                      knowledge_item_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID do texto da Base de conhecimento
+                      contact_memory_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da memória do contato criada
+                      contact_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID do contato
+                        example: 90
+                      contact_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome do contato
+                        example: Ana Souza
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      reviewed_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando foi decidida
+                      reviewed_by:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quem decidiu
+                      conversation_display_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Número da conversa
+                        example: 128
+                      crm_ai_agent:
+                        type:
+                          - object
+                          - 'null'
+                        description: Agente de IA
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Assistente de vendas
+                history:
+                  type: array
+                  description: Sugestões já decididas
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      kind:
+                        type: string
+                        description: Tipo
+                        example: knowledge
+                      title:
+                        type: string
+                        description: Título
+                        example: Trocas
+                      content:
+                        type: string
+                        description: Texto
+                        example: Até 30 dias com a nota.
+                      status:
+                        type: string
+                        description: Situação
+                        example: approved
+                      knowledge_item_id:
+                        type: integer
+                        description: ID do texto da Base de conhecimento
+                        example: 12
+                      contact_memory_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da memória do contato criada
+                      contact_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID do contato
+                      contact_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome do contato
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      reviewed_at:
+                        type: integer
+                        description: Quando foi decidida
+                        example: 1766154600
+                      reviewed_by:
+                        type: string
+                        description: Quem decidiu
+                        example: Ana Souza
+                      conversation_display_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      crm_ai_agent:
+                        type:
+                          - object
+                          - 'null'
+                        description: Agente de IA
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    self_learning_enabled:
+                      type: boolean
+                      description: Se a IA sugere melhorias a partir das respostas da equipe
+                      example: false
+                    max_title:
+                      type: integer
+                      description: Máximo de letras no título
+                      example: 150
+                    max_content:
+                      type: integer
+                      description: Máximo de letras no texto
+                      example: 4000
+                    max_memory:
+                      type: integer
+                      description: Máximo de letras na memória do contato
+                      example: 500
+                    max_company_memory:
+                      type: integer
+                      description: Máximo de letras na memória da empresa
+                      example: 300
+                    max_instruction:
+                      type: integer
+                      description: Máximo de letras numa sugestão de instrução
+                      example: 1000
+                    ai_blocked:
+                      type: string
+                      description: Motivo que impede a IA de funcionar, ou nulo
+                      example: provider_missing
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+knowledge_suggestions_approve:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da sugestão
+      schema:
+        type: integer
+  post:
+    tags:
+      - Base de conhecimento
+    operationId: aprovar-sugestao
+    summary: Aprovar sugestão
+    description: Aprova a sugestão. Ela vira texto da base, anotação do contato ou instrução do agente, conforme o tipo.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Título corrigido
+                example: Prazo de entrega
+              content:
+                type: string
+                description: Texto corrigido
+                example: Entregamos em até 5 dias úteis na capital.
+    responses:
+      '200':
+        description: Sugestão aprovada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    kind:
+                      type: string
+                      description: Tipo
+                      example: knowledge
+                    title:
+                      type:
+                        - string
+                        - 'null'
+                      description: Título
+                      example: Trocas
+                    content:
+                      type: string
+                      description: Texto
+                      example: Até 30 dias com a nota.
+                    status:
+                      type: string
+                      description: Situação
+                      example: approved
+                    knowledge_item_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: ID do texto da Base de conhecimento
+                      example: 12
+                    contact_memory_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: ID da memória do contato criada
+                      example: 12
+                    contact_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: ID do contato
+                      example: 90
+                    contact_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do contato
+                      example: Ana Souza
+                    created_at:
+                      type: integer
+                      description: Data de criação
+                      example: 1766154600
+                    reviewed_at:
+                      type: integer
+                      description: Quando foi decidida
+                      example: 1766154600
+                    reviewed_by:
+                      type: string
+                      description: Quem decidiu
+                      example: Ana Souza
+                    conversation_display_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Número da conversa
+                      example: 128
+                    crm_ai_agent:
+                      type:
+                        - object
+                        - 'null'
+                      description: Agente de IA
+                      properties:
+                        id:
+                          type: integer
+                          description: ID do registro
+                          example: 12
+                        name:
+                          type: string
+                          description: Nome
+                          example: Assistente de vendas
+                knowledge_item:
+                  type: object
+                  description: Texto da Base de conhecimento criado pela aprovação, quando for o caso
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    title:
+                      type: string
+                      description: Título
+                      example: Trocas
+                    content:
+                      type: string
+                      description: Texto
+                      example: Até 30 dias com a nota.
+                    active:
+                      type: boolean
+                      description: Se está ligado
+                      example: true
+                    source:
+                      type: string
+                      description: Origem
+                      example: ai_suggestion
+                    updated_at:
+                      type: integer
+                      description: Data da última alteração
+                      example: 1766154600
+                contact_memory:
+                  type: object
+                  description: Memória do contato criada pela aprovação, quando for o caso
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    contact_id:
+                      type: integer
+                      description: ID do contato
+                      example: 90
+                    content:
+                      type: string
+                      description: Texto
+                      example: Prefere falar depois das 18h.
+                    source:
+                      type: string
+                      description: Origem
+                      example: ai_suggestion
+                company_memory:
+                  type: object
+                  description: Memória da empresa criada pela aprovação, quando for o caso
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    content:
+                      type: string
+                      description: Texto
+                      example: Atendemos de segunda a sexta, das 9h às 18h.
+                crm_ai_agent:
+                  type: object
+                  description: Agente de IA
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    name:
+                      type: string
+                      description: Nome
+                      example: Assistente de vendas
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+knowledge_suggestions_reject:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da sugestão
+      schema:
+        type: integer
+  post:
+    tags:
+      - Base de conhecimento
+    operationId: recusar-sugestao
+    summary: Recusar sugestão
+    description: Recusa a sugestão. Ela fica no histórico.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Sugestão recusada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    kind:
+                      type: string
+                      description: Tipo
+                      example: knowledge
+                    title:
+                      type: string
+                      description: Título
+                      example: Trocas
+                    content:
+                      type: string
+                      description: Texto
+                      example: Até 30 dias.
+                    status:
+                      type: string
+                      description: Situação
+                      example: rejected
+                    knowledge_item_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: ID do texto da Base de conhecimento
+                    contact_memory_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: ID da memória do contato criada
+                    contact_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: ID do contato
+                    contact_name:
+                      type:
+                        - string
+                        - 'null'
+                      description: Nome do contato
+                    created_at:
+                      type: integer
+                      description: Data de criação
+                      example: 1766154600
+                    reviewed_at:
+                      type: integer
+                      description: Quando foi decidida
+                      example: 1766154600
+                    reviewed_by:
+                      type: string
+                      description: Quem decidiu
+                      example: Ana Souza
+                    conversation_display_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    crm_ai_agent:
+                      type:
+                        - object
+                        - 'null'
+                      description: Agente de IA
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_company_memories:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Memória da empresa
+    operationId: listar-memorias-da-empresa
+    summary: Listar fatos da empresa
+    description: Fatos curtos que todos os agentes de IA da conta usam em todas as respostas. Cabem 30 por conta.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      content:
+                        type: string
+                        description: Texto
+                        example: Abrimos às 9h.
+                      active:
+                        type: boolean
+                        description: Se está ligado
+                        example: true
+                      source:
+                        type: string
+                        description: Origem
+                        example: manual
+                      valid_until:
+                        type: string
+                        description: Último dia de validade, ou nulo
+                        example: '2025-12-19'
+                      expired:
+                        type: boolean
+                        description: Se já passou da validade
+                        example: false
+                      updated_at:
+                        type: integer
+                        description: Data da última alteração
+                        example: 1766154600
+                      updated_by:
+                        type: string
+                        description: Quem alterou por último
+                        example: Ana Souza
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    max_content:
+                      type: integer
+                      description: Máximo de letras no texto
+                      example: 300
+                    max_items:
+                      type: integer
+                      description: Máximo de itens
+                      example: 30
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Memória da empresa
+    operationId: criar-memoria-da-empresa
+    summary: Criar fato da empresa
+    description: Cria um fato para todos os agentes usarem.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - content
+            properties:
+              content:
+                type: string
+                description: Fato curto, até 300 caracteres
+                example: Atendemos de segunda a sexta, das 8h às 18h
+              active:
+                type: boolean
+                description: Os agentes usam o fato
+                example: true
+              valid_until:
+                type:
+                  - string
+                  - 'null'
+                format: date
+                description: Último dia em que o fato vale. Nulo vale sempre
+                example: '2030-12-31'
+    responses:
+      '201':
+        description: Fato criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_company_memory'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_company_memories_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do fato
+      schema:
+        type: integer
+  patch:
+    tags:
+      - Memória da empresa
+    operationId: alterar-memoria-da-empresa
+    summary: Alterar fato da empresa
+    description: Altera o texto, a validade ou se o fato está em uso.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              content:
+                type: string
+                description: Fato curto, até 300 caracteres
+                example: Atendemos de segunda a sexta, das 8h às 18h
+              active:
+                type: boolean
+                description: Os agentes usam o fato
+                example: true
+              valid_until:
+                type:
+                  - string
+                  - 'null'
+                format: date
+                description: Último dia em que o fato vale. Nulo vale sempre
+                example: '2030-12-31'
+          example:
+            active: false
+    responses:
+      '200':
+        description: Fato alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_company_memory'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Memória da empresa
+    operationId: excluir-memoria-da-empresa
+    summary: Excluir fato da empresa
+    description: Exclui o fato.
+    x-new: true
+    x-permission: administrator
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '204':
+        description: Fato excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_contact_memories:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Memória do contato
+    operationId: listar-memorias-do-contato
+    summary: Listar anotações do contato
+    description: Anotações que a IA usa nas conversas com este contato. Vale para qualquer pessoa da equipe que pode ver o contato.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: contact_id
+        in: query
+        required: true
+        description: ID do contato
+        schema:
+          type: integer
+          example: 90
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      content:
+                        type: string
+                        description: Texto
+                        example: Tem dois filhos.
+                      source:
+                        type: string
+                        description: Origem
+                        example: manual
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      created_by:
+                        type: string
+                        description: Quem criou
+                        example: Ana Souza
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    max_content:
+                      type: integer
+                      description: Máximo de letras no texto
+                      example: 500
+                    max_items:
+                      type: integer
+                      description: Máximo de itens
+                      example: 30
+      '400':
+        description: Falta `contact_id`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: O contato ou a anotação não existe, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Memória do contato
+    operationId: criar-memoria-do-contato
+    summary: Criar anotação do contato
+    description: Cria uma anotação para a IA usar.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - contact_id
+              - content
+            properties:
+              contact_id:
+                type: integer
+                description: ID do contato
+                example: 90
+              content:
+                type: string
+                description: Anotação
+                example: Prefere entrega pela manhã
+    responses:
+      '201':
+        description: Anotação criada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_memory'
+      '400':
+        description: Falta `contact_id`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: O contato ou a anotação não existe, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_contact_memories_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da anotação
+      schema:
+        type: integer
+  patch:
+    tags:
+      - Memória do contato
+    operationId: alterar-memoria-do-contato
+    summary: Alterar anotação do contato
+    description: Altera o texto de uma anotação.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - contact_id
+              - content
+            properties:
+              contact_id:
+                type: integer
+                description: ID do contato
+                example: 90
+              content:
+                type: string
+                description: Anotação
+                example: Prefere entrega pela manhã
+    responses:
+      '200':
+        description: Anotação alterada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_memory'
+      '400':
+        description: Falta `contact_id`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Memória do contato
+    operationId: excluir-memoria-do-contato
+    summary: Excluir anotação do contato
+    description: Exclui uma anotação.
+    x-new: true
+    x-permission: agent
+    x-module: ai_agents
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: contact_id
+        in: query
+        required: true
+        description: ID do contato
+        schema:
+          type: integer
+          example: 90
+    responses:
+      '204':
+        description: Anotação excluída
+      '400':
+        description: Falta `contact_id`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

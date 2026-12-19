@@ -1044,3 +1044,285 @@
   $ref: ./application/fork/campanhas_crm.yml#/campaigns_start
 /api/v1/accounts/{account_id}/crm/campaigns/{id}/cancel:
   $ref: ./application/fork/campanhas_crm.yml#/campaigns_cancel
+/api/v1/accounts/{account_id}/crm/lead_sources:
+  $ref: ./application/fork/leads.yml#/crm_lead_sources
+/api/v1/accounts/{account_id}/crm/lead_sources/{id}:
+  $ref: ./application/fork/leads.yml#/crm_lead_sources_item
+/api/v1/accounts/{account_id}/crm/lead_sources/{id}/test:
+  $ref: ./application/fork/leads.yml#/lead_sources_test
+/api/v1/accounts/{account_id}/crm/lead_sources/{id}/events:
+  $ref: ./application/fork/leads.yml#/lead_sources_events
+/crm/leads/{token}:
+  $ref: ./application/fork/leads.yml#/crm_leads_item
+/api/v1/accounts/{account_id}/contacts/{contact_id}/crm_lead:
+  $ref: ./application/fork/leads.yml#/contacts_crm_lead
+/api/v1/accounts/{account_id}/crm/lead_rules:
+  $ref: ./application/fork/leads.yml#/crm_lead_rules
+/api/v1/accounts/{account_id}/crm/lead_rules/{id}:
+  $ref: ./application/fork/leads.yml#/crm_lead_rules_item
+/api/v1/accounts/{account_id}/crm/lead_rules/{id}/existing_contacts:
+  $ref: ./application/fork/leads.yml#/lead_rules_existing_contacts
+/api/v1/accounts/{account_id}/crm_radar:
+  $ref: ./application/fork/leads.yml#/crm_radar
+/api/v1/accounts/{account_id}/crm/ads:
+  $ref: ./application/fork/anuncios.yml#/crm_ads
+/api/v1/accounts/{account_id}/crm/ads/{id}:
+  $ref: ./application/fork/anuncios.yml#/crm_ads_item
+/api/v1/accounts/{account_id}/crm/ad_report:
+  $ref: ./application/fork/anuncios.yml#/crm_ad_report
+/api/v1/accounts/{account_id}/crm/ad_links:
+  $ref: ./application/fork/anuncios.yml#/crm_ad_links
+/api/v1/accounts/{account_id}/crm/ad_links/{id}:
+  $ref: ./application/fork/anuncios.yml#/crm_ad_links_item
+/api/v1/accounts/{account_id}/crm/meta_connection:
+  $ref: ./application/fork/anuncios.yml#/crm_meta_connection
+/api/v1/accounts/{account_id}/crm/meta_connection/check_token:
+  $ref: ./application/fork/anuncios.yml#/meta_connection_check_token
+/api/v1/accounts/{account_id}/crm/meta_connection/test_event:
+  $ref: ./application/fork/anuncios.yml#/meta_connection_test_event
+/api/v1/accounts/{account_id}/crm/meta_connection/inboxes/{inbox_id}:
+  $ref: ./application/fork/anuncios.yml#/meta_connection_inboxes_item
+/api/v1/accounts/{account_id}/crm/meta_connection/inboxes/{inbox_id}/link_dataset:
+  $ref: ./application/fork/anuncios.yml#/inboxes_link_dataset
+/api/v1/accounts/{account_id}/crm/meta_connection/events:
+  $ref: ./application/fork/anuncios.yml#/meta_connection_events
+/api/v1/accounts/{account_id}/crm/meta_connection/events/{id}/resend:
+  $ref: ./application/fork/anuncios.yml#/events_resend
+/api/v1/accounts/{account_id}/crm/meta_connection/ad_accounts:
+  $ref: ./application/fork/anuncios.yml#/meta_connection_ad_accounts
+/api/v1/accounts/{account_id}/crm/google_connection:
+  $ref: ./application/fork/anuncios.yml#/crm_google_connection
+/api/v1/accounts/{account_id}/crm/google_connection/ad_accounts:
+  $ref: ./application/fork/anuncios.yml#/google_connection_ad_accounts
+/api/v1/accounts/{account_id}/crm/ai_agents:
+  $ref: ./application/fork/agentes_de_ia.yml#/crm_ai_agents
+/api/v1/accounts/{account_id}/crm/ai_agents/{id}:
+  $ref: ./application/fork/agentes_de_ia.yml#/crm_ai_agents_item
+/api/v1/accounts/{account_id}/crm/ai_agents/{id}/draft:
+  $ref: ./application/fork/agentes_de_ia.yml#/ai_agents_draft
+/api/v1/accounts/{account_id}/crm/ai_agents/{id}/publish:
+  $ref: ./application/fork/agentes_de_ia.yml#/ai_agents_publish
+/api/v1/accounts/{account_id}/crm/ai_agents/{id}/test:
+  $ref: ./application/fork/agentes_de_ia.yml#/ai_agents_test
+/api/v1/accounts/{account_id}/crm/ai_agents/{id}/test_media:
+  $ref: ./application/fork/agentes_de_ia.yml#/ai_agents_test_media
+/api/v1/accounts/{account_id}/crm/ai_agents/{ai_agent_id}/versions:
+  $ref: ./application/fork/agentes_de_ia.yml#/ai_agents_versions
+/api/v1/accounts/{account_id}/crm/ai_agents/{ai_agent_id}/versions/{id}:
+  $ref: ./application/fork/agentes_de_ia.yml#/ai_agents_versions_item
+/api/v1/accounts/{account_id}/crm/ai_agents/{ai_agent_id}/versions/{id}/restore:
+  $ref: ./application/fork/agentes_de_ia.yml#/versions_restore
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/ai_agents:
+  $ref: ./application/fork/agentes_de_ia.yml#/inboxes_ai_agents
+/api/v1/accounts/{account_id}/crm/ai_reply_suggestion:
+  $ref: ./application/fork/agentes_de_ia.yml#/crm_ai_reply_suggestion
+/api/v1/accounts/{account_id}/crm/ai_handoffs:
+  $ref: ./application/fork/passagens.yml#/crm_ai_handoffs
+/api/v1/accounts/{account_id}/crm/ai_handoffs/summary:
+  $ref: ./application/fork/passagens.yml#/ai_handoffs_summary
+/api/v1/accounts/{account_id}/crm/ai_handoffs/{id}/acknowledge:
+  $ref: ./application/fork/passagens.yml#/ai_handoffs_acknowledge
+/api/v1/accounts/{account_id}/crm/ai_handoffs/{id}/resolve:
+  $ref: ./application/fork/passagens.yml#/ai_handoffs_resolve
+/api/v1/accounts/{account_id}/crm/ai_settings:
+  $ref: ./application/fork/uso_da_ia.yml#/crm_ai_settings
+/api/v1/accounts/{account_id}/crm/ai_usages:
+  $ref: ./application/fork/uso_da_ia.yml#/crm_ai_usages
+/api/v1/accounts/{account_id}/crm/ai_runs:
+  $ref: ./application/fork/uso_da_ia.yml#/crm_ai_runs
+/api/v1/accounts/{account_id}/crm/ai_runs/{id}:
+  $ref: ./application/fork/uso_da_ia.yml#/crm_ai_runs_item
+/api/v1/accounts/{account_id}/crm/ai_evolution:
+  $ref: ./application/fork/uso_da_ia.yml#/crm_ai_evolution
+/api/v1/accounts/{account_id}/crm/ai_budget_alerts:
+  $ref: ./application/fork/uso_da_ia.yml#/crm_ai_budget_alerts
+/api/v1/accounts/{account_id}/crm/ai_budget_alerts/summary:
+  $ref: ./application/fork/uso_da_ia.yml#/ai_budget_alerts_summary
+/api/v1/accounts/{account_id}/crm/ai_budget_alerts/{id}/acknowledge:
+  $ref: ./application/fork/uso_da_ia.yml#/ai_budget_alerts_acknowledge
+/api/v1/accounts/{account_id}/crm/ai_mcp_accesses:
+  $ref: ./application/fork/uso_da_ia.yml#/crm_ai_mcp_accesses
+/api/v1/accounts/{account_id}/crm/ai_mcp_accesses/{id}:
+  $ref: ./application/fork/uso_da_ia.yml#/crm_ai_mcp_accesses_item
+/api/v1/accounts/{account_id}/crm/knowledge_items:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_knowledge_items
+/api/v1/accounts/{account_id}/crm/knowledge_items/{id}:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_knowledge_items_item
+/api/v1/accounts/{account_id}/crm/knowledge_files:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_knowledge_files
+/api/v1/accounts/{account_id}/crm/knowledge_files/{id}:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_knowledge_files_item
+/api/v1/accounts/{account_id}/crm/knowledge_files/{id}/download:
+  $ref: ./application/fork/base_de_conhecimento.yml#/knowledge_files_download
+/api/v1/accounts/{account_id}/crm/knowledge_suggestions:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_knowledge_suggestions
+/api/v1/accounts/{account_id}/crm/knowledge_suggestions/{id}/approve:
+  $ref: ./application/fork/base_de_conhecimento.yml#/knowledge_suggestions_approve
+/api/v1/accounts/{account_id}/crm/knowledge_suggestions/{id}/reject:
+  $ref: ./application/fork/base_de_conhecimento.yml#/knowledge_suggestions_reject
+/api/v1/accounts/{account_id}/crm/company_memories:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_company_memories
+/api/v1/accounts/{account_id}/crm/company_memories/{id}:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_company_memories_item
+/api/v1/accounts/{account_id}/crm/contact_memories:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_contact_memories
+/api/v1/accounts/{account_id}/crm/contact_memories/{id}:
+  $ref: ./application/fork/base_de_conhecimento.yml#/crm_contact_memories_item
+/api/v1/accounts/{account_id}/crm/attendance:
+  $ref: ./application/fork/atendimento.yml#/crm_attendance
+/api/v1/accounts/{account_id}/crm/attendance/{id}/take:
+  $ref: ./application/fork/atendimento.yml#/attendance_take
+/api/v1/accounts/{account_id}/crm/attendance/{id}/targets:
+  $ref: ./application/fork/atendimento.yml#/attendance_targets
+/api/v1/accounts/{account_id}/crm/attendance/{id}/transfer:
+  $ref: ./application/fork/atendimento.yml#/attendance_transfer
+/api/v1/accounts/{account_id}/crm/contact_owner:
+  $ref: ./application/fork/atendimento.yml#/crm_contact_owner
+/api/v1/accounts/{account_id}/my_performance:
+  $ref: ./application/fork/atendimento.yml#/my_performance
+/api/v1/accounts/{account_id}/my_performance/ratings:
+  $ref: ./application/fork/atendimento.yml#/my_performance_ratings
+/api/v1/accounts/{account_id}/conversation_reminders:
+  $ref: ./application/fork/lembretes.yml#/conversation_reminders
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/reminders:
+  $ref: ./application/fork/lembretes.yml#/conversations_reminders
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/reminders/{id}:
+  $ref: ./application/fork/lembretes.yml#/conversations_reminders_item
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/reminders/{id}/complete:
+  $ref: ./application/fork/lembretes.yml#/reminders_complete
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/payment_request:
+  $ref: ./application/fork/pagamento_e_video.yml#/conversations_payment_request
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/video_call:
+  $ref: ./application/fork/pagamento_e_video.yml#/conversations_video_call
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/video_call/send_link:
+  $ref: ./application/fork/pagamento_e_video.yml#/video_call_send_link
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/exports:
+  $ref: ./application/fork/pagamento_e_video.yml#/conversations_exports
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/exports/{id}:
+  $ref: ./application/fork/pagamento_e_video.yml#/conversations_exports_item
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/exports/{id}/download:
+  $ref: ./application/fork/pagamento_e_video.yml#/exports_download
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/messages/{id}/details:
+  $ref: ./application/fork/pagamento_e_video.yml#/messages_details
+/api/v1/accounts/{account_id}/whatsapp_flows:
+  $ref: ./application/fork/whatsapp_flows.yml#/whatsapp_flows
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_flows:
+  $ref: ./application/fork/whatsapp_flows.yml#/inboxes_whatsapp_flows
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_flows/sync:
+  $ref: ./application/fork/whatsapp_flows.yml#/whatsapp_flows_sync
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_flows/{id}:
+  $ref: ./application/fork/whatsapp_flows.yml#/inboxes_whatsapp_flows_item
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_flows/{id}/flow_json:
+  $ref: ./application/fork/whatsapp_flows.yml#/whatsapp_flows_flow_json
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_flows/{id}/upload_json:
+  $ref: ./application/fork/whatsapp_flows.yml#/whatsapp_flows_upload_json
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_flows/{id}/publish:
+  $ref: ./application/fork/whatsapp_flows.yml#/whatsapp_flows_publish
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_flows/{id}/deprecate:
+  $ref: ./application/fork/whatsapp_flows.yml#/whatsapp_flows_deprecate
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/whatsapp_flows:
+  $ref: ./application/fork/whatsapp_flows.yml#/conversations_whatsapp_flows
+/api/v1/accounts/{account_id}/call_logs:
+  $ref: ./application/fork/ligacoes.yml#/call_logs
+/api/v1/accounts/{account_id}/whatsapp_voice_calls:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_calls
+/api/v1/accounts/{account_id}/whatsapp_voice_calls/{id}:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_calls_item
+/api/v1/accounts/{account_id}/whatsapp_voice_calls/{id}/reject:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_calls_reject
+/api/v1/accounts/{account_id}/whatsapp_voice_calls/{id}/terminate:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_calls_terminate
+/api/v1/accounts/{account_id}/whatsapp_voice_calls/outbound_status:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_calls_outbound_status
+/api/v1/accounts/{account_id}/whatsapp_voice_calls/request_permission:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_calls_request_permission
+/api/v1/accounts/{account_id}/whatsapp_voice_calls/{id}/recording:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_calls_recording
+/api/v1/accounts/{account_id}/whatsapp_voice_calls/{id}/transcript:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_calls_transcript
+/api/v1/accounts/{account_id}/twilio_voice_calls:
+  $ref: ./application/fork/ligacoes.yml#/twilio_voice_calls
+/api/v1/accounts/{account_id}/twilio_voice_calls/{id}:
+  $ref: ./application/fork/ligacoes.yml#/twilio_voice_calls_item
+/api/v1/accounts/{account_id}/twilio_voice_calls/origins:
+  $ref: ./application/fork/ligacoes.yml#/twilio_voice_calls_origins
+/api/v1/accounts/{account_id}/twilio_voice_calls/preflight:
+  $ref: ./application/fork/ligacoes.yml#/twilio_voice_calls_preflight
+/api/v1/accounts/{account_id}/twilio_voice_calls/{id}/hangup:
+  $ref: ./application/fork/ligacoes.yml#/twilio_voice_calls_hangup
+/api/v1/accounts/{account_id}/twilio_voice_calls/{id}/transfer_targets:
+  $ref: ./application/fork/ligacoes.yml#/twilio_voice_calls_transfer_targets
+/api/v1/accounts/{account_id}/twilio_voice_calls/{id}/transfer:
+  $ref: ./application/fork/ligacoes.yml#/twilio_voice_calls_transfer
+/api/v1/accounts/{account_id}/twilio_voice_calls/{id}/recording:
+  $ref: ./application/fork/ligacoes.yml#/twilio_voice_calls_recording
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_voice_call_settings:
+  $ref: ./application/fork/ligacoes.yml#/inboxes_whatsapp_voice_call_settings
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_voice_call_settings/meta_status:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_call_settings_meta_status
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_voice_call_settings/meta_calling:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_call_settings_meta_calling
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_voice_call_settings/meta_sip_off:
+  $ref: ./application/fork/ligacoes.yml#/whatsapp_voice_call_settings_meta_sip_off
+/api/v1/accounts/{account_id}/crm/send_settings:
+  $ref: ./application/fork/envios_da_caixa.yml#/crm_send_settings
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/crm_send_guard:
+  $ref: ./application/fork/envios_da_caixa.yml#/inboxes_crm_send_guard
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/crm_outbound_messages:
+  $ref: ./application/fork/envios_da_caixa.yml#/inboxes_crm_outbound_messages
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/automation:
+  $ref: ./application/fork/envios_da_caixa.yml#/inboxes_automation
+/api/v1/accounts/{account_id}/contacts/{contact_id}/crm_opt_out:
+  $ref: ./application/fork/envios_da_caixa.yml#/contacts_crm_opt_out
+/api/v1/accounts/{account_id}/inboxes/{id}/whatsapp_account_notices:
+  $ref: ./application/fork/envios_da_caixa.yml#/inboxes_whatsapp_account_notices
+/api/v1/accounts/{account_id}/inboxes/{inbox_id}/whatsapp_business_profile:
+  $ref: ./application/fork/envios_da_caixa.yml#/inboxes_whatsapp_business_profile
+/api/v1/accounts/{account_id}/whatsapp/waha/{inbox_id}/session:
+  $ref: ./application/fork/waha.yml#/waha_session
+/api/v1/accounts/{account_id}/whatsapp/waha/{inbox_id}/reconnect:
+  $ref: ./application/fork/waha.yml#/waha_reconnect
+/api/v1/accounts/{account_id}/whatsapp/waha/{inbox_id}/disconnect:
+  $ref: ./application/fork/waha.yml#/waha_disconnect
+/api/v1/accounts/{account_id}/webmail/accounts:
+  $ref: ./application/fork/webmail.yml#/webmail_accounts
+/api/v1/accounts/{account_id}/webmail/folders:
+  $ref: ./application/fork/webmail.yml#/webmail_folders
+/api/v1/accounts/{account_id}/webmail/threads:
+  $ref: ./application/fork/webmail.yml#/webmail_threads
+/api/v1/accounts/{account_id}/webmail/threads/{id}:
+  $ref: ./application/fork/webmail.yml#/webmail_threads_item
+/api/v1/accounts/{account_id}/webmail/threads/bulk:
+  $ref: ./application/fork/webmail.yml#/threads_bulk
+/api/v1/accounts/{account_id}/webmail/compose:
+  $ref: ./application/fork/webmail.yml#/webmail_compose
+/api/v1/accounts/{account_id}/webmail/drafts:
+  $ref: ./application/fork/webmail.yml#/webmail_drafts
+/api/v1/accounts/{account_id}/webmail/drafts/{id}:
+  $ref: ./application/fork/webmail.yml#/webmail_drafts_item
+/api/v1/accounts/{account_id}/bulk_operations/selection:
+  $ref: ./application/fork/operacoes_em_massa.yml#/bulk_operations_selection
+/api/v1/accounts/{account_id}/bulk_operations:
+  $ref: ./application/fork/operacoes_em_massa.yml#/bulk_operations
+/api/v1/accounts/{account_id}/bulk_operations/{id}:
+  $ref: ./application/fork/operacoes_em_massa.yml#/bulk_operations_item
+/api/v1/accounts/{account_id}/notifications/bulk_update:
+  $ref: ./application/fork/avisos_e_consultas.yml#/notifications_bulk_update
+/api/v1/accounts/{account_id}/notifications/summary:
+  $ref: ./application/fork/avisos_e_consultas.yml#/notifications_summary
+/api/v1/accounts/{account_id}/integrations/external_contact_lookup/lookup:
+  $ref: ./application/fork/avisos_e_consultas.yml#/external_contact_lookup_lookup
+/api/v1/accounts/{account_id}/portals/{portal_id}/articles/{article_id}/versions:
+  $ref: ./application/fork/avisos_e_consultas.yml#/articles_versions
+/api/v1/accounts/{account_id}/portals/{portal_id}/articles/{article_id}/versions/{id}:
+  $ref: ./application/fork/avisos_e_consultas.yml#/articles_versions_item
+/api/v1/accounts/{account_id}/portals/{portal_id}/articles/{article_id}/versions/{id}/restore:
+  $ref: ./application/fork/avisos_e_consultas.yml#/versions_restore
+/api/v2/accounts/{account_id}/sales_report:
+  $ref: ./application/fork/relatorios.yml#/sales_report
+/api/v2/accounts/{account_id}/ai_report:
+  $ref: ./application/fork/relatorios.yml#/ai_report
+/api/v2/accounts/{account_id}/call_report:
+  $ref: ./application/fork/relatorios.yml#/call_report
+/api/v2/accounts/{account_id}/email_report:
+  $ref: ./application/fork/relatorios.yml#/email_report

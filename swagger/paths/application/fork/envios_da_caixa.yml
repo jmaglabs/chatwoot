@@ -1,0 +1,740 @@
+crm_send_settings:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Envios automáticos
+    operationId: ver-envios-da-conta
+    summary: Ver envios automáticos da conta
+    description: Mostra a pausa geral e as palavras que o cliente usa para não receber mais mensagens automáticas.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_send_settings'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Envios automáticos
+    operationId: alterar-envios-da-conta
+    summary: Alterar envios automáticos da conta
+    description: Pausa ou retoma todos os envios automáticos da conta e define as palavras de saída.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - crm_send_settings
+            properties:
+              crm_send_settings:
+                type: object
+                description: Configuração
+                properties:
+                  paused:
+                    type: boolean
+                    description: Pausa todos os envios automáticos
+                    example: true
+                  pause_reason:
+                    type: string
+                    description: Motivo da pausa
+                    example: Revisão dos textos
+                  opt_out_enabled:
+                    type: boolean
+                    description: Liga as palavras de saída
+                    example: true
+                  opt_out_keywords:
+                    type: array
+                    items:
+                      type: string
+                    description: Palavras de saída
+                    example:
+                      - parar
+                      - sair
+          example:
+            crm_send_settings:
+              paused: true
+              pause_reason: Revisão dos textos
+    responses:
+      '200':
+        description: Configuração gravada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_send_settings'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_crm_send_guard:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  get:
+    tags:
+      - Envios automáticos
+    operationId: ver-freios-da-caixa
+    summary: Ver freios de envio da caixa
+    description: 'Limites dos envios automáticos: horário, intervalo e quantidade. Mensagens escritas por pessoas não passam pelos freios.'
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_send_guard'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Envios automáticos
+    operationId: alterar-freios-da-caixa
+    summary: Alterar freios de envio da caixa
+    description: Altera só o que você enviar.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - crm_send_guard
+            properties:
+              crm_send_guard:
+                type: object
+                description: Freios
+                properties:
+                  enabled:
+                    type: boolean
+                    description: Liga os freios
+                    example: true
+                  min_interval_seconds:
+                    type: integer
+                    description: Intervalo mínimo entre mensagens, em segundos, até 86.400
+                    example: 30
+                  random_delay_min_seconds:
+                    type: integer
+                    description: Menor espera sorteada antes do envio, em segundos
+                    example: 5
+                  random_delay_max_seconds:
+                    type: integer
+                    description: Maior espera sorteada, em segundos, até 3.600
+                    example: 20
+                  window_start:
+                    type:
+                      - string
+                      - 'null'
+                    description: Início do horário de envio
+                    example: '08:00'
+                  window_end:
+                    type:
+                      - string
+                      - 'null'
+                    description: Fim do horário de envio
+                    example: '18:00'
+                  window_days:
+                    type: array
+                    items:
+                      type: integer
+                    description: Dias com envio, de 0 (domingo) a 6 (sábado)
+                    example:
+                      - 1
+                      - 2
+                      - 3
+                      - 4
+                      - 5
+                  timezone:
+                    type: string
+                    description: Fuso horário
+                    example: America/Sao_Paulo
+                  hourly_cap:
+                    type:
+                      - integer
+                      - 'null'
+                    description: Máximo por hora. Nulo tira o limite
+                    example: 60
+                  daily_cap:
+                    type:
+                      - integer
+                      - 'null'
+                    description: Máximo por dia. Nulo tira o limite
+                    example: 400
+                  max_bubble_chars:
+                    type:
+                      - integer
+                      - 'null'
+                    description: Divide textos maiores que isso, de 80 a 4.000 letras
+                    example: 600
+          example:
+            crm_send_guard:
+              enabled: true
+              window_start: '08:00'
+              window_end: '18:00'
+    responses:
+      '200':
+        description: Freios gravados
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_send_guard'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_crm_outbound_messages:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  get:
+    tags:
+      - Envios automáticos
+    operationId: listar-envios-da-caixa
+    summary: Listar envios automáticos da caixa
+    description: Mensagens automáticas da caixa, das mais novas para as mais antigas, 50 por página.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: status
+        in: query
+        description: 'Situação: `queued` na fila, `sent` enviada, `cancelled` cancelada, `failed` falhou, `skipped` pulada'
+        schema:
+          type: string
+          enum:
+            - queued
+            - sent
+            - cancelled
+            - failed
+            - skipped
+          example: queued
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      status:
+                        type: string
+                        description: Situação
+                        example: queued
+                      content:
+                        type: string
+                        description: Texto
+                        example: Novo
+                      bubble_index:
+                        type: integer
+                        description: Posição deste balão na resposta, a partir de 0
+                        example: 0
+                      source_type:
+                        type: string
+                        description: Tipo da origem
+                        example: followup
+                      source_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID de origem
+                        example: 12
+                      conversation_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      scheduled_at:
+                        type: string
+                        description: Quando deve sair
+                        example: '2025-12-19T14:30:00Z'
+                      sent_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando foi enviado
+                        example: '2025-12-19T14:30:00Z'
+                      error_code:
+                        type:
+                          - string
+                          - 'null'
+                        description: Motivo da falha
+                        example: message_invalid
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    current_page:
+                      type: integer
+                      description: Página atual
+                      example: 1
+                    next_page:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Próxima página, ou nulo quando acabou
+                      example: 2
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_automation:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  delete:
+    tags:
+      - Envios automáticos
+    operationId: desligar-automatico-da-caixa
+    summary: Desligar respostas automáticas da caixa
+    description: Tira da caixa os agentes de IA e o robô externo. As conversas passam a esperar uma pessoa.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Respostas automáticas desligadas
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+contacts_crm_opt_out:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: contact_id
+      in: path
+      required: true
+      description: ID do contato
+      schema:
+        type: integer
+  get:
+    tags:
+      - Contacts
+    operationId: ver-bloqueio-de-envios
+    summary: Ver bloqueio de envios
+    description: Diz se o contato está marcado para não receber mensagens automáticas.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_opt_out'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Contacts
+    operationId: bloquear-envios-ao-contato
+    summary: Bloquear envios ao contato
+    description: Marca o contato para não receber mensagens automáticas. Se ele já estava marcado, responde 200.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '201':
+        description: Contato marcado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_opt_out'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Contacts
+    operationId: liberar-envios-ao-contato
+    summary: Liberar envios ao contato
+    description: Tira a marca. Use só quando o cliente pedir para voltar a receber.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Marca retirada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_opt_out'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_whatsapp_account_notices:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da caixa
+      schema:
+        type: integer
+  get:
+    tags:
+      - Inboxes
+    operationId: listar-avisos-da-meta
+    summary: Listar avisos da Meta
+    description: O que a Meta avisou sobre a conta, o número ou os modelos do WhatsApp oficial.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      title:
+                        type: string
+                        description: Título
+                        example: A Meta enviou um alerta sobre sua conta do WhatsApp
+                      body:
+                        type: string
+                        description: Texto
+                        example: Olá! Vi o anúncio e quero saber mais.
+                      occurred_at:
+                        type: string
+                        description: Quando aconteceu
+                        example: '2025-12-19T14:30:00Z'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_whatsapp_business_profile:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  patch:
+    tags:
+      - Inboxes
+    operationId: alterar-perfil-do-whatsapp
+    summary: Alterar perfil do WhatsApp
+    description: 'Altera o perfil que o cliente vê no WhatsApp oficial. A resposta é 200 também quando a Meta recusa algum campo: veja `failed`.'
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            properties:
+              about:
+                type: string
+                description: Recado
+                example: Atendimento de segunda a sexta
+              address:
+                type: string
+                description: Endereço
+                example: Rua Exemplo, 100, São Paulo
+              description:
+                type: string
+                description: Descrição da empresa
+                example: Loja de roupas esportivas
+              email:
+                type: string
+                description: E-mail
+                example: contato@exemplo.com.br
+              vertical:
+                type: string
+                description: Ramo, como a Meta chama
+                example: RETAIL
+              websites:
+                type: array
+                items:
+                  type: string
+                description: Até 2 sites
+                example:
+                  - https://exemplo.com.br
+              picture:
+                type: string
+                format: binary
+                description: Foto, até 5 MB
+    responses:
+      '200':
+        description: Resultado por campo
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                saved:
+                  type: array
+                  description: Campos que foram salvos
+                  items:
+                    type: string
+                    example: about
+                failed:
+                  type: array
+                  description: Quantidade com falha
+                  items:
+                    type: string
+                business_profile:
+                  type: object
+                  description: Perfil da empresa no WhatsApp
+                  properties:
+                    about:
+                      type: string
+                      description: Frase do perfil
+                      example: Atendimento de segunda a sexta
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Nada foi enviado, ou a caixa não é do WhatsApp oficial.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
