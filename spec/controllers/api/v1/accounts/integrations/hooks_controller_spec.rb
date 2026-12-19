@@ -214,17 +214,22 @@ RSpec.describe 'Integration Hooks API', type: :request do
         expect(create(:conversation, account: victim_inbox.account, inbox: victim_inbox).status).to eq('open')
       end
 
-      it 'validates Cloudflare RealtimeKit credentials before creating the hook' do
-        allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-          .and_return(Integrations::Cloudflare::RealtimeKitCredentialsValidator::Result.new(false, :invalid_api_token))
+      it 'refuses new OpenAI and Cloudflare RealtimeKit connections' do
+        connections = {
+          openai: { api_key: 'fixture-key' },
+          dyte: { account_id: 'account-id', app_id: 'app-id', api_token: 'fixture-token' }
+        }
 
-        post api_v1_account_integrations_hooks_url(account_id: account.id),
-             params: { app_id: 'dyte', settings: { account_id: 'bad', app_id: 'bad', api_token: 'bad' } },
-             headers: admin.create_new_auth_token,
-             as: :json
+        connections.each do |app_id, settings|
+          expect do
+            post api_v1_account_integrations_hooks_url(account_id: account.id),
+                 params: { hook: { app_id: app_id, settings: settings } },
+                 headers: admin.create_new_auth_token,
+                 as: :json
+          end.not_to change(Integrations::Hook, :count)
 
-        expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.parsed_body['message']).to include(I18n.t('errors.cloudflare.realtimekit.invalid_api_token'))
+          expect(response).to have_http_status(:unprocessable_entity)
+        end
       end
 
       it 'does not create Shopify hooks when the installation switch is disabled' do
@@ -336,6 +341,17 @@ RSpec.describe 'Integration Hooks API', type: :request do
                as: :json
 
         expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'removes a hook of an app that left the catalogue' do
+        old_hook = create(:integrations_hook, :openai, account: account)
+
+        delete api_v1_account_integrations_hook_url(account_id: account.id, id: old_hook.id),
+               headers: admin.create_new_auth_token,
+               as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(Integrations::Hook.exists?(old_hook.id)).to be false
       end
 
       it 'updates hook if admin' do

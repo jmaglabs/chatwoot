@@ -439,13 +439,6 @@
       "UPDATE_SUCCESS": "O canal foi conectado com sucesso",
       "FAILED_TO_FETCH_CHANNELS": "Ocorreu um erro ao obter os canais do Slack, por favor, tente novamente"
     },
-    "DYTE": {
-      "CLICK_HERE_TO_JOIN": "Clique aqui para entrar",
-      "LEAVE_THE_ROOM": "Sair da sala",
-      "START_VIDEO_CALL_HELP_TEXT": "Iniciar uma nova chamada de vídeo com o cliente",
-      "JOIN_ERROR": "Houve um erro ao entrar na chamada, por favor tente novamente",
-      "CREATE_ERROR": "Houve um erro ao criar o link da reunião, por favor tente novamente"
-    },
     "OPEN_AI": {
       "AI_ASSIST": "Inteligência Artificial",
       "WITH_AI": " {option} com IA ",

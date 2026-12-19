@@ -9,7 +9,6 @@ class Captain::BaseTaskService
   # sticking with 120000 to be safe
   # 120000 * 4 = 480,000 characters (rounding off downwards to 400,000 to be safe)
   TOKEN_LIMIT = 400_000
-  GPT_MODEL = Llm::Config::DEFAULT_MODEL
 
   pattr_initialize [:account!, { conversation_display_id: nil }]
 
@@ -23,11 +22,12 @@ class Captain::BaseTaskService
     @conversation ||= account.conversations.find_by(display_id: conversation_display_id)
   end
 
-  def make_api_call(messages:, model: nil, feature: nil, schema: nil, tools: [])
+  def make_api_call(messages:, feature: nil, schema: nil, tools: [])
     return { error: I18n.t('captain.disabled'), error_code: 403 } unless captain_tasks_enabled?
     return { error: I18n.t('captain.api_key_missing'), error_code: 401 } unless api_key_configured?
 
-    model = account_model(resolved_model(model: model, feature: feature))
+    # The account chooses the model in its AI settings, for every feature.
+    model = account_provider.model
     instrumentation_params = build_instrumentation_params(model, messages, feature: feature)
     instrumentation_method = tools.any? ? :instrument_tool_session : :instrument_llm_call
 
@@ -40,19 +40,10 @@ class Captain::BaseTaskService
     response.merge(follow_up_context: build_follow_up_context(messages, response))
   end
 
-  def resolved_model(model:, feature:)
-    return model if feature.blank?
-
-    route = Llm::FeatureRouter.resolve(feature: feature, account: account)
-    return model if model.present? && route[:source] == :default
-
-    route[:model]
-  end
-
   def execute_ruby_llm_request(model:, messages:, schema: nil, tools: [], feature: nil)
     credential = llm_credential
 
-    with_llm_context(credential) do |context|
+    account_provider.with_context do |context|
       chat = build_chat(context, model: model, messages: messages, schema: schema, tools: tools, feature: feature)
 
       conversation_messages = messages.reject { |m| m[:role] == 'system' }
@@ -143,32 +134,13 @@ class Captain::BaseTaskService
     account.feature_enabled?('captain_tasks')
   end
 
-  # Calls made with an integration hook's own key do not count as account usage.
-  def counts_toward_usage?
-    llm_credential&.dig(:source) != :hook
-  end
-
   def api_key_configured?
     llm_credential.present?
   end
 
-  # Where the key comes from: the account's OpenAI integration (features that
-  # allow it) or the account's AI settings. There is no instance-wide key.
+  # The key always comes from the account's AI settings. There is no instance-wide key.
   def llm_credential
-    @llm_credential ||= (hook_llm_credential if use_account_openai_hook?) || account_llm_credential
-  end
-
-  def use_account_openai_hook?
-    false
-  end
-
-  def hook_llm_credential
-    key = openai_hook&.settings&.dig('api_key').presence
-    { api_key: key, source: :hook } if key
-  end
-
-  def openai_hook
-    @openai_hook ||= account.hooks.find_by(app_id: 'openai', status: 'enabled')
+    @llm_credential ||= account_llm_credential
   end
 
   def exception_tracking_account
