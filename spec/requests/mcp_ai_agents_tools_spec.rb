@@ -280,7 +280,8 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       get path, headers: access.created_by.create_new_auth_token
       shown = response.parsed_body['payload'].find { |row| row['id'] == payload['id'] }
       expect(shown).to include('mcp_access_name' => 'Claude', 'replaces_title' => 'Entrega')
-      patch "#{path}/#{payload['id']}", params: { active: true }, headers: access.created_by.create_new_auth_token, as: :json
+      patch "#{path}/#{payload['id']}", params: { active: true, revision: shown['revision'] },
+                                        headers: access.created_by.create_new_auth_token, as: :json
       expect(response).to have_http_status(:success)
       expect(CrmKnowledgeItem.active.where(account: account).pluck(:content)).to eq(['Em 3 dias.'])
     end

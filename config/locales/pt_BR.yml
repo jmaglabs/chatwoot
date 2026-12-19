@@ -925,6 +925,7 @@ pt_BR:
       content_blank: 'Escreva o conteúdo do artigo.'
       content_long: 'O conteúdo pode ter até 4.000 caracteres.'
       too_many: 'A base de conhecimento pode ter até %{max} artigos.'
+      changed_since_read: 'O texto mudou depois que você abriu esta página. Confira o texto atual e ligue de novo.'
       already_reviewed: 'Esta sugestão já foi revisada.'
       instruction_title_blank: 'Informe um motivo curto para a mudança.'
       instruction_content_blank: 'Escreva o texto a adicionar às instruções.'

@@ -905,6 +905,7 @@ en:
       content_blank: 'Write the content of the article.'
       content_long: 'The content can have up to 4,000 characters.'
       too_many: 'The knowledge base can have up to %{max} articles.'
+      changed_since_read: 'The text changed after you opened this page. Check the current text and turn it on again.'
       already_reviewed: 'This suggestion was already reviewed.'
       instruction_title_blank: 'Enter a short reason for the change.'
       instruction_content_blank: 'Write the text to add to the instructions.'

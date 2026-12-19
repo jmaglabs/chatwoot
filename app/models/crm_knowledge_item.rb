@@ -33,6 +33,21 @@ class CrmKnowledgeItem < ApplicationRecord
     I18n.t("crm_knowledge.errors.#{key}", max: MAX_PER_ACCOUNT)
   end
 
+  # Written by an external AI and still turned off.
+  def waiting_review?
+    source == 'mcp' && !active?
+  end
+
+  # Changes with this text and with the article it replaces.
+  def review_revision
+    Digest::SHA256.hexdigest([self, replaces].compact.map { |item| [item.id, item.title, item.content, item.updated_at.to_f] }.to_json).first(16)
+  end
+
+  # The article it replaces was changed after the new version was proposed: turning this one on loses that change.
+  def replaced_changed?
+    replaces.present? && replaces.updated_at > created_at
+  end
+
   private
 
   def turn_replaced_off

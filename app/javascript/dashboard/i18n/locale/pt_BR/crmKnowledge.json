@@ -24,7 +24,8 @@
     "RETRY": "Tentar de novo",
     "GENERIC_ERROR": "Não foi possível salvar. Tente de novo.",
     "BY_MCP": "Escrito por {name}, por MCP",
-    "REPLACES": "Nova versão de \"{title}\". Ao ligar, ela entra no lugar do artigo atual, que é desligado."
+    "REPLACES": "Nova versão de \"{title}\". Ao ligar, ela entra no lugar do artigo atual, que é desligado.",
+    "REPLACES_CHANGED": "O artigo atual mudou depois desta proposta: confira se nada se perde antes de ligar."
   },
   "CRM_CONTACT_MEMORY": {
     "TITLE": "Memória da IA",

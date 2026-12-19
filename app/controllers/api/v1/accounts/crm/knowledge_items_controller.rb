@@ -22,8 +22,12 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
 
   def update
     authorize @item
-    @item.update!(item_params.merge(updated_by: Current.user))
-    render json: { payload: item_json(@item) }
+    @item.with_lock do
+      next render_changed if changed_since_read?
+
+      @item.update!(item_params.merge(updated_by: Current.user))
+      render json: { payload: item_json(@item.reload) }
+    end
   end
 
   def destroy
@@ -46,9 +50,21 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
     params.permit(:title, :content, :active)
   end
 
+  # An external AI can still change what waits here, and a person the article it replaces: what goes
+  # to the customers has to be what the administrator read.
+  def changed_since_read?
+    @item.waiting_review? && ActiveModel::Type::Boolean.new.cast(params[:active]) && params[:revision] != @item.review_revision
+  end
+
+  def render_changed
+    render json: { message: I18n.t('crm_knowledge.errors.changed_since_read') }, status: :conflict
+  end
+
   def item_json(item)
-    item.slice(:id, :title, :content, :active, :source).merge(updated_at: item.updated_at.to_i, mcp_access_name: item.mcp_access&.name,
-                                                              replaces_title: item.replaces&.title)
+    item.slice(:id, :title, :content, :active, :source).merge(
+      updated_at: item.updated_at.to_i, mcp_access_name: item.mcp_access&.name, replaces_title: item.replaces&.title,
+      replaces_changed: item.replaced_changed?, revision: (item.review_revision if item.waiting_review?)
+    )
   end
 
   def render_item_invalid(exception)

@@ -76,7 +76,9 @@ describe('Configure with an external AI', () => {
     expect(isOn(wrapper, 'can_test')).toBe(false);
     expect(isOn(wrapper, 'can_publish')).toBe(false);
 
-    await wrapper.find('[data-testid="ai-mcp-name"] input').setValue(' Claude ');
+    await wrapper
+      .find('[data-testid="ai-mcp-name"] input')
+      .setValue(' Claude ');
     await click(wrapper, 'ai-mcp-can_test');
     await find(wrapper, 'ai-mcp-form').trigger('submit');
     await flushPromises();

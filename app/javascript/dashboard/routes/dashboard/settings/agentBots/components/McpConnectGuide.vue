@@ -99,6 +99,7 @@ const copy = async code => {
             xs
             slate
             faded
+            class="shrink-0"
             :data-testid="`mcp-copy-${example.id}`"
             @click="copy(example.code)"
           />

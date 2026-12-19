@@ -110,7 +110,10 @@ const addApproved = saved => {
 const toggleActive = async (item, active) => {
   busyId.value = item.id;
   try {
-    const { data } = await CrmKnowledgeItemsAPI.update(item.id, { active });
+    const { data } = await CrmKnowledgeItemsAPI.update(item.id, {
+      active,
+      revision: item.revision,
+    });
     items.value = items.value.map(row =>
       row.id === item.id ? data.payload : row
     );
@@ -118,6 +121,8 @@ const toggleActive = async (item, active) => {
     if (active && item.replaces_title) await load();
   } catch (error) {
     useAlert(apiErrorMessage(error, t('CRM_KNOWLEDGE.GENERIC_ERROR')));
+    // The text is not the one on the screen any more: show the current one.
+    if (error?.response?.status === 409) await load();
   } finally {
     busyId.value = null;
   }
@@ -271,7 +276,8 @@ onMounted(load);
                 {{ item.title }}
               </span>
               <span
-                class="text-xs break-words whitespace-pre-line line-clamp-3 text-n-slate-11"
+                class="text-xs break-words whitespace-pre-line text-n-slate-11"
+                :class="{ 'line-clamp-3': !item.revision }"
               >
                 {{ item.content }}
               </span>
@@ -283,6 +289,13 @@ onMounted(load);
                 {{
                   t('CRM_KNOWLEDGE.REPLACES', { title: item.replaces_title })
                 }}
+              </span>
+              <span
+                v-if="item.replaces_changed"
+                data-testid="knowledge-replaces-changed"
+                class="text-xs break-words text-n-ruby-11"
+              >
+                {{ t('CRM_KNOWLEDGE.REPLACES_CHANGED') }}
               </span>
             </div>
             <Switch
@@ -305,7 +318,7 @@ onMounted(load);
             <span
               v-if="item.mcp_access_name"
               data-testid="knowledge-by-mcp"
-              class="min-w-0 px-2 py-0.5 text-xs break-words rounded-full bg-n-amber-3 text-n-amber-11"
+              class="min-w-0 px-2 py-0.5 text-xs break-words rounded-xl bg-n-amber-3 text-n-amber-11"
             >
               {{ t('CRM_KNOWLEDGE.BY_MCP', { name: item.mcp_access_name }) }}
             </span>

@@ -205,7 +205,7 @@ onMounted(load);
                 <span
                   v-if="agent.has_draft"
                   data-testid="ai-agent-draft"
-                  class="min-w-0 px-2 py-0.5 text-xs break-words rounded-full bg-n-amber-3 text-n-amber-11"
+                  class="min-w-0 px-2 py-0.5 text-xs break-words rounded-xl bg-n-amber-3 text-n-amber-11"
                 >
                   {{ draftLabel(agent) }}
                 </span>
