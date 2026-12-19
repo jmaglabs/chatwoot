@@ -113,6 +113,10 @@
         "TITLE": "Routers",
         "DESCRIPTION": "They choose the right agent for each subject."
       },
+      "AI_TOOLS": {
+        "TITLE": "Tools",
+        "DESCRIPTION": "Connect the agent to other systems through an API."
+      },
       "AI_KNOWLEDGE": {
         "TITLE": "AI knowledge",
         "DESCRIPTION": "Knowledge base with articles and files, and Company memory with short facts every agent knows."

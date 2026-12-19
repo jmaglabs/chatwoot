@@ -5,6 +5,10 @@ class Crm::AiAgents::HandoffTool < RubyLLM::Tool
   REASONS = %w[requested_by_ai customer_asked].freeze
   # Kept as requested_by_ai; it only changes what the customer is told.
   NO_INFORMATION = 'no_information'.freeze
+  # A tool of another system did not answer (Crm::AiTools::Toolbox).
+  TOOL_FAILED = 'tool_failed'.freeze
+  # Reasons with a text of their own when the agent has none.
+  OWN_TEXTS = [NO_INFORMATION, TOOL_FAILED].freeze
 
   description 'Pass this conversation to a human agent. Use it when the customer asks for a person, ' \
               'when the information is not in what you were given, or when the matter needs a human decision. ' \
@@ -22,12 +26,12 @@ class Crm::AiAgents::HandoffTool < RubyLLM::Tool
   end
 
   # What the customer is told: the text of the agent. Without one, only who asked
-  # something the AI does not know gets a word, so the question is not left in the air.
+  # something the AI does not know, or could not look up, gets a word, so the question is not left in the air.
   def self.customer_message(agent, reason)
-    return agent.handoff_message if agent.handoff_message.present? || reason.to_s != NO_INFORMATION
+    return agent.handoff_message if agent.handoff_message.present? || OWN_TEXTS.exclude?(reason.to_s)
 
     locale = agent.account.locale.to_s
-    I18n.with_locale(I18n.locale_available?(locale) ? locale : I18n.default_locale) { I18n.t('crm_ai_agents.handoff.no_information') }
+    I18n.with_locale(I18n.locale_available?(locale) ? locale : I18n.default_locale) { I18n.t("crm_ai_agents.handoff.#{reason}") }
   end
 
   def execute(reason:, summary:)

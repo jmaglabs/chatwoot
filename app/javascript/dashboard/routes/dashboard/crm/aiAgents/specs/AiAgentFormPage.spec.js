@@ -2,6 +2,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiAPI from 'dashboard/api/crmAi';
+import CrmAiToolsAPI from 'dashboard/api/crmAiTools';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
@@ -61,6 +62,7 @@ vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('dashboard/api/crmFunnels', () => ({ default: { get: vi.fn() } }));
+vi.mock('dashboard/api/crmAiTools', () => ({ default: { get: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -142,6 +144,7 @@ const ALWAYS = {
     include_funnel_ids: [],
     exclude_funnel_ids: [],
   },
+  tool_choices: [],
 };
 
 const lunaConfig = {
@@ -185,6 +188,7 @@ describe('AI agent form', () => {
       provider('gemini', ['gemini-3.5-flash'], false),
     ]);
     CrmAiAgentsAPI.create.mockResolvedValue({ data: { payload: { id: 1 } } });
+    CrmAiToolsAPI.get.mockResolvedValue({ data: { payload: [], meta: {} } });
     CrmFunnelsAPI.get.mockResolvedValue({
       data: { payload: [{ id: 7, name: 'Vendas' }] },
     });

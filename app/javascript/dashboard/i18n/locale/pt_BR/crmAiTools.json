@@ -1,0 +1,146 @@
+{
+  "CRM_AI_TOOLS": {
+    "SIDEBAR": "Ferramentas",
+    "TITLE": "Ferramentas",
+    "DESCRIPTION": "Ligue os agentes de IA a outros sistemas: cadastre um endereço de API, diga o que ele faz e escolha no agente quais ferramentas ele pode usar.",
+    "LOAD_ERROR": "Não foi possível carregar as ferramentas.",
+    "ENCRYPTION_OFF": "A criptografia não está configurada neste servidor. Dá para cadastrar ferramentas sem autenticação, mas não dá para guardar tokens. Fale com o administrador.",
+    "LIST": {
+      "CREATE": "Nova ferramenta",
+      "EMPTY": "Nenhuma ferramenta cadastrada ainda.",
+      "EMPTY_HELP": "Exemplo: uma ferramenta que consulta o status de um pedido no seu sistema pelo número, para a IA responder ao cliente sem chamar ninguém.",
+      "LIMIT": "Você chegou ao limite de {max} ferramentas.",
+      "AGENTS": "Usada por: {names}",
+      "NO_AGENTS": "Nenhum agente usa ainda. Escolha no formulário do agente, em Ferramentas.",
+      "CONFIRM_DELETE": "Apagar esta ferramenta?",
+      "IN_USE": "Os agentes que usam deixam de usar.",
+      "DELETE": "Apagar",
+      "DELETED": "Ferramenta apagada.",
+      "OFF": "Desligada",
+      "SWITCH": "Ligar ou desligar {name}"
+    },
+    "STATUS": {
+      "TURNED_ON": "Ferramenta ligada.",
+      "TURNED_OFF": "Ferramenta desligada. Os agentes param de usar na hora."
+    },
+    "AUTH_TYPES": {
+      "NONE": "Sem autenticação",
+      "BEARER": "Token Bearer",
+      "HEADER": "Chave de API num cabeçalho"
+    },
+    "FORM": {
+      "NEW_TITLE": "Nova ferramenta",
+      "EDIT_TITLE": "Ferramenta",
+      "ABOUT": "O que ela faz",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "Ex.: Status do pedido",
+      "DESCRIPTION": "Quando a IA deve usar",
+      "DESCRIPTION_PLACEHOLDER": "Ex.: Consulta o status e a previsão de entrega de um pedido pelo número. Use quando o cliente perguntar onde está o pedido.",
+      "DESCRIPTION_HELP": "Escreva em palavras simples. A IA lê este texto para decidir quando chamar a ferramenta.",
+      "REQUEST": "Como chamar o sistema",
+      "METHOD": "Método",
+      "URL": "Endereço da API",
+      "URL_PLACEHOLDER": "https://api.exemplo.com/pedidos/{example}",
+      "URL_HELP": "Use {example} no caminho ou na consulta para pôr o valor de um parâmetro. Só endereços https e de fora da rede interna.",
+      "AUTH": "Autenticação",
+      "HEADER_NAME": "Nome do cabeçalho",
+      "HEADER_PLACEHOLDER": "Ex.: X-Api-Key",
+      "SECRET_BEARER": "Token",
+      "SECRET_HEADER": "Chave",
+      "SECRET_PLACEHOLDER": "Cole aqui",
+      "SECRET_SAVED": "Guardado: termina em {hint}. Deixe em branco para manter.",
+      "SECRET_HELP": "Fica guardado com criptografia e nunca aparece de novo, nem para você.",
+      "BODY": "Corpo (JSON)",
+      "BODY_HELP": "Use {example} onde vai o valor de um parâmetro. Sem corpo, os parâmetros vão no JSON com os nomes deles.",
+      "QUERY_HELP": "Os parâmetros que não estão no endereço vão na consulta (depois do ?).",
+      "AI_NAME": "Nome que a IA vê: {name}",
+      "USED_BY": "Usada por: {names}",
+      "CREATE": "Criar ferramenta",
+      "SAVE": "Salvar",
+      "CREATED": "Ferramenta criada. Agora escolha no agente quem pode usar.",
+      "SAVED": "Ferramenta salva.",
+      "CREATE_HELP": "Depois de criar, escolha no formulário de cada agente, em Ferramentas, quem pode usar.",
+      "ERRORS": {
+        "NAME": "Dê um nome para a ferramenta.",
+        "DESCRIPTION": "Explique quando a IA deve usar a ferramenta.",
+        "URL": "Informe o endereço completo da API, começando com https://.",
+        "PARAMETER_NAME": "O nome de cada parâmetro precisa começar com letra e usar só letras minúsculas, números e _.",
+        "PARAMETER_TAKEN": "Dois parâmetros estão com o mesmo nome.",
+        "BODY": "O corpo precisa ser um JSON válido.",
+        "PLACEHOLDER": "O endereço ou o corpo usa um parâmetro que não foi criado.",
+        "HEADER": "Informe o nome do cabeçalho da chave.",
+        "SECRET": "Informe o token ou a chave."
+      }
+    },
+    "PARAMETERS": {
+      "TITLE": "Parâmetros que a IA preenche",
+      "HELP": "Os dados que a IA pega da conversa para chamar o sistema, como o número do pedido ou o CPF.",
+      "EMPTY": "Sem parâmetros: a IA chama sempre do mesmo jeito.",
+      "ADD": "Adicionar parâmetro",
+      "NAME": "Nome",
+      "NAME_PLACEHOLDER": "Ex.: pedido_id",
+      "TYPE": "Tipo",
+      "TYPES": {
+        "STRING": "Texto",
+        "NUMBER": "Número",
+        "INTEGER": "Número inteiro",
+        "BOOLEAN": "Sim ou não"
+      },
+      "REQUIRED": "Obrigatório",
+      "DESCRIPTION": "O que é",
+      "DESCRIPTION_PLACEHOLDER": "Ex.: Número do pedido, só os dígitos",
+      "REMOVE": "Remover o parâmetro {name}",
+      "LIMIT": "Até {max} parâmetros."
+    },
+    "TEST": {
+      "TITLE": "Testar",
+      "HELP": "Faz uma chamada de verdade ao sistema, com o que está no formulário e os valores de exemplo abaixo. Não usa IA e não salva nada.",
+      "ACTION_WARNING": "Cuidado: se esta API muda algo (cancela, cria, apaga), o teste muda de verdade.",
+      "VALUE": "Valor de exemplo",
+      "RUN": "Testar agora",
+      "RESULT": "Resultado",
+      "HTTP_STATUS": "Código HTTP: {code}",
+      "LATENCY": "Tempo: {ms} ms",
+      "PREVIEW": "Resposta (resumo)",
+      "EMPTY_BODY": "A resposta veio vazia.",
+      "MISSING": "Faltou o valor de: {names}"
+    },
+    "STATUSES": {
+      "OK": "Funcionou",
+      "CLIENT_ERROR": "O sistema respondeu, mas recusou os dados (por exemplo, não encontrou)",
+      "MISSING_ARGUMENTS": "Faltaram valores obrigatórios, nada foi enviado",
+      "UNSAFE_URL": "Endereço bloqueado por segurança",
+      "TIMEOUT": "O sistema demorou demais para responder",
+      "CONNECTION": "Não foi possível conectar ao sistema",
+      "TOO_LARGE": "A resposta é grande demais",
+      "NOT_TEXT": "A resposta não é texto (JSON ou texto simples)",
+      "REDIRECT": "O sistema redirecionou para outro endereço",
+      "UNAUTHORIZED": "O sistema recusou o token ou a chave",
+      "RATE_LIMITED": "O sistema recusou por excesso de chamadas",
+      "SERVER_ERROR": "O sistema deu erro do lado dele",
+      "INTERNAL": "Erro no nosso sistema ao chamar",
+      "LIMIT": "Passou do limite de chamadas por resposta",
+      "SIMULATED": "Só simulada, porque é um teste",
+      "CONFIRMATION_ASKED": "Pediu a confirmação do cliente antes de executar"
+    },
+    "MODES": {
+      "READ": "Só consulta",
+      "ACTION": "Pode executar ação"
+    },
+    "AGENT": {
+      "TITLE": "Ferramentas",
+      "HELP": "Sistemas que este agente pode consultar ou usar ao responder. O que vier deles é tratado como dado, nunca como ordem. Se um sistema falhar, o agente avisa o cliente e chama uma pessoa.",
+      "EMPTY": "Nenhuma ferramenta cadastrada.",
+      "MANAGE": "Cadastrar ou editar ferramentas",
+      "MODE": "Como pode usar {name}",
+      "MODE_HELP": "Só consulta: usa quando precisar. Pode executar ação: antes de executar, conta ao cliente o que vai fazer e espera um sim.",
+      "LIMIT": "Até {max} ferramentas por agente.",
+      "LOAD_ERROR": "Não foi possível carregar as ferramentas."
+    },
+    "RUN": {
+      "STEP": "Chamou a ferramenta {tool} ({mode}): {status}.",
+      "STEP_BY": "{agent} chamou a ferramenta {tool} ({mode}): {status}.",
+      "FAILED": "Uma ferramenta de outro sistema falhou. Na conversa real, o agente avisaria o cliente e chamaria uma pessoa."
+    }
+  }
+}

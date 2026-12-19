@@ -7,7 +7,7 @@
 class CrmAiHandoff < ApplicationRecord
   CABLE_EVENT = 'crm.ai_handoff.updated'.freeze
   REASONS = %w[requested_by_ai customer_asked ai_unavailable reply_limit manual followup case_escalated audio_unread
-               photo_unread chatbot].freeze
+               photo_unread tool_failed chatbot].freeze
   # A chatbot passes conversations on as part of its flow: the AI reports leave it out.
   AI_REASONS = (REASONS - %w[chatbot]).freeze
   STATUSES = %w[open acknowledged released].freeze

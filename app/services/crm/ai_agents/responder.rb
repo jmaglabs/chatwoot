@@ -20,6 +20,9 @@
 # Agents with action capabilities may also move the card, open a case or start
 # and stop a follow-up in the same answer (Crm::AiAgents::Actions).
 #
+# An agent may also call the tools of other systems chosen in its "Ferramentas"
+# (Crm::AiTools::Toolbox) while it writes. When one of them fails, a person takes over.
+#
 # Besides its own instructions, every agent reads the contact memory and what it
 # may read of the knowledge base (Crm::Ai::Context).
 #
@@ -31,7 +34,7 @@
 # answered at the next opening (Crm::AiAgents::OutOfHours).
 #
 # Each turn leaves its trail in a CrmAiRun (Crm::AiAgents::RunRecorder).
-class Crm::AiAgents::Responder
+class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
   MAX_TRANSFERS = 2
 
   def initialize(message)
@@ -140,9 +143,11 @@ class Crm::AiAgents::Responder
 
   def ask(agent, transfers)
     history = reading.history(agent)
+    @toolbox = Crm::AiTools::Toolbox.new(agent: agent, conversation: @conversation, source_id: @message.id)
     request = prompt(agent, transfers).request(history)
     @run.context(agent, history, reading.context(agent))
-    client(agent).chat(**request).tap { |result| @run.model_call(agent, result) }
+    result = @toolbox.recording(@run) { client(agent).chat(**request).tap { |answer| @run.model_call(agent, answer) } }
+    @toolbox.failure_of(result)
   end
 
   def apply_actions(agent, calls)
@@ -191,11 +196,12 @@ class Crm::AiAgents::Responder
     reply(agent, result.content)
   end
 
-  # The provider did not answer, or the audio or photo could not be read.
+  # The provider did not answer, the audio or photo could not be read, or a tool of another system failed.
   def unanswered(agent, result)
-    if result.is_a?(Crm::AiAgents::Media::Problem)
+    if result.respond_to?(:handoff_reason)
       @run.failed(result.code)
-      handoff(agent, result.handoff_reason, Crm::AiAgents.in_account_language(@conversation.account) { result.summary }, agent.handoff_message)
+      message = result.respond_to?(:customer_message) ? result.customer_message(agent) : agent.handoff_message
+      handoff(agent, result.handoff_reason, Crm::AiAgents.in_account_language(@conversation.account) { result.summary }, message)
     else
       handoff(agent, 'ai_unavailable', result.problem, nil)
     end
@@ -257,7 +263,7 @@ class Crm::AiAgents::Responder
 
   def prompt(agent, transfers)
     Crm::AiAgents::Prompt.new(agent: agent, context: reading.context(agent), targets: targets(agent, transfers), came_from: @came_from&.name,
-                              actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation))
+                              actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation), toolbox: @toolbox)
   end
 
   def reading

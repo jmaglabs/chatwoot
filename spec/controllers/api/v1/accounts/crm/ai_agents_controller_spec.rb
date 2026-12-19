@@ -121,6 +121,24 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(response.parsed_body['payload']).to include('schedule' => nil, 'filters' => {})
   end
 
+  it 'saves the tools of other systems the agent may use, only of the account' do
+    tool = create(:crm_ai_tool, account: account, auth_type: 'none', secret: nil)
+    post path, params: { name: 'Luna', **choice, tool_choices: [{ tool_id: tool.id, mode: 'action', other: 'x' }] },
+               headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:created)
+    body = response.parsed_body['payload']
+    expect(body['tool_choices']).to eq([{ 'tool_id' => tool.id, 'mode' => 'action' }])
+
+    foreign = create(:crm_ai_tool, auth_type: 'none', secret: nil)
+    put "#{path}/#{body['id']}", params: { tool_choices: [{ tool_id: foreign.id }] }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.tool_invalid'))
+
+    put "#{path}/#{body['id']}", params: { tool_choices: [] }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']['tool_choices']).to eq([])
+  end
+
   it 'refuses a week with no open day, and one that lost its null days' do
     agent = create(:crm_ai_agent, account: account)
     put "#{path}/#{agent.id}", params: { schedule: Array.new(7) { {} } }, headers: admin.create_new_auth_token, as: :json

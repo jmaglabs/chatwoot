@@ -40,7 +40,8 @@
       "CHATBOT": "The chatbot passed the conversation on",
       "MANUAL": "A person took over",
       "FOLLOWUP": "A follow-up asked for a person",
-      "CASE_ESCALATED": "The team passed a case to a person"
+      "CASE_ESCALATED": "The team passed a case to a person",
+      "TOOL_FAILED": "A tool of another system failed"
     },
     "CAPABILITIES": {
       "HANDOFF": "Pass to a person",

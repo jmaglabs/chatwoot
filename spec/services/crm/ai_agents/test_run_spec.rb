@@ -88,6 +88,49 @@ RSpec.describe Crm::AiAgents::TestRun do
     expect(run).to include(reply: nil, handoff: { reason: 'customer_asked', summary: 'Quer uma pessoa', message: 'Vou chamar alguém.' })
   end
 
+  describe 'with tools of other systems on the form' do
+    include_context 'with CRM AI account key encryption'
+
+    let(:lookup) { create(:crm_ai_tool, account: account, name: 'Consultar pedido') }
+    let(:cancel) { create(:crm_ai_tool, :action, account: account, name: 'Cancelar pedido') }
+    let(:config) { { 'tool_choices' => [{ 'tool_id' => lookup.id, 'mode' => 'read' }, { 'tool_id' => cancel.id, 'mode' => 'action' }] } }
+
+    before do
+      allow(Resolv).to receive(:getaddresses).and_call_original
+      allow(Resolv).to receive(:getaddresses).with('api.example.com').and_return(['93.184.216.34'])
+    end
+
+    def model_calls_tools(answer)
+      allow(client).to receive(:chat) do |args|
+        args[:tools].select { |item| item.respond_to?(:record) }.each { |item| item.execute(order_id: 'A1') }
+        Crm::Ai::Result.success(content: answer, tool_calls: [], usage: usage)
+      end
+    end
+
+    it 'looks things up for real, never runs an action and reports the tool steps' do
+      lookup_stub = stub_request(:get, 'https://api.example.com/orders/A1').to_return(status: 200, body: '{}',
+                                                                                      headers: { 'Content-Type' => 'application/json' })
+      model_calls_tools('Seu pedido foi enviado.')
+
+      result = run(config: config)
+
+      expect(result).to include(reply: 'Seu pedido foi enviado.', handoff: nil, error: nil)
+      expect(result[:tools]).to match([a_hash_including(tool: 'Consultar pedido', status: 'ok'),
+                                       a_hash_including(tool: 'Cancelar pedido', mode: 'action', status: 'simulated')])
+      expect(lookup_stub).to have_been_requested
+      expect(a_request(:post, /cancel/)).not_to have_been_made
+      expect(agent.reload.tool_choices).to eq([])
+    end
+
+    it 'tells that a person would take over when a tool fails' do
+      stub_request(:get, 'https://api.example.com/orders/A1').to_timeout
+      model_calls_tools('Chega amanhã!')
+
+      expect(run(config: config)).to include(reply: nil, error: 'tool_failed',
+                                             handoff: include(reason: 'tool_failed', message: 'Vou chamar alguém.'))
+    end
+  end
+
   it 'passes to another agent, which answers with its published configuration' do
     target = create(:crm_ai_agent, account: account, name: 'Financeiro', instructions: 'Só finanças')
     off = create(:crm_ai_agent, account: account, name: 'Parado', enabled: false)

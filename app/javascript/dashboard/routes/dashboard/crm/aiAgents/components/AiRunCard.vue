@@ -7,6 +7,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { aiErrorLabel, formatUsd } from '../../../settings/crmAi/helpers';
 import { formatDate } from '../helpers';
+import { toolStepText } from '../tools';
 import {
   CODES_TO_EXPLAIN,
   CODES_TO_SOLVE,
@@ -156,6 +157,8 @@ const STEP_TEXTS = {
     t(`CRM_AI_RUNS.ACTIONS.${step.result.toUpperCase()}`, {
       detail: step.detail || '',
     }),
+  // A tool of another system: only its name, status and time, never the data.
+  tool: step => toolStepText(t, step),
 };
 const stepText = step => STEP_TEXTS[step.type]?.(step) || step.type;
 const usageText = step => {
