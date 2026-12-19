@@ -95,6 +95,20 @@ internal:
       - POST /platform/api/v1/accounts/:account_id/email_channel_migrations
       - GET /public/api/v1/inboxes/new
       - GET /public/api/v1/inboxes/:id/edit
+  - reason: 'Chatbot: o fluxo é montado na tela, no formato do próprio editor.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/chatbots
+      - POST /api/v1/accounts/:account_id/crm/chatbots
+      - GET /api/v1/accounts/:account_id/crm/chatbots/:id
+      - PATCH /api/v1/accounts/:account_id/crm/chatbots/:id
+      - DELETE /api/v1/accounts/:account_id/crm/chatbots/:id
+      - POST /api/v1/accounts/:account_id/crm/chatbots/:id/duplicate
+      - PUT /api/v1/accounts/:account_id/crm/chatbots/:id/draft
+      - DELETE /api/v1/accounts/:account_id/crm/chatbots/:id/draft
+      - POST /api/v1/accounts/:account_id/crm/chatbots/:id/publish
+      - GET /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions
+      - GET /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions/:id
+      - POST /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions/:id/restore
   - reason: 'Devolvem, trocam ou guardam chave, token ou segredo: só pela tela do sistema.'
     routes:
       - POST /api/v1/accounts/:account_id/agent_bots/:id/reset_access_token

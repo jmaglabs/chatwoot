@@ -77,7 +77,7 @@ class Crm::Chatbots::Validator
 
   def keywords?(words, match)
     Crm::Chatbots::Flow::KEYWORD_MATCHES.include?(match) && words.is_a?(Array) && KEYWORDS.cover?(words.size) &&
-      words.all? { |word| text?(word, KEYWORD_MAX) && Crm::Followups::KeywordClassifier.normalize(word).present? }
+      words.all? { |word| text?(word, KEYWORD_MAX) && word.match?(/[^[[:punct:]][[:space:]]]/) }
   end
 
   def check_start

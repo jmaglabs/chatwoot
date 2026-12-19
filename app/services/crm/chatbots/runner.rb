@@ -178,11 +178,12 @@ class Crm::Chatbots::Runner
     Crm::Chatbots::TeamHandoff.call(conversation, chatbot: @run.chatbot)
   end
 
+  # One at a time: together, a person who is not in the team would be left out.
   def assign(team_id, user_id)
     team = Team.find_by(id: team_id, account_id: @run.account_id) if team_id
     agent = conversation.inbox.assignable_agents.find { |user| user.id == user_id } if user_id
-    attributes = { team: team, assignee: agent }.compact
-    conversation.update!(attributes) if attributes.any?
+    conversation.update!(team: team) if team
+    conversation.update!(assignee: agent) if agent
   end
 
   # The conversation is resolved only after the last words went out.
