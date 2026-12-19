@@ -68,6 +68,8 @@ class CrmAiAgent < ApplicationRecord
   before_validation :normalize_capabilities
   before_validation :normalize_provider_choice
   before_validation :normalize_knowledge_choice
+  before_validation { self.hear_audio = hear_audio.present? }
+  before_validation { self.see_images = see_images.present? }
   before_save :sync_agent_bot
   before_destroy :release_own_knowledge_items
   # First of all: what says where it answers is destroyed with it.
@@ -168,6 +170,10 @@ class CrmAiAgent < ApplicationRecord
 
   def whole_base?
     knowledge_scope == 'all'
+  end
+
+  def reads_media?
+    hear_audio? || see_images?
   end
 
   def capability?(name)

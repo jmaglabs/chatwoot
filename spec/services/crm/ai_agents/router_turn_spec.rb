@@ -33,10 +33,18 @@ RSpec.describe Crm::AiAgents::RouterTurn do
     allow(sorter).to receive(:chat).and_return(success({ intent: intent, confidence: confidence }.to_json))
   end
 
-  def customer_says(text)
+  def customer_says(text, media: nil)
     message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :incoming,
                                sender: conversation.contact, content: text)
+    attach(message, *media) if media
     perform_enqueued_jobs(only: Crm::OutboundDeliveryJob) { Crm::AiAgents::Responder.new(message).perform }
+  end
+
+  def attach(message, type, bytes)
+    message.attachments.new(account_id: account.id, file_type: type).tap do |attachment|
+      attachment.file.attach(io: StringIO.new(bytes), filename: 'arquivo')
+      attachment.save!
+    end
   end
 
   def to_customer
@@ -157,5 +165,43 @@ RSpec.describe Crm::AiAgents::RouterTurn do
     expect(to_customer).to be_empty
     expect(run).to have_attributes(outcome: 'not_used')
     expect(current).to be_nil
+  end
+
+  describe 'audios and photos' do
+    let(:transcriber) { instance_double(Crm::Ai::Transcriber) }
+    let(:audio) { [:audio, file_fixture('audio/tone.ogg').binread] }
+
+    before { allow(Crm::Ai::Transcriber).to receive(:new).and_return(transcriber) }
+
+    it 'sorts what the customer says in an audio, even for an agent that does not hear audios' do
+      sales.update!(hear_audio: true)
+      allow(transcriber).to receive(:call).and_return(success('Quero meu boleto'))
+      sorted(1)
+      customer_says(nil, media: audio)
+
+      expect(sorter).to have_received(:chat).with(hash_including(prompt: include('Quero meu boleto')))
+      expect(to_customer).to eq([[finance.agent_bot, 'Claro!']])
+      expect(run.steps.pluck('type')).to eq(%w[audio router context model reply])
+    end
+
+    it 'calls a person when the audio cannot be heard, without asking the router' do
+      sales.update!(hear_audio: true)
+      allow(transcriber).to receive(:call).and_return(Crm::Ai::Result.failure('timeout'))
+      allow(sorter).to receive(:chat)
+      customer_says(nil, media: audio)
+
+      expect(sorter).not_to have_received(:chat)
+      expect(run).to have_attributes(outcome: 'handoff', crm_ai_agent: sales)
+    end
+
+    it 'has nothing to sort in a photo alone: the agent in charge stays' do
+      sales.update!(see_images: true)
+      allow(sorter).to receive(:chat)
+      customer_says(nil, media: [:image, KnowledgeFileHelpers::PNG])
+
+      expect(sorter).not_to have_received(:chat)
+      expect(to_customer).to eq([[sales.agent_bot, 'Claro!']])
+      expect(step).to include('reason' => 'no_intent', 'agent' => 'Vendas')
+    end
   end
 end

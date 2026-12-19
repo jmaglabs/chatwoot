@@ -24,6 +24,10 @@ module Mcp::AiAgents::ToolFields
     handoff_assignee_id: { type: %w[integer null], description: 'Person that receives the conversation when the agent passes it on.' },
     handoff_message: { type: %w[string null], maxLength: Agent::MAX_HANDOFF_MESSAGE,
                        description: 'Sent to the customer when the conversation goes to a person.' },
+    hear_audio: { type: 'boolean',
+                  description: 'The agent reads the audios of the customer, transcribed. Needs a provider that takes audio (list_options).' },
+    see_images: { type: 'boolean',
+                  description: 'The agent sees the photos of the customer. Needs a model that takes images (list_options).' },
     route_agent_ids: { type: 'array', items: { type: 'integer' }, description: 'Agents this one may pass a conversation to.' }
   }.freeze
 

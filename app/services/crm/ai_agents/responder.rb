@@ -23,6 +23,9 @@
 # Besides its own instructions, every agent reads the contact memory and what it
 # may read of the knowledge base (Crm::Ai::Context).
 #
+# An agent may also read the audios and see the photos of the customer (Crm::AiAgents::Media).
+# When it cannot, a person takes over: the agent never guesses what is in them.
+#
 # Each turn leaves its trail in a CrmAiRun (Crm::AiAgents::RunRecorder).
 class Crm::AiAgents::Responder
   MAX_TRANSFERS = 2
@@ -30,17 +33,18 @@ class Crm::AiAgents::Responder
   def initialize(message)
     @message = message
     @conversation = Conversation.find(message.conversation_id)
+    @guard = Crm::AiAgents::TurnGuard.new(message, @conversation)
   end
 
   def perform
     return unless AccountModules.enabled?(@conversation.account, 'ai_agents')
 
-    agent = answerable_agent
+    agent = @guard.agent
     return if agent.nil?
 
     Crm::AiAgents::RunRecorder.record(conversation: @conversation, kind: CrmAiRun::MESSAGE, source_id: @message.id, agent: agent) do |run|
       @run = run
-      next reply_limit_handoff(agent) if reply_limit_reached?
+      next reply_limit_handoff(agent) if @guard.reply_limit_reached?
 
       agent = routed(agent)
       answer(agent, 0) if agent
@@ -52,33 +56,40 @@ class Crm::AiAgents::Responder
   # The agent the router of the inbox chose, or the same one without a router.
   # nil when nobody must answer any more.
   def routed(agent)
-    turn = Crm::AiAgents::RouterTurn.new(@conversation, history)
-    choice = turn.choose
-    return agent if choice.nil?
+    turn = Crm::AiAgents::RouterTurn.new(@conversation)
+    # The agent in charge hears the audio before the router sorts it. When it cannot, #answer says so.
+    return agent if !turn.router? || reading.problem(agent) || outdated?(agent)
 
+    choice = turn.choose(reading.history(agent))
     @conversation.with_lock do
       @conversation.reload
       @run.router(choice)
-      current = answerable_agent
-      next not_used(nil) if current.nil?
-      # Meanwhile the conversation got another agent, or the chosen one was turned off.
-      next current if current.id != agent.id || !choice.agent.reload.enabled?
+      current = @guard.agent
+      next not_used(agent, nil) if current.nil?
 
-      turn.apply!(choice, @message.id)
-      @came_from = choice.from
-      choice.agent
+      # Meanwhile the conversation got another agent, or the chosen one was turned off.
+      current.id == agent.id && choice.agent.reload.enabled? ? hand_to(choice, turn) : current
     end
   end
 
+  def hand_to(choice, turn)
+    turn.apply!(choice, @message.id)
+    @came_from = choice.from
+    @guard.passed_on!
+    choice.agent
+  end
+
   def answer(agent, transfers)
-    result = ask(agent, transfers)
+    result = read_and_ask(agent, transfers)
+    return if result.nil?
+
     next_agent = nil
     action_calls = []
     @conversation.with_lock do
       @conversation.reload
-      unless answerable_agent&.id == agent.id
+      unless @guard.agent&.id == agent.id
         next_agent = replacement_for(agent, transfers)
-        not_used(next_agent)
+        not_used(agent, next_agent)
         next
       end
 
@@ -91,9 +102,25 @@ class Crm::AiAgents::Responder
     answer(next_agent, transfers + 1) if next_agent
   end
 
+  # nil when the customer wrote again while an audio was transcribed: that message gets the answer.
+  def read_and_ask(agent, transfers)
+    problem = reading.problem(agent)
+    return problem if problem
+    return ask(agent, transfers) unless outdated?(agent)
+
+    @run.not_used('newer_message')
+    nil
+  end
+
+  # Transcribing takes time.
+  def outdated?(agent)
+    reading.transcribed?(agent) && @guard.newer_message?(agent)
+  end
+
   def ask(agent, transfers)
+    history = reading.history(agent)
     request = prompt(agent, transfers).request(history)
-    @run.context(agent, history, ai_context(agent))
+    @run.context(agent, history, reading.context(agent))
     client(agent).chat(**request).tap { |result| @run.model_call(agent, result) }
   end
 
@@ -105,59 +132,15 @@ class Crm::AiAgents::Responder
   end
 
   # Another agent is in charge now, but it only goes on from here as a replacement.
-  def not_used(next_agent)
-    reason = not_used_reason
+  def not_used(agent, next_agent)
+    reason = @guard.why_not(agent)
     reason == 'agent_changed' && next_agent.nil? ? @run.left_unanswered(reason) : @run.not_used(reason)
     nil
   end
 
-  # Why the answer just written is not for this agent to give any more.
-  def not_used_reason
-    return 'newer_message' if newer_customer_message?
-    return 'already_answered' if already_answered?
-    return 'conversation_closed' if @conversation.resolved? || @conversation.snoozed?
-
-    return Crm::AiAgents::HUMAN_TOOK_OVER if with_people?
-
-    CrmAiAgent.for_conversation(@conversation) ? 'agent_changed' : 'ai_turned_off'
-  end
-
   # The agent was turned off while it was writing: whoever answers here now takes the message.
   def replacement_for(agent, transfers)
-    answerable_agent if transfers < MAX_TRANSFERS && !agent.reload.enabled?
-  end
-
-  def answerable_agent
-    return unless customer_message?
-    return if newer_customer_message? || already_answered? || with_people?
-
-    CrmAiAgent.for_conversation(@conversation)
-  end
-
-  def with_people?
-    @conversation.assignee_id.present? || @conversation.resolved? || @conversation.snoozed? ||
-      CrmAiHandoff.paused_for?(@conversation)
-  end
-
-  def customer_message?
-    @message.incoming? && !@message.private? && @message.content.present?
-  end
-
-  def newer_customer_message?
-    @conversation.messages.incoming.where(private: false).exists?(['id > ?', @message.id])
-  end
-
-  def already_answered?
-    Crm::AiAgents.answered?(@conversation, @message.id)
-  end
-
-  # AI answers (sent or queued, one per customer message) since the
-  # conversation was last given back to the AI, whichever agents gave them.
-  def reply_limit_reached?
-    scope = Crm::AiAgents.outbound_rows(@conversation).counting
-    released_at = CrmAiHandoff.where(conversation_id: @conversation.id, status: 'released').maximum(:released_at)
-    scope = scope.where('crm_outbound_messages.created_at > ?', released_at) if released_at
-    scope.distinct.count(:source_id) >= @conversation.inbox.ai_reply_limit
+    @guard.agent if transfers < MAX_TRANSFERS && !agent.reload.enabled?
   end
 
   def reply_limit_handoff(agent)
@@ -170,10 +153,7 @@ class Crm::AiAgents::Responder
 
   # Returns the agent that must answer next (after a transfer), else nil.
   def handle_result(agent, result, transfers)
-    unless result.ok?
-      handoff(agent, 'ai_unavailable', result.problem, nil)
-      return
-    end
+    return unanswered(agent, result) unless result.ok?
 
     call = tool_call(result, Crm::AiAgents::HandoffTool.tool_name)
     if call
@@ -188,6 +168,17 @@ class Crm::AiAgents::Responder
     return transfer(agent, call[:arguments].to_h.stringify_keys, transfers) if call
 
     reply(agent, result.content)
+  end
+
+  # The provider did not answer, or the audio or photo could not be read.
+  def unanswered(agent, result)
+    if result.is_a?(Crm::AiAgents::Media::Problem)
+      @run.failed(result.code)
+      handoff(agent, result.handoff_reason, Crm::AiAgents.in_account_language(@conversation.account) { result.summary }, agent.handoff_message)
+    else
+      handoff(agent, 'ai_unavailable', result.problem, nil)
+    end
+    nil
   end
 
   def reply(agent, content)
@@ -218,6 +209,7 @@ class Crm::AiAgents::Responder
     Crm::AiAgents.add_note(agent, @conversation, 'crm_ai_agents.transfer.note',
                            from: agent.name, to: target.name, summary: arguments['summary'].to_s.strip.presence || '-')
     @run.transfer(agent, target)
+    @guard.passed_on!
     target
   end
 
@@ -243,19 +235,11 @@ class Crm::AiAgents::Responder
   end
 
   def prompt(agent, transfers)
-    Crm::AiAgents::Prompt.new(agent: agent, context: ai_context(agent), targets: targets(agent, transfers), came_from: @came_from&.name,
+    Crm::AiAgents::Prompt.new(agent: agent, context: reading.context(agent), targets: targets(agent, transfers), came_from: @came_from&.name,
                               actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation))
   end
 
-  def history
-    @history ||= Crm::AiAgents::Transcript.call(@conversation, up_to_id: @message.id)
-  end
-
-  # Knowledge base and contact memory (Crm::Ai::Context), matched to the recent
-  # customer messages. After a transfer, the base is the one of the new agent.
-  def ai_context(agent)
-    @ai_contexts ||= {}
-    @ai_contexts[agent.id] ||= Crm::Ai::Context.new(conversation: @conversation, agent: agent,
-                                                    query: Crm::AiAgents::Prompt.recent_customer_text(history))
+  def reading
+    @reading ||= Crm::AiAgents::TurnReading.new(message: @message, run: @run)
   end
 end

@@ -1,8 +1,9 @@
 # The router of an inbox (CrmAiRouter) in one customer message: which agent
 # answers it and why.
 #
-#   turn = RouterTurn.new(conversation, history)
-#   choice = turn.choose            # calls the model, outside the conversation lock; nil without a router
+#   turn = RouterTurn.new(conversation)
+#   turn.router?                    # false: the inbox has no router turned on
+#   choice = turn.choose(history)   # calls the model, outside the conversation lock
 #   turn.apply!(choice, message_id) # inside the lock
 #
 # reason:
@@ -16,17 +17,22 @@ class Crm::AiAgents::RouterTurn
   # from: the agent that had the conversation, only when it changes.
   Choice = Data.define(:router, :agent, :from, :reason, :intent, :classification)
 
-  def initialize(conversation, history)
+  def initialize(conversation)
     @conversation = conversation
-    @history = history
     @router = CrmAiRouter.for_inbox(conversation.inbox)
   end
 
-  def choose
-    return unless @router&.enabled?
-    return choice(current, 'passed') if current && row.passed_on_purpose
+  def router?
+    @router.present? && @router.enabled?
+  end
 
-    decide(Crm::AiAgents::RouterClassifier.new(@router, conversation: @conversation).call(@history))
+  # history: as in Crm::AiAgents::Transcript.
+  def choose(history)
+    return choice(current, 'passed') if current && row.passed_on_purpose
+    # Only a photo, or an audio without speech: there is nothing to sort.
+    return choice(current || @router.entry_agent, 'no_intent') if history.last.fetch(:said, history.last[:content]).blank?
+
+    decide(Crm::AiAgents::RouterClassifier.new(@router, conversation: @conversation).call(history))
   end
 
   def apply!(choice, message_id)

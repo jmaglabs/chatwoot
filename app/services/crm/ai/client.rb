@@ -5,6 +5,8 @@
 #   result = client.chat(prompt: 'Hi', system: 'You are...', tools: [MyTool], temperature: 0.2, max_tokens: 500)
 #   result.ok? ? result.content : (result.blocked_reason || result.error_code)
 #
+# A user message may carry images: [Crm::Ai::Photo], sent with its text.
+#
 # The provider and model are the ones of the AI agent: agent:, else the agent that
 # answers in the conversation. Without one, the choice in "Funções sem agente"
 # (see Crm::Ai::AccountProvider.resolve).
@@ -16,6 +18,8 @@
 # status); prompt and response text are never stored. Provider errors become a
 # failure result; only programming errors (bad arguments) raise.
 class Crm::Ai::Client
+  include Crm::Ai::ProviderAnswer
+
   DEFAULT_OUTPUT_TOKENS = 1_000
   CHARS_PER_TOKEN = 3
   TOKENS_PER_TOOL = 200
@@ -105,16 +109,25 @@ class Crm::Ai::Client
   end
 
   def call_provider(request, reservation)
-    started = monotonic_now
     llm = nil
-    llm = build_chat(request)
-    first_new_message = llm.messages.length
-    response = send_request(llm, request[:prompt])
-    answer = { content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message) }
-    finish(answer, llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
+    with_failures(reservation, -> { llm }) do |started|
+      llm = build_chat(request)
+      first_new_message = llm.messages.length
+      response = send_request(llm, request[:prompt])
+      answer = { content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message) }
+      finish(answer, llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
+    end
+  end
+
+  # Runs one provider call: its errors become a failure result, recorded with
+  # the tokens spent until then (current_llm).
+  def with_failures(reservation, current_llm = -> {})
+    started = monotonic_now
+    yield started
   rescue *Crm::Ai::Errors::PROVIDER => e
     Rails.logger.warn("CRM AI #{feature} call failed for account #{account.id}: #{Crm::Ai::Errors.log_detail(e)}")
-    usage = record_usage('error', llm: llm, error_code: Crm::Ai::Errors.code_for(e), latency_ms: elapsed_ms(started), reservation: reservation)
+    usage = record_usage('error', llm: current_llm.call, error_code: Crm::Ai::Errors.code_for(e), latency_ms: elapsed_ms(started),
+                                  reservation: reservation)
     Crm::Ai::Result.failure(usage.error_code, usage: usage)
   rescue StandardError
     release(reservation)
@@ -142,8 +155,12 @@ class Crm::Ai::Client
     raise RubyLLM::ConfigurationError, 'provider unavailable' if llm.nil?
 
     configure_chat(llm, request)
-    request[:history].each { |message| llm.add_message({ role: message[:role].to_sym, content: message[:content] }) }
+    request[:history].each { |message| llm.add_message(llm_message(message)) }
     llm
+  end
+
+  def llm_message(message)
+    { role: message[:role].to_sym, content: message[:content], attachments: message[:images].map(&:attachment).presence }.compact
   end
 
   def configure_chat(llm, request)
@@ -167,12 +184,16 @@ class Crm::Ai::Client
   def record_usage(status, llm: nil, response: nil, error_code: nil, latency_ms: nil, reservation: nil) # rubocop:disable Metrics/ParameterLists
     input_tokens, output_tokens = token_counts(llm, response)
     model = usage_identity[:model]
-    cost = model ? Crm::Ai::Pricing.cost_cents(model: model, input_tokens: input_tokens, output_tokens: output_tokens) : 0
+    cost = model ? cost_of(model, input_tokens, output_tokens) : 0
     attributes = { input_tokens: input_tokens, output_tokens: output_tokens, cost_cents: cost, status: status,
                    error_code: error_code, latency_ms: latency_ms }
     usage = reservation ? reservation.tap { |row| row.update!(attributes) } : CrmAiUsage.create!(usage_identity.merge(attributes))
     budget.reload.check_threshold! if cost.positive?
     usage
+  end
+
+  def cost_of(model, input_tokens, output_tokens)
+    Crm::Ai::Pricing.cost_cents(model: model, input_tokens: input_tokens, output_tokens: output_tokens)
   end
 
   def usage_identity
@@ -181,44 +202,21 @@ class Crm::Ai::Client
       provider: (provider.provider if configured), model: (provider.model if configured) }
   end
 
-  def token_counts(llm, response)
-    tokens = safe_tokens(llm)
-    tokens = safe_tokens(response) if tokens.nil? || (tokens.input.nil? && tokens.output.nil?)
-    [tokens&.input.to_i, tokens&.output.to_i]
-  end
-
-  def safe_tokens(object)
-    object.tokens if object.respond_to?(:tokens)
-  rescue StandardError
-    nil
-  end
-
-  def text_of(response)
-    content = response&.content
-    content = content.text if content.respond_to?(:text)
-    content&.to_s
-  end
-
-  def tool_calls_since(llm, index)
-    llm.messages.drop(index).select(&:tool_call?).flat_map do |message|
-      message.tool_calls.values.map { |call| { id: call.id, name: call.name, arguments: call.arguments } }
-    end
-  end
-
   def normalize_messages(messages)
     Array(messages).map do |message|
       message = message.to_h.symbolize_keys
       role = message[:role].to_s
       raise ArgumentError, "invalid message role: #{role.inspect}" unless ROLES.include?(role)
 
-      { role: role, content: message[:content].to_s }
+      { role: role, content: message[:content].to_s, images: Array(message[:images]) }
     end
   end
 
   def estimate_cents(request)
     return 0 unless settings.enabled? && provider.configured?
 
-    input_tokens = (request_chars(request) / CHARS_PER_TOKEN) + (request[:tools].size * TOKENS_PER_TOOL)
+    input_tokens = (request_chars(request) / CHARS_PER_TOKEN) + (request[:tools].size * TOKENS_PER_TOOL) +
+                   request[:history].flat_map { |message| message[:images] }.sum(&:estimated_tokens)
     output_tokens = (request[:max_tokens].presence&.to_i || DEFAULT_OUTPUT_TOKENS) + provider.options.reasoning_tokens
     Crm::Ai::Pricing.cost_cents(model: provider.model, input_tokens: input_tokens, output_tokens: output_tokens)
   end

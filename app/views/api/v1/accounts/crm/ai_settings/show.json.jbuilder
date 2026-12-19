@@ -46,6 +46,9 @@ json.provider_status do
     json.id slug
     json.default_model Crm::Ai::AccountProvider.default_model_for(slug)
     json.models Crm::Ai::Pricing.models_for(slug)
+    json.takes_audio Crm::Ai::ModelOptions.takes_audio?(slug)
+    json.models_without_audio Crm::Ai::ModelOptions.models_without('audio', slug)
+    json.models_without_images Crm::Ai::ModelOptions.models_without('image', slug)
     json.key_present key.present?
     json.key_hint key&.api_key_hint
     json.key_updated_at key&.api_key_updated_at&.iso8601

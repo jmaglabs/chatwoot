@@ -187,6 +187,14 @@ describe('AiRunsPage', () => {
               latency_ms: 1500,
             },
             { type: 'model', agent: 'Luna', error: 'provider_error' },
+            {
+              type: 'audio',
+              agent: 'Luna',
+              model: 'gpt-transcribe',
+              cost_cents: 0.01,
+              latency_ms: 900,
+            },
+            { type: 'audio', agent: 'Luna', error: 'provider_error' },
             { type: 'transfer', agent: 'Luna', to: 'Nina' },
             { type: 'handoff', agent: 'Nina', reason: 'reply_limit' },
             {
@@ -216,6 +224,8 @@ describe('AiRunsPage', () => {
       'Nina read the conversation. Messages: 3. Knowledge base articles: 2. Contact notes: 0. Knowledge base files: 1.',
       'Luna asked the AI.',
       'Luna asked the AI and got an error: Unknown provider error.',
+      'Luna heard an audio from the customer.',
+      'Luna tried to hear an audio and got an error: Unknown provider error.',
       'Luna passed the conversation to Nina.',
       'Nina called the team. Reason: Reply limit reached.',
       'Moved the card to Vendas > Novo.',
@@ -224,6 +234,9 @@ describe('AiRunsPage', () => {
     ]);
     expect(wrapper.get(id('ai-run-steps')).text()).toContain(
       'gpt-6-luna · 900 input tokens and 80 output tokens'
+    );
+    expect(wrapper.get(id('ai-run-steps')).text()).toMatch(
+      /gpt-transcribe · \S+ · 0\.9 s/
     );
 
     await wrapper.get(id('ai-run-toggle')).trigger('click');

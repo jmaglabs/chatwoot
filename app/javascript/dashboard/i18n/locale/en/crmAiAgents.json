@@ -35,6 +35,8 @@
       "CUSTOMER_ASKED": "Customer asked for a person",
       "AI_UNAVAILABLE": "AI unavailable",
       "REPLY_LIMIT": "Reply limit reached",
+      "AUDIO_UNREAD": "The AI could not hear an audio",
+      "PHOTO_UNREAD": "The AI could not see a photo",
       "MANUAL": "A person took over",
       "FOLLOWUP": "A follow-up asked for a person",
       "CASE_ESCALATED": "The team passed a case to a person"
@@ -109,6 +111,18 @@
       "LOAD_ERROR": "Could not load the list. The saved choice was kept.",
       "REQUIRED": "Choose at least one article or file of the knowledge base, or pick \"The whole knowledge base\".",
       "LOST": "This agent has no knowledge: the items chosen for it were deleted from the knowledge base. Choose others under Knowledge and publish."
+    },
+    "MEDIA": {
+      "TITLE": "Audios and photos from the customer",
+      "HELP": "Counts towards the monthly AI limit of the account. What the AI cannot read goes to a person.",
+      "HEAR_AUDIO": "Hears audios",
+      "HEAR_AUDIO_HELP": "Up to 10 minutes. The text of the audio shows up in the conversation.",
+      "SEE_IMAGES": "Sees photos",
+      "SEE_IMAGES_HELP": "Up to 5 photos per reply.",
+      "AUDIO_REFUSED": "The chosen provider or model does not hear audios. Customers who send one go to a person.",
+      "PHOTO_REFUSED": "The chosen model does not see photos. Customers who send one go to a person.",
+      "YES": "Yes",
+      "NO": "No"
     },
     "INBOX": {
       "TITLE": "Agent or router",
@@ -196,6 +210,13 @@
       "RESTART": "Start over",
       "WRITING": "The agent is writing...",
       "CUSTOMER": "Customer (test)",
+      "ATTACH_AUDIO": "Audio",
+      "ATTACH_PHOTO": "Photo",
+      "ATTACH_BOTH": "Audio or photo",
+      "REMOVE_FILE": "Remove {name}",
+      "AUDIO_SILENT": "Nobody speaks in this audio.",
+      "PHOTO": "Photo from the customer",
+      "AUDIO_USAGE": "Audio to text: {model} · {cost} · {seconds} s",
       "TRANSFER": "It would pass the conversation to {name}, who continues the test.",
       "HANDOFF": "It would pass the conversation to the team. Reason: {reason}.",
       "HANDOFF_MESSAGE": "Message to the customer: {text}",
@@ -207,6 +228,17 @@
       "OVER": "The test ends here: in a real conversation it is now with the team and the AI stays quiet.",
       "ERROR_EMPTY": "The AI returned no text.",
       "ERROR_TRANSFER": "The AI tried to pass the conversation to an agent that does not exist.",
+      "MEDIA_ERRORS": {
+        "AUDIO_NOT_ACCEPTED": "This agent does not hear audios.",
+        "AUDIO_TOO_BIG": "The audio is over 14 MB.",
+        "AUDIO_TOO_LONG": "The audio is over 10 minutes.",
+        "AUDIO_FORMAT": "The AI does not take the format of this audio.",
+        "AUDIO_UNREADABLE": "The audio could not be opened.",
+        "PHOTO_NOT_ACCEPTED": "This agent does not see photos.",
+        "PHOTO_TOO_BIG": "The photo is over 15 MB.",
+        "PHOTO_FORMAT": "The AI does not take the format of this photo.",
+        "PHOTO_UNREADABLE": "The photo could not be opened."
+      },
       "LIMIT_INBOX": "Reply limit used in this test: {count}, the one of the inbox {name}.",
       "LIMIT_DEFAULT": "Reply limit used in this test: {count}, the default, because the agent does not answer in any inbox yet."
     },

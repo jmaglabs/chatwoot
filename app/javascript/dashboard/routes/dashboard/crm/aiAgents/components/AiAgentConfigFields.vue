@@ -6,6 +6,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import AiAgentKnowledge from './AiAgentKnowledge.vue';
+import AiAgentMedia from './AiAgentMedia.vue';
 import AiProviderModelFields from './AiProviderModelFields.vue';
 import AiSetupNotice from './AiSetupNotice.vue';
 import {
@@ -152,6 +153,8 @@ onMounted(() => {
     </section>
 
     <AiAgentKnowledge v-model="form" :agent-id="agentId" />
+
+    <AiAgentMedia v-model="form" :providers="providers" />
 
     <section class="flex flex-col gap-2">
       <h2 class="mb-0 text-sm font-medium text-n-slate-12">

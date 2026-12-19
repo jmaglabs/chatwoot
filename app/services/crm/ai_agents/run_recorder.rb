@@ -68,6 +68,11 @@ class Crm::AiAgents::RunRecorder
     step('model', agent: agent.name, error: error, **spent(result.usage))
   end
 
+  # One audio of the customer turned into text.
+  def audio(agent, result)
+    step('audio', agent: agent.name, error: result.problem, **spent(result.usage))
+  end
+
   def replied(agent)
     @agent = agent
     @outcome = 'replied'

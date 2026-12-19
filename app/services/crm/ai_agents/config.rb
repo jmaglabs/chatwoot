@@ -4,12 +4,15 @@
 # switch are not part of it: they act right away and never come back with an old version.
 module Crm::AiAgents::Config
   COLUMNS = %w[name provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids
-               capabilities handoff_team_id handoff_assignee_id handoff_message].freeze
+               capabilities handoff_team_id handoff_assignee_id handoff_message
+               hear_audio see_images].freeze
   ROUTES = 'route_agent_ids'.freeze
   FIELDS = (COLUMNS + [ROUTES]).freeze
   # Drafts and versions from before the choice: the agent read the whole base,
   # plus a text of its own (OLD_TEXT) that is only shown now.
   WHOLE_BASE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
+  # What a draft or version from before a field means: the whole base, and neither audios nor photos.
+  DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false).freeze
   OLD_TEXT = 'knowledge'.freeze
 
   def self.of(agent)
@@ -21,7 +24,7 @@ module Crm::AiAgents::Config
   end
 
   def self.changed_fields(before, after)
-    before, after = [before, after].map { |config| WHOLE_BASE.merge(config.to_h) }
+    before, after = [before, after].map { |config| DEFAULTS.merge(config.to_h) }
     FIELDS.reject { |field| comparable(before[field]) == comparable(after[field]) }
   end
 
@@ -67,7 +70,7 @@ module Crm::AiAgents::Config
 
   # `config` without the teams, people, agents, articles and files that no longer exist.
   def self.without_gone(agent, config)
-    config = WHOLE_BASE.merge(config.slice(*FIELDS))
+    config = DEFAULTS.merge(config.slice(*FIELDS))
     config.merge(references(agent, config))
   end
 
