@@ -5,8 +5,8 @@ describe('#getters', () => {
     const state = {
       records: [
         {
-          id: 'dyte',
-          name: 'dyte',
+          id: 'linear',
+          name: 'linear',
           logo: 'test',
           enabled: true,
         },
@@ -20,8 +20,8 @@ describe('#getters', () => {
     };
     expect(getters.getAppIntegrations(state)).toEqual([
       {
-        id: 'dyte',
-        name: 'dyte',
+        id: 'linear',
+        name: 'linear',
         logo: 'test',
         enabled: true,
       },

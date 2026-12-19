@@ -5,8 +5,6 @@ RSpec.describe Integrations::App do
   let(:app) { apps.find(id: app_name) }
   let(:account) { create(:account) }
 
-  before { allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true) }
-
   describe '#name' do
     let(:app_name) { 'slack' }
 
@@ -161,14 +159,14 @@ RSpec.describe Integrations::App do
     end
 
     context 'when the app is anything other than webhook' do
-      let(:app_name) { 'openai' }
+      let(:app_name) { 'linear' }
 
       it 'returns false if the account does not have any hooks for the app' do
         expect(app.enabled?(account)).to be false
       end
 
       it 'returns true if the account has hooks for the app' do
-        create(:integrations_hook, :openai, account: account)
+        create(:integrations_hook, :linear, account: account)
         expect(app.enabled?(account)).to be true
       end
     end

@@ -18,7 +18,8 @@ class Api::V1::Accounts::Integrations::AppsController < Api::V1::Accounts::BaseC
 
   def fetch_app
     @app = Integrations::App.find(id: params[:id])
-    return unless %w[shopify stripe].include?(@app&.id)
+    raise ActiveRecord::RecordNotFound if @app.blank?
+    return unless %w[shopify stripe].include?(@app.id)
 
     # Keep direct lookups subject to the same availability checks as the integrations list.
     raise ActiveRecord::RecordNotFound unless @app.active?(Current.account)

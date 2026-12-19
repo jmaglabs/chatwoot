@@ -23,32 +23,6 @@ dashboard_apps:
   i18n_key: dashboard_apps
   hook_type: account
   allow_multiple_hooks: true
-openai:
-  id: openai
-  logo: openai.png
-  i18n_key: openai
-  action: /openai
-  hook_type: account
-  allow_multiple_hooks: false
-  settings_json_schema:
-    {
-      'type': 'object',
-      'properties':
-        {
-          'api_key': { 'type': 'string' },
-        },
-      'required': ['api_key'],
-      'additionalProperties': false,
-    }
-  settings_form_schema:
-    [
-      {
-        'label': 'API Key',
-        'type': 'text',
-        'name': 'api_key',
-        'validation': 'required',
-      },
-    ]
 external_contact_lookup:
   id: external_contact_lookup
   logo: external_contact_lookup.svg
@@ -230,48 +204,6 @@ google_translate:
       },
     ]
   visible_properties: ['project_id']
-dyte:
-  id: dyte
-  logo: dyte.png
-  i18n_key: dyte
-  action: /dyte
-  hook_type: account
-  allow_multiple_hooks: false
-  settings_json_schema:
-    {
-      'type': 'object',
-      'properties':
-        {
-          'account_id': { 'type': 'string' },
-          'app_id': { 'type': 'string' },
-          'api_token': { 'type': 'string' },
-        },
-      'required': ['account_id', 'app_id', 'api_token'],
-      'additionalProperties': false,
-    }
-  settings_form_schema:
-    [
-      {
-        'label': 'Cloudflare Account ID',
-        'type': 'text',
-        'name': 'account_id',
-        'validation': 'required',
-      },
-      {
-        'label': 'RealtimeKit App ID',
-        'type': 'text',
-        'name': 'app_id',
-        'validation': 'required',
-      },
-      {
-        'label': 'Cloudflare API Token',
-        'type': 'text',
-        'name': 'api_token',
-        'validation': 'required',
-      },
-    ]
-  visible_properties: ['account_id', 'app_id']
-
 shopify:
   id: shopify
   logo: shopify.png
