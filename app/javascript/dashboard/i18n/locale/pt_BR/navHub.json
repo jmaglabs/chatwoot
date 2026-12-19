@@ -111,7 +111,7 @@
       },
       "AI_KNOWLEDGE": {
         "TITLE": "Base de conhecimento",
-        "DESCRIPTION": "Artigos com os fatos que todos os agentes usam: preços, entrega, políticas e horários."
+        "DESCRIPTION": "Artigos e arquivos com os fatos que os agentes usam: preços, entrega, políticas e horários."
       },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",

@@ -1,12 +1,14 @@
 # Account knowledge base and contact memory for a prompt of the CRM AI.
 #
-#   Crm::Ai::Context.new(conversation: conversation, query: text).sections
+#   Crm::Ai::Context.new(conversation: conversation, query: text, agent: agent).sections
 #
-# returns the prompt sections (strings) to append to a system prompt. The
+# returns the prompt sections (strings) to append to a system prompt. With an
+# `agent`, only what that agent may read of the base; without one, all of it. The
 # knowledge base goes whole while it fits KNOWLEDGE_CHARS; past that, the
 # items that share the most words with `query` (the recent customer messages)
-# go first. Both texts are data written by people of the account: the prompt
-# says so, so a line in them is never taken as an order.
+# go first. The files of the base have a space of their own
+# (Crm::Knowledge::Excerpts). All of it is data written by people of the account:
+# the prompt says so, so a line in them is never taken as an order.
 class Crm::Ai::Context
   KNOWLEDGE_CHARS = 12_000
   QUERY_CHARS = 4_000
@@ -17,17 +19,23 @@ class Crm::Ai::Context
     ele ela eles elas meu minha seu sua aqui sim nao ola bom boa dia tarde noite obrigado obrigada
   ].to_set.freeze
 
-  def initialize(conversation:, query: nil)
+  def initialize(conversation:, query: nil, agent: nil)
     @conversation = conversation
+    @agent = agent
     @query = query.to_s.last(QUERY_CHARS)
   end
 
   def sections
-    [knowledge_section, memory_section].compact
+    [knowledge_section, excerpts.section, memory_section].compact
   end
 
   def knowledge_items
     @knowledge_items ||= pick_items
+  end
+
+  # How many files of the base have something in the prompt.
+  def files_count
+    excerpts.file_ids.size
   end
 
   def memories
@@ -35,6 +43,10 @@ class Crm::Ai::Context
   end
 
   private
+
+  def excerpts
+    @excerpts ||= Crm::Knowledge::Excerpts.new(account_id: @conversation.account_id, query: @query, stopwords: STOPWORDS, agent: @agent)
+  end
 
   def contact_id
     @conversation.contact_id
@@ -56,7 +68,7 @@ class Crm::Ai::Context
   end
 
   def pick_items
-    items = CrmKnowledgeItem.active.where(account_id: @conversation.account_id).recent_first
+    items = CrmKnowledgeItem.active.where(account_id: @conversation.account_id).readable_by(@agent).recent_first
                             .limit(CrmKnowledgeItem::MAX_PER_ACCOUNT).to_a
     return items if total_chars(items) <= KNOWLEDGE_CHARS
 

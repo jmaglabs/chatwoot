@@ -28,4 +28,14 @@ RSpec.describe CrmKnowledgeItem do
     expect(item.errors[:base]).to eq([I18n.t('crm_knowledge.errors.too_many', max: 2)])
     expect(build(:crm_knowledge_item)).to be_valid
   end
+
+  it 'counts each file as one item of the same limit' do
+    stub_const("#{described_class}::MAX_PER_ACCOUNT", 2)
+    create(:crm_knowledge_item, account: account)
+    create(:crm_knowledge_file, account: account, text: 'Frase comprida. ' * 500)
+
+    expect(build(:crm_knowledge_item, account: account)).not_to be_valid
+    expect(build(:crm_knowledge_file, account: account)).not_to be_valid
+    expect(build(:crm_knowledge_file)).to be_valid
+  end
 end

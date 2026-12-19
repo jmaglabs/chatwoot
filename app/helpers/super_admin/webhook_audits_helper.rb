@@ -40,6 +40,14 @@ module SuperAdmin::WebhookAuditsHelper
     [t("super_admin.webhook_audits.states.#{status}"), { failed: :danger, rejected: :danger, processed: :success }.fetch(status, :neutral)]
   end
 
+  # A plain sentence for a refused or ignored webhook, the class name for a failure.
+  def webhook_audit_reason(delivery)
+    reason = delivery.audit_reason
+    return t("super_admin.webhook_audits.reasons.#{reason}") if reason
+
+    delivery.audit_error_type || '—'
+  end
+
   private
 
   def outbound_tone(state)

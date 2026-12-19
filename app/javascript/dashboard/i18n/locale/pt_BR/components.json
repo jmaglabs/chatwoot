@@ -78,6 +78,37 @@
     "VIDEO": "Vídeo",
     "DIVIDER": "Divisor"
   },
+  "EDITOR_MENU": {
+    "BOLD": "Negrito",
+    "ITALIC": "Itálico",
+    "CODE": "Código",
+    "STRIKETHROUGH": "Tachado",
+    "LINK": "Adicionar ou remover link",
+    "BULLET_LIST": "Lista com marcadores",
+    "ORDERED_LIST": "Lista numerada",
+    "UNDO": "Desfazer",
+    "REDO": "Refazer",
+    "HEADING_1": "Título 1",
+    "HEADING_2": "Título 2",
+    "HEADING_3": "Título 3",
+    "IMAGE": "Enviar imagem",
+    "TABLE": "Inserir tabela",
+    "LINK_PROMPT": {
+      "TITLE": "Criar um link",
+      "SUBMIT": "Criar link",
+      "CANCEL": "Cancelar"
+    },
+    "TABLE_MENU": {
+      "INSERT_ABOVE": "Inserir acima",
+      "INSERT_BELOW": "Inserir abaixo",
+      "INSERT_LEFT": "Inserir à esquerda",
+      "INSERT_RIGHT": "Inserir à direita",
+      "CLEAR_CONTENTS": "Limpar conteúdo",
+      "DELETE_ROW": "Excluir linha",
+      "DELETE_COLUMN": "Excluir coluna",
+      "DELETE_TABLE": "Excluir tabela"
+    }
+  },
   "VIDEO_EMBED": {
     "TAB_EMBED": "Incorporar link",
     "TAB_UPLOAD": "Enviar arquivo",

@@ -78,6 +78,37 @@
     "VIDEO": "Video",
     "DIVIDER": "Divider"
   },
+  "EDITOR_MENU": {
+    "BOLD": "Toggle strong style",
+    "ITALIC": "Toggle emphasis",
+    "CODE": "Toggle code font",
+    "STRIKETHROUGH": "Toggle strikethrough",
+    "LINK": "Add or remove link",
+    "BULLET_LIST": "Wrap in bullet list",
+    "ORDERED_LIST": "Wrap in ordered list",
+    "UNDO": "Undo last change",
+    "REDO": "Redo last undone change",
+    "HEADING_1": "Heading 1",
+    "HEADING_2": "Heading 2",
+    "HEADING_3": "Heading 3",
+    "IMAGE": "Upload image",
+    "TABLE": "Insert table",
+    "LINK_PROMPT": {
+      "TITLE": "Create a link",
+      "SUBMIT": "Create Link",
+      "CANCEL": "Cancel"
+    },
+    "TABLE_MENU": {
+      "INSERT_ABOVE": "Insert above",
+      "INSERT_BELOW": "Insert below",
+      "INSERT_LEFT": "Insert left",
+      "INSERT_RIGHT": "Insert right",
+      "CLEAR_CONTENTS": "Clear contents",
+      "DELETE_ROW": "Delete row",
+      "DELETE_COLUMN": "Delete column",
+      "DELETE_TABLE": "Delete table"
+    }
+  },
   "VIDEO_EMBED": {
     "TAB_EMBED": "Embed link",
     "TAB_UPLOAD": "Upload",

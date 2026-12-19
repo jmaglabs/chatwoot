@@ -37,6 +37,17 @@ RSpec.describe Crm::AiAgents::Versions do
       expect(agent.reload.draft).to include('instructions' => 'Novas')
     end
 
+    it 'keeps the choice of the knowledge base aside, and publishes it' do
+      item = create(:crm_knowledge_item, account: account)
+      versions.save_draft!('knowledge_scope' => 'selected', 'knowledge_item_ids' => [item.id])
+
+      expect(agent.reload).to have_attributes(knowledge_scope: 'all', knowledge_item_ids: [])
+      versions.publish!
+      expect(agent.reload).to have_attributes(knowledge_scope: 'selected', knowledge_item_ids: [item.id], draft: nil)
+      expect(agent.versions.newest_first.first.changes_from(agent.versions.find_by(number: 1))).to eq(%w[knowledge_scope knowledge_item_ids])
+      expect { versions.save_draft!('knowledge_item_ids' => []) }.to raise_error(ActiveRecord::RecordInvalid)
+    end
+
     it 'works when the published agent names somebody who left the account' do
       agent.update_columns(handoff_assignee_id: create(:user).id) # rubocop:disable Rails/SkipsModelValidations
 
@@ -98,6 +109,33 @@ RSpec.describe Crm::AiAgents::Versions do
 
       expect(versions.restore!(old)).to contain_exactly('handoff_team_id', 'route_agent_ids')
       expect(agent.reload).to have_attributes(handoff_team_id: nil, instructions: 'Antigas')
+    end
+
+    it 'leaves the agent without a base, and says it, when nothing of the old choice is left' do
+      item = create(:crm_knowledge_item, account: account)
+      file = create(:crm_knowledge_file, account: account)
+      versions.publish!('knowledge_scope' => 'selected', 'knowledge_item_ids' => [item.id], 'knowledge_file_ids' => [file.id])
+      old = agent.versions.find_by(number: 2)
+      versions.publish!('knowledge_scope' => 'all')
+      item.destroy!
+
+      expect(versions.restore!(old)).to eq(['knowledge_item_ids'])
+      expect(agent.reload).to have_attributes(knowledge_scope: 'selected', knowledge_item_ids: [], knowledge_file_ids: [file.id])
+
+      versions.publish!('knowledge_scope' => 'all')
+      file.destroy!
+      expect(versions.restore!(old)).to contain_exactly('knowledge_item_ids', 'knowledge_file_ids')
+      expect(agent.reload).to have_attributes(knowledge_scope: 'selected', knowledge_item_ids: [], knowledge_file_ids: [])
+    end
+
+    it 'takes a version from before the choice as the whole base and says the old text stays out' do
+      old = agent.versions.create!(number: 1, source: 'initial', config: { 'name' => 'Antes', 'knowledge' => 'Abrimos às 9h.' })
+      agent.update!(published_version: 1)
+      versions.publish!('knowledge_scope' => 'selected', 'knowledge_item_ids' => [create(:crm_knowledge_item, account: account).id])
+
+      expect(versions.restore!(old)).to eq(['knowledge'])
+      expect(agent.reload).to have_attributes(name: 'Antes', knowledge_scope: 'all', knowledge_item_ids: [])
+      expect(old.reload.config['knowledge']).to eq('Abrimos às 9h.')
     end
 
     context 'when the account no longer has the key of the old provider' do

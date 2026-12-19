@@ -56,6 +56,8 @@
       "ERROR": "Could not load the steps.",
       "EMPTY": "No step was recorded.",
       "CONTEXT": "Read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
+      "CONTEXT_BY": "{agent} read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
+      "CONTEXT_FILES": "Knowledge base files: {files}.",
       "MODEL": "{agent} asked the AI.",
       "MODEL_ERROR": "{agent} asked the AI and got an error: {error}.",
       "USAGE": "{model} · {input} input tokens and {output} output tokens · {cost} · {seconds} s",
@@ -101,7 +103,7 @@
       },
       "CONTEXT_TOO_LONG": {
         "WHAT": "The conversation and the instructions did not fit in the model.",
-        "DO": "Shorten the instructions or the knowledge of the agent, or choose a bigger model."
+        "DO": "Shorten the instructions of the agent, choose fewer articles for it or use a bigger model."
       },
       "CONTENT_FILTERED": {
         "WHAT": "The provider blocked the content under its own rules.",
