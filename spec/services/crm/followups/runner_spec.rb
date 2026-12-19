@@ -414,6 +414,90 @@ RSpec.describe Crm::Followups::Runner do
     end
   end
 
+  describe 'pause and resume by a person' do
+    let(:steps) { [wait('w1', 4, 'hours'), say('m1')] }
+    let(:user) { create(:user, account: account, name: 'Bia') }
+
+    def pause(at)
+      described_class.new(run.reload).pause!(user: user, now: at)
+    end
+
+    def resume(at)
+      described_class.new(run.reload).resume!(user: user, now: at)
+    end
+
+    it 'stops the clock and gives back the time that was left' do
+      advance
+      pause(start + 1.hour)
+      advance(start + 1.week)
+      expect(Crm::Outbound).not_to have_received(:enqueue)
+
+      resume(start + 1.week)
+      expect(run.reload).to have_attributes(status: 'waiting', paused_at: nil, wake_at: start + 1.week + 3.hours)
+
+      advance(start + 1.week + 3.hours)
+      expect(Crm::Outbound).to have_received(:enqueue).once
+      expect(kinds).to eq(%w[wait_started paused resumed wait_finished message_queued completed])
+      expect(run.events.find_by(kind: 'paused').detail).to eq('user' => 'Bia')
+    end
+
+    it 'leaves the paused run out of the due ones' do
+      advance
+      expect(pause(start + 1.hour)).to be(true)
+      expect(run.reload).to be_paused
+      expect(CrmFollowupRun.due(start + 1.week)).to be_empty
+      expect(resume(start + 1.week)).to be(true)
+    end
+
+    it 'goes on right away when the time was already over' do
+      advance
+      pause(start + 5.hours)
+      resume(start + 6.hours)
+
+      expect(run.reload.wake_at).to eq(start + 6.hours)
+      expect(Crm::Followups::AdvanceJob).to have_been_enqueued.with(run.id)
+    end
+
+    it 'refuses to pause twice, to resume what is not paused and to touch an ended run' do
+      advance
+      expect(resume(start)).to be(false)
+      pause(start)
+      expect(pause(start + 1.hour)).to be(false)
+      expect(run.reload.paused_at).to eq(start)
+
+      described_class.new(run).cancel!('cancelled_by_agent')
+      expect(run.reload).to have_attributes(status: 'cancelled', paused_at: nil)
+      expect(pause(start + 2.hours)).to be(false)
+      expect(resume(start + 2.hours)).to be(false)
+    end
+
+    it 'still ends when the customer replies' do
+      advance
+      pause(start + 1.hour)
+      reply('oi', start + 2.hours)
+
+      expect(run).to have_attributes(status: 'cancelled', end_reason: 'customer_replied')
+    end
+
+    context 'when it waits for a reply' do
+      let(:steps) { [classify('c1', branches: { 'yes' => [say('ok')] })] }
+
+      it 'reads the reply, stays on hold and goes on when resumed' do
+        advance
+        pause(start + 1.hour)
+        reply('sim', start + 2.hours)
+
+        expect(run).to be_paused
+        expect(run.cursor_step_id).to eq('ok')
+        expect(Crm::Outbound).not_to have_received(:enqueue)
+
+        resume(start + 5.hours)
+        advance(start + 5.hours)
+        expect(run.events.where(kind: 'message_queued').pluck(:step_id)).to eq(['ok'])
+      end
+    end
+  end
+
   describe 'repeat' do
     let(:steps) do
       [say('nudge'), wait('w1', 1, 'hours'),

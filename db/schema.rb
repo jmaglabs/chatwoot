@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_06_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_12_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1764,6 +1764,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_06_100000) do
     t.datetime "ended_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "paused_at"
     t.index ["account_id", "ended_at"], name: "index_crm_followup_runs_on_account_id_and_ended_at"
     t.index ["account_id", "status"], name: "index_crm_followup_runs_on_account_id_and_status"
     t.index ["conversation_id", "status"], name: "index_crm_followup_runs_on_conversation_id_and_status"

@@ -249,9 +249,6 @@
       "EMPTY": "Nenhum follow-up rodando nesta conversa.",
       "CURRENT_STEP": "Agora: {step}",
       "STARTING": "Começando",
-      "NEXT_ACTION": "Próxima ação em {time}",
-      "CANCEL_RUN": "Cancelar",
-      "CANCELLED": "Follow-up cancelado",
       "NO_FLOWS": "Nenhum follow-up está ligado.",
       "FLOW_LABEL": "Iniciar um follow-up",
       "START": "Iniciar follow-up",
@@ -298,6 +295,7 @@
       "cancelled_by_agent": "Cancelado por um atendente",
       "cancelled_by_ai": "Parado pela IA",
       "campaign_cancelled": "A campanha do funil foi cancelada",
+      "delivery_stopped": "Uma mensagem não pôde ser enviada",
       "error": "Erro inesperado"
     },
     "EVENTS": {
@@ -317,9 +315,56 @@
       "action_failed": "Não foi possível: {action}",
       "repeat_jump": "Voltou (vez {count} de {max})",
       "repeat_exhausted": "Limite de repetições atingido, seguindo em frente",
+      "paused": "Pausado",
+      "paused_by": "Pausado por {name}",
+      "resumed": "Retomado",
+      "resumed_by": "Retomado por {name}",
       "completed": "Concluído. {reason}",
       "cancelled": "Cancelado. {reason}",
       "failed": "Falhou. {reason}"
+    },
+    "TABS": {
+      "FLOWS": "Fluxos",
+      "QUEUE": "Fila"
+    },
+    "QUEUE": {
+      "TITLE": "Follow-ups",
+      "DESCRIPTION": "Follow-ups em andamento, do próximo envio ao mais distante.",
+      "SEARCH": "Buscar contato ou nº da conversa",
+      "FLOW_FILTER": "Filtrar por fluxo",
+      "ALL_FLOWS": "Todos os fluxos",
+      "SITUATION_FILTER": "Filtrar por situação",
+      "ALL_SITUATIONS": "Todas as situações",
+      "EMPTY": "Nenhum follow-up em andamento.",
+      "NO_RESULTS": "Nada encontrado com esses filtros.",
+      "CONFIRM_CANCEL": {
+        "TITLE": "Cancelar este follow-up?",
+        "DESCRIPTION": "\"{flow}\" para na conversa com {contact} e nada mais é enviado.",
+        "CONFIRM": "Sim, cancelar",
+        "KEEP": "Voltar"
+      }
+    },
+    "NEXT_STEP": {
+      "AT": "A seguir: {step}, em {time}",
+      "NO_REPLY": "Se o cliente não responder: {step}, em {time}",
+      "NOW": "A seguir: {step}, agora",
+      "AFTER_RESUME": "Ao continuar: {step}, depois de {duration}",
+      "AFTER_RESUME_NOW": "Ao continuar: {step}",
+      "NONE": "O passo atual foi removido do fluxo",
+      "WINDOW_CLOSED": "A janela de 24 h do WhatsApp estará fechada nesse horário"
+    },
+    "SITUATIONS": {
+      "scheduled": "Agendado",
+      "awaiting_reply": "Esperando resposta",
+      "paused": "Pausado"
+    },
+    "RUN_ACTIONS": {
+      "PAUSE": "Pausar",
+      "RESUME": "Continuar",
+      "CANCEL": "Cancelar",
+      "PAUSED": "Follow-up pausado",
+      "RESUMED": "Follow-up retomado",
+      "CANCELLED": "Follow-up cancelado"
     }
   }
 }

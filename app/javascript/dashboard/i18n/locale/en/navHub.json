@@ -117,6 +117,10 @@
         "TITLE": "Follow-ups",
         "DESCRIPTION": "How the agent picks up a conversation that went cold, so none dies in silence."
       },
+      "FOLLOWUP_QUEUE": {
+        "TITLE": "Follow-up queue",
+        "DESCRIPTION": "Everything in progress: what goes out next, when and to whom."
+      },
       "BOTS": {
         "TITLE": "Bots (API and MCP)",
         "DESCRIPTION": "External bots and AI tools such as Claude or Codex, connected by API or MCP."

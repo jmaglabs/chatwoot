@@ -37,6 +37,11 @@ const buildRouter = () =>
         ['crm_ai_runs', 'ai-runs', adminOnly],
         ['crm_ai_usage', 'ai-usage', adminOnly],
         ['crm_followups', 'followups', adminOnly],
+        [
+          'crm_followup_queue',
+          'followups/queue',
+          { permissions: ['administrator', 'agent'] },
+        ],
         ['crm_alerts', 'alerts', { permissions: ['administrator', 'agent'] }],
         ['crm_send_stop_settings', 'send-stop', adminOnly],
         ['bot_reports', 'bot-reports', adminOnly],
@@ -103,6 +108,7 @@ describe('NavHub', () => {
     const wrapper = await mountHub({ isAdmin: false });
     const titles = wrapper.findAll('a').map(a => a.text());
     expect(titles.join(' ')).toContain(en.NAV_HUB.ITEMS.ALERTS.TITLE);
+    expect(titles.join(' ')).toContain(en.NAV_HUB.ITEMS.FOLLOWUP_QUEUE.TITLE);
     expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.AI_AGENTS.TITLE);
     // agent_bots is not registered in this router: never a dead link.
     expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.BOTS.TITLE);
