@@ -110,6 +110,7 @@ internal:
       - PATCH /api/v1/accounts/:account_id/crm/chatbots/:id
       - DELETE /api/v1/accounts/:account_id/crm/chatbots/:id
       - POST /api/v1/accounts/:account_id/crm/chatbots/:id/duplicate
+      - POST /api/v1/accounts/:account_id/crm/chatbots/:id/media
       - PUT /api/v1/accounts/:account_id/crm/chatbots/:id/draft
       - DELETE /api/v1/accounts/:account_id/crm/chatbots/:id/draft
       - POST /api/v1/accounts/:account_id/crm/chatbots/:id/publish

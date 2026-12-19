@@ -105,4 +105,25 @@ describe('TestChat', () => {
     );
     expect(wrapper.emitted('problems')).toEqual([[problems]]);
   });
+  it('shows a file by its name, with or without text', async () => {
+    CrmChatbotsAPI.test.mockResolvedValue({
+      data: {
+        messages: [
+          { text: 'Our menu', media: { name: 'menu.png', file_type: 'image' } },
+          { media: { name: 'price.pdf', file_type: 'file' } },
+        ],
+        notes: [],
+        outcome: { kind: 'completed' },
+        block_id: null,
+        state: null,
+      },
+    });
+    const wrapper = mountChat();
+
+    await wrapper.get('[data-test="test-start"]').trigger('click');
+    await flushPromises();
+
+    expect(texts(wrapper, 'media')).toEqual(['menu.png', 'price.pdf']);
+    expect(texts(wrapper, 'bot')).toEqual(['menu.pngOur menu', 'price.pdf']);
+  });
 });

@@ -8,14 +8,14 @@ class Crm::Outbound::Enqueuer
     @source_type = source_type.to_s
     @source_id = options[:source_id]
     @sender = options[:sender]
-    @payload = options[:payload] || {}
+    @payload = (options[:payload] || {}).deep_stringify_keys
   end
 
   def perform
     raise ArgumentError, "Unknown source_type: #{@source_type.inspect}" unless CrmOutboundMessage::SOURCE_TYPES.include?(@source_type)
     raise ArgumentError, 'conversation is required' if @conversation.blank?
 
-    bubbles = Crm::Outbound::BubbleSplitter.call(@content, guard&.max_bubble_chars)
+    bubbles = self.bubbles
     return [] if bubbles.empty?
 
     stop_reason = Crm::SendStop.blocked_reason(@conversation, marketing: Crm::SendStop.marketing?(@source_type, @source_id))
@@ -28,6 +28,14 @@ class Crm::Outbound::Enqueuer
   end
 
   private
+
+  # A WhatsApp template goes as it is, in one bubble. A file goes even without text.
+  def bubbles
+    return [@content.to_s] if @payload.key?('template_params')
+
+    bubbles = Crm::Outbound::BubbleSplitter.call(@content, guard&.max_bubble_chars)
+    bubbles.empty? && @payload.key?('attachment') ? [''] : bubbles
+  end
 
   def guard
     return @guard if defined?(@guard)

@@ -3,8 +3,9 @@ import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CrmChatbotsAPI from 'dashboard/api/crmChatbots';
 import Button from 'dashboard/components-next/button/Button.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
-import { LIMITS } from '../helpers/constants';
+import { LIMITS, MEDIA_ICONS } from '../helpers/constants';
 
 // Talks to the flow on screen (saved or not) as if it were the customer.
 // Nothing is sent to anyone and nothing is changed: labels, fields and stages
@@ -49,7 +50,11 @@ const outcomeText = outcome => {
 
 const show = data => {
   (data.messages || []).forEach(message =>
-    entries.value.push({ kind: 'bot', text: message.text })
+    entries.value.push({
+      kind: 'bot',
+      text: message.text || '',
+      media: message.media || null,
+    })
   );
   (data.notes || []).forEach(note =>
     entries.value.push({ kind: 'note', text: note })
@@ -166,7 +171,19 @@ defineExpose({ start });
         }"
         :data-test="`test-${entry.kind}`"
       >
-        {{ entry.text }}
+        <span
+          v-if="entry.media"
+          class="flex items-center gap-1.5 font-medium"
+          :class="{ 'mb-1': entry.text }"
+          data-test="test-media"
+        >
+          <Icon
+            :icon="MEDIA_ICONS[entry.media.file_type] || MEDIA_ICONS.file"
+            class="flex-shrink-0 size-4"
+          />
+          <span class="min-w-0 break-all">{{ entry.media.name }}</span>
+        </span>
+        <span v-if="entry.text">{{ entry.text }}</span>
       </li>
       <li v-if="lastOptions.length" class="flex flex-wrap gap-1">
         <Button

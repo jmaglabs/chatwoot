@@ -60,3 +60,9 @@ en:
       team: 'Choose a team of this account.'
       agent: 'Choose an agent of this account.'
       followup: 'Choose a follow-up of this account.'
+      media: 'Upload the file again.'
+      whatsapp_template: 'Choose an approved template and fill in its fields.'
+    media:
+      missing: 'Choose a file.'
+      type: 'Use a JPG or PNG photo, an MP4 video, an audio or a document (PDF, Word, Excel, PowerPoint, text).'
+      size: 'The file can have up to %{max} MB.'

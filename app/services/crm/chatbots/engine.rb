@@ -107,9 +107,10 @@ class Crm::Chatbots::Engine
     Result.new(kind: :waiting, wake_at: wake_at)
   end
 
-  def say(text, options: nil)
+  # extra: media and template of a message block (see Crm::Chatbots::MessageValidation).
+  def say(text, options: nil, **extra)
     @state['unanswered'] = @state['unanswered'].to_i + 1
-    @world.say(text, options: options)
+    @world.say(text, options: options, **extra)
   end
 
   # The last words before the conversation leaves the chatbot: it leaves anyway.
@@ -122,7 +123,7 @@ class Crm::Chatbots::Engine
   # --- blocks ---
 
   def run_message(block)
-    say(block['text'])
+    say(block['text'], media: block['media'], template: block['whatsapp_template'])
     block['next']
   end
 

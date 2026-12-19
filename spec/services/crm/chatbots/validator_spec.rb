@@ -113,4 +113,50 @@ RSpec.describe Crm::Chatbots::Validator do
     expect(half.shape_errors).to eq([])
     expect(half.errors).not_to eq([])
   end
+
+  describe 'files and WhatsApp templates of a message' do
+    let(:chatbot) { create(:crm_chatbot, account: account) }
+    let(:other_chatbot) { create(:crm_chatbot, account: other_account) }
+    let(:whatsapp) { create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
+    let(:template) do
+      { 'inbox_id' => whatsapp.inbox.id, 'content' => 'Your package will be delivered in {{1}} business days.',
+        'template_params' => { 'name' => 'sample_shipping_confirmation', 'language' => 'en_US',
+                               'processed_params' => { 'body' => { '1' => '{{contact.first_name}}' } } } }
+    end
+
+    def file(owner)
+      upload = Rack::Test::UploadedFile.new(Rails.root.join('spec/assets/avatar.png'), 'image/png')
+      Crm::Chatbots::Media.to_block(Crm::Chatbots::Media.attach!(owner, upload))
+    end
+
+    def check(**details)
+      described_class.new(flow(block('message', **details)), account: account, chatbot: chatbot).errors
+                     .map { |problem| problem[:message] }
+    end
+
+    it 'accepts a file without text and an approved template with its values', :aggregate_failures do
+      expect(check(media: file(chatbot))).to eq([])
+      expect(check(text: 'Oi', media: file(chatbot), whatsapp_template: template)).to eq([])
+    end
+
+    it 'refuses a file of another chatbot or a changed one', :aggregate_failures do
+      own = file(chatbot)
+      expect(check(media: file(other_chatbot))).to eq([text(:media)])
+      expect(check(media: own.merge('file_type' => 'virus'))).to eq([text(:media)])
+      expect(check(media: own.merge('blob_id' => own['blob_id'].to_s))).to eq([text(:media)])
+      expect(check(media: 'x')).to eq([text(:media)])
+      expect(described_class.new(flow(block('message', media: own)), account: account).errors.size).to eq(1)
+    end
+
+    it 'refuses a template not approved, half filled or of another account', :aggregate_failures do
+      expect(check(text: 'Oi', whatsapp_template: template.deep_merge('template_params' => { 'name' => 'nope' }))).to eq([text(:whatsapp_template)])
+      empty = template.deep_merge('template_params' => { 'processed_params' => { 'body' => { '1' => '' } } })
+      expect(check(text: 'Oi', whatsapp_template: empty)).to eq([text(:whatsapp_template)])
+      expect(check(text: 'Oi', whatsapp_template: template.merge('content' => ''))).to eq([text(:whatsapp_template)])
+      foreign = create(:channel_whatsapp, account: other_account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+      expect(check(text: 'Oi', whatsapp_template: template.merge('inbox_id' => foreign.inbox.id))).to eq([text(:whatsapp_template)])
+      unknown = template.deep_merge('template_params' => { 'processed_params' => { 'body' => { '1' => '{{contact.custom.x}}' } } })
+      expect(check(text: 'Oi', whatsapp_template: unknown)).to eq([text(:variable, name: 'contact.custom.x')])
+    end
+  end
 end

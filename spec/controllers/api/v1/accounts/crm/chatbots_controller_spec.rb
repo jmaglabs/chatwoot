@@ -88,6 +88,28 @@ RSpec.describe 'CRM chatbots API', type: :request do
     expect(payload(:post, "#{old}/restore")).to include('flow' => flow, 'has_draft' => true)
   end
 
+  it 'keeps the files of the messages in the chatbot and in its copy', :aggregate_failures do
+    file = ->(name, type) { fixture_file_upload(Rails.root.join('spec/assets', name), type) }
+    upload = ->(name, type) { post "#{path}/#{chatbot.id}/media", params: { file: file.call(name, type) }, headers: admin.create_new_auth_token }
+
+    upload.call('avatar.png', 'image/png')
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body).to include('file_type' => 'image', 'name' => 'avatar.png', 'blob_id' => chatbot.files.blobs.first.id)
+
+    upload.call('sample.mov', 'video/quicktime')
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_chatbots.media.type'))
+    post "#{path}/#{chatbot.id}/media", headers: admin.create_new_auth_token
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    agent = create(:user, account: account, role: :agent)
+    post "#{path}/#{chatbot.id}/media", params: { file: file.call('avatar.png', 'image/png') }, headers: agent.create_new_auth_token
+    expect(response).to have_http_status(:unauthorized)
+
+    copy = payload(:post, "#{path}/#{chatbot.id}/duplicate")
+    expect(CrmChatbot.find(copy['id']).files.blobs).to eq(chatbot.files.blobs)
+  end
+
   it 'tests the flow on the editor without saving or sending it', :aggregate_failures do
     menu = { 'triggers' => [{ 'type' => 'any_message' }], 'start' => 'm',
              'blocks' => [{ 'id' => 'm', 'type' => 'menu', 'text' => 'Escolha', 'options' => [{ 'title' => 'Vendas', 'next' => 'f' }] },

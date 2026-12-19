@@ -5,6 +5,7 @@
 class Crm::Chatbots::Validator
   include Crm::Chatbots::BlockValidation
   include Crm::Chatbots::ContentValidation
+  include Crm::Chatbots::MessageValidation
 
   MAX_BLOCKS = 200
   MAX_BYTES = 400.kilobytes
@@ -13,9 +14,11 @@ class Crm::Chatbots::Validator
   KEYWORD_MAX = 60
   ID_FORMAT = /\A[A-Za-z0-9_-]{1,40}\z/
 
-  def initialize(flow, account:)
+  # chatbot: the owner of the files of the message blocks.
+  def initialize(flow, account:, chatbot: nil)
     @flow = flow
     @account = account
+    @chatbot = chatbot
     @errors = []
   end
 

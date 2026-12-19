@@ -98,4 +98,10 @@ RSpec.describe Crm::Chatbots::Tester do
       expect { step('reply', state, '1') }.to raise_error(described_class::Invalid)
     end
   end
+
+  it 'shows the file of a message by its name' do
+    flow['blocks'][0] = flow['blocks'][0].merge('text' => '', 'media' => { 'blob_id' => 1, 'file_type' => 'image', 'name' => 'menu.png' },
+                                                'whatsapp_template' => { 'inbox_id' => 1 })
+    expect(step('start', nil)[:messages].first).to eq(media: { 'name' => 'menu.png', 'file_type' => 'image' })
+  end
 end
