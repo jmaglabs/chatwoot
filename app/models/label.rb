@@ -3,6 +3,7 @@
 # Table name: labels
 #
 #  id              :bigint           not null, primary key
+#  applies_to      :integer          default("both"), not null
 #  color           :string           default("#1f93ff"), not null
 #  description     :text
 #  show_on_sidebar :boolean
@@ -21,6 +22,14 @@ class Label < ApplicationRecord
   include AccountCacheRevalidator
 
   belongs_to :account
+
+  # Where the label can be picked: on contacts, on conversations or on both.
+  # Existing labels are "both". The pickers of the dashboard, the MCP and the
+  # AI agents use it; labels already on a record stay there whatever the use.
+  enum :applies_to, { both: 0, contact: 1, conversation: 2 }, prefix: true, validate: true
+
+  scope :for_contacts, -> { where(applies_to: [:both, :contact]) }
+  scope :for_conversations, -> { where(applies_to: [:both, :conversation]) }
 
   validates :title,
             presence: { message: I18n.t('errors.validations.presence') },

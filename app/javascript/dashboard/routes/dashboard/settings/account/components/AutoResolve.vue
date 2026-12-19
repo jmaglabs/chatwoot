@@ -24,7 +24,7 @@ const isSubmitting = ref(false);
 
 const { currentAccount, updateAccount } = useAccount();
 
-const labels = useMapGetter('labels/getLabels');
+const labels = useMapGetter('labels/getConversationLabels');
 
 const labelOptions = computed(() =>
   labels.value?.length

@@ -14,6 +14,12 @@ import EditLabel from './EditLabel.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import {
+  labelUse,
+  isContactLabel,
+  isConversationLabel,
+} from 'dashboard/helper/labelUsage';
 import {
   BaseTable,
   BaseTableRow,
@@ -33,10 +39,31 @@ const searchQuery = ref('');
 
 const records = computed(() => getters['labels/getLabels'].value);
 
+// Tabs by use: a label for both shows under conversations and contacts.
+const USE_TABS = [
+  { key: 'all', filter: () => true },
+  { key: 'conversation', filter: isConversationLabel },
+  { key: 'contact', filter: isContactLabel },
+];
+const activeUseTab = ref('all');
+const useTabs = computed(() =>
+  USE_TABS.map(({ key, filter }) => ({
+    key,
+    label: t(`LABEL_MGMT.USE.TABS.${key.toUpperCase()}`),
+    count: records.value.filter(filter).length,
+  }))
+);
+const activeUseTabIndex = computed(() =>
+  USE_TABS.findIndex(({ key }) => key === activeUseTab.value)
+);
+const recordsOfTab = computed(() =>
+  records.value.filter(USE_TABS[activeUseTabIndex.value].filter)
+);
+
 const filteredRecords = computed(() => {
   const query = searchQuery.value.trim();
-  if (!query) return records.value;
-  return picoSearch(records.value, query, [
+  if (!query) return recordsOfTab.value;
+  return picoSearch(recordsOfTab.value, query, [
     { name: 'title', weight: 4 },
     'description',
   ]);
@@ -92,6 +119,7 @@ const tableHeaders = computed(() => {
   return [
     t('LABEL_MGMT.LIST.TABLE_HEADER.NAME'),
     t('LABEL_MGMT.LIST.TABLE_HEADER.DESCRIPTION'),
+    t('LABEL_MGMT.LIST.TABLE_HEADER.USE'),
     t('LABEL_MGMT.LIST.TABLE_HEADER.COLOR'),
     t('LABEL_MGMT.LIST.TABLE_HEADER.ACTION'),
   ];
@@ -153,65 +181,94 @@ usePageCommands(() => [
       </BaseSettingsHeader>
     </template>
     <template #body>
-      <BaseTable
-        :headers="tableHeaders"
-        :items="filteredRecords"
-        :no-data-message="
-          searchQuery ? $t('LABEL_MGMT.NO_RESULTS') : $t('LABEL_MGMT.LIST.404')
-        "
-      >
-        <template #row="{ items }">
-          <BaseTableRow v-for="label in items" :key="label.title" :item="label">
-            <template #default>
-              <BaseTableCell class="whitespace-nowrap">
-                <span class="text-body-main text-n-slate-12">
-                  {{ label.title }}
-                </span>
-              </BaseTableCell>
-
-              <BaseTableCell class="w-full">
-                <span class="text-body-main text-n-slate-11">
-                  {{ label.description }}
-                </span>
-              </BaseTableCell>
-
-              <BaseTableCell>
-                <div class="flex items-center">
-                  <span
-                    class="w-4 h-4 ltr:mr-2 rtl:ml-2 border border-solid rounded border-n-weak"
-                    :style="{ backgroundColor: label.color }"
-                  />
+      <TabBar
+        class="mb-4 max-w-full max-sm:[&>button]:px-1.5 max-sm:[&>button]:text-[13px]"
+        :tabs="useTabs"
+        :initial-active-tab="activeUseTabIndex"
+        data-testid="label-use-tabs"
+        @tab-changed="activeUseTab = $event.key"
+      />
+      <!-- On narrow screens the table scrolls inside, not the whole page. -->
+      <div class="overflow-x-auto">
+        <BaseTable
+          :headers="tableHeaders"
+          :items="filteredRecords"
+          :no-data-message="
+            searchQuery
+              ? $t('LABEL_MGMT.NO_RESULTS')
+              : $t('LABEL_MGMT.LIST.404')
+          "
+        >
+          <template #row="{ items }">
+            <BaseTableRow
+              v-for="label in items"
+              :key="label.title"
+              :item="label"
+            >
+              <template #default>
+                <BaseTableCell class="whitespace-nowrap">
                   <span class="text-body-main text-n-slate-12">
-                    {{ label.color }}
+                    {{ label.title }}
                   </span>
-                </div>
-              </BaseTableCell>
+                </BaseTableCell>
 
-              <BaseTableCell align="end">
-                <div class="flex gap-3 justify-end flex-shrink-0">
-                  <Button
-                    v-tooltip.top="$t('LABEL_MGMT.FORM.EDIT')"
-                    icon="i-woot-edit-pen"
-                    slate
-                    sm
-                    :is-loading="loading[label.id]"
-                    @click="openEditPopup(label)"
-                  />
-                  <Button
-                    v-tooltip.top="$t('LABEL_MGMT.FORM.DELETE')"
-                    icon="i-woot-bin"
-                    slate
-                    sm
-                    class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
-                    :is-loading="loading[label.id]"
-                    @click="openDeletePopup(label)"
-                  />
-                </div>
-              </BaseTableCell>
-            </template>
-          </BaseTableRow>
-        </template>
-      </BaseTable>
+                <BaseTableCell class="w-full">
+                  <span class="text-body-main text-n-slate-11">
+                    {{ label.description }}
+                  </span>
+                </BaseTableCell>
+
+                <BaseTableCell class="whitespace-nowrap">
+                  <span
+                    class="inline-flex px-2 py-0.5 rounded-md bg-n-alpha-2 text-label-small text-n-slate-12"
+                    data-testid="label-use"
+                  >
+                    {{
+                      $t(
+                        `LABEL_MGMT.USE.BADGE.${labelUse(label).toUpperCase()}`
+                      )
+                    }}
+                  </span>
+                </BaseTableCell>
+
+                <BaseTableCell>
+                  <div class="flex items-center">
+                    <span
+                      class="w-4 h-4 ltr:mr-2 rtl:ml-2 border border-solid rounded border-n-weak"
+                      :style="{ backgroundColor: label.color }"
+                    />
+                    <span class="text-body-main text-n-slate-12">
+                      {{ label.color }}
+                    </span>
+                  </div>
+                </BaseTableCell>
+
+                <BaseTableCell align="end">
+                  <div class="flex gap-3 justify-end flex-shrink-0">
+                    <Button
+                      v-tooltip.top="$t('LABEL_MGMT.FORM.EDIT')"
+                      icon="i-woot-edit-pen"
+                      slate
+                      sm
+                      :is-loading="loading[label.id]"
+                      @click="openEditPopup(label)"
+                    />
+                    <Button
+                      v-tooltip.top="$t('LABEL_MGMT.FORM.DELETE')"
+                      icon="i-woot-bin"
+                      slate
+                      sm
+                      class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
+                      :is-loading="loading[label.id]"
+                      @click="openDeletePopup(label)"
+                    />
+                  </div>
+                </BaseTableCell>
+              </template>
+            </BaseTableRow>
+          </template>
+        </BaseTable>
+      </div>
     </template>
 
     <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">

@@ -37,7 +37,7 @@ const currentUser = useMapGetter('getCurrentUser');
 const teams = useMapGetter('teams/getTeams');
 
 const { agentsList } = useAgentsList(true, { includeAIAssignees: true });
-const { accountLabels, savedLabels, onUpdateLabels } = useConversationLabels();
+const { labelOptions, savedLabels, onUpdateLabels } = useConversationLabels();
 
 const {
   isEnabled: isSuggestionsEnabled,
@@ -184,7 +184,7 @@ const suggestedLabels = computed(() => {
   const titles = (labelSuggestion.value?.labels || []).map(
     ({ title }) => title
   );
-  return accountLabels.value.filter(
+  return labelOptions.value.filter(
     ({ title }) =>
       titles.includes(title) &&
       !savedLabels.value.includes(title) &&

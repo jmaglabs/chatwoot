@@ -19,7 +19,7 @@ export const useMacros = () => {
   const { t } = useI18n();
   const getters = useStoreGetters();
 
-  const labels = computed(() => getters['labels/getLabels'].value);
+  const labels = computed(() => getters['labels/getConversationLabels'].value);
   const teams = computed(() => getters['teams/getTeams'].value);
   const agents = computed(() => getters['agents/getVerifiedAgents'].value);
 

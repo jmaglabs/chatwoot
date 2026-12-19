@@ -87,7 +87,7 @@ class Mcp::Tools
   def tool_update_labels
     conversation = find_conversation
     to_add = label_titles(:add)
-    known = @account.labels.where(title: to_add).pluck(:title)
+    known = @account.labels.for_conversations.where(title: to_add).pluck(:title)
     unknown = to_add - known
     raise Error, "Unknown labels: #{unknown.join(', ')}" if unknown.any?
 

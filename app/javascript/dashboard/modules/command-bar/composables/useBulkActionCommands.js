@@ -77,7 +77,7 @@ export function useBulkActionCommands() {
     'inboxAssignableAgents/getAssignableAgents'
   );
   const teams = useMapGetter('teams/getTeams');
-  const labels = useMapGetter('labels/getLabels');
+  const labels = useMapGetter('labels/getConversationLabels');
   const isMacrosEnabled = () => isFeatureFlagEnabled(FEATURE_FLAGS.MACROS);
 
   const selected = computed(() =>

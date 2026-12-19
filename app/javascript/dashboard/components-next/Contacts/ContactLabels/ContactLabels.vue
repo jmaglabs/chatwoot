@@ -2,6 +2,7 @@
 import { computed, watch, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { isContactLabel } from 'dashboard/helper/labelUsage';
 
 import LabelItem from 'dashboard/components-next/label/LabelItem.vue';
 import AddLabel from 'dashboard/components-next/label/AddLabel.vue';
@@ -33,9 +34,16 @@ const savedLabels = computed(() => {
   );
 });
 
+// Labels used on contacts, plus any label the contact already has so it can
+// still be removed.
 const labelMenuItems = computed(() => {
   return allLabels.value
-    ?.map(label => ({
+    ?.filter(
+      label =>
+        isContactLabel(label) ||
+        savedLabels.value.some(savedLabel => savedLabel.id === label.id)
+    )
+    .map(label => ({
       label: label.title,
       value: label.id,
       thumbnail: { name: label.title, color: label.color },

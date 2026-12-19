@@ -171,7 +171,8 @@ describe('filterHelper', () => {
 
 const storeValues = {
   'attributes/getConversationAttributes': ref([]),
-  'labels/getLabels': ref([]),
+  'labels/getConversationLabels': ref([]),
+  'labels/getContactLabels': ref([]),
   'agents/getAgents': ref([]),
   'inboxes/getInboxes': ref([]),
   'teams/getTeams': ref([]),

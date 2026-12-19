@@ -26,7 +26,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 const store = useStore();
-const labels = useMapGetter('labels/getLabels');
+const labels = useMapGetter('labels/getConversationLabels');
 const { captainEnabled } = useCaptain();
 
 const { isAWhatsAppChannel, isATwilioWhatsAppChannel } = useInbox(

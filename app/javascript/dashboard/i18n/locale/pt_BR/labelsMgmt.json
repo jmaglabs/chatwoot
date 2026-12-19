@@ -17,7 +17,8 @@
         "NAME": "Nome",
         "DESCRIPTION": "Descrição",
         "COLOR": "Cor",
-        "ACTION": "Ações"
+        "ACTION": "Ações",
+        "USE": "Uso"
       }
     },
     "FORM": {
@@ -41,7 +42,11 @@
       "EDIT": "Alterar",
       "CREATE": "Criar",
       "DELETE": "Excluir",
-      "CANCEL": "Cancelar"
+      "CANCEL": "Cancelar",
+      "USE": {
+        "LABEL": "Uso",
+        "HELP": "Onde a etiqueta aparece para escolher. As etiquetas já colocadas continuam visíveis."
+      }
     },
     "ADD": {
       "TITLE": "Adicionar etiqueta",
@@ -69,6 +74,23 @@
         "MESSAGE": "Você tem certeza que deseja excluir ",
         "YES": "Sim, excluir ",
         "NO": "Não, Mantenha "
+      }
+    },
+    "USE": {
+      "TABS": {
+        "ALL": "Todas",
+        "CONVERSATION": "Conversas",
+        "CONTACT": "Contatos"
+      },
+      "OPTION": {
+        "BOTH": "Contatos e conversas",
+        "CONVERSATION": "Só conversas",
+        "CONTACT": "Só contatos"
+      },
+      "BADGE": {
+        "BOTH": "Ambos",
+        "CONVERSATION": "Conversa",
+        "CONTACT": "Contato"
       }
     }
   }

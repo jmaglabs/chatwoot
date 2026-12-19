@@ -43,7 +43,7 @@ describe('useAutomation', () => {
         'campaigns/getAllCampaigns': campaigns,
         'contacts/getContacts': contacts,
         'inboxes/getInboxes': inboxes,
-        'labels/getLabels': labels,
+        'labels/getConversationLabels': labels,
         'teams/getTeams': teams,
         'sla/getSLA': slaPolicies,
       };
