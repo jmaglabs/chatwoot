@@ -1,5 +1,13 @@
 <script setup>
-import { computed, ref, watch, useSlots, useTemplateRef } from 'vue';
+import {
+  computed,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+  useSlots,
+  useTemplateRef,
+} from 'vue';
 import {
   useElementBounding,
   useResizeObserver,
@@ -10,6 +18,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useKeyboardNavigableList } from 'dashboard/composables/useKeyboardNavigableList';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
+import { isComposing, isEscape } from 'shared/helpers/KeyboardHelpers';
 import PreviewPicker from './PreviewPicker.vue';
 
 const props = defineProps({
@@ -159,7 +168,6 @@ const withPicker = action => ({
 useKeyboardEvents({
   Tab: withPicker(props.searchInEditor ? onSelect : moveSelectionDown),
   'Shift+Tab': withPicker(moveSelectionUp),
-  Escape: withPicker(() => emit('close')),
   Backspace: {
     action: event => {
       if (props.searchInEditor || search.value) return;
@@ -169,6 +177,17 @@ useKeyboardEvents({
     allowOnFocusedInput: true,
   },
 });
+
+// Captured, so that Escape closes the picker only, not the window that holds the editor.
+const closeOnEscape = event => {
+  if (!isEscape(event) || isComposing(event)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  emit('close');
+};
+
+onMounted(() => document.addEventListener('keydown', closeOnEscape, true));
+onUnmounted(() => document.removeEventListener('keydown', closeOnEscape, true));
 
 const onListItemSelection = index => {
   selectedIndex.value = index;
