@@ -64,7 +64,7 @@ class Mcp::AiAgents::WritingGuide
       '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids.',
       '"Company knowledge base": the articles this agent reads (knowledge_scope) that are on, up to ' \
       "#{Crm::Ai::Context::KNOWLEDGE_CHARS} characters. When they do not all fit, the " \
-      ' ones that share more words with the last customer messages go first, and words of the title count double.',
+      'ones that share more words with the last customer messages go first, and words of the title count double.',
       "\"Company files\": up to #{Crm::Knowledge::Excerpts::MAX_CHARS} characters of the files this agent reads that are on and ready, the parts " \
       'that match the last customer messages when they do not all fit.',
       '"What the team knows about this customer": short notes the team saved about that customer.'
