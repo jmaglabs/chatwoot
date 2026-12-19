@@ -65,6 +65,14 @@ export const routes = [
     component: () => import('../setup/SetupPage.vue'),
   },
   {
+    // The full step-by-step guide to turn the AI on, the same for every
+    // account. Linked from the last setup step and the empty agents list.
+    path: 'setup/guide',
+    name: ROUTES.SETUP_GUIDE,
+    meta: administrators,
+    component: () => import('../setup/SetupGuidePage.vue'),
+  },
+  {
     path: 'ai-agents',
     name: ROUTES.INDEX,
     meta: administrators,

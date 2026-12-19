@@ -281,6 +281,28 @@ describe('AI agents list', () => {
     });
   });
 
+  it('points an account with no agent to the full guide', async () => {
+    CrmAiAgentsAPI.get.mockResolvedValue({ data: { payload: [] } });
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="ai-agents-empty"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="ai-agents-guide"]').trigger('click');
+
+    expect(mocks.push).toHaveBeenLastCalledWith({
+      name: 'crm_setup_guide',
+      params: undefined,
+      query: undefined,
+    });
+  });
+
+  it('hides the guide link once the account has agents', async () => {
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="ai-agents-guide"]').exists()).toBe(
+      false
+    );
+  });
+
   it('shows a retry when loading fails', async () => {
     CrmAiAgentsAPI.get.mockRejectedValue(new Error('offline'));
     const wrapper = await mountPage();

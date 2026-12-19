@@ -67,3 +67,18 @@ const ASSISTANT_ERRORS = {
 // The i18n key of a failed assistant call (422 body { error, reason }).
 export const assistantErrorKey = body =>
   ASSISTANT_ERRORS[body?.reason] || 'CRM_SETUP.ASSISTANT.ERRORS.FAILED';
+
+// Steps of the full guide (SetupGuidePage), in order. Each one has TITLE, WHERE
+// and TEXT in CRM_SETUP.GUIDE.STEPS.<id>, and EXAMPLE when example is true.
+export const GUIDE_STEPS = [
+  { id: 'OPEN' },
+  { id: 'CHANNELS' },
+  { id: 'KEY' },
+  { id: 'BUDGET' },
+  { id: 'ASSISTANT', example: true },
+  { id: 'MANUAL', example: true },
+  { id: 'DONE' },
+  { id: 'TEST', example: true },
+  { id: 'INBOX' },
+  { id: 'WATCH' },
+];

@@ -119,6 +119,68 @@
       "NEXT_ON": "Ligue o agente. A partir daí ele responde clientes de verdade.",
       "NEXT_WATCH": "Acompanhe na Central de alertas e em Uso da IA.",
       "OPEN_AGENTS": "Abrir Agentes de IA"
+    },
+    "GUIDE": {
+      "OPEN": "Ver o passo a passo completo",
+      "TITLE": "Passo a passo: ligar a IA",
+      "DESCRIPTION": "Do primeiro acesso ao primeiro agente de IA atendendo clientes. Vale para qualquer conta nova.",
+      "OPEN_SETUP": "Abrir Configuração inicial",
+      "EXAMPLES_NOTE": "Os exemplos desta página são fictícios. Troque pelos dados da sua empresa.",
+      "STEPS": {
+        "OPEN": {
+          "TITLE": "Abra a Configuração inicial",
+          "WHERE": "Abre sozinha na primeira entrada de um administrador. Depois: Agente de IA › Agentes de IA › Configuração inicial.",
+          "TEXT": "São quatro etapas: Canais, IA, Primeiro agente e Pronto. Você pode usar Pular esta etapa e voltar quando quiser. Sair da configuração não apaga nada."
+        },
+        "CHANNELS": {
+          "TITLE": "Canais: conecte onde os clientes falam com você",
+          "WHERE": "Etapa Canais › O que você quer conectar?",
+          "TEXT": "Clique em um canal (WhatsApp, site, e-mail e outros). Ele abre em outra aba; ao terminar, volte e clique em Atualizar lista. Cada canal vira uma caixa de entrada. Também dá para conectar depois em Configurações › Caixas de Entrada."
+        },
+        "KEY": {
+          "TITLE": "IA: cadastre a key do provedor",
+          "WHERE": "Etapa IA, ou Configurações › Inteligência artificial",
+          "TEXT": "Clique em Cadastrar key, cole a API key da sua conta na OpenAI, Anthropic ou Gemini e clique em Salvar key. O custo é cobrado nessa key, direto pelo provedor. Depois de salva, a tela mostra só o final dela."
+        },
+        "BUDGET": {
+          "TITLE": "IA: defina um limite mensal",
+          "WHERE": "Etapa IA › Limite mensal (opcional), ou Agente de IA › Uso da IA › Custos e uso",
+          "TEXT": "Preencha Limite por mês (US$), por exemplo 10,00, e clique em Salvar limite. Quando o gasto estimado chega ao limite, a IA para até o mês seguinte. Em Custos e uso você também escolhe em Alertar em (% do limite) quando receber o aviso."
+        },
+        "ASSISTANT": {
+          "TITLE": "Primeiro agente: use o assistente",
+          "WHERE": "Etapa Primeiro agente › Assistente de configuração (aparece depois que a key está salva)",
+          "TEXT": "Responda às perguntas sobre a empresa e clique em Gerar proposta. Em Revise a proposta, edite os fatos da Memória da empresa, os textos da Base de conhecimento e o agente, e clique em Criar. O assistente usa a sua key: o custo entra em Uso da IA e no limite mensal. Não informe senhas, keys nem dados de clientes.",
+          "EXAMPLE": "Exemplo fictício de resposta: \"Somos a Loja Exemplo, vendemos roupas pelo site e atendemos de segunda a sexta, das 9h às 18h.\""
+        },
+        "MANUAL": {
+          "TITLE": "Ou monte sozinho",
+          "WHERE": "Etapa Primeiro agente › Prefere montar sozinho?",
+          "TEXT": "Em Abrir Conhecimento da IA, cadastre fatos curtos na Memória da empresa (Novo fato) e textos maiores na Base de conhecimento (Enviar arquivo ou Novo artigo). Depois, em Criar agente, preencha o Nome, as Instruções e quem recebe a conversa em Passar para uma pessoa. O agente só responde com o que estiver no Conhecimento da IA.",
+          "EXAMPLE": "Exemplo fictício de fato: \"Entrega grátis em compras acima de R$ 200.\" Exemplo fictício de instrução: \"Você é a Bia, atendente da Loja Exemplo. Responda curto e com simpatia. Se não souber, passe para uma pessoa.\""
+        },
+        "DONE": {
+          "TITLE": "Pronto: confira o que falta",
+          "WHERE": "Etapa Pronto",
+          "TEXT": "A lista mostra Canais conectados, Key da IA salva, Limite mensal definido (opcional) e Primeiro agente criado. O título diz Tudo certo por aqui quando nada obrigatório falta, ou Confira o que falta. Clique em Concluir."
+        },
+        "TEST": {
+          "TITLE": "Teste sem cliente real",
+          "WHERE": "Agente de IA › Agentes de IA › abra o agente › aba Testar",
+          "TEXT": "O agente nasce desligado. Escreva como um cliente e veja a resposta. Nada é enviado a ninguém e nenhuma ação acontece, mas o teste usa a key (a tela mostra o custo estimado deste teste). Faça de 5 a 10 perguntas reais, incluindo uma que não está no Conhecimento da IA, e use Recomeçar entre assuntos.",
+          "EXAMPLE": "Exemplo fictício de pergunta: \"Qual o prazo de entrega para o interior?\""
+        },
+        "INBOX": {
+          "TITLE": "Coloque o agente na caixa de entrada e ligue",
+          "WHERE": "Configurações › Caixas de Entrada › abra a caixa › aba Agentes de IA e robôs",
+          "TEXT": "Em Quem atende automaticamente nesta caixa, escolha Agentes de IA internos e, em Agente ou roteador, o seu agente. Defina o Limite de respostas por conversa (por exemplo 10) e clique em Salvar limite. Depois clique em Ligar este agente: a partir daí ele responde clientes de verdade. Comece por uma caixa pouco usada. Para desligar, use a chave Ligado / Desligado na lista de Agentes de IA."
+        },
+        "WATCH": {
+          "TITLE": "Acompanhe e ajuste",
+          "WHERE": "Agente de IA › Alertas (Central de alertas) e Agente de IA › Uso da IA",
+          "TEXT": "Na Central de alertas, responda as conversas que a IA passou para a equipe. Em Uso da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
+        }
+      }
     }
   }
 }
