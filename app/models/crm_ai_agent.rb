@@ -46,7 +46,9 @@ class CrmAiAgent < ApplicationRecord
   has_many :versions, class_name: 'CrmAiAgentVersion', dependent: :delete_all
   # Articles that only this agent reads.
   has_many :own_knowledge_items, class_name: 'CrmKnowledgeItem', dependent: nil, inverse_of: :crm_ai_agent
+  # Who saved the draft: a person or an external AI (one of them).
   belongs_to :draft_saved_by, class_name: 'User', optional: true
+  belongs_to :draft_mcp_access, class_name: 'CrmAiMcpAccess', optional: true
 
   validates :name, presence: { message: ->(*) { error_text(:name_blank) } }, length: { maximum: 80, message: ->(*) { error_text(:name_long) } }
   validates :instructions, length: { maximum: MAX_INSTRUCTIONS, message: ->(*) { error_text(:instructions_long) } }
@@ -121,6 +123,17 @@ class CrmAiAgent < ApplicationRecord
     column = connection.quote_column_name(column)
     chosen = where(account_id: account_id).where("#{column} @> ARRAY[?]::bigint[]", id)
     chosen.update_all(["#{column} = array_remove(#{column}, ?)", id]) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # The new version of an article takes the place of the old one in the agents that chose it, and
+  # in their drafts: turning it on must not leave them without that article.
+  def self.replace_knowledge_item(account_id, old_id, new_id)
+    swap = ->(ids) { ids.include?(old_id) ? ((ids - [old_id]) | [new_id]).sort : ids }
+    where(account_id: account_id).where("knowledge_item_ids @> ARRAY[:id]::bigint[] OR draft -> 'knowledge_item_ids' @> :json::jsonb",
+                                        id: old_id, json: [old_id].to_json).lock.find_each do |agent|
+      draft = agent.draft&.merge('knowledge_item_ids' => swap.call(Array(agent.draft['knowledge_item_ids'])))
+      agent.update_columns(knowledge_item_ids: swap.call(agent.knowledge_item_ids), draft: draft) # rubocop:disable Rails/SkipsModelValidations
+    end
   end
 
   def self.error_text(key)

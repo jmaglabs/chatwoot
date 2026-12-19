@@ -50,6 +50,23 @@ describe('ActionCableConnector - Copilot Tests', () => {
     vi.clearAllTimers();
     vi.useRealTimers();
   });
+  it('updates the WhatsApp window of the open conversations', () => {
+    actionCable.onReceived({
+      event: 'conversation.messaging_window_updated',
+      data: {
+        account_id: 1,
+        conversation_ids: [4, 5],
+        can_reply: true,
+        messaging_window: { status: 'open' },
+      },
+    });
+    expect(mockDispatch).toHaveBeenCalledWith('updateMessagingWindow', {
+      conversationIds: [4, 5],
+      canReply: true,
+      messagingWindow: { status: 'open' },
+    });
+  });
+
   describe('copilot event handlers', () => {
     it('should register the copilot.message.created event handler', () => {
       expect(Object.keys(actionCable.events)).toContain(

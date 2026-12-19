@@ -352,6 +352,55 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('access of an external AI to the AI agents', () => {
+    const entry = (action, changes) => ({
+      auditable_type: 'CrmAiMcpAccess',
+      auditable_id: 7,
+      action,
+      user_id: 1,
+      audited_changes: changes,
+    });
+
+    it.each([
+      ['create', { name: 'Claude', revoked_at: null }, 'ADD', 'Claude'],
+      ['update', { can_test: [false, true] }, 'EDIT', '#7'],
+      ['update', { revoked_at: [null, '2026-12-18'] }, 'REVOKE', '#7'],
+    ])('names who did %s with %o', (action, changes, key, accessName) => {
+      const item = entry(action, changes);
+      expect(generateLogActionKey(item)).toBe(
+        `AUDIT_LOGS.CRM_AI_MCP_ACCESS.${key}`
+      );
+      expect(generateTranslationPayload(item, agentList)).toMatchObject({
+        agentName: 'Agent 1',
+        accessName,
+      });
+    });
+
+    it.each([
+      [{ ok: true }, 'CALL'],
+      [{ ok: false }, 'CALL_FAILED'],
+      [{ ok: true, agent_id: 3, agent_name: 'Luna' }, 'CALL_AGENT'],
+      [{ ok: false, agent_id: 3, agent_name: 'Luna' }, 'CALL_AGENT_FAILED'],
+      [{ ok: true, article_id: 5 }, 'CALL_ARTICLE'],
+      [{ ok: false, article_id: 5 }, 'CALL_ARTICLE_FAILED'],
+    ])('says what the AI did: %o', (changes, key) => {
+      const item = entry('mcp_call', {
+        access_name: 'Claude',
+        tool: 'save_ai_agent_draft',
+        ...changes,
+      });
+      expect(generateLogActionKey(item)).toBe(
+        `AUDIT_LOGS.CRM_AI_MCP_ACCESS.${key}`
+      );
+      expect(generateTranslationPayload(item, agentList)).toMatchObject({
+        accessName: 'Claude',
+        tool: 'save_ai_agent_draft',
+        aiAgentName: changes.agent_name,
+        articleId: changes.article_id,
+      });
+    });
+  });
+
   describe('AI budget changes', () => {
     const budgetChange = (userId, action = 'update') => ({
       auditable_type: 'CrmAiSetting',

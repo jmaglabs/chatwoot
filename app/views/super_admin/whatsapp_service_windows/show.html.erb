@@ -1,0 +1,16 @@
+<% content_for(:title) { window_text("title") } %>
+
+<%= render "section", title: window_text("title"), description: window_text("description"),
+                      icon: SuperAdmin::WhatsappServiceWindowsHelper::SERVICE_WINDOW_ICON do %>
+  <nav class="border-b border-n-weak" aria-label="<%= window_text("title") %>">
+    <div class="-mb-px flex gap-4 overflow-x-auto sm:gap-6">
+      <% SuperAdmin::WhatsappServiceWindowsController::VIEWS.each do |view| %>
+        <%= link_to window_text("views.#{view}"), super_admin_whatsapp_service_window_path(view: (view unless view == "settings")),
+                    class: "inline-flex h-10 shrink-0 items-center border-b-2 border-transparent text-body-main text-n-slate-11 hover:text-n-slate-12 " \
+                           "aria-[current=page]:border-n-brand aria-[current=page]:font-medium aria-[current=page]:text-n-slate-12 touch:h-11",
+                    aria: { current: ("page" if @view == view) } %>
+      <% end %>
+    </div>
+  </nav>
+  <%= render "super_admin/whatsapp_service_windows/#{@view}" %>
+<% end %>

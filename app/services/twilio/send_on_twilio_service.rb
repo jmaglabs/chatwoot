@@ -26,6 +26,8 @@ class Twilio::SendOnTwilioService < Base::SendOnChannelService
   end
 
   def perform_reply
+    return fail_outside_messaging_window if template_params.blank? && !message.conversation.can_reply?
+
     begin
       twilio_message = if template_params.present?
                          send_template_message
@@ -36,6 +38,11 @@ class Twilio::SendOnTwilioService < Base::SendOnChannelService
       Messages::StatusUpdateService.new(message, 'failed', e.message).perform
     end
     message.update!(source_id: twilio_message.sid) if twilio_message
+  end
+
+  # Only WhatsApp numbers have a window; SMS always passes.
+  def fail_outside_messaging_window
+    message.update!(status: :failed, external_error: I18n.t('errors.whatsapp.message_outside_messaging_window'))
   end
 
   def send_template_message

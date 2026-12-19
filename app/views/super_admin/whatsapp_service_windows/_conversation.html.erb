@@ -1,0 +1,51 @@
+<%
+  fep = @state.free_entry_point_status
+  yes_no = ->(value) { window_text(value ? "answer_yes" : "answer_no") }
+  service = {
+    status: render("badge", label: window_text("window_statuses.#{@state.status}"), tone: (@state.open? ? :success : :neutral)),
+    last_activity_at: window_time(@state.last_activity_at),
+    last_activity_type: @state.last_activity_type ? window_text("events.#{@state.last_activity_type}") : window_text("lookup.previous_calculation"),
+    expires_at: window_time(@state.expires_at)
+  }
+  started_at = @window&.free_entry_point_started_at
+  entry = {
+    from_ad: @window&.last_ad_interaction_at ? window_time(@window.last_ad_interaction_at) : yes_no.(false),
+    ad_ids: @events.select { |event| event.event_type == "ad_interaction" }.filter_map { |event| event.details["ad_id"] }.uniq.first(5).join(", ").presence || window_text("empty_value"),
+    confirmed: yes_no.(started_at.present?),
+    started_at: window_time(started_at),
+    expires_at: window_time(@window&.free_entry_point_expires_at),
+    expiry_source: started_at ? window_text(@window.free_entry_point_expiry_from_meta ? "lookup.from_meta" : "lookup.from_settings") : window_text("empty_value")
+  }
+%>
+<%= render "card", title: window_text("lookup.service_window"), data: { window_lookup: "service" } do %>
+  <dl class="grid gap-x-8 gap-y-3 px-5 py-4 sm:grid-cols-2">
+    <% service.each do |key, value| %>
+      <div class="min-w-0">
+        <dt class="text-label-small text-n-slate-11"><%= window_text("lookup.fields.#{key}") %></dt>
+        <dd class="break-words text-body-main text-n-slate-12"><%= value %></dd>
+      </div>
+    <% end %>
+  </dl>
+<% end %>
+
+<%= render "card", title: window_text("lookup.free_entry_point"), data: { window_lookup: "free_entry_point" } do %>
+  <div class="space-y-3 px-5 py-4">
+    <%= render "badge", label: window_text("free_entry_point_statuses.#{fep}"), tone: { "active" => :success, "waiting" => :warning }.fetch(fep, :neutral) %>
+    <p class="text-label-small text-n-slate-11"><%= window_text("lookup.free_entry_point_note") %></p>
+    <dl class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+      <% entry.each do |key, value| %>
+        <div class="min-w-0">
+          <dt class="text-label-small text-n-slate-11"><%= window_text("lookup.entry_fields.#{key}") %></dt>
+          <dd class="break-words text-body-main text-n-slate-12"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+<% end %>
+
+<h2 class="text-heading-2 text-n-slate-12"><%= window_text("lookup.events") %></h2>
+<% if @events.empty? %>
+  <%= render "empty_state", icon: "i-lucide-list", title: window_text("lookup.no_events.title"), description: window_text("lookup.no_events.text") %>
+<% else %>
+  <%= render "super_admin/whatsapp_service_windows/event_table", events: @events, conversation_link: false %>
+<% end %>

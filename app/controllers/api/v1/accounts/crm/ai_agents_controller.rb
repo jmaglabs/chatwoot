@@ -79,7 +79,8 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
   private
 
   def agent_scope
-    CrmAiAgent.where(account_id: Current.account.id).includes(:inboxes, :route_targets, :handoff_team, :handoff_assignee)
+    CrmAiAgent.where(account_id: Current.account.id).includes(:inboxes, :route_targets, :handoff_team, :handoff_assignee,
+                                                              :draft_mcp_access)
   end
 
   def fetch_agent

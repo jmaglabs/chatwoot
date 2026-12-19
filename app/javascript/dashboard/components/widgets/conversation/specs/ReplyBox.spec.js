@@ -698,3 +698,46 @@ describe('ReplyBox', () => {
     });
   });
 });
+
+describe('ReplyBox template picker of the closed window notice', () => {
+  const closed = { can_reply: false };
+
+  it('opens the WhatsApp templates, also from a private note', async () => {
+    const { wrapper } = mountWith({
+      inbox: { channel_type: 'Channel::Whatsapp' },
+      chat: closed,
+    });
+    wrapper.vm.setReplyMode(REPLY_EDITOR_MODES.NOTE);
+    expect(wrapper.vm.canPickTemplate).toBe(true);
+
+    wrapper.vm.openTemplatePicker();
+    await nextTick();
+
+    expect(wrapper.vm.replyType).toBe(REPLY_EDITOR_MODES.REPLY);
+    expect(wrapper.findComponent(WhatsappTemplates).props('show')).toBe(true);
+  });
+
+  it('opens the content templates on Twilio', async () => {
+    const { wrapper } = mountWith({
+      inbox: { channel_type: 'Channel::TwilioSms', medium: 'whatsapp' },
+      chat: closed,
+      templates: [],
+    });
+    expect(wrapper.vm.canPickTemplate).toBe(true);
+
+    wrapper.vm.openTemplatePicker();
+    await nextTick();
+
+    expect(wrapper.vm.showContentTemplatesModal).toBe(true);
+    expect(wrapper.findComponent(WhatsappTemplates).props('show')).toBe(false);
+  });
+
+  it('has nothing to pick in an inbox without templates', () => {
+    const { wrapper } = mountWith({
+      inbox: { channel_type: 'Channel::Whatsapp' },
+      chat: closed,
+      templates: [],
+    });
+    expect(wrapper.vm.canPickTemplate).toBe(false);
+  });
+});

@@ -233,13 +233,16 @@ export default {
         !this.copilot.isActive.value
       );
     },
-    showWhatsappTemplates() {
+    hasWhatsappTemplates() {
       // We support templates for API channels if someone updates templates manually via API
       // That's why we don't explicitly check for channel type here
       const templates = this.$store.getters['inboxes/getWhatsAppTemplates'](
         this.inboxId
       );
-      return !!(templates && templates.length) && !this.isPrivate;
+      return !!(templates && templates.length);
+    },
+    showWhatsappTemplates() {
+      return this.hasWhatsappTemplates && !this.isPrivate;
     },
     showContentTemplates() {
       return this.isATwilioWhatsAppChannel && !this.isPrivate;
@@ -256,6 +259,13 @@ export default {
         this.isWithinMessagingWindow &&
         !this.isAIOwnedPendingConversation &&
         !this.isInstagramReplyRestricted
+      );
+    },
+    // Read by MessagesView for the button of the closed window notice
+    canPickTemplate() {
+      return (
+        this.canSendPublicReply &&
+        (this.hasWhatsappTemplates || this.isATwilioWhatsAppChannel)
       );
     },
     isInstagramReplyRestricted() {
@@ -899,6 +909,14 @@ export default {
     },
     openContentTemplateModal() {
       this.showContentTemplatesModal = true;
+    },
+    openTemplatePicker() {
+      // Templates are replies, a private note has no template to pick
+      if (this.replyType !== REPLY_EDITOR_MODES.REPLY) {
+        this.setReplyMode(REPLY_EDITOR_MODES.REPLY);
+      }
+      if (this.isATwilioWhatsAppChannel) this.openContentTemplateModal();
+      else this.openWhatsappTemplateModal();
     },
     hideContentTemplatesModal() {
       this.showContentTemplatesModal = false;

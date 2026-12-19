@@ -216,14 +216,8 @@ class Whatsapp::VoiceCalls::WebhookService < Whatsapp::IncomingMessageBaseServic
 
   def connect_details(call_payload)
     {
-      'from' => call_payload[:from], 'from_user_id' => call_payload[:from_user_id],
+      'from' => call_payload[:from], 'from_user_id' => call_payload[:from_user_id], 'started_at' => call_payload[:timestamp],
       'deeplink_payload' => call_payload[:deeplink_payload], 'cta_payload' => call_payload[:cta_payload]
     }.compact
-  end
-
-  def epoch(value)
-    return if value.blank?
-
-    Time.zone.at(value.to_i)
   end
 end

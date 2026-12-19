@@ -54,9 +54,13 @@ const { t } = useI18n();
       <span
         v-if="agent.has_draft"
         data-testid="ai-agent-draft"
-        class="px-2 py-0.5 text-xs rounded-full bg-n-amber-3 text-n-amber-11"
+        class="min-w-0 break-words px-2 py-0.5 text-xs rounded-xl bg-n-amber-3 text-n-amber-11"
       >
-        {{ t('CRM_AI_AGENTS.STATUS.DRAFT') }}
+        {{
+          agent.draft_by_mcp
+            ? t('CRM_AI_AGENTS.MCP.DRAFT_BY', { name: agent.draft_by_mcp })
+            : t('CRM_AI_AGENTS.STATUS.DRAFT')
+        }}
       </span>
     </div>
     <p class="mb-0 text-xs text-n-slate-11">

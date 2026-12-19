@@ -65,6 +65,19 @@ describe Twilio::SendOnTwilioService do
         expect(outgoing_message.reload.source_id).to eq('1234')
       end
 
+      it 'does not send a free WhatsApp message outside the 24 hour window' do
+        contact_inbox = create(:contact_inbox, inbox: twilio_whatsapp_inbox)
+        closed = create(:conversation, account: account, inbox: twilio_whatsapp_inbox, contact_inbox: contact_inbox)
+        create(:message, account: account, inbox: twilio_whatsapp_inbox, conversation: closed, message_type: :incoming, created_at: 25.hours.ago)
+        message = create(:message, account: account, inbox: twilio_whatsapp_inbox, conversation: closed, message_type: :outgoing)
+
+        described_class.new(message: message).perform
+
+        expect(twilio_client).not_to have_received(:messages)
+        expect(message.reload).to have_attributes(status: 'failed',
+                                                  external_error: I18n.t('errors.whatsapp.message_outside_messaging_window'))
+      end
+
       it 'sends merged-contact replies through each conversation exact WhatsApp source' do
         contact_a = create(:contact, account: account, name: 'Customer A')
         contact_b = create(:contact, account: account, name: 'Customer B')
@@ -77,6 +90,9 @@ describe Twilio::SendOnTwilioService do
         conversation_b = create(:conversation, account: account, inbox: twilio_whatsapp_inbox, contact: contact_b,
                                                contact_inbox: contact_inbox_b)
         ContactMergeAction.new(account: account, base_contact: contact_a, mergee_contact: contact_b).perform
+        [conversation_a, conversation_b].each do |conversation|
+          create(:message, account: account, inbox: twilio_whatsapp_inbox, conversation: conversation, message_type: :incoming)
+        end
         message_a = create(:message, account: account, inbox: twilio_whatsapp_inbox, conversation: conversation_a,
                                      message_type: :outgoing, content: 'reply A')
         message_b = create(:message, account: account, inbox: twilio_whatsapp_inbox, conversation: conversation_b,

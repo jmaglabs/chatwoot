@@ -27,7 +27,7 @@ class Conversations::FilterService < FilterService
     # :messages is not preloaded. Conversations::MessageSummaryLoader loads the messages the list payload shows.
     conversations = @account.conversations.includes(
       :taggings, { assignee: { avatar_attachment: [:blob] } }, { contact: { avatar_attachment: [:blob] } }, :team,
-      :contact_inbox
+      { contact_inbox: :whatsapp_service_window }
     ).preload(
       :conversation_participants,
       inbox: :channel,

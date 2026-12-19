@@ -36,7 +36,8 @@
         "AI_BUDGET": "AI settings",
         "AI_KEYS": "AI keys",
         "CRM_GOALS": "Sales goals",
-        "PERSON_EXPORTS": "Personal data exports"
+        "PERSON_EXPORTS": "Personal data exports",
+        "EXTERNAL_AI": "External AI (AI agents)"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -146,6 +147,17 @@
     "CONTACT": {
       "PERSON_EXPORT": "{agentName} requested the personal data of contact #{id} (export #{exportId})",
       "PERSON_EXPORT_DOWNLOAD": "{agentName} downloaded the personal data of contact #{id} (export #{exportId})"
+    },
+    "CRM_AI_MCP_ACCESS": {
+      "ADD": "{agentName} created an access for an external AI to configure the agents: {accessName}",
+      "EDIT": "{agentName} changed the access of an external AI ({accessName})",
+      "REVOKE": "{agentName} revoked the access of an external AI ({accessName})",
+      "CALL": "The external AI {accessName} used {tool} by MCP",
+      "CALL_FAILED": "The external AI {accessName} tried {tool} by MCP (refused)",
+      "CALL_AGENT": "The external AI {accessName} used {tool} by MCP on the agent {aiAgentName}",
+      "CALL_AGENT_FAILED": "The external AI {accessName} tried {tool} by MCP on the agent {aiAgentName} (refused)",
+      "CALL_ARTICLE": "The external AI {accessName} used {tool} by MCP on the article #{articleId}",
+      "CALL_ARTICLE_FAILED": "The external AI {accessName} tried {tool} by MCP on the article #{articleId} (refused)"
     }
   }
 }

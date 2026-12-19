@@ -1,0 +1,232 @@
+pt_BR:
+  super_admin:
+    whatsapp_service_windows:
+      menu: 'Janela do WhatsApp'
+      title: 'Configurações de Janela de Atendimento do WhatsApp'
+      card: 'Prazo para mensagens livres, eventos que abrem a janela, anúncios e ligações.'
+      description: 'Define quando a empresa pode enviar mensagens livres no WhatsApp. Vale para todas as contas, na hora, e nunca passa dos limites da Meta. WhatsApp via WAHA e outros canais não mudam.'
+      empty_value: 'Sem dados'
+      hours_unit: 'horas'
+      hours:
+        one: '1 hora'
+        other: '%{count} horas'
+      switched_on: 'ligado'
+      switched_off: 'desligado'
+      answer_yes: 'Sim'
+      answer_no: 'Não'
+      save: 'Salvar'
+      not_saved: 'Nada foi salvo. Corrija os campos marcados.'
+      locked: 'não pode mudar'
+      source: 'Ver na Meta'
+      source_of: 'Ver na Meta a regra de: %{event}'
+      choice_of: 'Configuração de: %{event}'
+      conversation_of: 'Conta %{account}, conversa %{number}'
+      events_intro: 'A regra da Meta é o limite: aqui só dá para escolher dentro dela. Regras conferidas na documentação oficial em %{date}.'
+      update:
+        saved: 'Configurações salvas. Já estão valendo.'
+        unchanged: 'Nada mudou: as configurações já eram essas.'
+        restored: 'Configurações padrão restauradas. O histórico foi mantido.'
+        already_default: 'As configurações já eram as padrão.'
+      restore:
+        button: 'Restaurar configurações padrão'
+        confirm: 'Restaurar as configurações padrão? O que você mudou nesta página volta ao padrão. O histórico continua.'
+      views:
+        settings: 'Regras'
+        calls: 'Ligações'
+        conversations: 'Conversa'
+        history: 'Histórico'
+      cards:
+        general: 'Geral'
+        events: 'Regras por evento'
+        ads: 'Anúncios de clique para o WhatsApp'
+        calls: 'Ligações'
+        save: 'Salvar alterações'
+      columns:
+        event: 'Evento'
+        policy: 'Regra da Meta'
+        choice: 'Sua configuração'
+        applied: 'O que o sistema faz agora'
+      policy:
+        required: 'Obrigatório'
+        allowed: 'Permitido'
+        not_allowed: 'Não permitido'
+        not_confirmed: 'Não confirmado'
+      choices:
+        opens_and_renews: 'Abre e renova'
+        opens: 'Só abre'
+        renews: 'Só renova'
+        none: 'Não altera'
+      missing_time:
+        use_received_time: 'Usar a hora em que o evento chegou'
+        ignore_event: 'Ignorar o evento'
+      fields:
+        automatic_control:
+          label: 'Controle automático da janela'
+          hint: 'Ligado, segue as regras desta página. Desligado, volta ao cálculo antigo: 24 horas desde a última mensagem do cliente.'
+        standard_hours:
+          label: 'Duração da janela de atendimento'
+          hint: 'De 1 a 24 horas. A Meta dá 24: com mais que isso, ela recusaria as mensagens. Vale também para as janelas já abertas.'
+        show_window_info:
+          label: 'Mostrar a janela na conversa'
+          hint: 'Mostra ao atendente o tempo restante e quando a janela vence. O bloqueio depois do prazo continua mesmo desligado.'
+        missing_time:
+          label: 'Evento da Meta sem horário'
+          hint: 'O que fazer quando a Meta envia um evento sem dizer quando ele aconteceu.'
+        free_entry_point_enabled:
+          label: 'Identificar a janela de anúncio (Free Entry Point)'
+          hint: 'Mostra o período sem cobrança quando a Meta confirma que ele começou.'
+        free_entry_point_hours:
+          label: 'Duração especial de anúncio'
+          hint: 'De 1 a 168 horas. Só é usada quando a Meta não informa o vencimento.'
+        call_events_enabled:
+          label: 'Identificar eventos de ligação'
+          hint: 'Desligado, as ligações novas não mudam a janela e não entram na lista de ligações daqui. O histórico de ligações da conversa continua igual.'
+        reason:
+          label: 'Motivo da alteração (opcional)'
+          hint: 'Fica no histórico, com seu nome e a data.'
+      errors:
+        automatic_control_invalid: 'Escolha ligado ou desligado.'
+        standard_hours_invalid: 'Use um número inteiro de 1 a 24.'
+        show_window_info_invalid: 'Escolha ligado ou desligado.'
+        missing_time_invalid: 'Escolha uma das opções.'
+        free_entry_point_enabled_invalid: 'Escolha ligado ou desligado.'
+        free_entry_point_hours_invalid: 'Use um número inteiro de 1 a 168.'
+        call_events_enabled_invalid: 'Escolha ligado ou desligado.'
+        reason_too_long: 'Use até 255 caracteres.'
+        event_blocked: 'A Meta não permite ou não confirma essa escolha.'
+      events:
+        call_ringing: 'Ligação ainda tocando'
+        customer_message: 'Mensagem enviada pelo cliente'
+        agent_message: 'Mensagem enviada pelo atendente'
+        automation_message: 'Mensagem enviada por automação'
+        template_sent: 'Template enviado'
+        inbound_call_answered: 'Ligação recebida e atendida'
+        inbound_call_unanswered: 'Ligação recebida e não atendida'
+        outbound_call_answered: 'Ligação realizada e atendida'
+        outbound_call_unanswered: 'Ligação realizada e não atendida'
+        ad_interaction: 'Interação originada por anúncio'
+        free_entry_point: 'Free Entry Point elegível'
+      policy_notes:
+        customer_message: 'A mensagem do cliente abre a janela ou recomeça as 24 horas.'
+        agent_message: 'Só o cliente abre a janela.'
+        automation_message: 'Só o cliente abre a janela, mesmo com robô ou IA.'
+        template_sent: 'O template pode ser enviado fora da janela, mas não abre outra.'
+        inbound_call_answered: 'A ligação do cliente abre a janela ou recomeça as 24 horas.'
+        inbound_call_unanswered: 'Vale mesmo que a empresa não atenda.'
+        outbound_call_answered: 'Vale quando o cliente atende a ligação da empresa.'
+        outbound_call_unanswered: 'A página da Meta não cita este caso. Por isso ele não muda a janela.'
+        ad_interaction: 'O clique sozinho não aparece como evento que abre. A mensagem que o cliente envia depois abre.'
+        free_entry_point: 'Muda só a cobrança. Mensagem livre continua exigindo a janela de 24 horas aberta.'
+      ads:
+        intro: 'São duas coisas diferentes: a janela de atendimento diz se a mensagem livre pode sair. A janela de anúncio diz só o que a Meta não cobra. Ela nunca libera mensagem livre.'
+        facts:
+          identification:
+            label: 'Como o anúncio é identificado'
+            text: 'Pelos dados do anúncio que a Meta envia junto com a mensagem do cliente.'
+          eligibility:
+            label: 'Quando a conversa é elegível'
+            text: 'Só quando a Meta confirma no aviso de entrega. Vir de um anúncio não basta: pelo WhatsApp no computador, por exemplo, não vale.'
+          start:
+            label: 'O que inicia a janela de anúncio'
+            text: 'A resposta da empresa dentro das 24 horas da mensagem que veio do anúncio.'
+          expiry:
+            label: 'Depois que ela vence'
+            text: 'A Meta volta a cobrar o normal. A janela de atendimento segue o prazo dela.'
+          origin:
+            label: 'Registro da origem'
+            text: 'O número do anúncio e os dados que a Meta enviou ficam guardados na conversa.'
+          lookup:
+            label: 'Condições de cada conversa'
+            text: 'Na aba Conversa.'
+      calls:
+        settings_note: 'O que cada tipo de ligação faz fica em Regras por evento.'
+        open_list: 'Ver as ligações identificadas'
+        description: 'Cada ligação do WhatsApp, o que ela fez com a janela e qual regra decidiu. O horário é o que vale para a janela.'
+        empty:
+          title: 'Nenhuma ligação ainda'
+          text: 'As ligações do WhatsApp aparecem aqui quando acontecem.'
+      event_columns:
+        occurred_at: 'Data e hora'
+        event: 'Evento'
+        direction: 'Direção'
+        status: 'Situação'
+        influence: 'Mudou a janela?'
+        rule: 'Regra que decidiu'
+        conversation: 'Conversa'
+      directions:
+        inbound: 'Recebida'
+        outbound: 'Realizada'
+      effects:
+        opened: 'Abriu'
+        renewed: 'Renovou'
+        none: 'Não mudou'
+      reasons:
+        rule: 'Regra aplicada: %{event}.'
+        older_event: 'Já havia um evento mais novo do cliente.'
+        off_in_settings: 'A Meta permite, mas está desligado nesta página.'
+        blocked_confirmed: 'A Meta não permite.'
+        blocked_not_confirmed: 'A documentação da Meta não confirma. Não habilitado para mudar a janela.'
+        waiting_call: 'Esperando o fim da ligação para saber qual regra vale.'
+        without_time: 'A Meta não enviou o horário, e a configuração manda ignorar.'
+        billing_only: 'Muda só a cobrança, não a janela de atendimento.'
+      window_statuses:
+        open: 'Aberta'
+        expired: 'Expirada'
+        never_opened: 'O cliente ainda não escreveu'
+      free_entry_point_statuses:
+        none: 'Sem janela de anúncio'
+        waiting: 'Veio de anúncio, falta a Meta confirmar'
+        active: 'Janela de anúncio ativa'
+        expired: 'Janela de anúncio vencida'
+      lookup:
+        description: 'Veja a janela de uma conversa e quais condições foram aplicadas. Os dois números estão no endereço da conversa: /app/accounts/CONTA/conversations/CONVERSA.'
+        account: 'Número da conta'
+        conversation: 'Número da conversa'
+        button: 'Consultar'
+        not_found:
+          title: 'Conversa não encontrada'
+          text: 'Confira o número da conta e o da conversa.'
+        without_window:
+          title: 'Este canal não tem janela'
+          text: 'Só o WhatsApp oficial e o WhatsApp pelo Twilio têm janela de atendimento.'
+        service_window: 'Janela de atendimento'
+        free_entry_point: 'Janela de anúncio (Free Entry Point)'
+        free_entry_point_note: 'Só muda a cobrança da Meta. Não libera mensagem livre.'
+        previous_calculation: 'Última mensagem do cliente (cálculo antigo)'
+        from_meta: 'Informado pela Meta'
+        from_settings: 'Calculado com a duração especial de anúncio'
+        events: 'Eventos que contaram'
+        no_events:
+          title: 'Nenhum evento registrado'
+          text: 'Os eventos aparecem aqui a partir da próxima mensagem ou ligação do cliente.'
+        fields:
+          status: 'Situação'
+          last_activity_at: 'Último evento válido do cliente'
+          last_activity_type: 'Tipo do evento'
+          expires_at: 'Vence em'
+        entry_fields:
+          from_ad: 'Último contato vindo de anúncio'
+          ad_ids: 'Número do anúncio na Meta'
+          confirmed: 'Elegibilidade confirmada pela Meta'
+          started_at: 'Começou em'
+          expires_at: 'Vence em'
+          expiry_source: 'De onde vem o vencimento'
+      history:
+        description: 'Quem mudou, quando, o que era, o que ficou e por quê. Restaurar o padrão também fica aqui.'
+        empty:
+          title: 'Nenhuma alteração ainda'
+          text: 'Estão valendo as configurações padrão.'
+        event: 'Regra de "%{event}"'
+        from_to: 'de %{from} para %{to}'
+        reason: 'Motivo: %{reason}'
+        restored: 'Padrão restaurado'
+        unknown: 'Usuário removido'
+      call_statuses:
+        ringing: 'Chamando'
+        accepting: 'Atendendo'
+        dialing: 'Discando'
+        in_progress: 'Em andamento'
+        completed: 'Concluída'
+        missed: 'Perdida'
+        rejected: 'Recusada'
+        failed: 'Falhou'

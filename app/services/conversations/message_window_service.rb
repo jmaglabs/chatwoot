@@ -7,9 +7,17 @@ class Conversations::MessageWindowService
   end
 
   def can_reply?
+    return whatsapp_window.open? if whatsapp_window
     return true if messaging_window.blank?
 
     last_message_in_messaging_window?(messaging_window)
+  end
+
+  # The WhatsApp window with its times, for the conversation payload. Nil for every other channel and for WAHA.
+  def whatsapp_window
+    return @whatsapp_window if defined?(@whatsapp_window)
+
+    @whatsapp_window = (Whatsapp::ServiceWindow::State.new(@conversation) if Whatsapp::ServiceWindow::State.applicable?(@conversation.inbox))
   end
 
   private
@@ -24,10 +32,6 @@ class Conversations::MessageWindowService
       instagram_messaging_window
     when 'Channel::Tiktok'
       tiktok_messaging_window
-    when 'Channel::Whatsapp'
-      whatsapp_messaging_window
-    when 'Channel::TwilioSms'
-      twilio_messaging_window
     end
   end
 
@@ -41,16 +45,6 @@ class Conversations::MessageWindowService
     return if @conversation.inbox.channel.additional_attributes['agent_reply_time_window'].blank?
 
     @conversation.inbox.channel.additional_attributes['agent_reply_time_window'].to_i.hours
-  end
-
-  # WAHA drives a regular WhatsApp account (WhatsApp Web), which has no 24 hour reply window.
-  def whatsapp_messaging_window
-    @conversation.inbox.channel.waha? ? nil : MESSAGING_WINDOW_24_HOURS
-  end
-
-  # Check medium of the inbox to determine the messaging window
-  def twilio_messaging_window
-    @conversation.inbox.channel.medium == 'whatsapp' ? MESSAGING_WINDOW_24_HOURS : nil
   end
 
   def messenger_messaging_window

@@ -128,6 +128,7 @@ Rails.application.routes.draw do
                 post :restore, on: :member
               end
             end
+            resources :ai_mcp_accesses, only: [:index, :create, :update, :destroy]
             resources :ai_handoffs, only: [:index] do
               get :summary, on: :collection
               member do
@@ -929,6 +930,8 @@ Rails.application.routes.draw do
       end
       # One page for every WhatsApp provider; each card opens that provider's app config page.
       get 'settings/whatsapp', to: 'whatsapp_providers#show', as: :whatsapp_providers
+      # Rules of the WhatsApp service window, its change history and what was applied to each call and conversation.
+      resource :whatsapp_service_window, path: 'settings/whatsapp/service_window', only: [:show, :update]
       # SMTP server of the system emails; wins over the SMTP_* environment variables.
       resource :smtp_settings, path: 'settings/smtp', only: [:show, :update, :destroy] do
         post :send_test, on: :member

@@ -8,7 +8,7 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
   def index
     authorize CrmKnowledgeItem, :index?
     render json: {
-      payload: item_scope.includes(:crm_ai_agent).recent_first.map { |item| item_json(item) },
+      payload: item_scope.includes(:crm_ai_agent, :mcp_access, :replaces).recent_first.map { |item| item_json(item) },
       meta: { max_title: CrmKnowledgeItem::MAX_TITLE, max_content: CrmKnowledgeItem::MAX_CONTENT,
               max_items: CrmKnowledgeItem::MAX_PER_ACCOUNT }
     }
@@ -22,8 +22,12 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
 
   def update
     authorize @item
-    @item.update!(item_params.merge(updated_by: Current.user))
-    render json: { payload: item_json(@item) }
+    @item.with_lock do
+      next render_changed if changed_since_read?
+
+      @item.update!(item_params.merge(updated_by: Current.user))
+      render json: { payload: item_json(@item.reload) }
+    end
   end
 
   def destroy
@@ -46,10 +50,23 @@ class Api::V1::Accounts::Crm::KnowledgeItemsController < Api::V1::Accounts::Crm:
     params.permit(:title, :content, :active)
   end
 
+  # An external AI can still change what waits here, and a person the article it replaces: what goes
+  # to the customers has to be what the administrator read.
+  def changed_since_read?
+    @item.waiting_review? && ActiveModel::Type::Boolean.new.cast(params[:active]) && params[:revision] != @item.review_revision
+  end
+
+  def render_changed
+    render json: { message: I18n.t('crm_knowledge.errors.changed_since_read') }, status: :conflict
+  end
+
   def item_json(item)
     # With an agent, only that agent reads it.
-    item.slice(:id, :title, :content, :active, :source, :crm_ai_agent_id)
-        .merge(crm_ai_agent_name: item.crm_ai_agent&.name, updated_at: item.updated_at.to_i)
+    item.slice(:id, :title, :content, :active, :source, :crm_ai_agent_id).merge(
+      crm_ai_agent_name: item.crm_ai_agent&.name, updated_at: item.updated_at.to_i, mcp_access_name: item.mcp_access&.name,
+      replaces_title: item.replaces&.title, replaces_changed: item.replaced_changed?,
+      revision: (item.review_revision if item.waiting_review?)
+    )
   end
 
   def render_item_invalid(exception)

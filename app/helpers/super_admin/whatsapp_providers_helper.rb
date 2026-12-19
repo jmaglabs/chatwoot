@@ -57,17 +57,19 @@ module SuperAdmin::WhatsappProvidersHelper
 
   # [attrs, url] for each card of the settings overview.
   def settings_overview_cards
-    cards = menu_settings_pages.map do |feature_key, attrs|
-      attrs = whatsapp_overview_card if feature_key == SuperAdmin::WhatsappProvidersHelper::MENU_CONFIG_KEY
-      [attrs, settings_page_url(attrs['config_key'])]
+    cards = menu_settings_pages.flat_map do |feature_key, attrs|
+      next whatsapp_overview_cards if feature_key == SuperAdmin::WhatsappProvidersHelper::MENU_CONFIG_KEY
+
+      [[attrs, settings_page_url(attrs['config_key'])]]
     end
     cards.insert(1, [new_account_modules_overview_card, super_admin_new_account_modules_path])
   end
 
-  # The settings overview shows this page as one "WhatsApp" card, where WAHA used to be.
-  def whatsapp_overview_card
-    { 'name' => t('super_admin.whatsapp_providers.title'), 'description' => t('super_admin.whatsapp_providers.description'),
-      'icon' => 'i-logos-whatsapp-icon', 'config_key' => MENU_CONFIG_KEY }
+  # The settings overview shows this page as one "WhatsApp" card, where WAHA used to be, and the service window next to it.
+  def whatsapp_overview_cards
+    [[{ 'name' => t('super_admin.whatsapp_providers.title'), 'description' => t('super_admin.whatsapp_providers.description'),
+        'icon' => 'i-logos-whatsapp-icon' }, super_admin_whatsapp_providers_path],
+     [whatsapp_service_window_overview_card, super_admin_whatsapp_service_window_path]]
   end
 
   # The settings sidebar shows this page as "WhatsApp" in the Channels group, where WAHA used to be.

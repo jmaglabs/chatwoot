@@ -1,0 +1,10 @@
+<%# What the system does by itself, next to the settings that can change. %>
+<%# locals: (scope:, names:) -%>
+<dl class="grid gap-x-8 gap-y-3 px-5 py-4 sm:grid-cols-2">
+  <% names.each do |name| %>
+    <div class="min-w-0">
+      <dt class="text-label-small text-n-slate-11"><%= window_text("#{scope}.#{name}.label") %></dt>
+      <dd class="mt-0.5 break-words text-body-main text-n-slate-12"><%= window_text("#{scope}.#{name}.text") %></dd>
+    </div>
+  <% end %>
+</dl>

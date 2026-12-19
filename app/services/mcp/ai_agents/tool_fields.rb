@@ -1,0 +1,39 @@
+# The bigger arguments of the configuration tools (Mcp::AiAgents::ToolDefinitions).
+module Mcp::AiAgents::ToolFields
+  Agent = CrmAiAgent
+
+  # The fields of Crm::AiAgents::Config an external AI can write. Not its inboxes nor how many
+  # answers it gives: a person decides where it works and how much.
+  CONFIG = {
+    name: { type: 'string', maxLength: 80, description: 'Shown to customers as the sender and used in the prompt ("You are {name}").' },
+    role: { type: 'string', enum: Agent::ROLES,
+            description: 'triage answers first in an inbox and passes the conversation on; an inbox has at most one.' },
+    provider: { type: 'string', enum: Crm::Ai::AccountProvider::PROVIDERS, description: 'Only a provider with a key (list_options).' },
+    model: { type: 'string', maxLength: 120, description: 'Model id of that provider (list_options).' },
+    routing_description: { type: %w[string null], maxLength: Agent::MAX_ROUTING_DESCRIPTION,
+                           description: 'When other agents should pass a conversation to this one.' },
+    instructions: { type: %w[string null], maxLength: Agent::MAX_INSTRUCTIONS,
+                    description: 'How the agent talks and acts; facts go in articles. The whole text: it replaces the current one.' },
+    knowledge_scope: { type: 'string', enum: Agent::KNOWLEDGE_SCOPES,
+                       description: 'all: every article and file that is on, also the ones added later. selected: only the ones chosen below.' },
+    knowledge_item_ids: { type: 'array', items: { type: 'integer' },
+                          description: 'Articles this agent reads (list_knowledge_articles). Only together with knowledge_scope selected.' },
+    knowledge_file_ids: { type: 'array', items: { type: 'integer' },
+                          description: 'Files this agent reads (list_knowledge_files). Only together with knowledge_scope selected.' },
+    capabilities: { type: 'array', items: { type: 'string', enum: Agent::CAPABILITIES },
+                    description: 'What the agent may do (list_options explains each one). handoff is always on.' },
+    handoff_team_id: { type: %w[integer null], description: 'Team that receives the conversation when the agent passes it to a person.' },
+    handoff_assignee_id: { type: %w[integer null], description: 'Person that receives the conversation when the agent passes it on.' },
+    handoff_message: { type: %w[string null], maxLength: Agent::MAX_HANDOFF_MESSAGE,
+                       description: 'Sent to the customer when the conversation goes to a person.' },
+    route_agent_ids: { type: 'array', items: { type: 'integer' }, description: 'Agents this one may pass a conversation to.' }
+  }.freeze
+
+  MESSAGES = {
+    type: 'array', minItems: 1, maxItems: Crm::AiAgents::TestRun::MAX_MESSAGES,
+    description: 'Made-up conversation, oldest first; the last message is from the customer (role user). Never use data of a real customer.',
+    items: { type: 'object', required: %w[role content], additionalProperties: false,
+             properties: { role: { type: 'string', enum: %w[user assistant] },
+                           content: { type: 'string', maxLength: Crm::AiAgents::TestRun::MAX_CHARS } } }
+  }.freeze
+end

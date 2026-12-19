@@ -28,10 +28,18 @@ class Twilio::IncomingMessageService
     )
     attach_files
     attach_location if location_message?
-    @message.save!
+    ActiveRecord::Base.transaction do
+      @message.save!
+      Whatsapp::ServiceWindow::Recorder.new(@conversation).customer_message(**service_window_event)
+    end
   end
 
   private
+
+  # Twilio does not send the time of the message: it is the moment the webhook arrives.
+  def service_window_event
+    { key: params[:SmsSid], occurred_at: Time.current, message: @message, referral: referral_attributes }
+  end
 
   def twilio_channel
     @twilio_channel ||= self.class.find_channel(params)

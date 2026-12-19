@@ -1,0 +1,55 @@
+<% policy = Whatsapp::ServiceWindow::Policy %>
+<%= form_with url: super_admin_whatsapp_service_window_path, method: :patch, html: { class: "space-y-6", data: { whatsapp_service_window: true } } do |form| %>
+  <% if @errors.any? %>
+    <%= render "alert", role: "alert" do %><%= window_text("not_saved") %><% end %>
+  <% end %>
+
+  <%= render "card", title: window_text("cards.general") do %>
+    <div class="divide-y divide-n-weak">
+      <%= render "super_admin/whatsapp_service_windows/switch", name: "automatic_control" %>
+      <%= render "super_admin/whatsapp_service_windows/hours", name: "standard_hours", range: policy::STANDARD_HOURS %>
+      <%= render "super_admin/whatsapp_service_windows/switch", name: "show_window_info" %>
+      <%= render layout: "super_admin/whatsapp_service_windows/row", locals: { name: "missing_time" } do |attrs| %>
+        <%= select_tag "settings[missing_time]",
+                       options_for_select(Whatsapp::ServiceWindow::Settings::MISSING_TIME_CHOICES.map { |choice| [window_text("missing_time.#{choice}"), choice] },
+                                          @typed.fetch("missing_time", @settings.values["missing_time"])),
+                       class: ui(:select), **attrs %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= render "super_admin/whatsapp_service_windows/events" %>
+
+  <%= render "card", title: window_text("cards.ads") do %>
+    <div class="divide-y divide-n-weak">
+      <p class="px-5 py-4 text-body-main text-n-slate-12"><%= window_text("ads.intro") %></p>
+      <%= render "super_admin/whatsapp_service_windows/switch", name: "free_entry_point_enabled" %>
+      <%= render "super_admin/whatsapp_service_windows/hours", name: "free_entry_point_hours", range: policy::FREE_ENTRY_POINT_HOURS %>
+      <%= render "super_admin/whatsapp_service_windows/facts", scope: "ads.facts", names: %w[identification eligibility start expiry origin lookup] %>
+    </div>
+  <% end %>
+
+  <%= render "card", title: window_text("cards.calls") do %>
+    <div class="divide-y divide-n-weak">
+      <%= render "super_admin/whatsapp_service_windows/switch", name: "call_events_enabled" %>
+      <p class="px-5 py-4 text-body-main text-n-slate-11">
+        <%= window_text("calls.settings_note") %>
+        <%= link_to window_text("calls.open_list"), super_admin_whatsapp_service_window_path(view: "calls"), class: "text-n-blue-11 hover:underline" %>
+      </p>
+    </div>
+  <% end %>
+
+  <%= render "card", title: window_text("cards.save") do %>
+    <div class="divide-y divide-n-weak">
+      <%= render layout: "super_admin/whatsapp_service_windows/row", locals: { name: "reason" } do |attrs| %>
+        <%= text_field_tag :reason, params[:reason], maxlength: Whatsapp::ServiceWindow::SettingsChange::REASON_LIMIT, class: ui(:input), **attrs %>
+      <% end %>
+      <div class="flex flex-wrap items-center justify-end gap-2 px-5 py-4">
+        <%= form.button window_text("restore.button"), name: "restore_defaults", value: "1", type: "submit", formnovalidate: true,
+                                                       class: "inline-flex min-h-9 items-center rounded-lg border border-n-ruby-6 bg-n-solid-1 px-3.5 py-1.5 text-start text-button text-n-ruby-11 transition-colors hover:bg-n-ruby-3 touch:min-h-11",
+                                                       data: { confirm: window_text("restore.confirm") } %>
+        <%= render "button", label: window_text("save"), submit: form %>
+      </div>
+    </div>
+  <% end %>
+<% end %>

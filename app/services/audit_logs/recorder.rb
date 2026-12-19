@@ -41,6 +41,14 @@ class AuditLogs::Recorder
       write(bot, account_id: bot.account_id, user: nil, action: 'mcp_call', audited_changes: changes, remote_address: ip)
     end
 
+    # Ferramenta de configuração dos agentes de IA chamada por uma IA externa: qual acesso, qual
+    # ferramenta e em qual agente ou artigo. Nunca guarda o texto nem a chave.
+    # target: agent_id, agent_name, article_id e version, o que houver.
+    def mcp_ai_agents_call(access, tool:, success:, target: {}, ip: nil)
+      changes = { 'access_name' => access.name, 'tool' => tool, 'ok' => success }.merge(target.stringify_keys).compact
+      write(access, account_id: access.account_id, user: nil, action: 'mcp_call', audited_changes: changes, remote_address: ip)
+    end
+
     # Segredo do WhatsApp revelado (olho ou Copiar) na configuração da caixa: guarda só qual campo, nunca o valor.
     def whatsapp_secret_revealed(inbox, user, field, ip)
       write(inbox, account_id: inbox.account_id, user: user, action: 'secret_revealed',
@@ -62,6 +70,13 @@ class AuditLogs::Recorder
       write(config, account_id: nil, user: super_admin, action: 'update', audited_changes: changes, remote_address: ip)
     end
 
+    # Janela de atendimento do WhatsApp (Super Admin > Configurações > Janela do WhatsApp). change: 'changes'
+    # (lista de { 'setting', 'from', 'to' }) e 'restored'. Falha aqui desfaz a alteração: nada muda sem ficar no histórico.
+    def whatsapp_service_window(config, super_admin, ip, change, reason)
+      write!(config, account_id: nil, user: super_admin, action: 'update', comment: reason, remote_address: ip,
+                     audited_changes: change.merge('super_admin' => super_admin&.name).compact)
+    end
+
     # Alterações feitas dentro de um job ficam com o autor e o IP da requisição original.
     def with_actor(user, ip)
       store = Audited.store
@@ -77,16 +92,20 @@ class AuditLogs::Recorder
 
     private
 
-    # details: audited_changes, remote_address e request_uuid
+    def write(auditable, action:, **details)
+      write!(auditable, action: action, **details)
+    rescue StandardError => e
+      Rails.logger.warn("Audit log not recorded (#{action}): #{e.class}")
+    end
+
+    # details: audited_changes, comment, remote_address e request_uuid
     # polymorphic_name: a SuperAdmin (STI of User) is stored as User, like the audited gem does.
-    def write(auditable, account_id:, user:, action:, **details)
+    def write!(auditable, account_id:, user:, action:, **details)
       Audited::Audit.create!(
         auditable_type: auditable.class.polymorphic_name, auditable_id: auditable.id,
         associated_type: ('Account' if account_id), associated_id: account_id,
         user: user.is_a?(User) ? user : nil, action: action, **details
       )
-    rescue StandardError => e
-      Rails.logger.warn("Audit log not recorded (#{action}): #{e.class}")
     end
   end
 end

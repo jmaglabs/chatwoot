@@ -54,6 +54,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'notification.updated': this.onNotificationUpdated,
       'conversation.read': this.onConversationRead,
       'conversation.updated': this.onConversationUpdated,
+      'conversation.messaging_window_updated': this.onMessagingWindowUpdated,
       'conversation.unread_count_changed':
         this.onConversationUnreadCountChanged,
       'account.cache_invalidated': this.onCacheInvalidate,
@@ -85,6 +86,14 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onMonitorUpdated = data => {
     emitter.emit(BUS_EVENTS.MONITOR_UPDATED, data);
+  };
+
+  onMessagingWindowUpdated = data => {
+    this.app.$store.dispatch('updateMessagingWindow', {
+      conversationIds: data.conversation_ids,
+      canReply: data.can_reply,
+      messagingWindow: data.messaging_window,
+    });
   };
 
   // eslint-disable-next-line class-methods-use-this
