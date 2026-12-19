@@ -140,6 +140,7 @@
         "ASSIGNED": "Assigned to me",
         "AI_ALERTS": "AI alerts",
         "FOLLOWUPS": "Follow-ups today",
+        "WHATSAPP_WINDOW": "WhatsApp window",
         "MISSED_CALLS": "Missed calls",
         "AI_FAILURES": "AI failures"
       },
@@ -154,6 +155,7 @@
         "ASSIGNED": "conversations",
         "AI_ALERTS": "open",
         "FOLLOWUPS": "due today",
+        "WHATSAPP_WINDOW": "closing within 1 h",
         "MISSED_CALLS": "not returned, 7 days",
         "AI_FAILURES": "in replies, 7 days"
       },

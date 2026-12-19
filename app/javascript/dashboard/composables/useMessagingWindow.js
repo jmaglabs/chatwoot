@@ -4,6 +4,18 @@ import { useIntervalFn } from '@vueuse/core';
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+// The same hour of Whatsapp::ServiceWindow::State::ENDING_SOON
+export const ENDING_SOON_SECONDS = HOUR;
+
+/**
+ * The window is open and closes within the next hour, by the end the server sent.
+ *
+ * @param {{ expires_at: number }} [messagingWindow]
+ */
+export const isWindowEndingSoon = messagingWindow => {
+  const secondsLeft = (messagingWindow?.expires_at || 0) - Date.now() / 1000;
+  return secondsLeft > 0 && secondsLeft <= ENDING_SOON_SECONDS;
+};
 
 /**
  * The WhatsApp service window of a conversation, counting down on the screen.

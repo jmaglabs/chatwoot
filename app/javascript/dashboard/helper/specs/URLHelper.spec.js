@@ -22,6 +22,16 @@ describe('#URL Helpers', () => {
     );
   });
 
+  it('keeps the links of the WhatsApp window in their own list', () => {
+    const scope = { accountId: 1, conversationType: 'whatsapp_window' };
+    expect(conversationListPageURL(scope)).toBe(
+      '/app/accounts/1/whatsapp-window/conversations'
+    );
+    expect(conversationUrl({ ...scope, id: 2 })).toBe(
+      'accounts/1/whatsapp-window/conversations/2'
+    );
+  });
+
   describe('conversationListPageURL', () => {
     it('should return url to dashboard', () => {
       expect(conversationListPageURL({ accountId: 1 })).toBe(

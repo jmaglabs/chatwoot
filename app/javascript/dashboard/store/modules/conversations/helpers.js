@@ -2,6 +2,7 @@ import {
   CONVERSATION_PRIORITY_ORDER,
   MESSAGE_TYPE,
 } from 'shared/constants/messages';
+import { isWindowEndingSoon } from 'dashboard/composables/useMessagingWindow';
 import { CONTENT_TYPES } from 'dashboard/components-next/message/constants.js';
 
 export const languageCode = locale => locale?.split(/[-_]/)[0];
@@ -65,6 +66,16 @@ export const filterByUnattended = (
     : shouldFilter;
 };
 
+// A customer who writes again renews the window, so the conversation leaves the list.
+export const filterByWhatsappWindow = (
+  shouldFilter,
+  conversationType,
+  messagingWindow
+) =>
+  conversationType === 'whatsapp_window'
+    ? isWindowEndingSoon(messagingWindow) && shouldFilter
+    : shouldFilter;
+
 export const applyPageFilters = (conversation, filters) => {
   const { inboxId, status, labels = [], teamId, conversationType } = filters;
   const {
@@ -74,6 +85,7 @@ export const applyPageFilters = (conversation, filters) => {
     meta = {},
     first_reply_created_at: firstReplyOn,
     waiting_since: waitingSince,
+    messaging_window: messagingWindow,
   } = conversation;
   const team = meta.team || {};
   const { id: chatTeamId } = team;
@@ -87,6 +99,11 @@ export const applyPageFilters = (conversation, filters) => {
     conversationType,
     firstReplyOn,
     waitingSince
+  );
+  shouldFilter = filterByWhatsappWindow(
+    shouldFilter,
+    conversationType,
+    messagingWindow
   );
 
   return shouldFilter;

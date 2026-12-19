@@ -1,6 +1,6 @@
 # The WhatsApp service window of a conversation right now: open or not, until when and why.
 # The only place that calculates it; Conversation#can_reply? (through Conversations::MessageWindowService), the
-# conversation payload and the Super Admin all read it here.
+# conversation payload and the Super Admin all read it here. EndingSoon asks the same to the database, for many at once.
 #
 # Two windows, never mixed:
 #   service window   allows free messages. Counts from the last valid event of the customer.
@@ -8,6 +8,8 @@
 class Whatsapp::ServiceWindow::State
   # The calculation of before this feature, used when the automatic control is off.
   LEGACY_DURATION = 24.hours
+  # When the agent is warned. The same hour of ENDING_SOON_SECONDS in useMessagingWindow.js.
+  ENDING_SOON = 1.hour
 
   # WAHA drives a regular WhatsApp account (WhatsApp Web), which has no service window.
   def self.applicable?(inbox)
@@ -16,6 +18,10 @@ class Whatsapp::ServiceWindow::State
     when 'Channel::TwilioSms' then inbox.channel.medium == 'whatsapp'
     else false
     end
+  end
+
+  def self.duration(settings)
+    settings.automatic_control? ? settings.standard_duration : LEGACY_DURATION
   end
 
   def initialize(conversation, settings: Whatsapp::ServiceWindow::Settings.current)
@@ -27,6 +33,10 @@ class Whatsapp::ServiceWindow::State
     expires_at.present? && Time.current < expires_at
   end
 
+  def ending_soon?
+    open? && expires_at <= ENDING_SOON.from_now
+  end
+
   def status
     return 'never_opened' if last_activity_at.blank?
 
@@ -34,7 +44,7 @@ class Whatsapp::ServiceWindow::State
   end
 
   def expires_at
-    last_activity_at && (last_activity_at + duration)
+    last_activity_at && (last_activity_at + self.class.duration(@settings))
   end
 
   def last_activity_at
@@ -67,10 +77,6 @@ class Whatsapp::ServiceWindow::State
   end
 
   private
-
-  def duration
-    @settings.automatic_control? ? @settings.standard_duration : LEGACY_DURATION
-  end
 
   def window
     @window ||= @conversation.contact_inbox&.whatsapp_service_window

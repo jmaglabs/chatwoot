@@ -1,7 +1,8 @@
-# Cards of the Visão geral that open another page: missed calls (Ligações), AI
-# alerts (Central de alertas) and AI failures (Execuções). Each number uses the
-# scope of the page it opens, so the card and the page agree. nil hides the
-# card: the person cannot open the page, or the feature is off or not in use.
+# Cards of the Visão geral that open another page: conversations whose WhatsApp
+# window is about to close, missed calls (Ligações), AI alerts (Central de
+# alertas) and AI failures (Execuções). Each number uses the scope of the page
+# it opens, so the card and the page agree. nil hides the card: the person
+# cannot open the page, or the feature is off or not in use.
 class Notification::InboxSummaryCards
   # The "Últimos 7 dias" of the Ligações page: today and the 6 days before it.
   MISSED_CALLS_DAYS = 7
@@ -15,10 +16,21 @@ class Notification::InboxSummaryCards
   end
 
   def perform
-    { missed_calls: missed_calls, ai_alerts: ai_alerts, ai_failures: ai_failures }
+    { whatsapp_window: whatsapp_window, missed_calls: missed_calls, ai_alerts: ai_alerts, ai_failures: ai_failures }
   end
 
   private
+
+  # The open conversations of the list it opens (conversation_type: whatsapp_window).
+  def whatsapp_window
+    return unless Whatsapp::ServiceWindow::Settings.current.show_window_info?
+
+    ending_soon = Whatsapp::ServiceWindow::EndingSoon.new(@account)
+    return unless inboxes.exists?(id: ending_soon.inbox_ids)
+
+    conversations = Conversations::PermissionFilterService.new(@account.conversations.open, @user, @account).perform
+    ending_soon.among(conversations).count
+  end
 
   def missed_calls
     return unless VoiceCallAccess.new(@account, @user).available?
@@ -52,6 +64,10 @@ class Notification::InboxSummaryCards
     return @ai_in_use if defined?(@ai_in_use)
 
     @ai_in_use = CrmAiAgent.exists?(account_id: @account.id)
+  end
+
+  def inboxes
+    account_user&.administrator? ? @account.inboxes : @user.inboxes.where(account_id: @account.id)
   end
 
   def account_user
