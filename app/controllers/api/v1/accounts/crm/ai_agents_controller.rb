@@ -14,7 +14,7 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
 
   requires_account_module :ai_agents
   PERMITTED = %i[name provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message
-                 hear_audio see_images].freeze
+                 hear_audio see_images closed_on_holidays out_of_hours_message].freeze
   LISTS = %i[capabilities route_agent_ids knowledge_item_ids knowledge_file_ids].freeze
 
   before_action :fetch_agent, except: %i[index create]
@@ -128,6 +128,21 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
     attrs = source.permit(*PERMITTED).to_h
     LISTS.each { |key| attrs[key] = Array(source[key]) if source.key?(key) }
     attrs[:capabilities] = attrs[:capabilities].map(&:to_s) if attrs.key?(:capabilities)
+    attrs[:schedule] = schedule_param(source[:schedule]) if source.key?(:schedule)
+    attrs[:filters] = filters_param(source[:filters]) if source.key?(:filters)
     attrs
+  end
+
+  # Seven days, each { start, end } or null; null for always.
+  def schedule_param(value)
+    return if value.blank?
+
+    Array(value).map { |day| day.respond_to?(:permit) ? day.permit(:start, :end).to_h : nil }
+  end
+
+  def filters_param(value)
+    return {} unless value.respond_to?(:permit)
+
+    value.permit(Crm::AiAgents::EntryFilter::LISTS.index_with { [] }).to_h
   end
 end

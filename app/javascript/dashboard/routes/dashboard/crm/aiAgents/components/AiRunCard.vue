@@ -147,6 +147,10 @@ const STEP_TEXTS = {
     }),
   reply: step => t('CRM_AI_RUNS.STEPS.REPLY', { agent: step.agent || '' }),
   not_used: () => t('CRM_AI_RUNS.STEPS.NOT_USED'),
+  closed: step =>
+    step.notice
+      ? t('CRM_AI_RUNS.STEPS.CLOSED_NOTICE', { agent: step.agent })
+      : t('CRM_AI_RUNS.STEPS.CLOSED', { agent: step.agent }),
   action: step =>
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     t(`CRM_AI_RUNS.ACTIONS.${step.result.toUpperCase()}`, {

@@ -5,14 +5,16 @@
 module Crm::AiAgents::Config
   COLUMNS = %w[name provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids
                capabilities handoff_team_id handoff_assignee_id handoff_message
-               hear_audio see_images].freeze
+               hear_audio see_images schedule closed_on_holidays out_of_hours_message filters].freeze
   ROUTES = 'route_agent_ids'.freeze
   FIELDS = (COLUMNS + [ROUTES]).freeze
   # Drafts and versions from before the choice: the agent read the whole base,
   # plus a text of its own (OLD_TEXT) that is only shown now.
   WHOLE_BASE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
-  # What a draft or version from before a field means: the whole base, and neither audios nor photos.
-  DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false).freeze
+  # What a draft or version from before a field means: the whole base, neither
+  # audios nor photos, always open and no filter.
+  DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false, 'schedule' => nil,
+                              'closed_on_holidays' => false, 'out_of_hours_message' => nil, 'filters' => {}).freeze
   OLD_TEXT = 'knowledge'.freeze
 
   def self.of(agent)
@@ -29,7 +31,10 @@ module Crm::AiAgents::Config
   end
 
   def self.comparable(value)
-    value.is_a?(Array) ? value.map(&:to_s).sort : value.presence
+    # A list of ids compares without order; a schedule (days as hashes) keeps its order.
+    return value.map(&:to_s).sort if value.is_a?(Array) && value.none?(Hash)
+
+    value.presence
   end
   private_class_method :comparable
 
@@ -105,7 +110,8 @@ module Crm::AiAgents::Config
       'handoff_team_id' => Team.where(account_id: account_id, id: config['handoff_team_id']).pick(:id),
       'handoff_assignee_id' => AccountUser.where(account_id: account_id, user_id: config['handoff_assignee_id']).pick(:user_id),
       ROUTES => CrmAiAgent.where(account_id: account_id, id: config[ROUTES]).where.not(id: agent.id).order(:id).ids,
-      'capabilities' => Array(config['capabilities']) & CrmAiAgent::CAPABILITIES
+      'capabilities' => Array(config['capabilities']) & CrmAiAgent::CAPABILITIES,
+      'filters' => filter_references(agent, config['filters'])
     }.merge(knowledge_references(agent, config))
   end
   private_class_method :references
@@ -117,4 +123,19 @@ module Crm::AiAgents::Config
     }
   end
   private_class_method :knowledge_references
+
+  # The filters without the labels and funnels that no longer exist.
+  def self.filter_references(agent, filters)
+    filters = Crm::AiAgents::EntryFilter.normalize(filters)
+    labels = Label.where(account_id: agent.account_id).pluck(:title).map(&:downcase)
+    funnels = CrmFunnel.where(account_id: agent.account_id).ids
+    known = { 'labels' => labels, 'funnel_ids' => funnels }
+    kept = filters.filter_map do |key, items|
+      allowed = known.find { |kind, _| key.end_with?(kind) }&.last
+      items &= allowed if allowed
+      [key, items] if items.any?
+    end
+    kept.to_h
+  end
+  private_class_method :filter_references
 end

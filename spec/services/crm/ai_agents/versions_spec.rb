@@ -132,6 +132,21 @@ RSpec.describe Crm::AiAgents::Versions do
       expect(agent.reload).to have_attributes(handoff_team_id: nil, instructions: 'Antigas')
     end
 
+    it 'brings back the hours and drops from the filters the labels and funnels that no longer exist' do
+      label = create(:label, account: account, title: 'vip')
+      funnel = create(:crm_funnel, account: account)
+      week = Array.new(7) { { 'start' => '08:00', 'end' => '18:00' } }
+      versions.publish!('schedule' => week, 'out_of_hours_message' => 'Já voltamos.',
+                        'filters' => { 'keywords' => ['boleto'], 'include_labels' => ['vip'], 'exclude_funnel_ids' => [funnel.id] })
+      old = agent.versions.find_by(number: 2)
+      versions.publish!('schedule' => nil, 'out_of_hours_message' => nil, 'filters' => {})
+      label.destroy!
+      funnel.destroy!
+
+      expect(versions.restore!(old)).to eq(['filters'])
+      expect(agent.reload).to have_attributes(schedule: week, out_of_hours_message: 'Já voltamos.', filters: { 'keywords' => ['boleto'] })
+    end
+
     it 'leaves the agent without a base, and says it, when nothing of the old choice is left' do
       item = create(:crm_knowledge_item, account: account)
       file = create(:crm_knowledge_file, account: account)

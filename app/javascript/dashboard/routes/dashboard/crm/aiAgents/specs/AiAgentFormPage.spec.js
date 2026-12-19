@@ -2,6 +2,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiAPI from 'dashboard/api/crmAi';
+import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import AiAgentFormPage from '../pages/AiAgentFormPage.vue';
@@ -29,6 +30,7 @@ vi.mock('dashboard/composables/store', async () => {
   const getters = {
     'teams/getTeams': [{ id: 5, name: 'Suporte' }],
     'agents/getAgents': [{ id: 9, name: 'Ana' }],
+    'labels/getLabels': [{ id: 1, title: 'vip' }],
   };
   return { useMapGetter: name => vueRef(getters[name]) };
 });
@@ -58,6 +60,7 @@ vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
   default: { get: vi.fn() },
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
+vi.mock('dashboard/api/crmFunnels', () => ({ default: { get: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -127,6 +130,20 @@ const luna = (overrides = {}) => ({
   ...overrides,
 });
 
+// Always answers and takes every new conversation.
+const ALWAYS = {
+  schedule: null,
+  closed_on_holidays: false,
+  out_of_hours_message: '',
+  filters: {
+    keywords: [],
+    include_labels: [],
+    exclude_labels: [],
+    include_funnel_ids: [],
+    exclude_funnel_ids: [],
+  },
+};
+
 const lunaConfig = {
   name: 'Luna',
   provider: 'openai',
@@ -143,6 +160,7 @@ const lunaConfig = {
   handoff_message: '',
   hear_audio: false,
   see_images: false,
+  ...ALWAYS,
 };
 
 const openAgent = async (overrides = {}) => {
@@ -167,6 +185,9 @@ describe('AI agent form', () => {
       provider('gemini', ['gemini-3.5-flash'], false),
     ]);
     CrmAiAgentsAPI.create.mockResolvedValue({ data: { payload: { id: 1 } } });
+    CrmFunnelsAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 7, name: 'Vendas' }] },
+    });
     CrmAiAgentsAPI.update.mockResolvedValue({ data: { payload: { id: 3 } } });
     CrmKnowledgeItemsAPI.get.mockResolvedValue({
       data: { payload: [{ id: 21, title: 'Horários', active: true }] },
@@ -251,6 +272,7 @@ describe('AI agent form', () => {
       handoff_message: 'Um momento.',
       hear_audio: false,
       see_images: false,
+      ...ALWAYS,
     });
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.FORM.CREATED');
     expect(mocks.replace).toHaveBeenCalledWith({
@@ -264,7 +286,7 @@ describe('AI agent form', () => {
     const wrapper = await mountPage();
 
     const capabilities = wrapper.findAll('[data-testid="ai-agent-capability"]');
-    expect(capabilities).toHaveLength(4);
+    expect(capabilities).toHaveLength(6);
     expect(capabilities[0].get('input').element.checked).toBe(true);
     expect(capabilities[0].get('input').element.disabled).toBe(true);
     capabilities.slice(1).forEach(item => {
@@ -608,5 +630,113 @@ describe('AI agent form', () => {
       wrapper.getComponent({ name: 'AiAgentVersions' }).props('hasChanges')
     ).toBe(true);
     expect(wrapper.findComponent({ name: 'AiAgentTest' }).exists()).toBe(true);
+  });
+
+  it('saves the hours, the closed message and the entry filters', async () => {
+    CrmAiAgentsAPI.get.mockResolvedValue({
+      data: { payload: [], meta: { time_zone: 'America/Manaus' } },
+    });
+    const wrapper = await openAgent();
+    expect(find(wrapper, 'ai-agent-schedule-day').exists()).toBe(false);
+
+    await find(wrapper, 'ai-agent-schedule-custom').setValue();
+    const days = wrapper.findAll('[data-testid="ai-agent-schedule-day"]');
+    expect(days).toHaveLength(7);
+    expect(days[0].text()).toContain('CRM_AI_AGENTS.SCHEDULE.CLOSED');
+    expect(
+      wrapper.getComponent({ name: 'AiAgentSchedule' }).props('timeZone')
+    ).toBe('America/Manaus');
+    // Saturday opens at night and closes the next day.
+    await days[6].get('input[type="checkbox"]').setValue(true);
+    const saturday = wrapper.findAll(
+      '[data-testid="ai-agent-schedule-day"]'
+    )[6];
+    await saturday
+      .get('[data-testid="ai-agent-schedule-start"]')
+      .setValue('22:00');
+    await saturday
+      .get('[data-testid="ai-agent-schedule-start"]')
+      .trigger('change');
+    await saturday
+      .get('[data-testid="ai-agent-schedule-end"]')
+      .setValue('02:00');
+    await saturday
+      .get('[data-testid="ai-agent-schedule-end"]')
+      .trigger('change');
+    expect(find(wrapper, 'ai-agent-schedule-note').text()).toBe(
+      'CRM_AI_AGENTS.SCHEDULE.NEXT_DAY'
+    );
+    await find(wrapper, 'ai-agent-holidays').get('input').setValue(true);
+    await find(wrapper, 'ai-agent-out-of-hours-message').setValue(
+      ' Voltamos às 8h. '
+    );
+
+    await find(wrapper, 'ai-agent-keyword').setValue('Boleto');
+    await find(wrapper, 'ai-agent-keyword').trigger('keydown.enter');
+    const selects = wrapper.findAll('[data-testid="ai-agent-filter-select"]');
+    await selects[1].setValue('0');
+    await selects[1].trigger('change');
+    await selects[2].setValue('0');
+    await selects[2].trigger('change');
+    expect(
+      wrapper
+        .findAll('[data-testid="ai-agent-filter-item"]')
+        .map(item => item.text())
+    ).toEqual(['boleto', 'vip', 'Vendas']);
+
+    await find(wrapper, 'ai-agent-form').trigger('submit');
+    await flushPromises();
+
+    const shift = { start: '08:00', end: '18:00' };
+    expect(CrmAiAgentsAPI.publish).toHaveBeenCalledWith('3', {
+      ...lunaConfig,
+      schedule: [
+        {},
+        shift,
+        shift,
+        shift,
+        shift,
+        shift,
+        { start: '22:00', end: '02:00' },
+      ],
+      closed_on_holidays: true,
+      out_of_hours_message: 'Voltamos às 8h.',
+      filters: {
+        ...ALWAYS.filters,
+        keywords: ['boleto'],
+        exclude_labels: ['vip'],
+        include_funnel_ids: [7],
+      },
+    });
+  });
+
+  it('asks for an open day, and for a person when the agent creates reminders', async () => {
+    const wrapper = await openAgent({
+      schedule: [
+        null,
+        null,
+        null,
+        { start: '09:00', end: '12:00' },
+        null,
+        null,
+        null,
+      ],
+      capabilities: ['handoff', 'create_reminder'],
+    });
+
+    expect(find(wrapper, 'ai-agent-reminder-no-person').exists()).toBe(true);
+    await wrapper.get('[data-testid="ai-agent-assignee"]').setValue(9);
+    expect(find(wrapper, 'ai-agent-reminder-no-person').exists()).toBe(false);
+
+    await wrapper
+      .findAll('[data-testid="ai-agent-schedule-day"]')[3]
+      .get('input[type="checkbox"]')
+      .setValue(false);
+    expect(find(wrapper, 'ai-agent-schedule-empty').exists()).toBe(true);
+    await find(wrapper, 'ai-agent-form').trigger('submit');
+    expect(wrapper.get('[data-testid="ai-agent-error"]').text()).toBe(
+      'CRM_AI_AGENTS.SCHEDULE.NO_DAY'
+    );
+    expect(CrmAiAgentsAPI.publish).not.toHaveBeenCalled();
   });
 });

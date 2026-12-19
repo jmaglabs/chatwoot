@@ -15,6 +15,8 @@ RSpec.describe Mcp::AiAgents::WritingGuide do
   end
 
   it 'shows the same text the system writes around the instructions' do
+    # A moment whose date and time have no "12", the id of the example agent.
+    travel_to(Time.zone.parse('2027-03-04 09:05 UTC'))
     filled = guide[:prompt_the_system_builds]
              .sub('{name}', 'Luna').sub('{your instructions}', agent.instructions)
              .sub('{another agent}', 'Vendas').sub('{its routing_description}', 'Preços e pedidos').sub('12', target.id.to_s)

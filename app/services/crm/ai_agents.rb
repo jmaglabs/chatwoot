@@ -14,8 +14,10 @@ module Crm::AiAgents
   # The fixed text of a router when the agent changes. Not an answer: it does not
   # count for the reply limit nor marks the customer message as answered.
   ROUTER_SOURCE = 'ai_router'.freeze
+  # The message of an agent out of its hours (Crm::AiAgents::OutOfHours). Not an answer either.
+  CLOSED_SOURCE = 'ai_closed'.freeze
   # What no longer goes out when a person takes the conversation.
-  WAITING_SOURCES = [OUTBOUND_SOURCE, ROUTER_SOURCE].freeze
+  WAITING_SOURCES = [OUTBOUND_SOURCE, ROUTER_SOURCE, CLOSED_SOURCE].freeze
   HUMAN_TOOK_OVER = 'human_took_over'.freeze
   TURNED_OFF = 'ai_turned_off'.freeze
 

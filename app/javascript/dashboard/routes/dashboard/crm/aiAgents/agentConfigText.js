@@ -1,9 +1,11 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import { useMapGetter } from 'dashboard/composables/store';
 import { providerName } from '../../settings/crmAi/helpers';
+import { FILTER_LISTS, endsNextDay, isWholeDay } from './helpers';
 
 // The configuration of an agent in words: the names of its fields and what each
 // one holds, for the history and for the comparison of a draft.
@@ -15,12 +17,14 @@ export const useAgentConfigText = agents => {
   // null: the list could not be loaded.
   const articles = ref(null);
   const files = ref(null);
+  const funnels = ref(null);
 
   // Only for the names: without them the rest still shows.
   const loadKnowledge = async () => {
-    const [items, uploads] = await Promise.allSettled([
+    const [items, uploads, funnelList] = await Promise.allSettled([
       CrmKnowledgeItemsAPI.get(),
       CrmKnowledgeFilesAPI.get(),
+      CrmFunnelsAPI.get(),
     ]);
     articles.value =
       items.value?.data.payload?.map(({ id, title }) => ({
@@ -28,6 +32,7 @@ export const useAgentConfigText = agents => {
         name: title,
       })) || null;
     files.value = uploads.value?.data.payload || null;
+    funnels.value = funnelList.value?.data.payload || null;
   };
 
   // Same order and same names as the form.
@@ -48,6 +53,10 @@ export const useAgentConfigText = agents => {
     handoff_team_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_TEAM'),
     handoff_assignee_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_ASSIGNEE'),
     handoff_message: () => t('CRM_AI_AGENTS.FORM.HANDOFF_MESSAGE'),
+    schedule: () => t('CRM_AI_AGENTS.SCHEDULE.TITLE'),
+    closed_on_holidays: () => t('CRM_AI_AGENTS.SCHEDULE.HOLIDAYS'),
+    out_of_hours_message: () => t('CRM_AI_AGENTS.SCHEDULE.MESSAGE'),
+    filters: () => t('CRM_AI_AGENTS.FILTERS.TITLE'),
   };
   const fieldNames = fields =>
     (fields || []).map(field => FIELDS[field]?.() || field).join(', ');
@@ -57,6 +66,8 @@ export const useAgentConfigText = agents => {
     move_card: () => t('CRM_AI_AGENTS.CAPABILITIES.MOVE_CARD'),
     open_case: () => t('CRM_AI_AGENTS.CAPABILITIES.OPEN_CASE'),
     schedule_followup: () => t('CRM_AI_AGENTS.CAPABILITIES.SCHEDULE_FOLLOWUP'),
+    create_reminder: () => t('CRM_AI_AGENTS.CAPABILITIES.CREATE_REMINDER'),
+    add_label: () => t('CRM_AI_AGENTS.CAPABILITIES.ADD_LABEL'),
   };
 
   // What a configuration names may be gone since then.
@@ -70,7 +81,44 @@ export const useAgentConfigText = agents => {
   const yesOrNo = value =>
     value ? t('CRM_AI_AGENTS.MEDIA.YES') : t('CRM_AI_AGENTS.MEDIA.NO');
 
+  // One line per day that it answers; closed days are left out.
+  const shiftText = shift => {
+    if (isWholeDay(shift)) return t('CRM_AI_AGENTS.SCHEDULE.WHOLE_DAY');
+    const hours = `${shift.start} - ${shift.end}`;
+    return endsNextDay(shift)
+      ? `${hours} (${t('CRM_AI_AGENTS.SCHEDULE.NEXT_DAY')})`
+      : hours;
+  };
+  const scheduleText = days => {
+    if (!Array.isArray(days)) return t('CRM_AI_AGENTS.SCHEDULE.ALWAYS');
+    return days
+      .map((shift, day) =>
+        shift?.start
+          ? `${t(`CRM_AI_AGENTS.SCHEDULE.DAYS.${day}`)}: ${shiftText(shift)}`
+          : null
+      )
+      .filter(Boolean)
+      .join('\n');
+  };
+  const FILTER_VALUES = {
+    keywords: items => items.join(', '),
+    include_labels: items => items.join(', '),
+    exclude_labels: items => items.join(', '),
+    include_funnel_ids: ids => namesIn(funnels.value, ids),
+    exclude_funnel_ids: ids => namesIn(funnels.value, ids),
+  };
+  const filtersText = filters =>
+    FILTER_LISTS.filter(list => filters?.[list]?.length)
+      .map(
+        list =>
+          `${t(`CRM_AI_AGENTS.FILTERS.${list.toUpperCase()}`)}: ${FILTER_VALUES[list](filters[list])}`
+      )
+      .join('\n');
+
   const VALUES = {
+    schedule: scheduleText,
+    closed_on_holidays: yesOrNo,
+    filters: filtersText,
     hear_audio: yesOrNo,
     see_images: yesOrNo,
     provider: value => providerName(value),
@@ -90,6 +138,10 @@ export const useAgentConfigText = agents => {
   // old text only when the version still has one.
   const isShown = (field, config) => {
     if (field === 'knowledge') return Boolean(config.knowledge);
+    // Only with a schedule: an agent that always answers is never closed.
+    if (field === 'closed_on_holidays' || field === 'out_of_hours_message') {
+      return Array.isArray(config.schedule);
+    }
     if (field === 'knowledge_item_ids' || field === 'knowledge_file_ids') {
       return config.knowledge_scope === 'selected';
     }

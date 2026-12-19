@@ -68,6 +68,8 @@
       "FOLLOWUP": "Follow-up do CRM",
       "AI_AGENT": "Agente de IA",
       "AI_HANDOFF": "Passagem da IA para pessoa",
+      "AI_ROUTER": "Frase do roteador ao trocar de agente",
+      "AI_CLOSED": "Mensagem fora do horário da IA",
       "AI_CASE": "Resposta de um caso, escrita pela IA",
       "CAMPAIGN": "Campanha",
       "LEAD_SOURCE": "Fonte de captação",
