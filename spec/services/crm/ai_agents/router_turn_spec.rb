@@ -186,7 +186,7 @@ RSpec.describe Crm::AiAgents::RouterTurn do
 
     it 'calls a person when the audio cannot be heard, without asking the router' do
       sales.update!(hear_audio: true)
-      allow(transcriber).to receive(:call).and_return(Crm::Ai::Result.failure('timeout'))
+      allow(transcriber).to receive(:call).and_return(Crm::Ai::Result.failure('timeout', usage: nil))
       allow(sorter).to receive(:chat)
       customer_says(nil, media: audio)
 
