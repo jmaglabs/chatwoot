@@ -3,6 +3,7 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import wootConstants from 'dashboard/constants/globals';
 
 export const DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER = Object.freeze([
+  { name: 'contact_marks' },
   { name: 'conversation_actions' },
   { name: 'macros' },
   { name: 'conversation_info' },
@@ -46,10 +47,12 @@ const useConversationSidebarItemsOrder = uiSettings => {
     }
     // Create a copy of itemsOrder to avoid mutating the original store object.
     const itemsOrderCopy = [...itemsOrder];
-    // If the sidebar order doesn't have the new elements, then add them to the list.
-    DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER.forEach(item => {
+    // If the sidebar order doesn't have the new elements, add them at their
+    // default position, so a new section (e.g. contact marks, which used to sit
+    // at the top) does not end up at the bottom for people who reordered.
+    DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER.forEach((item, index) => {
       if (!itemsOrderCopy.find(i => i.name === item.name)) {
-        itemsOrderCopy.push(item);
+        itemsOrderCopy.splice(Math.min(index, itemsOrderCopy.length), 0, item);
       }
     });
     return itemsOrderCopy;

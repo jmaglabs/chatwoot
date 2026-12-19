@@ -1,10 +1,17 @@
 import { shallowMount } from '@vue/test-utils';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import ContactPanel from '../ContactPanel.vue';
 
-const { state, updateUISettings } = vi.hoisted(() => ({
-  state: { role: 'agent', uiSettings: {}, lookupEnabled: false },
+const { state, updateUISettings, toggleSidebarUIState } = vi.hoisted(() => ({
+  state: {
+    role: 'agent',
+    uiSettings: {},
+    lookupEnabled: false,
+    leadsOn: true,
+    order: [{ name: 'conversation_actions' }],
+  },
   updateUISettings: vi.fn(),
+  toggleSidebarUIState: vi.fn(),
 }));
 
 const INBOX = { id: 3, name: 'WhatsApp Vendas' };
@@ -48,8 +55,17 @@ vi.mock('dashboard/composables/useExternalContactLookup', async () => {
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     isCloudFeatureEnabled: () => false,
-    isModuleOn: () => true,
+    isModuleOn: flag => flag !== 'crm_leads' || state.leadsOn,
   }),
+}));
+// Renders each item of the drag-to-reorder list.
+vi.mock('vuedraggable', () => ({
+  default: {
+    name: 'DraggableStub',
+    props: { list: Array },
+    template:
+      '<div><template v-for="element in list" :key="element.name"><slot name="item" :element="element" /></template></div>',
+  },
 }));
 vi.mock('dashboard/composables/useSessionVerification', () => ({
   useSessionVerification: () => ({ isUnverifiedSession: ref(false) }),
@@ -58,9 +74,9 @@ vi.mock('dashboard/composables/useUISettings', () => ({
   useUISettings: () => ({
     uiSettings: computed(() => state.uiSettings),
     updateUISettings,
-    isContactSidebarItemOpen: () => false,
-    conversationSidebarItemsOrder: ref([{ name: 'conversation_actions' }]),
-    toggleSidebarUIState: vi.fn(),
+    isContactSidebarItemOpen: key => !!state.uiSettings[key],
+    conversationSidebarItemsOrder: computed(() => state.order),
+    toggleSidebarUIState,
     isOnExpandedLayout: ref(false),
   }),
 }));
@@ -70,7 +86,7 @@ const AccordionStub = {
   props: { title: String, isOpen: Boolean, fixed: Boolean },
   emits: ['toggle'],
   template:
-    '<section :data-title="title" :data-open="String(isOpen)"><slot v-if="isOpen" /></section>',
+    '<section :data-title="title" :data-open="String(isOpen)"><slot name="button" /><slot v-if="isOpen" /></section>',
 };
 
 const mountPanel = () =>
@@ -78,7 +94,11 @@ const mountPanel = () =>
     props: { conversationId: 12, inboxId: 3 },
     global: {
       mocks: { $t: key => key },
-      stubs: { AccordionItem: AccordionStub, 'woot-feature-toggle': true },
+      stubs: {
+        AccordionItem: AccordionStub,
+        DraggableStub: false,
+        'woot-feature-toggle': true,
+      },
     },
   });
 
@@ -92,7 +112,10 @@ describe('ContactPanel', () => {
     state.role = 'agent';
     state.uiSettings = {};
     state.lookupEnabled = false;
+    state.leadsOn = true;
+    state.order = [{ name: 'conversation_actions' }];
     updateUISettings.mockClear();
+    toggleSidebarUIState.mockClear();
   });
 
   it('shows the channel of the conversation in the contact header', () => {
@@ -195,6 +218,91 @@ describe('ContactPanel', () => {
       const wrapper = mountPanel();
 
       expect(lookupSection(wrapper)).toBeUndefined();
+    });
+  });
+  describe('marks section', () => {
+    const marksSection = wrapper =>
+      wrapper
+        .findAllComponents(AccordionStub)
+        .find(item => item.props('title') === 'CONTACT_PANEL.MARKS');
+
+    // The list is filled once the panel is mounted.
+    const mountWithList = async () => {
+      const wrapper = mountPanel();
+      await nextTick();
+      return wrapper;
+    };
+
+    beforeEach(() => {
+      state.order = [
+        { name: 'contact_marks' },
+        { name: 'conversation_actions' },
+      ];
+    });
+
+    it('is a regular section of the list, closed by default, with the tags of the marks', async () => {
+      const wrapper = await mountWithList();
+      const section = marksSection(wrapper);
+
+      expect(section.props('isOpen')).toBe(false);
+      expect(section.props('fixed')).toBe(false);
+      const summary = section.findComponent({ name: 'ContactMarksSummary' });
+      expect(summary.props()).toEqual({ contactId: 5, showLead: true });
+      expect(
+        section.findComponent({ name: 'ContactLeadToggle' }).exists()
+      ).toBe(false);
+    });
+
+    it('follows the order of the list', async () => {
+      state.order = [
+        { name: 'conversation_actions' },
+        { name: 'contact_marks' },
+      ];
+      const html = (await mountWithList()).html();
+
+      expect(html.indexOf('CONTACT_PANEL.MARKS')).toBeGreaterThan(
+        html.indexOf('CONVERSATION_SIDEBAR.ACCORDION.CONVERSATION_ACTIONS')
+      );
+    });
+
+    it('shows both switches when open, without the tags', async () => {
+      state.uiSettings = { is_contact_marks_open: true };
+      const section = marksSection(await mountWithList());
+
+      expect(
+        section.findComponent({ name: 'ContactLeadToggle' }).props('contactId')
+      ).toBe(5);
+      expect(
+        section
+          .findComponent({ name: 'ContactOptOutToggle' })
+          .props('contactId')
+      ).toBe(5);
+      expect(
+        section.findComponent({ name: 'ContactMarksSummary' }).exists()
+      ).toBe(false);
+    });
+
+    it('hides the lead switch when the leads module is off', async () => {
+      state.leadsOn = false;
+      state.uiSettings = { is_contact_marks_open: true };
+      const section = marksSection(await mountWithList());
+
+      expect(
+        section.findComponent({ name: 'ContactLeadToggle' }).exists()
+      ).toBe(false);
+      expect(
+        section.findComponent({ name: 'ContactOptOutToggle' }).exists()
+      ).toBe(true);
+    });
+
+    it('remembers when it is opened', async () => {
+      const wrapper = await mountWithList();
+
+      await marksSection(wrapper).vm.$emit('toggle');
+
+      expect(toggleSidebarUIState.mock.calls[0][0]).toBe(
+        'is_contact_marks_open'
+      );
     });
   });
 });

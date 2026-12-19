@@ -1,0 +1,66 @@
+<script setup>
+import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import ContactAPI from 'dashboard/api/contacts';
+import CrmSendStopAPI from 'dashboard/api/crmSendStop';
+
+// Small tags on the closed "Marks" section header, so a lead or a contact
+// that asked for no automated messages stays visible with the section closed.
+// Read only: the switches live inside the section.
+const props = defineProps({
+  contactId: {
+    type: [Number, String],
+    required: true,
+  },
+  showLead: {
+    type: Boolean,
+    default: true,
+  },
+});
+
+const { t } = useI18n();
+
+const isLead = ref(false);
+const optedOut = ref(false);
+
+const load = async () => {
+  isLead.value = false;
+  optedOut.value = false;
+  const requestedId = props.contactId;
+  if (!requestedId) return;
+  const [lead, optOut] = await Promise.allSettled([
+    props.showLead ? ContactAPI.getLead(requestedId) : Promise.resolve(null),
+    CrmSendStopAPI.getContactOptOut(requestedId),
+  ]);
+  if (requestedId !== props.contactId) return;
+  isLead.value = !!(lead.status === 'fulfilled' && lead.value?.data?.lead);
+  optedOut.value = !!(
+    optOut.status === 'fulfilled' && optOut.value?.data?.opted_out
+  );
+};
+
+watch(() => [props.contactId, props.showLead], load, { immediate: true });
+</script>
+
+<template>
+  <span
+    class="flex flex-wrap items-center justify-end min-w-0 gap-1"
+    :class="{ 'mr-3': isLead || optedOut }"
+    data-testid="contact-marks-summary"
+  >
+    <span
+      v-if="isLead"
+      class="px-1.5 py-0.5 text-xs font-medium leading-4 rounded-md bg-n-blue-3 text-n-blue-11"
+      data-testid="contact-marks-badge"
+    >
+      {{ t('CONTACT_PANEL.MARKS_BADGE.LEAD') }}
+    </span>
+    <span
+      v-if="optedOut"
+      class="px-1.5 py-0.5 text-xs font-medium leading-4 rounded-md bg-n-amber-3 text-n-amber-11"
+      data-testid="contact-marks-badge"
+    >
+      {{ t('CONTACT_PANEL.MARKS_BADGE.NO_AUTOMATED') }}
+    </span>
+  </span>
+</template>
