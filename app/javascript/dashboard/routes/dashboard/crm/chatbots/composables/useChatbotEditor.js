@@ -27,7 +27,7 @@ export const useChatbotEditor = () => {
     agents: ref([]),
     funnels: ref([]),
     // Off when the account has no Funnels module: no "move in funnel".
-    funnelsOn: ref(true),
+    funnelsOn: ref(false),
     attributes: ref([]),
     chatbots: ref([]),
   };

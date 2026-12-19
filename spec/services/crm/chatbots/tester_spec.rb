@@ -66,4 +66,25 @@ RSpec.describe Crm::Chatbots::Tester do
     expect { step('jump', nil) }.to raise_error(described_class::Invalid)
     expect { step('reply', step('start', nil)[:state], '') }.to raise_error(described_class::Invalid)
   end
+
+  it 'asks to start again when the flow changed under the test', :aggregate_failures do
+    waiting = step('start', nil)[:state]
+    flow['blocks'].reject! { |block| block['id'] == 'menu' }
+    flow['blocks'].first['next'] = 'fim'
+
+    expect { step('reply', waiting, '1') }.to raise_error(described_class::Invalid)
+    expect { step('wake', waiting) }.to raise_error(described_class::Invalid)
+
+    flow['blocks'] << { 'id' => 'menu', 'type' => 'message', 'text' => 'Agora é mensagem', 'next' => 'fim' }
+    expect { step('reply', waiting, '1') }.to raise_error(described_class::Invalid)
+  end
+
+  it 'refuses a state the test did not give', :aggregate_failures do
+    waiting = step('start', nil)[:state]
+
+    [nil, {}, { 'engine' => 'x' }, { 'engine' => waiting['engine'].merge('phase' => 'other') },
+     { 'engine' => waiting['engine'].merge('block' => %w[menu]) }].each do |state|
+      expect { step('reply', state, '1') }.to raise_error(described_class::Invalid)
+    end
+  end
 end

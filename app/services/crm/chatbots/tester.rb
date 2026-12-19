@@ -5,6 +5,8 @@ class Crm::Chatbots::Tester
   EVENTS = %w[start reply wake].freeze
   TEXT_MAX = 1000
   STATE_MAX = 50.kilobytes
+  # Blocks the test can wait on, by the phase it waits in.
+  PHASE_BLOCKS = { 'asked' => %w[menu question], 'paused' => %w[wait], 'held' => nil }.freeze
 
   class Invalid < StandardError; end
 
@@ -20,12 +22,27 @@ class Crm::Chatbots::Tester
 
     @state = {} if event == 'start'
     world = Crm::Chatbots::TestWorld.new(account: @chatbot.account, memory: memory, flows: { @chatbot.id => @editor_flow })
-    engine = Crm::Chatbots::Engine.new(flow: flow_in_use(world), state: engine_state, world: world)
+    flow = flow_in_use(world)
+    check_state(flow) unless event == 'start'
+    engine = Crm::Chatbots::Engine.new(flow: flow, state: engine_state, world: world)
     result = run(engine, event, text)
     answer(engine, world, result)
   end
 
   private
+
+  # The flow may have changed on the editor since the test stopped: then the
+  # test must start again.
+  def check_state(flow)
+    phase = engine_state['phase']
+    raise Invalid unless PHASE_BLOCKS.key?(phase)
+
+    block = engine_state['block'].is_a?(String) ? flow.block(engine_state['block']) : nil
+    raise Invalid unless block.is_a?(Hash)
+
+    types = PHASE_BLOCKS[phase]
+    raise Invalid if types&.exclude?(block['type'])
+  end
 
   def run(engine, event, text)
     case event

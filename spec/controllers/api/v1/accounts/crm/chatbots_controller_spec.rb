@@ -104,6 +104,11 @@ RSpec.describe 'CRM chatbots API', type: :request do
     expect(response).to have_http_status(:unprocessable_entity)
     call(:post, "#{path}/#{chatbot.id}/test", { flow: menu, event: 'reply', text: '', state: started['state'] })
     expect(response).to have_http_status(:unprocessable_entity)
+    # The block it waited on left the editor: start again, no crash.
+    changed = menu.merge('start' => 'f', 'blocks' => menu['blocks'].reject { |block| block['id'] == 'm' })
+    stale = call(:post, "#{path}/#{chatbot.id}/test", { flow: changed, event: 'reply', text: 'vendas', state: started['state'] })
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(stale['message']).to eq(I18n.t('crm_chatbots.test.invalid'))
 
     # How it starts does not matter in the test; an unfinished block does.
     call(:post, "#{path}/#{chatbot.id}/test", { flow: menu.merge('triggers' => []), event: 'start' })

@@ -118,23 +118,32 @@ const load = async () => {
   }
 };
 
-const loadLookups = async () => {
-  const funnelsOn = !isAccountModuleOff(
-    currentAccount.value,
-    FEATURE_FLAGS.CRM_FUNNELS
-  );
-  editor.lookups.funnelsOn.value = funnelsOn;
-  const [funnelsResult, chatbotsResult] = await Promise.allSettled([
-    funnelsOn ? CrmFunnelsAPI.get() : Promise.resolve({ data: {} }),
-    CrmChatbotsAPI.get(),
-  ]);
-  if (funnelsResult.status === 'fulfilled') {
-    editor.lookups.funnels.value = funnelsResult.value.data.payload || [];
+// Opened by a link, the account may still be loading: funnels wait for it.
+const funnelsOn = computed(
+  () =>
+    Boolean(currentAccount.value?.id) &&
+    !isAccountModuleOff(currentAccount.value, FEATURE_FLAGS.CRM_FUNNELS)
+);
+
+const loadFunnels = async on => {
+  editor.lookups.funnelsOn.value = on;
+  if (!on) return;
+  try {
+    const { data } = await CrmFunnelsAPI.get();
+    editor.lookups.funnels.value = data.payload || [];
+  } catch {
+    // Without funnels the stage action has nothing to choose.
   }
-  if (chatbotsResult.status === 'fulfilled') {
-    editor.lookups.chatbots.value = (
-      chatbotsResult.value.data.payload || []
-    ).filter(item => item.id !== chatbotId.value);
+};
+
+const loadChatbots = async () => {
+  try {
+    const { data } = await CrmChatbotsAPI.get();
+    editor.lookups.chatbots.value = (data.payload || []).filter(
+      item => item.id !== chatbotId.value
+    );
+  } catch {
+    // Without the list the "go to chatbot" block has nothing to choose.
   }
 };
 
@@ -298,10 +307,11 @@ onMounted(() => {
   store.dispatch('labels/get');
   store.dispatch('teams/get');
   store.dispatch('attributes/get');
-  loadLookups();
+  loadChatbots();
 });
 
 watch(chatbotId, load, { immediate: true });
+watch(funnelsOn, loadFunnels, { immediate: true });
 </script>
 
 <template>
