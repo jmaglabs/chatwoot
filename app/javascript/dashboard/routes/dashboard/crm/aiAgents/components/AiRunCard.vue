@@ -287,7 +287,9 @@ const toggle = async () => {
           >
             {{ stepText(step) }}
             <span
-              v-if="['model', 'audio', 'router'].includes(step.type) && step.model"
+              v-if="
+                ['model', 'audio', 'router'].includes(step.type) && step.model
+              "
               class="block text-xs text-n-slate-11"
             >
               {{ usageText(step) }}

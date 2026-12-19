@@ -8,6 +8,14 @@
 # `*` stands for any text and is only for whole areas (no verb). Everything else is one exact route per line.
 
 internal:
+  - reason: 'Roteador da IA: usado só pela tela Agente de IA > Roteadores.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_routers
+      - POST /api/v1/accounts/:account_id/crm/ai_routers
+      - POST /api/v1/accounts/:account_id/crm/ai_routers/test
+      - GET /api/v1/accounts/:account_id/crm/ai_routers/:id
+      - PATCH /api/v1/accounts/:account_id/crm/ai_routers/:id
+      - DELETE /api/v1/accounts/:account_id/crm/ai_routers/:id
   - reason: 'Super Admin: administração da instalação, com login próprio.'
     areas:
       - '/super_admin*'
