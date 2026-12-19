@@ -60,3 +60,9 @@ pt_BR:
       team: 'Escolha um time desta conta.'
       agent: 'Escolha um agente desta conta.'
       followup: 'Escolha um follow-up desta conta.'
+      media: 'Envie o arquivo de novo.'
+      whatsapp_template: 'Escolha um modelo aprovado e preencha os campos dele.'
+    media:
+      missing: 'Escolha um arquivo.'
+      type: 'Use foto JPG ou PNG, vídeo MP4, áudio ou documento (PDF, Word, Excel, PowerPoint, texto).'
+      size: 'O arquivo pode ter até %{max} MB.'

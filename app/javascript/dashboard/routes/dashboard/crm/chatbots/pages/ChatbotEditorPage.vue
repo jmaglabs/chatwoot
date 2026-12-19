@@ -72,6 +72,7 @@ const discardDialog = ref(null);
 const restoreDialog = ref(null);
 
 const chatbotId = computed(() => Number(route.params.chatbotId) || null);
+editor.chatbotId = chatbotId;
 
 const snapshot = () =>
   JSON.stringify({ form: { ...form }, flow: editor.flow.value });

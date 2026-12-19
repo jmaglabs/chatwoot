@@ -212,4 +212,43 @@ RSpec.describe Crm::OutboundDeliveryJob do
       expect(CrmOutboundMessage.exists?(recent.id)).to be(true)
     end
   end
+
+  describe 'files and WhatsApp templates' do
+    let(:blob) do
+      ActiveStorage::Blob.create_and_upload!(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
+    end
+
+    before { create(:crm_chatbot, account: conversation.account).files.attach(blob) }
+
+    it 'sends the file with the text' do
+      described_class.perform_now(queued(content: 'Cardápio', payload: { 'attachment' => { 'blob_id' => blob.id } }).id)
+
+      message = conversation.messages.outgoing.last
+      expect(message.content).to eq('Cardápio')
+      expect(message.attachments.map { |item| [item.file_type, item.file.blob_id] }).to eq([['image', blob.id]])
+    end
+
+    it 'sends a file without text, but not a file of another account', :aggregate_failures do
+      row = queued(content: '', payload: { 'attachment' => { 'blob_id' => blob.id } })
+      described_class.perform_now(row.id)
+      expect(conversation.messages.outgoing.last).to have_attributes(content: nil, attachments: [have_attributes(file_type: 'image')])
+
+      foreign = ActiveStorage::Blob.create_and_upload!(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'x.png')
+      create(:crm_chatbot).files.attach(foreign)
+      other = queued(content: '', payload: { 'attachment' => { 'blob_id' => foreign.id } })
+      expect { described_class.perform_now(other.id) }.not_to change(Message, :count)
+      expect(other.reload).to have_attributes(status: 'skipped', error_code: 'media_missing')
+    end
+
+    it 'sends a template out of the messaging window, but not a text', :aggregate_failures do
+      allow(Conversations::MessageWindowService).to receive(:new).and_return(instance_double(Conversations::MessageWindowService, can_reply?: false))
+      template = queued(content: 'Oi', payload: { 'template_params' => { 'name' => 'oi', 'processed_params' => {} } })
+      text = queued(content: 'Oi')
+
+      described_class.perform_now(template.id)
+      described_class.perform_now(text.id)
+      expect(conversation.messages.outgoing.last.additional_attributes['template_params']).to include('name' => 'oi')
+      expect(text.reload).to have_attributes(status: 'skipped', error_code: 'messaging_window_closed')
+    end
+  end
 end

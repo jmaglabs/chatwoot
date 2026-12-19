@@ -229,6 +229,7 @@ Rails.application.routes.draw do
                 delete :draft, action: :discard_draft
                 post :publish
                 post :test
+                post :media
               end
               resources :versions, only: [:index, :show], controller: 'chatbot_versions' do
                 post :restore, on: :member

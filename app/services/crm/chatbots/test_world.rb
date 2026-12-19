@@ -14,11 +14,14 @@ class Crm::Chatbots::TestWorld
     @notes = []
   end
 
-  def say(text, options: nil)
+  # The test shows the file by its name; the WhatsApp template never shows up
+  # (the window of the test is always open).
+  def say(text, options: nil, media: nil, template: nil) # rubocop:disable Lint/UnusedMethodArgument
     content = render(text)
-    return if content.blank?
+    file = media.is_a?(Hash) ? media.slice('name', 'file_type').presence : nil
+    return if content.blank? && file.nil?
 
-    @messages << { text: content, options: options }.compact
+    @messages << { text: content.presence, options: options, media: file }.compact
     @messages.size
   end
 

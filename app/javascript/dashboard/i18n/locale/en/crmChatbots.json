@@ -158,7 +158,14 @@
       "CHATBOT": "Chatbot",
       "TEAM": "Team",
       "AGENT": "Agent",
-      "FOLLOWUP": "Follow-up"
+      "FOLLOWUP": "Follow-up",
+      "FILE": "File",
+      "ADD_FILE": "Attach file",
+      "CHANGE_FILE": "Change file",
+      "UPLOADING": "Uploading…",
+      "OUT_OF_WINDOW": "After the WhatsApp 24 hours",
+      "OUT_OF_WINDOW_HELP": "Without an approved template, the chatbot waits for the customer to write.",
+      "ADD_TEMPLATE": "Use approved template"
     },
     "ANSWER_TYPES": {
       "text": "Text",

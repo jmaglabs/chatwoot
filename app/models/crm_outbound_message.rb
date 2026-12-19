@@ -52,7 +52,8 @@ class CrmOutboundMessage < ApplicationRecord
 
   enum :status, { queued: 0, sent: 1, cancelled: 2, failed: 3, skipped: 4 }
 
-  validates :content, presence: true
+  # A file (payload attachment) may go without text.
+  validates :content, presence: true, unless: -> { payload.is_a?(Hash) && payload['attachment'].present? }
   validates :source_type, inclusion: { in: SOURCE_TYPES }
   validates :scheduled_at, presence: true
   validates :error_code, length: { maximum: 60 }

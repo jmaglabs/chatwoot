@@ -16,6 +16,9 @@ class CrmChatbot < ApplicationRecord
   has_many :inboxes, through: :chatbot_inboxes
   has_many :runs, class_name: 'CrmChatbotRun', foreign_key: :chatbot_id, dependent: :delete_all, inverse_of: :chatbot
   has_many :versions, class_name: 'CrmChatbotVersion', foreign_key: :chatbot_id, dependent: :delete_all, inverse_of: :chatbot
+  # What the message blocks send (Crm::Chatbots::Media). A file shared with a copy
+  # or a sent message stays until nothing uses it.
+  has_many_attached :files
 
   before_validation { self.name = name.to_s.squish }
   before_validation { self.description = description.to_s.squish.presence }

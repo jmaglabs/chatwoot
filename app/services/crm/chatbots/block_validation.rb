@@ -19,10 +19,6 @@ module Crm::Chatbots::BlockValidation
     Crm::Chatbots::Flow.exits(block)
   end
 
-  def check_message(block)
-    check_text(block, block['text'], required: true)
-  end
-
   def check_menu(block)
     check_text(block, block['text'], required: true)
     check_options(block)

@@ -40,6 +40,8 @@ const summary = computed(() => {
       return [block.text, (block.options || []).map(o => o.title).join(' · ')]
         .filter(Boolean)
         .join(' — ');
+    case 'message':
+      return [block.media?.name, block.text].filter(Boolean).join(' · ');
     case 'question':
       return block.text;
     case 'condition':

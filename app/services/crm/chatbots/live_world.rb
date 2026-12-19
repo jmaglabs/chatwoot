@@ -13,19 +13,18 @@ class Crm::Chatbots::LiveWorld
     @run.account
   end
 
-  # Queues one message and returns the id of its last bubble.
-  def say(text, options: nil)
-    raise Crm::Chatbots::Engine::OnHold unless @conversation.can_reply?
+  # Queues one message and returns the id of its last bubble. With the
+  # WhatsApp window closed only the template of the block can go out; without
+  # one the chatbot waits for the customer (OnHold).
+  def say(text, options: nil, media: nil, template: nil)
+    return say_template(template) unless @conversation.can_reply?
 
     content = Crm::Chatbots::Template.render(text, @conversation)
     content, payload = Crm::Chatbots::Choices.present(content, options, @conversation.inbox.channel) if options
-    return if content.blank?
+    blob = media.is_a?(Hash) ? Crm::Chatbots::Media.blob(@run.chatbot, media['blob_id']) : nil
+    return if content.blank? && blob.nil?
 
-    rows = Crm::Outbound.enqueue(conversation: @conversation, content: content, payload: payload,
-                                 source_type: Crm::Chatbots::OUTBOUND_SOURCE, source_id: @run.id)
-    raise Crm::Chatbots::Engine::CannotSend if rows.all?(&:skipped?)
-
-    rows.last.id
+    last_id(message_rows(content, payload || {}, blob))
   end
 
   # False when the question was dropped on the way to the customer.
@@ -79,6 +78,64 @@ class Crm::Chatbots::LiveWorld
   end
 
   private
+
+  # WhatsApp sends an audio without its caption: the text goes first, alone.
+  def message_rows(content, payload, blob)
+    return enqueue(content, payload) if blob.nil?
+
+    attachment = payload.merge('attachment' => { 'blob_id' => blob.id })
+    return enqueue(content, attachment) unless content.present? && Crm::Chatbots::Media.file_type(blob.content_type) == 'audio'
+
+    enqueue(content, payload) + enqueue('', attachment)
+  end
+
+  def say_template(template)
+    params = sendable_template(template)
+    raise Crm::Chatbots::Engine::OnHold if params.nil?
+
+    last_id(enqueue(template['content'], { 'template_params' => params }))
+  end
+
+  # The template of this inbox, still approved, with every value filled for this customer.
+  def sendable_template(template)
+    return unless template.is_a?(Hash) && template['inbox_id'] == @conversation.inbox_id
+
+    channel = @conversation.inbox.channel
+    params = template['template_params']
+    return unless channel.is_a?(Channel::Whatsapp) && Whatsapp::TemplateCompleteness.complete?(channel, params)
+
+    values = render_values(params['processed_params'])
+    params.merge('processed_params' => values, 'content_mode' => 'raw_template') unless blank_value?(values)
+  end
+
+  def render_values(value)
+    case value
+    when Hash then value.transform_values { |item| render_values(item) }
+    when Array then value.map { |item| render_values(item) }
+    when String then Crm::Chatbots::Template.render(value, @conversation)
+    else value
+    end
+  end
+
+  # WhatsApp refuses a template with an empty value (a customer without an email, say).
+  def blank_value?(value)
+    case value
+    when Hash then value.values.any? { |item| blank_value?(item) }
+    when Array then value.any? { |item| blank_value?(item) }
+    else value.is_a?(String) && value.blank?
+    end
+  end
+
+  def enqueue(content, payload)
+    Crm::Outbound.enqueue(conversation: @conversation, content: content, payload: payload,
+                          source_type: Crm::Chatbots::OUTBOUND_SOURCE, source_id: @run.id)
+  end
+
+  def last_id(rows)
+    raise Crm::Chatbots::Engine::CannotSend if rows.all?(&:skipped?)
+
+    rows.last.id
+  end
 
   def new_value(action)
     value = action['value']
