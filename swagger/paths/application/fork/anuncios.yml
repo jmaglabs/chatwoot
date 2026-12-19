@@ -1,0 +1,2136 @@
+crm_ads:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Anúncios
+    operationId: listar-anuncios
+    summary: Listar anúncios
+    description: Anúncios que trouxeram conversas no período, com conversas, leads e vendas. Vem em páginas de 25.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: days
+        in: query
+        description: Período em dias. Sem valor, 30
+        schema:
+          type: string
+          enum:
+            - '7'
+            - '30'
+            - '90'
+          example: '30'
+      - name: sort
+        in: query
+        description: 'Ordem: `recent` mais novos, `clicks` mais cliques'
+        schema:
+          type: string
+          enum:
+            - recent
+            - clicks
+          example: clicks
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      source_id:
+                        type: string
+                        description: ID de origem
+                        example: '777001'
+                      source_type:
+                        type:
+                          - string
+                          - 'null'
+                        description: Tipo da origem
+                      platform:
+                        type:
+                          - string
+                          - 'null'
+                        description: Plataforma do anúncio
+                        example: facebook
+                      headline:
+                        type:
+                          - string
+                          - 'null'
+                        description: Título do anúncio
+                        example: Orçamento grátis
+                      body:
+                        type:
+                          - string
+                          - 'null'
+                        description: Texto
+                      source_url:
+                        type:
+                          - string
+                          - 'null'
+                        description: Link do anúncio
+                      media_type:
+                        type:
+                          - string
+                          - 'null'
+                        description: Tipo de mídia do anúncio
+                      picture_url:
+                        type:
+                          - string
+                          - 'null'
+                        description: Endereço da imagem
+                        example: https://exemplo.com.br/arquivo
+                      clicks_count:
+                        type: integer
+                        description: Quantidade de mensagens que vieram dele
+                        example: 1
+                      first_seen_at:
+                        type: string
+                        description: Primeira mensagem que veio dele
+                        example: '2025-12-19T14:30:00.000Z'
+                      last_seen_at:
+                        type: string
+                        description: Última mensagem que veio dele
+                        example: '2025-12-19T14:30:00.000Z'
+                      metrics:
+                        type: object
+                        description: Resultados
+                        properties:
+                          clicks:
+                            type: integer
+                            description: Mensagens que vieram do anúncio
+                            example: 1
+                          contacts:
+                            type: integer
+                            description: Pessoas diferentes
+                            example: 1
+                          answered:
+                            type: integer
+                            description: Conversas com resposta da equipe
+                            example: 0
+                          leads:
+                            type: integer
+                            description: Leads
+                            example: 1
+                          deals:
+                            type: integer
+                            description: Pessoas com cartão no funil
+                            example: 0
+                          won:
+                            type: integer
+                            description: Pessoas com cartão ganho
+                            example: 0
+                totals:
+                  type: object
+                  description: Totais
+                  properties:
+                    clicks:
+                      type: integer
+                      description: Cliques informados pela plataforma
+                      example: 0
+                    contacts:
+                      type: integer
+                      description: Pessoas diferentes
+                      example: 0
+                    answered:
+                      type: integer
+                      description: Atendidas
+                      example: 0
+                    leads:
+                      type: integer
+                      description: Leads
+                      example: 0
+                    deals:
+                      type: integer
+                      description: Pessoas com cartão no funil
+                      example: 0
+                    won:
+                      type: integer
+                      description: Cartões ganhos
+                      example: 0
+                    ads:
+                      type: integer
+                      description: Anúncios
+                      example: 0
+                next_page:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Próxima página, ou nulo quando acabou
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_ads_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do anúncio
+      schema:
+        type: integer
+  get:
+    tags:
+      - Anúncios
+    operationId: ver-anuncio
+    summary: Ver anúncio
+    description: Mostra um anúncio com os últimos 20 cliques.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: days
+        in: query
+        description: Período em dias. Sem valor, 30
+        schema:
+          type: string
+          enum:
+            - '7'
+            - '30'
+            - '90'
+          example: '30'
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  description: ID do registro
+                  example: 12
+                source_id:
+                  type: string
+                  description: ID de origem
+                  example: '777001'
+                source_type:
+                  type:
+                    - string
+                    - 'null'
+                  description: Tipo da origem
+                platform:
+                  type: string
+                  description: Plataforma do anúncio
+                  example: facebook
+                headline:
+                  type: string
+                  description: Título do anúncio
+                  example: Orçamento grátis
+                body:
+                  type:
+                    - string
+                    - 'null'
+                  description: Texto
+                source_url:
+                  type:
+                    - string
+                    - 'null'
+                  description: Link do anúncio
+                media_type:
+                  type:
+                    - string
+                    - 'null'
+                  description: Tipo de mídia do anúncio
+                picture_url:
+                  type: string
+                  description: Endereço da imagem
+                  example: https://exemplo.com.br/arquivo
+                clicks_count:
+                  type: integer
+                  description: Quantidade de mensagens que vieram dele
+                  example: 1
+                first_seen_at:
+                  type: string
+                  description: Primeira mensagem que veio dele
+                  example: '2025-12-19T14:30:00.000Z'
+                last_seen_at:
+                  type: string
+                  description: Última mensagem que veio dele
+                  example: '2025-12-19T14:30:00.000Z'
+                metrics:
+                  type: object
+                  description: Resultados
+                  properties:
+                    clicks:
+                      type: integer
+                      description: Mensagens que vieram do anúncio
+                      example: 1
+                    contacts:
+                      type: integer
+                      description: Pessoas diferentes
+                      example: 1
+                    answered:
+                      type: integer
+                      description: Conversas com resposta da equipe
+                      example: 0
+                    leads:
+                      type: integer
+                      description: Leads
+                      example: 1
+                    deals:
+                      type: integer
+                      description: Pessoas com cartão no funil
+                      example: 0
+                    won:
+                      type: integer
+                      description: Pessoas com cartão ganho
+                      example: 0
+                daily:
+                  type: array
+                  description: Números por dia
+                  items:
+                    type: object
+                    properties:
+                      date:
+                        type: string
+                        description: Dia
+                        example: '2025-12-19'
+                      clicks:
+                        type: integer
+                        description: Mensagens que vieram do anúncio no dia
+                        example: 0
+                clicks:
+                  type: array
+                  description: Cliques informados pela plataforma
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      clicked_at:
+                        type: string
+                        description: Quando a mensagem do anúncio chegou
+                        example: '2025-12-19T14:30:00.000Z'
+                      contact_id:
+                        type: integer
+                        description: ID do contato
+                        example: 90
+                      contact_name:
+                        type: string
+                        description: Nome do contato
+                        example: Ana Souza
+                      conversation_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      lead:
+                        type: boolean
+                        description: Se a pessoa é lead
+                        example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_ad_report:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Anúncios
+    operationId: ver-relatorio-de-anuncios
+    summary: Ver relatório de anúncios
+    description: Investimento, conversas, leads e vendas por campanha, conjunto e anúncio. Com `.csv` no fim do endereço, a resposta vem em planilha.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: days
+        in: query
+        description: Período em dias. Sem valor, 30
+        schema:
+          type: string
+          enum:
+            - '7'
+            - '30'
+            - '90'
+          example: '30'
+      - name: from
+        in: query
+        description: Primeiro dia, no lugar de `days`
+        schema:
+          type: string
+          format: date
+          example: '2026-01-01'
+      - name: to
+        in: query
+        description: Último dia, até 366 dias depois do primeiro
+        schema:
+          type: string
+          format: date
+          example: '2026-01-31'
+      - name: platform
+        in: query
+        description: Só uma plataforma
+        schema:
+          type: string
+          enum:
+            - meta
+            - google
+          example: meta
+      - name: ad_account_id
+        in: query
+        description: Só uma conta de anúncios, pelo `id` que vem em `ad_accounts`
+        schema:
+          type: integer
+          example: 12
+      - name: currency
+        in: query
+        description: Moeda, quando há contas em moedas diferentes
+        schema:
+          type: string
+          example: BRL
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from:
+                  type: string
+                  description: Início do período
+                  example: '2025-12-19'
+                to:
+                  type: string
+                  description: Fim do período
+                  example: '2025-12-19'
+                time_zone:
+                  type: string
+                  description: Fuso horário
+                  example: America/Sao_Paulo
+                currency:
+                  type: string
+                  description: Moeda
+                  example: BRL
+                currencies:
+                  type: array
+                  description: Moedas com dados no período
+                  items:
+                    type: string
+                    example: BRL
+                platform:
+                  type:
+                    - string
+                    - 'null'
+                  description: Plataforma do anúncio
+                platforms:
+                  type: array
+                  description: Plataformas com contas ligadas
+                  items:
+                    type: string
+                    example: meta
+                ad_account_id:
+                  type:
+                    - integer
+                    - 'null'
+                  description: ID da conta de anúncios escolhida no filtro, ou nulo quando são todas
+                ad_accounts:
+                  type: array
+                  description: Contas de anúncios
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      platform:
+                        type: string
+                        description: Plataforma do anúncio
+                        example: meta
+                      name:
+                        type: string
+                        description: Nome
+                        example: Conta Loja Exemplo
+                      external_id:
+                        type: string
+                        description: ID na plataforma de anúncios
+                        example: '900000001'
+                      currency:
+                        type: string
+                        description: Moeda
+                        example: BRL
+                      time_zone:
+                        type: string
+                        description: Fuso horário
+                        example: America/Sao_Paulo
+                      time_zone_differs:
+                        type: boolean
+                        description: Se o fuso da conta de anúncios é diferente do fuso do relatório
+                        example: false
+                      enabled:
+                        type: boolean
+                        description: Se está ligado
+                        example: true
+                      sync_status:
+                        type: string
+                        description: Situação da atualização
+                        example: pending
+                      last_synced_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Última atualização, ou nulo
+                      retry_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando haverá nova tentativa, ou nulo
+                      history_loaded:
+                        type: boolean
+                        description: Se o histórico de gasto já foi carregado
+                        example: false
+                      history_from:
+                        type:
+                          - string
+                          - 'null'
+                        description: Data do gasto mais antigo já carregado, ou nulo
+                totals:
+                  type: object
+                  description: Totais
+                  properties:
+                    spend:
+                      type: number
+                      description: Gasto
+                      example: 12.5
+                    impressions:
+                      type: integer
+                      description: Vezes em que o anúncio apareceu
+                      example: 0
+                    clicks:
+                      type: integer
+                      description: Cliques informados pela plataforma
+                      example: 0
+                    conversations:
+                      type: integer
+                      description: Conversas
+                      example: 0
+                    leads:
+                      type: integer
+                      description: Leads
+                      example: 0
+                    sales:
+                      type: integer
+                      description: Vendas
+                      example: 0
+                    revenue:
+                      type: number
+                      description: Valor vendido
+                      example: 0.0
+                    sales_without_value:
+                      type: integer
+                      description: Vendas sem valor preenchido
+                      example: 0
+                    sales_other_currency:
+                      type: integer
+                      description: Vendas em outra moeda, contadas mas fora do valor vendido
+                      example: 0
+                    return:
+                      type: number
+                      description: Valor vendido dividido pelo gasto. Nulo quando não houve gasto
+                      example: 0.0
+                    cost_per_conversation:
+                      type:
+                        - number
+                        - 'null'
+                      description: Gasto dividido pelas conversas. Nulo quando não houve conversa
+                    cost_per_lead:
+                      type:
+                        - number
+                        - 'null'
+                      description: Gasto dividido pelos leads. Nulo quando não houve lead
+                    cost_per_sale:
+                      type:
+                        - number
+                        - 'null'
+                      description: Gasto dividido pelas vendas. Nulo quando não houve venda
+                campaigns:
+                  type: array
+                  description: Campanhas
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: ID do registro
+                        example: '7001'
+                      name:
+                        type: string
+                        description: Nome
+                        example: Campanha de verão
+                      spend:
+                        type: number
+                        description: Gasto
+                        example: 12.5
+                      impressions:
+                        type: integer
+                        description: Vezes em que o anúncio apareceu
+                        example: 0
+                      clicks:
+                        type: integer
+                        description: Cliques informados pela plataforma
+                        example: 0
+                      conversations:
+                        type: integer
+                        description: Conversas
+                        example: 0
+                      leads:
+                        type: integer
+                        description: Leads
+                        example: 0
+                      sales:
+                        type: integer
+                        description: Vendas
+                        example: 0
+                      revenue:
+                        type: number
+                        description: Valor vendido
+                        example: 0.0
+                      sales_without_value:
+                        type: integer
+                        description: Vendas sem valor preenchido
+                        example: 0
+                      sales_other_currency:
+                        type: integer
+                        description: Vendas em outra moeda, contadas mas fora do valor vendido
+                        example: 0
+                      return:
+                        type: number
+                        description: Valor vendido dividido pelo gasto. Nulo quando não houve gasto
+                        example: 0.0
+                      cost_per_conversation:
+                        type:
+                          - number
+                          - 'null'
+                        description: Gasto dividido pelas conversas. Nulo quando não houve conversa
+                      cost_per_lead:
+                        type:
+                          - number
+                          - 'null'
+                        description: Gasto dividido pelos leads. Nulo quando não houve lead
+                      cost_per_sale:
+                        type:
+                          - number
+                          - 'null'
+                        description: Gasto dividido pelas vendas. Nulo quando não houve venda
+                      platform:
+                        type: string
+                        description: Plataforma do anúncio
+                        example: meta
+                      crm_ad_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID do anúncio neste sistema, para ver o detalhe. Nulo quando nenhuma mensagem veio dele
+                      adsets:
+                        type: array
+                        description: Conjuntos de anúncios
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              description: ID do registro
+                              example: '8001'
+                            name:
+                              type: string
+                              description: Nome
+                              example: Público de São Paulo
+                            spend:
+                              type: number
+                              description: Gasto
+                              example: 12.5
+                            impressions:
+                              type: integer
+                              description: Vezes em que o anúncio apareceu
+                              example: 0
+                            clicks:
+                              type: integer
+                              description: Cliques informados pela plataforma
+                              example: 0
+                            conversations:
+                              type: integer
+                              description: Conversas
+                              example: 0
+                            leads:
+                              type: integer
+                              description: Leads
+                              example: 0
+                            sales:
+                              type: integer
+                              description: Vendas
+                              example: 0
+                            revenue:
+                              type: number
+                              description: Valor vendido
+                              example: 0.0
+                            sales_without_value:
+                              type: integer
+                              description: Vendas sem valor preenchido
+                              example: 0
+                            sales_other_currency:
+                              type: integer
+                              description: Vendas em outra moeda, contadas mas fora do valor vendido
+                              example: 0
+                            return:
+                              type: number
+                              description: Valor vendido dividido pelo gasto. Nulo quando não houve gasto
+                              example: 0.0
+                            cost_per_conversation:
+                              type:
+                                - number
+                                - 'null'
+                              description: Gasto dividido pelas conversas. Nulo quando não houve conversa
+                            cost_per_lead:
+                              type:
+                                - number
+                                - 'null'
+                              description: Gasto dividido pelos leads. Nulo quando não houve lead
+                            cost_per_sale:
+                              type:
+                                - number
+                                - 'null'
+                              description: Gasto dividido pelas vendas. Nulo quando não houve venda
+                            ads:
+                              type: array
+                              description: Anúncios
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    description: ID do registro
+                                    example: '555'
+                                  name:
+                                    type: string
+                                    description: Nome
+                                    example: Anúncio de verão
+                                  crm_ad_id:
+                                    type:
+                                      - integer
+                                      - 'null'
+                                    description: ID do anúncio neste sistema, para ver o detalhe. Nulo quando nenhuma mensagem veio dele
+                                  spend:
+                                    type: number
+                                    description: Gasto
+                                    example: 12.5
+                                  impressions:
+                                    type: integer
+                                    description: Vezes em que o anúncio apareceu
+                                    example: 0
+                                  clicks:
+                                    type: integer
+                                    description: Cliques informados pela plataforma
+                                    example: 0
+                                  conversations:
+                                    type: integer
+                                    description: Conversas
+                                    example: 0
+                                  leads:
+                                    type: integer
+                                    description: Leads
+                                    example: 0
+                                  sales:
+                                    type: integer
+                                    description: Vendas
+                                    example: 0
+                                  revenue:
+                                    type: number
+                                    description: Valor vendido
+                                    example: 0.0
+                                  sales_without_value:
+                                    type: integer
+                                    description: Vendas sem valor preenchido
+                                    example: 0
+                                  sales_other_currency:
+                                    type: integer
+                                    description: Vendas em outra moeda, contadas mas fora do valor vendido
+                                    example: 0
+                                  return:
+                                    type: number
+                                    description: Valor vendido dividido pelo gasto. Nulo quando não houve gasto
+                                    example: 0.0
+                                  cost_per_conversation:
+                                    type:
+                                      - number
+                                      - 'null'
+                                    description: Gasto dividido pelas conversas. Nulo quando não houve conversa
+                                  cost_per_lead:
+                                    type:
+                                      - number
+                                      - 'null'
+                                    description: Gasto dividido pelos leads. Nulo quando não houve lead
+                                  cost_per_sale:
+                                    type:
+                                      - number
+                                      - 'null'
+                                    description: Gasto dividido pelas vendas. Nulo quando não houve venda
+                unlinked:
+                  type:
+                    - object
+                    - 'null'
+                  description: Gasto de anúncios que não está nas contas escolhidas
+                daily:
+                  type: array
+                  description: Números por dia
+                  items:
+                    type: object
+                    properties:
+                      date:
+                        type: string
+                        description: Dia
+                        example: '2025-12-19'
+                      spend:
+                        type: number
+                        description: Gasto
+                        example: 0.0
+                      sales:
+                        type: integer
+                        description: Vendas
+                        example: 0
+                      revenue:
+                        type: number
+                        description: Valor vendido
+                        example: 0.0
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_ad_links:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Links de anúncio
+    operationId: listar-links-de-anuncio
+    summary: Listar links de anúncio
+    description: Lista os links que levam do anúncio do Google para o WhatsApp e guardam de qual campanha o cliente veio.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Campanha de verão
+                      title:
+                        type: string
+                        description: Título
+                        example: Loja de teste
+                      description:
+                        type:
+                          - string
+                          - 'null'
+                        description: Descrição
+                      message:
+                        type: string
+                        description: Mensagem
+                        example: Olá! Vi o anúncio e quero saber mais.
+                      inbox_id:
+                        type: integer
+                        description: ID da caixa de entrada
+                        example: 3
+                      url:
+                        type: string
+                        description: Endereço
+                        example: https://exemplo.com.br/arquivo
+                      clicks_count:
+                        type: integer
+                        description: Quantidade de mensagens que vieram dele
+                        example: 0
+                      conversations_count:
+                        type: integer
+                        description: Quantidade de conversas
+                        example: 0
+                      inbox_name:
+                        type: string
+                        description: Nome da caixa de entrada
+                        example: WhatsApp Vendas
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    inboxes:
+                      type: array
+                      description: Caixas de entrada
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: WhatsApp Vendas
+                          phone:
+                            type: string
+                            description: Telefone
+                            example: '5511999990000'
+                    url_suffix:
+                      type: string
+                      description: Parte para colar no fim do endereço do anúncio no Google
+                      example: c={campaignid}&g={adgroupid}&ad={creative}
+                    max_links:
+                      type: integer
+                      description: Máximo de links
+                      example: 100
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Links de anúncio
+    operationId: criar-link-de-anuncio
+    summary: Criar link de anúncio
+    description: Cria um link. Cada conta pode ter até 100.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - inbox_id
+            properties:
+              name:
+                type: string
+                description: Nome para a equipe, até 100 caracteres
+                example: Google camisas
+              title:
+                type: string
+                description: Título da página do link, até 100 caracteres
+                example: Camisas sob medida
+              description:
+                type: string
+                description: Texto da página, até 500 caracteres
+                example: Fale com a loja pelo WhatsApp
+              message:
+                type: string
+                description: Mensagem que já vem escrita para o cliente, até 300 caracteres
+                example: Oi, vi o anúncio das camisas
+              inbox_id:
+                type: integer
+                description: ID da caixa do WhatsApp que recebe a conversa
+                example: 3
+    responses:
+      '201':
+        description: Link criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ad_link'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_ad_links_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do link
+      schema:
+        type: integer
+  patch:
+    tags:
+      - Links de anúncio
+    operationId: alterar-link-de-anuncio
+    summary: Alterar link de anúncio
+    description: Altera um link. O endereço continua o mesmo.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                description: Nome para a equipe, até 100 caracteres
+                example: Google camisas
+              title:
+                type: string
+                description: Título da página do link, até 100 caracteres
+                example: Camisas sob medida
+              description:
+                type: string
+                description: Texto da página, até 500 caracteres
+                example: Fale com a loja pelo WhatsApp
+              message:
+                type: string
+                description: Mensagem que já vem escrita para o cliente, até 300 caracteres
+                example: Oi, vi o anúncio das camisas
+              inbox_id:
+                type: integer
+                description: ID da caixa do WhatsApp que recebe a conversa
+                example: 3
+    responses:
+      '200':
+        description: Link alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_ad_link'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Links de anúncio
+    operationId: excluir-link-de-anuncio
+    summary: Excluir link de anúncio
+    description: Exclui o link. Quem clicar nele depois não chega ao WhatsApp.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '204':
+        description: Link excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_meta_connection:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Conexão com a Meta
+    operationId: ver-conexao-meta
+    summary: Ver conexão com a Meta
+    description: Mostra como está o envio de eventos para a Meta e a leitura dos gastos. O token guardado nunca aparece.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_meta_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Conexão com a Meta
+    operationId: alterar-conexao-meta
+    summary: Alterar conexão com a Meta
+    description: 'Grava o token da Meta e liga ou desliga o envio de eventos. O token só entra: nenhuma resposta o devolve.'
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - meta_connection
+            properties:
+              meta_connection:
+                type: object
+                description: Dados da conexão
+                properties:
+                  enabled:
+                    type: boolean
+                    description: Liga o envio de eventos
+                    example: true
+                  token:
+                    type: string
+                    description: Token de acesso da Meta. Sem valor, continua o que está guardado
+                    example: SEU_TOKEN_DA_META
+                  remove_token:
+                    type: boolean
+                    description: Apaga o token guardado e desliga o envio
+                    example: false
+                  accept_terms:
+                    type: boolean
+                    description: Aceita os termos de dados. Obrigatório para ligar
+                    example: true
+                  test_mode:
+                    type: boolean
+                    description: Envia os eventos como teste
+                    example: false
+                  test_event_code:
+                    type: string
+                    description: Código de teste da Meta
+                    example: TEST12345
+                  ldu_enabled:
+                    type: boolean
+                    description: Pede à Meta o uso limitado dos dados
+                    example: false
+                  currency:
+                    type: string
+                    description: Moeda dos valores
+                    example: BRL
+          example:
+            meta_connection:
+              currency: BRL
+    responses:
+      '200':
+        description: Conexão gravada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_meta_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+meta_connection_check_token:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Conexão com a Meta
+    operationId: conferir-token-meta
+    summary: Conferir token da Meta
+    description: Pergunta à Meta quais permissões o token guardado tem.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Token conferido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_meta_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Não há token guardado.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+meta_connection_test_event:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Conexão com a Meta
+    operationId: enviar-evento-de-teste-meta
+    summary: Enviar evento de teste
+    description: Envia um evento de teste para a Meta, com um clique inventado. O resultado vem em `test_result`.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - inbox_id
+            properties:
+              inbox_id:
+                type: integer
+                description: ID da caixa do WhatsApp
+                example: 3
+    responses:
+      '200':
+        description: Teste feito
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_meta_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A caixa não existe nesta conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+meta_connection_inboxes_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  patch:
+    tags:
+      - Conexão com a Meta
+    operationId: alterar-conjunto-de-dados-da-caixa
+    summary: Alterar conjunto de dados da caixa
+    description: Grava o conjunto de dados (dataset) da Meta usado por uma caixa do WhatsApp.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - meta_dataset
+            properties:
+              meta_dataset:
+                type: object
+                description: Conjunto de dados da caixa
+                properties:
+                  dataset_id:
+                    type: string
+                    description: ID do conjunto de dados na Meta
+                    example: '123456789012345'
+                  page_id:
+                    type: string
+                    description: ID da página do Facebook
+                    example: '109876543210'
+                  enabled:
+                    type: boolean
+                    description: Envia os eventos desta caixa
+                    example: true
+    responses:
+      '200':
+        description: Conjunto de dados gravado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_meta_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_link_dataset:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  post:
+    tags:
+      - Conexão com a Meta
+    operationId: buscar-conjunto-de-dados-da-caixa
+    summary: Buscar conjunto de dados na Meta
+    description: Pede à Meta o conjunto de dados da conta do WhatsApp desta caixa. Se não houver um, a Meta cria.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Conjunto de dados ligado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_meta_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A Meta não devolveu o conjunto de dados. `message` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+meta_connection_events:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Conexão com a Meta
+    operationId: listar-eventos-enviados-meta
+    summary: Listar eventos enviados
+    description: Histórico do que foi enviado para a Meta, 25 por página.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: status
+        in: query
+        description: Só uma situação
+        schema:
+          type: string
+          enum:
+            - pending
+            - sending
+            - sent
+            - failed
+            - skipped
+            - expired
+          example: failed
+      - name: meta_event
+        in: query
+        description: Só um tipo de evento da Meta, como `Purchase` ou `LeadSubmitted`
+        schema:
+          type: string
+          example: Purchase
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      meta_event:
+                        type: string
+                        description: Nome do evento na Meta
+                        example: LeadSubmitted
+                      event_time:
+                        type: string
+                        description: Data em que o evento aconteceu
+                        example: '2025-12-19T14:30:00Z'
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      sent_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando foi enviado
+                      status:
+                        type: string
+                        description: Situação
+                        example: failed
+                      skip_reason:
+                        type:
+                          - string
+                          - 'null'
+                        description: Por que não foi enviado, ou nulo
+                      retryable:
+                        type: boolean
+                        description: Se dá para enviar de novo
+                        example: false
+                      can_retry:
+                        type: boolean
+                        description: Se dá para tentar enviar de novo
+                        example: true
+                      attempts:
+                        type: integer
+                        description: Tentativas de envio
+                        example: 0
+                      http_status:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Código HTTP da resposta da Meta, ou nulo
+                      error_code:
+                        type:
+                          - string
+                          - 'null'
+                        description: Motivo da falha
+                      error_subcode:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Código detalhado do erro da Meta
+                      error_message:
+                        type:
+                          - string
+                          - 'null'
+                        description: Mensagem do erro, ou nulo
+                        example: Parâmetro inválido
+                      fbtrace_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Código da Meta para acompanhar o erro com o suporte deles
+                      test:
+                        type: boolean
+                        description: Se foi um evento de teste
+                        example: false
+                      value:
+                        type:
+                          - number
+                          - 'null'
+                        description: Valor
+                      currency:
+                        type:
+                          - string
+                          - 'null'
+                        description: Moeda
+                      conversation_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Número da conversa
+                      contact:
+                        type:
+                          - object
+                          - 'null'
+                        description: Contato
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Ana Souza
+                      ad:
+                        type:
+                          - object
+                          - 'null'
+                        description: Anúncio de onde a pessoa veio
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    total:
+                      type: integer
+                      description: Total
+                      example: 2
+                    page:
+                      type: integer
+                      description: Página atual
+                      example: 1
+                    per_page:
+                      type: integer
+                      description: Itens por página
+                      example: 25
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+events_resend:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do evento
+      schema:
+        type: integer
+  post:
+    tags:
+      - Conexão com a Meta
+    operationId: reenviar-evento-meta
+    summary: Enviar evento de novo
+    description: Tenta enviar de novo um evento que falhou.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Evento na fila
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  description: ID do registro
+                  example: 12
+                meta_event:
+                  type: string
+                  description: Nome do evento na Meta
+                  example: LeadSubmitted
+                event_time:
+                  type: string
+                  description: Data em que o evento aconteceu
+                  example: '2025-12-19T14:30:00Z'
+                created_at:
+                  type: string
+                  description: Data de criação
+                  example: '2025-12-19T14:30:00Z'
+                sent_at:
+                  type:
+                    - string
+                    - 'null'
+                  description: Quando foi enviado
+                status:
+                  type: string
+                  description: Situação
+                  example: pending
+                skip_reason:
+                  type:
+                    - string
+                    - 'null'
+                  description: Por que não foi enviado, ou nulo
+                retryable:
+                  type: boolean
+                  description: Se dá para enviar de novo
+                  example: false
+                can_retry:
+                  type: boolean
+                  description: Se dá para tentar enviar de novo
+                  example: false
+                attempts:
+                  type: integer
+                  description: Tentativas de envio
+                  example: 0
+                http_status:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Código HTTP da resposta da Meta, ou nulo
+                error_code:
+                  type:
+                    - string
+                    - 'null'
+                  description: Motivo da falha
+                error_subcode:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Código detalhado do erro da Meta
+                error_message:
+                  type:
+                    - string
+                    - 'null'
+                  description: Mensagem do erro, ou nulo
+                fbtrace_id:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Código da Meta para acompanhar o erro com o suporte deles
+                test:
+                  type: boolean
+                  description: Se foi um evento de teste
+                  example: false
+                value:
+                  type:
+                    - number
+                    - 'null'
+                  description: Valor
+                currency:
+                  type:
+                    - string
+                    - 'null'
+                  description: Moeda
+                conversation_id:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Número da conversa
+                contact:
+                  type:
+                    - object
+                    - 'null'
+                  description: Contato
+                ad:
+                  type:
+                    - object
+                    - 'null'
+                  description: Anúncio de onde a pessoa veio
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Este evento não pode ser enviado de novo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+meta_connection_ad_accounts:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Conexão com a Meta
+    operationId: listar-contas-de-anuncios-meta
+    summary: Listar contas de anúncios da Meta
+    description: Pergunta à plataforma quais contas de anúncios a conexão consegue ler.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ad_accounts:
+                  type: array
+                  description: Contas de anúncios
+                  items:
+                    type: object
+                    properties:
+                      external_id:
+                        type: string
+                        description: ID na plataforma de anúncios
+                        example: '1'
+                      name:
+                        type: string
+                        description: Nome
+                        example: Conta Loja Exemplo
+                      currency:
+                        type: string
+                        description: Moeda
+                        example: BRL
+                      time_zone:
+                        type: string
+                        description: Fuso horário
+                        example: America/Sao_Paulo
+                      active:
+                        type: boolean
+                        description: Se está ligado
+                        example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Falta a conexão, ou a plataforma recusou o pedido.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Conexão com a Meta
+    operationId: escolher-contas-de-anuncios-meta
+    summary: Escolher contas de anúncios da Meta
+    description: Grava as contas de anúncios usadas no relatório. Lista vazia para a leitura dos gastos.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - ids
+            properties:
+              ids:
+                type: array
+                items:
+                  type: string
+                description: IDs das contas de anúncios
+                example:
+                  - '1234567890'
+          example:
+            ids: []
+    responses:
+      '200':
+        description: Contas gravadas
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_meta_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A conexão não lê uma das contas.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_google_connection:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Conexão com o Google Ads
+    operationId: ver-conexao-google
+    summary: Ver conexão com o Google Ads
+    description: Mostra como está a leitura dos gastos do Google Ads. A conexão é feita pela tela do sistema, com o login do Google.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_google_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Conexão com o Google Ads
+    operationId: desligar-conexao-google
+    summary: Desligar Google Ads
+    description: Apaga o login do Google. Os gastos já lidos continuam.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Conexão desligada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_google_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+google_connection_ad_accounts:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Conexão com o Google Ads
+    operationId: listar-contas-de-anuncios-google
+    summary: Listar contas de anúncios do Google
+    description: Pergunta à plataforma quais contas de anúncios a conexão consegue ler.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ad_accounts:
+                  type: array
+                  description: Contas de anúncios
+                  items:
+                    type: object
+                    properties:
+                      external_id:
+                        type: string
+                        description: ID na plataforma de anúncios
+                        example: '111'
+                      name:
+                        type: string
+                        description: Nome
+                        example: Conta Loja Exemplo
+                      currency:
+                        type: string
+                        description: Moeda
+                        example: BRL
+                      time_zone:
+                        type: string
+                        description: Fuso horário
+                        example: America/Sao_Paulo
+                      active:
+                        type: boolean
+                        description: Se está ligado
+                        example: true
+                      login_external_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da conta de administrador usada para acessar, ou nulo
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Falta a conexão, ou a plataforma recusou o pedido.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Conexão com o Google Ads
+    operationId: escolher-contas-de-anuncios-google
+    summary: Escolher contas de anúncios do Google
+    description: Grava as contas de anúncios usadas no relatório. Lista vazia para a leitura dos gastos.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_ads
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - ids
+            properties:
+              ids:
+                type: array
+                items:
+                  type: string
+                description: IDs das contas de anúncios
+                example:
+                  - '1234567890'
+          example:
+            ids: []
+    responses:
+      '200':
+        description: Contas gravadas
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_google_connection'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A conexão não lê uma das contas.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

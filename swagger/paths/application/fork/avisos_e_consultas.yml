@@ -1,0 +1,706 @@
+notifications_bulk_update:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Notifications
+    operationId: marcar-avisos-em-massa
+    summary: Marcar vários avisos
+    description: Marca como lidos, como não lidos ou apaga até 100 avisos da pessoa dona do token.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - ids
+              - bulk_action
+            properties:
+              ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs dos avisos
+                example:
+                  - 31
+                  - 32
+              bulk_action:
+                type: string
+                enum:
+                  - read
+                  - unread
+                  - delete
+                description: O que fazer
+                example: read
+    responses:
+      '200':
+        description: Avisos alterados
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  description: IDs alterados
+                  items:
+                    type: integer
+                    example: 46
+                unread_count:
+                  type: integer
+                  description: Quantidade de não lidos
+                  example: 0
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A ação não existe.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+notifications_summary:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Notifications
+    operationId: ver-resumo-dos-avisos
+    summary: Ver resumo dos avisos
+    description: Números do painel da Caixa de Entrada da pessoa dona do token.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: timezone
+        in: query
+        description: Fuso horário, para saber onde o dia começa
+        schema:
+          type: string
+          example: America/Sao_Paulo
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                unread:
+                  type: object
+                  description: Se não foi lido
+                  properties:
+                    total:
+                      type: integer
+                      description: Total de avisos não lidos
+                      example: 1
+                    conversations:
+                      type: integer
+                      description: Conversas com aviso não lido
+                      example: 1
+                    emails:
+                      type: integer
+                      description: E-mails com aviso não lido
+                      example: 0
+                    mentions:
+                      type: integer
+                      description: Avisos de que alguém citou você
+                      example: 1
+                assigned_to_me:
+                  type: integer
+                  description: Conversas com aviso atribuídas a você
+                  example: 0
+                waiting:
+                  type: object
+                  description: Esperando envio
+                  properties:
+                    count:
+                      type: integer
+                      description: Conversas em que o cliente espera
+                      example: 1
+                    oldest_since:
+                      type: string
+                      description: Quando começou a espera mais antiga
+                      example: '2025-12-19T14:30:00Z'
+                    buckets:
+                      type: array
+                      description: Conversas por tempo de espera
+                      items:
+                        type: object
+                        properties:
+                          key:
+                            type: string
+                            description: 'Faixa de espera: `under_1h`, `1h_4h`, `4h_24h` ou `over_24h`'
+                            example: under_1h
+                          count:
+                            type: integer
+                            description: Quantidade
+                            example: 1
+                followups_today:
+                  type: integer
+                  description: Conversas com follow-up marcado para hoje
+                  example: 0
+                volume:
+                  type: object
+                  description: Avisos recebidos
+                  properties:
+                    last_24h:
+                      type: array
+                      description: Avisos recebidos por hora nas últimas 24 horas
+                      items:
+                        type: object
+                        properties:
+                          at:
+                            type: string
+                            description: Data e hora
+                            example: '2025-12-19T14:30:00Z'
+                          count:
+                            type: integer
+                            description: Quantidade
+                            example: 0
+                    last_7d:
+                      type: array
+                      description: Avisos recebidos por dia nos últimos 7 dias
+                      items:
+                        type: object
+                        properties:
+                          at:
+                            type: string
+                            description: Data e hora
+                            example: '2025-12-19'
+                          count:
+                            type: integer
+                            description: Quantidade
+                            example: 0
+                missed_calls:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Ligações sem retorno nos últimos 7 dias. Nulo quando a pessoa não tem caixa com ligações
+                ai_alerts:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Alertas da IA sem ninguém cuidando. Nulo quando a pessoa não tem acesso ou a IA não está em uso
+                ai_failures:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Falhas da IA nos últimos 7 dias. Nulo quando a pessoa não tem acesso ou a IA não está em uso
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+external_contact_lookup_lookup:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Contacts
+    operationId: consultar-contato-no-seu-sistema
+    summary: Consultar contato no seu sistema
+    description: Pergunta ao sistema ligado à conta quem é o contato da conversa. A resposta fica guardada por um tempo.
+    x-new: true
+    x-permission: agent
+    x-module: external_contact_lookup
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: conversation_id
+        in: query
+        required: true
+        description: Número da conversa
+        schema:
+          type: integer
+          example: 1024
+      - name: refresh
+        in: query
+        description: Pergunta de novo, sem usar a resposta guardada
+        schema:
+          type: boolean
+          example: false
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: Situação
+                  example: found
+                data:
+                  type: object
+                  description: Dados extras
+                  properties:
+                    found:
+                      type: boolean
+                      description: Se o contato foi encontrado
+                      example: true
+                    name:
+                      type: string
+                      description: Nome
+                      example: Maria Exemplo
+                    external_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: ID do contato no seu sistema
+                    profile_url:
+                      type:
+                        - string
+                        - 'null'
+                      description: Página do contato no seu sistema
+                    fields:
+                      type: array
+                      description: Campos devolvidos pelo seu sistema
+                      items:
+                        type: object
+                looked_up_at:
+                  type: string
+                  description: Quando a consulta foi feita
+                  example: '2025-12-19T14:30:00Z'
+                cached:
+                  type: boolean
+                  description: Se a resposta veio da memória, sem nova consulta
+                  example: false
+                system_name:
+                  type: string
+                  description: Nome do sistema consultado
+                  example: CRM Exemplo
+                conversation_id:
+                  type: integer
+                  description: Número da conversa
+                  example: 128
+                contact_id:
+                  type: integer
+                  description: ID do contato
+                  example: 90
+                error_code:
+                  type: string
+                  description: Motivo da falha
+                  example: https://exemplo.com.br/arquivo
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A conversa não existe ou a integração está desligada.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O número da conversa não vale.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+articles_versions:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: portal_id
+      in: path
+      required: true
+      description: Endereço curto (slug) da central de ajuda
+      schema:
+        type: string
+    - name: article_id
+      in: path
+      required: true
+      description: ID do artigo
+      schema:
+        type: integer
+  get:
+    tags:
+      - Help Center
+    operationId: listar-versoes-do-artigo
+    summary: Listar versões do artigo
+    description: Versões guardadas a cada mudança do artigo. Precisa do histórico de versões ligado na conta.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      article_id:
+                        type: integer
+                        description: ID do artigo
+                        example: 12
+                      title:
+                        type: string
+                        description: Título
+                        example: Política de trocas
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      user:
+                        type:
+                          - object
+                          - 'null'
+                        description: Pessoa
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+articles_versions_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: portal_id
+      in: path
+      required: true
+      description: Endereço curto (slug) da central de ajuda
+      schema:
+        type: string
+    - name: article_id
+      in: path
+      required: true
+      description: ID do artigo
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID da versão
+      schema:
+        type: integer
+  get:
+    tags:
+      - Help Center
+    operationId: ver-versao-do-artigo
+    summary: Ver versão do artigo
+    description: Mostra o texto de uma versão.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    article_id:
+                      type: integer
+                      description: ID do artigo
+                      example: 12
+                    title:
+                      type: string
+                      description: Título
+                      example: Política de trocas
+                    created_at:
+                      type: integer
+                      description: Data de criação
+                      example: 1766154600
+                    user:
+                      type:
+                        - object
+                        - 'null'
+                      description: Pessoa
+                    content:
+                      type: string
+                      description: Texto
+                      example: Até 30 dias.
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+versions_restore:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: portal_id
+      in: path
+      required: true
+      description: Endereço curto (slug) da central de ajuda
+      schema:
+        type: string
+    - name: article_id
+      in: path
+      required: true
+      description: ID do artigo
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID da versão
+      schema:
+        type: integer
+  post:
+    tags:
+      - Help Center
+    operationId: voltar-versao-do-artigo
+    summary: Voltar artigo para uma versão
+    description: Troca o texto do artigo pelo da versão.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Artigo com o texto da versão
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    slug:
+                      type: string
+                      description: Endereço curto
+                      example: politica-de-trocas
+                    title:
+                      type: string
+                      description: Título
+                      example: Política de trocas
+                    content:
+                      type: string
+                      description: Texto
+                      example: Até 14 dias.
+                    description:
+                      type: string
+                      description: Descrição
+                      example: Como funcionam as trocas
+                    status:
+                      type: string
+                      description: Situação
+                      example: published
+                    draft_title:
+                      type: string
+                      description: Título do rascunho
+                      example: Política de trocas
+                    draft_content:
+                      type: string
+                      description: Texto do rascunho
+                      example: Até 30 dias.
+                    position:
+                      type: integer
+                      description: Posição, a partir de 0
+                      example: 10
+                    account_id:
+                      type: integer
+                      description: ID da conta
+                      example: 12
+                    updated_at:
+                      type: integer
+                      description: Data da última alteração
+                      example: 1766154600
+                    meta:
+                      type: object
+                      description: Dados da página
+                    locale:
+                      type: string
+                      description: Idioma
+                      example: pt_BR
+                    associated_article_id:
+                      type:
+                        - integer
+                        - 'null'
+                      description: ID do artigo principal, quando este é uma tradução
+                    root_article:
+                      type:
+                        - object
+                        - 'null'
+                      description: Artigo principal, quando este é uma tradução
+                    category:
+                      type: object
+                      description: Categoria do artigo
+                      properties:
+                        id:
+                          type:
+                            - integer
+                            - 'null'
+                          description: ID do registro
+                        name:
+                          type:
+                            - string
+                            - 'null'
+                          description: Nome
+                        slug:
+                          type:
+                            - string
+                            - 'null'
+                          description: Endereço curto
+                        locale:
+                          type:
+                            - string
+                            - 'null'
+                          description: Idioma
+                        icon:
+                          type:
+                            - string
+                            - 'null'
+                          description: Ícone
+                        icon_color:
+                          type:
+                            - string
+                            - 'null'
+                          description: Cor do ícone
+                    views:
+                      type: integer
+                      description: Visualizações
+                      example: 0
+                    author:
+                      type: object
+                      description: Quem escreveu
+                      properties:
+                        id:
+                          type: integer
+                          description: ID do registro
+                          example: 12
+                        account_id:
+                          type: integer
+                          description: ID da conta
+                          example: 12
+                        availability_status:
+                          type: string
+                          description: 'Disponibilidade: `online`, `busy` ou `offline`'
+                          example: offline
+                        auto_offline:
+                          type: boolean
+                          description: Se a pessoa fica ausente sozinha quando fecha o sistema
+                          example: true
+                        confirmed:
+                          type: boolean
+                          description: Se a pessoa confirmou o e-mail
+                          example: true
+                        email:
+                          type: string
+                          description: E-mail
+                          example: ana.souza@exemplo.com.br
+                        provider:
+                          type: string
+                          description: Forma de entrar no sistema
+                          example: email
+                        available_name:
+                          type: string
+                          description: Nome mostrado aos clientes
+                          example: Ana Souza
+                        name:
+                          type: string
+                          description: Nome
+                          example: Ana Souza
+                        role:
+                          type: string
+                          description: Função na conta
+                          example: administrator
+                        thumbnail:
+                          type: string
+                          description: Endereço da foto
+                          example: ''
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

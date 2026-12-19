@@ -32,6 +32,6 @@ bundle exec rspec spec/swagger
 | `swagger.json`, `tag_groups/` | Gerados pelo `swagger:build`. Não edite à mão |
 | `translations/pt_BR.yml` | Tradução dos textos das rotas originais |
 | `guides/` | Páginas de texto: introdução, autenticação, erros e MCP |
-| `routes_registry.yml` | Rotas fora da referência, com o motivo. `pending` é o que falta documentar |
+| `routes_registry.yml` | Rotas fora da referência, com o motivo. |
 
 `ApiReference::Document` junta tudo, com o nome e o endereço da instalação. A página fica em `app/javascript/apiReference`.

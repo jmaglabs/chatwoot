@@ -1,0 +1,1141 @@
+conversations_payment_request:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+  get:
+    tags:
+      - Pagamento
+    operationId: ver-se-pode-cobrar
+    summary: Ver se dá para pedir pagamento
+    description: Diz se a conversa aceita um pedido de pagamento agora.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                can_reply:
+                  type: boolean
+                  description: Se dá para enviar mensagem livre ao cliente agora
+                  example: true
+                delivery:
+                  type: string
+                  description: Situação da entrega
+                  example: whatsapp_cloud
+                blocked_reason:
+                  type:
+                    - string
+                    - 'null'
+                  description: Motivo do bloqueio, ou nulo quando está liberado
+                  example: outside_hours
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Pagamento
+    operationId: pedir-pagamento
+    summary: Pedir pagamento
+    description: Envia ao cliente uma mensagem com o valor e a forma de pagar. O sistema não confere se o pagamento foi feito.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - amount_cents
+              - description
+            properties:
+              amount_cents:
+                type: integer
+                description: Valor em centavos. R$ 150,00 é 15000
+                example: 15000
+              description:
+                type: string
+                description: O que está sendo cobrado
+                example: Pedido 4521, 3 camisas
+              due_date:
+                type: string
+                format: date
+                description: Vencimento
+                example: '2030-01-20'
+              pix_code:
+                type: string
+                description: 'Pix copia e cola. Envie ao menos uma forma de pagar: Pix, boleto ou link'
+                example: CODIGO_PIX_COPIA_E_COLA
+              pix_key:
+                type: string
+                description: Chave Pix. Obrigatória com `pix_code` no WhatsApp oficial
+                example: financeiro@exemplo.com.br
+              boleto_line:
+                type: string
+                description: Linha digitável do boleto, só números
+                example: LINHA_DIGITAVEL
+              payment_link:
+                type: string
+                description: Link https de pagamento
+                example: https://pagamento.exemplo.com.br/4521
+          example:
+            amount_cents: 15000
+            description: Pedido 4521, 3 camisas
+            payment_link: https://pagamento.exemplo.com.br/4521
+    responses:
+      '200':
+        description: Mensagem criada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  description: ID do registro
+                  example: 12
+                content:
+                  type: string
+                  description: Texto
+                  example: |-
+                    **Solicitação de pagamento**
+
+                    Valor: **R$ 600,00**
+
+                    Vencimento: 22/12/2026
+
+                    Esta solicitação de pagamento refere-se à: **Mensalidade de julho**. Caso necessite de suporte ou identifique alguma divergência, entre em contato antes de efetuar o pagamento.
+
+                    **PIX copia e cola:**
+
+                    00020126330014br.gov.bcb.pix0111123456789095204000053039865406600.005802BR5912LOJA EXEMPLO6009SAO PAULO62070503***63043460
+
+                    **Boleto (linha digitável):**
+
+                    23793381286000000000300000000400184340000060000
+
+                    **Link de pagamento:**
+
+                    https://pagamento.example.com/abc
+                inbox_id:
+                  type: integer
+                  description: ID da caixa de entrada
+                  example: 3
+                conversation_id:
+                  type: integer
+                  description: Número da conversa
+                  example: 128
+                message_type:
+                  type: integer
+                  description: Tipo da mensagem
+                  example: 1
+                content_type:
+                  type: string
+                  description: Tipo do conteúdo
+                  example: text
+                status:
+                  type: string
+                  description: Situação
+                  example: sent
+                content_attributes:
+                  type: object
+                  description: Dados extras da mensagem
+                  properties:
+                    payment_request:
+                      type: object
+                      description: Pedido de pagamento
+                      properties:
+                        amount_cents:
+                          type: integer
+                          description: Valor em centavos
+                          example: 60000
+                        currency:
+                          type: string
+                          description: Moeda
+                          example: BRL
+                        description:
+                          type: string
+                          description: Descrição
+                          example: Mensalidade de julho
+                        due_date:
+                          type: string
+                          description: Data de vencimento
+                          example: '2025-12-19'
+                        pix_code:
+                          type: string
+                          description: Código PIX copia e cola
+                          example: 00020126330014br.gov.bcb.pix0111123456789095204000053039865406600.005802BR5912LOJA EXEMPLO6009SAO PAULO62070503***63043460
+                        pix_key:
+                          type: string
+                          description: Chave PIX
+                          example: '5511999990000'
+                        pix_key_type:
+                          type: string
+                          description: Tipo da chave PIX
+                          example: CPF
+                        pix_merchant_name:
+                          type: string
+                          description: Nome de quem recebe
+                          example: LOJA EXEMPLO
+                        boleto_line:
+                          type: string
+                          description: Linha digitável do boleto
+                          example: '23793381286000000000300000000400184340000060000'
+                        payment_link:
+                          type: string
+                          description: Link de pagamento
+                          example: https://exemplo.com.br/arquivo
+                        reference_id:
+                          type: string
+                          description: Código do pedido de pagamento
+                          example: cw-455-1-EbNTDYJVhC
+                        via:
+                          type: string
+                          description: Por onde foi enviado
+                          example: interactive
+                        requested_by:
+                          type: object
+                          description: Quem pediu
+                          properties:
+                            id:
+                              type: integer
+                              description: ID do registro
+                              example: 12
+                            type:
+                              type: string
+                              description: Tipo de quem pediu
+                              example: User
+                            name:
+                              type: string
+                              description: Nome
+                              example: Ana Souza
+                        requested_at:
+                          type: string
+                          description: Quando foi pedido
+                          example: '2025-12-19T14:30:00Z'
+                created_at:
+                  type: integer
+                  description: Data de criação
+                  example: 1766154600
+                private:
+                  type: boolean
+                  description: Se é nota interna
+                  example: false
+                source_id:
+                  type:
+                    - integer
+                    - 'null'
+                  description: ID de origem
+                sender:
+                  type: object
+                  description: Quem enviou
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    name:
+                      type: string
+                      description: Nome
+                      example: Ana Souza
+                    available_name:
+                      type: string
+                      description: Nome mostrado aos clientes
+                      example: Ana Souza
+                    avatar_url:
+                      type: string
+                      description: Endereço da foto
+                      example: ''
+                    type:
+                      type: string
+                      description: Tipo
+                      example: user
+                    availability_status:
+                      type: string
+                      description: 'Disponibilidade: `online`, `busy` ou `offline`'
+                      example: offline
+                    thumbnail:
+                      type: string
+                      description: Endereço da foto
+                      example: ''
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A conversa não aceita o pedido agora, ou há dados inválidos. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+conversations_video_call:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+  get:
+    tags:
+      - Videochamada
+    operationId: ver-videochamada
+    summary: Ver videochamada
+    description: Mostra a videochamada aberta na conversa. `payload` vem nulo quando não há.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type:
+                    - object
+                    - 'null'
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    display_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    conversation_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    status:
+                      type: string
+                      description: Situação
+                      example: live
+                    usable:
+                      type: boolean
+                      description: Se a sala ainda pode ser aberta
+                      example: true
+                    link:
+                      type: string
+                      description: Link
+                      example: https://exemplo.com.br/arquivo
+                    link_sent:
+                      type: boolean
+                      description: Se o link já foi enviado ao cliente
+                      example: false
+                    link_minutes:
+                      type: integer
+                      description: Validade do link, em minutos
+                      example: 30
+                    expires_at:
+                      type: integer
+                      description: Quando deixa de valer
+                      example: 1766154600
+                    guest_joined_at:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o cliente entrou, ou nulo
+                    created_by:
+                      type: string
+                      description: Quem criou
+                      example: Ana Souza
+                    ice_servers:
+                      type: array
+                      description: Servidores usados para ligar os dois lados da chamada
+                      items:
+                        type: object
+                        properties:
+                          urls:
+                            type: array
+                            description: Endereços
+                            items:
+                              type: string
+                              example: stun:stun.l.google.com:19302
+                can_reply:
+                  type: boolean
+                  description: Se dá para enviar mensagem livre ao cliente agora
+                  example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Videochamada
+    operationId: abrir-videochamada
+    summary: Abrir videochamada
+    description: Abre uma sala de vídeo na conversa, ou devolve a que já está aberta. O cliente só recebe o link quando você pede o envio.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Sala aberta
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    display_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    conversation_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    status:
+                      type: string
+                      description: Situação
+                      example: live
+                    usable:
+                      type: boolean
+                      description: Se a sala ainda pode ser aberta
+                      example: true
+                    link:
+                      type: string
+                      description: Link
+                      example: https://exemplo.com.br/arquivo
+                    link_sent:
+                      type: boolean
+                      description: Se o link já foi enviado ao cliente
+                      example: true
+                    link_minutes:
+                      type: integer
+                      description: Validade do link, em minutos
+                      example: 30
+                    expires_at:
+                      type: integer
+                      description: Quando deixa de valer
+                      example: 1766154600
+                    guest_joined_at:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o cliente entrou, ou nulo
+                    created_by:
+                      type: string
+                      description: Quem criou
+                      example: Ana Souza
+                    ice_servers:
+                      type: array
+                      description: Servidores usados para ligar os dois lados da chamada
+                      items:
+                        type: object
+                        properties:
+                          urls:
+                            type: array
+                            description: Endereços
+                            items:
+                              type: string
+                              example: stun:stun.l.google.com:19302
+                created:
+                  type: boolean
+                  description: Criados
+                  example: true
+                can_reply:
+                  type: boolean
+                  description: Se dá para enviar mensagem livre ao cliente agora
+                  example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Videochamada
+    operationId: encerrar-videochamada
+    summary: Encerrar videochamada
+    description: Fecha a sala aberta para todos.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Sala encerrada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    display_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    conversation_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    status:
+                      type: string
+                      description: Situação
+                      example: ended
+                    usable:
+                      type: boolean
+                      description: Se a sala ainda pode ser aberta
+                      example: false
+                    link:
+                      type:
+                        - string
+                        - 'null'
+                      description: Link
+                    link_sent:
+                      type: boolean
+                      description: Se o link já foi enviado ao cliente
+                      example: false
+                    link_minutes:
+                      type: integer
+                      description: Validade do link, em minutos
+                      example: 30
+                    expires_at:
+                      type: integer
+                      description: Quando deixa de valer
+                      example: 1766154600
+                    guest_joined_at:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Quando o cliente entrou, ou nulo
+                      example: 1766154600
+                    created_by:
+                      type: string
+                      description: Quem criou
+                      example: Ana Souza
+                    ice_servers:
+                      type: array
+                      description: Servidores usados para ligar os dois lados da chamada
+                      items:
+                        type: object
+                        properties:
+                          urls:
+                            type: array
+                            description: Endereços
+                            items:
+                              type: string
+                              example: stun:stun.l.google.com:19302
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+video_call_send_link:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+  post:
+    tags:
+      - Videochamada
+    operationId: enviar-link-da-videochamada
+    summary: Enviar link da videochamada
+    description: Manda ao cliente o link da sala aberta.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido. `sent` diz se o link foi enviado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    display_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    conversation_id:
+                      type: integer
+                      description: Número da conversa
+                      example: 128
+                    status:
+                      type: string
+                      description: Situação
+                      example: live
+                    usable:
+                      type: boolean
+                      description: Se a sala ainda pode ser aberta
+                      example: true
+                    link:
+                      type: string
+                      description: Link
+                      example: https://exemplo.com.br/arquivo
+                    link_sent:
+                      type: boolean
+                      description: Se o link já foi enviado ao cliente
+                      example: true
+                    link_minutes:
+                      type: integer
+                      description: Validade do link, em minutos
+                      example: 30
+                    expires_at:
+                      type: integer
+                      description: Quando deixa de valer
+                      example: 1766154600
+                    guest_joined_at:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando o cliente entrou, ou nulo
+                    created_by:
+                      type: string
+                      description: Quem criou
+                      example: Ana Souza
+                    ice_servers:
+                      type: array
+                      description: Servidores usados para ligar os dois lados da chamada
+                      items:
+                        type: object
+                        properties:
+                          urls:
+                            type: array
+                            description: Endereços
+                            items:
+                              type: string
+                              example: stun:stun.l.google.com:19302
+                sent:
+                  type: boolean
+                  description: Enviados
+                  example: true
+                can_reply:
+                  type: boolean
+                  description: Se dá para enviar mensagem livre ao cliente agora
+                  example: true
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+conversations_exports:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+  get:
+    tags:
+      - Exportação de conversa
+    operationId: listar-exportacoes
+    summary: Listar exportações
+    description: As 50 exportações mais recentes da conversa. Agentes veem só as que pediram.
+    x-new: true
+    x-permission: agent
+    x-module: conversation_pdf_export
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/conversation_export'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Exportação de conversa
+    operationId: exportar-conversa
+    summary: Exportar conversa em PDF
+    description: 'Pede o PDF da conversa. Ele fica pronto em segundo plano: acompanhe pelo `status`.'
+    x-new: true
+    x-permission: agent
+    x-module: conversation_pdf_export
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              include_private:
+                type: boolean
+                description: Inclui as notas privadas
+                example: false
+              since:
+                type: string
+                format: date-time
+                description: Só mensagens a partir desta data
+                example: '2026-01-01T00:00:00Z'
+              until:
+                type: string
+                format: date-time
+                description: Só mensagens até esta data
+                example: '2026-01-31T23:59:59Z'
+              time_zone:
+                type: string
+                description: Fuso horário do documento
+                example: America/Sao_Paulo
+    responses:
+      '200':
+        description: Exportação na fila
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/conversation_export'
+      '400':
+        description: '`since` ou `until` não está em ISO 8601.'
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+conversations_exports_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID da exportação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Exportação de conversa
+    operationId: ver-exportacao
+    summary: Ver exportação
+    description: Mostra a situação de uma exportação.
+    x-new: true
+    x-permission: agent
+    x-module: conversation_pdf_export
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/conversation_export'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+exports_download:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID da exportação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Exportação de conversa
+    operationId: baixar-exportacao
+    summary: Baixar PDF da conversa
+    description: Devolve o PDF. Antes de ficar pronto, responde 404.
+    x-new: true
+    x-permission: agent
+    x-module: conversation_pdf_export
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: PDF
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '410':
+        description: O arquivo venceu. Peça outra exportação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+messages_details:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID da mensagem
+      schema:
+        type: integer
+  get:
+    tags:
+      - Messages
+    operationId: ver-detalhes-da-mensagem
+    summary: Ver detalhes da mensagem
+    description: Quando a mensagem foi enviada, entregue e lida, e o erro, se houve.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  description: ID do registro
+                  example: 12
+                conversation_id:
+                  type: integer
+                  description: Número da conversa
+                  example: 128
+                source_id:
+                  type:
+                    - integer
+                    - 'null'
+                  description: ID de origem
+                message_type:
+                  type: string
+                  description: Tipo da mensagem
+                  example: outgoing
+                private:
+                  type: boolean
+                  description: Se é nota interna
+                  example: false
+                status:
+                  type: string
+                  description: Situação
+                  example: sent
+                external_error:
+                  type:
+                    - string
+                    - 'null'
+                  description: Erro informado pelo canal, ou nulo
+                channel:
+                  type: object
+                  description: Canal
+                  properties:
+                    type:
+                      type: string
+                      description: Tipo do canal
+                      example: Channel::WebWidget
+                    provider:
+                      type:
+                        - string
+                        - 'null'
+                      description: Provedor do canal, quando existe
+                    inbox_id:
+                      type: integer
+                      description: ID da caixa de entrada
+                      example: 3
+                    inbox_name:
+                      type: string
+                      description: Nome da caixa de entrada
+                      example: WhatsApp Vendas
+                author:
+                  type: object
+                  description: Quem escreveu
+                  properties:
+                    kind:
+                      type: string
+                      description: Tipo de autor
+                      example: agent
+                    name:
+                      type: string
+                      description: Nome
+                      example: Ana Souza
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    via:
+                      type:
+                        - string
+                        - 'null'
+                      description: Integração que enviou a mensagem, ou nulo
+                timeline:
+                  type: array
+                  description: O que aconteceu com a mensagem, em ordem
+                  items:
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                        description: O que aconteceu
+                        example: created
+                      at:
+                        type: integer
+                        description: Data e hora
+                        example: 1766154600
+                edited:
+                  type: boolean
+                  description: Se foi editada
+                  example: false
+                deleted:
+                  type: boolean
+                  description: Se foi apagada
+                  example: false
+                read_by:
+                  type: array
+                  description: Quem leu
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID
+                      name:
+                        type: string
+                        description: Nome
+                      at:
+                        type: integer
+                        description: Quando abriu a conversa, em segundos desde 1970
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

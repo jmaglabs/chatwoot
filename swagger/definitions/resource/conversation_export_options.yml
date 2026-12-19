@@ -5,10 +5,12 @@ properties:
   data_type:
     type: string
     enum: [conversations]
+    example: conversations
   columns:
     type: array
     minItems: 1
     uniqueItems: true
+    example: [conversation_display_id, created_at, contact_name, status]
     description: Ordered columns. The first must be conversation_display_id. Captain and SLA fields require the corresponding account feature.
     items:
       type: string

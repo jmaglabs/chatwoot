@@ -1,0 +1,136 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 12
+  name:
+    type: string
+    description: Nome
+    example: Site
+  active:
+    type: boolean
+    description: Se está ligado
+    example: false
+  labels:
+    type: array
+    description: Etiquetas
+    items:
+      type: string
+  field_mapping:
+    type: object
+    description: Nome que cada campo tem no seu formulário
+  form_fields:
+    type: array
+    description: Campos do formulário da fonte
+    items:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Campo
+          example: name
+        kind:
+          type: string
+          description: Tipo
+          example: standard
+        enabled:
+          type: boolean
+          description: Se está ligado
+          example: true
+        form_key:
+          type: string
+          description: Nome do campo no seu formulário
+          example: ''
+        required:
+          type: boolean
+          description: Se é obrigatório
+          example: false
+  require_contact_identity:
+    type: boolean
+    description: Se o lead precisa de nome e de e-mail ou telefone
+    example: true
+  public_url:
+    type: string
+    description: Endereço que recebe os leads
+    example: https://exemplo.com.br/arquivo
+  received_count:
+    type: integer
+    description: Quantidade de leads recebidos
+    example: 0
+  last_received_at:
+    type:
+      - string
+      - 'null'
+    description: Último recebimento, ou nulo
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  updated_at:
+    type: string
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'
+  converted_rule_id:
+    type:
+      - integer
+      - 'null'
+    description: ID da regra criada a partir das configurações antigas da fonte, ou nulo
+  rules:
+    type: array
+    description: Regras que usam esta fonte
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID
+        name:
+          type: string
+          description: Nome
+  mapping_fields:
+    type: array
+    description: Campos que podem ser ligados ao seu formulário
+    items:
+      type: string
+      example: name
+  default_keys:
+    type: object
+    description: Nomes que a fonte já reconhece sozinha em cada campo
+    properties:
+      name:
+        type: array
+        description: Nome
+        items:
+          type: string
+          example: nome
+      email:
+        type: array
+        description: E-mail
+        items:
+          type: string
+          example: email
+      phone:
+        type: array
+        description: Nomes aceitos para o telefone
+        items:
+          type: string
+          example: phone
+      title:
+        type: array
+        description: Título
+        items:
+          type: string
+          example: title
+      value:
+        type: array
+        description: Nomes aceitos para o valor
+        items:
+          type: string
+          example: value
+      notes:
+        type: array
+        description: Nomes aceitos para a observação
+        items:
+          type: string
+          example: message

@@ -1,0 +1,224 @@
+bulk_operations_selection:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Operações em massa
+    operationId: selecionar-para-operacao
+    summary: 1. Selecionar
+    description: Guarda uma seleção de contatos ou empresas e devolve quantos são. Nada muda ainda.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - type
+            properties:
+              type:
+                type: string
+                enum:
+                  - Contact
+                  - Company
+                description: O que selecionar
+                example: Contact
+              ids:
+                type: array
+                items:
+                  type: integer
+                description: IDs. Sem eles, vale tudo o que estiver nos filtros
+                example:
+                  - 90
+                  - 91
+              filters:
+                type: object
+                description: Filtros da lista, quando não há `ids`
+                additionalProperties: true
+                example:
+                  labels:
+                    - vendas
+          example:
+            type: Contact
+            ids:
+              - 90
+              - 91
+    responses:
+      '200':
+        description: Seleção guardada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  description: ID do registro
+                  example: e85cc59b-4b74-49c2-ac4e-50000555bd92
+                count:
+                  type: integer
+                  description: Quantidade
+                  example: 1
+                conversations_count:
+                  type: integer
+                  description: Quantidade de conversas
+                  example: 0
+                contacts_count:
+                  type: integer
+                  description: Quantidade de contatos
+                  example: 1
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O cadastro de empresas está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O tipo, a situação ou um filtro não vale.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+bulk_operations:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Operações em massa
+    operationId: executar-operacao
+    summary: 2. Executar
+    description: Roda uma ação na seleção, em segundo plano. Excluir não tem volta e pede o número exato em `confirm_count`. `export` responde sem corpo, e o arquivo
+      chega por e-mail. A permissão é a mesma da ação feita em um só contato.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - selection_id
+              - action_name
+            properties:
+              selection_id:
+                type: string
+                description: '`id` da seleção'
+                example: ID_DA_SELECAO
+              action_name:
+                type: string
+                enum:
+                  - add_labels
+                  - remove_labels
+                  - block
+                  - unblock
+                  - delete
+                  - export
+                description: Ação. Empresas só aceitam `delete`
+                example: add_labels
+              labels:
+                type: array
+                items:
+                  type: string
+                description: Etiquetas, nas ações de etiqueta
+                example:
+                  - vendas
+              confirm_count:
+                type: integer
+                description: Quantidade, obrigatória para excluir
+                example: 2
+          example:
+            selection_id: ID_DA_SELECAO
+            action_name: add_labels
+            labels:
+              - vendas
+    responses:
+      '200':
+        description: Operação na fila
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/bulk_operation'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '410':
+        description: A seleção venceu ou já foi usada.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A ação não vale, a seleção está vazia, faltam etiquetas ou o número não confere.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+bulk_operations_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da operação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Operações em massa
+    operationId: acompanhar-operacao
+    summary: 3. Acompanhar
+    description: Mostra o andamento e o que não deu certo. Só quem começou a operação pode ver.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/bulk_operation'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

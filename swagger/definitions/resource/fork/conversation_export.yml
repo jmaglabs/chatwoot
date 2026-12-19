@@ -1,0 +1,84 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 12
+  status:
+    type: string
+    description: Situação
+    example: pending
+  include_private:
+    type: boolean
+    description: Se inclui as notas internas
+    example: true
+  since:
+    type:
+      - string
+      - 'null'
+    description: Início do período
+    example: '2025-12-19T14:30:00Z'
+  until:
+    type:
+      - string
+      - 'null'
+    description: Fim do período
+  time_zone:
+    type: string
+    description: Fuso horário
+    example: America/Sao_Paulo
+  messages_count:
+    type:
+      - integer
+      - 'null'
+    description: Quantidade máxima de mensagens que o cliente recebe
+  content_sha256:
+    type:
+      - string
+      - 'null'
+    description: Código de conferência do conteúdo
+  file_sha256:
+    type:
+      - string
+      - 'null'
+    description: Código de conferência do arquivo
+  file_size:
+    type:
+      - integer
+      - 'null'
+    description: Tamanho do arquivo, em bytes
+  error_message:
+    type:
+      - string
+      - 'null'
+    description: Mensagem do erro, ou nulo
+  downloadable:
+    type: boolean
+    description: Se o arquivo já pode ser baixado
+    example: false
+  created_at:
+    type: integer
+    description: Data de criação
+    example: 1766154600
+  completed_at:
+    type:
+      - string
+      - 'null'
+    description: Quando terminou
+  expires_at:
+    type:
+      - string
+      - 'null'
+    description: Quando deixa de valer
+  user:
+    type: object
+    description: Pessoa
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Ana Souza

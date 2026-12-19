@@ -1,0 +1,83 @@
+type: object
+properties:
+  payload:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      reason:
+        type: string
+        description: Motivo
+        example: requested_by_ai
+      status:
+        type: string
+        description: Situação
+        example: acknowledged
+      summary:
+        type:
+          - string
+          - 'null'
+        description: Resumo
+        example: Cliente quer falar com uma pessoa
+      crm_ai_agent_id:
+        type: integer
+        description: ID do agente de IA
+        example: 12
+      agent_name:
+        type: string
+        description: Nome do agente de IA
+        example: Atendente virtual
+      conversation_id:
+        type: integer
+        description: Número da conversa
+        example: 128
+      inbox_id:
+        type: integer
+        description: ID da caixa de entrada
+        example: 3
+      inbox_name:
+        type: string
+        description: Nome da caixa de entrada
+        example: WhatsApp Vendas
+      contact_name:
+        type: string
+        description: Nome do contato
+        example: Ana Souza
+      assignee_name:
+        type:
+          - string
+          - 'null'
+        description: Nome da pessoa responsável
+        example: Ana Souza
+      conversation_status:
+        type: string
+        description: Situação da conversa
+        example: pending
+      acknowledged_by_name:
+        type: string
+        description: Quem assumiu
+        example: Carlos Lima
+      released_by_name:
+        type:
+          - string
+          - 'null'
+        description: Quem devolveu para a IA, ou nulo
+      acknowledged_at:
+        type: string
+        description: Data em que alguém assumiu
+        example: '2025-12-19T14:30:00Z'
+      released_at:
+        type:
+          - string
+          - 'null'
+        description: Quando a conversa voltou para a IA, ou nulo
+      created_at:
+        type: string
+        description: Data de criação
+        example: '2025-12-19T14:30:00Z'
+      ai_active:
+        type: boolean
+        description: Se a IA voltou a atender esta conversa
+        example: true
