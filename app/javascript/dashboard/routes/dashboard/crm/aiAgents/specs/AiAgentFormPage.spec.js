@@ -27,10 +27,6 @@ vi.mock('vuex', () => ({ useStore: () => ({ dispatch: mocks.dispatch }) }));
 vi.mock('dashboard/composables/store', async () => {
   const { ref: vueRef } = await import('vue');
   const getters = {
-    'inboxes/getInboxes': [
-      { id: 7, name: 'WhatsApp vendas', channel_type: 'Channel::Whatsapp' },
-      { id: 8, name: 'Site', channel_type: 'Channel::WebWidget' },
-    ],
     'teams/getTeams': [{ id: 5, name: 'Suporte' }],
     'agents/getAgents': [{ id: 9, name: 'Ana' }],
   };
@@ -97,9 +93,6 @@ const mountPage = async () => {
   return wrapper;
 };
 
-const inboxCheckbox = (wrapper, index) =>
-  wrapper.findAll('[data-testid="ai-agent-inbox"]')[index].get('input');
-
 const routeCheckbox = (wrapper, index) =>
   wrapper.findAll('[data-testid="ai-agent-route"]')[index].get('input');
 
@@ -124,12 +117,12 @@ const luna = (overrides = {}) => ({
   knowledge_scope: 'all',
   knowledge_item_ids: [],
   knowledge_file_ids: [],
+  inboxes: [{ id: 8, name: 'Site', channel_type: 'Channel::WebWidget' }],
   inbox_ids: [8],
   capabilities: ['handoff'],
   handoff_team_id: null,
   handoff_assignee_id: null,
   handoff_message: null,
-  max_replies_per_conversation: 20,
   ...overrides,
 });
 
@@ -148,7 +141,6 @@ const lunaConfig = {
   handoff_team_id: null,
   handoff_assignee_id: null,
   handoff_message: '',
-  max_replies_per_conversation: 20,
 };
 
 const openAgent = async (overrides = {}) => {
@@ -200,12 +192,13 @@ describe('AI agent form', () => {
     });
   });
 
-  it('creates a triage agent with inboxes, routes, handoff settings and the chosen actions', async () => {
+  it('creates a triage agent with routes, handoff settings and the chosen actions, without inboxes or reply limit', async () => {
     const wrapper = await mountPage();
 
     expect(mocks.dispatch).toHaveBeenCalledWith('teams/get');
     expect(mocks.dispatch).toHaveBeenCalledWith('agents/get');
-    expect(wrapper.text()).toContain('WhatsApp');
+    expect(find(wrapper, 'ai-agent-inboxes').exists()).toBe(false);
+    expect(find(wrapper, 'ai-agent-no-inbox').exists()).toBe(false);
     await wrapper.get('[data-testid="ai-agent-name"]').setValue('  Luna ');
     expect(wrapper.find('[data-testid="ai-agent-enabled"]').exists()).toBe(
       false
@@ -227,13 +220,11 @@ describe('AI agent form', () => {
       .setValue();
     await knowledgeCheckbox(wrapper, 0).setValue(true);
     await knowledgeCheckbox(wrapper, 1).setValue(true);
-    await inboxCheckbox(wrapper, 1).setValue(true);
     await wrapper.get('[data-testid="ai-agent-team"]').setValue(5);
     await wrapper.get('[data-testid="ai-agent-assignee"]').setValue(9);
     await wrapper
       .get('[data-testid="ai-agent-handoff-message"]')
       .setValue('Um momento.');
-    await wrapper.get('[data-testid="ai-agent-reply-limit"]').setValue('15');
     await wrapper
       .findAll('[data-testid="ai-agent-capability"]')[2]
       .get('input')
@@ -254,12 +245,10 @@ describe('AI agent form', () => {
       knowledge_scope: 'selected',
       knowledge_item_ids: [21],
       knowledge_file_ids: [31],
-      inbox_ids: [7],
       capabilities: ['handoff', 'open_case'],
       handoff_team_id: 5,
       handoff_assignee_id: 9,
       handoff_message: 'Um momento.',
-      max_replies_per_conversation: 15,
     });
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.FORM.CREATED');
     expect(mocks.replace).toHaveBeenCalledWith({
@@ -285,7 +274,7 @@ describe('AI agent form', () => {
     );
   });
 
-  it('checks the name, provider, model and reply limit before saving', async () => {
+  it('checks the name, provider and model before saving', async () => {
     const wrapper = await mountPage();
 
     await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
@@ -305,15 +294,6 @@ describe('AI agent form', () => {
     await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
     expect(wrapper.get('[data-testid="ai-agent-error"]').text()).toBe(
       'CRM_AI_AGENTS.FORM.MODEL_REQUIRED'
-    );
-
-    await wrapper
-      .get('[data-testid="ai-agent-model"]')
-      .setValue('claude-sonnet-5');
-    await wrapper.get('[data-testid="ai-agent-reply-limit"]').setValue('0');
-    await wrapper.get('[data-testid="ai-agent-form"]').trigger('submit');
-    expect(wrapper.get('[data-testid="ai-agent-error"]').text()).toBe(
-      'CRM_AI_AGENTS.FORM.REPLY_LIMIT_INVALID'
     );
     expect(CrmAiAgentsAPI.create).not.toHaveBeenCalled();
   });
@@ -405,9 +385,6 @@ describe('AI agent form', () => {
     // The agent itself is not offered as a route target.
     expect(wrapper.findAll('[data-testid="ai-agent-route"]')).toHaveLength(1);
     expect(routeCheckbox(wrapper, 0).element.checked).toBe(true);
-    // Sorted by name: Site (8) comes first.
-    expect(inboxCheckbox(wrapper, 0).element.checked).toBe(true);
-    expect(inboxCheckbox(wrapper, 1).element.checked).toBe(false);
     expect(isDisabled(wrapper, 'ai-agent-publish')).toBe(true);
     expect(isDisabled(wrapper, 'ai-agent-save-draft')).toBe(true);
     expect(find(wrapper, 'ai-agent-discard').exists()).toBe(false);
@@ -418,7 +395,7 @@ describe('AI agent form', () => {
     expect(find(wrapper, 'ai-agent-unsaved').exists()).toBe(true);
   });
 
-  it('publishes the form without its inboxes, showing server errors', async () => {
+  it('publishes the form, showing server errors', async () => {
     CrmAiAgentsAPI.publish.mockRejectedValueOnce({
       response: { data: { message: 'O nome já está em uso.' } },
     });
@@ -519,7 +496,7 @@ describe('AI agent form', () => {
     );
   });
 
-  it('turns the agent off and changes inboxes right away, keeping what was typed', async () => {
+  it('turns the agent off right away, keeping what was typed', async () => {
     const wrapper = await openAgent();
     await find(wrapper, 'ai-agent-instructions').setValue('Olá');
 
@@ -533,32 +510,31 @@ describe('AI agent form', () => {
     expect(find(wrapper, 'ai-agent-status').text()).toContain(
       'CRM_AI_AGENTS.STATUS.OFF_HELP'
     );
-
-    CrmAiAgentsAPI.update.mockResolvedValueOnce({
-      data: { payload: luna({ enabled: false, inbox_ids: [8, 7] }) },
-    });
-    await inboxCheckbox(wrapper, 1).setValue(true);
-    await flushPromises();
-    expect(CrmAiAgentsAPI.update).toHaveBeenLastCalledWith('3', {
-      inbox_ids: [8, 7],
-    });
-    expect(inboxCheckbox(wrapper, 1).element.checked).toBe(true);
     expect(find(wrapper, 'ai-agent-instructions').element.value).toBe('Olá');
     expect(find(wrapper, 'ai-agent-unsaved').exists()).toBe(true);
   });
 
-  it('draws the inbox as it was when the change is refused', async () => {
-    CrmAiAgentsAPI.update.mockRejectedValueOnce({
-      response: { data: { message: 'Essa caixa já tem uma recepção.' } },
-    });
+  it('only shows where the agent answers, with a link to each inbox', async () => {
     const wrapper = await openAgent();
 
-    await inboxCheckbox(wrapper, 1).setValue(true);
-    await flushPromises();
-    expect(find(wrapper, 'ai-agent-error').text()).toBe(
-      'Essa caixa já tem uma recepção.'
-    );
-    expect(inboxCheckbox(wrapper, 1).element.checked).toBe(false);
+    const links = wrapper.findAllComponents('[data-testid="ai-agent-inbox"]');
+    expect(links).toHaveLength(1);
+    expect(links[0].text()).toBe('Site');
+    expect(links[0].props('to')).toMatchObject({
+      name: 'settings_inbox_show',
+      params: { inboxId: 8, tab: 'bot-configuration' },
+    });
+    expect(find(wrapper, 'ai-agent-no-inbox').exists()).toBe(false);
+  });
+
+  it('gives the next step while the agent answers nowhere', async () => {
+    const wrapper = await openAgent({ inboxes: [], inbox_ids: [] });
+
+    const step = find(wrapper, 'ai-agent-no-inbox');
+    expect(step.text()).toContain('CRM_AI_AGENTS.FORM.CHOOSE_INBOX');
+    expect(step.findComponent(RouterLinkStub).props('to')).toMatchObject({
+      name: 'settings_inbox_list',
+    });
   });
 
   it('tests what is on the form and keeps the conversation between tabs', async () => {

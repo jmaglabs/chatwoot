@@ -47,7 +47,6 @@ export const useAgentConfigText = agents => {
     handoff_team_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_TEAM'),
     handoff_assignee_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_ASSIGNEE'),
     handoff_message: () => t('CRM_AI_AGENTS.FORM.HANDOFF_MESSAGE'),
-    max_replies_per_conversation: () => t('CRM_AI_AGENTS.FORM.REPLY_LIMIT'),
   };
   const fieldNames = fields =>
     (fields || []).map(field => FIELDS[field]?.() || field).join(', ');

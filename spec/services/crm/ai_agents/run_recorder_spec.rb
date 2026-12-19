@@ -89,7 +89,7 @@ RSpec.describe Crm::AiAgents::RunRecorder do
   end
 
   it 'records the reply limit without a model call' do
-    agent.update!(max_replies_per_conversation: 1)
+    inbox.update!(ai_reply_limit: 1)
     allow(client).to receive(:chat).and_return(success('Oi!'))
     respond(customer_says('Oi'))
     respond(customer_says('Oi de novo'))
