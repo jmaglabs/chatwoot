@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useDropZone } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
@@ -13,6 +12,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmKnowledgeSuggestions from './CrmKnowledgeSuggestions.vue';
 import KnowledgeFileRow from './KnowledgeFileRow.vue';
 import KnowledgeFileTextDialog from './KnowledgeFileTextDialog.vue';
+import { useFileDrop } from '../composables/useFileDrop';
 import { useKnowledgeFiles } from '../composables/useKnowledgeFiles';
 import { apiErrorMessage } from '../helpers';
 
@@ -185,7 +185,7 @@ const onFilesChosen = event => {
 };
 
 // The whole page: a file dropped beside the list would open in the browser.
-const { isOverDropZone } = useDropZone(document, { onDrop: sendFiles });
+const { isOver: isOverDropZone } = useFileDrop(sendFiles);
 
 const withFile = async (file, action) => {
   busyFileId.value = file.id;

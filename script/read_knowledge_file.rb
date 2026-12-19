@@ -10,7 +10,7 @@ module Crm; end
 module Crm::Knowledge; end
 
 folder = File.expand_path('../app/services/crm/knowledge', __dir__)
-%w[file_reader table_lines plain_text pdf_text office_package docx_text xlsx_text].each { |name| require File.join(folder, name) }
+%w[file_reader table_lines plain_text pdf_pictures pdf_text office_package docx_text xlsx_text].each { |name| require File.join(folder, name) }
 
 result =
   begin

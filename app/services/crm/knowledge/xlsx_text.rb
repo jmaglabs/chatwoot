@@ -4,7 +4,8 @@
 # customer; filtered rows stay in. Runs in the child process only (see
 # FileReader).
 class Crm::Knowledge::XlsxText
-  DATE_FORMATS = [*14..22, *45..47].freeze
+  DATE_FORMATS = [*14..22, 45, 47].freeze
+  DURATION_FORMAT = 46
   PERCENT_FORMATS = [9, 10].freeze
 
   def initialize(path)
@@ -89,7 +90,7 @@ class Crm::Knowledge::XlsxText
     end
   end
 
-  # What each cell style means for a number: :date, :time, :percent or nil.
+  # What each cell style means for a number: :date, :duration, :percent or nil.
   module Styles
     def kinds
       @kinds ||= []
@@ -114,6 +115,7 @@ class Crm::Knowledge::XlsxText
     def kind(id)
       return :percent if PERCENT_FORMATS.include?(id)
       return :date if DATE_FORMATS.include?(id)
+      return :duration if id == DURATION_FORMAT || custom[id].to_s.match?(/\[h+\]/i)
 
       code = custom[id].to_s.gsub(/"[^"]*"|\\.|\[[^\]]*\]/, '')
       return :percent if code.include?('%')
@@ -190,15 +192,30 @@ class Crm::Knowledge::XlsxText
     def number_text
       number = Float(@value, exception: false)
       return @value if number.nil? || !number.finite?
-      return "#{plain(number * 100)}%" if @format == :percent
-      return date_text(number) if @format == :date && number >= 0 && number < 2_958_466
 
-      plain(number)
+      case @format
+      when :percent then "#{plain(number * 100)}%"
+      when :duration then duration_text(number)
+      when :date then (0...2_958_466).cover?(number) ? date_text(number) : plain(number)
+      else plain(number, @value)
+      end
     end
 
-    # 0.1 + 0.2 is saved as 0.30000000000000004.
-    def plain(number)
-      number == number.to_i && number.abs < 1e15 ? number.to_i.to_s : format('%.12g', number)
+    # 0.1 + 0.2 is saved as 0.30000000000000004. Codes keep all their digits.
+    def plain(number, text = nil)
+      return text if text&.match?(/\A-?\d+\z/)
+      return format('%.0f', number) if number == number.to_i
+
+      short = format('%.12g', number)
+      return short unless short.include?('e')
+
+      format("%.#{11 - Math.log10(number.abs).floor}f", number).sub(/0+\z/, '')
+    end
+
+    # Hours past 24 go on: 30:00.
+    def duration_text(number)
+      minutes = (number.abs * 1440).round
+      format('%<sign>s%<hours>d:%<minutes>02d', sign: ('-' if number.negative?), hours: minutes / 60, minutes: minutes % 60)
     end
 
     def date_text(number)

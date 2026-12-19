@@ -24,6 +24,60 @@ RSpec.describe Crm::Knowledge::IsolatedReader, :knowledge_files do
       expect(read('a.pdf', pdf_bytes('Garantia de 12 meses', :image))).to include(text: 'Garantia de 12 meses', pages: 2, image_pages: 1)
     end
 
+    describe 'pages with a picture and little text' do
+      def pages(count, width: 560)
+        Prawn::Document.new(skip_page_creation: true) do |pdf|
+          count.times do |index|
+            pdf.start_new_page
+            pdf.image(StringIO.new(KnowledgeFileHelpers::PNG), width: width, height: width)
+            yield(pdf, index)
+          end
+        end.render
+      end
+
+      it 'does not take the stamp of a scanning app for text' do
+        footer = 'Digitalizado com o aplicativo CamScanner'
+        check = 'documento conferido eletronicamente em www.exemplo.com.br/validar'
+        numbered = pages(12) { |pdf, index| pdf.text("#{footer}\nPágina #{index + 1} de 12, #{check}, código #{index * 7}") }
+
+        expect(read('a.pdf', pages(1) { |pdf| pdf.text(footer) })).to eq(error: 'scanned')
+        expect(read('a.pdf', pages(5) { |pdf| pdf.text(footer) })).to eq(error: 'scanned')
+        expect(read('a.pdf', numbered)).to eq(error: 'scanned')
+      end
+
+      it 'counts the stamped scans next to pages with text' do
+        mixed = pdf_bytes("Garantia de 12 meses. #{'Vale para todos os produtos da loja. ' * 4}") do |pdf|
+          3.times do
+            pdf.start_new_page
+            pdf.image(StringIO.new(KnowledgeFileHelpers::PNG), width: 560)
+            pdf.text('Digitalizado com CamScanner')
+          end
+        end
+
+        result = read('a.pdf', mixed)
+        expect(result).to include(pages: 4, image_pages: 3)
+        expect(result[:text]).to start_with('Garantia de 12 meses')
+        expect(result[:text]).not_to include('CamScanner')
+      end
+
+      it 'keeps a short page with a logo, and a scan that has its text' do
+        logo = pages(2, width: 80) { |pdf, index| pdf.text(['Frete grátis acima de R$ 200', 'Troca em 30 dias'][index]) }
+        searchable = pages(2) { |pdf, index| pdf.text("Contrato número #{index}. #{'O prazo de entrega é de cinco dias úteis. ' * 10}") }
+
+        expect(read('a.pdf', logo)).to include(text: "Frete grátis acima de R$ 200\n\nTroca em 30 dias", image_pages: 0)
+        expect(read('a.pdf', searchable)).to include(image_pages: 0, text: include('Contrato número 0', 'Contrato número 1'))
+      end
+
+      it 'keeps the short lines of a catalog and tells that its pictures were not read' do
+        catalog = pages(8) { |pdf, index| pdf.text("Loja Exemplo\nCamisa modelo #{'ABCDEFGH'[index]} algodão R$ 49,90") }
+
+        result = read('a.pdf', catalog)
+        expect(result).to include(pages: 8, image_pages: 8)
+        expect(result[:text]).to include('Camisa modelo A algodão R$ 49,90', 'Camisa modelo H')
+        expect(result[:text]).not_to include('Loja Exemplo')
+      end
+    end
+
     it 'says when the file has a password' do
       locked = pdf_bytes('Segredo') { |pdf| pdf.encrypt_document(user_password: 'abc', owner_password: 'def') }
 
@@ -91,6 +145,16 @@ RSpec.describe Crm::Knowledge::IsolatedReader, :knowledge_files do
     end
   end
 
+  describe 'Word with hidden text' do
+    it 'leaves out only what someone hid' do
+      run = ->(text, mark = '') { "<w:r><w:rPr>#{mark}</w:rPr><w:t>#{text}</w:t></w:r>" }
+      body = '<w:p><w:pPr><w:rPr><w:vanish/></w:rPr></w:pPr>' \
+             "#{run['Preço 10']}#{run[' custo 3', '<w:vanish/>']}#{run[' à vista', '<w:vanish w:val="false"/>']}</w:p>"
+
+      expect(read('a.docx', docx_bytes(body))[:text]).to eq('Preço 10 à vista')
+    end
+  end
+
   describe 'Excel' do
     it 'reads text, numbers, dates and percentages of every visible sheet' do
       styles = '<numFmts><numFmt numFmtId="170" formatCode="dd/mm/yyyy"/></numFmts><cellStyleXfs><xf numFmtId="9"/></cellStyleXfs>' \
@@ -104,6 +168,16 @@ RSpec.describe Crm::Knowledge::IsolatedReader, :knowledge_files do
 
       expect(read('a.xlsx', file)[:text])
         .to eq("Aba: Preços\nProduto | Preço | Validade\nCamisa | 0.3 | 18/12/2026\nBoné |  | 15.5%")
+    end
+
+    it 'keeps every digit of codes and writes numbers and durations in full' do
+      styles = '<numFmts><numFmt numFmtId="171" formatCode="[h]:mm"/></numFmts>' \
+               '<cellXfs><xf numFmtId="0"/><xf numFmtId="171"/><xf numFmtId="46"/></cellXfs>'
+      values = ['7891234567890123', '7.8912345678901201E15', '1.0E-7', '-2.5000000000000001E-5', '1234567.8', '49.9']
+      rows = "<row>#{values.map { |value| "<c><v>#{value}</v></c>" }.join}<c s=\"1\"><v>1.25</v></c><c s=\"2\"><v>0.5</v></c></row>"
+
+      expect(read('a.xlsx', xlsx_bytes([{ name: 'P', rows: rows }], styles: styles))[:text])
+        .to eq("Aba: P\n7891234567890123 | 7891234567890120 | 0.0000001 | -0.000025 | 1234567.8 | 49.9 | 30:00 | 12:00")
     end
 
     it 'leaves out the columns someone hid' do
@@ -129,6 +203,14 @@ RSpec.describe Crm::Knowledge::IsolatedReader, :knowledge_files do
     it 'reads the rows of a CSV with any usual separator' do
       expect(read('a.csv', "Produto;Preço\nCamisa;\"49,90\"\n;;\nBoné;\n")[:text]).to eq("Produto | Preço\nCamisa | 49,90\nBoné")
       expect(read('a.csv', "a,b\n\"1,5\",2")[:text]).to eq("a | b\n1,5 | 2")
+    end
+
+    it 'finds the separator below a title, and the one Excel tells' do
+      title = "Preços, prazos, trocas, garantia e entrega\n"
+      rows = "Produto;Preço\nCamisa;49,90\nBoné;20,00\n"
+
+      expect(read('a.csv', title + rows)[:text]).to end_with("Produto | Preço\nCamisa | 49,90\nBoné | 20,00")
+      expect(read('a.csv', "sep=;\n#{rows}")[:text]).to eq("Produto | Preço\nCamisa | 49,90\nBoné | 20,00")
     end
 
     it 'refuses empty, binary and too long files' do

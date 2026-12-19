@@ -1,5 +1,6 @@
 # Text of a Word document: paragraphs, tables (one line per row, cells split by
-# " | ") and notes. Runs in the child process only (see FileReader).
+# " | ") and notes. Text someone marked as hidden stays out, like the hidden
+# sheets of a workbook. Runs in the child process only (see FileReader).
 class Crm::Knowledge::DocxText
   NOTES = %w[word/footnotes.xml word/endnotes.xml].freeze
 
@@ -29,8 +30,9 @@ class Crm::Knowledge::DocxText
     end
 
     # `Fallback` repeats the text of a text box for old versions of Word.
-    def open_tag(name, _attrs)
+    def open_tag(name, attrs)
       @out ||= +''
+      mark_hidden(name, attrs)
       @skip = @skip.to_i + 1 if name == 'Fallback'
       return if skipping?
 
@@ -49,10 +51,17 @@ class Crm::Knowledge::DocxText
     end
 
     def characters(string)
-      @out << string if @in_text && !skipping?
+      @out << string if @in_text && !@hidden && !skipping?
     end
 
     private
+
+    # `vanish` comes before the text of its run; the one of a paragraph mark is
+    # outside the runs.
+    def mark_hidden(name, attrs)
+      @hidden = false if name == 'r'
+      @hidden = %w[0 false off].none?(attrs['val']) if name == 'vanish'
+    end
 
     def skipping?
       @skip.to_i.positive?

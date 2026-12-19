@@ -3,16 +3,9 @@ import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeBase from '../components/CrmKnowledgeBase.vue';
 
-const mocks = vi.hoisted(() => ({ alert: vi.fn(), drop: null }));
+const mocks = vi.hoisted(() => ({ alert: vi.fn() }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
-vi.mock('@vueuse/core', async importOriginal => ({
-  ...(await importOriginal()),
-  useDropZone: (_, options) => {
-    mocks.drop = options.onDrop;
-    return { isOverDropZone: false };
-  },
-}));
 vi.mock('dashboard/api/crmKnowledgeItems', () => ({
   default: { get: vi.fn() },
 }));
@@ -36,6 +29,14 @@ vi.mock('dashboard/components-next/dialog/Dialog.vue', () => ({
   },
 }));
 
+const drag = (name, types, files = []) => {
+  const event = new Event(name, { bubbles: true, cancelable: true });
+  event.dataTransfer = { types, files };
+  document.body.dispatchEvent(event);
+  return event;
+};
+const drop = files => drag('drop', ['Files'], files);
+
 const file = (overrides = {}) => ({
   id: 1,
   name: 'Tabela de preços.pdf',
@@ -51,10 +52,12 @@ const file = (overrides = {}) => ({
 const article = { id: 1, title: 'Entrega', content: '5 dias.', active: true };
 const answer = payload => ({ data: { payload } });
 
+let mounted;
 const mountBase = async () => {
   const wrapper = mount(CrmKnowledgeBase, {
     global: { stubs: { Spinner: true } },
   });
+  mounted = wrapper;
   await flushPromises();
   return wrapper;
 };
@@ -82,6 +85,7 @@ describe('files of the knowledge base', () => {
   });
 
   afterEach(() => {
+    mounted.unmount();
     vi.useRealTimers();
   });
 
@@ -132,6 +136,15 @@ describe('files of the knowledge base', () => {
     expect(all(wrapper, 'knowledge-form')).toHaveLength(1);
   });
 
+  it('leaves dragged text to the browser', async () => {
+    await mountBase();
+
+    expect(drag('dragover', ['text/plain']).defaultPrevented).toBe(false);
+    expect(drag('drop', ['text/plain']).defaultPrevented).toBe(false);
+    expect(drag('dragover', ['Files']).defaultPrevented).toBe(true);
+    expect(CrmKnowledgeFilesAPI.upload).not.toHaveBeenCalled();
+  });
+
   it('sends the dropped files one by one and follows the reading', async () => {
     let finishFirst;
     CrmKnowledgeFilesAPI.upload
@@ -144,7 +157,7 @@ describe('files of the knowledge base', () => {
       .mockResolvedValueOnce(answer(file({ id: 11, name: 'b.csv' })));
     const wrapper = await mountBase();
 
-    mocks.drop([chosen('a.txt'), chosen('b.csv')]);
+    drop([chosen('a.txt'), chosen('b.csv')]);
     await flushPromises();
     expect(CrmKnowledgeFilesAPI.upload).toHaveBeenCalledTimes(1);
     expect(
@@ -238,7 +251,7 @@ describe('files of the knowledge base', () => {
     expect(
       get(wrapper, 'knowledge-upload').attributes('disabled')
     ).toBeDefined();
-    mocks.drop([chosen('a.txt')]);
+    drop([chosen('a.txt')]);
     expect(mocks.alert).toHaveBeenCalledWith('CRM_KNOWLEDGE.FULL');
     expect(CrmKnowledgeFilesAPI.upload).not.toHaveBeenCalled();
   });
