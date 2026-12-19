@@ -33,6 +33,26 @@ RSpec.describe 'CRM knowledge files API', :knowledge_files, type: :request do
     expect(response.parsed_body['meta']).to include('max_file_size' => 10.megabytes, 'kinds' => %w[pdf docx txt md csv xlsx])
   end
 
+  # The reader runs in another process and takes the row as soon as it is there.
+  it 'has the bytes stored before the reader is called' do
+    stored = nil
+    allow(Crm::Knowledge::ReadFilesJob).to receive(:perform_later) do
+      stored = CrmKnowledgeFile.last.file.blob.then { |blob| blob.service.exist?(blob.key) }
+    end
+
+    send_file('Trocas em até 30 dias', 'trocas.txt')
+
+    expect(stored).to be(true)
+  end
+
+  it 'leaves nothing stored when the file cannot be saved' do
+    allow(CrmKnowledgeItem).to receive(:base_full?).and_return(false, true)
+    perform_enqueued_jobs(only: ActiveStorage::PurgeJob) { send_file('oi', 'a.txt') }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect([CrmKnowledgeFile.count, ActiveStorage::Blob.count]).to eq([0, 0])
+  end
+
   it 'shows the text, turns off and deletes' do
     file = create(:crm_knowledge_file, account: account, name: 'a.txt', text: 'Trocas em até 30 dias')
     get "#{path}/#{file.id}", headers: admin.create_new_auth_token

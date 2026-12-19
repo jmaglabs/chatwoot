@@ -24,8 +24,8 @@ class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm:
     upload = Crm::Knowledge::Upload.new(params[:file])
     return render_error(upload_error_text(upload.error)) if upload.error
 
-    file = upload.build(Current.account, Current.user)
-    return render_error(file.errors.map(&:message).uniq.join(' ')) unless file.save
+    file = upload.save(Current.account, Current.user)
+    return render_error(file.errors.map(&:message).uniq.join(' ')) unless file.persisted?
 
     render json: { payload: file_json(file) }, status: :created
   end

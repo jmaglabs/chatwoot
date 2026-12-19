@@ -27,10 +27,18 @@ class Crm::Knowledge::Upload
     :file_mismatch unless content_matches?
   end
 
-  def build(account, user)
-    account.crm_knowledge_files.new(name: name, kind: kind, byte_size: @upload.size, created_by: user).tap do |file|
-      file.file.attach(io: @upload.tempfile, filename: name, content_type: CONTENT_TYPES.fetch(kind), identify: false)
-    end
+  # The bytes go up before the row exists: the reader, in another process, takes
+  # the row as soon as it is saved.
+  def save(account, user)
+    file = account.crm_knowledge_files.new(name: name, kind: kind, byte_size: @upload.size, created_by: user)
+    return file unless file.valid?
+
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: @upload.tempfile, filename: name, content_type: CONTENT_TYPES.fetch(kind), identify: false
+    )
+    file.file.attach(blob)
+    blob.purge_later unless file.save
+    file
   end
 
   # Without control and invisible characters (one of them turns "exe.pdf" around
