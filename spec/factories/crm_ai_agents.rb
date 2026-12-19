@@ -5,7 +5,6 @@ FactoryBot.define do
     account
     sequence(:name) { |n| "Assistente #{n}" }
     instructions { 'Seja cordial.' }
-    knowledge { 'Abrimos das 9h às 18h.' }
     provider { 'openai' }
     model { 'gpt-6-luna' }
 

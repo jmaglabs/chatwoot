@@ -164,6 +164,14 @@ describe('AiRunsPage', () => {
           steps: [
             { type: 'context', messages: 3, articles: 1, notes: 0 },
             {
+              type: 'context',
+              agent: 'Nina',
+              messages: 3,
+              articles: 2,
+              files: 1,
+              notes: 0,
+            },
+            {
               type: 'model',
               agent: 'Luna',
               model: 'gpt-6-luna',
@@ -199,6 +207,7 @@ describe('AiRunsPage', () => {
         .map(item => item.element.firstChild.data.trim())
     ).toEqual([
       'Read the conversation. Messages: 3. Knowledge base articles: 1. Contact notes: 0.',
+      'Nina read the conversation. Messages: 3. Knowledge base articles: 2. Contact notes: 0. Knowledge base files: 1.',
       'Luna asked the AI.',
       'Luna asked the AI and got an error: Unknown provider error.',
       'Luna passed the conversation to Nina.',

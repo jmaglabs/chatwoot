@@ -22,6 +22,7 @@ import CopilotMenuBar from './CopilotMenuBar.vue';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useI18n } from 'vue-i18n';
 import { useCaptain } from 'dashboard/composables/useCaptain';
+import { useEditorTranslations } from 'dashboard/composables/useEditorTranslations';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useTrack } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -125,6 +126,7 @@ const emit = defineEmits([
 
 const { t } = useI18n();
 const { captainTasksEnabled } = useCaptain();
+const { translateEditorText } = useEditorTranslations();
 
 const TYPING_INDICATOR_IDLE_TIME = 4000;
 const MAXIMUM_FILE_UPLOAD_SIZE = 4; // in MB
@@ -872,6 +874,7 @@ function onKeydown(event) {
 function createEditorView() {
   editorView = new EditorView(editor.value, {
     state: state,
+    translate: translateEditorText,
     editable: () => !props.disabled,
     attributes: { class: 'resizable-editor-body' },
     nodeViews: {
@@ -1159,6 +1162,11 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
   }
 }
 
+// The toolbar wraps on narrow screens instead of widening the window around it.
+.editor-mount .ProseMirror-menubar {
+  @apply flex-wrap gap-y-2;
+}
+
 // Room for the table grips and add buttons, which sit outside the table.
 // .editor-mount keeps this off the article editor.
 .editor-mount .ProseMirror .tableWrapper {
@@ -1180,7 +1188,7 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
 }
 
 .ProseMirror-prompt {
-  @apply bg-n-alpha-3 border border-n-strong p-6 shadow-xl rounded-xl w-96 !important;
+  @apply bg-n-alpha-3 border border-n-strong p-6 shadow-xl rounded-xl w-96 max-w-[calc(100vw-2rem)] !important;
 
   h5 {
     @apply text-n-slate-12 mb-3;
@@ -1267,7 +1275,7 @@ useEmitter(BUS_EVENTS.INSERT_INTO_RICH_EDITOR, content => {
     }
 
     .ProseMirror-menubar {
-      @apply rounded-lg !px-3 !py-1.5 z-50 bg-n-background items-center gap-4 ml-0 mb-0 shadow-md outline outline-1 outline-n-weak;
+      @apply rounded-lg !px-3 !py-1.5 z-50 bg-n-background items-center flex-nowrap gap-4 ml-0 mb-0 shadow-md outline outline-1 outline-n-weak;
       display: flex;
       width: fit-content !important;
       position: absolute !important;
