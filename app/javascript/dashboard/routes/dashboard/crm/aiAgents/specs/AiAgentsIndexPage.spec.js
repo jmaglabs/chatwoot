@@ -26,9 +26,6 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
     delete: vi.fn(),
   },
 }));
-vi.mock('../components/AiMcpAccess.vue', () => ({
-  default: { template: '<div data-testid="ai-mcp-access" />' },
-}));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
@@ -139,7 +136,7 @@ describe('AI agents list', () => {
     expect(wrapper.find('[data-testid="ai-agent-off"]').exists()).toBe(true);
   });
 
-  it('says which external AI left a draft, and has the block of their accesses', async () => {
+  it('says which external AI left a draft, and points to where their accesses are', async () => {
     CrmAiAgentsAPI.get.mockResolvedValue({
       data: {
         payload: [
@@ -155,7 +152,13 @@ describe('AI agents list', () => {
         .findAll('[data-testid="ai-agent-draft"]')
         .map(badge => badge.text())
     ).toEqual(['CRM_AI_AGENTS.MCP.DRAFT_BY', 'CRM_AI_AGENTS.STATUS.DRAFT']);
-    expect(wrapper.find('[data-testid="ai-mcp-access"]').exists()).toBe(true);
+    // The accesses moved to Settings > Integrations > API e MCP: one line.
+    expect(wrapper.find('[data-testid="ai-mcp-access"]').exists()).toBe(false);
+    const hint = wrapper.find('[data-testid="ai-mcp-hint"]');
+    expect(hint.text()).toContain('CRM_AI_AGENTS.MCP.MOVED_HINT');
+    expect(hint.findComponent(RouterLinkStub).props('to')).toMatchObject({
+      name: 'settings_integrations_api_mcp',
+    });
   });
 
   it('says why an agent was not turned on', async () => {

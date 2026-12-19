@@ -6,6 +6,7 @@ import IntegrationHooks from './IntegrationHooks.vue';
 import Index from './Index.vue';
 import Webhook from './Webhooks/Index.vue';
 import DashboardApps from './DashboardApps/Index.vue';
+import ApiMcp from './ApiMcp.vue';
 import Slack from './Slack.vue';
 import Linear from './Linear.vue';
 import Stripe from './Stripe.vue';
@@ -58,6 +59,16 @@ export default {
           path: 'dashboard_apps',
           component: DashboardApps,
           name: 'settings_integrations_dashboard_apps',
+          meta: {
+            featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+            permissions: ['administrator'],
+          },
+        },
+        {
+          // Accesses for an external AI (MCP), the API token and reference.
+          path: 'api-mcp',
+          component: ApiMcp,
+          name: 'settings_integrations_api_mcp',
           meta: {
             featureFlag: FEATURE_FLAGS.INTEGRATIONS,
             permissions: ['administrator'],

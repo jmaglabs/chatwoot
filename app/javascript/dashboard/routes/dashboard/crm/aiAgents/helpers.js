@@ -285,6 +285,8 @@ export const formatDate = (date, locale) =>
 // always allowed; testing spends the AI limit and publishing reaches customers,
 // so both start off.
 export const MCP_SECTION_ID = 'external-ai';
+// The accesses live in Settings > Integrations > API e MCP.
+export const MCP_ROUTE = 'settings_integrations_api_mcp';
 export const MCP_DEFAULT_PERMISSIONS = {
   can_save_drafts: true,
   can_write_articles: true,

@@ -280,6 +280,20 @@
     "LOADING": "Fetching integrations",
     "SEARCH_PLACEHOLDER": "Search integrations...",
     "NO_RESULTS": "No integrations found matching your search",
+    "API_MCP": {
+      "NAME": "API and MCP",
+      "DESCRIPTION": "Connect other systems and AIs, like Claude or Codex, to this account: MCP accesses, the API token and the API reference.",
+      "HEADER_DESCRIPTION": "Connect outside programs to this account. The API is how another system reads and sends data; MCP is how an AI, like Claude or Codex, uses the system with the permissions you give it.",
+      "MODULE_OFF": "AI agents are off in this account, so there is no external AI access to create.",
+      "API": {
+        "TITLE": "System API",
+        "DESCRIPTION": "To connect another system by API, use the access token of your profile, which works like a password, and see in the API reference what it can do.",
+        "TOKEN_LINK": "See my access token",
+        "REFERENCE_LINK": "Open the API reference"
+      },
+      "BOTS_HINT": "Bots that answer customers by API or MCP are in another place:",
+      "BOTS_LINK": "Settings > Bots (API and MCP)"
+    },
     "CAPTAIN": {
       "DISABLED": "Captain is not enabled on your account.",
       "CLICK_HERE_TO_CONFIGURE": "Click here to configure",
