@@ -10,10 +10,14 @@ module CrmChatbotErrors
 
   private
 
+  # rescue_from runs outside the locale of the request, and the messages of
+  # the record are only written here: without this they come in English.
   def render_chatbot_invalid(error)
-    errors = error.record.errors
-    render json: { message: errors.map(&:message).uniq.join(' '), attributes: errors.attribute_names,
-                   field_errors: errors.to_hash.transform_values(&:uniq) }, status: :unprocessable_entity
+    switch_locale_using_account_locale do
+      errors = error.record.errors
+      render json: { message: errors.map(&:message).uniq.join(' '), attributes: errors.attribute_names,
+                     field_errors: errors.to_hash.transform_values(&:uniq) }, status: :unprocessable_entity
+    end
   end
 
   def render_flow_invalid(error)

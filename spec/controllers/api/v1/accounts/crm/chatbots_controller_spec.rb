@@ -61,6 +61,15 @@ RSpec.describe 'CRM chatbots API', type: :request do
     expect(account.reload && CrmChatbot.where(name: 'Novo')).to be_empty
   end
 
+  it 'answers the errors in the language of the account' do
+    chatbot
+    account.update!(locale: 'pt_BR')
+    body = call(:post, path, { name: 'vendas' })
+
+    expect(body['message']).to eq(I18n.t('crm_chatbots.errors.name_taken', locale: :pt_BR))
+    expect(body['field_errors']).to eq('name' => [I18n.t('crm_chatbots.errors.name_taken', locale: :pt_BR)])
+  end
+
   it 'makes copies that are in no inbox' do
     names = Array.new(2) { payload(:post, "#{path}/#{chatbot.id}/duplicate")['name'] }
     expect(names).to eq(['Vendas (copy)', 'Vendas (copy 2)'])
