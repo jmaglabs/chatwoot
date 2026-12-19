@@ -40,6 +40,14 @@ Points and the messages that opened a window). Times are in UTC; only the screen
 Super Admin: Settings > WhatsApp window. The choices are in the installation config `WHATSAPP_SERVICE_WINDOW_SETTINGS`,
 valid at once. The history is in `audits`, without an account.
 
+## The agent's screen
+
+`can_reply` stays the answer to "can I write?". Conversations with a WhatsApp window also get `messaging_window` (API and
+ActionCable, not the webhooks), and `MessagingWindowNotice.vue` shows it: time left, notice of a closed window with the way to
+the templates, and the ad line. The event `conversation.messaging_window_updated` brings a change without reloading. When the
+time is over the screen closes by itself, but who decides is always the server: `Whatsapp::SendOnWhatsappService` and
+`Twilio::SendOnTwilioService` refuse a free message outside the window, whatever the origin (screen, API, automation, bot, campaign or job).
+
 ## When Meta changes a rule
 
 1. Read the official page again. Without a page that says it, the event stays `basis: :not_confirmed` and blocked.

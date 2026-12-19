@@ -28,6 +28,7 @@ import ContactConversationLink from './ContactConversationLink.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import MessagingWindowNotice from './MessagingWindowNotice.vue';
 import CollapsedReplyBar from './CollapsedReplyBar.vue';
 import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 import ReferralBubble from 'dashboard/components-next/Conversation/ReferralBubble.vue';
@@ -61,6 +62,7 @@ import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 import { SESSION_STORAGE_KEYS } from 'dashboard/constants/sessionStorage';
 import { CONVERSATION_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 
 const FOLD_MOTION =
   'duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:duration-0';
@@ -81,6 +83,7 @@ export default {
     ContactConversationLink,
     Spinner,
     NextButton,
+    MessagingWindowNotice,
     CollapsedReplyBar,
     ResizableEditorWrapper,
     ReferralBubble,
@@ -118,6 +121,10 @@ export default {
       () => replyBoxRef.value?.canSendPublicReply ?? true
     );
 
+    const canPickTemplate = computed(
+      () => replyBoxRef.value?.canPickTemplate ?? false
+    );
+
     const collapseReplyBox = () => {
       isReplyBoxCollapsed.value = true;
       useTrack(CONVERSATION_EVENTS.COLLAPSED_REPLY_BOX);
@@ -137,6 +144,10 @@ export default {
         if (mode && replyBox.replyType !== mode) replyBox.setReplyMode(mode);
         replyBox.messageEditor?.focusEditorInputField();
       });
+    };
+    const pickTemplate = () => {
+      revealReplyBox(REPLY_EDITOR_MODES.REPLY);
+      replyBoxRef.value?.openTemplatePicker();
     };
     const revealOnShortcut = {
       action: () => revealReplyBox(),
@@ -173,6 +184,8 @@ export default {
       isReadingHistory,
       isReplyFolded,
       canSendPublicReply,
+      canPickTemplate,
+      pickTemplate,
       foldMotion: FOLD_MOTION,
       foldTransition: FOLD_TRANSITION,
       latestConversation,
@@ -555,6 +568,13 @@ export default {
         color-scheme="alert"
         class="mx-2 mt-2 overflow-hidden rounded-lg"
         :banner-message="$t('CONVERSATION.ANONYMOUS_CALLER_CANNOT_REPLY')"
+      />
+      <MessagingWindowNotice
+        v-else-if="currentChat.messaging_window"
+        :conversation="currentChat"
+        :can-pick-template="canPickTemplate"
+        :policy-link="replyWindowLink"
+        @pick-template="pickTemplate"
       />
       <Banner
         v-else-if="!currentChat.can_reply"

@@ -23,7 +23,7 @@ class Conversations::EventDataPresenter < SimpleDelegator
 
   # Like #push_data but with message text normalized for external integrations (webhooks).
   def webhook_data
-    push_data.merge(
+    push_data.except(:messaging_window).merge(
       account: account.webhook_data,
       messages: webhook_push_messages
     )
@@ -50,10 +50,11 @@ class Conversations::EventDataPresenter < SimpleDelegator
   end
 
   def push_reply_state
-    {
-      anonymous_caller: contact_inbox&.anonymous_caller?,
-      can_reply: can_reply?
-    }
+    message_window = Conversations::MessageWindowService.new(__getobj__)
+    state = { anonymous_caller: contact_inbox&.anonymous_caller?, can_reply: message_window.can_reply? }
+    return state if message_window.whatsapp_window.blank?
+
+    state.merge(messaging_window: message_window.whatsapp_window.payload)
   end
 
   def push_meta

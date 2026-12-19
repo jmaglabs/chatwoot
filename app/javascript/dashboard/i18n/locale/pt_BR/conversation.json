@@ -83,6 +83,29 @@
     "BOT_HANDOFF_ERROR": "Falha ao resolver conversas. Por favor, tente novamente.",
     "TWILIO_WHATSAPP_CAN_REPLY": "Você só pode responder a esta conversa usando um modelo de mensagem devido a",
     "TWILIO_WHATSAPP_24_HOURS_WINDOW": "Restrições de janela de mensagem de 24 horas",
+    "MESSAGING_WINDOW": {
+      "OPEN": "Janela aberta",
+      "OPEN_UNTIL": "Termina em {time} ({date})",
+      "EXPIRED": "Janela de atendimento encerrada em {date}",
+      "EXPIRED_HINT": "Para falar com o cliente agora, envie um modelo aprovado pela Meta. Mensagem livre volta a funcionar quando o cliente responder.",
+      "NEVER_OPENED": "Janela de atendimento ainda não aberta",
+      "NEVER_OPENED_HINT": "O cliente ainda não escreveu para este número. Para iniciar o contato, envie um modelo aprovado pela Meta.",
+      "PICK_TEMPLATE": "Escolher modelo",
+      "POLICY_LINK": "Ver a regra da Meta",
+      "AD": {
+        "ACTIVE": "Veio de anúncio",
+        "ACTIVE_UNTIL": "Período sem cobrança termina em {time} ({date})",
+        "ACTIVE_UNTIL_ESTIMATED": "Período sem cobrança termina em cerca de {time} ({date}, prazo estimado)",
+        "WAITING": "O período sem cobrança ainda não foi confirmado pela Meta",
+        "BILLING_ONLY": "Vale só para a cobrança. Não libera mensagem livre."
+      },
+      "DURATION": {
+        "DAYS": "{days} d {hours} h",
+        "HOURS": "{hours} h {minutes} min",
+        "MINUTES": "{minutes} min",
+        "LESS_THAN_MINUTE": "menos de 1 min"
+      }
+    },
     "OLD_INSTAGRAM_INBOX_REPLY_BANNER": "Esta conta do Instagram foi migrada para a nova caixa de entrada do canal do Instagram. Todas as novas mensagens serão mostradas lá. Você não poderá mais enviar mensagens desta conversa.",
     "INSTAGRAM_RESTRICTION_BANNER": "As mensagens do Instagram estão sendo afetadas por um problema na API da Meta, e não por uma falha no Chatwoot. Algumas mensagens ou ações podem sofrer atrasos ou ficar temporariamente indisponíveis. Estamos trabalhando em conjunto com a Meta para resolver a situação o mais rápido possível.",
     "INSTAGRAM_RESTRICTION_STATUS_LINK": "Ver atualizações de status",

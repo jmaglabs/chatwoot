@@ -55,6 +55,32 @@ RSpec.describe Conversations::EventDataPresenter do
     end
   end
 
+  describe 'messaging window' do
+    let(:channel) { create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false) }
+    let(:conversation) do
+      create(:conversation, account: channel.account, inbox: channel.inbox,
+                            contact_inbox: create(:contact_inbox, inbox: channel.inbox, source_id: '5511900000001'))
+    end
+
+    it 'tells the screen until when a WhatsApp conversation takes free messages' do
+      create(:message, conversation: conversation, account: conversation.account, inbox: conversation.inbox, message_type: :incoming,
+                       created_at: 2.hours.ago)
+
+      data = presenter.push_data
+      expect(data[:can_reply]).to be(true)
+      expect(data[:messaging_window]).to include(status: 'open', expires_at: be_within(5).of(22.hours.from_now.to_i), show_info: true)
+    end
+
+    it 'stays out of the webhooks' do
+      expect(presenter.push_data).to have_key(:messaging_window)
+      expect(presenter.webhook_data).not_to have_key(:messaging_window)
+    end
+
+    it 'does not exist in other channels' do
+      expect(described_class.new(create(:conversation)).push_data).not_to have_key(:messaging_window)
+    end
+  end
+
   describe '#widget_data' do
     it 'returns only the conversation id and state' do
       expect(presenter.widget_data).to eq(
