@@ -39,6 +39,15 @@ module Crm::Chatbots::ContentValidation
     add(block['id'], :stage) unless found
   end
 
+  def check_set_team(block, action)
+    add(block['id'], :team) unless action['team_id'].is_a?(Integer) && Team.exists?(id: action['team_id'], account_id: @account.id)
+  end
+
+  def check_followup(block, action)
+    found = action['followup_id'].is_a?(Integer) && CrmFollowupFlow.exists?(id: action['followup_id'], account_id: @account.id)
+    add(block['id'], :followup) unless found
+  end
+
   def check_label(block, label)
     add(block['id'], :label) unless label.is_a?(String) && label_titles.include?(label)
   end

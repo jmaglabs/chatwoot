@@ -38,7 +38,9 @@ RSpec.describe Crm::Chatbots::Validator do
                                       { 'type' => 'business_hours', 'operator' => 'open' }]),
       block('action', 'e', next: 'f', actions: [{ 'type' => 'add_label', 'label' => 'vip' },
                                                 { 'type' => 'set_field', 'field' => 'contact.name', 'value' => 'Ana' },
-                                                { 'type' => 'move_stage', 'funnel_id' => funnel.id, 'stage_id' => stage.id }]),
+                                                { 'type' => 'move_stage', 'funnel_id' => funnel.id, 'stage_id' => stage.id },
+                                                { 'type' => 'set_team', 'team_id' => create(:team, account: account).id },
+                                                { 'type' => 'start_followup', 'followup_id' => create(:crm_followup_flow, account: account).id }]),
       block('wait', 'f', amount: 2, unit: 'hours', next: 'g', reply_next: 'h'),
       block('chatbot', 'g', chatbot_id: chatbot.id),
       block('ai', 'h', text: 'Vou te ajudar'),
@@ -80,6 +82,10 @@ RSpec.describe Crm::Chatbots::Validator do
     expect(problems(flow(block('team', user_id: create(:user, account: other_account).id)))).to eq([['b1', text(:agent)]])
     expect(problems(flow(block('chatbot', chatbot_id: create(:crm_chatbot, account: other_account).id)))).to eq([['b1', text(:chatbot)]])
     expect(problems(flow(block('action', actions: [move])))).to eq([['b1', text(:stage)]])
+    team = { 'type' => 'set_team', 'team_id' => create(:team, account: other_account).id }
+    expect(problems(flow(block('action', actions: [team])))).to eq([['b1', text(:team)]])
+    followup = { 'type' => 'start_followup', 'followup_id' => create(:crm_followup_flow, account: other_account).id }
+    expect(problems(flow(block('action', actions: [followup])))).to eq([['b1', text(:followup)]])
   end
 
   it 'refuses a path that comes back without the customer choosing it' do

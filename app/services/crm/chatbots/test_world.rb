@@ -35,7 +35,7 @@ class Crm::Chatbots::TestWorld
     when 'add_label' then change_labels(action['label'], add: true)
     when 'remove_label' then change_labels(action['label'], add: false)
     when 'set_field' then save_field(action['field'], action['value'].is_a?(String) ? render(action['value']) : action['value'])
-    when 'move_stage' then note(:move_stage, stage: stage_name(action))
+    else note_record(action)
     end
   end
 
@@ -86,8 +86,21 @@ class Crm::Chatbots::TestWorld
     note(add ? :label_added : :label_removed, label: label)
   end
 
+  # Stage, team and follow-up only show up as notes: nothing changes.
+  def note_record(action)
+    case action['type']
+    when 'move_stage' then note(:move_stage, stage: stage_name(action))
+    when 'set_team' then note(:team, team: record_name(Team, action['team_id']))
+    when 'start_followup' then note(:followup, name: record_name(CrmFollowupFlow, action['followup_id']))
+    end
+  end
+
   def stage_name(action)
     CrmFunnelStage.joins(:funnel).where(crm_funnels: { account_id: @account.id }).find_by(id: action['stage_id'])&.name.to_s
+  end
+
+  def record_name(model, id)
+    model.where(account_id: @account.id).find_by(id: id)&.name.to_s
   end
 
   def note(key, **)

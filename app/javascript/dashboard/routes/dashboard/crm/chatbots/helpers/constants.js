@@ -51,7 +51,14 @@ export const ACTION_TYPES = [
   'remove_label',
   'set_field',
   'move_stage',
+  'set_team',
+  'start_followup',
 ];
+// Actions of a module the account may not have (AccountModules).
+export const ACTION_MODULES = {
+  move_stage: 'funnelsOn',
+  start_followup: 'followupsOn',
+};
 export const RULE_TYPES = ['label', 'field', 'business_hours'];
 export const RULE_OPERATORS = {
   label: ['has', 'has_not'],

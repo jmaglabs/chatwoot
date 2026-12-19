@@ -44,6 +44,17 @@ RSpec.describe Crm::Chatbots::Tester do
     expect(Message.count + Conversation.count + Contact.count + CrmOutboundMessage.count).to eq(0)
   end
 
+  it 'notes the team and the follow-up without starting it' do
+    team = create(:team, account: account, name: 'vendas')
+    followup = create(:crm_followup_flow, :active, account: account, name: 'Retomar')
+    flow['blocks'][3]['actions'] = [{ 'type' => 'set_team', 'team_id' => team.id }, { 'type' => 'start_followup', 'followup_id' => followup.id }]
+
+    asked = step('reply', step('start', nil)[:state], '1')
+    named = step('reply', asked[:state], 'Maria')
+    expect(named[:notes]).to eq(['contact.name = Maria', 'Team: vendas', 'Follow-up started: Retomar'])
+    expect(CrmFollowupRun.count).to eq(0)
+  end
+
   it 'repeats the menu and gives up after the attempts' do
     first = step('start', nil)
     again = step('reply', first[:state], 'hein?')

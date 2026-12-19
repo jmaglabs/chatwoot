@@ -17,6 +17,8 @@ en:
         label_removed: 'Label removed: %{label}'
         move_stage: 'Funnel stage: %{stage}'
         chatbot: 'Went on in the chatbot %{name}'
+        team: 'Team: %{team}'
+        followup: 'Follow-up started: %{name}'
     errors:
       name_blank: 'Enter a name for the chatbot.'
       name_too_long: 'The name can have up to %{max} characters.'
@@ -57,3 +59,4 @@ en:
       chatbot: 'Choose a chatbot of this account.'
       team: 'Choose a team of this account.'
       agent: 'Choose an agent of this account.'
+      followup: 'Choose a follow-up of this account.'

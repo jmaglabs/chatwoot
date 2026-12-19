@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
 import CrmChatbotsAPI from 'dashboard/api/crmChatbots';
+import CrmFollowupsAPI from 'dashboard/api/crmFollowups';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { isAccountModuleOff } from 'dashboard/helper/accountModules';
@@ -133,6 +134,23 @@ const loadFunnels = async on => {
     editor.lookups.funnels.value = data.payload || [];
   } catch {
     // Without funnels the stage action has nothing to choose.
+  }
+};
+
+const followupsOn = computed(
+  () =>
+    Boolean(currentAccount.value?.id) &&
+    !isAccountModuleOff(currentAccount.value, FEATURE_FLAGS.CRM_FOLLOWUPS)
+);
+
+const loadFollowups = async on => {
+  editor.lookups.followupsOn.value = on;
+  if (!on) return;
+  try {
+    const { data } = await CrmFollowupsAPI.get();
+    editor.lookups.followups.value = data.payload || [];
+  } catch {
+    // Without follow-ups the action has nothing to choose.
   }
 };
 
@@ -312,6 +330,7 @@ onMounted(() => {
 
 watch(chatbotId, load, { immediate: true });
 watch(funnelsOn, loadFunnels, { immediate: true });
+watch(followupsOn, loadFollowups, { immediate: true });
 </script>
 
 <template>

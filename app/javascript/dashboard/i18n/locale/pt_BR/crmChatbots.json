@@ -157,7 +157,8 @@
       "WAIT": "Esperar",
       "CHATBOT": "Chatbot",
       "TEAM": "Time",
-      "AGENT": "Agente"
+      "AGENT": "Agente",
+      "FOLLOWUP": "Follow-up"
     },
     "ANSWER_TYPES": {
       "text": "Texto",
@@ -195,7 +196,9 @@
       "add_label": "Adicionar etiqueta",
       "remove_label": "Remover etiqueta",
       "set_field": "Preencher campo",
-      "move_stage": "Mover no funil"
+      "move_stage": "Mover no funil",
+      "set_team": "Mudar time",
+      "start_followup": "Iniciar follow-up"
     },
     "CONTACT_FIELDS": {
       "contact_name": "Nome do contato",
@@ -242,6 +245,36 @@
       "NOT_LIVE": "Publique o chatbot para ele atender.",
       "SAVED": "Chatbots da caixa salvos.",
       "MANAGE": "Gerenciar chatbots"
+    },
+    "TEMPLATES": {
+      "START": "Começar com",
+      "BLANK": {
+        "TITLE": "Em branco",
+        "DESCRIPTION": "Sem blocos."
+      },
+      "welcome": {
+        "TITLE": "Boas-vindas com menu",
+        "DESCRIPTION": "Cumprimenta o contato novo e mostra um menu.",
+        "HELLO": "Olá, {name}! Que bom ter você aqui.",
+        "MENU": "Como podemos ajudar?",
+        "OPTION_BUY": "Quero comprar",
+        "OPTION_SUPPORT": "Suporte",
+        "OPTION_PERSON": "Falar com alguém",
+        "TEAM": "Certo! Já vou chamar alguém da equipe."
+      },
+      "collect": {
+        "TITLE": "Coletar contato",
+        "DESCRIPTION": "Pede nome e e-mail e passa para a equipe.",
+        "HELLO": "Olá! Antes de começar, preciso de alguns dados.",
+        "NAME": "Qual é o seu nome?",
+        "EMAIL": "Qual é o seu e-mail?",
+        "TEAM": "Obrigado, {name}! Já vou chamar alguém da equipe."
+      },
+      "after_hours": {
+        "TITLE": "Fora do horário",
+        "DESCRIPTION": "Avisa quando a equipe não está atendendo.",
+        "CLOSED": "Estamos fora do horário de atendimento. Deixe sua mensagem que respondemos assim que voltarmos."
+      }
     }
   }
 }
