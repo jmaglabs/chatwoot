@@ -8,17 +8,18 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
-import AiMcpAccess from '../components/AiMcpAccess.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { providerName } from '../../../settings/crmAi/helpers';
-import { ROUTES, apiErrorMessage, channelName } from '../helpers';
+import { MCP_ROUTE, ROUTES, apiErrorMessage, channelName } from '../helpers';
 
 // Internal AI agents. The routers that choose between them, the knowledge base
 // they all read and the costs are pages of their own, the keys of the AI
 // providers are in Settings > Inteligência artificial and the conversations they
 // passed to people are in the Central de alertas. External bots (webhook, API or
-// MCP) stay in Settings > Bots; each inbox uses one or the other.
+// MCP) stay in Settings > Bots; each inbox uses one or the other. The access
+// for an external AI to configure these agents is in Settings > Integrations >
+// API e MCP; this page only points there.
 const { t } = useI18n();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
@@ -266,7 +267,18 @@ onMounted(load);
           </li>
         </ul>
       </section>
-      <AiMcpAccess />
+      <p
+        data-testid="ai-mcp-hint"
+        class="mt-4 mb-0 text-sm break-words text-n-slate-11"
+      >
+        {{ t('CRM_AI_AGENTS.MCP.MOVED_HINT') }}
+        <RouterLink
+          :to="accountScopedRoute(MCP_ROUTE)"
+          class="font-medium underline text-n-blue-11"
+        >
+          {{ t('CRM_AI_AGENTS.MCP.MOVED_LINK') }}
+        </RouterLink>
+      </p>
     </template>
   </CrmPageLayout>
 </template>

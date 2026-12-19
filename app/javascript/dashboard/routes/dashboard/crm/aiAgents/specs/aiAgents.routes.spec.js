@@ -20,6 +20,11 @@ const buildRouter = () =>
       })),
       { path: `${base}/alerts`, name: 'crm_alerts', component: page },
       { path: `${base}/settings/ai`, name: 'settings_ai', component: page },
+      {
+        path: `${base}/settings/integrations/api-mcp`,
+        name: 'settings_integrations_api_mcp',
+        component: page,
+      },
       crmAiRoutes.routes.find(route => route.name === 'crm_ai_settings_index'),
     ],
   });
@@ -65,6 +70,11 @@ describe('AI agent routes', () => {
     ['ai-agents?tab=costs', 'crm_ai_usage', '/ai-usage'],
     ['ai-agents?tab=handoffs', 'crm_alerts', '/alerts'],
     ['ai-agents?tab=provider', 'settings_ai', '/settings/ai'],
+    [
+      'ai-agents#external-ai',
+      'settings_integrations_api_mcp',
+      '/settings/integrations/api-mcp#external-ai',
+    ],
     ['settings/crm-ai', 'crm_ai_usage', '/ai-usage'],
   ])('keeps the old address %s working', async (path, name, address) => {
     const route = await open(path);

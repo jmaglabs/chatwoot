@@ -26,6 +26,7 @@ vi.mock('../IntegrationHooks.vue', () => ({ default: {} }));
 vi.mock('../Index.vue', () => ({ default: {} }));
 vi.mock('../Webhooks/Index.vue', () => ({ default: {} }));
 vi.mock('../DashboardApps/Index.vue', () => ({ default: {} }));
+vi.mock('../ApiMcp.vue', () => ({ default: {} }));
 vi.mock('../Slack.vue', () => ({ default: {} }));
 vi.mock('../Stripe.vue', () => ({ default: {} }));
 vi.mock('../Linear.vue', () => ({ default: {} }));
@@ -55,6 +56,21 @@ describe('integration settings routes', () => {
     expect(children[lookupIndex].path).toBe('external_contact_lookup');
     expect(children[lookupIndex].meta.permissions).toEqual(['administrator']);
     expect(lookupIndex).toBeLessThan(genericIndex);
+  });
+
+  it('serves the API e MCP page to admins at its own address', () => {
+    const children = integrationsRoutes.routes.flatMap(
+      route => route.children || []
+    );
+    const route = children.find(
+      item => item.name === 'settings_integrations_api_mcp'
+    );
+
+    expect(route.path).toBe('api-mcp');
+    expect(route.meta).toEqual({
+      featureFlag: FEATURE_FLAGS.INTEGRATIONS,
+      permissions: ['administrator'],
+    });
   });
 
   it('protects the Shopify route with the shared availability guard', () => {

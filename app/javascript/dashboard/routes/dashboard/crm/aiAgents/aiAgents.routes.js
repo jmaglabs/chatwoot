@@ -1,6 +1,8 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import {
   KNOWLEDGE_TABS,
+  MCP_ROUTE,
+  MCP_SECTION_ID,
   OLD_TAB_ROUTES,
   ROUTES,
   knowledgeTab,
@@ -12,7 +14,16 @@ const administrators = {
 };
 
 // Old links to a tab of the AI agents page (?tab=) go to the page it became.
+// The access for an external AI moved to Settings > Integrations > API e MCP.
 export const redirectOldTab = to => {
+  if (to.hash === `#${MCP_SECTION_ID}`) {
+    return {
+      name: MCP_ROUTE,
+      params: { accountId: to.params.accountId },
+      hash: to.hash,
+      replace: true,
+    };
+  }
   const name = OLD_TAB_ROUTES[to.query?.tab];
   if (!name) return true;
   return { name, params: { accountId: to.params.accountId }, replace: true };

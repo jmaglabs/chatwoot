@@ -280,6 +280,20 @@
     "LOADING": "Obtendo integrações",
     "SEARCH_PLACEHOLDER": "Pesquisar integrações...",
     "NO_RESULTS": "Nenhuma integração encontrada correspondente à sua busca",
+    "API_MCP": {
+      "NAME": "API e MCP",
+      "DESCRIPTION": "Ligue outros sistemas e IAs, como Claude ou Codex, a esta conta: acessos MCP, token da API e a Referência da API.",
+      "HEADER_DESCRIPTION": "Ligue programas externos a esta conta. A API é o jeito de outro sistema ler e enviar dados; o MCP é o jeito de uma IA, como Claude ou Codex, usar o sistema com as permissões que você der.",
+      "MODULE_OFF": "Os agentes de IA estão desligados nesta conta, por isso não há acesso de IA externa para criar.",
+      "API": {
+        "TITLE": "API do sistema",
+        "DESCRIPTION": "Para ligar outro sistema por API, use o token de acesso do seu perfil, que funciona como uma senha, e veja na Referência da API o que dá para fazer.",
+        "TOKEN_LINK": "Ver meu token de acesso",
+        "REFERENCE_LINK": "Abrir a Referência da API"
+      },
+      "BOTS_HINT": "Robôs que respondem clientes por API ou MCP ficam em outro lugar:",
+      "BOTS_LINK": "Configurações > Robôs (API e MCP)"
+    },
     "CAPTAIN": {
       "DISABLED": "O Captain não está ativado na sua conta.",
       "CLICK_HERE_TO_CONFIGURE": "Clique aqui para configurar",
