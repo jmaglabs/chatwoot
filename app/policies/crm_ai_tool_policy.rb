@@ -24,6 +24,10 @@ class CrmAiToolPolicy < ApplicationPolicy
     administrator?
   end
 
+  def discover?
+    administrator?
+  end
+
   private
 
   def administrator?

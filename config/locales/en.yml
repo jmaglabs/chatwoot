@@ -949,6 +949,14 @@ en:
       secret_again: 'The server changed: enter the token or key again.'
       encryption_unavailable: 'Encryption is not set up on this server, so tokens cannot be saved. Talk to the administrator.'
       test_limit: 'Too many tests in a short time. Wait a minute and try again.'
+      kind_invalid: 'Choose an API or an MCP server.'
+      kind_change: 'A tool cannot change between API and MCP server. Create a new one.'
+      url_placeholder_mcp: 'The address of an MCP server cannot have {{...}}.'
+      mcp_tools_blank: 'List the tools of the server and choose at least one.'
+      mcp_tools_too_many: 'Choose up to %{max} tools of the server.'
+      mcp_tool_taken: 'The same tool of the server was chosen twice.'
+      mcp_tool_invalid: 'The tool "%{name}" of the server has a name that cannot be used.'
+      mcp_tool_schema: 'The parameters of the tool "%{name}" are too large or invalid.'
   crm_ai_mcp_accesses:
     errors:
       name_blank: 'Enter a name for the access, for example Claude.'

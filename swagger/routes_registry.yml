@@ -15,11 +15,12 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/ai_routers/:id
       - PATCH /api/v1/accounts/:account_id/crm/ai_routers/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_routers/:id
-  - reason: 'Ferramentas dos agentes de IA: usadas só pela tela Agente de IA > Ferramentas, só por administradores; o token nunca volta.'
+  - reason: 'Ferramentas dos agentes de IA (APIs e servidores MCP): usadas só pela tela Agente de IA > Ferramentas, só por administradores; o token nunca volta.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_tools
       - POST /api/v1/accounts/:account_id/crm/ai_tools
       - POST /api/v1/accounts/:account_id/crm/ai_tools/test
+      - POST /api/v1/accounts/:account_id/crm/ai_tools/discover
       - GET /api/v1/accounts/:account_id/crm/ai_tools/:id
       - PATCH /api/v1/accounts/:account_id/crm/ai_tools/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_tools/:id

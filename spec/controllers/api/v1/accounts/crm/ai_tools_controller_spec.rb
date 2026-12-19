@@ -72,6 +72,8 @@ RSpec.describe 'CRM AI tools API', type: :request do
     expect(response).to have_http_status(:unauthorized)
     post "#{path}/test", params: params, headers: agent_user.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unauthorized)
+    post "#{path}/discover", params: params, headers: agent_user.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unauthorized)
 
     other_admin = create(:user, account: create(:account), role: :administrator)
     get "/api/v1/accounts/#{account.id}/crm/ai_tools/#{tool.id}", headers: other_admin.create_new_auth_token
@@ -107,5 +109,63 @@ RSpec.describe 'CRM AI tools API', type: :request do
     post "#{path}/test", params: params, headers: headers, as: :json
     expect(response).to have_http_status(:too_many_requests)
     expect(response.parsed_body['message']).to eq(CrmAiTool.error_text(:test_limit))
+  end
+
+  describe 'a server MCP' do
+    let(:server) { CrmAiMcpServer.new }
+    let(:mcp_params) do
+      { kind: 'mcp', name: 'Loja', description: 'Sistema de pedidos.', url: 'https://mcp.example.com/mcp', auth_type: 'bearer',
+        secret: 'token-ficticio-WXYZ' }
+    end
+
+    before do
+      allow(Resolv).to receive(:getaddresses).with('mcp.example.com').and_return(['93.184.216.40'])
+      server.token = 'token-ficticio-WXYZ'
+      server.tools = [{ name: 'get_order', title: 'Consultar pedido', description: 'Consulta um pedido.', annotations: { readOnlyHint: true },
+                        inputSchema: { type: 'object', properties: { order_id: { type: 'string' } } } },
+                      { name: 'nome com espaço', inputSchema: {} }]
+      stub_request(:post, 'https://mcp.example.com/mcp').to_rack(server)
+    end
+
+    it 'lists the tools of the server on the form, without saving, and with the saved secret' do
+      post "#{path}/discover", params: mcp_params, headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      payload = response.parsed_body['payload']
+      expect(payload).to include('ok' => true, 'status' => 'ok')
+      expect(payload['tools']).to eq([{ 'name' => 'get_order', 'title' => 'Consultar pedido', 'description' => 'Consulta um pedido.',
+                                        'input_schema' => { 'type' => 'object', 'properties' => { 'order_id' => { 'type' => 'string' } } },
+                                        'read_only' => true, 'too_large' => false }])
+      expect(CrmAiTool.count).to eq(0)
+
+      tool = create(:crm_ai_tool, :mcp, account: account, secret: 'token-ficticio-WXYZ')
+      post "#{path}/discover", params: { id: tool.id, url: tool.url }, headers: headers, as: :json
+      expect(response.parsed_body['payload']['tools'].size).to eq(1)
+
+      server.token = 'outro'
+      post "#{path}/discover", params: mcp_params, headers: headers, as: :json
+      expect(response.parsed_body['payload']).to include('ok' => false, 'status' => 'unauthorized', 'tools' => [])
+      expect(response.body).not_to include('token-ficticio')
+    end
+
+    it 'saves the chosen tools and never shows the secret' do
+      chosen = [{ name: 'get_order', description: 'Consulta um pedido.', read_only: true, title: 'ignorado',
+                  input_schema: { type: 'object', properties: { order_id: { type: 'string' } } } }]
+      post path, params: mcp_params.merge(mcp_tools: chosen), headers: headers, as: :json
+
+      expect(response).to have_http_status(:created)
+      payload = response.parsed_body['payload']
+      expect(payload).to include('kind' => 'mcp', 'http_method' => 'POST', 'parameters' => [], 'has_secret' => true, 'ai_name' => nil)
+      expect(payload['mcp_tools']).to eq([{ 'name' => 'get_order', 'description' => 'Consulta um pedido.', 'read_only' => true,
+                                            'input_schema' => { 'type' => 'object', 'properties' => { 'order_id' => { 'type' => 'string' } } } }])
+      expect(response.body).not_to include('token-ficticio')
+
+      post path, params: mcp_params.merge(name: 'Outra', mcp_tools: []), headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(CrmAiTool.error_text(:mcp_tools_blank))
+
+      get path, headers: headers
+      expect(response.parsed_body['meta']).to include('max_mcp_tools' => CrmAiTool::MAX_MCP_TOOLS)
+    end
   end
 end

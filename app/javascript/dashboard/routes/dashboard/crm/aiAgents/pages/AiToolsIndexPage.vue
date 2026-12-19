@@ -175,6 +175,13 @@ onMounted(load);
                 {{ item.name }}
               </span>
               <span
+                v-if="item.kind === 'mcp'"
+                data-testid="ai-tool-mcp-badge"
+                class="px-2 py-0.5 text-xs rounded-full bg-n-iris-3 text-n-iris-11"
+              >
+                {{ t('CRM_AI_TOOLS.LIST.MCP_BADGE') }}
+              </span>
+              <span
                 v-if="!item.enabled"
                 data-testid="ai-tool-off"
                 class="px-2 py-0.5 text-xs rounded-full bg-n-slate-3 text-n-slate-11"
@@ -186,7 +193,14 @@ onMounted(load);
               data-testid="ai-tool-address"
               class="text-xs [overflow-wrap:anywhere] text-n-slate-11"
             >
-              {{ item.http_method }} {{ item.url }}
+              {{
+                item.kind === 'mcp'
+                  ? t('CRM_AI_TOOLS.LIST.MCP_ADDRESS', {
+                      url: item.url,
+                      count: (item.mcp_tools || []).length,
+                    })
+                  : `${item.http_method} ${item.url}`
+              }}
             </span>
             <span
               data-testid="ai-tool-agents"

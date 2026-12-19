@@ -7,12 +7,14 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiToolsAPI from 'dashboard/api/crmAiTools';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import AiToolMcpPicker from '../components/AiToolMcpPicker.vue';
 import AiToolParameters from '../components/AiToolParameters.vue';
 import AiToolTest from '../components/AiToolTest.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { ROUTES, apiErrorMessage } from '../helpers';
 import {
   AUTH_TYPES,
+  KINDS,
   METHODS,
   TOOL_LIMITS,
   buildTool,
@@ -22,9 +24,10 @@ import {
   toolProblem,
 } from '../tools';
 
-// Create one tool of another system, or edit it. The secret is written, never
-// read back: a blank field keeps the saved one. Which agents use it is chosen in
-// the form of each agent.
+// Create one tool of another system, or edit it: an API address (http) or a
+// server MCP (mcp), chosen on creation only. The secret is written, never read
+// back: a blank field keeps the saved one. Which agents use it is chosen in the
+// form of each agent.
 const { t } = useI18n();
 const route = useRoute();
 const vueRouter = useRouter();
@@ -59,6 +62,7 @@ const hasSavedSecret = computed(
     saved.value.auth_type === form.value.auth_type
 );
 const needsSecret = computed(() => form.value.auth_type !== 'none');
+const isMcp = computed(() => form.value.kind === 'mcp');
 const usedBy = computed(() =>
   (saved.value?.agents || []).map(agent => agent.name).join(', ')
 );
@@ -171,6 +175,40 @@ watch(
           <h2 class="mb-0 text-sm font-medium text-n-slate-12">
             {{ t('CRM_AI_TOOLS.FORM.ABOUT') }}
           </h2>
+          <fieldset
+            v-if="!isEditing"
+            data-testid="ai-tool-kind"
+            class="flex flex-col gap-2 p-0 m-0 border-0"
+          >
+            <legend class="p-0 mb-1 text-sm text-n-slate-12">
+              {{ t('CRM_AI_TOOLS.FORM.KIND') }}
+            </legend>
+            <div class="grid gap-2 sm:grid-cols-2">
+              <label
+                v-for="kind in KINDS"
+                :key="kind"
+                class="flex min-w-0 gap-2 p-3 text-sm border rounded-lg cursor-pointer border-n-weak text-n-slate-12"
+                :class="{ 'border-n-brand bg-n-alpha-1': form.kind === kind }"
+              >
+                <input
+                  v-model="form.kind"
+                  :data-testid="`ai-tool-kind-${kind}`"
+                  type="radio"
+                  name="ai-tool-kind"
+                  class="mt-0.5 shrink-0"
+                  :value="kind"
+                />
+                <span class="flex flex-col min-w-0 gap-0.5">
+                  <span class="font-medium break-words">
+                    {{ t(`CRM_AI_TOOLS.KINDS.${kind.toUpperCase()}`) }}
+                  </span>
+                  <span class="text-xs break-words text-n-slate-11">
+                    {{ t(`CRM_AI_TOOLS.KINDS.${kind.toUpperCase()}_HELP`) }}
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
           <label class="flex flex-col gap-1 text-sm text-n-slate-12">
             {{ t('CRM_AI_TOOLS.FORM.NAME') }}
             <input
@@ -198,6 +236,7 @@ watch(
           </label>
           <div v-if="saved" class="flex flex-col gap-1 text-xs text-n-slate-11">
             <span
+              v-if="saved.ai_name"
               data-testid="ai-tool-ai-name"
               class="[overflow-wrap:anywhere]"
             >
@@ -215,10 +254,20 @@ watch(
 
         <section class="flex flex-col gap-4">
           <h2 class="mb-0 text-sm font-medium text-n-slate-12">
-            {{ t('CRM_AI_TOOLS.FORM.REQUEST') }}
+            {{
+              isMcp
+                ? t('CRM_AI_TOOLS.FORM.SERVER')
+                : t('CRM_AI_TOOLS.FORM.REQUEST')
+            }}
           </h2>
-          <div class="grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
-            <label class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12">
+          <div
+            class="grid gap-4"
+            :class="{ 'sm:grid-cols-[8rem_minmax(0,1fr)]': !isMcp }"
+          >
+            <label
+              v-if="!isMcp"
+              class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12"
+            >
               {{ t('CRM_AI_TOOLS.FORM.METHOD') }}
               <select
                 v-model="form.http_method"
@@ -232,7 +281,11 @@ watch(
               </select>
             </label>
             <label class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12">
-              {{ t('CRM_AI_TOOLS.FORM.URL') }}
+              {{
+                isMcp
+                  ? t('CRM_AI_TOOLS.FORM.MCP_URL')
+                  : t('CRM_AI_TOOLS.FORM.URL')
+              }}
               <input
                 v-model="form.url"
                 data-testid="ai-tool-url"
@@ -242,14 +295,22 @@ watch(
                 spellcheck="false"
                 :maxlength="TOOL_LIMITS.URL"
                 :placeholder="
-                  t('CRM_AI_TOOLS.FORM.URL_PLACEHOLDER', { example: EXAMPLE })
+                  isMcp
+                    ? t('CRM_AI_TOOLS.FORM.MCP_URL_PLACEHOLDER')
+                    : t('CRM_AI_TOOLS.FORM.URL_PLACEHOLDER', {
+                        example: EXAMPLE,
+                      })
                 "
                 :class="fieldClass"
               />
             </label>
           </div>
           <p class="mb-0 text-xs break-words text-n-slate-11">
-            {{ t('CRM_AI_TOOLS.FORM.URL_HELP', { example: EXAMPLE }) }}
+            {{
+              isMcp
+                ? t('CRM_AI_TOOLS.FORM.MCP_URL_HELP')
+                : t('CRM_AI_TOOLS.FORM.URL_HELP', { example: EXAMPLE })
+            }}
           </p>
 
           <div class="grid gap-4 sm:grid-cols-2">
@@ -328,9 +389,19 @@ watch(
           </template>
         </section>
 
-        <AiToolParameters v-model="form.parameters" :field-class="fieldClass" />
+        <AiToolMcpPicker
+          v-if="isMcp"
+          v-model="form.mcp_tools"
+          :tool-id="saved?.id"
+          :server="config"
+        />
+        <AiToolParameters
+          v-else
+          v-model="form.parameters"
+          :field-class="fieldClass"
+        />
 
-        <section class="flex flex-col gap-2">
+        <section v-if="!isMcp" class="flex flex-col gap-2">
           <label
             v-if="hasBody(form.http_method)"
             class="flex flex-col gap-1 text-sm text-n-slate-12"
@@ -357,6 +428,7 @@ watch(
       </form>
 
       <AiToolTest
+        v-if="!isMcp"
         :key="toolId || 'new'"
         :tool-id="saved?.id"
         :tool="config"

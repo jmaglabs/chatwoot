@@ -2,7 +2,7 @@
   "CRM_AI_TOOLS": {
     "SIDEBAR": "Tools",
     "TITLE": "Tools",
-    "DESCRIPTION": "Connect the AI agents to other systems: register an API address, say what it does and choose in each agent which tools it may use.",
+    "DESCRIPTION": "Connect the AI agents to other systems: add an API address or an MCP server, say what it does and choose in each agent which tools it may use.",
     "LOAD_ERROR": "Could not load the tools.",
     "ENCRYPTION_OFF": "Encryption is not configured on this server. You can register tools without authentication, but tokens cannot be stored. Talk to the administrator.",
     "LIST": {
@@ -17,7 +17,9 @@
       "DELETE": "Delete",
       "DELETED": "Tool deleted.",
       "OFF": "Off",
-      "SWITCH": "Turn {name} on or off"
+      "SWITCH": "Turn {name} on or off",
+      "MCP_BADGE": "MCP server",
+      "MCP_ADDRESS": "{url} · allowed tools: {count}"
     },
     "STATUS": {
       "TURNED_ON": "Tool turned on.",
@@ -27,6 +29,12 @@
       "NONE": "No authentication",
       "BEARER": "Bearer token",
       "HEADER": "API key in a header"
+    },
+    "KINDS": {
+      "HTTP": "API of another system",
+      "HTTP_HELP": "One address with a Bearer token or a key. You say what it does and which data the AI fills.",
+      "MCP": "MCP server",
+      "MCP_HELP": "A remote MCP server (HTTP). It tells which tools it has and you choose which ones the AI may use."
     },
     "FORM": {
       "NEW_TITLE": "New tool",
@@ -60,6 +68,11 @@
       "CREATED": "Tool created. Now choose in the agent who may use it.",
       "SAVED": "Tool saved.",
       "CREATE_HELP": "After creating it, choose in the form of each agent, under Tools, who may use it.",
+      "KIND": "Type",
+      "SERVER": "How to connect to the server",
+      "MCP_URL": "MCP server address",
+      "MCP_URL_PLACEHOLDER": "https://mcp.example.com/mcp",
+      "MCP_URL_HELP": "The address of the remote MCP server, over HTTP. Only https addresses outside the internal network.",
       "ERRORS": {
         "NAME": "Give the tool a name.",
         "DESCRIPTION": "Explain when the AI should use the tool.",
@@ -69,7 +82,10 @@
         "BODY": "The body must be valid JSON.",
         "PLACEHOLDER": "The address or the body uses a parameter that was not created.",
         "HEADER": "Enter the name of the key header.",
-        "SECRET": "Enter the token or the key."
+        "SECRET": "Enter the token or the key.",
+        "MCP_URL": "The MCP server address cannot have parameters in braces.",
+        "MCP_TOOLS": "List the tools of the server and choose at least one.",
+        "MCP_TOOLS_MANY": "Choose at most 15 tools of the server."
       }
     },
     "PARAMETERS": {
@@ -118,6 +134,7 @@
       "UNAUTHORIZED": "The system refused the token or the key",
       "RATE_LIMITED": "The system refused because of too many calls",
       "SERVER_ERROR": "The system had an error on its side",
+      "PROTOCOL": "The server did not answer as an MCP server",
       "INTERNAL": "Error in our system while calling",
       "LIMIT": "Went past the limit of calls per answer",
       "SIMULATED": "Only simulated, because it is a test",
@@ -135,12 +152,27 @@
       "MODE": "How it may use {name}",
       "MODE_HELP": "Look up only: uses it when needed. May take action: before running it, tells the customer what it will do and waits for a yes.",
       "LIMIT": "Up to {max} tools per agent.",
-      "LOAD_ERROR": "Could not load the tools."
+      "LOAD_ERROR": "Could not load the tools.",
+      "MCP": "MCP server · allowed tools: {count}. The mode applies to all of them."
     },
     "RUN": {
       "STEP": "Called the tool {tool} ({mode}): {status}.",
       "STEP_BY": "{agent} called the tool {tool} ({mode}): {status}.",
       "FAILED": "A tool of another system failed. In the real conversation, the agent would tell the customer and call a person."
+    },
+    "MCP": {
+      "TITLE": "Tools of the server",
+      "HELP": "Click List to see what the server offers, using the address and token of the form. Nothing is saved and no tool runs. Tick only the ones the AI may use.",
+      "LIST": "List tools",
+      "RELIST": "List again",
+      "COUNT": "Chosen: {count} of {max}",
+      "FOUND": "Tools found: {count}",
+      "EMPTY": "No tool chosen yet.",
+      "READ_ONLY": "Read only",
+      "PARAMS": "Data the AI fills: {names}",
+      "REQUIRED_HINT": "(* required)",
+      "TOO_LARGE": "The description of this tool is too large for the AI. It cannot be chosen.",
+      "GONE": "The server no longer has this tool. Untick it and save."
     }
   }
 }

@@ -37,4 +37,18 @@ class Crm::AiTools::HttpTool < RubyLLM::Tool
   def execute(**arguments)
     @toolbox.run(self, arguments)
   end
+
+  # In "Execuções da IA" and in the note of the team.
+  def label
+    @record.name
+  end
+
+  def call(arguments)
+    Crm::AiTools::HttpCall.new(@record, arguments).perform
+  end
+
+  # What makes two calls the same, for the confirmation of an action.
+  def confirmation_values(arguments)
+    Crm::AiTools::HttpRequest.new(@record, arguments).arguments.sort.to_h
+  end
 end

@@ -119,6 +119,17 @@ onMounted(load);
             <span class="text-xs break-words text-n-slate-11 line-clamp-2">
               {{ tool.description }}
             </span>
+            <span
+              v-if="tool.kind === 'mcp'"
+              data-testid="ai-agent-tool-mcp"
+              class="text-xs break-words text-n-iris-11"
+            >
+              {{
+                t('CRM_AI_TOOLS.AGENT.MCP', {
+                  count: (tool.mcp_tools || []).length,
+                })
+              }}
+            </span>
           </span>
         </label>
         <select
