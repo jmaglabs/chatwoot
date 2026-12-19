@@ -33,9 +33,13 @@ const activeTab = computed(() =>
   tabs.value.find(tab => tab.key === activeKey.value)
 );
 
-const openTab = key => {
+// A click on a tab is a new step in the history (Back returns to the other
+// tab); filling a missing ?aba= only completes the current address.
+const openTab = (key, { replace = false } = {}) => {
   if (route.query.aba === key) return;
-  router.replace({ query: { ...route.query, aba: key } });
+  const to = { query: { ...route.query, aba: key } };
+  if (replace) router.replace(to);
+  else router.push(to);
 };
 
 // The route guard fills ?aba= on entry; a link to this same page (menu, old
@@ -44,7 +48,9 @@ const openTab = key => {
 watch(
   () => route.name === ROUTES.KNOWLEDGE && route.query.aba,
   aba => {
-    if (aba !== false && aba !== activeKey.value) openTab(activeKey.value);
+    if (aba !== false && aba !== activeKey.value) {
+      openTab(activeKey.value, { replace: true });
+    }
   },
   { immediate: true }
 );

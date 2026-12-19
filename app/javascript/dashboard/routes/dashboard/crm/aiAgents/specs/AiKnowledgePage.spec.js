@@ -10,7 +10,7 @@ withFullI18n();
 enableAutoUnmount(afterEach);
 
 const route = reactive({ name: 'crm_ai_knowledge', query: {} });
-const router = { replace: vi.fn() };
+const router = { replace: vi.fn(), push: vi.fn() };
 
 vi.mock('vue-router', async importOriginal => ({
   ...(await importOriginal()),
@@ -49,6 +49,7 @@ describe('AI knowledge page', () => {
     route.name = 'crm_ai_knowledge';
     route.query = {};
     router.replace.mockClear();
+    router.push.mockClear();
     CrmAiAPI.getSettings.mockResolvedValue({
       data: {
         settings: { enabled: true },
@@ -92,17 +93,19 @@ describe('AI knowledge page', () => {
     const wrapper = await mountPage();
 
     await tabButtons(wrapper)[1].trigger('click');
-    expect(router.replace).toHaveBeenCalledWith({
+    // A new history step: Back returns to the other tab.
+    expect(router.push).toHaveBeenCalledWith({
       query: { aba: 'memoria', outro: '1' },
     });
+    expect(router.replace).not.toHaveBeenCalled();
 
     route.query = { aba: 'memoria' };
     await flushPromises();
     expect(wrapper.find('[data-testid="memory-stub"]').exists()).toBe(true);
 
-    router.replace.mockClear();
+    router.push.mockClear();
     await tabButtons(wrapper)[1].trigger('click');
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('leaves the address alone while going to another page', async () => {
@@ -113,5 +116,6 @@ describe('AI knowledge page', () => {
     route.query = {};
     await flushPromises();
     expect(router.replace).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

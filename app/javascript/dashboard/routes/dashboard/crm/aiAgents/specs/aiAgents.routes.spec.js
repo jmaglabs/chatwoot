@@ -72,4 +72,24 @@ describe('AI agent routes', () => {
     expect(route.name).toBe(name);
     expect(route.fullPath).toBe(`${base}${address}`);
   });
+
+  it.each([
+    ['ai-knowledge', '/ai-knowledge?aba=base'],
+    ['ai-memory', '/ai-knowledge?aba=memoria'],
+  ])(
+    'keeps the page before in the history when opening %s',
+    async (path, address) => {
+      const router = buildRouter();
+      await router.push(`${base}/alerts`);
+      await router.push(`${base}/ai-agents`);
+      await router.push(`${base}/${path}`);
+      expect(router.currentRoute.value.fullPath).toBe(`${base}${address}`);
+
+      router.back();
+      await new Promise(resolve => {
+        router.afterEach(() => resolve());
+      });
+      expect(router.currentRoute.value.fullPath).toBe(`${base}/ai-agents`);
+    }
+  );
 });

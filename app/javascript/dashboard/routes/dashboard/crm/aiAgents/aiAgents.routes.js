@@ -18,7 +18,9 @@ export const redirectOldTab = to => {
   return { name, params: { accountId: to.params.accountId }, replace: true };
 };
 
-// The knowledge page always shows its tab in the address.
+// The knowledge page always shows its tab in the address. No replace here:
+// the redirect keeps the push of the menu click, so Back still returns to the
+// page before (a guard with replace would drop that page from the history).
 export const keepKnowledgeTab = to => {
   const aba = knowledgeTab(to.query);
   if (to.query?.aba === aba) return true;
@@ -27,7 +29,6 @@ export const keepKnowledgeTab = to => {
     params: to.params,
     query: { ...to.query, aba },
     hash: to.hash,
-    replace: true,
   };
 };
 
