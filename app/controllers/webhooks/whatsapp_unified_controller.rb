@@ -7,7 +7,10 @@
 # - POST: one job per change, each for its own inbox. Unknown or inactive numbers, WAHA and
 #   360dialog inboxes are acknowledged with 200 and only logged, so Meta keeps the webhook on.
 #   A change is processed only when X-Hub-Signature-256 matches its inbox's app secret
-#   (or the installation one); when no change matches, the answer is 401.
+#   (or the installation one); when no change matches, the answer is 401, so Meta sends it again.
+# - The exception is a copy: another Meta app subscribed to the same WhatsApp account sends the same events with
+#   its own signature. When this inbox already accepted the same content with a valid signature, the answer is 200
+#   and nothing is processed (Whatsapp::AcceptedWebhookRegistry).
 # - Template, account, limit and marketing choice events (Webhooks::WhatsappAccountEventsJob) always need a
 #   signature: an inbox without an app secret ignores them.
 class Webhooks::WhatsappUnifiedController < ActionController::API
@@ -35,45 +38,72 @@ class Webhooks::WhatsappUnifiedController < ActionController::API
   def process_payload
     unless meta_payload[:object] == 'whatsapp_business_account'
       Rails.logger.warn("#{LOG_TAG} ignored payload object=#{meta_payload[:object].to_s.truncate(50)}")
-      return head :ok
+      return acknowledge
     end
 
     routable = routable_parts
-    return head :ok if routable.empty?
+    return acknowledge(@ignore_reason) if routable.empty?
 
     signed = routable.select { |part| signature_accepted?(part.channel) }
-    return head :unauthorized if signed.empty?
+    return answer_without_signature(routable) if signed.empty?
 
     (routable - signed).each { |part| log_part('rejected: invalid signature', part) }
-    signed.each { |part| enqueue(part) }
+    signed.each { |part| accept(part) }
     head :ok
   end
 
   private
 
+  def acknowledge(reason = nil)
+    InboundWebhooks::Reason.note(request.env, reason || 'unused_event')
+    head :ok
+  end
+
+  def answer_without_signature(parts)
+    if parts.all? { |part| accepted_webhooks.accepted?(part) }
+      parts.each { |part| log_part('ignored: copy from another Meta app', part) }
+      return acknowledge('repeated_from_other_app')
+    end
+
+    InboundWebhooks::Reason.note(request.env, 'invalid_app_signature')
+    head :unauthorized
+  end
+
+  # Remembered only after the job is queued and only with a valid signature: an inbox that still receives
+  # without an app secret never vouches for a later copy.
+  def accept(part)
+    enqueue(part)
+    accepted_webhooks.remember(part) if signature_valid?(part.channel)
+  end
+
+  def accepted_webhooks
+    @accepted_webhooks ||= Whatsapp::AcceptedWebhookRegistry.new
+  end
+
   def routable_parts
     Whatsapp::UnifiedWebhookRouter.new(meta_payload).parts.select do |part|
       reason = ignore_reason(part.channel) || connection_ignore_reason(part)
-      log_part("ignored: #{reason}", part) if reason
+      @ignore_reason ||= reason
+      log_part("ignored: #{reason.tr('_', ' ')}", part) if reason
       reason.nil?
     end
   end
 
   def ignore_reason(channel)
-    return 'unknown number' if channel.blank?
-    return 'not a WhatsApp Cloud inbox' unless channel.provider == 'whatsapp_cloud'
-    return 'inactive number' if inactive_number?(channel.phone_number)
+    return 'unknown_number' if channel.blank?
+    return 'not_cloud_inbox' unless channel.provider == 'whatsapp_cloud'
+    return 'inactive_number' if inactive_number?(channel.phone_number)
 
-    'inactive account' unless channel.account&.active?
+    'inactive_account' unless channel.account&.active?
   end
 
   # An inbox that lost the connection still gets these events: a block is often the reason, and Meta does
   # not send a customer's "stop" again.
   def connection_ignore_reason(part)
     if Webhooks::WhatsappAccountEventsJob::FIELDS.include?(part.field)
-      'app secret missing' if app_secret_missing?(part.channel) && !signature_valid?(part.channel)
+      'app_secret_missing' if app_secret_missing?(part.channel) && !signature_valid?(part.channel)
     elsif embedded_signup_reauthorization?(part.channel)
-      'reauthorization required'
+      'reauthorization_required'
     end
   end
 

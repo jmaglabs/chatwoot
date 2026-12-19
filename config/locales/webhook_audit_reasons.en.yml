@@ -1,0 +1,18 @@
+en:
+  super_admin:
+    webhook_audits:
+      reason: 'Reason'
+      reasons:
+        repeated_from_other_app: 'Ignored: repeated, it came from another Meta app. The original was already accepted.'
+        unknown_number: 'Number without an inbox in Chatwoot.'
+        not_cloud_inbox: 'The inbox of this number does not use the official WhatsApp API.'
+        inactive_number: 'Number turned off by the administrator.'
+        inactive_account: 'The account of this number is suspended.'
+        app_secret_missing: 'The inbox has no app secret, so the signature cannot be checked.'
+        reauthorization_required: 'The inbox must be connected to Meta again.'
+        unused_event: 'Type of event that Chatwoot does not use.'
+        invalid_app_signature: 'The signature does not match: the event came from another Meta app or the app secret in the inbox is wrong.'
+        facebook_app_secret_missing: 'Instagram/Facebook: app secret not configured.'
+        facebook_refused: 'Instagram/Facebook: the signature does not match or the app secret is not configured.'
+        unauthorized: 'The signature or the token of the webhook does not match.'
+        old_url: 'Old webhook address. Use the single address shown in the inbox.'
