@@ -414,6 +414,7 @@ pending:
       - DELETE /api/v1/accounts/:account_id/crm/ai_agents/:id/draft
       - POST /api/v1/accounts/:account_id/crm/ai_agents/:id/publish
       - POST /api/v1/accounts/:account_id/crm/ai_agents/:id/test
+      - POST /api/v1/accounts/:account_id/crm/ai_agents/:id/test_media
       - POST /api/v1/accounts/:account_id/crm/ai_agents/:ai_agent_id/versions/:id/restore
       - GET /api/v1/accounts/:account_id/crm/ai_agents/:ai_agent_id/versions
       - GET /api/v1/accounts/:account_id/crm/ai_agents/:ai_agent_id/versions/:id
@@ -448,9 +449,13 @@ pending:
       - PATCH /api/v1/accounts/:account_id/crm/knowledge_files/:id
       - DELETE /api/v1/accounts/:account_id/crm/knowledge_files/:id
       - GET /api/v1/accounts/:account_id/crm/contact_memories
+      - GET /api/v1/accounts/:account_id/crm/company_memories
       - POST /api/v1/accounts/:account_id/crm/contact_memories
+      - POST /api/v1/accounts/:account_id/crm/company_memories
       - PATCH /api/v1/accounts/:account_id/crm/contact_memories/:id
+      - PATCH /api/v1/accounts/:account_id/crm/company_memories/:id
       - DELETE /api/v1/accounts/:account_id/crm/contact_memories/:id
+      - DELETE /api/v1/accounts/:account_id/crm/company_memories/:id
       - POST /api/v1/accounts/:account_id/crm/knowledge_suggestions/:id/approve
       - POST /api/v1/accounts/:account_id/crm/knowledge_suggestions/:id/reject
       - GET /api/v1/accounts/:account_id/crm/knowledge_suggestions
