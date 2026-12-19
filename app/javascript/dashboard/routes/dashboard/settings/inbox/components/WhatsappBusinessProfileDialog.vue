@@ -61,6 +61,7 @@ const current = reactive({});
 const picture = ref(null);
 const pictureUrl = ref('');
 const pictureError = ref('');
+const isEmailInvalid = ref(false);
 const isSaving = ref(false);
 const saved = ref([]);
 const failed = ref([]);
@@ -109,7 +110,16 @@ const willBeCleared = field =>
 
 const hasFailed = field => failed.value.some(item => item.field === field);
 
-const messageType = field => (hasFailed(field) ? 'error' : 'info');
+const isRefused = field => field === 'email' && isEmailInvalid.value;
+
+const messageType = field =>
+  hasFailed(field) || isRefused(field) ? 'error' : 'info';
+
+// The browser still holds the form, but its own warning is in the language of the browser.
+const refuseEmail = event => {
+  event.target.focus();
+  isEmailInvalid.value = true;
+};
 
 const removePicture = () => {
   if (pictureUrl.value) URL.revokeObjectURL(pictureUrl.value);
@@ -148,6 +158,7 @@ const open = () => {
   removePicture();
   saved.value = [];
   failed.value = [];
+  isEmailInvalid.value = false;
   loadFields(props.profile, [...TEXT_FIELDS, 'vertical']);
   dialogRef.value.open();
 };
@@ -309,8 +320,11 @@ defineExpose({ open });
           v-model="form[field]"
           :type="field === 'email' ? 'email' : 'text'"
           :label="fieldLabel(field)"
+          :message="isRefused(field) ? t(`${BASE_KEY}.EMAIL_ERROR`) : ''"
           :message-type="messageType(field)"
           :disabled="isSaving"
+          @invalid.prevent="refuseEmail"
+          @input="isEmailInvalid = false"
         />
         <TextArea
           v-else
