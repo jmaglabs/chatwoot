@@ -7,6 +7,33 @@ class SuperAdmin::InstanceStatusesController < SuperAdmin::ApplicationController
     redis_metrics
     chatwoot_edition
     instance_meta
+    database_backup
+  end
+
+  # Off-site database copy: run the copy or its check now, without waiting for the schedule.
+  def run_database_backup
+    enqueue_database_job(Internal::DatabaseOffsiteBackupJob)
+  end
+
+  def run_database_restore_check
+    enqueue_database_job(Internal::DatabaseBackupRestoreCheckJob)
+  end
+
+  private
+
+  def database_backup
+    settings = DatabaseBackups::Settings.new
+    @database_backup = { enabled: settings.enabled?, retention_days: settings.retention_days,
+                         status: DatabaseBackups::Status.read }
+  end
+
+  def enqueue_database_job(job)
+    unless DatabaseBackups::Settings.new.enabled?
+      return redirect_to(super_admin_instance_status_path, alert: t('database_backups.super_admin.not_configured'))
+    end
+
+    job.perform_later
+    redirect_to super_admin_instance_status_path, notice: t('database_backups.super_admin.queued')
   end
 
   def chatwoot_edition

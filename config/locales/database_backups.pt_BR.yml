@@ -1,0 +1,47 @@
+pt_BR:
+  database_backups:
+    mailer:
+      subject:
+        backup: '[%{brand_name}] A cópia diária do banco falhou'
+        restore_check: '[%{brand_name}] O teste mensal da cópia do banco falhou'
+        prune: '[%{brand_name}] A limpeza das cópias antigas do banco falhou'
+      title:
+        backup: 'A cópia diária do banco falhou'
+        restore_check: 'O teste mensal da cópia do banco falhou'
+        prune: 'A limpeza das cópias antigas do banco falhou'
+      body:
+        backup: 'A cópia do banco fora do servidor não terminou bem. Confira o motivo abaixo e a página Saúde da instância no Super Admin. Enquanto isso, as cópias anteriores continuam guardadas.'
+        restore_check: 'O teste mensal não conseguiu ler a cópia mais nova do banco. Confira o motivo abaixo e a página Saúde da instância no Super Admin.'
+        prune: 'A cópia de hoje foi enviada e está guardada, mas as cópias antigas não foram apagadas. Nada se perdeu, só ocupa mais espaço no armazenamento. Confira o motivo abaixo.'
+      reason: 'Motivo'
+      button: 'Abrir Saúde da instância'
+    super_admin:
+      title: 'Cópia externa do banco'
+      description: 'Uma cópia por dia (07:00 UTC) no armazenamento externo, guardada por %{days} dias, com teste mensal.'
+      states:
+        ok: 'Em dia'
+        failed: 'Falhou'
+        stale: 'Atrasada'
+        never: 'Nenhuma cópia ainda'
+        disabled: 'Desligada'
+      restore_states:
+        ok: 'Aprovado'
+        failed: 'Falhou'
+        never: 'Ainda não rodou'
+      labels:
+        last_success: 'Última cópia'
+        file: 'Arquivo'
+        size: 'Tamanho'
+        tables: 'Tabelas'
+        last_error: 'Último erro'
+        last_failure: 'Última falha'
+        pruned: 'Cópias antigas apagadas na última vez'
+        prune_error: 'Erro na limpeza'
+        restore_check: 'Teste mensal'
+        restore_checked_at: 'Último teste'
+        restore_error: 'Erro do teste'
+        never: 'nunca'
+      run_now: 'Fazer cópia agora'
+      run_restore_check: 'Testar a cópia agora'
+      queued: 'Pedido enviado. Atualize a página em alguns minutos para ver o resultado.'
+      not_configured: 'A cópia externa está desligada ou sem bucket configurado.'
