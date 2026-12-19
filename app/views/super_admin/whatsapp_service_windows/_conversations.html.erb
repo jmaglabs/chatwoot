@@ -1,0 +1,18 @@
+<p class="max-w-3xl break-words text-body-main text-n-slate-11"><%= window_text("lookup.description") %></p>
+<%= form_with url: super_admin_whatsapp_service_window_path, method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
+  <%= form.hidden_field :view, value: "conversations" %>
+  <% %i[account conversation].each do |field| %>
+    <div class="w-full min-w-0 sm:w-44">
+      <%= form.label field, window_text("lookup.#{field}"), class: "mb-1 block text-label text-n-slate-12" %>
+      <%= form.number_field field, value: params[field], min: 1, required: true, inputmode: "numeric", class: ui(:input) %>
+    </div>
+  <% end %>
+  <%= render "button", label: window_text("lookup.button"), submit: form, name: nil %>
+<% end %>
+
+<% if @state %>
+  <%= render "super_admin/whatsapp_service_windows/conversation" %>
+<% elsif @searched %>
+  <% reason = @conversation ? "without_window" : "not_found" %>
+  <%= render "empty_state", icon: "i-lucide-search-x", title: window_text("lookup.#{reason}.title"), description: window_text("lookup.#{reason}.text") %>
+<% end %>

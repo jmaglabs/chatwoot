@@ -8,6 +8,13 @@ class Whatsapp::ServiceWindow::Settings
   # What to do when Meta sends an event without its time.
   MISSING_TIME_CHOICES = %w[use_received_time ignore_event].freeze
   SWITCHES = %w[automatic_control free_entry_point_enabled call_events_enabled show_window_info].freeze
+  # What an event can do, as the screen offers it.
+  EVENT_CHOICES = {
+    'opens_and_renews' => { 'opens' => true, 'renews' => true },
+    'opens' => { 'opens' => true, 'renews' => false },
+    'renews' => { 'opens' => false, 'renews' => true },
+    'none' => { 'opens' => false, 'renews' => false }
+  }.freeze
   DEFAULTS = {
     'automatic_control' => true,
     'standard_hours' => 24,
@@ -84,5 +91,21 @@ class Whatsapp::ServiceWindow::Settings
     return true if Whatsapp::ServiceWindow::Policy.locked?(event_type)
 
     call_events_enabled? && values.dig('events', event_type, action)
+  end
+
+  # What was chosen for the event, and what Meta's rule fixes for the locked ones.
+  def event_choice(event_type)
+    return Whatsapp::ServiceWindow::Policy.allowed?(event_type) ? 'opens_and_renews' : 'none' if Whatsapp::ServiceWindow::Policy.locked?(event_type)
+
+    EVENT_CHOICES.key(values['events'][event_type])
+  end
+
+  # What the system really does with the event now, after the general switches and Meta's rule.
+  # Without the automatic control only the last message of the customer counts, as before this feature.
+  def effective_choice(event_type)
+    return event_choice(event_type) if event_type == 'customer_message'
+    return 'none' unless automatic_control?
+
+    EVENT_CHOICES.key(%w[opens renews].index_with { |action| applies?(event_type, action) })
   end
 end

@@ -29,7 +29,7 @@ module SuperAdmin::NavigationHelper
   }.freeze
 
   def settings_open?
-    controller_name.in? %w[settings app_configs whatsapp_providers new_account_modules smtp_settings]
+    controller_name.in? %w[settings app_configs whatsapp_providers new_account_modules smtp_settings whatsapp_service_windows]
   end
 
   def monitor_open?
@@ -69,9 +69,9 @@ module SuperAdmin::NavigationHelper
     overview = { label: t('super_admin.navigation.overview'), url: super_admin_settings_path, icon: 'i-lucide-layout-grid',
                  active: controller_name == 'settings' }
 
-    menu_settings_pages.map do |feature_key, attrs|
+    menu_settings_pages.flat_map do |feature_key, attrs|
       group_key = SETTINGS_GROUPS.keys.find { |key| SETTINGS_GROUPS[key].include?(feature_key) }
-      next whatsapp_nav_item(current_config, group_key) if feature_key == 'waha'
+      next [whatsapp_nav_item(current_config, group_key), whatsapp_service_window_nav_item(group_key)] if feature_key == 'waha'
 
       { label: attrs['name'], url: settings_page_url(attrs['config_key']), group: (t(group_key) if group_key),
         icon: attrs['icon'], active: attrs['config_key'] == current_config && !SuperAdmin::WhatsappProvidersHelper.hub_config?(current_config) }
