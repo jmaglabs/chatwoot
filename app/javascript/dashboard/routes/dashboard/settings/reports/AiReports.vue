@@ -25,6 +25,8 @@ const REASONS = [
   'customer_asked',
   'ai_unavailable',
   'reply_limit',
+  'audio_unread',
+  'photo_unread',
   'manual',
   'followup',
   'case_escalated',

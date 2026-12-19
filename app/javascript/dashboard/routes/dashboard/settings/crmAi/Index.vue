@@ -26,6 +26,7 @@ const FEATURE_LABELS = {
   router: () => t('CRM_AI.FEATURES.ROUTER'),
   reply_suggestion: () => t('CRM_AI.FEATURES.REPLY_SUGGESTION'),
   classify_reply: () => t('CRM_AI.FEATURES.CLASSIFY_REPLY'),
+  audio_transcription: () => t('CRM_AI.FEATURES.AUDIO_TRANSCRIPTION'),
   self_learning: () => t('CRM_AI.FEATURES.SELF_LEARNING'),
   instruction_coach: () => t('CRM_AI.FEATURES.INSTRUCTION_COACH'),
   faq_answer: () => t('CRM_AI.FEATURES.FAQ_ANSWER'),

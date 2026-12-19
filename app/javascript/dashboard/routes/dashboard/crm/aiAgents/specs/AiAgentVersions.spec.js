@@ -193,6 +193,12 @@ describe('AI agent versions', () => {
     return find(wrapper, 'ai-agent-version-config').text();
   };
 
+  it('says in words which customer files a version reads', async () => {
+    const text = await openVersion({ hear_audio: true, see_images: false });
+    expect(text).toContain('CRM_AI_AGENTS.MEDIA.YES');
+    expect(text).toContain('CRM_AI_AGENTS.MEDIA.NO');
+  });
+
   it('names what a version chose from the knowledge base, even what is gone', async () => {
     const chosen = {
       knowledge_scope: 'selected',

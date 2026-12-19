@@ -38,6 +38,11 @@ module Crm::AiAgents
                           source_id: source_message_id, sender: agent.agent_bot)
   end
 
+  # What the AI writes for the people of the account.
+  def self.in_account_language(account, &)
+    I18n.with_locale(I18n.locale_available?(account.locale.to_s) ? account.locale : I18n.default_locale, &)
+  end
+
   # Why a queued AI answer must not go out any more, or nil: a person is
   # assigned, the AI was paused (handoff or human reply), the conversation was
   # closed or the inbox has no AI agent any more since the answer was queued.

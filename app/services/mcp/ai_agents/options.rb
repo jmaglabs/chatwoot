@@ -18,7 +18,7 @@ class Mcp::AiAgents::Options
     ready = Crm::Ai::AccountProvider.ready_providers(@account)
     Crm::Ai::AccountProvider::PROVIDERS.map do |provider|
       { provider: provider, has_key: ready.include?(provider), suggested_model: Crm::Ai::AccountProvider.default_model_for(provider),
-        models: Crm::Ai::Pricing.models_for(provider) }
+        models: Crm::Ai::Pricing.models_for(provider), takes_audio: Crm::Ai::ModelOptions.takes_audio?(provider) }
     end
   end
 

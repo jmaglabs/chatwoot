@@ -26,6 +26,12 @@ RSpec.describe CrmAiAgentListener do
     expect { message(message_type: :incoming, sender: conversation.contact, content: 'Oi') }.not_to have_enqueued_job(Crm::AiAgents::MessageJob)
   end
 
+  it 'schedules an answer for a message without text only when an agent hears audios or sees photos' do
+    expect { message(message_type: :incoming, sender: conversation.contact, content: nil) }.not_to have_enqueued_job(Crm::AiAgents::MessageJob)
+    agent.update!(see_images: true)
+    expect { message(message_type: :incoming, sender: conversation.contact, content: nil) }.to have_enqueued_job(Crm::AiAgents::MessageJob)
+  end
+
   it 'pauses the AI when a person replies in public, and gives it back when the conversation is resolved' do
     message(message_type: :outgoing, sender: human, content: 'Oi, sou a Ana')
 

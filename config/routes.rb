@@ -123,6 +123,7 @@ Rails.application.routes.draw do
                 delete :draft, action: :discard_draft
                 post :publish
                 post :test
+                post :test_media
               end
               resources :versions, only: [:index, :show], controller: 'ai_agent_versions' do
                 post :restore, on: :member

@@ -32,6 +32,10 @@ module Crm::Ai::Pricing
       'gemini-2.5-pro' => [1.25, 10.00], 'gemini-2.5-flash' => [0.30, 2.50], 'gemini-2.5-flash-lite' => [0.10, 0.40]
     }
   }.freeze
+  # Models that charge the audio they receive apart from the text: USD per 1M input tokens.
+  AUDIO_INPUT = { 'gemini-2.5-flash' => 1.00, 'gemini-2.5-flash-lite' => 0.30, 'gemini-3.1-flash-lite' => 0.50 }.freeze
+  # Models that charge a transcription by the length of the audio: USD per minute.
+  AUDIO_PER_MINUTE = { 'gpt-transcribe' => 0.0045 }.freeze
   UNKNOWN_MODEL_PRICE = [10.00, 50.00].freeze
   TOKENS_PER_UNIT = 1_000_000
 
@@ -61,6 +65,17 @@ module Crm::Ai::Pricing
     # Cost in US dollar cents, 6 decimals.
     def cost_cents(model:, input_tokens:, output_tokens:)
       input_price, output_price = price_for(model)
+      usd = ((input_tokens.to_i * input_price.to_d) + (output_tokens.to_i * output_price.to_d)) / TOKENS_PER_UNIT
+      (usd * 100).round(6)
+    end
+
+    # Cost of turning an audio into text, in US dollar cents.
+    def audio_cost_cents(model:, seconds:, input_tokens:, output_tokens:)
+      per_minute = AUDIO_PER_MINUTE[model.to_s]
+      return (seconds.to_d / 60 * per_minute.to_d * 100).round(6) if per_minute
+
+      input_price, output_price = price_for(model)
+      input_price = AUDIO_INPUT.fetch(base_name(model.to_s), input_price)
       usd = ((input_tokens.to_i * input_price.to_d) + (output_tokens.to_i * output_price.to_d)) / TOKENS_PER_UNIT
       (usd * 100).round(6)
     end

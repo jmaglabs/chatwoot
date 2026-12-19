@@ -77,6 +77,8 @@ export const emptyAgent = () => ({
   handoff_team_id: null,
   handoff_assignee_id: null,
   handoff_message: '',
+  hear_audio: false,
+  see_images: false,
 });
 
 export const formFromAgent = agent => ({
@@ -133,6 +135,8 @@ export const buildConfig = form => ({
   handoff_team_id: idOrNull(form.handoff_team_id),
   handoff_assignee_id: idOrNull(form.handoff_assignee_id),
   handoff_message: form.handoff_message.trim(),
+  hear_audio: Boolean(form.hear_audio),
+  see_images: Boolean(form.see_images),
 });
 
 // The limit is of the inbox, for the whole conversation.
@@ -159,6 +163,20 @@ export const providerChoiceProblem = (form, saved, data) => {
   if (data && !ready.length) return 'NO_KEY';
   if (!form.provider) return 'PROVIDER';
   return (form.model || '').trim() ? null : 'MODEL';
+};
+
+// Options turned on that the provider or the model of the agent is known to
+// refuse. providers: the ones of the CRM AI settings endpoint.
+export const refusedMedia = (form, providers) => {
+  const provider = (providers || []).find(item => item.id === form.provider);
+  if (!provider) return [];
+  const isListed = list => (list || []).includes((form.model || '').trim());
+  const refuses = {
+    hear_audio:
+      provider.takes_audio === false || isListed(provider.models_without_audio),
+    see_images: isListed(provider.models_without_images),
+  };
+  return Object.keys(refuses).filter(field => form[field] && refuses[field]);
 };
 
 // Why AI agents cannot answer yet, from the CRM AI settings endpoint, or null.

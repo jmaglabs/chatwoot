@@ -8,11 +8,13 @@
 #   DELETE /ai_agents/:id/draft
 #   POST   /ai_agents/:id/publish  publishes the fields sent, or the saved draft
 #   POST   /ai_agents/:id/test     one answer for a made-up conversation; sends nothing
+#   POST   /ai_agents/:id/test_media  reads an audio or a photo (file) for the test conversation
 class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseController
   include CrmAiAgentErrors
 
   requires_account_module :ai_agents
-  PERMITTED = %i[name role provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message].freeze
+  PERMITTED = %i[name role provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message
+                 hear_audio see_images].freeze
   LISTS = %i[capabilities route_agent_ids knowledge_item_ids knowledge_file_ids].freeze
 
   before_action :fetch_agent, except: %i[index create]
@@ -68,15 +70,30 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
 
   def test
     authorize @agent, :update?
-    messages = params.permit(messages: %i[role content])[:messages]
+    messages = params.permit(messages: %i[role content kind photo])[:messages]
     run = Crm::AiAgents::TestRun.new(agent: @agent, messages: messages, config: config_params(params.fetch(:config, {})),
                                      answering_id: params[:answering_id], transfers: params[:transfers])
     render json: { payload: run.perform }
   rescue Crm::AiAgents::TestRun::InvalidConversation
-    render json: { message: CrmAiAgent.error_text(:test_message_blank) }, status: :unprocessable_entity
+    render_test_error(:test_message_blank)
+  rescue Crm::AiAgents::TestMedia::PhotoGone
+    render_test_error(:test_photo_gone)
+  end
+
+  def test_media
+    authorize @agent, :update?
+    media = Crm::AiAgents::TestMedia.new(agent: @agent, file: params[:file], config: config_params(params.fetch(:config, {})),
+                                         answering_id: params[:answering_id])
+    render json: { payload: media.perform }
+  rescue Crm::AiAgents::TestMedia::Refused => e
+    render_test_error(e.message)
   end
 
   private
+
+  def render_test_error(key)
+    render json: { message: CrmAiAgent.error_text(key) }, status: :unprocessable_entity
+  end
 
   def agent_scope
     CrmAiAgent.where(account_id: Current.account.id).includes(:inboxes, :route_targets, :handoff_team, :handoff_assignee,
