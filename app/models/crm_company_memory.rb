@@ -44,9 +44,9 @@ class CrmCompanyMemory < ApplicationRecord
 
   private
 
-  # A text that is not a date would be saved as "always holds".
+  # A text that is not a date would be saved as "always holds", and "infinity" is no day to show.
   def valid_until_is_a_date
-    return if valid_until.present? || valid_until_before_type_cast.blank?
+    return if valid_until_before_type_cast.blank? || (valid_until.is_a?(Date) && valid_until.year.between?(1, 9999))
 
     errors.add(:valid_until, self.class.error_text(:valid_until_invalid))
   end
