@@ -64,6 +64,8 @@ class Mcp::AiAgents::WritingGuide
     [
       '"Agents you can pass to": only with route_agent_ids of agents that are on.',
       '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids.',
+      '"Company memory": short facts and the way of speaking that every agent of the account gets in every answer, whatever its ' \
+      'knowledge_scope. Administrators write them in the app; do not repeat them in the instructions.',
       '"Company knowledge base": the articles this agent reads (knowledge_scope) that are on, up to ' \
       "#{Crm::Ai::Context::KNOWLEDGE_CHARS} characters. When they do not all fit, the " \
       'ones that share more words with the last customer messages go first, and words of the title count double.',

@@ -40,6 +40,7 @@ RSpec.describe Crm::AiAgents::RunRecorder do
 
   it 'keeps what was read, the call with its cost and the answer, never a text of the conversation' do
     create(:crm_knowledge_item, account: account, title: 'Frete', content: 'Frete grátis.')
+    create(:crm_company_memory, account: account)
     message = customer_says('Quanto é o frete para o Centro?')
     allow(client).to receive(:chat).and_return(success('É grátis para você.'))
 
@@ -49,7 +50,8 @@ RSpec.describe Crm::AiAgents::RunRecorder do
     expect(run).to have_attributes(account: account, conversation: conversation, crm_ai_agent: agent, kind: 'message', source_id: message.id,
                                    outcome: 'replied', problem: nil, input_tokens: 900, output_tokens: 80, cost_cents: 0.25)
     expect(run.finished_at).to be_present
-    expect(run.steps).to match([{ 'type' => 'context', 'agent' => 'Luna', 'messages' => 1, 'articles' => 1, 'files' => 0, 'notes' => 0 },
+    expect(run.steps).to match([{ 'type' => 'context', 'agent' => 'Luna', 'messages' => 1, 'articles' => 1, 'files' => 0, 'notes' => 0,
+                                  'company' => 1 },
                                 hash_including('type' => 'model', 'agent' => 'Luna', 'model' => 'gpt-6-luna', 'cost_cents' => 0.25),
                                 { 'type' => 'reply', 'agent' => 'Luna' }])
     expect(run.steps.to_json).not_to match(/frete|grátis/i)

@@ -137,6 +137,13 @@ const GO_TO_COMMANDS = [
     routeName: 'crm_ai_knowledge',
   },
   {
+    id: 'goto_ai_memory',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_MEMORY',
+    section: SECTION_AI,
+    icon: 'i-lucide-brain',
+    routeName: 'crm_ai_memory',
+  },
+  {
     id: 'goto_ai_runs',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_RUNS',
     section: SECTION_AI,

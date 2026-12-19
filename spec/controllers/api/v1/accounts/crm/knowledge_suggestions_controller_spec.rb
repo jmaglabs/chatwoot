@@ -63,6 +63,17 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
     expect(CrmContactMemory.last).to have_attributes(source: 'ai_suggestion', source_conversation_id: conversation.id)
   end
 
+  it 'approves a fact of the company memory' do
+    fact = create(:crm_knowledge_suggestion, :company_memory, account: account)
+    get path, headers: admin.create_new_auth_token
+    expect(response.parsed_body['payload'].first).to include('kind' => 'company_memory', 'content' => fact.content)
+    expect(response.parsed_body['meta']).to include('max_company_memory' => 300)
+
+    post "#{path}/#{fact.id}/approve", headers: admin.create_new_auth_token, as: :json
+
+    expect(response.parsed_body['company_memory']).to eq('id' => CrmCompanyMemory.last.id, 'content' => fact.content)
+  end
+
   describe 'instruction suggestions' do
     let(:ai_agent) { create(:crm_ai_agent, account: account, name: 'Vendas', instructions: 'Seja cordial.') }
     let!(:instruction) do

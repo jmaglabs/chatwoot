@@ -162,7 +162,13 @@ describe('AiRunsPage', () => {
       data: {
         payload: {
           steps: [
-            { type: 'context', messages: 3, articles: 1, notes: 0 },
+            {
+              type: 'context',
+              messages: 3,
+              articles: 1,
+              notes: 0,
+              company: 2,
+            },
             {
               type: 'context',
               agent: 'Nina',
@@ -214,7 +220,7 @@ describe('AiRunsPage', () => {
         .findAll(id('ai-run-step'))
         .map(item => item.element.firstChild.data.trim())
     ).toEqual([
-      'Read the conversation. Messages: 3. Knowledge base articles: 1. Contact notes: 0.',
+      'Read the conversation. Messages: 3. Knowledge base articles: 1. Contact notes: 0. Company memory: 2.',
       'Nina read the conversation. Messages: 3. Knowledge base articles: 2. Contact notes: 0. Knowledge base files: 1.',
       'Luna asked the AI.',
       'Luna asked the AI and got an error: Unknown provider error.',

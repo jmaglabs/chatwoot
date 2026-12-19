@@ -57,6 +57,7 @@
       "EMPTY": "No step was recorded.",
       "CONTEXT": "Read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
       "CONTEXT_BY": "{agent} read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
+      "CONTEXT_COMPANY": "Company memory: {company}.",
       "CONTEXT_FILES": "Knowledge base files: {files}.",
       "MODEL": "{agent} asked the AI.",
       "MODEL_ERROR": "{agent} asked the AI and got an error: {error}.",

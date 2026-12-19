@@ -62,6 +62,14 @@ RSpec.describe Crm::SupportCases do
       expect(Crm::Ai::Client).to have_received(:new).with(hash_including(account: account, source: agent, agent: agent))
     end
 
+    it 'knows the company memory when it writes' do
+      create(:crm_company_memory, account: account, content: 'Tratamos o cliente por você.')
+      reply
+      deliver
+
+      expect(client).to have_received(:chat).with(hash_including(system: include('Tratamos o cliente por você.')))
+    end
+
     it 'sends once on a double click, a repeated request and a repeated job' do
       reply(token: 'click-1')
       reply(token: 'click-1')

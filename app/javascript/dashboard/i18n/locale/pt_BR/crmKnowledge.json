@@ -69,6 +69,32 @@
       }
     }
   },
+  "CRM_COMPANY_MEMORY": {
+    "PAGE_TITLE": "Memória da empresa",
+    "INTRO": "Fatos curtos que todos os agentes de IA sabem.",
+    "NEW": "Novo fato",
+    "COUNT": "{count} de {max} fatos, {used} em uso",
+    "CONTENT_LABEL": "Fato",
+    "CONTENT_PLACEHOLDER": "Ex.: Atendemos de segunda a sexta, das 9h às 18h.",
+    "VALID_UNTIL_LABEL": "Vale até (opcional)",
+    "VALID_UNTIL": "Vale até {date}",
+    "EXPIRED": "Venceu em {date}",
+    "ACTIVE": "Usar este fato",
+    "OFF": "Desligado",
+    "SAVE": "Salvar",
+    "CANCEL": "Cancelar",
+    "EDIT": "Editar",
+    "DELETE": "Excluir",
+    "CONFIRM_DELETE": "Excluir este fato?",
+    "SAVED": "Fato salvo.",
+    "DELETED": "Fato excluído.",
+    "SAVED_BY": "{name}, {date}",
+    "EMPTY": "Nenhum fato ainda",
+    "EMPTY_HINT": "Por exemplo: horário, endereço e jeito de falar.",
+    "LOAD_ERROR": "Não foi possível carregar a memória da empresa.",
+    "RETRY": "Tentar de novo",
+    "GENERIC_ERROR": "Não foi possível salvar. Tente de novo."
+  },
   "CRM_CONTACT_MEMORY": {
     "TITLE": "Memória da IA",
     "HINT": "Notas que a IA do CRM usa ao responder este contato. Não escreva senhas nem dados sensíveis.",
@@ -88,12 +114,12 @@
   },
   "CRM_KNOWLEDGE_SUGGESTIONS": {
     "TITLE": "Aprender com as conversas",
-    "HINT": "Uma vez por dia a IA lê as conversas resolvidas que a sua equipe respondeu e sugere artigos e notas sobre o contato. Também lê as conversas que um agente de IA passou para uma pessoa e sugere o que acrescentar às instruções desse agente. Nada entra na base de conhecimento, nas notas do contato ou nas instruções sem a aprovação de um administrador. Usa o orçamento de IA da conta.",
+    "HINT": "Uma vez por dia a IA lê as conversas resolvidas que a sua equipe respondeu e sugere artigos, notas sobre o contato e fatos da empresa. Também lê as conversas que um agente de IA passou para uma pessoa e sugere o que acrescentar às instruções desse agente. Nada passa a valer sem a aprovação de um administrador. Usa o orçamento de IA da conta.",
     "ON": "Aprender com as conversas está ligado. As sugestões chegam uma vez por dia.",
     "OFF": "Aprender com as conversas está desligado.",
     "AI_BLOCKED": "Ligado, mas a IA do CRM está pausada, sem API key ou no limite mensal: nenhuma sugestão chega enquanto isso. Configure a API key em Configurações › Inteligência artificial e o limite em Agente de IA › Custos e uso.",
     "EMPTY_ON": "Nenhuma sugestão esperando. As novas chegam uma vez por dia.",
-    "EMPTY_OFF": "Ligue para receber sugestões de artigos, notas do contato e instruções para os agentes de IA tiradas das conversas.",
+    "EMPTY_OFF": "Ligue para receber sugestões de artigos, notas do contato, fatos da empresa e instruções para os agentes de IA tiradas das conversas.",
     "FROM_CONVERSATION": "Da conversa #{id}",
     "NO_CONVERSATION": "Conversa excluída",
     "APPROVE": "Aprovar",
@@ -120,6 +146,10 @@
     "INSTRUCTION_LABEL": "Texto a adicionar às instruções",
     "APPROVED_INSTRUCTION": "Texto adicionado às instruções do agente {name}.",
     "INSTRUCTION_HISTORY": "Instrução para o agente {name}: {title}",
-    "NO_AGENT": "agente de IA"
+    "NO_AGENT": "agente de IA",
+    "COMPANY_BADGE": "Memória da empresa",
+    "COMPANY_LABEL": "Fato",
+    "APPROVED_COMPANY": "Fato salvo na memória da empresa.",
+    "COMPANY_HISTORY": "Memória da empresa: {content}"
   }
 }
