@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -9,13 +10,18 @@ import SetupAssistant from './SetupAssistant.vue';
 // Step 3: the assistant that interviews the administrator and proposes the
 // company knowledge and the first agent, or the screens to do it by hand.
 // Those open in another tab so this page keeps its place.
-defineProps({
+const props = defineProps({
   hasKey: { type: Boolean, default: false },
   agentsCount: { type: Number, default: 0 },
   // Providers the assistant may use: [{ id, model }], cheapest first.
   assistantProviders: { type: Array, default: () => [] },
 });
 const emit = defineEmits(['changed']);
+
+// The "rather do it yourself" title only makes sense under the assistant.
+const showAssistant = computed(
+  () => props.hasKey && props.assistantProviders.length > 0
+);
 
 const { t } = useI18n();
 const router = useRouter();
@@ -57,12 +63,13 @@ const openInNewTab = name => {
     </p>
 
     <SetupAssistant
-      v-if="hasKey && assistantProviders.length"
+      v-if="showAssistant"
       :providers="assistantProviders"
       @created="emit('changed')"
     />
 
     <h3
+      v-if="showAssistant"
       class="mb-0 text-heading-3 text-n-slate-12 break-words"
       data-testid="setup-agent-manual"
     >
