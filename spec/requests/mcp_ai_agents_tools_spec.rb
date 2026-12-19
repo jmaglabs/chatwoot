@@ -108,12 +108,17 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       expect(agent.draft).to include('instructions' => 'Nova regra', 'handoff_team_id' => team.id)
     end
 
-    it 'leaves the own knowledge text of the agent alone: facts go in the knowledge base' do
-      expect(refusal(save(revision: read['revision'], knowledge: 'Da IA'))).to include('Unknown argument: knowledge')
-      expect(refusal(call_tool('create_ai_agent', name: 'x', provider: 'openai', model: 'gpt-6-luna', knowledge: 'Da IA')))
-        .to include('Unknown argument: knowledge')
-      expect(agent.reload).to have_attributes(draft: nil, knowledge: 'Abrimos das 9h às 18h.')
-      expect(data(call_tool('list_options'))['limits']).not_to include('knowledge')
+    it 'does not write what a person decides: the own knowledge text, the inboxes and the limit of answers' do
+      revision = read['revision']
+      { knowledge: 'Da IA', max_replies_per_conversation: 200, inbox_ids: [inbox.id] }.each do |field, value|
+        expect(refusal(save(revision: revision, **{ field => value }))).to include("Unknown argument: #{field}.")
+        expect(refusal(call_tool('create_ai_agent', name: 'x', provider: 'openai', model: 'gpt-6-luna', **{ field => value })))
+          .to include("Unknown argument: #{field}.")
+      end
+
+      expect(agent.reload).to have_attributes(draft: nil, knowledge: 'Abrimos das 9h às 18h.', inboxes: [])
+      expect(CrmAiAgent.where(account: account)).to eq([agent])
+      expect(data(call_tool('list_options'))['limits']).not_to include('knowledge', 'max_replies_per_conversation')
     end
 
     it 'refuses to overwrite what a person changed after the read' do

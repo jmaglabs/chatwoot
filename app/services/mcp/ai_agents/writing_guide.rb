@@ -76,7 +76,7 @@ class Mcp::AiAgents::WritingGuide
       "An answer has up to #{Crm::AiAgents::Prompt::MAX_TOKENS} tokens and goes out as chat messages: prefer short plain text.",
       "Up to #{Crm::AiAgents::Actions::MAX_CALLS} actions are applied per answer; each one leaves a private note for the team.",
       'handoff ends the turn of the agent: the customer receives handoff_message, not the answer of the model.',
-      'After max_replies_per_conversation answers the conversation goes to a person.',
+      'There is a limit of answers per conversation; after it the conversation goes to a person. You can read the limit, not change it.',
       'transfer_to_agent makes the other agent answer the same customer message, with its own instructions.',
       'provide_case_answer appears by itself when the team asked the customer something in a case.'
     ]

@@ -49,8 +49,7 @@ class Mcp::AiAgents::Options
 
   def limits
     { name: 80, instructions: CrmAiAgent::MAX_INSTRUCTIONS, routing_description: CrmAiAgent::MAX_ROUTING_DESCRIPTION,
-      handoff_message: CrmAiAgent::MAX_HANDOFF_MESSAGE,
-      max_replies_per_conversation: [1, 200], article_title: CrmKnowledgeItem::MAX_TITLE, article_content: CrmKnowledgeItem::MAX_CONTENT,
-      articles: CrmKnowledgeItem::MAX_PER_ACCOUNT }
+      handoff_message: CrmAiAgent::MAX_HANDOFF_MESSAGE, article_title: CrmKnowledgeItem::MAX_TITLE,
+      article_content: CrmKnowledgeItem::MAX_CONTENT, articles: CrmKnowledgeItem::MAX_PER_ACCOUNT }
   end
 end

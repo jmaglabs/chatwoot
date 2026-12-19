@@ -3,7 +3,8 @@ module Mcp::AiAgents::ToolFields
   Agent = CrmAiAgent
 
   # The fields of Crm::AiAgents::Config an external AI can write. Not the own knowledge text of the
-  # agent: facts go in the knowledge base.
+  # agent (facts go in the knowledge base), nor its inboxes or how many answers it gives: a person
+  # decides where it works and how much.
   CONFIG = {
     name: { type: 'string', maxLength: 80, description: 'Shown to customers as the sender and used in the prompt ("You are {name}").' },
     role: { type: 'string', enum: Agent::ROLES,
@@ -20,8 +21,6 @@ module Mcp::AiAgents::ToolFields
     handoff_assignee_id: { type: %w[integer null], description: 'Person that receives the conversation when the agent passes it on.' },
     handoff_message: { type: %w[string null], maxLength: Agent::MAX_HANDOFF_MESSAGE,
                        description: 'Sent to the customer when the conversation goes to a person.' },
-    max_replies_per_conversation: { type: 'integer', minimum: 1, maximum: 200,
-                                    description: 'After this many answers the conversation goes to a person.' },
     route_agent_ids: { type: 'array', items: { type: 'integer' }, description: 'Agents this one may pass a conversation to.' }
   }.freeze
 
