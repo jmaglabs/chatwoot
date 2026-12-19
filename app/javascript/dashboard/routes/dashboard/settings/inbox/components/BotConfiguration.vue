@@ -7,25 +7,34 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import SelectInput from 'dashboard/components-next/select/Select.vue';
 import ConfirmDialog from 'dashboard/components-next/dialog/Dialog.vue';
 import InboxAiAgents from 'dashboard/routes/dashboard/crm/aiAgents/components/InboxAiAgents.vue';
+import InboxChatbots from 'dashboard/routes/dashboard/crm/chatbots/components/InboxChatbots.vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { isAccountModuleOff } from 'dashboard/helper/accountModules';
 
 const MODES = {
   INTERNAL: 'crm_ai_agents',
   EXTERNAL: 'external_bot',
+  CHATBOT: 'chatbot',
+  CHATBOT_AI: 'chatbot_and_ai',
   NONE: 'none',
 };
 
+// Modes where the internal AI agents and the chatbots answer.
+const AI_MODES = [MODES.INTERNAL, MODES.CHATBOT_AI];
+const CHATBOT_MODES = [MODES.CHATBOT, MODES.CHATBOT_AI];
+
 // Inbox automation tab. Each inbox uses ONE mode: internal AI (one agent, or one
 // router that chooses between agents), one external bot (webhook, API or MCP: Claude, Codex
-// and others) or none. The backend refuses both at once; here the other mode
-// must be removed before the chosen one can be set. "None" asks first and then
-// turns off what is connected. Agents and bots only count once connected: until
-// then the inbox is still on "None".
+// and others), chatbots, chatbots that hand over to the internal AI, or none.
+// The backend refuses an external bot with anything else; here what the chosen
+// mode does not use must be removed before it can be set. "None" asks first and
+// then turns off what is connected. Agents, chatbots and bots only count once
+// connected: until then the inbox is still on "None".
 export default {
   components: {
     ConfirmDialog,
     InboxAiAgents,
+    InboxChatbots,
     LoadingState,
     SettingsFieldSection,
     NextButton,
@@ -43,9 +52,12 @@ export default {
       selectedAgentBotId: null,
       selectedMode: null,
       linkedCount: 0,
+      chatbotCount: 0,
       isUnlinking: false,
+      isUnlinkingChatbots: false,
       botsLoaded: false,
       agentsLoaded: false,
+      chatbotsLoaded: false,
       loadFailed: false,
       isConfirmingNone: false,
       isTurningOff: false,
@@ -64,6 +76,12 @@ export default {
       return !isAccountModuleOff(
         this.getAccount?.(this.accountId),
         FEATURE_FLAGS.AI_AGENTS
+      );
+    },
+    chatbotsEnabled() {
+      return !isAccountModuleOff(
+        this.getAccount?.(this.accountId),
+        FEATURE_FLAGS.CHATBOTS
       );
     },
     externalBotsEnabled() {
@@ -98,20 +116,51 @@ export default {
     },
     currentMode() {
       if (this.externalInUse) return MODES.EXTERNAL;
+      if (this.chatbotCount > 0) {
+        return this.linkedCount > 0 ? MODES.CHATBOT_AI : MODES.CHATBOT;
+      }
       if (this.linkedCount > 0) return MODES.INTERNAL;
       return null;
     },
     options() {
+      const chatbotModes = [
+        MODES.CHATBOT,
+        ...(this.aiAgentsEnabled ? [MODES.CHATBOT_AI] : []),
+      ];
       return [
         ...(this.aiAgentsEnabled ? [MODES.INTERNAL] : []),
         ...(this.externalBotsEnabled || this.dialogflowActive
           ? [MODES.EXTERNAL]
           : []),
+        ...(this.chatbotsEnabled ? chatbotModes : []),
         MODES.NONE,
       ];
     },
     isLoaded() {
-      return this.botsLoaded && (this.agentsLoaded || !this.aiAgentsEnabled);
+      return (
+        this.botsLoaded &&
+        (this.agentsLoaded || !this.aiAgentsEnabled) &&
+        (this.chatbotsLoaded || !this.chatbotsEnabled)
+      );
+    },
+    showsAgents() {
+      return AI_MODES.includes(this.mode);
+    },
+    showsChatbots() {
+      return CHATBOT_MODES.includes(this.mode);
+    },
+    // What the chosen mode does not use and must leave first.
+    agentsInTheWay() {
+      return (
+        this.linkedCount > 0 &&
+        [MODES.EXTERNAL, MODES.CHATBOT].includes(this.mode)
+      );
+    },
+    chatbotsInTheWay() {
+      return (
+        this.chatbotCount > 0 &&
+        [MODES.EXTERNAL, MODES.INTERNAL].includes(this.mode)
+      );
     },
     // What answers here now, null while it is not known.
     modeInUse() {
@@ -126,14 +175,14 @@ export default {
       return this.isConfirmingNone ? MODES.NONE : this.mode;
     },
     nothingChosenYet() {
-      return (
-        this.modeInUse === MODES.NONE &&
-        [MODES.INTERNAL, MODES.EXTERNAL].includes(this.mode)
-      );
+      return this.modeInUse === MODES.NONE && this.mode !== MODES.NONE;
     },
     // Lines of the confirmation: what leaves this inbox.
     turnOffItems() {
       const items = [];
+      if (this.chatbotCount > 0) {
+        items.push(this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.CHATBOTS'));
+      }
       if (this.linkedCount > 0) {
         items.push(this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.AGENTS'));
       }
@@ -193,6 +242,15 @@ export default {
       if (!count && this.linkedCount) this.selectedMode = this.mode;
       this.linkedCount = count;
     },
+    onChatbotsLoaded(success) {
+      this.chatbotsLoaded = true;
+      if (!success) this.loadFailed = true;
+    },
+    onChatbotCount(count) {
+      // Removing the last chatbot keeps the list open to pick another one.
+      if (!count && this.chatbotCount) this.selectedMode = this.mode;
+      this.chatbotCount = count;
+    },
     selectMode(option) {
       if (option !== MODES.NONE || this.modeInUse === MODES.NONE) {
         this.selectedMode = option;
@@ -213,6 +271,7 @@ export default {
         const [refreshed] = await Promise.all([
           this.$store.dispatch('integrations/get'),
           this.$refs.internalAgents?.reload(),
+          this.$refs.inboxChatbots?.reload(),
         ]);
         if (refreshed === false) this.loadFailed = true;
       } catch (error) {
@@ -255,6 +314,7 @@ export default {
       }
     },
     async unlinkInternalAgents() {
+      this.selectedMode = this.mode;
       this.isUnlinking = true;
       try {
         const done = await this.$refs.internalAgents.unlinkAll();
@@ -263,10 +323,22 @@ export default {
         this.isUnlinking = false;
       }
     },
+    async unlinkChatbots() {
+      this.selectedMode = this.mode;
+      this.isUnlinkingChatbots = true;
+      try {
+        const done = await this.$refs.inboxChatbots.unlinkAll();
+        if (done) useAlert(this.$t('CRM_AI_AGENTS.INBOX.UNLINKED'));
+      } finally {
+        this.isUnlinkingChatbots = false;
+      }
+    },
     modeLabel(option) {
       return {
         [MODES.INTERNAL]: this.$t('CRM_AI_AGENTS.INBOX.MODE.CRM_AI_AGENTS'),
         [MODES.EXTERNAL]: this.$t('CRM_AI_AGENTS.INBOX.MODE.EXTERNAL_BOT'),
+        [MODES.CHATBOT]: this.$t('CRM_AI_AGENTS.INBOX.MODE.CHATBOT'),
+        [MODES.CHATBOT_AI]: this.$t('CRM_AI_AGENTS.INBOX.MODE.CHATBOT_AI'),
         [MODES.NONE]: this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE'),
       }[option];
     },
@@ -276,6 +348,8 @@ export default {
           'CRM_AI_AGENTS.INBOX.MODE.CRM_AI_AGENTS_HELP'
         ),
         [MODES.EXTERNAL]: this.$t('CRM_AI_AGENTS.INBOX.MODE.EXTERNAL_BOT_HELP'),
+        [MODES.CHATBOT]: this.$t('CRM_AI_AGENTS.INBOX.MODE.CHATBOT_HELP'),
+        [MODES.CHATBOT_AI]: this.$t('CRM_AI_AGENTS.INBOX.MODE.CHATBOT_AI_HELP'),
         [MODES.NONE]: this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_HELP'),
       }[option];
     },
@@ -342,16 +416,15 @@ export default {
     </fieldset>
 
     <div
-      v-if="aiAgentsEnabled"
-      v-show="mode === MODES.INTERNAL"
-      class="flex flex-col gap-3"
+      v-if="mode && ![MODES.EXTERNAL, MODES.NONE].includes(mode)"
+      class="flex flex-col gap-3 empty:hidden"
     >
       <div
         v-if="botConnected"
         data-testid="inbox-mode-conflict-bot"
         class="flex flex-wrap items-center gap-3 p-3 text-sm rounded-xl bg-n-amber-3 text-n-amber-12"
       >
-        <span class="flex-1 min-w-0">
+        <span class="flex-1 min-w-48">
           {{
             $t('CRM_AI_AGENTS.INBOX.MODE.BOT_IN_USE', {
               name: activeAgentBot.name,
@@ -376,22 +449,92 @@ export default {
       >
         {{ $t('CRM_AI_AGENTS.INBOX.MODE.DIALOGFLOW_IN_USE') }}
       </div>
-      <InboxAiAgents
-        ref="internalAgents"
-        :inbox-id="currentInboxId"
-        :locked="externalInUse"
-        @linked-count="onLinkedCount"
-        @loaded="onAgentsLoaded"
-      />
-    </div>
-
-    <template v-if="externalBotsEnabled && mode === MODES.EXTERNAL">
       <div
-        v-if="linkedCount > 0"
+        v-if="mode === MODES.CHATBOT && agentsInTheWay"
         data-testid="inbox-mode-conflict-agents"
         class="flex flex-wrap items-center gap-3 p-3 text-sm rounded-xl bg-n-amber-3 text-n-amber-12"
       >
-        <span class="flex-1 min-w-0">
+        <span class="flex-1 min-w-48">
+          {{ $t('CRM_AI_AGENTS.INBOX.MODE.AGENTS_IN_USE') }}
+        </span>
+        <NextButton
+          type="button"
+          size="sm"
+          faded
+          ruby
+          data-testid="inbox-mode-unlink-agents"
+          :label="$t('CRM_AI_AGENTS.INBOX.MODE.UNLINK_AGENTS')"
+          :is-loading="isUnlinking"
+          @click="unlinkInternalAgents"
+        />
+      </div>
+      <div
+        v-if="chatbotsInTheWay"
+        data-testid="inbox-mode-conflict-chatbots"
+        class="flex flex-wrap items-center gap-3 p-3 text-sm rounded-xl bg-n-amber-3 text-n-amber-12"
+      >
+        <span class="flex-1 min-w-48">
+          {{ $t('CRM_AI_AGENTS.INBOX.MODE.CHATBOTS_IN_USE') }}
+        </span>
+        <NextButton
+          type="button"
+          size="sm"
+          faded
+          ruby
+          data-testid="inbox-mode-unlink-chatbots"
+          :label="$t('CRM_AI_AGENTS.INBOX.MODE.UNLINK_CHATBOTS')"
+          :is-loading="isUnlinkingChatbots"
+          @click="unlinkChatbots"
+        />
+      </div>
+    </div>
+
+    <InboxChatbots
+      v-if="chatbotsEnabled"
+      v-show="showsChatbots"
+      ref="inboxChatbots"
+      :inbox-id="currentInboxId"
+      :locked="externalInUse"
+      @linked-count="onChatbotCount"
+      @loaded="onChatbotsLoaded"
+    />
+
+    <InboxAiAgents
+      v-if="aiAgentsEnabled"
+      v-show="showsAgents"
+      ref="internalAgents"
+      :inbox-id="currentInboxId"
+      :locked="externalInUse"
+      @linked-count="onLinkedCount"
+      @loaded="onAgentsLoaded"
+    />
+
+    <template v-if="externalBotsEnabled && mode === MODES.EXTERNAL">
+      <div
+        v-if="chatbotCount > 0"
+        data-testid="inbox-mode-conflict-chatbots"
+        class="flex flex-wrap items-center gap-3 p-3 text-sm rounded-xl bg-n-amber-3 text-n-amber-12"
+      >
+        <span class="flex-1 min-w-48">
+          {{ $t('CRM_AI_AGENTS.INBOX.MODE.CHATBOTS_IN_USE') }}
+        </span>
+        <NextButton
+          type="button"
+          size="sm"
+          faded
+          ruby
+          data-testid="inbox-mode-unlink-chatbots"
+          :label="$t('CRM_AI_AGENTS.INBOX.MODE.UNLINK_CHATBOTS')"
+          :is-loading="isUnlinkingChatbots"
+          @click="unlinkChatbots"
+        />
+      </div>
+      <div
+        v-else-if="linkedCount > 0"
+        data-testid="inbox-mode-conflict-agents"
+        class="flex flex-wrap items-center gap-3 p-3 text-sm rounded-xl bg-n-amber-3 text-n-amber-12"
+      >
+        <span class="flex-1 min-w-48">
           {{ $t('CRM_AI_AGENTS.INBOX.MODE.AGENTS_IN_USE') }}
         </span>
         <NextButton

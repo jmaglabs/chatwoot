@@ -23,6 +23,7 @@ en:
       name_taken: 'There is already a chatbot with this name.'
       description_too_long: 'The description can have up to %{max} characters.'
       invalid_inbox: 'Choose an inbox of this account.'
+      chatbot_gone: 'This chatbot no longer exists. Refresh the page.'
       shape: 'The flow has an invalid format.'
       too_big: 'The flow is too big. Split it into more than one chatbot.'
       too_many_blocks: 'A chatbot can have up to %{max} blocks.'
