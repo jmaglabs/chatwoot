@@ -422,6 +422,9 @@ describe('#validateAuthenticateRoutePermission', () => {
         await validateAuthenticateRoutePermission({ query: {}, ...home }, next);
         expect(next).toHaveBeenLastCalledWith();
         expect(router.resolve('/app/accounts/1/setup').name).toBe('crm_setup');
+        expect(router.resolve('/app/accounts/1/setup/guide').name).toBe(
+          'crm_setup_guide'
+        );
       });
 
       it.each([

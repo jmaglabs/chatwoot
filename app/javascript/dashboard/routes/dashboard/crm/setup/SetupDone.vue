@@ -1,12 +1,28 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { useAccount } from 'dashboard/composables/useAccount';
+import Button from 'dashboard/components-next/button/Button.vue';
+import { ROUTES } from '../aiAgents/helpers';
 
 // Step 4: what is ready, what is missing and how the agent starts answering.
 const props = defineProps({
   summary: { type: Object, default: () => ({}) },
 });
 const { t } = useI18n();
+const router = useRouter();
+const { accountId } = useAccount();
+
+// The full guide opens in another tab, like the other links of the setup, so
+// this page keeps its place.
+const openGuide = () => {
+  const { href } = router.resolve({
+    name: ROUTES.SETUP_GUIDE,
+    params: { accountId: accountId.value },
+  });
+  window.open(href, '_blank', 'noopener');
+};
 
 const checks = computed(() => [
   {
@@ -104,6 +120,18 @@ const nextSteps = computed(() => [
           {{ step }}
         </li>
       </ol>
+      <div>
+        <Button
+          data-testid="setup-done-guide"
+          :label="t('CRM_SETUP.GUIDE.OPEN')"
+          icon="i-lucide-book-open"
+          slate
+          faded
+          sm
+          type="button"
+          @click="openGuide"
+        />
+      </div>
     </div>
   </section>
 </template>
