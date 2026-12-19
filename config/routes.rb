@@ -113,6 +113,7 @@ Rails.application.routes.draw do
           end
 
           namespace :crm do
+            resource :setup, only: [:show, :update]
             resource :ai_settings, only: [:show, :update]
             resources :ai_provider_keys, only: [:update, :destroy], param: :provider do
               post :test_connection, on: :member

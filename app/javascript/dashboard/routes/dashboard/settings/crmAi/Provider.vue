@@ -10,6 +10,11 @@ import ProviderKeyCard from './ProviderKeyCard.vue';
 // Settings > Inteligência artificial: the account's keys, one per provider, and
 // the AI that runs without an agent. There is no default provider: each AI
 // agent chooses its own among the providers with a key here.
+const props = defineProps({
+  // The initial setup shows only the keys.
+  showAgentless: { type: Boolean, default: true },
+});
+const emit = defineEmits(['updated']);
 const { t } = useI18n();
 
 const isLoading = ref(true);
@@ -29,6 +34,7 @@ const applySettings = data => {
     providers: [],
     ...data?.provider_status,
   };
+  emit('updated', data);
 };
 
 const load = async () => {
@@ -117,6 +123,7 @@ onMounted(load);
         </ul>
       </section>
       <AgentlessAi
+        v-if="props.showAgentless"
         :settings="settings"
         :providers="providerStatus.providers"
         @updated="applySettings"

@@ -1,0 +1,75 @@
+{
+  "CRM_SETUP": {
+    "TITLE": "Initial setup",
+    "DESCRIPTION": "Four steps to get the account ready: connect the channels, turn on AI, build the first agent and check what is left.",
+    "OPEN": "Initial setup",
+    "EXIT": "Leave setup",
+    "EXIT_HELP": "You can come back any time with the Initial setup button on the AI agents page.",
+    "BACK": "Back",
+    "NEXT": "Continue",
+    "SKIP_STEP": "Skip this step",
+    "FINISH": "Finish",
+    "LOADING": "Loading...",
+    "LOAD_ERROR": "Could not load the initial setup.",
+    "RETRY": "Try again",
+    "SAVE_ERROR": "Could not save. Try again.",
+    "STEP_LABEL": "{number}. {name}",
+    "STEP_OF": "Step {current} of {total}",
+    "STEPS": {
+      "CHANNELS": "Channels",
+      "AI": "AI",
+      "AGENT": "First agent",
+      "DONE": "Done"
+    },
+    "CHANNELS": {
+      "TITLE": "What do you want to connect?",
+      "HELP": "Each channel becomes an inbox. Click a channel to connect it: it opens in another tab and this page stays here.",
+      "CONNECTED": "Already connected",
+      "NONE_CONNECTED": "No inbox yet.",
+      "REFRESH": "Refresh list",
+      "ALL_CHANNELS": "See all channels",
+      "LATER": "You can connect channels later, in Settings › Inboxes."
+    },
+    "AI": {
+      "TITLE": "Turn on AI",
+      "HELP": "AI uses an API key of your account at the provider (OpenAI, Anthropic or Gemini). The provider charges that key directly.",
+      "READY": "AI ready: {providers} key saved.",
+      "NOT_READY": "Add the key of at least one provider for AI to work.",
+      "BUDGET_TITLE": "Monthly limit (optional)",
+      "BUDGET_HELP": "AI stops when the estimated spend reaches the limit and comes back next month. To start, US$ 10 is usually enough.",
+      "BUDGET_LABEL": "Limit per month (US$)",
+      "BUDGET_PLACEHOLDER": "E.g.: 10.00",
+      "BUDGET_SAVE": "Save limit",
+      "BUDGET_SAVED": "Limit saved.",
+      "BUDGET_CURRENT": "Current limit: {value} per month.",
+      "BUDGET_NONE": "No monthly limit for now."
+    },
+    "AGENT": {
+      "TITLE": "Build the first agent",
+      "HELP": "The agent answers customers with what is in AI knowledge. It starts turned off: you test it before turning it on.",
+      "KNOWLEDGE_TITLE": "1. Tell about the company",
+      "KNOWLEDGE_HELP": "In Company memory, short facts like opening hours, address and tone. In Knowledge base, longer texts like price list and common questions.",
+      "KNOWLEDGE_OPEN": "Open AI knowledge",
+      "NEW_TITLE": "2. Create the agent",
+      "NEW_HELP": "Give it a name, write the instructions and choose who gets the conversation when the AI cannot answer.",
+      "NEW_OPEN": "Create agent",
+      "HAS_AGENTS": "The account already has {count} AI agent(s).",
+      "NEED_KEY": "First add the AI key in the previous step."
+    },
+    "DONE": {
+      "TITLE": "All set here",
+      "HELP": "Check what is ready and what is left for AI to start answering.",
+      "CHECK_CHANNELS": "Channels connected",
+      "CHECK_KEY": "AI key saved",
+      "CHECK_BUDGET": "Monthly limit set",
+      "CHECK_AGENT": "First agent created",
+      "OPTIONAL": "optional",
+      "NEXT_TITLE": "For the agent to start answering",
+      "NEXT_TEST": "Open the agent and use the Test tab: nothing is sent to customers.",
+      "NEXT_INBOX": "In the inbox, AI agents and bots tab, choose Internal AI agents and the agent.",
+      "NEXT_ON": "Turn the agent on. From then on it answers real customers.",
+      "NEXT_WATCH": "Follow it in the Alerts center and in AI usage.",
+      "OPEN_AGENTS": "Open AI agents"
+    }
+  }
+}

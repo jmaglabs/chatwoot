@@ -57,6 +57,14 @@ const toTab = (name, aba) => to => ({
 
 export const routes = [
   {
+    // Configuração inicial: opens by itself on the first visit of an
+    // administrator (see shouldOpenSetup) and from the AI agents page.
+    path: 'setup',
+    name: ROUTES.SETUP,
+    meta: administrators,
+    component: () => import('../setup/SetupPage.vue'),
+  },
+  {
     path: 'ai-agents',
     name: ROUTES.INDEX,
     meta: administrators,
