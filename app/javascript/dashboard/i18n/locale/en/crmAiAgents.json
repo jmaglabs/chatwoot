@@ -302,7 +302,7 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alerts",
     "TITLE": "Alerts center",
-    "DESCRIPTION": "Everything the AI handed to the team: conversations passed to a person and cases the AI opened. Take one to answer; in a passed conversation the AI stays quiet until someone gives it back.",
+    "DESCRIPTION": "Everything the AI handed to the team: conversations passed to a person and cases the AI opened. Take one to answer; in a passed conversation the AI stays quiet until someone gives it back. Administrators also see here when AI spending gets close to the monthly limit.",
     "TABS": {
       "OPEN": "New",
       "ACKNOWLEDGED": "Being handled",
@@ -327,13 +327,15 @@
     "TOAST_ACTION": "See alerts",
     "TYPES": {
       "HANDOFF": "Passed to the team",
-      "CASE": "Case opened by the AI"
+      "CASE": "Case opened by the AI",
+      "BUDGET": "AI spending"
     },
     "FILTER": {
       "LABEL": "Filter by type",
       "ALL": "All",
       "HANDOFF": "Passed to the team",
       "CASE": "Case opened by the AI",
+      "BUDGET": "AI spending",
       "CONVERSATION": "Conversation #{id}"
     },
     "CASE_NOT_TAKEN": "Case not taken yet",
@@ -351,6 +353,17 @@
       "CUSTOMER": "Waiting for the customer"
     },
     "TOAST_CASE_NOT_SENT": "The answer of the case did not reach the customer in conversation #{id}: {title}",
-    "TOAST_CASE_ANSWERED": "The customer answered the case of conversation #{id}: {title}"
+    "TOAST_CASE_ANSWERED": "The customer answered the case of conversation #{id}: {title}",
+    "BUDGET": {
+      "NEAR_LIMIT": "AI spending reached {percent}% of the monthly limit",
+      "LIMIT_REACHED": "The monthly limit is over: the AI stopped answering",
+      "SPENT": "{spent} of {limit} in {month}",
+      "NOT_SEEN": "Nobody has seen it yet",
+      "SEEN_BY": "Seen by {name} on {date}",
+      "CLOSED": "Closed: the month ended or the limit changed",
+      "ACKNOWLEDGE": "Got it",
+      "ACKNOWLEDGED": "Alert moved to the history.",
+      "SEE_COSTS": "See costs"
+    }
   }
 }

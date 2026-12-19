@@ -303,6 +303,22 @@ RSpec.describe Crm::AiAgents::RunRecorder do
       expect(delivery(run)).to include(status: 'queued')
       expect(failed?).to be(false)
     end
+
+    it 'is partial as soon as one bubble is lost, with the others still in the queue' do
+      bubble(:queued)
+      bubble(:skipped, error_code: 'contact_blocked')
+
+      expect(delivery(run)).to eq(status: 'partial', reason: 'contact_blocked')
+      expect(failed?).to be(true)
+    end
+
+    it 'still waits in the queue when the bubble left behind was expected' do
+      bubble(:queued)
+      bubble(:skipped, error_code: 'human_took_over')
+
+      expect(delivery(run)).to include(status: 'queued')
+      expect(failed?).to be(false)
+    end
   end
 
   describe 'the answer of the team in a case' do

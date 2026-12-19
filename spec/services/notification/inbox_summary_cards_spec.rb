@@ -38,6 +38,13 @@ RSpec.describe Notification::InboxSummaryCards do
       expect(cards(create(:user, account: account, role: :agent))[:ai_alerts]).to eq(0)
     end
 
+    it 'adds the AI spending alerts of the month, only for the administrators' do
+      CrmAiBudgetAlert.create!(account: account, percent: 80, month: Crm::Ai::Budget.current_month(account), budget_cents: 2_500, spent_cents: 2_000)
+
+      expect(cards[:ai_alerts]).to eq(5)
+      expect(cards(agent)[:ai_alerts]).to eq(2)
+    end
+
     it 'leaves the cases out when their module is off, and hides the card without AI agents' do
       account.disable_features!('support_cases')
       expect(cards[:ai_alerts]).to eq(2)

@@ -3,8 +3,9 @@ import ContactSelector from '../ContactSelector.vue';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
-    t: (key, { phoneNumber = '' } = {}) =>
-      `${key.split('.').pop()} ${phoneNumber}`.trim(),
+    t: (key, { phoneNumber = '', country = '' } = {}) =>
+      `${key.split('.').pop()} ${phoneNumber} ${country}`.trim(),
+    locale: { value: 'pt_BR' },
   }),
 }));
 
@@ -97,6 +98,64 @@ describe('ContactSelector', () => {
     expect(wrapper.emitted('setSelectedContact')).toEqual([
       [expect.objectContaining({ id: 8, action: 'contact' })],
     ]);
+  });
+
+  it('offers both countries when the number has no "+" and exists in both', async () => {
+    const wrapper = mountSelector();
+
+    await typeText(wrapper, '34912345678');
+    expect(options(wrapper)).toEqual([
+      'SEND_TO_NEW_NUMBER_OF_COUNTRY +55 34 91234-5678 Brasil',
+      'SEND_TO_NEW_NUMBER_OF_COUNTRY +34 912 34 56 78 Espanha',
+    ]);
+    await wrapper.findAll('button')[1].trigger('click');
+
+    expect(wrapper.emitted('setSelectedContact')[0][0]).toMatchObject({
+      action: 'create',
+      value: '+34912345678',
+    });
+  });
+
+  it('creates a number of another country without the "+" only from the menu', async () => {
+    const wrapper = mountSelector();
+
+    await typeText(wrapper, '351912345678');
+    await pressEnter(wrapper);
+
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(options(wrapper)).toEqual([
+      'SEND_TO_NEW_NUMBER_OF_COUNTRY +351 912 345 678 Portugal',
+    ]);
+    expect(wrapper.emitted('setSelectedContact')).toBeUndefined();
+  });
+
+  it('puts back what was typed when creating the contact fails', async () => {
+    const wrapper = mountSelector();
+    await typeText(wrapper, '(21) 90000-0000');
+    await pressEnter(wrapper);
+
+    await wrapper.setProps({ isCreatingContact: true });
+    expect(wrapper.find('input').exists()).toBe(false);
+    await wrapper.setProps({ isCreatingContact: false });
+
+    expect(wrapper.find('input').element.value).toBe('(21) 90000-0000');
+    expect(options(wrapper)).toEqual(['SEND_TO_NEW_NUMBER +55 21 90000-0000']);
+    expect(wrapper.emitted('searchContacts')).toHaveLength(2);
+  });
+
+  it('starts empty again after the contact is created and removed', async () => {
+    const wrapper = mountSelector();
+    await typeText(wrapper, '(21) 90000-0000');
+    await pressEnter(wrapper);
+    await wrapper.setProps({ isCreatingContact: true });
+    await wrapper.setProps({
+      isCreatingContact: false,
+      selectedContact: maria,
+    });
+    await wrapper.setProps({ selectedContact: null });
+
+    expect(wrapper.find('input').element.value).toBe('');
+    expect(wrapper.emitted('searchContacts')).toHaveLength(1);
   });
 
   it('explains an incomplete number and creates nothing', async () => {

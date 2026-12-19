@@ -13,27 +13,43 @@ const PHONE_TEXT = /^\+?[\d\s().\-\u2010-\u2015]*\d[\d\s().\-\u2010-\u2015]*$/;
 const isBrazilNationalNumber = digits =>
   BRAZIL_AREA_CODES.test(digits) && BRAZIL_NATIONAL_NUMBER.test(digits);
 
+// Shorter texts are a Brazilian number still being typed.
+const FOREIGN_MIN_DIGITS = 10;
+
+const isValidNumber = phoneNumber => {
+  try {
+    return parsePhoneNumber(phoneNumber).isValid();
+  } catch {
+    return false;
+  }
+};
+
 const toE164 = (digits, isInternational) => {
   if (isInternational) {
     if (digits.startsWith(BRAZIL_CODE)) {
       return isBrazilNationalNumber(digits.slice(2)) ? `+${digits}` : null;
     }
-    try {
-      return parsePhoneNumber(`+${digits}`).isValid() ? `+${digits}` : null;
-    } catch {
-      return null;
-    }
+    return isValidNumber(`+${digits}`) ? `+${digits}` : null;
   }
   if (isBrazilNationalNumber(digits)) return `+${BRAZIL_CODE}${digits}`;
   if (digits.startsWith(BRAZIL_CODE)) return toE164(digits, true);
   return null;
 };
 
+// "34912345678" is a mobile of Uberlândia and also a phone of Spain without the "+".
+const toForeignE164 = digits =>
+  digits.length >= FOREIGN_MIN_DIGITS &&
+  !digits.startsWith(BRAZIL_CODE) &&
+  isValidNumber(`+${digits}`)
+    ? `+${digits}`
+    : null;
+
 /**
  * Reads what was typed or pasted as a phone number. Without a country code it is taken as a
- * Brazilian number; any other country needs the "+".
- * @returns {{ digits: string, e164: string|null }|null} null when the text is not a phone number;
- *   `e164` is null while the number is incomplete or invalid.
+ * Brazilian number; when it may also be a number of another country without the "+", that reading
+ * comes in `foreignE164`, for the person to choose.
+ * @returns {{ digits: string, e164: string|null, foreignE164: string|null }|null} null when the
+ *   text is not a phone number; `e164` is null while the number is incomplete or invalid.
  */
 export const parsePhoneInput = value => {
   const text = (value || '').replace(INVISIBLE_MARKS, '').trim();
@@ -45,7 +61,12 @@ export const parsePhoneInput = value => {
   const digits = isInternational
     ? typedDigits
     : typedDigits.replace(/^0(?=[1-9])/, '');
-  return { digits, e164: toE164(digits, isInternational) };
+  const hasTrunkZero = digits !== typedDigits;
+  return {
+    digits,
+    e164: toE164(digits, isInternational),
+    foreignE164: isInternational || hasTrunkZero ? null : toForeignE164(digits),
+  };
 };
 
 export const formatPhone = phoneNumber => {
@@ -55,6 +76,16 @@ export const formatPhone = phoneNumber => {
     return parsePhoneNumber(phoneNumber).formatInternational();
   } catch {
     return phoneNumber || '';
+  }
+};
+
+export const countryName = (phoneNumber, locale) => {
+  try {
+    return new Intl.DisplayNames([(locale || 'en').replace('_', '-')], {
+      type: 'region',
+    }).of(parsePhoneNumber(phoneNumber).country);
+  } catch {
+    return '';
   }
 };
 
