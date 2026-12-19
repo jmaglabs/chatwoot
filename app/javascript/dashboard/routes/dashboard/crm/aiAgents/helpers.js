@@ -4,6 +4,7 @@ export const ROUTES = {
   EDIT: 'crm_ai_agents_edit',
   KNOWLEDGE: 'crm_ai_knowledge',
   MEMORY: 'crm_ai_memory',
+  ACTIVITY: 'crm_ai_activity',
   USAGE: 'crm_ai_usage',
   RUNS: 'crm_ai_runs',
   ROUTERS: 'crm_ai_routers_index',
@@ -12,7 +13,7 @@ export const ROUTES = {
 };
 
 // Screens of the "Agentes de IA" menu item: the list and the agent form. The
-// knowledge base and the costs have their own items.
+// knowledge and the AI use have their own items.
 export const AGENT_ROUTE_NAMES = [ROUTES.INDEX, ROUTES.NEW, ROUTES.EDIT];
 export const ROUTER_ROUTE_NAMES = [
   ROUTES.ROUTERS,
@@ -29,6 +30,14 @@ export const knowledgeTab = query =>
   Object.values(KNOWLEDGE_TABS).includes(query?.aba)
     ? query.aba
     : KNOWLEDGE_TABS.BASE;
+
+// Uso da IA: one page, two tabs (what the AI did, and what it cost). The old
+// addresses /ai-runs and /ai-usage open the right tab.
+export const ACTIVITY_TABS = { RUNS: 'execucoes', COSTS: 'custos' };
+export const activityTab = query =>
+  Object.values(ACTIVITY_TABS).includes(query?.aba)
+    ? query.aba
+    : ACTIVITY_TABS.RUNS;
 
 // The AI agents page used to have tabs (?tab=). Each one is a page now, and
 // the old addresses still open the right one.

@@ -239,18 +239,12 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_send_stop_settings',
   },
   {
+    // Runs and costs: one page with two tabs.
     hub: 'ai',
     section: 'AI_WATCH',
-    key: 'AI_RUNS',
-    icon: 'i-lucide-list-checks',
-    route: 'crm_ai_runs',
-  },
-  {
-    hub: 'ai',
-    section: 'AI_WATCH',
-    key: 'AI_USAGE',
+    key: 'AI_ACTIVITY',
     icon: 'i-lucide-gauge',
-    route: 'crm_ai_usage',
+    route: 'crm_ai_activity',
   },
   {
     // Administrators only (the route says so): where the agents failed.

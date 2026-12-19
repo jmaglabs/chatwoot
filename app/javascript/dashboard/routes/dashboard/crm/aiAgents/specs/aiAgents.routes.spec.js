@@ -39,8 +39,7 @@ describe('AI agent routes', () => {
     ['ai-routers/new', 'crm_ai_routers_new'],
     ['ai-routers/2', 'crm_ai_routers_edit'],
     ['ai-knowledge', 'crm_ai_knowledge'],
-    ['ai-runs', 'crm_ai_runs'],
-    ['ai-usage', 'crm_ai_usage'],
+    ['ai-activity', 'crm_ai_activity'],
   ])('opens %s with its own address', async (path, name) => {
     const route = await open(path);
 
@@ -62,10 +61,20 @@ describe('AI agent routes', () => {
       '/ai-knowledge?aba=memoria',
     ],
     ['ai-memory', 'crm_ai_knowledge', '/ai-knowledge?aba=memoria'],
-    ['ai-agents?tab=costs', 'crm_ai_usage', '/ai-usage'],
+    ['ai-activity', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
+    ['ai-activity?aba=nada', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
+    ['ai-activity?aba=custos', 'crm_ai_activity', '/ai-activity?aba=custos'],
+    ['ai-runs', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
+    [
+      'ai-runs?failures=1&agent=3',
+      'crm_ai_activity',
+      '/ai-activity?failures=1&agent=3&aba=execucoes',
+    ],
+    ['ai-usage', 'crm_ai_activity', '/ai-activity?aba=custos'],
+    ['ai-agents?tab=costs', 'crm_ai_activity', '/ai-activity?aba=custos'],
     ['ai-agents?tab=handoffs', 'crm_alerts', '/alerts'],
     ['ai-agents?tab=provider', 'settings_ai', '/settings/ai'],
-    ['settings/crm-ai', 'crm_ai_usage', '/ai-usage'],
+    ['settings/crm-ai', 'crm_ai_activity', '/ai-activity?aba=custos'],
   ])('keeps the old address %s working', async (path, name, address) => {
     const route = await open(path);
 
@@ -76,6 +85,8 @@ describe('AI agent routes', () => {
   it.each([
     ['ai-knowledge', '/ai-knowledge?aba=base'],
     ['ai-memory', '/ai-knowledge?aba=memoria'],
+    ['ai-activity', '/ai-activity?aba=execucoes'],
+    ['ai-usage', '/ai-activity?aba=custos'],
   ])(
     'keeps the page before in the history when opening %s',
     async (path, address) => {

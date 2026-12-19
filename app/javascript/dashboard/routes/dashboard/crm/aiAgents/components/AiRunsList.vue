@@ -8,11 +8,9 @@ import CrmAiRunsAPI from 'dashboard/api/crmAiRuns';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmEmptyState from '../../components/CrmEmptyState.vue';
-import CrmPageLayout from '../../components/CrmPageLayout.vue';
-import AiRunCard from '../components/AiRunCard.vue';
-import AiSetupWarning from '../components/AiSetupWarning.vue';
+import AiRunCard from './AiRunCard.vue';
 
-// Agente de IA > Execuções: what the AI did with each customer message, why it
+// Uso da IA > Execuções: what the AI did with each customer message, why it
 // failed and what to do. The filters live in the address, so a filtered list
 // can be shared and survives going back from a conversation.
 const { t } = useI18n();
@@ -121,26 +119,7 @@ watch([failures, agentId, days], load, { immediate: true });
 </script>
 
 <template>
-  <CrmPageLayout
-    :title="t('CRM_AI_RUNS.TITLE')"
-    :description="t('CRM_AI_RUNS.DESCRIPTION')"
-  >
-    <template #actions>
-      <Button
-        data-testid="ai-runs-refresh"
-        :label="t('CRM_AI_RUNS.REFRESH')"
-        icon="i-lucide-refresh-cw"
-        variant="faded"
-        color="slate"
-        size="sm"
-        type="button"
-        :disabled="isLoading"
-        @click="load"
-      />
-    </template>
-
-    <AiSetupWarning />
-
+  <div class="flex flex-col min-w-0 gap-4">
     <div class="flex flex-wrap items-end gap-3">
       <div
         role="group"
@@ -198,6 +177,18 @@ watch([failures, agentId, days], load, { immediate: true });
           </option>
         </select>
       </label>
+      <Button
+        data-testid="ai-runs-refresh"
+        :label="t('CRM_AI_RUNS.REFRESH')"
+        icon="i-lucide-refresh-cw"
+        variant="faded"
+        color="slate"
+        size="sm"
+        type="button"
+        class="sm:ms-auto"
+        :disabled="isLoading"
+        @click="load"
+      />
     </div>
 
     <div v-if="isLoading" class="flex justify-center py-10">
@@ -247,5 +238,5 @@ watch([failures, agentId, days], load, { immediate: true });
         @click="loadMore"
       />
     </template>
-  </CrmPageLayout>
+  </div>
 </template>

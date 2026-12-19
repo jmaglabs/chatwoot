@@ -145,13 +145,9 @@
         "TITLE": "Automated sends",
         "DESCRIPTION": "Stop follow-ups, campaigns and AI agents from messaging customers."
       },
-      "AI_RUNS": {
-        "TITLE": "AI runs",
-        "DESCRIPTION": "What the AI did with each message, why it failed and what to do."
-      },
-      "AI_USAGE": {
-        "TITLE": "Costs and usage",
-        "DESCRIPTION": "How much the AI spent and the monthly spending cap."
+      "AI_ACTIVITY": {
+        "TITLE": "AI usage",
+        "DESCRIPTION": "What the AI did with each message, why it failed, what it spent and the monthly cap."
       },
       "AI_EVOLUTION": {
         "TITLE": "AI evolution",
