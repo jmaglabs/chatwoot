@@ -66,6 +66,8 @@ RSpec.describe Crm::Chatbots::Media do
       stub_const("#{described_class}::MAX_BYTES", described_class::MAX_BYTES.merge('image' => 10))
       expect { media('avatar.png', 'image/png') }.to raise_error(described_class::Invalid, I18n.t('crm_chatbots.media.size', max: 0))
       expect { described_class.attach!(chatbot, nil) }.to raise_error(described_class::Invalid, I18n.t('crm_chatbots.media.missing'))
+      empty = Rack::Test::UploadedFile.new(StringIO.new, 'image/png', original_filename: 'z.png')
+      expect { described_class.attach!(chatbot, empty) }.to raise_error(described_class::Invalid, I18n.t('crm_chatbots.media.missing'))
       expect(chatbot.files.count).to eq(0)
     end
 

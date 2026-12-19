@@ -27,17 +27,23 @@ module Crm::Chatbots::Media
 
     # upload: an ActionDispatch::Http::UploadedFile. Returns the blob, attached to the chatbot.
     def attach!(chatbot, upload)
-      raise Invalid, I18n.t('crm_chatbots.media.missing') unless upload.respond_to?(:tempfile)
+      content_type = checked_type(upload)
+      blob = ActiveStorage::Blob.create_and_upload!(io: upload.tempfile, filename: upload.original_filename.to_s.last(NAME_MAX),
+                                                    content_type: content_type, identify: false)
+      chatbot.files.attach(blob)
+      blob
+    end
+
+    # The real type of the file (not its name), when it is one the chatbot can send.
+    def checked_type(upload)
+      raise Invalid, I18n.t('crm_chatbots.media.missing') unless upload.respond_to?(:tempfile) && upload.size.positive?
 
       content_type = Marcel::MimeType.for(upload.tempfile, name: upload.original_filename, declared_type: upload.content_type)
       type = file_type(content_type)
       raise Invalid, I18n.t('crm_chatbots.media.type') if type.nil?
       raise Invalid, I18n.t('crm_chatbots.media.size', max: MAX_BYTES[type] / 1.megabyte) if upload.size > MAX_BYTES[type]
 
-      blob = ActiveStorage::Blob.create_and_upload!(io: upload.tempfile, filename: upload.original_filename.to_s.last(NAME_MAX),
-                                                    content_type: content_type, identify: false)
-      chatbot.files.attach(blob)
-      blob
+      content_type
     end
 
     # The file of a block, while it is still attached to the chatbot.
