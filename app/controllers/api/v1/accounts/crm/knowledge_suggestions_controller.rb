@@ -1,7 +1,7 @@
-# Self-learning queue: knowledge and contact notes the daily run found in
+# Self-learning queue: knowledge, company facts and contact notes the daily run found in
 # conversations, and text to add to an AI agent's instructions, waiting for an
 # administrator. Approve (optionally with edited text) creates the knowledge
-# item or the contact memory, or appends the text to the agent's
+# item or the memory, or appends the text to the agent's
 # instructions; reject keeps it in the history. Administrators only.
 class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
@@ -20,7 +20,8 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
                                .map { |item| suggestion_json(item) },
       meta: { self_learning_enabled: CrmAiSetting.for(Current.account).self_learning_enabled,
               max_title: CrmKnowledgeItem::MAX_TITLE, max_content: CrmKnowledgeItem::MAX_CONTENT,
-              max_memory: CrmContactMemory::MAX_CONTENT, max_instruction: CrmKnowledgeSuggestion::MAX_INSTRUCTION,
+              max_memory: CrmContactMemory::MAX_CONTENT, max_company_memory: CrmCompanyMemory::MAX_CONTENT,
+              max_instruction: CrmKnowledgeSuggestion::MAX_INSTRUCTION,
               ai_blocked: Crm::Ai::Client.account_blocked_reason(Current.account) }
     }
   end
@@ -62,6 +63,8 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
     case record
     when CrmContactMemory
       { contact_memory: record.slice(:id, :contact_id, :content, :source) }
+    when CrmCompanyMemory
+      { company_memory: record.slice(:id, :content) }
     when CrmAiAgent
       { crm_ai_agent: record.slice(:id, :name) }
     else

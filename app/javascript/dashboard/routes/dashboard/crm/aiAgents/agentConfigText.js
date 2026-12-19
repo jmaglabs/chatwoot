@@ -42,6 +42,8 @@ export const useAgentConfigText = agents => {
     knowledge_item_ids: () => t('CRM_AI_AGENTS.VERSIONS.ARTICLES'),
     knowledge_file_ids: () => t('CRM_AI_AGENTS.VERSIONS.FILES'),
     knowledge: () => t('CRM_AI_AGENTS.VERSIONS.OLD_KNOWLEDGE'),
+    hear_audio: () => t('CRM_AI_AGENTS.MEDIA.HEAR_AUDIO'),
+    see_images: () => t('CRM_AI_AGENTS.MEDIA.SEE_IMAGES'),
     route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
     capabilities: () => t('CRM_AI_AGENTS.FORM.CAPABILITIES'),
     handoff_team_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_TEAM'),
@@ -66,7 +68,12 @@ export const useAgentConfigText = agents => {
   const namesIn = (list, ids) =>
     ids?.map(id => (list ? nameIn(list, id) : `#${id}`)).join(', ');
 
+  const yesOrNo = value =>
+    value ? t('CRM_AI_AGENTS.MEDIA.YES') : t('CRM_AI_AGENTS.MEDIA.NO');
+
   const VALUES = {
+    hear_audio: yesOrNo,
+    see_images: yesOrNo,
     role: value =>
       value === 'triage'
         ? t('CRM_AI_AGENTS.ROLES.TRIAGE')

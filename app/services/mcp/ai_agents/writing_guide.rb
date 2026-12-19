@@ -33,6 +33,8 @@ class Mcp::AiAgents::WritingGuide
     'prompt by themselves and may change.',
     'Only promise what the agent can do: an action works only if its capability is on. It cannot look anything up outside this prompt, ' \
     'open links, send files or see other conversations.',
+    'Audios and photos of the customer are read only with hear_audio and see_images on, and only by a provider and model that take them ' \
+    '(takes_audio in list_options). When one cannot be read, a person is called: do not write instructions about it.',
     'Between triage and specialists, the routing_description of the target decides when it receives a conversation: write there the ' \
     'subjects it takes care of.',
     'Never put passwords, keys or data of a customer in instructions or articles.',
@@ -62,6 +64,8 @@ class Mcp::AiAgents::WritingGuide
     [
       '"Agents you can pass to": only with route_agent_ids of agents that are on.',
       '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids.',
+      '"Company memory": short facts and the way of speaking that every agent of the account gets in every answer, whatever its ' \
+      'knowledge_scope. Administrators write them in the app; do not repeat them in the instructions.',
       '"Company knowledge base": the articles this agent reads (knowledge_scope) that are on, up to ' \
       "#{Crm::Ai::Context::KNOWLEDGE_CHARS} characters. When they do not all fit, the " \
       'ones that share more words with the last customer messages go first, and words of the title count double.',

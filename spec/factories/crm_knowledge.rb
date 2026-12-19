@@ -24,6 +24,11 @@ FactoryBot.define do
     end
   end
 
+  factory :crm_company_memory do
+    account
+    content { 'Atendemos de segunda a sexta, das 9h às 18h.' }
+  end
+
   factory :crm_contact_memory do
     account
     contact { association :contact, account: account }
@@ -46,6 +51,12 @@ FactoryBot.define do
       title { nil }
       contact { association :contact, account: account }
       content { 'Prefere falar depois das 18h.' }
+    end
+
+    trait :company_memory do
+      kind { 'company_memory' }
+      title { nil }
+      content { 'Atendemos de segunda a sexta, das 9h às 18h.' }
     end
 
     trait :instruction do

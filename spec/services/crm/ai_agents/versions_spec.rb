@@ -48,6 +48,27 @@ RSpec.describe Crm::AiAgents::Versions do
       expect { versions.save_draft!('knowledge_item_ids' => []) }.to raise_error(ActiveRecord::RecordInvalid)
     end
 
+    it 'keeps what the agent reads besides text aside, publishes it and brings it back' do
+      versions.save_draft!('hear_audio' => true, 'see_images' => true)
+      expect(agent.reload).to have_attributes(hear_audio: false, see_images: false)
+      expect(agent.draft).to include('hear_audio' => true, 'see_images' => true)
+
+      versions.publish!
+      expect(agent.reload).to have_attributes(hear_audio: true, see_images: true, draft: nil)
+
+      versions.restore!(agent.versions.find_by!(number: 1))
+      expect(agent.reload).to have_attributes(hear_audio: false, see_images: false)
+    end
+
+    it 'restores a version saved before audios and photos existed' do
+      versions.publish!('hear_audio' => true)
+      old = agent.versions.find_by!(number: 1)
+      old.update_columns(config: old.config.except('hear_audio', 'see_images')) # rubocop:disable Rails/SkipsModelValidations
+
+      versions.restore!(old)
+      expect(agent.reload).to have_attributes(instructions: 'Antigas', hear_audio: false, see_images: false)
+    end
+
     it 'works when the published agent names somebody who left the account' do
       agent.update_columns(handoff_assignee_id: create(:user).id) # rubocop:disable Rails/SkipsModelValidations
 

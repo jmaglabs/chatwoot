@@ -283,6 +283,57 @@ describe('CrmKnowledgeSuggestions', () => {
     );
   });
 
+  it('approves an edited company fact, without a title', async () => {
+    CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
+      listResponse([
+        suggestion({
+          id: 6,
+          kind: 'company_memory',
+          title: null,
+          content: 'Atendemos das 9h às 18h.',
+        }),
+      ])
+    );
+    CrmKnowledgeSuggestionsAPI.approve.mockResolvedValue({
+      data: {
+        payload: reviewed({
+          id: 6,
+          kind: 'company_memory',
+          title: null,
+          content: 'Atendemos das 8h às 18h.',
+        }),
+        company_memory: { id: 3, content: 'Atendemos das 8h às 18h.' },
+      },
+    });
+    const wrapper = await mountQueue();
+
+    expect(
+      wrapper.find('[data-testid="suggestion-company-badge"]').text()
+    ).toBe('CRM_KNOWLEDGE_SUGGESTIONS.COMPANY_BADGE');
+    await wrapper.find('[data-testid="suggestion-edit"]').trigger('click');
+    expect(wrapper.find('input[data-testid="suggestion-title"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('textarea').attributes('maxlength')).toBe('300');
+    await wrapper.find('textarea').setValue('Atendemos das 8h às 18h.');
+    await wrapper.find('[data-testid="suggestion-form"]').trigger('submit');
+    await flushPromises();
+
+    expect(CrmKnowledgeSuggestionsAPI.approve).toHaveBeenCalledWith(6, {
+      content: 'Atendemos das 8h às 18h.',
+    });
+    expect(wrapper.emitted('approved')).toBeUndefined();
+    expect(mocks.alert).toHaveBeenCalledWith(
+      'CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_COMPANY'
+    );
+    await wrapper
+      .find('[data-testid="suggestions-history-toggle"]')
+      .trigger('click');
+    expect(
+      wrapper.find('[data-testid="suggestion-history-title"]').text()
+    ).toBe('CRM_KNOWLEDGE_SUGGESTIONS.COMPANY_HISTORY');
+  });
+
   it('approves an edited instruction for the agent without touching the base', async () => {
     CrmKnowledgeSuggestionsAPI.get.mockResolvedValue(
       listResponse([

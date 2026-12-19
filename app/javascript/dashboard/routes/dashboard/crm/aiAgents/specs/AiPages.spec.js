@@ -1,6 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import CrmAiAPI from 'dashboard/api/crmAi';
+import AiCompanyMemoryPage from '../pages/AiCompanyMemoryPage.vue';
 import AiKnowledgePage from '../pages/AiKnowledgePage.vue';
 import AiUsagePage from '../pages/AiUsagePage.vue';
 
@@ -20,6 +21,9 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
 vi.mock('../../../settings/crmAi/Index.vue', () => ({
   default: { template: '<section data-testid="costs-stub" />' },
 }));
+vi.mock('../components/CrmCompanyMemory.vue', () => ({
+  default: { template: '<section data-testid="memory-stub" />' },
+}));
 vi.mock('../components/CrmKnowledgeBase.vue', () => ({
   default: { template: '<section data-testid="knowledge-stub" />' },
 }));
@@ -34,6 +38,7 @@ const mountPage = async page => {
 
 describe.each([
   ['Base de conhecimento', AiKnowledgePage, 'knowledge-stub', 'Knowledge base'],
+  ['Memória da empresa', AiCompanyMemoryPage, 'memory-stub', 'Company memory'],
   ['Custos e uso', AiUsagePage, 'costs-stub', 'Costs and usage'],
 ])('%s page', (_name, page, content, title) => {
   beforeEach(() => {

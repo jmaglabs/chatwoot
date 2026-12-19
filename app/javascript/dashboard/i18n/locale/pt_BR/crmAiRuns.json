@@ -57,9 +57,13 @@
       "EMPTY": "Nenhum passo foi registrado.",
       "CONTEXT": "Leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
       "CONTEXT_BY": "{agent} leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
+      "CONTEXT_COMPANY": "Memória da empresa: {company}.",
       "CONTEXT_FILES": "Arquivos da base: {files}.",
       "MODEL": "{agent} consultou a IA.",
       "MODEL_ERROR": "{agent} consultou a IA e deu erro: {error}.",
+      "AUDIO": "{agent} ouviu um áudio do cliente.",
+      "AUDIO_ERROR": "{agent} tentou ouvir um áudio e deu erro: {error}.",
+      "AUDIO_USAGE": "{model} · {cost} · {seconds} s",
       "USAGE": "{model} · {input} tokens de entrada e {output} de saída · {cost} · {seconds} s",
       "TRANSFER": "{agent} passou a conversa para {to}.",
       "HANDOFF": "{agent} chamou a equipe. Motivo: {reason}.",
@@ -249,6 +253,42 @@
       "AI_UNAVAILABLE": {
         "WHAT": "A IA não conseguiu responder.",
         "DO": "Abra a conversa e responda."
+      },
+      "AUDIO_NOT_ACCEPTED": {
+        "WHAT": "O cliente mandou um áudio e este agente não ouve áudios.",
+        "DO": "Responda esta conversa. Para a IA ouvir, ligue \"Ouve áudios\" no agente, com um provedor que aceita áudio."
+      },
+      "AUDIO_TOO_BIG": {
+        "WHAT": "O áudio do cliente passa de 14 MB, o limite da IA.",
+        "DO": "Ouça o áudio e responda esta conversa."
+      },
+      "AUDIO_TOO_LONG": {
+        "WHAT": "O áudio do cliente passa de 10 minutos, o limite da IA.",
+        "DO": "Ouça o áudio e responda esta conversa."
+      },
+      "AUDIO_FORMAT": {
+        "WHAT": "O áudio do cliente veio em um formato que a IA não aceita.",
+        "DO": "Ouça o áudio e responda esta conversa."
+      },
+      "AUDIO_UNREADABLE": {
+        "WHAT": "A IA não conseguiu abrir o áudio do cliente.",
+        "DO": "Ouça o áudio e responda esta conversa."
+      },
+      "PHOTO_NOT_ACCEPTED": {
+        "WHAT": "O cliente mandou uma foto e este agente não vê fotos.",
+        "DO": "Responda esta conversa. Para a IA ver, ligue \"Vê fotos\" no agente, com um modelo que aceita foto."
+      },
+      "PHOTO_TOO_BIG": {
+        "WHAT": "A foto do cliente passa de 15 MB, o limite da IA.",
+        "DO": "Veja a foto e responda esta conversa."
+      },
+      "PHOTO_FORMAT": {
+        "WHAT": "A foto do cliente veio em um formato que a IA não aceita.",
+        "DO": "Veja a foto e responda esta conversa."
+      },
+      "PHOTO_UNREADABLE": {
+        "WHAT": "A IA não conseguiu abrir a foto do cliente.",
+        "DO": "Veja a foto e responda esta conversa."
       }
     }
   }

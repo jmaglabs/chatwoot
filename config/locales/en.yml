@@ -923,6 +923,12 @@ en:
       content_long: 'The note can have up to 500 characters.'
       contact_invalid: 'Choose a contact of this account.'
       too_many: 'A contact can have up to %{max} notes.'
+  crm_company_memories:
+    errors:
+      content_blank: 'Write the information.'
+      content_long: 'The information can have up to 300 characters.'
+      valid_until_invalid: 'Enter a valid date.'
+      too_many: 'The company memory can have up to %{max} entries. Delete one before adding another.'
   crm_contact_owners:
     errors:
       contact_invalid: 'Choose a contact of this account.'
@@ -966,6 +972,9 @@ en:
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       handoff_released: 'This conversation was already given back to the AI.'
       test_message_blank: 'Write the customer message to test.'
+      test_media_off: 'Turn on "Hears audios" or "Sees photos" to send this file.'
+      test_media_unknown: 'Send an audio or a photo.'
+      test_photo_gone: 'The photo of this test is no longer available. Start the test again.'
     handoff:
       # Sent to the customer when the agent has no handoff message of its own.
       no_information: "I don't have that information here. I'll call someone from the team to help you."
@@ -979,6 +988,18 @@ en:
         manual: 'a person took over'
         followup: 'a follow-up asked for a person'
         case_escalated: 'the team passed a case to a person'
+        audio_unread: 'the AI could not hear an audio from the customer'
+        photo_unread: 'the AI could not see a photo from the customer'
+      media:
+        audio_not_accepted: 'This agent does not hear audios.'
+        audio_too_big: 'The audio is too big for the AI (up to 14 MB).'
+        audio_too_long: 'The audio is too long for the AI (up to 10 minutes).'
+        audio_format: 'The format of the audio is not accepted by the AI.'
+        audio_unreadable: 'The audio could not be opened.'
+        photo_not_accepted: 'This agent does not see photos.'
+        photo_too_big: 'The photo is too big for the AI (up to 15 MB).'
+        photo_format: 'The format of the photo is not accepted by the AI.'
+        photo_unreadable: 'The photo could not be opened.'
     transfer:
       note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'
     actions:

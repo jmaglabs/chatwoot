@@ -6,7 +6,8 @@
 # which acknowledges it; the AI stays quiet until it is released.
 class CrmAiHandoff < ApplicationRecord
   CABLE_EVENT = 'crm.ai_handoff.updated'.freeze
-  REASONS = %w[requested_by_ai customer_asked ai_unavailable reply_limit manual followup case_escalated].freeze
+  REASONS = %w[requested_by_ai customer_asked ai_unavailable reply_limit manual followup case_escalated audio_unread
+               photo_unread].freeze
   STATUSES = %w[open acknowledged released].freeze
   PAUSED_STATUSES = %w[open acknowledged].freeze
   MAX_SUMMARY = 2_000

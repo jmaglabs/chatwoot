@@ -49,7 +49,7 @@ class Crm::AiAgents::RunRecorder
   # What the agent read before answering.
   def context(agent, history, ai_context)
     step('context', agent: agent.name, messages: history.size, articles: ai_context.knowledge_items.size, files: ai_context.files_count,
-                    notes: ai_context.memories.size)
+                    notes: ai_context.memories.size, company: ai_context.company_memories.size)
   end
 
   def model_call(agent, result)
@@ -57,6 +57,11 @@ class Crm::AiAgents::RunRecorder
     error = (result.blocked_reason || result.error_code)&.to_s
     failed(error) if error
     step('model', agent: agent.name, error: error, **spent(result.usage))
+  end
+
+  # One audio of the customer turned into text.
+  def audio(agent, result)
+    step('audio', agent: agent.name, error: (result.blocked_reason || result.error_code)&.to_s, **spent(result.usage))
   end
 
   def replied(agent)

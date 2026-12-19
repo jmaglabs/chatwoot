@@ -53,6 +53,20 @@ RSpec.describe Crm::Ai::InstructionCoach do
     expect(call).to include(temperature: be <= 0.3, max_tokens: be <= 600)
   end
 
+  it 'reads what the company memory already says' do
+    create(:crm_company_memory, account: account, content: 'Trocas só na loja.')
+    handoff
+    call = nil
+    allow(client).to receive(:chat) do |**args|
+      call = args
+      answer(nil)
+    end
+
+    coach.perform
+
+    expect(call[:system]).to include("## Company memory\n", '- Trocas só na loja.')
+  end
+
   it 'does nothing while self-learning is off or the CRM AI is blocked' do
     handoff
     allow(client).to receive(:chat)

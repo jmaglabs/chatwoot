@@ -181,6 +181,8 @@
           "CUSTOMER_ASKED": "Cliente pediu uma pessoa",
           "AI_UNAVAILABLE": "IA indisponível",
           "REPLY_LIMIT": "Limite de respostas atingido",
+          "AUDIO_UNREAD": "A IA não conseguiu ouvir um áudio",
+          "PHOTO_UNREAD": "A IA não conseguiu ver uma foto",
           "MANUAL": "Uma pessoa assumiu",
           "FOLLOWUP": "Follow-up pediu uma pessoa",
           "CASE_ESCALATED": "A equipe passou um caso para uma pessoa"

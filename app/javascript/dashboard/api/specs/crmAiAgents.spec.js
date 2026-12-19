@@ -38,6 +38,33 @@ describe('#CrmAiAgentsAPI', () => {
     expect(axiosMock.post).toHaveBeenCalledWith(`${base}/test`, data);
   });
 
+  it('sends an audio or a photo to the test with what the agent reads', () => {
+    const file = new File(['x'], 'audio.ogg', { type: 'audio/ogg' });
+    CrmAiAgentsAPI.testMedia(3, {
+      file,
+      config: {
+        provider: 'openai',
+        model: null,
+        hear_audio: true,
+        see_images: false,
+        route_agent_ids: [4, 5],
+        instructions: 'Seja breve.',
+      },
+      answeringId: 4,
+    });
+
+    const [url, data] = axiosMock.post.mock.lastCall;
+    expect(url).toBe(`${base}/test_media`);
+    expect(data.get('file')).toBe(file);
+    expect(data.get('answering_id')).toBe('4');
+    expect(data.get('config[provider]')).toBe('openai');
+    expect(data.get('config[model]')).toBe('');
+    expect(data.get('config[hear_audio]')).toBe('true');
+    expect(data.get('config[see_images]')).toBe('false');
+    expect(data.getAll('config[route_agent_ids][]')).toEqual(['4', '5']);
+    expect(data.has('config[instructions]')).toBe(false);
+  });
+
   it('lists, opens and restores versions', () => {
     CrmAiAgentsAPI.getVersions(3);
     CrmAiAgentsAPI.getVersion(3, 12);

@@ -40,6 +40,15 @@ export const CODES_TO_SOLVE = [
   'requested_by_ai',
   'reply_limit',
   'ai_unavailable',
+  'audio_not_accepted',
+  'audio_too_big',
+  'audio_too_long',
+  'audio_format',
+  'audio_unreadable',
+  'photo_not_accepted',
+  'photo_too_big',
+  'photo_format',
+  'photo_unreadable',
 ];
 export const CODES_TO_EXPLAIN = [
   'conversation_missing',
@@ -91,6 +100,8 @@ const LINKS = {
   empty_reply: 'AGENT',
   invalid_transfer: 'AGENT',
   reply_limit: 'AGENT',
+  audio_not_accepted: 'AGENT',
+  photo_not_accepted: 'AGENT',
   account_paused: 'SEND_STOP',
   inbox_disconnected: 'INBOXES',
 };

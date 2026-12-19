@@ -57,9 +57,13 @@
       "EMPTY": "No step was recorded.",
       "CONTEXT": "Read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
       "CONTEXT_BY": "{agent} read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
+      "CONTEXT_COMPANY": "Company memory: {company}.",
       "CONTEXT_FILES": "Knowledge base files: {files}.",
       "MODEL": "{agent} asked the AI.",
       "MODEL_ERROR": "{agent} asked the AI and got an error: {error}.",
+      "AUDIO": "{agent} heard an audio from the customer.",
+      "AUDIO_ERROR": "{agent} tried to hear an audio and got an error: {error}.",
+      "AUDIO_USAGE": "{model} · {cost} · {seconds} s",
       "USAGE": "{model} · {input} input tokens and {output} output tokens · {cost} · {seconds} s",
       "TRANSFER": "{agent} passed the conversation to {to}.",
       "HANDOFF": "{agent} called the team. Reason: {reason}.",
@@ -249,6 +253,42 @@
       "AI_UNAVAILABLE": {
         "WHAT": "The AI could not answer.",
         "DO": "Open the conversation and answer."
+      },
+      "AUDIO_NOT_ACCEPTED": {
+        "WHAT": "The customer sent an audio and this agent does not hear audios.",
+        "DO": "Answer this conversation. For the AI to hear, turn on \"Hears audios\" in the agent, with a provider that takes audio."
+      },
+      "AUDIO_TOO_BIG": {
+        "WHAT": "The audio of the customer is over 14 MB, the AI limit.",
+        "DO": "Listen to the audio and answer this conversation."
+      },
+      "AUDIO_TOO_LONG": {
+        "WHAT": "The audio of the customer is over 10 minutes, the AI limit.",
+        "DO": "Listen to the audio and answer this conversation."
+      },
+      "AUDIO_FORMAT": {
+        "WHAT": "The audio of the customer is in a format that the AI does not take.",
+        "DO": "Listen to the audio and answer this conversation."
+      },
+      "AUDIO_UNREADABLE": {
+        "WHAT": "The AI could not open the audio of the customer.",
+        "DO": "Listen to the audio and answer this conversation."
+      },
+      "PHOTO_NOT_ACCEPTED": {
+        "WHAT": "The customer sent a photo and this agent does not see photos.",
+        "DO": "Answer this conversation. For the AI to see, turn on \"Sees photos\" in the agent, with a model that takes photos."
+      },
+      "PHOTO_TOO_BIG": {
+        "WHAT": "The photo of the customer is over 15 MB, the AI limit.",
+        "DO": "Look at the photo and answer this conversation."
+      },
+      "PHOTO_FORMAT": {
+        "WHAT": "The photo of the customer is in a format that the AI does not take.",
+        "DO": "Look at the photo and answer this conversation."
+      },
+      "PHOTO_UNREADABLE": {
+        "WHAT": "The AI could not open the photo of the customer.",
+        "DO": "Look at the photo and answer this conversation."
       }
     }
   }

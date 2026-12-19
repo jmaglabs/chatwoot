@@ -13,10 +13,10 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { apiErrorMessage } from '../helpers';
 
 // Self-learning queue of the "Base de conhecimento" tab. Once a day the AI
-// reads resolved conversations and suggests articles and notes about the
-// contact, and reads the conversations an AI agent passed to a person to
+// reads resolved conversations and suggests articles, notes about the contact
+// and facts about the company, and reads the conversations an AI agent passed to a person to
 // suggest text for that agent's instructions; nothing reaches the knowledge
-// base, the contact's memory or the agent before an administrator approves it
+// base, the memories or the agent before an administrator approves it
 // here.
 const emit = defineEmits(['approved']);
 
@@ -28,6 +28,7 @@ const DEFAULT_META = {
   max_title: 150,
   max_content: 4000,
   max_memory: 500,
+  max_company_memory: 300,
   max_instruction: 1000,
   ai_blocked: null,
 };
@@ -48,12 +49,15 @@ const enabled = computed(() => !!meta.value.self_learning_enabled);
 // On but the CRM AI is off, without budget or without a key: nothing runs.
 const blocked = computed(() => enabled.value && !!meta.value.ai_blocked);
 const isMemory = suggestion => suggestion.kind === 'contact_memory';
+const isCompany = suggestion => suggestion.kind === 'company_memory';
+// Notes and facts are one text, without a title.
+const isUntitled = suggestion => isMemory(suggestion) || isCompany(suggestion);
 const isInstruction = suggestion => suggestion.kind === 'instruction';
 const agentName = suggestion =>
   suggestion.crm_ai_agent?.name || t('CRM_KNOWLEDGE_SUGGESTIONS.NO_AGENT');
-const editingMemory = computed(() => {
+const editingUntitled = computed(() => {
   const editing = suggestions.value.find(row => row.id === editingId.value);
-  return !!editing && isMemory(editing);
+  return !!editing && isUntitled(editing);
 });
 const titleLabel = suggestion =>
   isInstruction(suggestion)
@@ -61,6 +65,8 @@ const titleLabel = suggestion =>
     : t('CRM_KNOWLEDGE.TITLE_LABEL');
 const contentLabel = suggestion => {
   if (isMemory(suggestion)) return t('CRM_KNOWLEDGE_SUGGESTIONS.NOTE_LABEL');
+  if (isCompany(suggestion))
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.COMPANY_LABEL');
   if (isInstruction(suggestion)) {
     return t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_LABEL');
   }
@@ -68,12 +74,16 @@ const contentLabel = suggestion => {
 };
 const contentMax = suggestion => {
   if (isMemory(suggestion)) return meta.value.max_memory;
+  if (isCompany(suggestion)) return meta.value.max_company_memory;
   if (isInstruction(suggestion)) return meta.value.max_instruction;
   return meta.value.max_content;
 };
 const approvedMessage = suggestion => {
   if (isMemory(suggestion)) {
     return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_MEMORY');
+  }
+  if (isCompany(suggestion)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_COMPANY');
   }
   if (isInstruction(suggestion)) {
     return t('CRM_KNOWLEDGE_SUGGESTIONS.APPROVED_INSTRUCTION', {
@@ -89,6 +99,11 @@ const historyTitle = item => {
       content: item.content,
     });
   }
+  if (isCompany(item)) {
+    return t('CRM_KNOWLEDGE_SUGGESTIONS.COMPANY_HISTORY', {
+      content: item.content,
+    });
+  }
   if (isInstruction(item)) {
     return t('CRM_KNOWLEDGE_SUGGESTIONS.INSTRUCTION_HISTORY', {
       name: agentName(item),
@@ -99,7 +114,7 @@ const historyTitle = item => {
 };
 const canApproveEdited = computed(
   () =>
-    (editingMemory.value || !!form.title.trim()) &&
+    (editingUntitled.value || !!form.title.trim()) &&
     !!form.content.trim() &&
     !busy.value
 );
@@ -194,7 +209,7 @@ const review = async (suggestion, action) => {
     if (action === 'approve') {
       let body = {};
       if (edited) {
-        body = isMemory(suggestion)
+        body = isUntitled(suggestion)
           ? { content: form.content.trim() }
           : { title: form.title.trim(), content: form.content.trim() };
       }
@@ -330,7 +345,7 @@ onMounted(load);
               }}
             </p>
             <Input
-              v-if="!isMemory(suggestion)"
+              v-if="!isUntitled(suggestion)"
               v-model="form.title"
               :label="titleLabel(suggestion)"
               :maxlength="meta.max_title"
@@ -381,6 +396,13 @@ onMounted(load);
                 }}
               </span>
               <span
+                v-else-if="isCompany(suggestion)"
+                class="self-start px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
+                data-testid="suggestion-company-badge"
+              >
+                {{ t('CRM_KNOWLEDGE_SUGGESTIONS.COMPANY_BADGE') }}
+              </span>
+              <span
                 v-else-if="isInstruction(suggestion)"
                 class="self-start max-w-full px-2 py-0.5 text-xs rounded-md break-words bg-n-alpha-2 text-n-slate-11"
                 data-testid="suggestion-instruction-badge"
@@ -392,7 +414,7 @@ onMounted(load);
                 }}
               </span>
               <span
-                v-if="!isMemory(suggestion)"
+                v-if="!isUntitled(suggestion)"
                 class="text-sm font-medium break-words text-n-slate-12"
               >
                 {{ suggestion.title }}

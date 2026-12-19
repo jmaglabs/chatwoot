@@ -3,6 +3,8 @@
 #   - kind 'knowledge': a company fact; approving creates a knowledge item;
 #   - kind 'contact_memory': a note about the conversation's contact;
 #     approving creates a contact memory. Deleted with the contact.
+#   - kind 'company_memory': a short fact every AI agent should know; approving
+#     creates a company memory.
 #   - kind 'instruction' (Crm::Ai::InstructionCoach): a general rule for one
 #     AI agent, found in a conversation the agent could not solve; title is
 #     the short reason, content the text to add. Approving appends the text
@@ -10,7 +12,7 @@
 # All may be approved with edited text; rejecting keeps them in the history
 # only. Nothing reaches the AI before an administrator approves it.
 class CrmKnowledgeSuggestion < ApplicationRecord
-  KINDS = %w[knowledge contact_memory instruction].freeze
+  KINDS = %w[knowledge contact_memory company_memory instruction].freeze
   STATUSES = %w[pending approved rejected].freeze
   MAX_PENDING = 50
   MAX_INSTRUCTION = 1_000
@@ -20,6 +22,7 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   belongs_to :source_conversation, class_name: 'Conversation', optional: true
   belongs_to :knowledge_item, class_name: 'CrmKnowledgeItem', optional: true
   belongs_to :contact_memory, class_name: 'CrmContactMemory', optional: true
+  belongs_to :company_memory, class_name: 'CrmCompanyMemory', optional: true
   belongs_to :crm_ai_agent, optional: true
   belongs_to :reviewed_by, class_name: 'User', optional: true
 
@@ -36,6 +39,7 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
   scope :knowledge, -> { where(kind: 'knowledge') }
   scope :contact_memories, -> { where(kind: 'contact_memory') }
+  scope :company_memories, -> { where(kind: 'company_memory') }
   scope :instructions, -> { where(kind: 'instruction') }
 
   def self.queue_full?(account)
@@ -54,11 +58,15 @@ class CrmKnowledgeSuggestion < ApplicationRecord
     kind == 'contact_memory'
   end
 
+  def company_memory_kind?
+    kind == 'company_memory'
+  end
+
   def instruction_kind?
     kind == 'instruction'
   end
 
-  # Creates the knowledge item or contact memory (or, for an instruction,
+  # Creates the knowledge item or the memory (or, for an instruction,
   # adds the text to the agent's instructions) and marks the suggestion
   # approved, in one transaction; returns the new record (the agent for an
   # instruction). Raises ActiveRecord::RecordInvalid when it is invalid
@@ -70,10 +78,8 @@ class CrmKnowledgeSuggestion < ApplicationRecord
       next approve_instruction!(user, title, content) if instruction_kind?
 
       text = content.presence || self.content
-      record = contact_memory_kind? ? create_memory!(user, text) : create_item!(user, title.presence || self.title, text)
-      link = contact_memory_kind? ? :contact_memory : :knowledge_item
-      update!({ :status => 'approved', :reviewed_by => user, :reviewed_at => Time.current, link => record }
-                .merge(approved_text(record)))
+      record = create_record!(user, title.presence || self.title, text)
+      update!({ status: 'approved', reviewed_by: user, reviewed_at: Time.current }.merge(link_to(record), approved_text(record)))
       record
     end
   end
@@ -112,6 +118,23 @@ class CrmKnowledgeSuggestion < ApplicationRecord
     raise ActiveRecord::RecordInvalid, self
   end
 
+  def create_record!(user, title, text)
+    return create_memory!(user, text) if contact_memory_kind?
+    return create_company_memory!(user, text) if company_memory_kind?
+
+    create_item!(user, title, text)
+  end
+
+  def link_to(record)
+    return { contact_memory: record } if contact_memory_kind?
+
+    company_memory_kind? ? { company_memory: record } : { knowledge_item: record }
+  end
+
+  def create_company_memory!(user, text)
+    CrmCompanyMemory.create!(account: account, content: text, source: 'ai_suggestion', created_by: user, updated_by: user)
+  end
+
   def create_item!(user, title, text)
     CrmKnowledgeItem.create!(account: account, title: title, content: text, source: 'ai_suggestion',
                              created_by: user, updated_by: user)
@@ -124,7 +147,7 @@ class CrmKnowledgeSuggestion < ApplicationRecord
 
   # The history shows the text that was saved, including an admin's edits.
   def approved_text(record)
-    contact_memory_kind? ? { content: record.content } : { title: record.title, content: record.content }
+    contact_memory_kind? || company_memory_kind? ? { content: record.content } : { title: record.title, content: record.content }
   end
 
   def ensure_pending!
@@ -142,13 +165,19 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   # Same limits and texts as the record an approval creates.
   def text_limits
     if contact_memory_kind?
-      errors.add(:content, CrmContactMemory.error_text(:content_blank)) if content.blank?
-      errors.add(:content, CrmContactMemory.error_text(:content_long)) if content.length > CrmContactMemory::MAX_CONTENT
+      memory_text_limits(CrmContactMemory)
+    elsif company_memory_kind?
+      memory_text_limits(CrmCompanyMemory)
     elsif instruction_kind?
       instruction_text_limits
     else
       knowledge_text_limits
     end
+  end
+
+  def memory_text_limits(model)
+    errors.add(:content, model.error_text(:content_blank)) if content.blank?
+    errors.add(:content, model.error_text(:content_long)) if content.length > model::MAX_CONTENT
   end
 
   def instruction_text_limits
