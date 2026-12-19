@@ -34,8 +34,8 @@ RSpec.describe 'CRM AI agents API', type: :request do
     get path, headers: admin.create_new_auth_token
     expect(response.parsed_body['payload'].pluck('id')).to eq([id])
     expect(response.parsed_body['meta']).to include('knowledge_scopes' => %w[all selected],
-                                                    'active_capabilities' => %w[handoff move_card
-                                                                                open_case schedule_followup])
+                                                    'active_capabilities' => %w[handoff move_card open_case
+                                                                                schedule_followup create_reminder add_label])
   end
 
   it 'saves the provider and model of the agent, only of a provider with a key in the account' do
@@ -100,6 +100,38 @@ RSpec.describe 'CRM AI agents API', type: :request do
     delete "#{path}/#{agent.id}", headers: admin.create_new_auth_token
     expect(response).to have_http_status(:no_content)
     expect(CrmAiAgent.exists?(agent.id)).to be(false)
+  end
+
+  it 'saves the hours and the entry filters, with closed days as {}' do
+    create(:label, account: account, title: 'vip')
+    funnel = create(:crm_funnel, account: account)
+    shift = { start: '08:00', end: '18:00' }
+    params = { name: 'Luna', **choice, schedule: [{}, shift, shift, shift, shift, shift, {}], closed_on_holidays: true,
+               out_of_hours_message: 'Voltamos às 8h.', filters: { keywords: ['boleto'], include_labels: ['vip'], exclude_funnel_ids: [funnel.id] } }
+    post path, params: params, headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:created)
+    body = response.parsed_body['payload']
+    expect(body['schedule']).to eq([{}] + Array.new(5) { { 'start' => '08:00', 'end' => '18:00' } } + [{}])
+    expect(CrmAiAgent.last.schedule.values_at(0, 6)).to eq([nil, nil])
+    expect(body).to include('closed_on_holidays' => true, 'out_of_hours_message' => 'Voltamos às 8h.', 'time_zone' => 'America/Sao_Paulo',
+                            'filters' => { 'keywords' => ['boleto'], 'include_labels' => ['vip'], 'exclude_funnel_ids' => [funnel.id] })
+
+    put "#{path}/#{body['id']}", params: { schedule: nil, filters: {} }, headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['payload']).to include('schedule' => nil, 'filters' => {})
+  end
+
+  it 'refuses a week with no open day, and one that lost its null days' do
+    agent = create(:crm_ai_agent, account: account)
+    put "#{path}/#{agent.id}", params: { schedule: Array.new(7) { {} } }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.schedule_blank'))
+
+    # null days are dropped by Rails: the week is short, so it is refused, not ignored
+    shift = { start: '08:00', end: '18:00' }
+    put "#{path}/#{agent.id}", params: { schedule: [nil, shift, nil] + Array.new(4) { shift } }, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.schedule_invalid'))
   end
 
   it 'rejects invalid data with a readable message' do

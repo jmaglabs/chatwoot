@@ -45,13 +45,17 @@
       "HANDOFF": "Pass to a person",
       "MOVE_CARD": "Move funnel card",
       "OPEN_CASE": "Open a support case",
-      "SCHEDULE_FOLLOWUP": "Schedule a follow-up"
+      "SCHEDULE_FOLLOWUP": "Schedule a follow-up",
+      "CREATE_REMINDER": "Create reminder",
+      "ADD_LABEL": "Label the conversation"
     },
     "CAPABILITY_HELP": {
       "HANDOFF": "Always on: when it cannot help, the agent calls a person.",
       "MOVE_CARD": "Moves the conversation card to the right stage of the funnels of its inboxes. Uses the meaning and the \"Description for the AI\" of each stage. Closing a card as won or lost never resolves the conversation.",
       "OPEN_CASE": "Opens a support case for the team when the customer reports a problem. At most one open case per conversation.",
-      "SCHEDULE_FOLLOWUP": "Starts or stops one of the follow-ups that are on. A follow-up that is off is never started."
+      "SCHEDULE_FOLLOWUP": "Starts or stops one of the follow-ups that are on. A follow-up that is off is never started.",
+      "CREATE_REMINDER": "Creates a reminder in this conversation for the agent of \"Pass to a person\". It goes away if the customer answers first.",
+      "ADD_LABEL": "Adds a label that already exists in the account to the conversation. It never creates or removes labels."
     },
     "FORM": {
       "NEW_TITLE": "New AI agent",
@@ -90,7 +94,8 @@
       "CREATE": "Create agent",
       "CREATE_HELP": "The agent starts off. After creating it, choose the inbox or the router, test it and turn it on.",
       "CREATED": "Agent created, still off. Next step: choose the inbox or the router.",
-      "ROUTE_OFF": "(off: does not receive conversations)"
+      "ROUTE_OFF": "(off: does not receive conversations)",
+      "REMINDER_NO_PERSON": "Choose an agent in \"Pass to a person\". Without one, the AI agent does not create reminders."
     },
     "KNOWLEDGE": {
       "OPEN": "Open knowledge base",
@@ -123,6 +128,50 @@
       "PHOTO_REFUSED": "The chosen model does not see photos. Customers who send one go to a person.",
       "YES": "Yes",
       "NO": "No"
+    },
+    "FILTERS": {
+      "TITLE": "Which conversations it takes",
+      "HELP": "Only for new conversations. An empty list does not filter, and an exclusion always wins.",
+      "KEYWORDS": "Keywords",
+      "KEYWORDS_HELP": "The customer must write one of them.",
+      "KEYWORD_PLACEHOLDER": "e.g. invoice",
+      "ADD": "Add",
+      "REMOVE": "Remove {name}",
+      "INCLUDE_LABELS": "Only with these labels",
+      "EXCLUDE_LABELS": "Never with these labels",
+      "INCLUDE_FUNNEL_IDS": "Only with an open card in these funnels",
+      "EXCLUDE_FUNNEL_IDS": "Never with an open card in these funnels",
+      "CHOOSE": "Add...",
+      "NO_LABELS": "The account has no labels.",
+      "NO_FUNNELS": "The account has no funnels.",
+      "FULL": "At most {count} items."
+    },
+    "SCHEDULE": {
+      "TITLE": "Opening hours",
+      "HELP": "Out of hours, the agent answers when it opens.",
+      "ALWAYS": "Always",
+      "CUSTOM": "At set hours",
+      "TIME_ZONE": "Time zone of the account: {zone}",
+      "DAYS": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      },
+      "CLOSED": "Closed",
+      "START": "Start on {day}",
+      "END": "End on {day}",
+      "NEXT_DAY": "ends the next day",
+      "WHOLE_DAY": "Whole day",
+      "SAME_HOURS": "Use {hours} on every open day",
+      "NO_DAY": "Choose at least one day.",
+      "HOLIDAYS": "Closed on national holidays",
+      "MESSAGE": "Out of hours message (optional)",
+      "MESSAGE_PLACEHOLDER": "e.g. We are back at 8 am.",
+      "MESSAGE_HELP": "Sent once per closed period. When blank, nothing is sent."
     },
     "INBOX": {
       "TITLE": "Agent or router",

@@ -194,6 +194,8 @@
         "OPEN_CASE": "Casos abertos",
         "START_FOLLOWUP": "Follow-ups iniciados",
         "CANCEL_FOLLOWUP": "Follow-ups parados",
+        "CREATE_REMINDER": "Lembretes criados",
+        "ADD_LABEL": "Etiquetas adicionadas",
         "NOTE": "Contadas desde que este relatório chegou; antes disso as ações ficavam só na nota da conversa."
       },
       "AGENTS": {

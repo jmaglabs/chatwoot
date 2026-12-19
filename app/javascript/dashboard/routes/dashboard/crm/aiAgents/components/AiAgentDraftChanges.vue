@@ -67,9 +67,11 @@ const open = async () => {
     const { data } = await CrmAiAgentsAPI.get().catch(() => ({ data: {} }));
     agents.value = data.payload || [];
   }
+  // The names of the articles, files and funnels.
   if (
-    changed.value.includes('knowledge_item_ids') ||
-    changed.value.includes('knowledge_file_ids')
+    ['knowledge_item_ids', 'knowledge_file_ids', 'filters'].some(field =>
+      changed.value.includes(field)
+    )
   ) {
     await loadKnowledge();
   }

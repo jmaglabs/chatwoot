@@ -9,10 +9,15 @@ class Mcp::AiAgents::WritingGuide
                    'stages and their ids go in the prompt.',
     'open_case' => 'Opens a support case for the team, at most one open per conversation, and goes on answering the customer.',
     'schedule_followup' => 'Starts or stops one of the follow-ups (automatic message sequences) that are on in the account. Their names ' \
-                           'and ids go in the prompt.'
+                           'and ids go in the prompt.',
+    'create_reminder' => 'Creates a reminder for the person of handoff_assignee_id to come back to the conversation at a date and time; ' \
+                         'it is cancelled when the customer writes. Without that person it is not offered.',
+    'add_label' => 'Adds one of the labels of the account (up to 30, listed in the prompt) to the conversation. Never creates nor ' \
+                   'removes one.'
   }.freeze
   TOOLS = [Crm::AiAgents::HandoffTool, Crm::AiAgents::TransferTool, Crm::AiAgents::MoveCardTool, Crm::AiAgents::OpenCaseTool,
-           Crm::AiAgents::CaseAnswerTool, Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool].freeze
+           Crm::AiAgents::CaseAnswerTool, Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool,
+           Crm::AiAgents::CreateReminderTool, Crm::AiAgents::AddLabelTool].freeze
   # Stand-ins of the example, in the places the administrator fills in.
   NAME = '{name}'.freeze
   INSTRUCTIONS = '{your instructions}'.freeze
@@ -37,6 +42,8 @@ class Mcp::AiAgents::WritingGuide
     'router: write there the subjects it takes care of.',
     'Audios and photos of the customer are read only with hear_audio and see_images on, and only by a provider and model that take them ' \
     '(takes_audio in list_options). When one cannot be read, a person is called: do not write instructions about it.',
+    'schedule and closed_on_holidays decide when the agent answers; out of hours it sends out_of_hours_message once and answers at ' \
+    'the next opening. Do not write opening hours in the instructions to make the agent stay quiet.',
     'Never put passwords, keys or data of a customer in instructions or articles.',
     'After a change, read the runs that failed and, if you are allowed to, test the draft with a few made-up messages before you say ' \
     'that it is ready.'

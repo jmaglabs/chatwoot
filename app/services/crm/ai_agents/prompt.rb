@@ -41,6 +41,7 @@ class Crm::AiAgents::Prompt
       'When what the customer asks is not there, do not answer it: call the handoff tool with the reason no_information. ' \
       'The customer is told that you do not have the information and a person takes over.',
       'Also call the handoff tool when the customer asks for a person or when you cannot help.',
+      now_section,
       came_from_section,
       routes_section,
       @actions.prompt_section,
@@ -48,6 +49,15 @@ class Crm::AiAgents::Prompt
       section('Instructions', @agent.instructions),
       *@context.sections
     ].compact.join("\n\n")
+  end
+
+  # The date and time of the account, for "tomorrow", "this afternoon" and the reminders.
+  def now_section
+    zone = Crm::AiAgents::Schedule.time_zone(@agent.account)
+    now = Time.current.in_time_zone(zone)
+    holiday = Crm::Holidays.name(now.to_date)
+    "## Now
+#{now.strftime('%A, %Y-%m-%d %H:%M')} (#{zone.tzinfo.name}).#{" Today is a national holiday: #{holiday}." if holiday}"
   end
 
   # Without this the new agent greets again and asks what the customer already said.

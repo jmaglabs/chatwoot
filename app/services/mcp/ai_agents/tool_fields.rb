@@ -28,6 +28,23 @@ module Mcp::AiAgents::ToolFields
                   description: 'The agent reads the audios of the customer, transcribed. Needs a provider that takes audio (list_options).' },
     see_images: { type: 'boolean',
                   description: 'The agent sees the photos of the customer. Needs a model that takes images (list_options).' },
+    schedule: { type: %w[array null], minItems: Crm::AiAgents::Schedule::DAYS, maxItems: Crm::AiAgents::Schedule::DAYS,
+                items: { type: %w[object null], additionalProperties: false, required: %w[start end],
+                         properties: { start: { type: 'string', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
+                                       end: { type: 'string', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' } } },
+                description: 'When the agent answers, in the time zone of the account: 7 days, Sunday first, null for a closed day. ' \
+                             'An end not after the start ends the next day; 00:00-00:00 is the whole day. null: always.' },
+    closed_on_holidays: { type: 'boolean', description: 'The agent does not answer on Brazilian national holidays.' },
+    out_of_hours_message: { type: %w[string null], maxLength: Agent::MAX_OUT_OF_HOURS_MESSAGE,
+                            description: 'Sent once when a customer writes while the agent is closed; it answers at the next opening.' },
+    filters: { type: 'object', additionalProperties: false,
+               properties: Crm::AiAgents::EntryFilter::LISTS.index_with do |list|
+                 { type: 'array', maxItems: Crm::AiAgents::EntryFilter::MAX_ITEMS,
+                   items: { type: list.end_with?('_ids') ? 'integer' : 'string' } }
+               end,
+               description: 'Which new conversations the agent takes: keywords, include_labels, exclude_labels, include_funnel_ids, ' \
+                            'exclude_funnel_ids. Each list that is filled must match; an exclusion wins. Not used for conversations ' \
+                            'that a router or another agent passed. {}: all.' },
     route_agent_ids: { type: 'array', items: { type: 'integer' }, description: 'Agents this one may pass a conversation to.' }
   }.freeze
 

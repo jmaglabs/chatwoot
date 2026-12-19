@@ -15,6 +15,9 @@
 # no default: when the account has no key of that provider, the agent is blocked
 # and the conversation goes to a person.
 #
+# It may answer only in some hours and take only some new conversations
+# (CrmAiAgentHours).
+#
 # How many answers it gives in a conversation is a setting of the inbox
 # (inboxes.ai_reply_limit). The columns max_replies_per_conversation and role
 # (the triage agent, now a router) are not used.
@@ -22,7 +25,7 @@ class CrmAiAgent < ApplicationRecord
   MAX_ROUTING_DESCRIPTION = 500
   # handoff is always on; the others are chosen per agent and start off
   # (see Crm::AiAgents::Actions).
-  CAPABILITIES = %w[handoff move_card open_case schedule_followup].freeze
+  CAPABILITIES = %w[handoff move_card open_case schedule_followup create_reminder add_label].freeze
   ACTIVE_CAPABILITIES = CAPABILITIES
   MAX_INSTRUCTIONS = 8_000
   # What it reads of the base: everything, also what is added later, or only
@@ -70,6 +73,9 @@ class CrmAiAgent < ApplicationRecord
   before_validation :normalize_knowledge_choice
   before_validation { self.hear_audio = hear_audio.present? }
   before_validation { self.see_images = see_images.present? }
+  # After the checks above, so they keep their order.
+  include CrmAiAgentHours
+
   before_save :sync_agent_bot
   before_destroy :release_own_knowledge_items
   # First of all: what says where it answers is destroyed with it.

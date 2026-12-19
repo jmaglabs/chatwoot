@@ -58,6 +58,8 @@ export const CODES_TO_EXPLAIN = [
   'newer_message',
   'already_answered',
   'customer_asked',
+  'out_of_hours',
+  'filtered',
 ];
 
 const undelivered = run =>

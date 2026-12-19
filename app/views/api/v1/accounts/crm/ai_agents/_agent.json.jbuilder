@@ -18,6 +18,13 @@ json.handoff_assignee_name agent.handoff_assignee&.name
 json.handoff_message agent.handoff_message
 json.hear_audio agent.hear_audio
 json.see_images agent.see_images
+# Seven days, Sunday first, each { start, end } or null; null for always.
+# A closed day is {}: Rails drops null from the arrays of a request.
+json.schedule(agent.schedule&.map { |day| day || {} })
+json.closed_on_holidays agent.closed_on_holidays
+json.out_of_hours_message agent.out_of_hours_message
+json.time_zone agent.hours.zone.tzinfo.name
+json.filters agent.filters.presence || {}
 json.agent_bot_id agent.agent_bot_id
 json.inboxes agent.inboxes.sort_by(&:id) do |inbox|
   json.id inbox.id

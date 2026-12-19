@@ -54,6 +54,7 @@ module AccountModules
     'ai_agent' => 'ai_agents',
     'ai_handoff' => 'ai_agents',
     'ai_router' => 'ai_agents',
+    'ai_closed' => 'ai_agents',
     'ai_case' => 'ai_agents',
     'lead_source' => 'crm_leads'
   }.freeze

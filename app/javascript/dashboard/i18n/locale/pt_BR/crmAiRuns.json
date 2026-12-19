@@ -29,6 +29,8 @@
       "HANDOFF": "Passou para a equipe",
       "HANDOFF_FAILED": "Falhou e passou para a equipe",
       "NOT_USED": "Resposta não usada",
+      "CLOSED": "{agent} estava fora do horário: responde quando abrir.",
+      "CLOSED_NOTICE": "{agent} estava fora do horário e mandou a mensagem de fora do horário. Responde quando abrir.",
       "NOT_SENT": "Falhou",
       "RUNNING": "Trabalhando",
       "INTERRUPTED": "Interrompida"
@@ -103,6 +105,12 @@
       "FOLLOWUP_CANCELLED": "Parou o follow-up {detail}.",
       "FOLLOWUP_NOT_RUNNING": "Tentou parar um follow-up que não estava em andamento.",
       "FOLLOWUP_UNAVAILABLE": "Tentou iniciar um follow-up que não existe ou está desligado.",
+      "REMINDER_CREATED": "Criou um lembrete para a equipe.",
+      "REMINDER_UNAVAILABLE": "Tentou criar um lembrete, mas o agente não tem pessoa para receber as transferências.",
+      "REMINDER_INVALID": "Tentou criar um lembrete com data ou hora que não vale.",
+      "LABEL_ADDED": "Adicionou a etiqueta {detail}.",
+      "LABEL_PRESENT": "Não adicionou a etiqueta {detail}: ela já estava na conversa.",
+      "LABEL_UNKNOWN": "Tentou adicionar uma etiqueta que não existe.",
       "FAILED": "Tentou uma ação, mas o sistema não aceitou os dados."
     },
     "CODES": {
@@ -258,6 +266,12 @@
       },
       "CUSTOMER_ASKED": {
         "WHAT": "O cliente pediu para falar com uma pessoa."
+      },
+      "OUT_OF_HOURS": {
+        "WHAT": "Fora do horário do agente. Ele responde quando abrir."
+      },
+      "FILTERED": {
+        "WHAT": "A conversa não passou nos filtros de entrada do agente."
       },
       "REQUESTED_BY_AI": {
         "WHAT": "A IA não soube ajudar e chamou a equipe.",
