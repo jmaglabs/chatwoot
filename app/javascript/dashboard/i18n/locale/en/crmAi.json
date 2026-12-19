@@ -37,7 +37,8 @@
       "INSTRUCTION_COACH": "Instruction suggestions",
       "FAQ_ANSWER": "FAQ answer",
       "CONVERSATION_CLASSIFIER": "Label and priority suggestion",
-      "TEST": "Agent test"
+      "TEST": "Agent test",
+      "SETUP_ASSISTANT": "Initial setup"
     },
     "USAGE": {
       "TITLE": "Recent usage",

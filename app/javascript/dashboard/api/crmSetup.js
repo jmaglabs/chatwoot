@@ -15,6 +15,20 @@ class CrmSetupAPI extends ApiClient {
   finish(status) {
     return axios.patch(this.url, { status });
   }
+
+  // The assistant of the first agent: the next question, then a proposal.
+  // Nothing is saved until apply, and the agent is created turned off.
+  assistant(messages, provider) {
+    return axios.post(`${this.url}/assistant`, { messages, provider });
+  }
+
+  proposal(messages, provider) {
+    return axios.post(`${this.url}/proposal`, { messages, provider });
+  }
+
+  apply(payload) {
+    return axios.post(`${this.url}/apply`, payload);
+  }
 }
 
 export default new CrmSetupAPI();

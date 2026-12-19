@@ -4,13 +4,18 @@ import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { ROUTES } from '../aiAgents/helpers';
+import SetupAssistant from './SetupAssistant.vue';
 
-// Step 3: what the first agent needs (the company knowledge) and where to
-// create it. Both open in another tab so this page keeps its place.
+// Step 3: the assistant that interviews the administrator and proposes the
+// company knowledge and the first agent, or the screens to do it by hand.
+// Those open in another tab so this page keeps its place.
 defineProps({
   hasKey: { type: Boolean, default: false },
   agentsCount: { type: Number, default: 0 },
+  // Providers the assistant may use: [{ id, model }], cheapest first.
+  assistantProviders: { type: Array, default: () => [] },
 });
+const emit = defineEmits(['changed']);
 
 const { t } = useI18n();
 const router = useRouter();
@@ -50,6 +55,19 @@ const openInNewTab = name => {
     >
       {{ t('CRM_SETUP.AGENT.HAS_AGENTS', { count: agentsCount }) }}
     </p>
+
+    <SetupAssistant
+      v-if="hasKey && assistantProviders.length"
+      :providers="assistantProviders"
+      @created="emit('changed')"
+    />
+
+    <h3
+      class="mb-0 text-heading-3 text-n-slate-12 break-words"
+      data-testid="setup-agent-manual"
+    >
+      {{ t('CRM_SETUP.AGENT.MANUAL_TITLE') }}
+    </h3>
 
     <div
       class="flex flex-col gap-2 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-weak"

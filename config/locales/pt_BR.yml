@@ -922,6 +922,11 @@ pt_BR:
       content_long: 'A nota pode ter até 500 caracteres.'
       contact_invalid: 'Escolha um contato desta conta.'
       too_many: 'Um contato pode ter até %{max} notas.'
+  crm_setup:
+    default_agent_name: 'Atendimento'
+    errors:
+      too_many: 'Envie até %{facts} fatos e %{articles} artigos.'
+      agent_blank: 'A proposta está sem agente.'
   crm_company_memories:
     errors:
       content_blank: 'Escreva a informação.'

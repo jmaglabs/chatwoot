@@ -1,4 +1,4 @@
-import { shouldOpenSetup } from '../helpers';
+import { assistantErrorKey, shouldOpenSetup } from '../helpers';
 
 const memoryStorage = () => {
   const items = {};
@@ -56,5 +56,28 @@ describe('shouldOpenSetup', () => {
         storage,
       })
     ).toBe(false);
+  });
+});
+
+describe('assistantErrorKey', () => {
+  it('explains each reason the AI gave up', () => {
+    expect(assistantErrorKey({ reason: 'over_budget' })).toBe(
+      'CRM_SETUP.ASSISTANT.ERRORS.OVER_BUDGET'
+    );
+    expect(assistantErrorKey({ reason: 'unauthorized' })).toBe(
+      'CRM_SETUP.ASSISTANT.ERRORS.UNAUTHORIZED'
+    );
+    expect(assistantErrorKey({ reason: 'invalid_answer' })).toBe(
+      'CRM_SETUP.ASSISTANT.ERRORS.INVALID_ANSWER'
+    );
+  });
+
+  it('falls back to a generic message', () => {
+    expect(assistantErrorKey({ error: 'invalid_messages' })).toBe(
+      'CRM_SETUP.ASSISTANT.ERRORS.FAILED'
+    );
+    expect(assistantErrorKey(undefined)).toBe(
+      'CRM_SETUP.ASSISTANT.ERRORS.FAILED'
+    );
   });
 });
