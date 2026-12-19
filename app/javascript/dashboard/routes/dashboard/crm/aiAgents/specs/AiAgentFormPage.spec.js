@@ -489,6 +489,36 @@ describe('AI agent form', () => {
     expect(find(wrapper, 'ai-agent-draft-info').exists()).toBe(false);
   });
 
+  it('says a draft is of an external AI and what it changes', async () => {
+    CrmAiAgentsAPI.show.mockResolvedValue({
+      data: {
+        payload: luna({
+          has_draft: true,
+          draft_by_mcp: 'Claude',
+          draft: {
+            config: { ...lunaConfig, instructions: 'Da IA' },
+            saved_at: '2026-12-18T12:00:00Z',
+            saved_by: null,
+            saved_by_mcp: 'Claude',
+            outdated: false,
+          },
+        }),
+      },
+    });
+    mocks.params = { agentId: '3' };
+    const wrapper = await mountPage();
+
+    expect(find(wrapper, 'ai-agent-draft').text()).toBe(
+      'CRM_AI_AGENTS.MCP.DRAFT_BY'
+    );
+    expect(find(wrapper, 'ai-agent-draft-info').text()).toBe(
+      'CRM_AI_AGENTS.MCP.DRAFT_INFO'
+    );
+    expect(find(wrapper, 'ai-agent-changed-fields').text()).toBe(
+      'CRM_AI_AGENTS.CHANGES.FIELDS'
+    );
+  });
+
   it('turns the agent off and changes inboxes right away, keeping what was typed', async () => {
     const wrapper = await openAgent();
     await find(wrapper, 'ai-agent-instructions').setValue('Olá');

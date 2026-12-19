@@ -5,7 +5,8 @@
 # Administrators keep them. An item with a `crm_ai_agent` is read by that agent
 # alone: the text it had before the base.
 class CrmKnowledgeItem < ApplicationRecord
-  SOURCES = %w[manual ai_suggestion].freeze
+  # mcp: written by an external AI (mcp_access); it starts turned off.
+  SOURCES = %w[manual ai_suggestion mcp].freeze
   MAX_TITLE = 150
   MAX_CONTENT = 4_000
   # Articles and files (CrmKnowledgeFile) together.
@@ -15,8 +16,13 @@ class CrmKnowledgeItem < ApplicationRecord
   belongs_to :created_by, class_name: 'User', optional: true
   belongs_to :updated_by, class_name: 'User', optional: true
   belongs_to :crm_ai_agent, optional: true
+  belongs_to :mcp_access, class_name: 'CrmAiMcpAccess', optional: true
+  # The article this one is a new version of. Turning this one on turns the old one off.
+  belongs_to :replaces, class_name: 'CrmKnowledgeItem', optional: true
 
   before_validation :strip_text
+  after_destroy -> { CrmAiAgent.forget_knowledge(account_id, :knowledge_item_ids, id) }
+  after_save :turn_replaced_off, if: -> { replaces_id && active? }
 
   validates :title, presence: { message: ->(*) { error_text(:title_blank) } },
                     length: { maximum: MAX_TITLE, message: ->(*) { error_text(:title_long) } }
@@ -24,8 +30,6 @@ class CrmKnowledgeItem < ApplicationRecord
                       length: { maximum: MAX_CONTENT, message: ->(*) { error_text(:content_long) } }
   validates :source, inclusion: { in: SOURCES }
   validate :account_limit, on: :create
-
-  after_destroy -> { CrmAiAgent.forget_knowledge(account_id, :knowledge_item_ids, id) }
 
   scope :active, -> { where(active: true) }
   # What can be chosen for this agent.
@@ -43,11 +47,35 @@ class CrmKnowledgeItem < ApplicationRecord
     I18n.t("crm_knowledge.errors.#{key}", max: MAX_PER_ACCOUNT)
   end
 
+  # Written by an external AI and still turned off.
+  def waiting_review?
+    source == 'mcp' && !active?
+  end
+
+  # Changes with this text and with the article it replaces.
+  def review_revision
+    Digest::SHA256.hexdigest([self, replaces].compact.map { |item| [item.id, item.title, item.content, item.updated_at.to_f] }.to_json).first(16)
+  end
+
+  # The article it replaces was changed after the new version was proposed: turning this one on loses that change.
+  def replaced_changed?
+    replaces.present? && replaces.updated_at > created_at
+  end
+
   def self.base_full?(account_id)
     [self, CrmKnowledgeFile].sum { |model| model.where(account_id: account_id).count } >= MAX_PER_ACCOUNT
   end
 
   private
+
+  def turn_replaced_off
+    old = self.class.find_by(id: replaces_id, account_id: account_id)
+    if old
+      old.update!(active: false)
+      CrmAiAgent.replace_knowledge_item(account_id, old.id, id)
+    end
+    update_columns(replaces_id: nil) # rubocop:disable Rails/SkipsModelValidations
+  end
 
   def strip_text
     self.title = title.to_s.strip

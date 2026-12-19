@@ -194,6 +194,71 @@ describe('CrmKnowledgeBase', () => {
     ).toBe('false');
   });
 
+  it('marks what an external AI wrote and reloads when a new version takes over', async () => {
+    const written = item({
+      id: 3,
+      active: false,
+      source: 'mcp',
+      mcp_access_name: 'Claude',
+      revision: 'abc',
+      replaces_title: 'Entrega',
+    });
+    CrmKnowledgeItemsAPI.get.mockResolvedValueOnce({
+      data: { payload: [item(), written] },
+    });
+    CrmKnowledgeItemsAPI.update.mockResolvedValue({
+      data: { payload: { ...written, active: true, replaces_title: null } },
+    });
+    const wrapper = await mountBase();
+
+    expect(wrapper.findAll('[data-testid="knowledge-by-mcp"]')).toHaveLength(1);
+    expect(wrapper.findAll('[data-testid="knowledge-replaces"]')).toHaveLength(
+      1
+    );
+
+    await wrapper
+      .findAll('[data-testid="knowledge-active"]')[1]
+      .trigger('click');
+    await flushPromises();
+    expect(CrmKnowledgeItemsAPI.update).toHaveBeenCalledWith(3, {
+      active: true,
+      revision: 'abc',
+    });
+    expect(CrmKnowledgeItemsAPI.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the current text when it changed after the page was opened', async () => {
+    const waiting = text =>
+      item({ active: false, source: 'mcp', content: text, revision: text });
+    CrmKnowledgeItemsAPI.get
+      .mockResolvedValueOnce({ data: { payload: [waiting('lido')] } })
+      .mockResolvedValueOnce({
+        data: {
+          payload: [
+            {
+              ...waiting('novo'),
+              replaces_title: 'Entrega',
+              replaces_changed: true,
+            },
+          ],
+        },
+      });
+    CrmKnowledgeItemsAPI.update.mockRejectedValue({
+      response: { status: 409, data: { message: 'O texto mudou' } },
+    });
+    const wrapper = await mountBase();
+
+    await wrapper.find('[data-testid="knowledge-active"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="knowledge-row"]').text()).toContain(
+      'novo'
+    );
+    expect(
+      wrapper.find('[data-testid="knowledge-replaces-changed"]').exists()
+    ).toBe(true);
+  });
+
   it('deletes only after confirmation', async () => {
     CrmKnowledgeItemsAPI.delete.mockResolvedValue({});
     const wrapper = await mountBase();

@@ -6,6 +6,8 @@ class CrmAiAgentVersion < ApplicationRecord
 
   belongs_to :crm_ai_agent
   belongs_to :user, optional: true
+  # The external AI that published it, when it was not a person.
+  belongs_to :mcp_access, class_name: 'CrmAiMcpAccess', optional: true
 
   validates :source, inclusion: { in: SOURCES }
   validates :number, uniqueness: { scope: :crm_ai_agent_id }

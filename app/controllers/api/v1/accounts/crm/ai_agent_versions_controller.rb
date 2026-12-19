@@ -8,7 +8,7 @@ class Api::V1::Accounts::Crm::AiAgentVersionsController < Api::V1::Accounts::Crm
   before_action :fetch_agent
 
   def index
-    @versions = @agent.versions.includes(:user).newest_first.to_a
+    @versions = @agent.versions.includes(:user, :mcp_access).newest_first.to_a
   end
 
   def show

@@ -10,14 +10,12 @@ class Mcp::Server
   LEGACY_VERSIONS = %w[2025-11-25 2025-06-18 2025-03-26].freeze
   SUPPORTED_VERSIONS = [LATEST_VERSION, *LEGACY_VERSIONS].freeze
   META_VERSION = 'io.modelcontextprotocol/protocolVersion'.freeze
-  INSTRUCTIONS = 'Chatwoot inbox bot. Start with list_inboxes and list_conversations (status pending = the bot is in charge). ' \
-                 'Read a conversation with get_conversation before replying with send_message. Use handoff_to_human when a ' \
-                 'person must take over; after that, only private notes are allowed.'.freeze
 
   Response = Struct.new(:status, :body)
 
-  def initialize(bot:, headers:, remote_ip: nil)
-    @bot = bot
+  # profile: o que esta chave abre (Mcp::BotProfile ou Mcp::AiAgents::Profile).
+  def initialize(profile:, headers:, remote_ip: nil)
+    @profile = profile
     @headers = headers
     @remote_ip = remote_ip
   end
@@ -87,24 +85,24 @@ class Mcp::Server
   def initialize_result
     requested = @params['protocolVersion'].to_s
     { protocolVersion: LEGACY_VERSIONS.include?(requested) ? requested : LEGACY_VERSIONS.first,
-      capabilities: { tools: { listChanged: false } }, serverInfo: server_info, instructions: INSTRUCTIONS }
+      capabilities: { tools: { listChanged: false } }, serverInfo: server_info, instructions: @profile.instructions }
   end
 
   def discover_result
-    { supportedVersions: SUPPORTED_VERSIONS, capabilities: { tools: {} }, instructions: INSTRUCTIONS }.merge(cacheable)
+    { supportedVersions: SUPPORTED_VERSIONS, capabilities: { tools: {} }, instructions: @profile.instructions }.merge(cacheable)
   end
 
-  # While the account's agent_bots module is off, no tool is listed or run.
+  # While the account's module of this profile is off, no tool is listed or run.
   def tools_list_result
-    { tools: module_enabled? ? Mcp::ToolDefinitions::TOOLS : [] }.merge(modern? ? cacheable : {})
+    { tools: module_enabled? ? @profile.definitions : [] }.merge(modern? ? cacheable : {})
   end
 
   def module_enabled?
-    AccountModules.enabled?(@bot.account, 'agent_bots')
+    AccountModules.enabled?(@profile.account, @profile.module_name)
   end
 
   def module_disabled_result
-    message = I18n.t('errors.account_modules.disabled', module: AccountModules.label('agent_bots', locale: :en), locale: :en)
+    message = I18n.t('errors.account_modules.disabled', module: AccountModules.label(@profile.module_name, locale: :en), locale: :en)
     result(content: [{ type: 'text', text: message }], isError: true)
   end
 
@@ -114,32 +112,32 @@ class Mcp::Server
 
   def call_tool
     name = @params['name'].to_s
-    return error_response(@id, -32_602, "Unknown tool: #{name}", 200) unless Mcp::ToolDefinitions::NAMES.include?(name)
+    return error_response(@id, -32_602, "Unknown tool: #{name}", 200) unless @profile.tool?(name)
     return module_disabled_result unless module_enabled?
 
-    tools = Mcp::Tools.new(@bot)
-    data = tools.call(name, @params['arguments'])
-    audit(name, tools, success: true)
+    runner = @profile.runner
+    data = runner.call(name, @params['arguments'])
+    audit(name, runner, success: true)
     result(content: [{ type: 'text', text: data.to_json }], structuredContent: data, isError: false)
   rescue Mcp::Tools::Error, ActiveRecord::RecordInvalid => e
-    audit(name, tools, success: false)
+    audit(name, runner, success: false)
     result(content: [{ type: 'text', text: e.message }], isError: true)
   rescue StandardError => e
     Rails.logger.error("MCP tool #{name} failed: #{e.class}")
-    audit(name, tools, success: false)
+    audit(name, runner, success: false)
     result(content: [{ type: 'text', text: 'Internal error while running the tool' }], isError: true)
   end
 
   # A failing audit write must not turn into an exception report: it would carry
   # the request (message text, contact data) to the error tracker.
-  def audit(name, tools, success:)
-    AuditLogs::Recorder.mcp_call(@bot, tool: name, success: success, conversation_id: tools&.conversation_id, ip: @remote_ip)
+  def audit(name, runner, success:)
+    @profile.audit(name, runner, success: success, ip: @remote_ip)
   rescue StandardError => e
     Rails.logger.error("MCP audit for #{name} failed: #{e.class}")
   end
 
   def server_info
-    { name: 'chatwoot', title: 'Chatwoot', version: Chatwoot.config[:version].to_s }
+    @profile.server_info
   end
 
   def result(data)

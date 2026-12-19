@@ -904,6 +904,7 @@ en:
       title_long: 'The title can have up to 150 characters.'
       content_blank: 'Write the content of the article.'
       content_long: 'The content can have up to 4,000 characters.'
+      changed_since_read: 'The text changed after you opened this page. Check the current text and turn it on again.'
       too_many: 'The knowledge base can have up to %{max} items, articles and files together.'
       file_missing: 'Choose a file.'
       file_type: 'File type not accepted. Send a PDF, Word (.docx), text (.txt or .md) or spreadsheet (.csv or .xlsx) file of up to %{max} MB.'
@@ -932,6 +933,11 @@ en:
       not_assignable: 'This person cannot take conversations of this inbox.'
       target_missing: 'Choose a person or a team.'
       note_long: 'The note can have up to 1,000 characters.'
+  crm_ai_mcp_accesses:
+    errors:
+      name_blank: 'Enter a name for the access, for example Claude.'
+      name_long: 'The name can have up to 60 characters.'
+      too_many: 'An account can have up to %{max} accesses. Revoke one you no longer use.'
   crm_ai_agents:
     errors:
       name_blank: 'Enter a name for the AI agent.'

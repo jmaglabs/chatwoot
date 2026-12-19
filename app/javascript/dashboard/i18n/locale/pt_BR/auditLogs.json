@@ -36,7 +36,8 @@
         "AI_BUDGET": "Configurações da IA",
         "AI_KEYS": "Keys de IA",
         "CRM_GOALS": "Metas de vendas",
-        "PERSON_EXPORTS": "Dados da pessoa (exportações)"
+        "PERSON_EXPORTS": "Dados da pessoa (exportações)",
+        "EXTERNAL_AI": "IA externa (agentes de IA)"
       },
       "SORT": {
         "NEWEST": "Mais recentes primeiro",
@@ -146,6 +147,17 @@
     "CONTACT": {
       "PERSON_EXPORT": "{agentName} pediu os dados pessoais do contato #{id} (exportação #{exportId})",
       "PERSON_EXPORT_DOWNLOAD": "{agentName} baixou os dados pessoais do contato #{id} (exportação #{exportId})"
+    },
+    "CRM_AI_MCP_ACCESS": {
+      "ADD": "{agentName} criou um acesso para uma IA externa configurar os agentes: {accessName}",
+      "EDIT": "{agentName} alterou o acesso de uma IA externa ({accessName})",
+      "REVOKE": "{agentName} revogou o acesso de uma IA externa ({accessName})",
+      "CALL": "A IA externa {accessName} usou {tool} pelo MCP",
+      "CALL_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP (recusado)",
+      "CALL_AGENT": "A IA externa {accessName} usou {tool} pelo MCP no agente {aiAgentName}",
+      "CALL_AGENT_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP no agente {aiAgentName} (recusado)",
+      "CALL_ARTICLE": "A IA externa {accessName} usou {tool} pelo MCP no artigo #{articleId}",
+      "CALL_ARTICLE_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP no artigo #{articleId} (recusado)"
     }
   }
 }

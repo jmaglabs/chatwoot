@@ -127,7 +127,9 @@
       "COPY": "Copiar",
       "COPIED": "Copiado para a área de transferência",
       "TOOLS": "Ferramentas: list_inboxes, list_conversations, get_conversation, send_message, add_private_note, update_labels, list_handoff_targets, handoff_to_human, get_contact e update_contact. Responde ao cliente só com a conversa pendente (o robô no comando); depois da passagem para uma pessoa, só notas privadas.",
-      "SECURITY": "Trate o token como uma senha e nunca o coloque no Git. Gerar um token novo em Editar revoga o anterior. Cada chamada fica registrada em Configurações > Auditoria."
+      "SECURITY": "Trate o token como uma senha e nunca o coloque no Git. Gerar um token novo em Editar revoga o anterior. Cada chamada fica registrada em Configurações > Auditoria.",
+      "AGENTS_HINT": "Este acesso é para atender conversas.",
+      "AGENTS_LINK": "Para uma IA configurar os agentes de IA da conta, crie outro acesso em Agentes de IA"
     },
     "PRIVATE_NOTES": {
       "TITLE": "Robôs externos podem ler notas privadas",
