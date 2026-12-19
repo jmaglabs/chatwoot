@@ -13,6 +13,8 @@
 module Crm::Chatbots
   OUTBOUND_SOURCE = 'chatbot'.freeze
   HUMAN_TOOK_OVER = 'human_took_over'.freeze
+  # How a follow-up started by an action of a chatbot shows in its history.
+  FOLLOWUP_START_REASON = 'chatbot'.freeze
 
   # The chatbot (not the AI agents) answers the customer's next message.
   def self.in_charge?(conversation)

@@ -13,7 +13,7 @@ class Crm::Chatbots::Flow
   TRIGGER_TYPES = %w[keyword first_contact any_message].freeze
   KEYWORD_MATCHES = %w[contains exact starts_with].freeze
   BLOCK_TYPES = %w[message menu question condition action wait chatbot ai team end].freeze
-  ACTION_TYPES = %w[add_label remove_label set_field move_stage].freeze
+  ACTION_TYPES = %w[add_label remove_label set_field move_stage set_team start_followup].freeze
   WAIT_UNITS = { 'seconds' => 1.second, 'minutes' => 1.minute, 'hours' => 1.hour, 'days' => 1.day }.freeze
   MAX_WAIT = 30.days
   # Messages that arrive in a shorter pause do not change the flow.

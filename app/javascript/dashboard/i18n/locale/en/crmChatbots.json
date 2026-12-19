@@ -157,7 +157,8 @@
       "WAIT": "Wait",
       "CHATBOT": "Chatbot",
       "TEAM": "Team",
-      "AGENT": "Agent"
+      "AGENT": "Agent",
+      "FOLLOWUP": "Follow-up"
     },
     "ANSWER_TYPES": {
       "text": "Text",
@@ -195,7 +196,9 @@
       "add_label": "Add label",
       "remove_label": "Remove label",
       "set_field": "Fill field",
-      "move_stage": "Move in funnel"
+      "move_stage": "Move in funnel",
+      "set_team": "Change team",
+      "start_followup": "Start follow-up"
     },
     "CONTACT_FIELDS": {
       "contact_name": "Contact name",
@@ -242,6 +245,36 @@
       "NOT_LIVE": "Publish the chatbot so it answers.",
       "SAVED": "Inbox chatbots saved.",
       "MANAGE": "Manage chatbots"
+    },
+    "TEMPLATES": {
+      "START": "Start with",
+      "BLANK": {
+        "TITLE": "Blank",
+        "DESCRIPTION": "No blocks."
+      },
+      "welcome": {
+        "TITLE": "Welcome with menu",
+        "DESCRIPTION": "Greets new contacts and shows a menu.",
+        "HELLO": "Hi, {name}! Glad to have you here.",
+        "MENU": "How can we help?",
+        "OPTION_BUY": "I want to buy",
+        "OPTION_SUPPORT": "Support",
+        "OPTION_PERSON": "Talk to someone",
+        "TEAM": "Sure! Someone from the team will be with you soon."
+      },
+      "collect": {
+        "TITLE": "Collect contact",
+        "DESCRIPTION": "Asks for name and email, then passes to the team.",
+        "HELLO": "Hi! Before we start, I need a few details.",
+        "NAME": "What is your name?",
+        "EMAIL": "What is your email?",
+        "TEAM": "Thanks, {name}! Someone from the team will be with you soon."
+      },
+      "after_hours": {
+        "TITLE": "After hours",
+        "DESCRIPTION": "Lets customers know when the team is not working.",
+        "CLOSED": "We are outside business hours. Leave your message and we will reply as soon as we are back."
+      }
     }
   }
 }

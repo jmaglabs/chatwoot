@@ -7,6 +7,7 @@ import Select from 'dashboard/components-next/select/Select.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import ExitSelect from './ExitSelect.vue';
 import {
+  ACTION_MODULES,
   ACTION_TYPES,
   ANSWER_TYPES,
   DEFAULT_ATTEMPTS,
@@ -124,16 +125,23 @@ const ruleTypeOptions = computed(() =>
 );
 const operatorOptions = type =>
   options(RULE_OPERATORS[type] || [], 'CRM_CHATBOTS.OPERATORS');
-// "Move in funnel" needs the Funnels module, unless the block already uses it.
+// An action of a module that is off is hidden, unless the block already uses it.
 const actionTypeOptions = computed(() => {
-  const keepStage =
-    editor.lookups.funnelsOn.value ||
-    (block.value.actions || []).some(action => action.type === 'move_stage');
+  const used = (block.value.actions || []).map(action => action.type);
   return options(
-    ACTION_TYPES.filter(type => keepStage || type !== 'move_stage'),
+    ACTION_TYPES.filter(type => {
+      const lookup = ACTION_MODULES[type];
+      return !lookup || editor.lookups[lookup].value || used.includes(type);
+    }),
     'CRM_CHATBOTS.ACTION_TYPES'
   );
 });
+const actionTeamOptions = computed(() => teamOptions.value.slice(1));
+// Only follow-ups that are on, and the one already chosen.
+const followupOptions = chosen =>
+  editor.lookups.followups.value
+    .filter(item => item.active || String(item.id) === String(chosen))
+    .map(item => ({ value: item.id, label: item.name }));
 
 // --- menu options ---
 const setOption = (index, changes) => {
@@ -189,6 +197,8 @@ const ACTION_DEFAULTS = {
   remove_label: { type: 'remove_label', label: '' },
   set_field: { type: 'set_field', field: '', value: '' },
   move_stage: { type: 'move_stage', funnel_id: null, stage_id: null },
+  set_team: { type: 'set_team', team_id: null },
+  start_followup: { type: 'start_followup', followup_id: null },
 };
 const setAction = (index, action) => {
   const list = [...(block.value.actions || [])];
@@ -539,6 +549,24 @@ const optional = value => (value === '' ? null : value);
             "
           />
         </template>
+        <Select
+          v-if="action.type === 'set_team'"
+          :model-value="action.team_id ?? ''"
+          :options="actionTeamOptions"
+          :placeholder="choose"
+          :aria-label="t('CRM_CHATBOTS.FORM.TEAM')"
+          @update:model-value="setAction(index, { ...action, team_id: $event })"
+        />
+        <Select
+          v-if="action.type === 'start_followup'"
+          :model-value="action.followup_id ?? ''"
+          :options="followupOptions(action.followup_id)"
+          :placeholder="choose"
+          :aria-label="t('CRM_CHATBOTS.FORM.FOLLOWUP')"
+          @update:model-value="
+            setAction(index, { ...action, followup_id: $event })
+          "
+        />
         <Button
           icon="i-lucide-x"
           size="sm"

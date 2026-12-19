@@ -224,6 +224,35 @@ RSpec.describe Crm::Chatbots::Runner do
     expect(said.last).to eq('Qual?')
   end
 
+  describe 'actions' do
+    let(:sales) { create(:team, account: account) }
+    let(:followup) { create(:crm_followup_flow, :active, account: account) }
+    let(:blocks) do
+      [block('act', 'action', next: 'bye', actions: [{ 'type' => 'set_team', 'team_id' => sales.id },
+                                                     { 'type' => 'start_followup', 'followup_id' => followup.id }]),
+       block('bye', 'message', text: 'Pronto!', next: 'menu'),
+       block('menu', 'menu', text: 'Mais algo?', options: [{ 'title' => 'Não' }])]
+    end
+
+    it 'changes the team and starts the follow-up, and the chatbot goes on', :aggregate_failures do
+      customer('oi')
+
+      expect(conversation.reload.team).to eq(sales)
+      expect(conversation.assignee).to be_nil
+      expect(CrmFollowupRun.find_by!(conversation: conversation, flow: followup).start_reason).to eq('chatbot')
+      expect(run.reload).to be_active
+      expect(said).to eq(['Pronto!', 'Mais algo?'])
+    end
+
+    it 'goes on when the follow-up is off' do
+      followup.update!(active: false)
+      customer('oi')
+
+      expect(CrmFollowupRun.where(conversation: conversation)).to be_empty
+      expect(said).to eq(['Pronto!', 'Mais algo?'])
+    end
+  end
+
   it 'leaves everything to the team when the account loses the module' do
     customer('oi')
     account.disable_features!('chatbots')
