@@ -58,6 +58,23 @@
       "DUPLICATE": "Duplicate",
       "DELETE_BLOCK": "Delete block"
     },
+    "CANVAS": {
+      "VIEW": {
+        "canvas": "Board",
+        "list": "List"
+      },
+      "NO_TRIGGER": "No trigger",
+      "REMOVE_LINK": "Remove link",
+      "TEST": "Test",
+      "MINIMAP": "Board overview",
+      "ZOOM_IN": "Zoom in",
+      "ZOOM_OUT": "Zoom out",
+      "FIT": "Fit to screen",
+      "ARRANGE": "Arrange",
+      "HINT_BLOCK": "Enter or Space selects the block. Arrows move it, Delete removes it and Esc cancels.",
+      "HINT_LINK": "Enter or Space selects the link. Delete removes it and Esc cancels.",
+      "MOVED": "Block moved."
+    },
     "PUBLISH_CONFIRM": {
       "TITLE": "Publish chatbot?",
       "DESCRIPTION": "New conversations use this version. Those already in the chatbot keep their version."

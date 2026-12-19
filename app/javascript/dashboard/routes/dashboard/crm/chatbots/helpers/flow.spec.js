@@ -12,6 +12,7 @@ import {
   normalizeFlow,
   problemsByBlock,
   removeBlock,
+  setExit,
   splitMinutes,
   toInteger,
   visibleExits,
@@ -108,6 +109,29 @@ describe('chatbot flow helpers', () => {
     ]);
     result.blocks[1].options[0].title = 'Changed';
     expect(result.blocks[0].options[0].title).toBe('Sales');
+  });
+
+  it('shows a copy a little off the block on the canvas', () => {
+    const placed = {
+      ...flow(),
+      blocks: flow().blocks.map(item => ({
+        ...item,
+        position: { x: 10, y: 20 },
+      })),
+    };
+    const result = duplicateBlock(placed, 'msg');
+    expect(result.blocks[2].position).toEqual({ x: 50, y: 60 });
+    expect(duplicateBlock(flow(), 'msg').blocks[2].position).toBeUndefined();
+  });
+
+  it('points one exit of a block at another block', () => {
+    expect(setExit(menu, 'option:1', 'msg').options[1].next).toBe('msg');
+    expect(setExit(menu, 'option:0', '').options[0].next).toBe('');
+    expect(setExit(menu, 'failed_next', '').failed_next).toBe('');
+    expect(setExit(menu, 'option:5', 'msg')).toBe(menu);
+    // Only the exits that kind of block has.
+    expect(setExit(menu, 'next', 'msg')).toBe(menu);
+    expect(setExit(message, 'next', 'menu_1').next).toBe('menu_1');
   });
 
   it('moves blocks inside the list only', () => {
