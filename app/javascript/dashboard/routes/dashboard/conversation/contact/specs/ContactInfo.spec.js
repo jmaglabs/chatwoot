@@ -56,10 +56,6 @@ const mountInfo = ({
         ViewAllConversations: true,
         EditContact: true,
         SocialProfileLinks: true,
-        ContactMarks: {
-          props: ['contactId'],
-          template: '<div data-testid="contact-marks" />',
-        },
       },
     },
   });
@@ -181,9 +177,9 @@ describe('ContactInfo', () => {
     expect(wrapper.find('[data-testid="contact-delete"]').exists()).toBe(false);
   });
 
-  it('groups the marks of the contact in one block', () => {
+  it('leaves the marks to their own section of the panel', () => {
     const wrapper = mountInfo();
 
-    expect(wrapper.findAll('[data-testid="contact-marks"]')).toHaveLength(1);
+    expect(wrapper.find('[data-testid="contact-marks"]').exists()).toBe(false);
   });
 });

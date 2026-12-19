@@ -6,6 +6,10 @@
     "MORE_ACTIONS": "More actions",
     "MARKS": "Marks",
     "MARK_HELP": "Show explanation",
+    "MARKS_BADGE": {
+      "LEAD": "Lead",
+      "NO_AUTOMATED": "No automated"
+    },
     "NOT_AVAILABLE": "Not Available",
     "EMAIL_ADDRESS": "Email Address",
     "PHONE_NUMBER": "Phone number",
