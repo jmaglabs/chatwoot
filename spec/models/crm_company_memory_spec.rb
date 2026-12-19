@@ -15,6 +15,7 @@ RSpec.describe CrmCompanyMemory do
 
   it 'refuses a date that does not exist instead of always holding' do
     expect(errors_of(valid_until: '31/02/2027')[:valid_until]).to eq([described_class.error_text(:valid_until_invalid)])
+    expect(%w[infinity -infinity 99999-01-01].map { |date| errors_of(valid_until: date).attribute_names }).to all(eq([:valid_until]))
     expect(errors_of(valid_until: '')).to be_empty
   end
 
