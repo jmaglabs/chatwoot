@@ -43,7 +43,9 @@ class EmailChannelFinder
 
   def channel_from_email(email)
     normalized_email = normalize_email_with_plus_addressing(email)
-    Channel::Email.find_by('lower(email) = ? OR lower(forward_to_email) = ?', normalized_email, normalized_email)
+    # An inbox being deleted no longer takes forwarded emails.
+    Channel::Email.joins(:inbox).merge(Inbox.not_pending_deletion)
+                  .find_by('lower(channel_email.email) = ? OR lower(channel_email.forward_to_email) = ?', normalized_email, normalized_email)
   end
 
   def bcc_processing_skipped_accounts

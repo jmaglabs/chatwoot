@@ -82,13 +82,15 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   end
 
   def destroy
-    ::DeleteObjectJob.perform_later(@inbox, Current.user, request.ip) if @inbox.present?
+    # Hidden and no longer synced from now on; the job removes the data.
+    ::DeleteObjectJob.perform_later(@inbox.tap(&:request_deletion!), Current.user, request.ip)
     render status: :ok, json: { message: I18n.t('messages.inbox_deletetion_response') }
   end
 
   private
 
-  def inbox_scope = policy_scope(Current.account.inboxes)
+  # Inboxes being deleted are already gone for the user.
+  def inbox_scope = policy_scope(Current.account.inboxes).not_pending_deletion
 
   def fetch_inbox
     @inbox = Current.account.inboxes.find(params[:id])

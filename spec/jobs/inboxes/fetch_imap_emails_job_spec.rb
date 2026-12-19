@@ -38,6 +38,52 @@ RSpec.describe Inboxes::FetchImapEmailsJob do
       end
     end
 
+    context 'when the inbox is being deleted' do
+      let(:fetch_service) { double }
+
+      before do
+        allow(Imap::FetchEmailService).to receive(:new).with(channel: imap_email_channel, interval: 1).and_return(fetch_service)
+        allow(Webmail::SyncStatus).to receive(:record_success)
+        allow(Webmail::SyncStatus).to receive(:record_failure)
+      end
+
+      it 'does not connect to the mail server nor write a sync status' do
+        imap_email_channel.inbox.request_deletion!
+        allow(fetch_service).to receive(:perform)
+
+        described_class.perform_now(imap_email_channel)
+
+        expect(fetch_service).not_to have_received(:perform)
+        expect(Webmail::SyncStatus).not_to have_received(:record_success)
+        expect(Webmail::SyncStatus).not_to have_received(:record_failure)
+      end
+
+      it 'stops saving emails when the inbox is deleted during the fetch' do
+        mailbox = double
+        first_mail = instance_double(Mail::Message, message_id: 'first-message-id')
+        second_mail = instance_double(Mail::Message, message_id: 'second-message-id')
+        allow(Imap::ImapMailbox).to receive(:new).and_return(mailbox)
+        allow(fetch_service).to receive(:perform).and_return([first_mail, second_mail])
+        allow(mailbox).to receive(:process) { Inbox.find(imap_email_channel.inbox.id).request_deletion! }
+
+        described_class.perform_now(imap_email_channel)
+
+        expect(mailbox).to have_received(:process).once
+        expect(Webmail::SyncStatus).not_to have_received(:record_success)
+      end
+
+      it 'records no failure when the fetch errors after the deletion' do
+        allow(fetch_service).to receive(:perform) do
+          Inbox.find(imap_email_channel.inbox.id).request_deletion!
+          raise Errno::ECONNREFUSED
+        end
+
+        described_class.perform_now(imap_email_channel)
+
+        expect(Webmail::SyncStatus).not_to have_received(:record_failure)
+      end
+    end
+
     context 'when the channel is regular imap' do
       it 'calls the imap fetch service' do
         fetch_service = double

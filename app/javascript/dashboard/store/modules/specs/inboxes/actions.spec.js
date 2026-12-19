@@ -181,6 +181,7 @@ describe('#actions', () => {
       expect(commit.mock.calls).toEqual([
         [types.default.SET_INBOXES_UI_FLAG, { isDeleting: true }],
         [types.default.DELETE_INBOXES, inboxList[0].id],
+        ['webmail/REMOVE_WEBMAIL_ACCOUNT', inboxList[0].id, { root: true }],
         [types.default.SET_INBOXES_UI_FLAG, { isDeleting: false }],
       ]);
     });

@@ -12,6 +12,7 @@
 #  channel_type                  :string
 #  csat_config                   :jsonb            not null
 #  csat_survey_enabled           :boolean          default(FALSE)
+#  deletion_requested_at         :datetime
 #  email_address                 :string
 #  enable_auto_assignment        :boolean          default(TRUE)
 #  enable_email_collect          :boolean          default(TRUE)
@@ -50,6 +51,7 @@ class Inbox < ApplicationRecord
   include InboxBrandedEmailLayoutable
   include InboxBotStatus
   include InboxCsat
+  include InboxPendingDeletion
 
   # Not allowing characters:
   validates :name, :account_id, presence: true
@@ -147,9 +149,7 @@ class Inbox < ApplicationRecord
     channel_type == 'Channel::Tiktok'
   end
 
-  def web_widget?
-    channel_type == 'Channel::WebWidget'
-  end
+  def web_widget? = channel_type == 'Channel::WebWidget'
 
   def api?
     channel_type == 'Channel::Api'
