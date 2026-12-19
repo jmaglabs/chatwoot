@@ -607,6 +607,7 @@
         "TAG_INPUT_PLACEHOLDER": "Name, email, or a new number",
         "CONTACT_CREATING": "Creating contact...",
         "SEND_TO_NEW_NUMBER": "Send to {phoneNumber} (new contact)",
+        "SEND_TO_NEW_NUMBER_OF_COUNTRY": "Send to {phoneNumber}, {country} (new contact)",
         "INCOMPLETE_NUMBER": "Incomplete number. Type the area code and the number. For another country, start with + and its code."
       },
       "INBOX_SELECTOR": {

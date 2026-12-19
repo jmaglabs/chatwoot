@@ -6,6 +6,9 @@
 # config: what is on the form, saved or not. Without it, the published one.
 # answering_id: the agent the test conversation was passed to, when it was.
 # transfers: passes already made for the last customer message.
+#
+# The reply limit belongs to the inbox: the test uses the one of the first inbox
+# of the agent, or the usual 20 when it has none, and reports which.
 class Crm::AiAgents::TestRun
   class InvalidConversation < StandardError; end
 
@@ -55,7 +58,14 @@ class Crm::AiAgents::TestRun
   end
 
   def reply_limit_reached?
-    @messages.count { |message| message[:role] == 'assistant' } >= @answering.max_replies_per_conversation
+    @messages.count { |message| message[:role] == 'assistant' } >= reply_limit[:value]
+  end
+
+  def reply_limit
+    @reply_limit ||= begin
+      inbox = @agent.inboxes.min_by(&:id)
+      { value: (inbox || Inbox.new).ai_reply_limit, inbox_name: inbox&.name }
+    end
   end
 
   def client
@@ -112,7 +122,7 @@ class Crm::AiAgents::TestRun
 
   def report(usage: nil, **details)
     {
-      agent_id: @answering.id, agent_name: @answering.name,
+      agent_id: @answering.id, agent_name: @answering.name, reply_limit: reply_limit,
       reply: nil, handoff: nil, transfer: nil, actions: [], error: nil,
       model: usage&.model, input_tokens: usage&.input_tokens.to_i, output_tokens: usage&.output_tokens.to_i,
       cost_cents: usage&.cost_cents.to_f, latency_ms: usage&.latency_ms

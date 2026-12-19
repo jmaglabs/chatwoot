@@ -51,6 +51,9 @@ class CrmAiSetting < ApplicationRecord
                                                openrouter_api_key_hint openrouter_api_key_updated_at
                                                agentless_provider agentless_model]).freeze
 
+  # Replaced by CrmAiBudgetAlert; the column stays for the previous image and goes in a later release.
+  self.ignored_columns += %w[threshold_alerted_at]
+
   # 'BRL' only on a row saved by an image from before the dollar (see Crm::Ai::DollarConversion).
   attribute :budget_currency, :string, default: Crm::Ai::Pricing::CURRENCY
 
@@ -86,6 +89,7 @@ class CrmAiSetting < ApplicationRecord
   before_validation :normalize_choices
   before_validation :normalize_agentless_choice, if: :agentless_columns?
   before_validation :stamp_api_key
+  after_update_commit :close_budget_alerts, if: :saved_change_to_monthly_budget_cents?
 
   # Saved settings of the account, or unsaved defaults (all off).
   def self.for(account)
@@ -111,16 +115,19 @@ class CrmAiSetting < ApplicationRecord
     openrouter_api_key.present?
   end
 
-  # Changing the budget or the alert lets the alert fire again this month.
   def assign_budget(budget_cents, threshold_percent)
     self.monthly_budget_cents = budget_cents
     self.budget_currency = Crm::Ai::Pricing::CURRENCY if monthly_budget_cents_changed?
     self.alert_threshold_percent = threshold_percent
-    self.threshold_alerted_at = nil if changed.intersect?(BUDGET_ATTRIBUTES)
     self
   end
 
   private
+
+  # Whoever changed the limit knows how much was spent.
+  def close_budget_alerts
+    CrmAiBudgetAlert.where(account_id: account_id, acknowledged_at: nil).find_each { |alert| alert.acknowledge!(Current.user) }
+  end
 
   # True only right after a create (changes already applied) that kept the defaults.
   def created_with_defaults?

@@ -329,20 +329,6 @@ onMounted(() => {
           {{ t('CRM_AI_AGENTS.FORM.HANDOFF_MESSAGE_HELP') }}
         </span>
       </label>
-      <label class="flex flex-col gap-1 text-sm text-n-slate-12 sm:w-1/2">
-        {{ t('CRM_AI_AGENTS.FORM.REPLY_LIMIT') }}
-        <input
-          v-model="form.max_replies_per_conversation"
-          data-testid="ai-agent-reply-limit"
-          type="number"
-          min="1"
-          :max="LIMITS.MAX_REPLIES"
-          :class="fieldClass"
-        />
-        <span class="text-xs text-n-slate-11">
-          {{ t('CRM_AI_AGENTS.FORM.REPLY_LIMIT_HELP') }}
-        </span>
-      </label>
     </section>
   </div>
 </template>

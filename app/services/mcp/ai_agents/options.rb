@@ -35,7 +35,7 @@ class Mcp::AiAgents::Options
     linked = CrmAiAgentInbox.joins(:crm_ai_agent).where(crm_ai_agents: { account_id: @account.id })
                             .pluck(:inbox_id, :crm_ai_agent_id).group_by(&:first)
     @account.inboxes.order(:id).limit(MAX_ROWS).map do |inbox|
-      inbox.slice(:id, :name, :channel_type).merge(ai_agent_ids: linked.fetch(inbox.id, []).map(&:last).sort)
+      inbox.slice(:id, :name, :channel_type, :ai_reply_limit).merge(ai_agent_ids: linked.fetch(inbox.id, []).map(&:last).sort)
     end
   end
 

@@ -1251,6 +1251,7 @@
             "WEBSITES": "Websites",
             "VERTICAL": "Category"
           },
+          "EMAIL_ERROR": "Enter a valid email.",
           "WEBSITES_PLACEHOLDER": "https://example.com",
           "WEBSITES_HELP": "One website per line, starting with https://.",
           "VERTICAL_PLACEHOLDER": "Choose a category",

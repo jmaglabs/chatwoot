@@ -89,7 +89,7 @@ RSpec.describe Crm::AiAgents::RunRecorder do
   end
 
   it 'records the reply limit without a model call' do
-    agent.update!(max_replies_per_conversation: 1)
+    inbox.update!(ai_reply_limit: 1)
     allow(client).to receive(:chat).and_return(success('Oi!'))
     respond(customer_says('Oi'))
     respond(customer_says('Oi de novo'))
@@ -299,6 +299,22 @@ RSpec.describe Crm::AiAgents::RunRecorder do
     it 'waits while the answer is in the queue, and ignores the answers of other messages' do
       bubble(:queued)
       create(:crm_ai_run, conversation: conversation, source_id: run.source_id + 1)
+
+      expect(delivery(run)).to include(status: 'queued')
+      expect(failed?).to be(false)
+    end
+
+    it 'is partial as soon as one bubble is lost, with the others still in the queue' do
+      bubble(:queued)
+      bubble(:skipped, error_code: 'contact_blocked')
+
+      expect(delivery(run)).to eq(status: 'partial', reason: 'contact_blocked')
+      expect(failed?).to be(true)
+    end
+
+    it 'still waits in the queue when the bubble left behind was expected' do
+      bubble(:queued)
+      bubble(:skipped, error_code: 'human_took_over')
 
       expect(delivery(run)).to include(status: 'queued')
       expect(failed?).to be(false)

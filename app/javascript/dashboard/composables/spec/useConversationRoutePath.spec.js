@@ -83,6 +83,18 @@ describe('useConversationRoutePath', () => {
         '/app/accounts/1/unattended/conversations/5'
       );
     });
+
+    it('keeps the WhatsApp window context', () => {
+      mockRoute.name = 'conversation_through_whatsapp_window';
+      const { buildConversationPath, buildConversationListPath } =
+        useConversationRoutePath();
+      expect(buildConversationPath(5)).toBe(
+        '/app/accounts/1/whatsapp-window/conversations/5'
+      );
+      expect(buildConversationListPath()).toBe(
+        '/app/accounts/1/whatsapp-window/conversations'
+      );
+    });
   });
 
   describe('buildConversationListPath', () => {

@@ -56,6 +56,13 @@ RSpec.describe MessageTemplatePreview do
     expect(build_message.tap(&:save!)).to be_persisted
   end
 
+  it 'discards the copy of the request also when its own copy fails' do
+    allow(Whatsapp::TemplatePreviewService).to receive(:new).and_raise(StandardError)
+    message = build_message(additional_attributes: { 'template_params' => params, 'template_preview' => { 'body' => 'falso' } }).tap(&:save!)
+
+    expect(message.reload.additional_attributes).to eq('template_params' => params)
+  end
+
   it 'rebuilds an old message from the inbox templates without changing it' do
     message = create_legacy_message
 

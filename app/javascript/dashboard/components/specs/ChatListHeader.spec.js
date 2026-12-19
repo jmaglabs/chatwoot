@@ -39,6 +39,13 @@ describe('ChatListHeader', () => {
     expect(wrapper.find('[icon="i-lucide-chevron-left"]').exists()).toBe(false);
   });
 
+  it('gives two lines to a title with more than one word', () => {
+    const title = pageTitle => mountHeader({ pageTitle }).find('h1').classes();
+
+    expect(title('Window closing')).toContain('line-clamp-2');
+    expect(title('Conversations')).toContain('truncate');
+  });
+
   it('toggles the unread filter and exposes its active state', async () => {
     const wrapper = mountHeader({ unreadOnly: true });
     const toggle = wrapper.get('[aria-pressed="true"]');

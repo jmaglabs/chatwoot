@@ -27,8 +27,8 @@ module Mcp::AiAgents::ToolDefinitions
          'How to write good instructions for these agents: what the system already adds to the prompt, what each tool of the agent ' \
          'does, and the limits. Read it before you write.', schema, read_only: true),
     tool('list_options',
-         'What can be chosen in a configuration: providers with a key and their models, capabilities, teams, people, inboxes (with ' \
-         'the agents linked to them) and size limits.', schema, read_only: true),
+         'What can be chosen in a configuration: providers with a key and their models, capabilities, teams, people and size limits. Also ' \
+         'the inboxes with their agents and how many AI answers a conversation gets there (ai_reply_limit): only to read.', schema, read_only: true),
     tool('list_ai_agents', 'Lists the AI agents: name, role, whether it is on, inboxes, model and whether a draft waits.', schema,
          read_only: true),
     tool('get_ai_agent',

@@ -119,14 +119,21 @@ const tiles = computed(() =>
 );
 
 // Columns of a wide screen by number of cards, so no row ends with a hole:
-// one row up to 9 cards, two rows of 5 with 10.
+// one row up to 9 cards, two rows of 5 with 10 and of 6 with 11, where the
+// last card takes two places.
 const WIDE_COLUMNS = {
   7: 'xl:grid-cols-7',
   8: '2xl:grid-cols-8',
   9: 'lg:grid-cols-5 2xl:grid-cols-9',
   10: 'lg:grid-cols-5',
+  11: 'lg:grid-cols-6',
 };
 const gridClass = computed(() => WIDE_COLUMNS[tiles.value.length]);
+const lastTileClass = computed(() =>
+  tiles.value.length === 11
+    ? 'last:col-span-2'
+    : 'last:odd:col-span-2 sm:last:odd:col-span-1'
+);
 
 const onTileClick = tile => {
   if (!tile.page) emit('select', tileClickView(tile, props.view));
@@ -237,12 +244,13 @@ onUnmounted(() => clearTimeout(refreshTimer));
           v-bind="tile.attrs"
           :data-summary-tile="tile.key"
           :aria-label="tile.ariaLabel"
-          class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 transition-colors rounded-lg outline outline-1 text-start last:odd:col-span-2 sm:last:odd:col-span-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
-          :class="
+          class="flex flex-col min-w-0 gap-0.5 px-2.5 py-2 transition-colors rounded-lg outline outline-1 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-n-brand"
+          :class="[
+            lastTileClass,
             tile.active
               ? 'bg-n-solid-active outline-n-brand shadow-sm'
-              : 'bg-n-solid-2 outline-n-container hover:bg-n-alpha-2'
-          "
+              : 'bg-n-solid-2 outline-n-container hover:bg-n-alpha-2',
+          ]"
           @click="onTileClick(tile)"
         >
           <span

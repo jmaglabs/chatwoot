@@ -1,8 +1,9 @@
 # AI agents of the account, the inboxes where they answer and the agents each
-# one may pass a conversation to (route_agent_ids). Administrators only.
+# one may pass a conversation to (route_agent_ids). Administrators only. Where an
+# agent answers is chosen in the settings of each inbox (Inboxes::AiAgentsController).
 #
 #   PATCH  /ai_agents/:id          changes the published configuration right away
-#                                  (also the inboxes and `enabled`, on or off)
+#                                  (also `enabled`, on or off)
 #   PUT    /ai_agents/:id/draft    keeps changes aside; customers see nothing
 #   DELETE /ai_agents/:id/draft
 #   POST   /ai_agents/:id/publish  publishes the fields sent, or the saved draft
@@ -11,8 +12,7 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
   include CrmAiAgentErrors
 
   requires_account_module :ai_agents
-  PERMITTED = %i[name role provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message
-                 max_replies_per_conversation].freeze
+  PERMITTED = %i[name role provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message].freeze
   LISTS = %i[capabilities route_agent_ids knowledge_item_ids knowledge_file_ids].freeze
 
   before_action :fetch_agent, except: %i[index create]
@@ -104,7 +104,6 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
   def save_agent
     @agent.enabled = ActiveModel::Type::Boolean.new.cast(params[:enabled]) != false if params.key?(:enabled)
     Crm::AiAgents::Config.apply!(@agent, config_params)
-    replace_inboxes if params.key?(:inbox_ids)
   end
 
   # Fields of the configuration that came in the request.
@@ -113,19 +112,5 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
     LISTS.each { |key| attrs[key] = Array(source[key]) if source.key?(key) }
     attrs[:capabilities] = attrs[:capabilities].map(&:to_s) if attrs.key?(:capabilities)
     attrs
-  end
-
-  def replace_inboxes
-    ids = id_list_param(:inbox_ids)
-    raise_invalid_inbox if Current.account.inboxes.where(id: ids).count != ids.size
-
-    links = @agent.crm_ai_agent_inboxes
-    links.where.not(inbox_id: ids).destroy_all
-    (ids - links.pluck(:inbox_id)).each { |id| links.create!(inbox_id: id) }
-  end
-
-  def raise_invalid_inbox
-    @agent.errors.add(:inbox_ids, CrmAiAgent.error_text(:invalid_inbox))
-    raise ActiveRecord::RecordInvalid, @agent
   end
 end

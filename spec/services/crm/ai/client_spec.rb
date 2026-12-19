@@ -224,6 +224,23 @@ RSpec.describe Crm::Ai::Client do
       expect(result.tool_calls).to eq([{ id: 'call-1', name: 'move_stage', arguments: { 'stage_id' => 3 } }])
     end
 
+    it 'does not take an empty answer for a valid one, but still charges its tokens' do
+      stub_llm_reply(content: '  ', input: 1_200, output: 300)
+      result = client.chat(prompt: 'Qual o horário?', max_tokens: 20)
+
+      expect(result).to have_attributes(ok?: false, error?: true, error_code: 'empty_reply', content: nil)
+      expect(result.usage).to have_attributes(status: 'error', error_code: 'empty_reply', input_tokens: 1_200, output_tokens: 300,
+                                              cost_cents: BigDecimal('0.027'))
+      expect(CrmAiUsage.where(account: account).count).to eq(1)
+    end
+
+    it 'keeps as valid an answer that is only a tool call' do
+      call = RubyLLM::ToolCall.new(id: 'call-1', name: 'move_stage', arguments: {})
+      stub_llm_reply(content: '', tool_message: RubyLLM::Message.new(role: :assistant, content: '', tool_calls: { 'call-1' => call }))
+
+      expect(client.chat(prompt: 'Mova o lead')).to have_attributes(ok?: true, content: '')
+    end
+
     it 'runs without a budget: the account pays its own key' do
       setting.update!(monthly_budget_cents: nil)
       create(:crm_ai_usage, account: account, cost_cents: 50_000)
@@ -243,14 +260,22 @@ RSpec.describe Crm::Ai::Client do
     end
 
     it 'alerts once when the spending crosses the threshold' do
-      allow(Rails.configuration.dispatcher).to receive(:dispatch)
       create(:crm_ai_usage, account: account, cost_cents: 7_999.99)
       stub_llm_reply
 
       2.times { described_class.new(account: account, feature: 'agent').chat(prompt: 'Oi') }
 
-      expect(Rails.configuration.dispatcher).to have_received(:dispatch)
-        .with(Events::Types::CRM_AI_BUDGET_THRESHOLD_REACHED, anything, hash_including(account: account)).once
+      expect(CrmAiBudgetAlert.sole).to have_attributes(account: account, percent: 80)
+    end
+
+    it 'alerts once when the limit stops the calls' do
+      create(:crm_ai_usage, account: account, cost_cents: 9_999.99)
+      stub_llm_reply
+
+      results = Array.new(2) { described_class.new(account: account, feature: 'agent').chat(prompt: 'Oi') }
+
+      expect(results.map(&:blocked_reason)).to all(eq(:over_budget))
+      expect(CrmAiBudgetAlert.sole).to have_attributes(percent: 100, spent_cents: BigDecimal('9999.99'))
     end
   end
 

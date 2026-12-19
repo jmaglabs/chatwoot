@@ -69,6 +69,19 @@ describe('#InboxesAPI', () => {
       );
     });
 
+    it('#getAiAgents', () => {
+      inboxesAPI.getAiAgents(2);
+      expect(axiosMock.get).toHaveBeenCalledWith('/api/v1/inboxes/2/ai_agents');
+    });
+
+    it('#updateAiAgents', () => {
+      inboxesAPI.updateAiAgents(2, { reply_limit: 15 });
+      expect(axiosMock.patch).toHaveBeenCalledWith(
+        '/api/v1/inboxes/2/ai_agents',
+        { reply_limit: 15 }
+      );
+    });
+
     it('#updateWhatsappBusinessManagementToken', () => {
       inboxesAPI.updateWhatsappBusinessManagementToken(2, 'business-token');
       expect(axiosMock.put).toHaveBeenCalledWith(

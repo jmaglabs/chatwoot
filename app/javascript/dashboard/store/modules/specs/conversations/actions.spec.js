@@ -307,6 +307,20 @@ describe('#actions', () => {
       expect(dispatch.mock.calls).toEqual([]);
     });
 
+    it('doesnot send mutation if the view is the WhatsApp window', () => {
+      actions.addConversation(
+        {
+          commit,
+          rootState: { route: { name: 'conversation_whatsapp_window' } },
+          dispatch,
+          state: { currentInbox: 1, appliedFilters: [] },
+        },
+        { id: 1, messages: [], meta: { sender: { id: 1 } }, inbox_id: 1 }
+      );
+      expect(commit.mock.calls).toEqual([]);
+      expect(dispatch.mock.calls).toEqual([]);
+    });
+
     it('doesnot send mutation if the view is conversation folders', () => {
       const conversation = {
         id: 1,

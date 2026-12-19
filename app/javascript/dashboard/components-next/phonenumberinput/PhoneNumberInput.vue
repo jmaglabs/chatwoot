@@ -212,6 +212,13 @@ watch(
         class="z-[100] w-48 mt-2 ltr:left-0 rtl:right-0 top-full max-h-52"
         @action="onSelectCountry"
       />
+      <!-- The menu (13rem and its margin) plus the room of a ringing call, so the window scrolls
+           until the last countries are above the call. -->
+      <span
+        v-if="showDropdown"
+        aria-hidden="true"
+        class="absolute top-full w-px pointer-events-none h-[calc(13.5rem+var(--call-space,0px))]"
+      />
     </div>
     <template v-if="phoneNumberError">
       <p

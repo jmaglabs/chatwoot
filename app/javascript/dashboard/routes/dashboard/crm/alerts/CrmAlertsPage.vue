@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
@@ -14,6 +15,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
+import CrmBudgetAlert from './CrmBudgetAlert.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 
@@ -21,6 +23,8 @@ import { CASE_ROUTE } from '../supportCaseRoutes';
 // - "Passou para a equipe" (handoff): the AI passed the conversation to people
 //   and stays quiet in it until someone gives it back.
 // - "Caso aberto pela IA" (case): the AI opened a case for the team to solve.
+// - "Gasto de IA" (budget, only for administrators): the spending got close to
+//   the monthly limit, or the limit ended and the AI stopped.
 // "New" waits for someone; "Attending" has a person on it; "History" lists
 // handoffs given back to the AI and resolved cases. Only the AI opens cases.
 const { t, locale } = useI18n();
@@ -28,21 +32,34 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 const { accountScopedRoute } = useAccount();
+const { isAdmin } = useAdmin();
 const summary = useMapGetter('crmAlerts/getSummary');
 
 const HANDOFF = 'handoff';
 const CASE = 'case';
-const TYPES = ['all', HANDOFF, CASE];
+const BUDGET = 'budget';
+const TYPES = computed(() => [
+  'all',
+  HANDOFF,
+  CASE,
+  ...(isAdmin.value ? [BUDGET] : []),
+]);
 
 const TABS = [
-  { key: 'open', handoff: ['open'], case: ['open'] },
+  { key: 'open', handoff: ['open'], case: ['open'], budget: 'open' },
   { key: 'acknowledged', handoff: ['acknowledged'], case: ['acknowledged'] },
-  { key: 'released', handoff: ['released'], case: ['resolved'] },
+  {
+    key: 'released',
+    handoff: ['released'],
+    case: ['resolved'],
+    budget: 'released',
+  },
 ];
 
 const activeIndex = ref(0);
 const handoffs = ref([]);
 const cases = ref([]);
+const budgetAlerts = ref([]);
 const casesNextPage = ref(null);
 const isLoading = ref(true);
 const isLoadingMore = ref(false);
@@ -51,7 +68,7 @@ const busyKey = ref(null);
 
 const activeTab = computed(() => TABS[activeIndex.value]);
 const typeFilter = computed(() =>
-  TYPES.includes(route.query?.type) ? route.query.type : 'all'
+  TYPES.value.includes(route.query?.type) ? route.query.type : 'all'
 );
 const conversationFilter = computed(() => route.query?.conversation || null);
 
@@ -65,7 +82,7 @@ const tabs = computed(() =>
 );
 
 const typeOptions = computed(() =>
-  TYPES.map(type => ({
+  TYPES.value.map(type => ({
     type,
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     label: t(`CRM_ALERTS.FILTER.${type.toUpperCase()}`),
@@ -80,6 +97,9 @@ const alerts = computed(() =>
       ? handoffs.value.map(item => ({ ...item, kind: HANDOFF }))
       : []),
     ...(wants(CASE) ? cases.value.map(item => ({ ...item, kind: CASE })) : []),
+    ...(wants(BUDGET)
+      ? budgetAlerts.value.map(item => ({ ...item, kind: BUDGET }))
+      : []),
   ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 );
 
@@ -124,6 +144,20 @@ const fetchCases = async (page = 1) => {
   return { rows: data.payload || [], nextPage: data.next_page || null };
 };
 
+// They belong to the account, not to a conversation, and nobody "attends" one.
+const wantsBudget = () =>
+  isAdmin.value &&
+  wants(BUDGET) &&
+  activeTab.value.budget &&
+  !conversationFilter.value;
+
+const fetchBudgetAlerts = async () => {
+  const { data } = await CrmAiAgentsAPI.getBudgetAlerts({
+    status: activeTab.value.budget,
+  });
+  return data.payload || [];
+};
+
 const skipped = () => Promise.resolve(null);
 
 // Only the latest request may change the list: an older answer (another tab,
@@ -135,13 +169,14 @@ const load = async ({ quiet = false } = {}) => {
   const request = lastRequest;
   if (!quiet) isLoading.value = true;
   hasError.value = false;
-  const [handoffResult, caseResult] = await Promise.allSettled([
+  const [handoffResult, caseResult, budgetResult] = await Promise.allSettled([
     wants(HANDOFF) ? fetchHandoffs() : skipped(),
     wants(CASE) ? fetchCases() : skipped(),
+    wantsBudget() ? fetchBudgetAlerts() : skipped(),
   ]);
   if (request !== lastRequest) return;
 
-  const failed = [handoffResult, caseResult].some(
+  const failed = [handoffResult, caseResult, budgetResult].some(
     result => result.status === 'rejected' && !isUnavailable(result.reason)
   );
   if (failed) {
@@ -152,6 +187,8 @@ const load = async ({ quiet = false } = {}) => {
     const caseValue = caseResult.status === 'fulfilled' && caseResult.value;
     cases.value = caseValue ? caseValue.rows : [];
     casesNextPage.value = caseValue ? caseValue.nextPage : null;
+    budgetAlerts.value =
+      budgetResult.status === 'fulfilled' ? budgetResult.value || [] : [];
   }
   isLoading.value = false;
 };
@@ -238,11 +275,13 @@ const caseStatusLine = alert => {
 const statusLine = alert =>
   alert.kind === CASE ? caseStatusLine(alert) : handoffStatusLine(alert);
 
+const LISTS = { [HANDOFF]: handoffs, [CASE]: cases, [BUDGET]: budgetAlerts };
+
 const runAction = async (alert, request, message) => {
   busyKey.value = rowKey(alert);
   try {
     const response = await request(alert.id);
-    const list = alert.kind === CASE ? cases : handoffs;
+    const list = LISTS[alert.kind];
     list.value = list.value.filter(item => item.id !== alert.id);
     store.dispatch('crmAlerts/fetchSummary');
     useAlert(typeof message === 'function' ? message(response) : message);
@@ -286,6 +325,13 @@ const giveBack = alert =>
         : t('CRM_AI_AGENTS.HANDOFFS.GIVEN_BACK')
   );
 
+const acknowledgeBudget = alert =>
+  runAction(
+    alert,
+    id => CrmAiAgentsAPI.acknowledgeBudgetAlert(id),
+    t('CRM_ALERTS.BUDGET.ACKNOWLEDGED')
+  );
+
 const selectTab = tab => {
   activeIndex.value = TABS.findIndex(item => item.key === tab.key);
 };
@@ -303,11 +349,12 @@ const selectType = type =>
 
 const clearConversation = () => replaceQuery({ conversation: undefined });
 
-watch([activeIndex, typeFilter, conversationFilter], () => load(), {
+watch([activeIndex, typeFilter, conversationFilter, isAdmin], () => load(), {
   immediate: true,
 });
 useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, refreshAll);
 useEmitter(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, refreshAll);
+useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, refreshAll);
 useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
 </script>
 
@@ -394,130 +441,139 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
           :data-kind="alert.kind"
           class="flex flex-wrap items-start gap-3 px-4 py-3"
         >
-          <span
-            class="flex items-center justify-center rounded-lg size-8 shrink-0"
-            :class="
-              alert.status === 'open'
-                ? 'bg-n-amber-3 text-n-amber-11'
-                : 'bg-n-alpha-2 text-n-slate-11'
-            "
-          >
+          <CrmBudgetAlert
+            v-if="alert.kind === 'budget'"
+            :alert="alert"
+            :is-busy="busyKey === rowKey(alert)"
+            :disabled="busyKey !== null"
+            @acknowledge="acknowledgeBudget(alert)"
+          />
+          <template v-else>
             <span
-              :class="{
-                'i-lucide-clipboard-list': alert.kind === 'case',
-                'i-lucide-bell-ring':
-                  alert.kind === 'handoff' && alert.status === 'open',
-                'i-lucide-bell':
-                  alert.kind === 'handoff' && alert.status !== 'open',
-              }"
-              class="size-4"
-            />
-          </span>
-          <div class="flex flex-col grow shrink basis-56 min-w-0 gap-1">
-            <span
-              data-testid="crm-alert-type"
-              class="self-start max-w-full px-2 py-0.5 text-xs font-medium break-words rounded-md"
+              class="flex items-center justify-center rounded-lg size-8 shrink-0"
               :class="
-                alert.kind === 'case'
-                  ? 'bg-n-iris-3 text-n-iris-11'
-                  : 'bg-n-teal-3 text-n-teal-11'
+                alert.status === 'open'
+                  ? 'bg-n-amber-3 text-n-amber-11'
+                  : 'bg-n-alpha-2 text-n-slate-11'
               "
             >
-              {{ typeLabel(alert) }}
+              <span
+                :class="{
+                  'i-lucide-clipboard-list': alert.kind === 'case',
+                  'i-lucide-bell-ring':
+                    alert.kind === 'handoff' && alert.status === 'open',
+                  'i-lucide-bell':
+                    alert.kind === 'handoff' && alert.status !== 'open',
+                }"
+                class="size-4"
+              />
             </span>
-            <router-link
-              :to="conversationRoute(alert)"
-              data-testid="crm-alert-conversation"
-              class="text-sm font-medium break-words text-n-slate-12 hover:underline"
-            >
-              #{{ alert.conversation_id }} ·
-              {{ alert.contact_name || t('CRM_ALERTS.NO_CONTACT') }}
-            </router-link>
-            <span class="text-xs break-words text-n-slate-11">
-              <template v-if="alert.kind === 'handoff'">
-                {{ reasonLabel(alert) }}
-                <template v-if="alert.agent_name">
-                  · {{ alert.agent_name }}
+            <div class="flex flex-col grow shrink basis-56 min-w-0 gap-1">
+              <span
+                data-testid="crm-alert-type"
+                class="self-start max-w-full px-2 py-0.5 text-xs font-medium break-words rounded-md"
+                :class="
+                  alert.kind === 'case'
+                    ? 'bg-n-iris-3 text-n-iris-11'
+                    : 'bg-n-teal-3 text-n-teal-11'
+                "
+              >
+                {{ typeLabel(alert) }}
+              </span>
+              <router-link
+                :to="conversationRoute(alert)"
+                data-testid="crm-alert-conversation"
+                class="text-sm font-medium break-words text-n-slate-12 hover:underline"
+              >
+                #{{ alert.conversation_id }} ·
+                {{ alert.contact_name || t('CRM_ALERTS.NO_CONTACT') }}
+              </router-link>
+              <span class="text-xs break-words text-n-slate-11">
+                <template v-if="alert.kind === 'handoff'">
+                  {{ reasonLabel(alert) }}
+                  <template v-if="alert.agent_name">
+                    · {{ alert.agent_name }}
+                  </template>
+                  ·
                 </template>
-                ·
-              </template>
-              <template v-if="alert.inbox_name">
-                {{ alert.inbox_name }} ·
-              </template>
-              {{ formatDate(alert.created_at) }}
-            </span>
-            <p
+                <template v-if="alert.inbox_name">
+                  {{ alert.inbox_name }} ·
+                </template>
+                {{ formatDate(alert.created_at) }}
+              </span>
+              <p
+                v-if="alert.kind === 'case'"
+                data-testid="crm-alert-summary"
+                class="mb-0 text-sm font-medium break-words text-n-slate-12"
+              >
+                {{ alert.title }}
+              </p>
+              <p
+                v-else-if="alert.summary"
+                data-testid="crm-alert-summary"
+                class="mb-0 text-sm break-words whitespace-pre-line text-n-slate-12"
+              >
+                {{ alert.summary }}
+              </p>
+              <span
+                data-testid="crm-alert-status"
+                class="text-xs break-words text-n-slate-11"
+              >
+                {{ statusLine(alert) }}
+              </span>
+            </div>
+            <div
               v-if="alert.kind === 'case'"
-              data-testid="crm-alert-summary"
-              class="mb-0 text-sm font-medium break-words text-n-slate-12"
+              class="flex flex-wrap items-center gap-2 ms-11 sm:ms-0"
             >
-              {{ alert.title }}
-            </p>
-            <p
-              v-else-if="alert.summary"
-              data-testid="crm-alert-summary"
-              class="mb-0 text-sm break-words whitespace-pre-line text-n-slate-12"
+              <Button
+                v-if="alert.status === 'open'"
+                data-testid="crm-alert-take-case"
+                :label="t('CRM_ALERTS.ATTEND')"
+                size="sm"
+                type="button"
+                :is-loading="busyKey === rowKey(alert)"
+                :disabled="busyKey !== null"
+                @click="takeCase(alert)"
+              />
+              <router-link
+                data-testid="crm-alert-case-details"
+                :to="caseRoute(alert)"
+                class="inline-flex items-center h-8 px-3 text-sm font-medium rounded-lg bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3"
+              >
+                {{
+                  alert.status === 'acknowledged' && !alert.waiting_on
+                    ? t('CRM_ALERTS.CASE_RESOLVE')
+                    : t('CRM_ALERTS.CASE_DETAILS')
+                }}
+              </router-link>
+            </div>
+            <div
+              v-else-if="alert.status !== 'released'"
+              class="flex flex-wrap items-center gap-2 ms-11 sm:ms-0"
             >
-              {{ alert.summary }}
-            </p>
-            <span
-              data-testid="crm-alert-status"
-              class="text-xs break-words text-n-slate-11"
-            >
-              {{ statusLine(alert) }}
-            </span>
-          </div>
-          <div
-            v-if="alert.kind === 'case'"
-            class="flex flex-wrap items-center gap-2 ms-11 sm:ms-0"
-          >
-            <Button
-              v-if="alert.status === 'open'"
-              data-testid="crm-alert-take-case"
-              :label="t('CRM_ALERTS.ATTEND')"
-              size="sm"
-              type="button"
-              :is-loading="busyKey === rowKey(alert)"
-              :disabled="busyKey !== null"
-              @click="takeCase(alert)"
-            />
-            <router-link
-              data-testid="crm-alert-case-details"
-              :to="caseRoute(alert)"
-              class="inline-flex items-center h-8 px-3 text-sm font-medium rounded-lg bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3"
-            >
-              {{
-                alert.status === 'acknowledged' && !alert.waiting_on
-                  ? t('CRM_ALERTS.CASE_RESOLVE')
-                  : t('CRM_ALERTS.CASE_DETAILS')
-              }}
-            </router-link>
-          </div>
-          <div
-            v-else-if="alert.status !== 'released'"
-            class="flex flex-wrap items-center gap-2 ms-11 sm:ms-0"
-          >
-            <Button
-              v-if="alert.status === 'open'"
-              data-testid="crm-alert-attend"
-              :label="t('CRM_ALERTS.ATTEND')"
-              size="sm"
-              type="button"
-              :is-loading="busyKey === rowKey(alert)"
-              :disabled="busyKey !== null"
-              @click="attend(alert)"
-            />
-            <Button
-              data-testid="crm-alert-give-back"
-              :label="t('CRM_AI_AGENTS.HANDOFFS.GIVE_BACK')"
-              variant="faded"
-              color="slate"
-              size="sm"
-              type="button"
-              :disabled="busyKey !== null"
-              @click="giveBack(alert)"
-            />
-          </div>
+              <Button
+                v-if="alert.status === 'open'"
+                data-testid="crm-alert-attend"
+                :label="t('CRM_ALERTS.ATTEND')"
+                size="sm"
+                type="button"
+                :is-loading="busyKey === rowKey(alert)"
+                :disabled="busyKey !== null"
+                @click="attend(alert)"
+              />
+              <Button
+                data-testid="crm-alert-give-back"
+                :label="t('CRM_AI_AGENTS.HANDOFFS.GIVE_BACK')"
+                variant="faded"
+                color="slate"
+                size="sm"
+                type="button"
+                :disabled="busyKey !== null"
+                @click="giveBack(alert)"
+              />
+            </div>
+          </template>
         </li>
       </ul>
       <div v-if="casesNextPage && wants('case')" class="flex justify-center">

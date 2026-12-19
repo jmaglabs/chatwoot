@@ -1,4 +1,5 @@
 import {
+  countryName,
   findContactByPhone,
   formatPhone,
   parsePhoneInput,
@@ -47,6 +48,32 @@ describe('phoneInput', () => {
         expect(parsePhoneInput(value)).toBeNull();
       }
     );
+  });
+
+  describe('a number of another country without the "+"', () => {
+    it.each([
+      ['34912345678', '+5534912345678', '+34912345678'],
+      ['351912345678', null, '+351912345678'],
+      ['14155552671', null, '+14155552671'],
+    ])('reads %s both ways when both exist', (value, e164, foreignE164) => {
+      expect(parsePhoneInput(value)).toMatchObject({ e164, foreignE164 });
+    });
+
+    it.each([
+      '+34912345678', // the country is written
+      '034912345678', // an area code with its zero is Brazilian
+      '5521900000000',
+      '21900000000',
+      '2130000', // still being typed
+    ])('has a single reading for %s', value => {
+      expect(parsePhoneInput(value).foreignE164).toBeNull();
+    });
+
+    it('names the country', () => {
+      expect(countryName('+34912345678', 'pt_BR')).toBe('Espanha');
+      expect(countryName('+5534912345678', 'pt_BR')).toBe('Brasil');
+      expect(countryName('', 'pt_BR')).toBe('');
+    });
   });
 
   describe('formatPhone', () => {

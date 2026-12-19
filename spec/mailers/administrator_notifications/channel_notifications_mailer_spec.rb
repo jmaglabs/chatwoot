@@ -46,6 +46,17 @@ RSpec.describe AdministratorNotifications::ChannelNotificationsMailer do
     end
   end
 
+  describe 'tiktok_disconnect' do
+    let(:tiktok_inbox) { create(:channel_tiktok, account: account).inbox }
+    let(:mail) { described_class.with(account: account).tiktok_disconnect(tiktok_inbox).deliver_now }
+
+    it 'tells the administrators how to connect again' do
+      expect(mail.subject).to eq('Your TikTok connection has expired')
+      expect(mail.to).to contain_exactly(administrator.email, another_administrator.email)
+      expect(mail.body.encoded).to include('Please reconnect TikTok', "/inboxes/#{tiktok_inbox.id}")
+    end
+  end
+
   describe 'instagram_disconnect' do
     let!(:instagram_channel) { create(:channel_instagram, account: account) }
     let!(:instagram_inbox) { create(:inbox, channel: instagram_channel, account: account) }

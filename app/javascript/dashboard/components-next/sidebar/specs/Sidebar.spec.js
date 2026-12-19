@@ -43,6 +43,7 @@ const ROUTES = {
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
   crm_followups: ADMIN,
+  crm_followup_queue: EVERYONE,
   settings_inbox_list: ADMIN,
   settings_templates: ADMIN,
   settings_whatsapp_flows: ADMIN,
@@ -314,7 +315,15 @@ describe('Sidebar sections', () => {
   it('hides a section with no screen the user may open', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(sectionNames(wrapper)).toEqual(['service', 'crm', 'ai']);
-    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Alerts', 'See all ai']);
+    expect(itemsOf(wrapper, 'ai')).toEqual([
+      'CRM Alerts',
+      'CRM Followups',
+      'See all ai',
+    ]);
+    // Agents go straight to the queue: the flows are for administrators.
+    expect(groupNamed(wrapper, 'CRM Followups').props('to')).toMatchObject({
+      name: 'crm_followup_queue',
+    });
   });
 
   it('gives an agent the daily screens and the settings hub, nothing of admin', async () => {
@@ -337,7 +346,7 @@ describe('Sidebar sections', () => {
     const items = wrapper
       .findAll('[data-section] [data-item]')
       .map(i => i.attributes('data-item'));
-    ['CRM AI Agents', 'CRM Followups', 'Connections', 'Webhooks', 'Portals']
+    ['CRM AI Agents', 'Connections', 'Webhooks', 'Portals']
       .concat(['CRM AI Knowledge', 'CRM AI Usage'])
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
       .concat(['Overview Reports', 'Service Reports', 'Email Reports'])

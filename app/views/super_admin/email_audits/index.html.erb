@@ -32,7 +32,7 @@
                                         autocapitalize: "none", autocomplete: "off", spellcheck: false, class: ui(:input) %>
     </div>
     <div class="flex items-center gap-3 sm:col-span-2 lg:col-span-1">
-      <%= form.submit t("#{scope}.filter"), name: nil, class: "h-10 cursor-pointer rounded-lg bg-n-blue-9 px-4 text-white touch:h-11" %>
+      <%= form.submit t("#{scope}.filter"), name: nil, class: "h-9 cursor-pointer rounded-lg bg-n-blue-9 px-4 text-white touch:h-11" %>
       <% if @filters.any? %>
         <%= link_to t("#{scope}.clear"), super_admin_email_audits_path, class: "whitespace-nowrap text-body-main text-n-blue-11 hover:underline" %>
       <% end %>
