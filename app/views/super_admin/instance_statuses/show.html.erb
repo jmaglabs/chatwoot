@@ -46,6 +46,7 @@
     t("#{scope}.labels.size") => (number_to_human_size(status.backup["size"]) if status.backup["size"]),
     t("#{scope}.labels.tables") => status.backup["tables"],
     t("#{scope}.labels.pruned") => status.backup["pruned"],
+    t("#{scope}.labels.prune_error") => status.backup["prune_error"],
     t("#{scope}.labels.last_failure") => (show_time.call(status.last_failure_at) if status.last_failure_at),
     t("#{scope}.labels.last_error") => status.backup["error"],
     t("#{scope}.labels.restore_checked_at") => show_time.call(status.restore_checked_at),

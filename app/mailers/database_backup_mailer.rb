@@ -1,4 +1,4 @@
-# E-mail to the Super Admins when the off-site database copy or its monthly check fails.
+# E-mail to the Super Admins when the off-site database copy, its cleanup or its monthly check fails.
 class DatabaseBackupMailer < ApplicationMailer
   def failure(recipients, kind, message)
     return email_not_sent { recipients } unless smtp_config_set_or_development?
@@ -18,7 +18,7 @@ class DatabaseBackupMailer < ApplicationMailer
   def liquid_locals
     super.merge(brand_name: brand_name,
                 title: I18n.t("database_backups.mailer.title.#{@kind}"),
-                body: I18n.t('database_backups.mailer.body'),
+                body: I18n.t("database_backups.mailer.body.#{@kind}"),
                 reason_label: I18n.t('database_backups.mailer.reason'),
                 reason: @message,
                 button: I18n.t('database_backups.mailer.button'))

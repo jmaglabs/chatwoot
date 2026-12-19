@@ -18,7 +18,7 @@ class DatabaseBackups::OffsiteBackup
   MIN_KEEP = 7
   UPLOAD_ATTEMPTS = 3
 
-  Result = Struct.new(:key, :bytes, :tables, :pruned, keyword_init: true)
+  Result = Struct.new(:key, :bytes, :tables, :pruned, :prune_error, keyword_init: true)
 
   def self.stamp_of(key, prefix)
     relative = key.to_s.delete_prefix("#{prefix}/")
@@ -52,7 +52,8 @@ class DatabaseBackups::OffsiteBackup
       key = object_key
       upload(path, key, tables)
       confirm_upload!(key, size)
-      Result.new(key: key, bytes: size, tables: tables, pruned: prune)
+      pruned, prune_error = prune_after_upload
+      Result.new(key: key, bytes: size, tables: tables, pruned: pruned, prune_error: prune_error)
     end
   end
 
@@ -76,6 +77,13 @@ class DatabaseBackups::OffsiteBackup
 
   def prefix
     settings.prefix
+  end
+
+  # The copy is already safe in the bucket: a failed cleanup is reported on its own.
+  def prune_after_upload
+    [prune, nil]
+  rescue StandardError => e
+    [nil, "#{e.class.name.demodulize}: #{e.message}".squish.truncate(300)]
   end
 
   def newest_keys(entries)

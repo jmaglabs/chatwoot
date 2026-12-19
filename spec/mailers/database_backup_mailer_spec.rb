@@ -24,6 +24,13 @@ RSpec.describe DatabaseBackupMailer do
     expect(message.subject).to include('monthly')
   end
 
+  it 'says the copy is safe when only the cleanup failed' do
+    message = described_class.failure(['admin@example.com'], 'prune', 'AccessDenied').message
+
+    expect(message.subject).to include('cleanup')
+    expect(message.body.encoded).to include('Nothing was lost')
+  end
+
   it 'does not send without SMTP' do
     with_modified_env('SMTP_ADDRESS' => nil) do
       expect(mail).to be_a(ActionMailer::Base::NullMail)

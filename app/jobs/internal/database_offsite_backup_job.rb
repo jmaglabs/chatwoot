@@ -20,7 +20,13 @@ class Internal::DatabaseOffsiteBackupJob < ApplicationJob
                       "#{result.pruned} old removed)"
     DatabaseBackups::Status.record('backup', last_run_at: started_at.iso8601, last_success_at: Time.current.iso8601,
                                              key: result.key, size: result.bytes, tables: result.tables,
-                                             pruned: result.pruned, error: nil)
+                                             pruned: result.pruned, prune_error: result.prune_error, error: nil)
+    report_prune_failure(result.prune_error) if result.prune_error
+  end
+
+  def report_prune_failure(message)
+    Rails.logger.warn "[database_backup] copy sent, cleanup failed: #{message}"
+    DatabaseBackups::Alert.failure!('prune', message)
   end
 
   def record_failure(error, started_at)
