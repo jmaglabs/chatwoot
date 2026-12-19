@@ -206,14 +206,14 @@ describe('Central de alertas', () => {
     });
     const wrapper = await mountPage();
     expect(wrapper.findAll('[data-testid="crm-alert-row"]')).toHaveLength(2);
+    const picker = wrapper.get('[data-testid="crm-alert-type-filter"]');
+    expect(picker.element.value).toBe('all');
     expect(
-      wrapper
-        .get('[data-testid="crm-alert-type-all"]')
-        .attributes('aria-pressed')
-    ).toBe('true');
+      picker.findAll('option').map(option => option.element.value)
+    ).toEqual(['all', 'handoff', 'case']);
 
     CrmAiAgentsAPI.getHandoffs.mockClear();
-    await wrapper.get('[data-testid="crm-alert-type-case"]').trigger('click');
+    await picker.setValue('case');
     await flushPromises();
 
     expect(mocks.replace).toHaveBeenCalledWith({ query: { type: 'case' } });
@@ -222,9 +222,7 @@ describe('Central de alertas', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].attributes('data-kind')).toBe('case');
 
-    await wrapper
-      .get('[data-testid="crm-alert-type-handoff"]')
-      .trigger('click');
+    await picker.setValue('handoff');
     await flushPromises();
     expect(
       wrapper
@@ -232,7 +230,7 @@ describe('Central de alertas', () => {
         .map(row => row.attributes('data-kind'))
     ).toEqual(['handoff']);
 
-    await wrapper.get('[data-testid="crm-alert-type-all"]').trigger('click');
+    await picker.setValue('all');
     await flushPromises();
     expect(mocks.replace).toHaveBeenLastCalledWith({ query: {} });
     expect(wrapper.findAll('[data-testid="crm-alert-row"]')).toHaveLength(2);
@@ -671,6 +669,11 @@ describe('AI spending alerts', () => {
     expect(CrmAiAgentsAPI.getBudgetAlerts).toHaveBeenCalledWith({
       status: 'open',
     });
+    expect(
+      wrapper
+        .findAll('[data-testid="crm-alert-type-filter"] option')
+        .map(option => option.element.value)
+    ).toEqual(['all', 'handoff', 'case', 'budget']);
     const row = wrapper.get('[data-kind="budget"]');
     expect(row.text()).toContain('CRM_ALERTS.BUDGET.NEAR_LIMIT');
     expect(row.text()).toContain('CRM_ALERTS.BUDGET.NOT_SEEN');
@@ -734,9 +737,11 @@ describe('AI spending alerts', () => {
     const wrapper = await mountPage();
 
     expect(CrmAiAgentsAPI.getBudgetAlerts).not.toHaveBeenCalled();
-    expect(wrapper.find('[data-testid="crm-alert-type-budget"]').exists()).toBe(
-      false
-    );
+    expect(
+      wrapper
+        .find('[data-testid="crm-alert-type-filter"] option[value="budget"]')
+        .exists()
+    ).toBe(false);
   });
 });
 

@@ -396,7 +396,7 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alerts",
     "TITLE": "Alerts center",
-    "DESCRIPTION": "Everything the AI handed to the team: conversations passed to a person and cases the AI opened. Take one to answer; in a passed conversation the AI stays quiet until someone gives it back. Administrators also see here when AI spending gets close to the monthly limit.",
+    "DESCRIPTION": "Conversations and cases the AI handed to the team. Take one to answer; the AI stays quiet until someone gives it back.",
     "TABS": {
       "OPEN": "New",
       "ACKNOWLEDGED": "Being handled",
@@ -426,6 +426,7 @@
     },
     "FILTER": {
       "LABEL": "Filter by type",
+      "TYPE": "Type:",
       "ALL": "All",
       "HANDOFF": "Passed to the team",
       "CASE": "Case opened by the AI",
