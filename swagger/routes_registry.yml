@@ -355,6 +355,7 @@ original:
       - DELETE /public/api/v1/inboxes/:id
       - GET /public/api/v1/csat_survey/:id
       - PATCH /public/api/v1/csat_survey/:id
+      - GET /api/v1/accounts/:account_id/crm/ai_budget_alerts
 pending:
   - reason: Leads, fontes de captação e regras
     routes:
@@ -430,6 +431,10 @@ pending:
       - POST /api/v1/accounts/:account_id/crm/ai_handoffs/:id/resolve
       - GET /api/v1/accounts/:account_id/crm/ai_handoffs
       - GET /api/v1/accounts/:account_id/crm/ai_evolution
+      - GET /api/v1/accounts/:account_id/crm/ai_budget_alerts/summary
+      - POST /api/v1/accounts/:account_id/crm/ai_budget_alerts/:id/acknowledge
+      - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/ai_agents
+      - PATCH /api/v1/accounts/:account_id/inboxes/:inbox_id/ai_agents
   - reason: Base de conhecimento e memória do contato
     routes:
       - GET /api/v1/accounts/:account_id/crm/knowledge_items

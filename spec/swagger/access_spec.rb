@@ -31,16 +31,17 @@ RSpec.describe 'API reference access', type: :request do
   end
   let(:crm_records) do
     flow = create(:crm_followup_flow, account: account)
+    run = create(:crm_followup_run, flow: flow, conversation: conversation)
     { '{funnel_id}' => funnel.id, 'funnels' => funnel.id, 'stages' => funnel.stages.first.id,
       'tasks' => create(:crm_task, funnel: funnel).id, 'goals' => create(:crm_goal, account: account).id, 'followup_flows' => flow.id,
-      'crm_followup_runs' => create(:crm_followup_run, flow: flow, conversation: conversation).id,
+      'crm_followup_runs' => run.id, 'followup_runs' => run.id,
       'crm/campaigns' => create(:crm_campaign, account: account).id,
       'support_cases' => SupportCase.create!(conversation: conversation, title: 'Prazo', details: 'Confirmar o prazo').id }
   end
   # Enough for the routes that look for a record of the body before they answer.
   let(:body) do
     { inbox_id: inbox.id, user_ids: [agent.id], contact_id: conversation.contact_id, base_contact_id: conversation.contact_id,
-      mergee_contact_id: create(:contact, account: account).id }
+      mergee_contact_id: create(:contact, account: account).id, template_id: 'quiet_customer' }
   end
 
   before do

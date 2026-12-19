@@ -46,9 +46,7 @@ properties:
     description: Quantidade de vezes que rodou
     example: 0
   created_by:
-    type:
-      - object
-      - 'null'
+    type: object
     description: Quem criou
     properties:
       id:

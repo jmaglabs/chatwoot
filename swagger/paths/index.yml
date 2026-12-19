@@ -1018,6 +1018,22 @@
   $ref: ./application/fork/followups.yml#/conversations_crm_followup_runs
 /api/v1/accounts/{account_id}/conversations/{conversation_id}/crm_followup_runs/{id}/cancel:
   $ref: ./application/fork/followups.yml#/crm_followup_runs_cancel
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/crm_followup_runs/{id}/pause:
+  $ref: ./application/fork/followups.yml#/crm_followup_runs_pause
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/crm_followup_runs/{id}/resume:
+  $ref: ./application/fork/followups.yml#/crm_followup_runs_resume
+/api/v1/accounts/{account_id}/crm/followup_runs:
+  $ref: ./application/fork/followups.yml#/crm_followup_runs
+/api/v1/accounts/{account_id}/crm/followup_runs/{id}/pause:
+  $ref: ./application/fork/followups.yml#/followup_runs_pause
+/api/v1/accounts/{account_id}/crm/followup_runs/{id}/resume:
+  $ref: ./application/fork/followups.yml#/followup_runs_resume
+/api/v1/accounts/{account_id}/crm/followup_runs/{id}/cancel:
+  $ref: ./application/fork/followups.yml#/followup_runs_cancel
+/api/v1/accounts/{account_id}/crm/followup_flows/templates:
+  $ref: ./application/fork/followups.yml#/followup_flows_templates
+/api/v1/accounts/{account_id}/crm/followup_flows/from_template:
+  $ref: ./application/fork/followups.yml#/followup_flows_from_template
 /api/v1/accounts/{account_id}/crm/campaigns:
   $ref: ./application/fork/campanhas_crm.yml#/crm_campaigns
 /api/v1/accounts/{account_id}/crm/campaigns/{id}:

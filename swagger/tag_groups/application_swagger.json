@@ -14388,10 +14388,10 @@
                   },
                   "trigger_config": {
                     "type": "object",
-                    "description": "Opções do gatilho. Em `silence`: `hours` (1 a 720) e `inbox_ids` (opcional). Em `stage_entered`: `funnel_id` e `stage_id`. Em `lead_received`: `lead_source_id` (opcional).",
+                    "description": "Opções do gatilho. Em `silence`: `silence_hours` (1 a 720) e `inbox_ids` (opcional). Em `stage_entered`: `funnel_id` e `stage_id`. Em `lead_received`: `lead_source_id` (opcional).",
                     "additionalProperties": true,
                     "example": {
-                      "hours": 24
+                      "silence_hours": 24
                     }
                   },
                   "steps": {
@@ -14443,7 +14443,7 @@
                 "name": "Retomar orçamento",
                 "trigger_type": "silence",
                 "trigger_config": {
-                  "hours": 24
+                  "silence_hours": 24
                 },
                 "stop_on_reply": true,
                 "active": false,
@@ -14639,10 +14639,10 @@
                   },
                   "trigger_config": {
                     "type": "object",
-                    "description": "Opções do gatilho. Em `silence`: `hours` (1 a 720) e `inbox_ids` (opcional). Em `stage_entered`: `funnel_id` e `stage_id`. Em `lead_received`: `lead_source_id` (opcional).",
+                    "description": "Opções do gatilho. Em `silence`: `silence_hours` (1 a 720) e `inbox_ids` (opcional). Em `stage_entered`: `funnel_id` e `stage_id`. Em `lead_received`: `lead_source_id` (opcional).",
                     "additionalProperties": true,
                     "example": {
-                      "hours": 24
+                      "silence_hours": 24
                     }
                   },
                   "steps": {
@@ -14976,6 +14976,13 @@
                             ],
                             "description": "Quando a próxima etapa roda"
                           },
+                          "paused_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Data em que foi pausado"
+                          },
                           "started_by": {
                             "type": [
                               "object",
@@ -15192,6 +15199,13 @@
                             "description": "Quando a próxima etapa roda",
                             "example": "2025-12-19T14:30:00Z"
                           },
+                          "paused_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Data em que foi pausado"
+                          },
                           "started_by": {
                             "type": [
                               "object",
@@ -15210,6 +15224,51 @@
                               "null"
                             ],
                             "description": "Data em que terminou"
+                          },
+                          "next_step": {
+                            "type": "object",
+                            "description": "Próxima etapa, ou nulo quando não há",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "description": "Tipo da etapa",
+                                "example": "send_message"
+                              },
+                              "at": {
+                                "type": "string",
+                                "description": "Quando a etapa roda. Nulo quando está pausado",
+                                "example": "2025-12-19T14:30:00Z"
+                              },
+                              "remaining": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "Segundos que faltam para a etapa, quando está pausado"
+                              },
+                              "awaiting_reply": {
+                                "type": "boolean",
+                                "description": "Espera a resposta do cliente",
+                                "example": false
+                              },
+                              "preview": {
+                                "type": "string",
+                                "description": "Começo do texto que será enviado",
+                                "example": "Oi Ana, tudo bem?"
+                              },
+                              "action": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "O que a etapa faz, quando o tipo é `action`"
+                              },
+                              "window_closed": {
+                                "type": "boolean",
+                                "description": "A janela de atendimento do WhatsApp estará fechada na hora do envio",
+                                "example": false
+                              }
+                            }
                           }
                         }
                       }
@@ -15452,6 +15511,973 @@
           },
           "422": {
             "description": "Este follow-up já terminou.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/crm_followup_runs/{id}/pause": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "conversation_id",
+          "in": "path",
+          "required": true,
+          "description": "Número da conversa (o `id` que a API mostra)",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID da execução do follow-up nesta conversa",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Follow-ups"
+        ],
+        "operationId": "pausar-follow-up-da-conversa",
+        "summary": "Pausar follow-up da conversa",
+        "description": "Pausa um follow-up que roda na conversa. O tempo que falta para a próxima etapa fica guardado.",
+        "x-new": true,
+        "x-permission": "agent",
+        "x-module": "crm_followups",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Follow-up pausado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/crm_followup_run"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Só dá para pausar um follow-up em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/conversations/{conversation_id}/crm_followup_runs/{id}/resume": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "conversation_id",
+          "in": "path",
+          "required": true,
+          "description": "Número da conversa (o `id` que a API mostra)",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID da execução do follow-up nesta conversa",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Follow-ups"
+        ],
+        "operationId": "retomar-follow-up-da-conversa",
+        "summary": "Retomar follow-up da conversa",
+        "description": "Continua de onde parou, com o tempo que faltava.",
+        "x-new": true,
+        "x-permission": "agent",
+        "x-module": "crm_followups",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Follow-up retomado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/crm_followup_run"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O follow-up não está pausado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/crm/followup_runs": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Follow-ups"
+        ],
+        "operationId": "listar-fila-de-follow-ups",
+        "summary": "Listar fila de follow-ups",
+        "description": "Lista os follow-ups em andamento, do mais próximo ao mais distante, com a próxima etapa de cada um. Administradores veem todas as conversas. Agentes veem só as conversas a que têm acesso. Vem em páginas de 25.",
+        "x-new": true,
+        "x-permission": "agent",
+        "x-module": "crm_followups",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Nome, e-mail ou telefone do contato, ou número da conversa",
+            "schema": {
+              "type": "string",
+              "example": "Ana"
+            }
+          },
+          {
+            "name": "flow_id",
+            "in": "query",
+            "description": "Só deste follow-up",
+            "schema": {
+              "type": "integer",
+              "example": 8
+            }
+          },
+          {
+            "name": "situation",
+            "in": "query",
+            "description": "Só nesta situação: `scheduled` com próxima etapa marcada, `awaiting_reply` esperando resposta, `paused` pausado",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "awaiting_reply",
+                "paused"
+              ],
+              "example": "scheduled"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Número da página",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido atendido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payload": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "ID do registro",
+                            "example": 8
+                          },
+                          "flow_id": {
+                            "type": "integer",
+                            "description": "ID do follow-up",
+                            "example": 12
+                          },
+                          "flow_name": {
+                            "type": "string",
+                            "description": "Nome do follow-up",
+                            "example": "Retomar orçamento"
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "Situação",
+                            "example": "waiting"
+                          },
+                          "start_reason": {
+                            "type": "string",
+                            "description": "O que iniciou",
+                            "example": "manual"
+                          },
+                          "end_reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Por que terminou"
+                          },
+                          "current_step_id": {
+                            "type": "string",
+                            "description": "Etapa atual",
+                            "example": "espera_1"
+                          },
+                          "current_step_type": {
+                            "type": "string",
+                            "description": "Tipo da etapa atual",
+                            "example": "wait"
+                          },
+                          "wake_at": {
+                            "type": "string",
+                            "description": "Quando a próxima etapa roda",
+                            "example": "2025-12-19T14:30:00Z"
+                          },
+                          "paused_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Data em que foi pausado",
+                            "example": "2025-12-19T14:30:00Z"
+                          },
+                          "started_by": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "Quem iniciou"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "description": "Data de criação",
+                            "example": "2025-12-19T14:30:00Z"
+                          },
+                          "ended_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Data em que terminou"
+                          },
+                          "next_step": {
+                            "type": "object",
+                            "description": "Próxima etapa, ou nulo quando não há",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "description": "Tipo da etapa",
+                                "example": "send_message"
+                              },
+                              "at": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Quando a etapa roda. Nulo quando está pausado",
+                                "example": "2025-12-19T14:30:00Z"
+                              },
+                              "remaining": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "Segundos que faltam para a etapa, quando está pausado",
+                                "example": 59
+                              },
+                              "awaiting_reply": {
+                                "type": "boolean",
+                                "description": "Espera a resposta do cliente",
+                                "example": false
+                              },
+                              "preview": {
+                                "type": "string",
+                                "description": "Começo do texto que será enviado",
+                                "example": "Oi Ana, tudo bem?"
+                              },
+                              "action": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "O que a etapa faz, quando o tipo é `action`"
+                              },
+                              "window_closed": {
+                                "type": "boolean",
+                                "description": "A janela de atendimento do WhatsApp estará fechada na hora do envio",
+                                "example": false
+                              }
+                            }
+                          },
+                          "conversation": {
+                            "type": "object",
+                            "description": "Conversa",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "description": "ID do registro",
+                                "example": 12
+                              },
+                              "display_id": {
+                                "type": "integer",
+                                "description": "Número da conversa",
+                                "example": 128
+                              },
+                              "contact_name": {
+                                "type": "string",
+                                "description": "Nome do contato",
+                                "example": "Ana Souza"
+                              },
+                              "inbox_name": {
+                                "type": "string",
+                                "description": "Nome da caixa de entrada",
+                                "example": "WhatsApp da loja"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "flows": {
+                      "type": "array",
+                      "description": "Follow-ups ligados",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "ID do registro",
+                            "example": 12
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nome",
+                            "example": "Retomar contato"
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "description": "Dados da página",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "description": "Quantidade",
+                          "example": 2
+                        },
+                        "current_page": {
+                          "type": "integer",
+                          "description": "Página atual",
+                          "example": 1
+                        },
+                        "per_page": {
+                          "type": "integer",
+                          "description": "Itens por página",
+                          "example": 25
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/crm/followup_runs/{id}/pause": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID da execução do follow-up",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Follow-ups"
+        ],
+        "operationId": "pausar-follow-up",
+        "summary": "Pausar follow-up da fila",
+        "description": "Pausa um follow-up em andamento. O tempo que falta para a próxima etapa fica guardado.",
+        "x-new": true,
+        "x-permission": "agent",
+        "x-module": "crm_followups",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Follow-up pausado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/crm_followup_run"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Só dá para pausar um follow-up em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/crm/followup_runs/{id}/resume": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID da execução do follow-up",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Follow-ups"
+        ],
+        "operationId": "retomar-follow-up",
+        "summary": "Retomar follow-up da fila",
+        "description": "Continua de onde parou, com o tempo que faltava.",
+        "x-new": true,
+        "x-permission": "agent",
+        "x-module": "crm_followups",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Follow-up retomado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/crm_followup_run"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O follow-up não está pausado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/crm/followup_runs/{id}/cancel": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID da execução do follow-up",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Follow-ups"
+        ],
+        "operationId": "parar-follow-up",
+        "summary": "Parar follow-up da fila",
+        "description": "Para um follow-up em andamento. Não dá para continuar depois.",
+        "x-new": true,
+        "x-permission": "agent",
+        "x-module": "crm_followups",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Follow-up parado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/crm_followup_run"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe nesta conta, ou a pessoa não pode ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Este follow-up já terminou.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/crm/followup_flows/templates": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Follow-ups"
+        ],
+        "operationId": "listar-modelos-de-follow-up",
+        "summary": "Listar modelos de follow-up",
+        "description": "Lista os modelos prontos, com a quantidade de mensagens e a duração.",
+        "x-new": true,
+        "x-permission": "administrator",
+        "x-module": "crm_followups",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido atendido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payload": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID do registro",
+                            "example": 8
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nome",
+                            "example": "Retomar orçamento"
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": "Descrição",
+                            "example": "Chama o cliente que não respondeu ao orçamento"
+                          },
+                          "trigger_type": {
+                            "type": "string",
+                            "description": "O que inicia o follow-up",
+                            "example": "silence"
+                          },
+                          "messages_count": {
+                            "type": "integer",
+                            "description": "Quantidade máxima de mensagens que o cliente recebe",
+                            "example": 2
+                          },
+                          "duration": {
+                            "type": "integer",
+                            "description": "Segundos entre o começo e a última mensagem",
+                            "example": 54000
+                          },
+                          "beyond_a_day": {
+                            "type": "boolean",
+                            "description": "Alguma mensagem pode sair mais de um dia depois da última mensagem do cliente",
+                            "example": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/crm/followup_flows/from_template": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/account_id"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Follow-ups"
+        ],
+        "operationId": "criar-follow-up-de-modelo",
+        "summary": "Criar follow-up de um modelo",
+        "description": "Cria um follow-up a partir de um modelo pronto. Ele nasce desligado. Um `template_id` que não existe responde 404.",
+        "x-new": true,
+        "x-permission": "administrator",
+        "x-module": "crm_followups",
+        "security": [
+          {
+            "userBearerAuth": []
+          },
+          {
+            "userApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "template_id"
+                ],
+                "properties": {
+                  "template_id": {
+                    "type": "string",
+                    "description": "`id` do modelo, da lista de modelos",
+                    "example": "quiet_customer"
+                  },
+                  "funnel_id": {
+                    "type": "integer",
+                    "description": "ID do funil. Obrigatório nos modelos com `trigger_type` igual a `stage_entered`",
+                    "example": 5
+                  },
+                  "stage_id": {
+                    "type": "integer",
+                    "description": "ID da etapa. Obrigatório nos modelos com `trigger_type` igual a `stage_entered`",
+                    "example": 34
+                  }
+                }
+              },
+              "example": {
+                "template_id": "quiet_customer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Follow-up criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/crm_followup_flow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O acesso à API ou este módulo está desligado na conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "O modelo não existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api_error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Falta o funil ou a etapa em um modelo que começa quando o cartão entra em uma etapa.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24640,10 +25666,7 @@
             "example": 0
           },
           "created_by": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": "object",
             "description": "Quem criou",
             "properties": {
               "id": {
@@ -24761,6 +25784,13 @@
             ],
             "description": "Quando a próxima etapa roda"
           },
+          "paused_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data em que foi pausado"
+          },
           "started_by": {
             "type": "object",
             "description": "Quem iniciou",
@@ -24788,6 +25818,51 @@
               "null"
             ],
             "description": "Data em que terminou"
+          },
+          "next_step": {
+            "type": "object",
+            "description": "Próxima etapa, ou nulo quando não há",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "Tipo da etapa",
+                "example": "send_message"
+              },
+              "at": {
+                "type": "string",
+                "description": "Quando a etapa roda. Nulo quando está pausado",
+                "example": "2025-12-19T14:30:00Z"
+              },
+              "remaining": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Segundos que faltam para a etapa, quando está pausado"
+              },
+              "awaiting_reply": {
+                "type": "boolean",
+                "description": "Espera a resposta do cliente",
+                "example": false
+              },
+              "preview": {
+                "type": "string",
+                "description": "Começo do texto que será enviado",
+                "example": "Oi Ana, tudo bem?"
+              },
+              "action": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O que a etapa faz, quando o tipo é `action`"
+              },
+              "window_closed": {
+                "type": "boolean",
+                "description": "A janela de atendimento do WhatsApp estará fechada na hora do envio",
+                "example": false
+              }
+            }
           }
         }
       },
