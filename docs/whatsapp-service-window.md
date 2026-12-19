@@ -32,6 +32,7 @@ Everything is in `app/services/whatsapp/service_window/`:
 | `recorder.rb` | The only writer of the window. |
 | `saved_calls.rb` | Passes to the recorder the calls stored before the window had its own record. Safe to run again. |
 | `state.rb` | The only place that calculates the window. `Conversation#can_reply?` gets here through `Conversations::MessageWindowService`. |
+| `ending_soon.rb` | The conversations whose window closes within the next hour, for the card of the overview and the list it opens. The same answer as `state.rb`, asked to the database. |
 | `status_webhook.rb` | Reads the Free Entry Point that Meta confirms in the status webhook. |
 | `notifier.rb` | Tells the open screens that the window changed. |
 

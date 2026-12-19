@@ -251,7 +251,7 @@ defineExpose({ show, hide, toggle, pin });
   </span>
 
   <TeleportWithDirection to="body">
-    <!-- Mobile: centered modal with backdrop -->
+    <!-- Mobile: centered modal with backdrop. It ends above a ringing call (--call-space). -->
     <div
       v-if="isActive && isMobile"
       data-popover-backdrop
@@ -264,7 +264,7 @@ defineExpose({ show, hide, toggle, pin });
           { ignore: clickOutsideIgnore },
         ]"
         data-popover-content
-        class="relative flex flex-col w-full max-w-lg max-h-[calc(100vh-4rem)] mx-4 bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl"
+        class="relative flex flex-col w-full max-w-lg max-h-[calc(100vh-clamp(3rem,15vh,12rem)-max(1rem,var(--call-space,0px)))] mx-4 bg-n-alpha-3 backdrop-blur-[100px] shadow-xl rounded-xl"
       >
         <div
           class="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl"

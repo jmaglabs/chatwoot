@@ -16,6 +16,7 @@ const SUMMARY = {
   unread: { total: 9, conversations: 5, emails: 3, mentions: 1 },
   assigned_to_me: 4,
   waiting: { count: 2, oldest_since: null, buckets: [] },
+  whatsapp_window: 2,
   ai_alerts: 1,
   followups_today: 0,
   missed_calls: 6,
@@ -37,6 +38,7 @@ describe('SUMMARY_TILES', () => {
       waiting: 2,
       assigned: 4,
       followups: 0,
+      whatsapp_window: 2,
       ai_alerts: 1,
       missed_calls: 6,
       ai_failures: 0,
@@ -59,10 +61,16 @@ describe('SUMMARY_TILES', () => {
 
 describe('cards of other pages', () => {
   const keys = tiles => tiles.map(item => item.key);
-  const others = ['ai_alerts', 'missed_calls', 'ai_failures'];
+  const others = [
+    'whatsapp_window',
+    'ai_alerts',
+    'missed_calls',
+    'ai_failures',
+  ];
 
   it('open the page with the filter the server counted', () => {
     expect(others.map(key => tile(key).page)).toEqual([
+      { name: 'conversation_whatsapp_window' },
       { name: 'crm_alerts' },
       { name: 'call_log', query: { situation: 'unreturned', period: 'week' } },
       { name: 'crm_ai_runs', query: { failures: '1' } },
@@ -70,12 +78,13 @@ describe('cards of other pages', () => {
   });
 
   it('show with a number, zero included, and stay out without one', () => {
-    expect(keys(summaryTiles({ summary: SUMMARY })).slice(-3)).toEqual(others);
+    expect(keys(summaryTiles({ summary: SUMMARY })).slice(-4)).toEqual(others);
     expect(
       keys(
         summaryTiles({
           summary: {
             ...SUMMARY,
+            whatsapp_window: null,
             ai_alerts: null,
             missed_calls: null,
             ai_failures: null,

@@ -6,9 +6,7 @@ RSpec.describe 'Contact data operations API', type: :request do
   let(:headers) { admin.create_new_auth_token }
   let(:base_url) { "/api/v1/accounts/#{account.id}" }
 
-  before { account.disable_features!('data_import') }
-
-  it 'uploads a CSV to storage and queues preparation without the integration flag' do
+  it 'uploads a CSV to storage and queues preparation' do
     file = fixture_file_upload(Rails.root.join('spec/assets/contacts.csv'), 'text/csv')
     expect do
       post "#{base_url}/data_imports", headers: headers, params: { source_provider: 'csv', import_file: file, import_types: ['contacts'] }
@@ -27,18 +25,30 @@ RSpec.describe 'Contact data operations API', type: :request do
     expect(account.data_imports).to be_empty
   end
 
-  it 'prevents an integration import without the integration feature' do
-    post "#{base_url}/data_imports", headers: headers, params: { source_provider: 'intercom', access_token: 'test' }, as: :json
-    expect(response).to have_http_status(:unauthorized)
-  end
+  context 'when the account does not have the import resource' do
+    before { account.disable_features!('data_import') }
 
-  it 'exposes only contact history while integrations are disabled' do
-    contact_import = create(:data_import, account: account)
-    create(:data_import, :intercom, account: account)
-    get "#{base_url}/data_imports", headers: headers
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body['payload'].pluck('id')).to eq([contact_import.id])
-    expect(response.parsed_body).to include('can_create_import' => false, 'integration_imports_enabled' => false)
+    it 'refuses the CSV import and the import history', :aggregate_failures do
+      create(:data_import, account: account)
+      file = fixture_file_upload(Rails.root.join('spec/assets/contacts.csv'), 'text/csv')
+
+      post "#{base_url}/data_imports", headers: headers, params: { source_provider: 'csv', import_file: file, import_types: ['contacts'] }
+      expect(response).to have_http_status(:forbidden)
+      expect(account.data_imports.count).to eq(1)
+
+      get "#{base_url}/data_imports", headers: headers
+      expect(response).to have_http_status(:forbidden)
+    end
+
+    it 'prevents an integration import' do
+      post "#{base_url}/data_imports", headers: headers, params: { source_provider: 'intercom', access_token: 'test' }, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'keeps the contact exports' do
+      get "#{base_url}/data_exports", headers: headers
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   it 'bounds export history and continues from the oldest displayed ID when new exports arrive' do

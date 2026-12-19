@@ -3,7 +3,8 @@
 #
 #   RunDeliveries.new(runs).for(run) # => { status:, reason:, ... } or nil
 #
-# status: queued, sent, partial (only some bubbles arrived) or not_sent.
+# status: queued, sent, partial (some bubbles were lost; the others arrived or
+# still wait in the queue) or not_sent.
 class Crm::AiAgents::RunDeliveries
   def initialize(runs)
     @rows = load(runs)
@@ -14,20 +15,27 @@ class Crm::AiAgents::RunDeliveries
     return if rows.blank?
 
     queued = rows.select(&:queued?)
-    return { status: 'queued', scheduled_at: queued.map(&:scheduled_at).min } if queued.any?
+    return finished(rows) if queued.empty?
 
-    finished(rows)
+    lost = finished(rows - queued)
+    return { **lost, status: 'partial' } if to_solve?(lost)
+
+    { status: 'queued', scheduled_at: queued.map(&:scheduled_at).min }
   end
 
   # Whether the administrator has something to look at in this run.
   def failed?(run)
     return true if run.current_problem
 
-    delivery = self.for(run)
-    delivery.present? && %w[partial not_sent].include?(delivery[:status]) && CrmAiRun::EXPECTED_SKIPS.exclude?(delivery[:reason])
+    to_solve?(self.for(run))
   end
 
   private
+
+  # Something was lost and it was not for an expected reason (CrmAiRun::UNDELIVERED_SQL).
+  def to_solve?(delivery)
+    delivery.present? && %w[partial not_sent].include?(delivery[:status]) && CrmAiRun::EXPECTED_SKIPS.exclude?(delivery[:reason])
+  end
 
   def load(runs)
     runs = runs.select(&:outbound_source)

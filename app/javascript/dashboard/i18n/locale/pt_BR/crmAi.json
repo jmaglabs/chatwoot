@@ -18,7 +18,7 @@
       "BUDGET_PLACEHOLDER": "Sem limite",
       "BUDGET_HELP": "Vazio: a IA não tem limite de gasto. Com limite, a IA para quando o gasto estimado chega a ele e volta no mês seguinte.",
       "THRESHOLD": "Alertar em (% do limite)",
-      "THRESHOLD_HELP": "Os administradores são avisados uma vez por mês quando o gasto chega a essa parte do limite."
+      "THRESHOLD_HELP": "Os administradores são avisados na Central de alertas uma vez por mês quando o gasto chega a essa parte do limite, e de novo quando o limite acaba."
     },
     "USAGE_CARD": {
       "TITLE": "Gasto neste mês",
@@ -84,6 +84,7 @@
         "DISABLED": "IA pausada",
         "ENDPOINT_BLOCKED": "Endereço da API não permitido",
         "PROVIDER_ERROR": "Erro desconhecido do provedor",
+        "EMPTY_REPLY": "O provedor respondeu sem texto",
         "INTERNAL": "Erro no nosso sistema",
         "OTHER": "Erro: {code}"
       }

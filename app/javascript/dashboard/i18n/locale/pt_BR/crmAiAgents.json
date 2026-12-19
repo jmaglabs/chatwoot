@@ -339,7 +339,7 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alertas",
     "TITLE": "Central de alertas",
-    "DESCRIPTION": "Tudo o que a IA passou para a equipe: conversas transferidas para uma pessoa e casos que a IA abriu. Assuma para responder; numa conversa transferida a IA fica em silêncio até alguém devolvê-la.",
+    "DESCRIPTION": "Tudo o que a IA passou para a equipe: conversas transferidas para uma pessoa e casos que a IA abriu. Assuma para responder; numa conversa transferida a IA fica em silêncio até alguém devolvê-la. Os administradores também veem aqui quando o gasto de IA chega perto do limite do mês.",
     "TABS": {
       "OPEN": "Novos",
       "ACKNOWLEDGED": "Atendendo",
@@ -364,13 +364,15 @@
     "TOAST_ACTION": "Ver alertas",
     "TYPES": {
       "HANDOFF": "Passou para a equipe",
-      "CASE": "Caso aberto pela IA"
+      "CASE": "Caso aberto pela IA",
+      "BUDGET": "Gasto de IA"
     },
     "FILTER": {
       "LABEL": "Filtrar por tipo",
       "ALL": "Todos",
       "HANDOFF": "Passou para a equipe",
       "CASE": "Caso aberto pela IA",
+      "BUDGET": "Gasto de IA",
       "CONVERSATION": "Conversa #{id}"
     },
     "CASE_NOT_TAKEN": "Caso ainda não assumido",
@@ -388,6 +390,17 @@
       "CUSTOMER": "Esperando o cliente responder"
     },
     "TOAST_CASE_NOT_SENT": "A resposta do caso não chegou ao cliente na conversa #{id}: {title}",
-    "TOAST_CASE_ANSWERED": "O cliente respondeu ao caso da conversa #{id}: {title}"
+    "TOAST_CASE_ANSWERED": "O cliente respondeu ao caso da conversa #{id}: {title}",
+    "BUDGET": {
+      "NEAR_LIMIT": "O gasto de IA chegou a {percent}% do limite do mês",
+      "LIMIT_REACHED": "O limite do mês acabou: a IA parou de responder",
+      "SPENT": "{spent} de {limit} em {month}",
+      "NOT_SEEN": "Ninguém viu ainda",
+      "SEEN_BY": "Visto por {name} em {date}",
+      "CLOSED": "Encerrado: o mês acabou ou o limite mudou",
+      "ACKNOWLEDGE": "Ciente",
+      "ACKNOWLEDGED": "Alerta movido para o histórico.",
+      "SEE_COSTS": "Ver custos"
+    }
   }
 }

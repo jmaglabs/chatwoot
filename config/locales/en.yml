@@ -1310,6 +1310,8 @@ en:
       flow_inactive: 'This follow-up is turned off.'
       already_running: 'This follow-up is already running in this conversation.'
       run_not_active: 'This follow-up has already ended.'
+      run_not_pausable: 'This follow-up is already paused.'
+      run_not_paused: 'This follow-up is not paused.'
       steps:
         steps_not_list: 'The steps of the follow-up are in an invalid format.'
         too_many_steps: 'A follow-up can have up to %{max} steps.'

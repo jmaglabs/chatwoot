@@ -8,24 +8,26 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { apiErrorMessage } from '../../funnels/composables/useFunnelBoard';
-import { formatDateTime } from '../../funnels/helpers/time';
-import { isActiveRun } from '../helpers/runs';
+import { TONE_CLASSES, isActiveRun } from '../helpers/runs';
+import NextStep from './NextStep.vue';
+import RunActions from './RunActions.vue';
 
 // "Follow-ups" section of the conversation sidebar: the flows running for this
-// conversation (with a cancel button) and starting an active flow by hand.
+// conversation, what each one does next (with pause, resume and cancel) and
+// starting an active flow by hand.
 const props = defineProps({
   // Display id of the conversation, as in the address of the page.
   conversationId: { type: [Number, String], required: true },
 });
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const runs = ref([]);
 const flows = ref([]);
 const isLoading = ref(false);
 const hasLoaded = ref(false);
 const hasError = ref(false);
-const cancellingId = ref(null);
+const busyRunId = ref(null);
 const isStarting = ref(false);
 const newFlowId = ref('');
 let loadCount = 0;
@@ -66,17 +68,25 @@ const load = async () => {
   }
 };
 
-const cancelRun = async run => {
-  cancellingId.value = run.id;
+const DONE_TEXTS = {
+  pause: 'CRM_FOLLOWUPS.RUN_ACTIONS.PAUSED',
+  resume: 'CRM_FOLLOWUPS.RUN_ACTIONS.RESUMED',
+  cancel: 'CRM_FOLLOWUPS.RUN_ACTIONS.CANCELLED',
+};
+
+// The run may have ended or changed meanwhile: the list is read again also
+// after a refusal.
+const changeRun = async (run, action) => {
+  const { conversationId } = props;
+  busyRunId.value = run.id;
   try {
-    await CrmFollowupsAPI.cancelConversationRun(props.conversationId, run.id);
-    useAlert(t('CRM_FOLLOWUPS.PANEL.CANCELLED'));
-    await load();
+    await CrmFollowupsAPI.changeConversationRun(conversationId, run.id, action);
+    useAlert(t(DONE_TEXTS[action]));
   } catch (error) {
     useAlert(apiErrorMessage(error, t('CRM_FOLLOWUPS.GENERIC_ERROR')));
-  } finally {
-    cancellingId.value = null;
   }
+  if (conversationId === props.conversationId) await load();
+  busyRunId.value = null;
 };
 
 const startFlow = async () => {
@@ -169,36 +179,31 @@ watch(
         <li
           v-for="run in activeRuns"
           :key="run.id"
-          class="flex items-start gap-2"
+          class="flex flex-col gap-1"
           data-test="active-run"
         >
-          <div class="flex flex-col flex-1 min-w-0 gap-0.5">
-            <span class="text-sm truncate text-n-slate-12">
+          <span class="flex items-center gap-2">
+            <span class="min-w-0 text-sm break-words text-n-slate-12">
               {{ run.flow_name }}
             </span>
-            <span class="text-xs text-n-slate-11">
-              {{
-                t('CRM_FOLLOWUPS.PANEL.CURRENT_STEP', { step: stepText(run) })
-              }}
+            <span
+              v-if="run.paused_at"
+              class="px-2 py-0.5 text-xs rounded-full shrink-0"
+              :class="TONE_CLASSES.neutral"
+              data-test="paused"
+            >
+              {{ t('CRM_FOLLOWUPS.SITUATIONS.paused') }}
             </span>
-            <span v-if="run.wake_at" class="text-xs text-n-amber-11">
-              {{
-                t('CRM_FOLLOWUPS.PANEL.NEXT_ACTION', {
-                  time: formatDateTime(locale, run.wake_at),
-                })
-              }}
-            </span>
-          </div>
-          <Button
-            :label="t('CRM_FOLLOWUPS.PANEL.CANCEL_RUN')"
-            size="xs"
-            color="slate"
-            variant="faded"
-            type="button"
-            :is-loading="cancellingId === run.id"
-            :disabled="cancellingId === run.id"
-            data-test="cancel-run"
-            @click="cancelRun(run)"
+          </span>
+          <span class="text-xs text-n-slate-11">
+            {{ t('CRM_FOLLOWUPS.PANEL.CURRENT_STEP', { step: stepText(run) }) }}
+          </span>
+          <NextStep :run="run" />
+          <RunActions
+            class="mt-1"
+            :run="run"
+            :is-busy="busyRunId === run.id"
+            @change="action => changeRun(run, action)"
           />
         </li>
       </ul>

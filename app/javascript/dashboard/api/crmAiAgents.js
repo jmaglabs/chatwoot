@@ -79,6 +79,23 @@ class CrmAiAgentsAPI extends ApiClient {
     return axios.post(`${this.handoffsUrl}/${id}/resolve`);
   }
 
+  // Alerts of the AI spending against the monthly limit (administrators only).
+  getBudgetAlerts(params = {}) {
+    return axios.get(this.budgetAlertsUrl, { params });
+  }
+
+  getBudgetAlertSummary() {
+    return axios.get(`${this.budgetAlertsUrl}/summary`);
+  }
+
+  acknowledgeBudgetAlert(id) {
+    return axios.post(`${this.budgetAlertsUrl}/${id}/acknowledge`);
+  }
+
+  get budgetAlertsUrl() {
+    return this.url.replace(/\/ai_agents$/, '/ai_budget_alerts');
+  }
+
   get handoffsUrl() {
     return this.url.replace(/\/ai_agents$/, '/ai_handoffs');
   }

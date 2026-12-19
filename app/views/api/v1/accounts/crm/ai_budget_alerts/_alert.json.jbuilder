@@ -1,0 +1,9 @@
+json.id alert.id
+json.status alert.status
+json.percent alert.percent
+json.month alert.month.iso8601
+json.budget_cents alert.budget_cents
+json.spent_cents alert.spent_cents.to_f
+json.acknowledged_by_name alert.acknowledged_by&.name
+json.acknowledged_at alert.acknowledged_at&.iso8601
+json.created_at alert.created_at.iso8601

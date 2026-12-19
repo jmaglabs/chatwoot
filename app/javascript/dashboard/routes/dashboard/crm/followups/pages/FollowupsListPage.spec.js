@@ -42,6 +42,26 @@ vi.mock('dashboard/composables/useAccount', () => ({
   }),
 }));
 
+vi.mock('../components/TemplatesDialog.vue', async () => {
+  const vue = await import('vue');
+  return {
+    default: vue.defineComponent({
+      name: 'TemplatesDialog',
+      emits: ['created'],
+      setup(_props, { expose }) {
+        const isOpen = vue.ref(false);
+        expose({
+          open: () => {
+            isOpen.value = true;
+          },
+        });
+        return () =>
+          isOpen.value ? vue.h('div', { 'data-test': 'templates' }) : null;
+      },
+    }),
+  };
+});
+
 enableAutoUnmount(afterEach);
 
 // The real dialog relies on <dialog>.showModal, missing in jsdom.
@@ -235,6 +255,23 @@ describe('FollowupsListPage', () => {
     expect(push).toHaveBeenCalledWith({
       name: ROUTES.BUILDER,
       params: { accountId: 1, flowId: 9 },
+    });
+  });
+
+  it('opens the templates and then the flow created from one', async () => {
+    CrmFollowupsAPI.get.mockResolvedValue({ data: { payload: FLOWS } });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    await wrapper.find('[data-test="open-templates"]').trigger('click');
+    expect(wrapper.find('[data-test="templates"]').exists()).toBe(true);
+    wrapper
+      .findComponent({ name: 'TemplatesDialog' })
+      .vm.$emit('created', buildFlow({ id: 12 }));
+
+    expect(push).toHaveBeenCalledWith({
+      name: ROUTES.BUILDER,
+      params: { accountId: 1, flowId: 12 },
     });
   });
 

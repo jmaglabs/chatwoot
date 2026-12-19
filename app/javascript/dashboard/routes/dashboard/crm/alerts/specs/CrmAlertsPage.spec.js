@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
   replace: vi.fn(),
   route: null,
+  isAdmin: null,
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
@@ -28,6 +29,11 @@ vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
   useMapGetter: () => ref({ open: 1, acknowledged: 2 }),
 }));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { ref: vueRef } = await vi.importActual('vue');
+  mocks.isAdmin = vueRef(false);
+  return { useAdmin: () => ({ isAdmin: mocks.isAdmin }) };
+});
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountId: ref(1),
@@ -39,6 +45,8 @@ vi.mock('dashboard/api/crmAiAgents', () => ({
     getHandoffs: vi.fn(),
     acknowledgeHandoff: vi.fn(),
     resolveHandoff: vi.fn(),
+    getBudgetAlerts: vi.fn(),
+    acknowledgeBudgetAlert: vi.fn(),
   },
 }));
 
@@ -625,6 +633,113 @@ describe('Where each case stands', () => {
   });
 });
 
+describe('AI spending alerts', () => {
+  const budgetRow = (overrides = {}) => ({
+    id: 3,
+    status: 'open',
+    percent: 80,
+    month: '2026-12-01',
+    budget_cents: 2500,
+    spent_cents: 2000.5,
+    acknowledged_by_name: null,
+    acknowledged_at: null,
+    created_at: '2026-12-17T12:00:00Z',
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.isAdmin.value = true;
+    mocks.route.query = {};
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: { payload: [alertRow()] },
+    });
+    noCases();
+    CrmAiAgentsAPI.getBudgetAlerts.mockResolvedValue({
+      data: { payload: [budgetRow()] },
+    });
+  });
+
+  afterEach(() => {
+    mocks.isAdmin.value = false;
+  });
+
+  it('shows administrators the alert, which they close without leaving', async () => {
+    CrmAiAgentsAPI.acknowledgeBudgetAlert.mockResolvedValue({});
+    const wrapper = await mountPage();
+
+    expect(CrmAiAgentsAPI.getBudgetAlerts).toHaveBeenCalledWith({
+      status: 'open',
+    });
+    const row = wrapper.get('[data-kind="budget"]');
+    expect(row.text()).toContain('CRM_ALERTS.BUDGET.NEAR_LIMIT');
+    expect(row.text()).toContain('CRM_ALERTS.BUDGET.NOT_SEEN');
+    expect(row.find('[data-testid="crm-alert-conversation"]').exists()).toBe(
+      false
+    );
+    expect(row.find('[data-testid="crm-alert-give-back"]').exists()).toBe(
+      false
+    );
+    expect(row.getComponent(RouterLinkStub).props('to').name).toBe(
+      'crm_ai_usage'
+    );
+
+    await row.get('[data-testid="crm-alert-budget-seen"]').trigger('click');
+    await flushPromises();
+
+    expect(CrmAiAgentsAPI.acknowledgeBudgetAlert).toHaveBeenCalledWith(3);
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_ALERTS.BUDGET.ACKNOWLEDGED');
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-kind="budget"]').exists()).toBe(false);
+    expect(wrapper.find('[data-kind="handoff"]').exists()).toBe(true);
+  });
+
+  it('keeps the closed ones in the history, and none among the ones attended', async () => {
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="tab-acknowledged"]').trigger('click');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.getBudgetAlerts).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('[data-kind="budget"]').exists()).toBe(false);
+
+    CrmAiAgentsAPI.getBudgetAlerts.mockResolvedValue({
+      data: {
+        payload: [
+          budgetRow({
+            percent: 100,
+            status: 'released',
+            acknowledged_by_name: 'Ana',
+            acknowledged_at: '2026-12-17T12:30:00Z',
+          }),
+          budgetRow({ id: 4, status: 'released' }),
+        ],
+      },
+    });
+    await wrapper.get('[data-testid="tab-released"]').trigger('click');
+    await flushPromises();
+
+    const [seen, closed] = wrapper.findAll('[data-kind="budget"]');
+    expect(seen.text()).toContain('CRM_ALERTS.BUDGET.LIMIT_REACHED');
+    expect(seen.text()).toContain('CRM_ALERTS.BUDGET.SEEN_BY');
+    expect(closed.text()).toContain('CRM_ALERTS.BUDGET.CLOSED');
+    expect(wrapper.find('[data-testid="crm-alert-budget-seen"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('asks for them neither for agents nor for one conversation', async () => {
+    mocks.route.query = { conversation: '42' };
+    await mountPage();
+    mocks.route.query = {};
+    mocks.isAdmin.value = false;
+    const wrapper = await mountPage();
+
+    expect(CrmAiAgentsAPI.getBudgetAlerts).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="crm-alert-type-budget"]').exists()).toBe(
+      false
+    );
+  });
+});
+
 describe('Alerts watcher', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -681,6 +796,24 @@ describe('Alerts watcher', () => {
       'CRM_ALERTS.TOAST_CASE',
       expect.objectContaining({ type: 'link', duration: 8000 })
     );
+  });
+
+  it('shows a toast when the AI spending reaches a level', async () => {
+    await mountWatcher();
+    const updated = (created, percent) =>
+      emitter.emit(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, {
+        created,
+        budget_alert: { id: 3, status: created ? 'open' : 'released', percent },
+      });
+
+    updated(false, 80);
+    expect(mocks.alert).not.toHaveBeenCalled();
+    updated(true, 80);
+    updated(true, 100);
+    expect(mocks.alert.mock.calls.map(([message]) => message)).toEqual([
+      'CRM_ALERTS.BUDGET.NEAR_LIMIT',
+      'CRM_ALERTS.BUDGET.LIMIT_REACHED',
+    ]);
   });
 
   it('shows a toast when a case needs the team again', async () => {

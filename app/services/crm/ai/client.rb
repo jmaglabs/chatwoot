@@ -18,6 +18,8 @@
 # status); prompt and response text are never stored. Provider errors become a
 # failure result; only programming errors (bad arguments) raise.
 class Crm::Ai::Client
+  include Crm::Ai::ProviderAnswer
+
   DEFAULT_OUTPUT_TOKENS = 1_000
   CHARS_PER_TOKEN = 3
   TOKENS_PER_TOOL = 200
@@ -112,8 +114,8 @@ class Crm::Ai::Client
       llm = build_chat(request)
       first_new_message = llm.messages.length
       response = send_request(llm, request[:prompt])
-      usage = record_usage('ok', llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
-      Crm::Ai::Result.success(content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message), usage: usage)
+      answer = { content: text_of(response), tool_calls: tool_calls_since(llm, first_new_message) }
+      finish(answer, llm: llm, response: response, latency_ms: elapsed_ms(started), reservation: reservation)
     end
   end
 
@@ -130,6 +132,17 @@ class Crm::Ai::Client
   rescue StandardError
     release(reservation)
     raise
+  end
+
+  # A model that spends its whole output limit thinking (Gemini with a low limit) answers without a text and
+  # without an error. That is no answer, though the tokens were spent and are charged.
+  def finish(answer, **details)
+    if answer[:content].blank? && answer[:tool_calls].empty?
+      usage = record_usage('error', error_code: Crm::Ai::Errors::EMPTY_REPLY, **details)
+      return Crm::Ai::Result.failure(usage.error_code, usage: usage)
+    end
+
+    Crm::Ai::Result.success(**answer, usage: record_usage('ok', **details))
   end
 
   # Programming errors still raise, but never leave the estimate reserved.
@@ -164,6 +177,7 @@ class Crm::Ai::Client
 
   def blocked(reason)
     usage = record_usage(BLOCKED_STATUSES.fetch(reason), error_code: reason.to_s)
+    budget.limit_reached! if reason == :over_budget
     Crm::Ai::Result.blocked(reason, usage: usage)
   end
 
@@ -186,30 +200,6 @@ class Crm::Ai::Client
     configured = provider.configured?
     { account: account, feature: feature, source_type: source_type, source_id: source_id, conversation_id: @conversation&.id,
       provider: (provider.provider if configured), model: (provider.model if configured) }
-  end
-
-  def token_counts(llm, response)
-    tokens = safe_tokens(llm)
-    tokens = safe_tokens(response) if tokens.nil? || (tokens.input.nil? && tokens.output.nil?)
-    [tokens&.input.to_i, tokens&.output.to_i]
-  end
-
-  def safe_tokens(object)
-    object.tokens if object.respond_to?(:tokens)
-  rescue StandardError
-    nil
-  end
-
-  def text_of(response)
-    content = response&.content
-    content = content.text if content.respond_to?(:text)
-    content&.to_s
-  end
-
-  def tool_calls_since(llm, index)
-    llm.messages.drop(index).select(&:tool_call?).flat_map do |message|
-      message.tool_calls.values.map { |call| { id: call.id, name: call.name, arguments: call.arguments } }
-    end
   end
 
   def normalize_messages(messages)

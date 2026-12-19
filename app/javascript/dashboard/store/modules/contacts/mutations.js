@@ -43,7 +43,7 @@ export const mutations = {
   },
 
   [types.EDIT_CONTACT]: ($state, data) => {
-    // Loaded by their own requests, so an edited contact comes without them.
+    // Loaded by their own requests, so an edited contact can come without them.
     const {
       attachments,
       lead_mark: leadMark,

@@ -7,7 +7,7 @@ vi.mock('dashboard/api/crmFollowups', () => ({
   default: {
     getConversationRuns: vi.fn(),
     startConversationRun: vi.fn(),
-    cancelConversationRun: vi.fn(),
+    changeConversationRun: vi.fn(),
   },
 }));
 
@@ -30,6 +30,14 @@ const buildRun = (attributes = {}) => ({
   wake_at: '2026-12-17T12:00:00Z',
   start_reason: 'manual',
   end_reason: null,
+  paused_at: null,
+  next_step: {
+    type: 'send_message',
+    at: '2026-12-17T12:00:00Z',
+    awaiting_reply: false,
+    preview: 'Oi Ana, tudo bem?',
+    window_closed: false,
+  },
   ...attributes,
 });
 
@@ -49,7 +57,7 @@ const flowOptions = wrapper =>
 describe('ConversationFollowups', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('lists only the runs in progress with their step and next action', async () => {
+  it('lists only the runs in progress with their step and what comes next', async () => {
     CrmFollowupsAPI.getConversationRuns.mockResolvedValue(
       respondWith([
         buildRun(),
@@ -69,7 +77,13 @@ describe('ConversationFollowups', () => {
     expect(runs).toHaveLength(1);
     expect(runs[0].text()).toContain('Orçamento sem resposta');
     expect(runs[0].text()).toContain('CRM_FOLLOWUPS.PANEL.CURRENT_STEP');
-    expect(runs[0].find('.text-n-amber-11').exists()).toBe(true);
+    expect(runs[0].find('[data-test="next-step"]').text()).toContain(
+      'CRM_FOLLOWUPS.NEXT_STEP.'
+    );
+    expect(runs[0].find('[data-test="next-step-preview"]').text()).toBe(
+      'Oi Ana, tudo bem?'
+    );
+    expect(runs[0].find('[data-test="next-step-window"]').exists()).toBe(false);
   });
 
   it('offers only active flows that are not running yet, with nothing chosen', async () => {
@@ -128,7 +142,7 @@ describe('ConversationFollowups', () => {
     CrmFollowupsAPI.getConversationRuns.mockResolvedValue(
       respondWith([buildRun()])
     );
-    CrmFollowupsAPI.cancelConversationRun.mockResolvedValue({
+    CrmFollowupsAPI.changeConversationRun.mockResolvedValue({
       data: buildRun({ status: 'cancelled' }),
     });
     const wrapper = mountSection();
@@ -140,9 +154,43 @@ describe('ConversationFollowups', () => {
     await wrapper.find('[data-test="cancel-run"]').trigger('click');
     await flushPromises();
 
-    expect(CrmFollowupsAPI.cancelConversationRun).toHaveBeenCalledWith(12, 90);
-    expect(useAlert).toHaveBeenCalledWith('CRM_FOLLOWUPS.PANEL.CANCELLED');
+    expect(CrmFollowupsAPI.changeConversationRun).toHaveBeenCalledWith(
+      12,
+      90,
+      'cancel'
+    );
+    expect(useAlert).toHaveBeenCalledWith(
+      'CRM_FOLLOWUPS.RUN_ACTIONS.CANCELLED'
+    );
     expect(wrapper.findAll('[data-test="active-run"]')).toHaveLength(0);
+  });
+
+  it('pauses a run and then offers to resume it', async () => {
+    CrmFollowupsAPI.getConversationRuns.mockResolvedValueOnce(
+      respondWith([buildRun()])
+    );
+    CrmFollowupsAPI.changeConversationRun.mockResolvedValue({ data: {} });
+    const wrapper = mountSection();
+    await flushPromises();
+
+    CrmFollowupsAPI.getConversationRuns.mockResolvedValue(
+      respondWith([buildRun({ paused_at: '2026-12-17T10:00:00Z' })])
+    );
+    await wrapper.find('[data-test="pause-run"]').trigger('click');
+    await flushPromises();
+
+    expect(CrmFollowupsAPI.changeConversationRun).toHaveBeenCalledWith(
+      12,
+      90,
+      'pause'
+    );
+    expect(wrapper.find('[data-test="paused"]').exists()).toBe(true);
+    await wrapper.find('[data-test="resume-run"]').trigger('click');
+    expect(CrmFollowupsAPI.changeConversationRun).toHaveBeenLastCalledWith(
+      12,
+      90,
+      'resume'
+    );
   });
 
   it('says when no flow is turned on', async () => {

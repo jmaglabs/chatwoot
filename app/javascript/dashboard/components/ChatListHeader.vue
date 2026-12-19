@@ -56,6 +56,11 @@ const title = computed(
   () => (isContactScoped.value && props.contactFilter.name) || props.pageTitle
 );
 
+// The list is narrow: two words go to two lines, and one word is never broken.
+const titleClass = computed(() =>
+  title.value.includes(' ') ? 'line-clamp-2 break-words' : 'truncate'
+);
+
 const toggleConversationLayout = () => {
   const { LAYOUT_TYPES } = wootConstants;
   const {
@@ -91,7 +96,11 @@ const toggleConversationLayout = () => {
         ghost
         @click="emit('resetFilters')"
       />
-      <h1 class="text-base font-medium truncate text-n-slate-12" :title="title">
+      <h1
+        class="text-base font-medium leading-5 text-n-slate-12"
+        :class="titleClass"
+        :title="title"
+      >
         {{ title }}
       </h1>
       <span

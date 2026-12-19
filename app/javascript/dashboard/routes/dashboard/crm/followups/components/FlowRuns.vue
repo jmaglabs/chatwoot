@@ -52,6 +52,9 @@ const toggle = id => {
 };
 
 const statusText = run => {
+  if (isActiveRun(run) && run.paused_at) {
+    return t('CRM_FOLLOWUPS.SITUATIONS.paused');
+  }
   if (run.status === 'waiting' && run.wake_at) {
     return t('CRM_FOLLOWUPS.RUNS.WAITING_UNTIL', {
       time: formatDateTime(locale.value, run.wake_at),

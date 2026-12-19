@@ -322,7 +322,8 @@ RSpec.describe 'Notifications API', type: :request do
       expect(response).to have_http_status(:success)
       body = response.parsed_body
       expect(body['unread']).to eq('total' => 1, 'conversations' => 1, 'emails' => 0, 'mentions' => 1)
-      expect(body.keys).to contain_exactly('unread', 'assigned_to_me', 'waiting', 'ai_alerts', 'followups_today', 'volume')
+      expect(body.keys).to contain_exactly('unread', 'assigned_to_me', 'waiting', 'followups_today', 'volume',
+                                           'whatsapp_window', 'missed_calls', 'ai_alerts', 'ai_failures')
       expect(body['volume'].keys).to contain_exactly('last_24h', 'last_7d')
     end
   end

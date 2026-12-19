@@ -607,6 +607,7 @@
         "TAG_INPUT_PLACEHOLDER": "Nome, e-mail ou número novo",
         "CONTACT_CREATING": "Criando contato...",
         "SEND_TO_NEW_NUMBER": "Enviar para {phoneNumber} (novo contato)",
+        "SEND_TO_NEW_NUMBER_OF_COUNTRY": "Enviar para {phoneNumber}, {country} (novo contato)",
         "INCOMPLETE_NUMBER": "Número incompleto. Digite o DDD e o número. Para outro país, comece com + e o código do país."
       },
       "INBOX_SELECTOR": {

@@ -282,6 +282,26 @@ describe ActionCableListener do
     end
   end
 
+  describe '#contact_updated' do
+    let(:contact) { create(:contact, account: account, last_activity_at: 1.day.ago) }
+
+    def expect_sent_situations(situations)
+      expect(ActionCableBroadcastJob).to receive(:perform_later)
+        .with(["account_#{account.id}"], 'contact.updated', hash_including(id: contact.id, situations: situations))
+      listener.contact_updated(Events::Base.new(:'contact.updated', Time.zone.now, contact: contact))
+    end
+
+    it 'sends the situation, so the other browsers show a block without a reload' do
+      contact.update!(blocked: true)
+
+      expect_sent_situations(online: 'blocked', offline: 'blocked')
+    end
+
+    it 'sends the situation for each presence of a contact that is not blocked' do
+      expect_sent_situations(online: 'online', offline: 'active')
+    end
+  end
+
   describe '#contact_deleted' do
     let(:event_name) { :'contact.deleted' }
     let!(:contact) { create(:contact, account: account) }

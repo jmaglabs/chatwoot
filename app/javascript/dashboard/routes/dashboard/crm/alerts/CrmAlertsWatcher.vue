@@ -3,7 +3,7 @@
 // and shows a toast when the AI passes a conversation to people, opens a case
 // or a case needs the team again (the answer did not reach the customer, or the
 // customer answered). The server only sends the events to administrators and members of the
-// inbox.
+// inbox; the AI spending alerts go only to administrators.
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -57,9 +57,23 @@ const onCaseUpdated = data => {
   });
 };
 
+const onBudgetAlertUpdated = data => {
+  refresh();
+  const { status, percent } = data?.budget_alert || {};
+  if (!data?.created || status !== 'open') return;
+
+  toast(
+    percent >= 100
+      ? t('CRM_ALERTS.BUDGET.LIMIT_REACHED')
+      : t('CRM_ALERTS.BUDGET.NEAR_LIMIT', { percent }),
+    { type: 'budget' }
+  );
+};
+
 watch(accountId, id => id && refresh(), { immediate: true });
 useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, onHandoffUpdated);
 useEmitter(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, onCaseUpdated);
+useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, onBudgetAlertUpdated);
 useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refresh);
 </script>
 

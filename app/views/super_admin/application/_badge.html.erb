@@ -1,4 +1,4 @@
-<%# locals: (label:, tone: nil, value: label) -%>
+<%# locals: (label:, tone: nil, value: label, wrap: false) -%>
 <%
   dot = "before:size-1.5 before:rounded-full before:bg-current before:content-['']"
   tones = {
@@ -16,4 +16,5 @@
   }
   tone ||= value_tones.fetch(value.to_s, :neutral)
 %>
-<span class="<%= class_names("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-label-small", tones.fetch(tone)) %>"><%= label %></span>
+<span class="<%= class_names("inline-flex items-center gap-1 rounded-md border px-1.5 text-label-small",
+                         wrap ? "min-h-5 py-0.5" : "h-5 whitespace-nowrap", tones.fetch(tone)) %>"><%= label %></span>
