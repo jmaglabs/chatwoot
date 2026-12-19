@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import AiPageTabs from '../components/AiPageTabs.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmCompanyMemory from '../components/CrmCompanyMemory.vue';
 import CrmKnowledgeBase from '../components/CrmKnowledgeBase.vue';
@@ -62,30 +63,12 @@ watch(
     :description="t('CRM_AI_KNOWLEDGE.INTRO')"
   >
     <template #tabs>
-      <!-- Not the shared TabBar: its fixed height cuts or pushes the long
-           pt-BR names off a 320px screen. Here each name may wrap. -->
-      <div
-        role="tablist"
-        class="grid w-full grid-cols-2 gap-1 p-0.5 rounded-lg sm:w-auto bg-n-alpha-1 dark:bg-n-solid-1"
-      >
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          type="button"
-          role="tab"
-          :aria-selected="tab.key === activeKey"
-          :data-testid="`knowledge-tab-${tab.key}`"
-          class="px-3 py-1.5 text-sm leading-tight text-center break-words rounded-md border-0 outline outline-1 transition-colors duration-200 hover:text-n-brand"
-          :class="
-            tab.key === activeKey
-              ? 'bg-n-solid-active text-n-blue-11 shadow-sm outline-n-container'
-              : 'bg-transparent text-n-slate-10 outline-transparent'
-          "
-          @click="openTab(tab.key)"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
+      <AiPageTabs
+        :tabs="tabs"
+        :active="activeKey"
+        testid-prefix="knowledge-tab"
+        @select="openTab"
+      />
     </template>
     <AiSetupWarning />
     <p class="m-0 text-sm text-n-slate-11" data-testid="knowledge-tab-help">

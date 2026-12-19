@@ -890,18 +890,12 @@ const sectionEntries = computed(() => ({
         activeOn: [AI_ROUTES.KNOWLEDGE, AI_ROUTES.MEMORY],
       },
       {
-        name: 'CRM AI Runs',
-        label: t('CRM_AI_RUNS.SIDEBAR'),
-        icon: 'i-lucide-list-checks',
-        to: accountScopedRoute(AI_ROUTES.RUNS),
-        activeOn: [AI_ROUTES.RUNS],
-      },
-      {
-        name: 'CRM AI Usage',
-        label: t('CRM_AI.TITLE'),
+        // Runs and costs: one page with two tabs.
+        name: 'CRM AI Activity',
+        label: t('CRM_AI_ACTIVITY.PAGE_TITLE'),
         icon: 'i-lucide-gauge',
-        to: accountScopedRoute(AI_ROUTES.USAGE),
-        activeOn: [AI_ROUTES.USAGE],
+        to: accountScopedRoute(AI_ROUTES.ACTIVITY),
+        activeOn: [AI_ROUTES.ACTIVITY, AI_ROUTES.RUNS, AI_ROUTES.USAGE],
       },
     ]),
     // Administrators set up the flows; agents only follow the queue.

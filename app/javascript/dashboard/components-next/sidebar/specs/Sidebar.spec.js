@@ -43,6 +43,7 @@ const ROUTES = {
   crm_ai_tools_index: ADMIN,
   crm_ai_knowledge: ADMIN,
   crm_ai_memory: ADMIN,
+  crm_ai_activity: ADMIN,
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
   crm_chatbots: ADMIN,
@@ -79,6 +80,7 @@ const FLAGS = {
   crm_ai_tools_index: 'ai_agents',
   crm_ai_knowledge: 'ai_agents',
   crm_ai_memory: 'ai_agents',
+  crm_ai_activity: 'ai_agents',
   crm_ai_runs: 'ai_agents',
   crm_ai_usage: 'ai_agents',
   crm_chatbots: 'chatbots',
@@ -236,8 +238,7 @@ describe('Sidebar sections', () => {
       'CRM AI Tools',
       'CRM Chatbots',
       'CRM AI Knowledge',
-      'CRM AI Runs',
-      'CRM AI Usage',
+      'CRM AI Activity',
       'CRM Followups',
       'See all ai',
     ]);
@@ -265,8 +266,7 @@ describe('Sidebar sections', () => {
       'CRM AI Routers',
       'CRM AI Tools',
       'CRM AI Knowledge',
-      'CRM AI Runs',
-      'CRM AI Usage',
+      'CRM AI Activity',
     ].map(name => groupNamed(wrapper, name));
     expect(ai.map(item => item.props('activeOn'))).toEqual([
       ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
@@ -274,11 +274,13 @@ describe('Sidebar sections', () => {
       ['crm_ai_tools_index', 'crm_ai_tools_new', 'crm_ai_tools_edit'],
       // One item for both tabs: the old memory address lights it up too.
       ['crm_ai_knowledge', 'crm_ai_memory'],
-      ['crm_ai_runs'],
-      ['crm_ai_usage'],
+      // Runs and costs are tabs of one page; the old addresses light it up.
+      ['crm_ai_activity', 'crm_ai_runs', 'crm_ai_usage'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(6);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(5);
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Memory');
+    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Runs');
+    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Usage');
     const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
     expect(seeAll).not.toContain('crm_ai_routers_index');
     expect(seeAll).not.toContain('crm_ai_tools_index');
@@ -286,6 +288,7 @@ describe('Sidebar sections', () => {
     expect(seeAll).not.toContain('crm_ai_memory');
     expect(seeAll).not.toContain('crm_ai_runs');
     expect(seeAll).not.toContain('crm_ai_usage');
+    expect(seeAll).not.toContain('crm_ai_activity');
   });
 
   it('hides the AI items when the AI agents resource is off', async () => {
@@ -379,7 +382,7 @@ describe('Sidebar sections', () => {
       .findAll('[data-section] [data-item]')
       .map(i => i.attributes('data-item'));
     ['CRM AI Agents', 'Connections', 'Webhooks', 'Portals']
-      .concat(['CRM AI Knowledge', 'CRM AI Usage'])
+      .concat(['CRM AI Knowledge', 'CRM AI Activity'])
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
       .concat(['Overview Reports', 'Service Reports', 'Email Reports'])
       .concat(['Sales Reports', 'AI Reports', 'Call Reports'])

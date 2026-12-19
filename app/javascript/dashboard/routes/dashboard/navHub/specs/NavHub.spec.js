@@ -36,6 +36,7 @@ const buildRouter = () =>
         ['crm_ai_routers_index', 'ai-routers', adminOnly],
         ['crm_ai_knowledge', 'ai-knowledge', adminOnly],
         ['crm_ai_memory', 'ai-memory', adminOnly],
+        ['crm_ai_activity', 'ai-activity', adminOnly],
         ['crm_ai_runs', 'ai-runs', adminOnly],
         ['crm_ai_usage', 'ai-usage', adminOnly],
         ['crm_followups', 'followups', adminOnly],
@@ -103,7 +104,10 @@ describe('NavHub', () => {
     expect(hrefs).toContain('/app/accounts/7/ai-knowledge');
     // Base and memory are one page now: one card only.
     expect(hrefs).not.toContain('/app/accounts/7/ai-memory');
-    expect(hrefs).toContain('/app/accounts/7/ai-usage');
+    // Runs and costs are one page now: one card only.
+    expect(hrefs).toContain('/app/accounts/7/ai-activity');
+    expect(hrefs).not.toContain('/app/accounts/7/ai-runs');
+    expect(hrefs).not.toContain('/app/accounts/7/ai-usage');
     expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.ALERTS.DESCRIPTION);
     expect(wrapper.text()).not.toContain('NAV_HUB.ITEMS.CASES');
   });

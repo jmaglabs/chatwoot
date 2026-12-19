@@ -1,8 +1,17 @@
 {
+  "CRM_AI_ACTIVITY": {
+    "PAGE_TITLE": "Uso da IA",
+    "INTRO": "O que a IA fez nas conversas e quanto isso custou.",
+    "TABS": {
+      "RUNS": "Execuções",
+      "COSTS": "Custos e uso"
+    },
+    "HELP": {
+      "RUNS": "O que a IA fez com cada mensagem de cliente, por que falhou e o que fazer. Conversas que já estavam com uma pessoa não aparecem.",
+      "COSTS": "Quanto a IA gastou neste mês, as últimas chamadas e um limite mensal opcional."
+    }
+  },
   "CRM_AI_RUNS": {
-    "SIDEBAR": "Execuções da IA",
-    "TITLE": "Execuções da IA",
-    "DESCRIPTION": "O que a IA fez com cada mensagem de cliente, por que falhou e o que fazer. Conversas que já estavam com uma pessoa não aparecem, porque nelas a IA não trabalha.",
     "LOAD_ERROR": "Não foi possível carregar as execuções.",
     "REFRESH": "Atualizar",
     "LOAD_MORE": "Carregar mais",

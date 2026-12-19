@@ -5,7 +5,7 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiRunsAPI from 'dashboard/api/crmAiRuns';
 import en from 'dashboard/i18n/locale/en/crmAiRuns.json';
 import pt from 'dashboard/i18n/locale/pt_BR/crmAiRuns.json';
-import AiRunsPage from '../pages/AiRunsPage.vue';
+import AiRunsList from '../components/AiRunsList.vue';
 import { CODES_TO_EXPLAIN, CODES_TO_SOLVE, runLink, runStatus } from '../runs';
 
 withFullI18n();
@@ -29,15 +29,6 @@ vi.mock('dashboard/composables/useAccount', () => ({
 vi.mock('dashboard/api/crmAiAgents', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmAiRuns', () => ({
   default: { list: vi.fn(), show: vi.fn() },
-}));
-vi.mock('../components/AiSetupWarning.vue', () => ({
-  default: { template: '<i />' },
-}));
-vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
-  default: {
-    props: ['title'],
-    template: '<header><h1>{{ title }}</h1><slot name="actions" /></header>',
-  },
 }));
 
 const run = attributes => ({
@@ -64,7 +55,7 @@ const answer = (payload, nextPage = null) => ({
 
 const mountPage = async (runs = [run()], nextPage = null) => {
   CrmAiRunsAPI.list.mockResolvedValue(answer(runs, nextPage));
-  const wrapper = mount(AiRunsPage, {
+  const wrapper = mount(AiRunsList, {
     global: { stubs: { RouterLink: RouterLinkStub, Icon: true } },
   });
   await flushPromises();
@@ -72,7 +63,7 @@ const mountPage = async (runs = [run()], nextPage = null) => {
 };
 const id = name => `[data-testid="${name}"]`;
 
-describe('AiRunsPage', () => {
+describe('AiRunsList', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     route.query = {};
@@ -337,7 +328,7 @@ describe('AiRunsPage', () => {
     );
 
     CrmAiRunsAPI.list.mockRejectedValue(new Error('offline'));
-    wrapper = mount(AiRunsPage, {
+    wrapper = mount(AiRunsList, {
       global: { stubs: { RouterLink: RouterLinkStub, Icon: true } },
     });
     await flushPromises();
