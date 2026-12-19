@@ -6,6 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiRoutersAPI from 'dashboard/api/crmAiRouters';
+import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
@@ -48,6 +49,7 @@ const saved = ref(null);
 const form = ref(emptyRouter());
 const savedConfig = ref('');
 const agents = ref([]);
+const funnels = ref([]);
 const aiSettings = ref(null);
 const isLoading = ref(true);
 const hasError = ref(false);
@@ -87,11 +89,14 @@ const load = async () => {
   isLoading.value = true;
   hasError.value = false;
   try {
-    const [list, router] = await Promise.all([
+    const [list, router, funnelList] = await Promise.all([
       CrmAiAgentsAPI.get(),
       isEditing.value ? CrmAiRoutersAPI.show(routerId.value) : null,
+      // Only for the destination of the intents: the form works without it.
+      CrmFunnelsAPI.get().catch(() => null),
     ]);
     agents.value = list.data.payload || [];
+    funnels.value = funnelList?.data?.payload || [];
     if (router) open(router.data.payload);
   } catch (error) {
     hasError.value = true;
@@ -324,6 +329,7 @@ watch(
         <AiRouterIntents
           v-model="form.intents"
           :agents="agents"
+          :funnels="funnels"
           :field-class="fieldClass"
         />
 

@@ -36,6 +36,7 @@ class Crm::AiAgents::RouterTurn
   end
 
   def apply!(choice, message_id)
+    @new_intent = new_intent?(choice)
     assign(choice)
     return if choice.from.nil?
 
@@ -45,6 +46,13 @@ class Crm::AiAgents::RouterTurn
 
     Crm::Outbound.enqueue(conversation: @conversation, content: @router.switch_message, source_type: Crm::AiAgents::ROUTER_SOURCE,
                           source_id: message_id, sender: choice.agent.agent_bot)
+  end
+
+  # The stage the card goes to (CrmAiRouterIntent#destination_stage), only after
+  # #apply! and when the router has just chosen this intent: a card a person
+  # moved afterwards is not moved again at every message.
+  def destination(choice)
+    choice.intent&.destination_stage if @new_intent
   end
 
   private
@@ -81,6 +89,10 @@ class Crm::AiAgents::RouterTurn
 
   def choice(agent, reason, from: nil, classification: nil)
     Choice.new(router: @router, agent: agent, from: from, reason: reason, intent: classification&.intent, classification: classification)
+  end
+
+  def new_intent?(choice)
+    %w[chosen kept switched].include?(choice.reason) && choice.intent.present? && row&.crm_ai_router_intent_id != choice.intent.id
   end
 
   # In doubt the row of the agent that stays is not touched.

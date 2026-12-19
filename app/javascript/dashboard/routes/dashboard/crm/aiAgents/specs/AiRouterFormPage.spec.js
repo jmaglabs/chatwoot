@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmAiRoutersAPI from 'dashboard/api/crmAiRouters';
+import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import AiRouterFormPage from '../pages/AiRouterFormPage.vue';
 
 const mocks = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ vi.mock('dashboard/api/crmAiAgents', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmAiRouters', () => ({
   default: { show: vi.fn(), create: vi.fn(), update: vi.fn(), test: vi.fn() },
 }));
+vi.mock('dashboard/api/crmFunnels', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: { props: ['title'], template: '<h1>{{ title }}</h1>' },
@@ -51,6 +53,7 @@ const config = {
       name: 'Vendas',
       description: 'Comprar',
       examples: [],
+      stage_id: null,
     },
   ],
 };
@@ -91,6 +94,20 @@ describe('Router form', () => {
     vi.clearAllMocks();
     mocks.params = {};
     CrmAiAgentsAPI.get.mockResolvedValue({ data: { payload: agents } });
+    CrmFunnelsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            id: 5,
+            name: 'Cobrança',
+            stages: [
+              { id: 21, name: 'Novo' },
+              { id: 22, name: 'Em andamento' },
+            ],
+          },
+        ],
+      },
+    });
     CrmAiAPI.getSettings.mockResolvedValue({
       data: {
         settings: { enabled: true },
@@ -133,6 +150,9 @@ describe('Router form', () => {
     await wrapper
       .get(id('ai-router-intent-examples'))
       .setValue('meu boleto\n2 via');
+    const stage = wrapper.get(id('ai-router-intent-stage'));
+    expect(stage.text()).toContain('Cobrança › Em andamento');
+    await stage.setValue('22');
     await wrapper.get(id('ai-router-fallback')).setValue(3);
     await save(wrapper);
 
@@ -145,6 +165,7 @@ describe('Router form', () => {
           name: 'Nina',
           description: 'Boletos',
           examples: ['meu boleto', '2 via'],
+          stage_id: 22,
         },
       ],
     });

@@ -1578,8 +1578,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "crm_funnel_stage_id"
     t.index ["crm_ai_agent_id"], name: "index_crm_ai_router_intents_on_crm_ai_agent_id"
     t.index ["crm_ai_router_id"], name: "index_crm_ai_router_intents_on_crm_ai_router_id"
+    t.index ["crm_funnel_stage_id"], name: "index_crm_ai_router_intents_on_crm_funnel_stage_id"
   end
 
   create_table "crm_ai_routers", force: :cascade do |t|
@@ -3344,6 +3346,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
   add_foreign_key "crm_ai_router_inboxes", "inboxes", on_delete: :cascade
   add_foreign_key "crm_ai_router_intents", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_router_intents", "crm_ai_routers", on_delete: :cascade
+  add_foreign_key "crm_ai_router_intents", "crm_funnel_stages", on_delete: :nullify
   add_foreign_key "crm_ai_routers", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_routers", "crm_ai_agents", column: "fallback_agent_id", on_delete: :nullify
   add_foreign_key "crm_ai_runs", "accounts", on_delete: :cascade

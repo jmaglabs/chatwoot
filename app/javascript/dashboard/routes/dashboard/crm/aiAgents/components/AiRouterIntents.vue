@@ -3,11 +3,13 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { ROUTER_LIMITS, emptyIntent, withAgent } from '../routers';
 
-// Subjects of one router: each one with its agent, when to choose it and
-// example sentences. The order does not matter.
+// Subjects of one router: each one with its agent, when to choose it, example
+// sentences and, optionally, the stage the card goes to. The order does not matter.
 const props = defineProps({
   // AI agents of the account.
   agents: { type: Array, required: true },
+  // Funnels of the account, with their stages.
+  funnels: { type: Array, default: () => [] },
   fieldClass: { type: String, default: '' },
 });
 const intents = defineModel({ type: Array, required: true });
@@ -17,6 +19,7 @@ const agentLabel = agent =>
   agent.enabled
     ? agent.name
     : t('CRM_AI_ROUTERS.FORM.AGENT_OFF', { name: agent.name });
+const stageLabel = (funnel, stage) => `${funnel.name} › ${stage.name}`;
 
 const add = () => {
   intents.value = [...intents.value, emptyIntent()];
@@ -116,6 +119,38 @@ const chooseAgent = (key, event) => {
             :placeholder="t('CRM_AI_ROUTERS.FORM.INTENT_EXAMPLES_PLACEHOLDER')"
             :class="fieldClass"
           />
+        </label>
+        <label
+          v-if="funnels.length || intent.stage_id"
+          class="flex flex-col gap-1 text-sm text-n-slate-12"
+        >
+          {{ t('CRM_AI_ROUTERS.FORM.INTENT_STAGE') }}
+          <select
+            v-model="intent.stage_id"
+            data-testid="ai-router-intent-stage"
+            class="ltr:pr-6 rtl:pl-6"
+            :class="fieldClass"
+          >
+            <option :value="null">
+              {{ t('CRM_AI_ROUTERS.FORM.NO_STAGE') }}
+            </option>
+            <optgroup
+              v-for="funnel in funnels"
+              :key="funnel.id"
+              :label="funnel.name"
+            >
+              <option
+                v-for="stage in funnel.stages"
+                :key="stage.id"
+                :value="stage.id"
+              >
+                {{ stageLabel(funnel, stage) }}
+              </option>
+            </optgroup>
+          </select>
+          <span class="text-xs text-n-slate-11">
+            {{ t('CRM_AI_ROUTERS.FORM.INTENT_STAGE_HELP') }}
+          </span>
         </label>
       </li>
     </ul>
