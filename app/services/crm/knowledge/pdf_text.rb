@@ -14,6 +14,9 @@ class Crm::Knowledge::PdfText
   # No stamp has so much text: pages alike, such as the copies of one form.
   MAX_STAMP_LETTERS = 300
 
+  # Alike on the pages of a catalog once the numbers are ignored, but never a stamp.
+  PRICE = /[$€£]|\d,\d{2}(?!\d)/
+
   Page = Struct.new(:text, :picture_share, :own_text) do
     def picture?
       picture_share >= PICTURE_SHARE && letters(text) < MAX_STAMP_LETTERS
@@ -23,9 +26,10 @@ class Crm::Knowledge::PdfText
       picture_share.positive? && own_letters < (picture? ? MIN_LETTERS_ON_PICTURE : MIN_LETTERS)
     end
 
-    # What is left of a scan is little, but may be a caption.
+    # The stamps only tell whether the page is a scan. With any text of its own
+    # the page is kept whole: a line that looks like a stamp may be a price.
     def useful_text
-      scan? ? own_text : text
+      own_text.empty? ? '' : text
     end
 
     def own_letters
@@ -81,21 +85,25 @@ class Crm::Knowledge::PdfText
   # the numbers in it ("Página 2 de 5").
   def mark_stamps(pages)
     pictures = pages.select(&:picture?)
-    counts = pictures.flat_map { |page| page.text.lines.map { |line| line_key(line) }.uniq }.tally
+    counts = pictures.flat_map { |page| page.text.lines.filter_map { |line| line_key(line) }.uniq }.tally
     enough = [2, (pictures.size / 2) + 1].max
     stamps = counts.select { |_, count| count >= enough }
     pictures.each { |page| page.own_text = page.text.lines.reject { |line| stamps.key?(line_key(line)) }.join.strip }
   end
 
+  # None for a price, which is never a stamp.
   def line_key(line)
+    return if line.match?(PRICE)
+
     line.downcase.gsub(/\d+/, '0').gsub(/[[:space:]]+/, ' ').strip
   end
 
   # A catalog with a photo and a short line on each page has text to tell, all
-  # pages together.
+  # pages together, and no scan has a price in its text.
   def only_scans?(pages)
-    scans, others = pages.partition(&:scan?)
-    scans.any? && others.all? { |page| page.text.empty? } && scans.sum(&:own_letters) < MIN_LETTERS_ON_PICTURE
+    return false if pages.any? { |page| page.scan? ? page.text.match?(PRICE) : !page.text.empty? }
+
+    pages.any?(&:scan?) && pages.sum(&:own_letters) < MIN_LETTERS_ON_PICTURE
   end
 
   def unreadable(code)

@@ -74,7 +74,18 @@ RSpec.describe Crm::Knowledge::IsolatedReader, :knowledge_files do
         result = read('a.pdf', catalog)
         expect(result).to include(pages: 8, image_pages: 8)
         expect(result[:text]).to include('Camisa modelo A algodão R$ 49,90', 'Camisa modelo H')
-        expect(result[:text]).not_to include('Loja Exemplo')
+      end
+
+      it 'keeps the prices of a catalog, alike on every page once the numbers are ignored' do
+        names = ['Camisa polo azul', 'Calça jeans reta', 'Tênis de corrida', 'Boné bordado', 'Jaqueta corta vento', 'Meia esportiva']
+        catalog = pages(6) { |pdf, index| pdf.text("#{names[index]}\nRef. #{1001 + index}\nR$ #{49 + (index * 10)},90") }
+        numbers = pages(6) { |pdf, index| pdf.text("Produto #{index + 1} em até 3 vezes no cartão\nR$ #{49 + (index * 10)},90") }
+
+        text = read('a.pdf', catalog)[:text]
+        names.each_with_index do |name, index|
+          expect(text).to include("#{name}\n", "Ref. #{1001 + index}", "R$ #{49 + (index * 10)},90")
+        end
+        expect(read('a.pdf', numbers)[:text].to_s).to include('Produto 6 em até', 'R$ 99,90')
       end
     end
 
