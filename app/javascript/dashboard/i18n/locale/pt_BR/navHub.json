@@ -109,6 +109,10 @@
         "TITLE": "Agentes de IA",
         "DESCRIPTION": "Quem atende por você: instruções, modelo, ferramentas e as caixas em que atua."
       },
+      "AI_ROUTERS": {
+        "TITLE": "Roteadores",
+        "DESCRIPTION": "Escolhem o agente certo para cada assunto."
+      },
       "AI_KNOWLEDGE": {
         "TITLE": "Base de conhecimento",
         "DESCRIPTION": "Artigos e arquivos com os fatos que os agentes usam: preços, entrega, políticas e horários."

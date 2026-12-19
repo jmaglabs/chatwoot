@@ -224,6 +224,60 @@ describe('AiRunsPage', () => {
     expect(wrapper.find(id('ai-run-steps')).exists()).toBe(false);
   });
 
+  it('tells what the router chose and why, with the cost of asking', async () => {
+    const step = attributes => ({
+      type: 'router',
+      router: 'Front desk',
+      intent: 'Billing',
+      confidence: 92,
+      agent: 'Nina',
+      error: null,
+      model: 'gpt-6-luna',
+      input_tokens: 90,
+      output_tokens: 12,
+      cost_cents: 0.01,
+      latency_ms: 300,
+      ...attributes,
+    });
+    CrmAiRunsAPI.show.mockResolvedValue({
+      data: {
+        payload: {
+          ...run(),
+          steps: [
+            step({ reason: 'chosen' }),
+            step({ reason: 'switched' }),
+            step({ reason: 'kept' }),
+            step({ reason: 'low_confidence', confidence: 40 }),
+            step({ reason: 'no_intent', intent: null }),
+            step({ reason: 'agent_off' }),
+            step({ reason: 'failed', error: 'timeout' }),
+            step({ reason: 'passed', intent: null, model: null }),
+          ],
+        },
+      },
+    });
+    const wrapper = await mountPage();
+    await wrapper.get(id('ai-run-toggle')).trigger('click');
+    await flushPromises();
+
+    const steps = wrapper.findAll(id('ai-run-step'));
+    const texts = steps.map(item => item.element.firstChild.data.trim());
+    expect(texts.slice(0, 5)).toEqual([
+      'The router Front desk chose Nina. Subject: Billing (92% sure).',
+      'The router Front desk passed the conversation to Nina. Subject: Billing (92% sure).',
+      'The router Front desk kept Nina. Subject: Billing (92% sure).',
+      'The router Front desk was in doubt (Billing, 40% sure). Who answered: Nina.',
+      'The router Front desk did not recognize the subject. Who answered: Nina.',
+    ]);
+    expect(texts[5]).toContain('its agent is off. Who answered: Nina.');
+    expect(texts[6]).toContain('could not choose (');
+    expect(texts[7]).toBe(
+      'The router Front desk changed nothing: the conversation was passed to Nina on purpose.'
+    );
+    expect(steps[0].text()).toContain('90 input tokens');
+    expect(steps[7].text()).not.toContain('input tokens');
+  });
+
   it('filters by failure, agent and period through the address', async () => {
     const wrapper = await mountPage();
     expect(CrmAiRunsAPI.list).toHaveBeenLastCalledWith({

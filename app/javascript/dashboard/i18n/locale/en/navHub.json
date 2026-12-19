@@ -109,6 +109,10 @@
         "TITLE": "AI agents",
         "DESCRIPTION": "Who answers for you: instructions, model, tools and the inboxes they serve."
       },
+      "AI_ROUTERS": {
+        "TITLE": "Routers",
+        "DESCRIPTION": "They choose the right agent for each subject."
+      },
       "AI_KNOWLEDGE": {
         "TITLE": "Knowledge base",
         "DESCRIPTION": "Articles and files with the facts the agents use: prices, delivery, policies and opening hours."

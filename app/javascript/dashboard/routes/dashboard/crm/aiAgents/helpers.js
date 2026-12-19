@@ -5,11 +5,19 @@ export const ROUTES = {
   KNOWLEDGE: 'crm_ai_knowledge',
   USAGE: 'crm_ai_usage',
   RUNS: 'crm_ai_runs',
+  ROUTERS: 'crm_ai_routers_index',
+  ROUTER_NEW: 'crm_ai_routers_new',
+  ROUTER_EDIT: 'crm_ai_routers_edit',
 };
 
 // Screens of the "Agentes de IA" menu item: the list and the agent form. The
 // knowledge base and the costs have their own items.
 export const AGENT_ROUTE_NAMES = [ROUTES.INDEX, ROUTES.NEW, ROUTES.EDIT];
+export const ROUTER_ROUTE_NAMES = [
+  ROUTES.ROUTERS,
+  ROUTES.ROUTER_NEW,
+  ROUTES.ROUTER_EDIT,
+];
 
 export const AI_SETTINGS_ROUTE = 'settings_ai';
 
@@ -21,9 +29,6 @@ export const OLD_TAB_ROUTES = {
   handoffs: 'crm_alerts',
   provider: AI_SETTINGS_ROUTE,
 };
-
-// triage answers first in an inbox and passes the conversation on.
-export const ROLES = ['triage', 'specialist'];
 
 export const LIMITS = {
   NAME: 80,
@@ -63,7 +68,6 @@ export const channelName = channelType =>
 
 export const emptyAgent = () => ({
   name: '',
-  role: 'specialist',
   provider: '',
   model: '',
   routing_description: '',
@@ -93,7 +97,7 @@ export const formFromAgent = agent => ({
 export const formToEdit = agent =>
   formFromAgent({ ...agent, ...(agent.draft?.config || {}) });
 
-const idOrNull = value =>
+export const idOrNull = value =>
   value === '' || value === null || value === undefined ? null : Number(value);
 
 // The whole base keeps no list; the ticks stay on the form in case the person
@@ -119,7 +123,6 @@ export const lacksKnowledge = agent =>
 // and the inboxes and the reply limit are in the settings of each inbox.
 export const buildConfig = form => ({
   name: form.name.trim(),
-  role: ROLES.includes(form.role) ? form.role : 'specialist',
   provider: form.provider || null,
   model: (form.model || '').trim() || null,
   routing_description: (form.routing_description || '').trim(),

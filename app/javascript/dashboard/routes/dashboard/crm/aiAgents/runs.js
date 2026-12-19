@@ -90,7 +90,7 @@ const LINKS = {
   provider_error: 'AGENT',
   empty_reply: 'AGENT',
   invalid_transfer: 'AGENT',
-  reply_limit: 'AGENT',
+  reply_limit: 'INBOXES',
   account_paused: 'SEND_STOP',
   inbox_disconnected: 'INBOXES',
 };

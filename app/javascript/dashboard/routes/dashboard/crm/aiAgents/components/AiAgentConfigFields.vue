@@ -12,14 +12,13 @@ import {
   CAPABILITIES,
   FIXED_CAPABILITIES,
   LIMITS,
-  ROLES,
   setupProblem,
   toggledIds,
 } from '../helpers';
 
-// Fields of one AI agent that go through draft and versions: its role,
-// provider and model, what it knows, which agents it may pass the conversation to, what it can do
-// and who takes over when it hands the conversation to a person.
+// Fields of one AI agent that go through draft and versions: its provider and
+// model, what it knows, which agents it may pass the conversation to, what it
+// can do and who takes over when it hands the conversation to a person.
 const props = defineProps({
   agentId: { type: [Number, String], default: null },
   aiSettings: { type: Object, default: null },
@@ -57,15 +56,6 @@ const toggleRoute = (id, checked) => {
     id,
     checked
   );
-};
-
-const ROLE_HELP = {
-  triage: () => t('CRM_AI_AGENTS.FORM.ROLE_TRIAGE_HELP'),
-  specialist: () => t('CRM_AI_AGENTS.FORM.ROLE_SPECIALIST_HELP'),
-};
-const ROLE_LABELS = {
-  triage: () => t('CRM_AI_AGENTS.ROLES.TRIAGE'),
-  specialist: () => t('CRM_AI_AGENTS.ROLES.SPECIALIST'),
 };
 
 // Every other agent of the account can receive the conversation.
@@ -108,30 +98,6 @@ onMounted(() => {
           :class="fieldClass"
         />
       </label>
-      <fieldset class="flex flex-col gap-2">
-        <legend class="mb-1 text-sm text-n-slate-12">
-          {{ t('CRM_AI_AGENTS.FORM.ROLE') }}
-        </legend>
-        <label
-          v-for="role in ROLES"
-          :key="role"
-          :data-testid="`ai-agent-role-${role}`"
-          class="flex items-start gap-3 px-3 py-2 text-sm border cursor-pointer rounded-lg border-n-weak"
-          :class="form.role === role ? 'border-n-brand' : ''"
-        >
-          <input
-            v-model="form.role"
-            type="radio"
-            name="ai-agent-role"
-            :value="role"
-            class="mt-1"
-          />
-          <span class="flex flex-col">
-            <span class="text-n-slate-12">{{ ROLE_LABELS[role]() }}</span>
-            <span class="text-xs text-n-slate-11">{{ ROLE_HELP[role]() }}</span>
-          </span>
-        </label>
-      </fieldset>
       <label class="flex flex-col gap-1 text-sm text-n-slate-12">
         {{ t('CRM_AI_AGENTS.FORM.ROUTING_DESCRIPTION') }}
         <span class="text-xs text-n-slate-11">

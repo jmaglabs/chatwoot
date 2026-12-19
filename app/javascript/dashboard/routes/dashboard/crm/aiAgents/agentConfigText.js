@@ -33,7 +33,6 @@ export const useAgentConfigText = agents => {
   // Same order and same names as the form.
   const FIELDS = {
     name: () => t('CRM_AI_AGENTS.FORM.NAME'),
-    role: () => t('CRM_AI_AGENTS.FORM.ROLE'),
     routing_description: () => t('CRM_AI_AGENTS.FORM.ROUTING_DESCRIPTION'),
     provider: () => t('CRM_AI.CHOICE.PROVIDER'),
     model: () => t('CRM_AI.CHOICE.MODEL'),
@@ -67,10 +66,6 @@ export const useAgentConfigText = agents => {
     ids?.map(id => (list ? nameIn(list, id) : `#${id}`)).join(', ');
 
   const VALUES = {
-    role: value =>
-      value === 'triage'
-        ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
-        : t('CRM_AI_AGENTS.ROLES.SPECIALIST'),
     provider: value => providerName(value),
     knowledge_scope: value =>
       value === 'selected'

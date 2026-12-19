@@ -67,6 +67,16 @@
       "NOT_USED": "The answer was set aside.",
       "TOTAL": "Estimated cost: {cost}"
     },
+    "ROUTER": {
+      "CHOSEN": "The router {router} chose {agent}. Intent: {intent} ({confidence}% sure).",
+      "SWITCHED": "The router {router} passed the conversation to {agent}. Intent: {intent} ({confidence}% sure).",
+      "KEPT": "The router {router} kept {agent}. Intent: {intent} ({confidence}% sure).",
+      "LOW_CONFIDENCE": "The router {router} was in doubt ({intent}, {confidence}% sure). Who answered: {agent}.",
+      "NO_INTENT": "The router {router} did not recognize the intent. Who answered: {agent}.",
+      "AGENT_OFF": "The router {router} recognized the intent {intent}, but its agent is off. Who answered: {agent}.",
+      "FAILED": "The router {router} could not choose ({error}). Who answered: {agent}.",
+      "PASSED": "The router {router} changed nothing: the conversation was passed to {agent} on purpose."
+    },
     "ACTIONS": {
       "CARD_MOVED": "Moved the card to {detail}.",
       "STAGE_UNAVAILABLE": "Tried to move the card, but the stage does not exist or is not of this inbox.",
@@ -244,7 +254,7 @@
       },
       "REPLY_LIMIT": {
         "WHAT": "The AI reached the limit of answers of this conversation.",
-        "DO": "If that is too soon, raise the limit of answers in the agent."
+        "DO": "If it is too soon, raise the reply limit in the inbox settings."
       },
       "AI_UNAVAILABLE": {
         "WHAT": "The AI could not answer.",

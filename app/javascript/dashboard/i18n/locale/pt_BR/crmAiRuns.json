@@ -67,6 +67,16 @@
       "NOT_USED": "A resposta foi deixada de lado.",
       "TOTAL": "Custo estimado: {cost}"
     },
+    "ROUTER": {
+      "CHOSEN": "O roteador {router} escolheu {agent}. Intenção: {intent} ({confidence}% de certeza).",
+      "SWITCHED": "O roteador {router} passou a conversa para {agent}. Intenção: {intent} ({confidence}% de certeza).",
+      "KEPT": "O roteador {router} manteve {agent}. Intenção: {intent} ({confidence}% de certeza).",
+      "LOW_CONFIDENCE": "O roteador {router} ficou em dúvida ({intent}, {confidence}% de certeza). Quem atendeu: {agent}.",
+      "NO_INTENT": "O roteador {router} não reconheceu a intenção. Quem atendeu: {agent}.",
+      "AGENT_OFF": "O roteador {router} reconheceu a intenção {intent}, mas o agente dela está desligado. Quem atendeu: {agent}.",
+      "FAILED": "O roteador {router} não conseguiu escolher ({error}). Quem atendeu: {agent}.",
+      "PASSED": "O roteador {router} não mudou nada: a conversa foi passada para {agent} de propósito."
+    },
     "ACTIONS": {
       "CARD_MOVED": "Moveu o card para {detail}.",
       "STAGE_UNAVAILABLE": "Tentou mover o card, mas a etapa não existe ou não é desta caixa.",
@@ -244,7 +254,7 @@
       },
       "REPLY_LIMIT": {
         "WHAT": "A IA chegou ao limite de respostas desta conversa.",
-        "DO": "Se for cedo demais, aumente o limite de respostas no agente."
+        "DO": "Se for cedo demais, aumente o limite de respostas nas configurações da caixa de entrada."
       },
       "AI_UNAVAILABLE": {
         "WHAT": "A IA não conseguiu responder.",

@@ -34,6 +34,24 @@ export const routes = [
     component: () => import('./pages/AiAgentFormPage.vue'),
   },
   {
+    path: 'ai-routers',
+    name: ROUTES.ROUTERS,
+    meta: administrators,
+    component: () => import('./pages/AiRoutersIndexPage.vue'),
+  },
+  {
+    path: 'ai-routers/new',
+    name: ROUTES.ROUTER_NEW,
+    meta: administrators,
+    component: () => import('./pages/AiRouterFormPage.vue'),
+  },
+  {
+    path: 'ai-routers/:routerId(\\d+)',
+    name: ROUTES.ROUTER_EDIT,
+    meta: administrators,
+    component: () => import('./pages/AiRouterFormPage.vue'),
+  },
+  {
     path: 'ai-knowledge',
     name: ROUTES.KNOWLEDGE,
     meta: administrators,

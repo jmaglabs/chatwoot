@@ -130,6 +130,13 @@ const GO_TO_COMMANDS = [
     routeName: 'crm_ai_agents_index',
   },
   {
+    id: 'goto_ai_routers',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_ROUTERS',
+    section: SECTION_AI,
+    icon: 'i-lucide-split',
+    routeName: 'crm_ai_routers_index',
+  },
+  {
     id: 'goto_ai_knowledge',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_KNOWLEDGE',
     section: SECTION_AI,
