@@ -94,6 +94,19 @@ RSpec.describe DatabaseBackups::OffsiteBackup do
       expect { service.perform }.to raise_error(described_class::Error, /Envio ao bucket falhou/)
     end
 
+    it 'keeps the copy and reports apart when only the cleanup fails' do
+      old = now - 40.days
+      client.stub_responses(:list_object_versions, versions: [version(old)], delete_markers: [])
+      client.stub_responses(:delete_object, 'AccessDenied')
+      allow(service).to receive(:newest_keys).and_return([])
+
+      result = service.perform
+
+      expect(result.key).to start_with('db-backups/2027/01/20/')
+      expect(result.pruned).to be_nil
+      expect(result.prune_error).to include('AccessDenied')
+    end
+
     it 'refuses to run without bucket or key' do
       with_modified_env('STORAGE_BUCKET_NAME' => nil) do
         expect { service.perform }.to raise_error(described_class::Error)

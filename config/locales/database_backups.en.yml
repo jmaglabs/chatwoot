@@ -4,10 +4,15 @@ en:
       subject:
         backup: '[%{brand_name}] The daily database copy failed'
         restore_check: '[%{brand_name}] The monthly database copy check failed'
+        prune: '[%{brand_name}] The cleanup of old database copies failed'
       title:
         backup: 'The daily database copy failed'
         restore_check: 'The monthly database copy check failed'
-      body: 'The off-site database copy did not finish. Check the reason below and the Instance health page in Super Admin. The earlier copies are still kept.'
+        prune: 'The cleanup of old database copies failed'
+      body:
+        backup: 'The off-site database copy did not finish. Check the reason below and the Instance health page in Super Admin. The earlier copies are still kept.'
+        restore_check: 'The monthly check could not read the newest database copy. Check the reason below and the Instance health page in Super Admin.'
+        prune: 'Today''s copy was sent and is kept, but the old copies were not deleted. Nothing was lost, it only takes more storage space. Check the reason below.'
       reason: 'Reason'
       button: 'Open Instance health'
     super_admin:
@@ -31,6 +36,7 @@ en:
         last_error: 'Last error'
         last_failure: 'Last failure'
         pruned: 'Old copies deleted last time'
+        prune_error: 'Cleanup error'
         restore_check: 'Monthly check'
         restore_checked_at: 'Last check'
         restore_error: 'Check error'

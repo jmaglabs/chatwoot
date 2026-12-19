@@ -4,7 +4,7 @@ class DatabaseBackups::Status
   CONFIG_NAME = 'DB_OFFSITE_BACKUP_STATUS'.freeze
   # A daily copy older than this means the job did not run or kept failing.
   STALE_AFTER = 26.hours
-  KINDS = %w[backup restore_check].freeze
+  KINDS = %w[backup restore_check prune].freeze
 
   def self.read
     new(InstallationConfig.find_by(name: CONFIG_NAME)&.value || {})
@@ -28,6 +28,7 @@ class DatabaseBackups::Status
 
   def backup = @data['backup'] || {}
   def restore_check = @data['restore_check'] || {}
+  def prune = @data['prune'] || {}
 
   def last_success_at = time(backup['last_success_at'])
   def last_failure_at = time(backup['last_failure_at'])

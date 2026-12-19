@@ -43,6 +43,19 @@ RSpec.describe Internal::DatabaseOffsiteBackupJob do
     expect(tracker).to have_received(:capture_exception).twice
   end
 
+  it 'keeps the copy ok and warns apart when only the cleanup failed' do
+    result.pruned = nil
+    result.prune_error = 'AccessDenied: sem permissão para apagar'
+    allow(service).to receive(:perform).and_return(result)
+
+    expect { described_class.perform_now }
+      .to have_enqueued_mail(DatabaseBackupMailer, :failure).with([super_admin.email], 'prune', a_string_including('sem permissão'))
+
+    status = DatabaseBackups::Status.read
+    expect(status.state).to eq('ok')
+    expect(status.backup).to include('key' => result.key, 'prune_error' => a_string_including('sem permissão'))
+  end
+
   it 'turns back to ok after a later success' do
     allow(service).to receive(:perform).and_raise(DatabaseBackups::PgTools::Error, 'falhou')
     described_class.perform_now
