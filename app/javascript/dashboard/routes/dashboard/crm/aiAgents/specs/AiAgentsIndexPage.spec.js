@@ -41,7 +41,6 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
 const agent = (overrides = {}) => ({
   id: 3,
   name: 'Luna',
-  role: 'triage',
   enabled: true,
   has_draft: false,
   provider: 'openai',
@@ -76,7 +75,7 @@ describe('AI agents list', () => {
           agent({
             id: 4,
             name: 'Sol',
-            role: 'specialist',
+            routers: [{ id: 2, name: 'Recepção' }],
             provider: null,
             model: null,
             provider_ready: false,
@@ -89,16 +88,13 @@ describe('AI agents list', () => {
     CrmAiAPI.getSettings.mockResolvedValue({ data: readySettings });
   });
 
-  it('lists agents with role, inboxes and routes, and no setup warning when AI is ready', async () => {
+  it('lists agents with inboxes, routers and routes, and no setup warning when AI is ready', async () => {
     const wrapper = await mountPage();
     const rows = wrapper.findAll('[data-testid="ai-agent-row"]');
 
     expect(rows).toHaveLength(2);
     expect(rows[0].text()).toContain('Luna');
     expect(rows[0].text()).toContain('Site (Website)');
-    expect(rows[0].get('[data-testid="ai-agent-role"]').text()).toBe(
-      'CRM_AI_AGENTS.ROLES.TRIAGE'
-    );
     expect(rows[0].get('[data-testid="ai-agent-routes"]').exists()).toBe(true);
     expect(rows[0].get('[data-testid="ai-agent-model"]').text()).toBe(
       'OpenAI · gpt-6-sol'
@@ -112,10 +108,8 @@ describe('AI agents list', () => {
     expect(rows[1].get('[data-testid="ai-agent-model"]').text()).toBe(
       'CRM_AI_AGENTS.LIST.NO_MODEL'
     );
-    expect(rows[1].get('[data-testid="ai-agent-role"]').text()).toBe(
-      'CRM_AI_AGENTS.ROLES.SPECIALIST'
-    );
-    expect(rows[1].text()).toContain('CRM_AI_AGENTS.LIST.NO_INBOXES');
+    expect(rows[1].text()).toContain('CRM_AI_AGENTS.LIST.ROUTERS');
+    expect(rows[1].text()).not.toContain('CRM_AI_AGENTS.LIST.NO_INBOXES');
     expect(rows[1].find('[data-testid="ai-agent-routes"]').exists()).toBe(
       false
     );

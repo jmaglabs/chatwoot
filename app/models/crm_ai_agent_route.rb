@@ -1,5 +1,5 @@
 # Link from one AI agent to another of the same account: the agent may pass a
-# conversation to the target (triage -> finance, for example).
+# conversation to the target (sales -> finance, for example).
 class CrmAiAgentRoute < ApplicationRecord
   belongs_to :crm_ai_agent
   belongs_to :target_agent, class_name: 'CrmAiAgent'

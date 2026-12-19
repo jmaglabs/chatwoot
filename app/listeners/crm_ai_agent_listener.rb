@@ -1,8 +1,7 @@
 # Wires CRM AI agents to conversation events: customer messages schedule an
 # answer, a human public reply takes the conversation over (pausing the AI, or
 # attending the open alert of a handoff), and resolving a conversation gives it
-# back to the AI for the next contact (starting again with the inbox triage
-# agent).
+# back to the AI for the next contact (starting from the beginning again).
 class CrmAiAgentListener < BaseListener
   def message_created(event)
     message = extract_message_and_account(event)[0]

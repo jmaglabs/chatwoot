@@ -113,6 +113,18 @@ const STEP_TEXTS = {
           error: aiErrorLabel(t, step.error),
         })
       : t('CRM_AI_RUNS.STEPS.MODEL', { agent: step.agent }),
+  // Which agent the router chose and why; the router writes nothing.
+  router: step => {
+    const values = {
+      router: step.router,
+      agent: step.agent,
+      intent: step.intent,
+      confidence: step.confidence,
+      error: aiErrorLabel(t, step.error),
+    };
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    return t(`CRM_AI_RUNS.ROUTER.${step.reason.toUpperCase()}`, values);
+  },
   audio: step =>
     step.error
       ? t('CRM_AI_RUNS.STEPS.AUDIO_ERROR', {
@@ -275,7 +287,9 @@ const toggle = async () => {
           >
             {{ stepText(step) }}
             <span
-              v-if="['model', 'audio'].includes(step.type) && step.model"
+              v-if="
+                ['model', 'audio', 'router'].includes(step.type) && step.model
+              "
               class="block text-xs text-n-slate-11"
             >
               {{ usageText(step) }}
