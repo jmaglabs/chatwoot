@@ -37,6 +37,7 @@
       "REPLY_LIMIT": "Reply limit reached",
       "AUDIO_UNREAD": "The AI could not hear an audio",
       "PHOTO_UNREAD": "The AI could not see a photo",
+      "CHATBOT": "The chatbot passed the conversation on",
       "MANUAL": "A person took over",
       "FOLLOWUP": "A follow-up asked for a person",
       "CASE_ESCALATED": "The team passed a case to a person"

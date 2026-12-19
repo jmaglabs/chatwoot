@@ -222,6 +222,17 @@ Rails.application.routes.draw do
                 post :cancel
               end
             end
+            resources :chatbots, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :duplicate
+                put :draft, action: :save_draft
+                delete :draft, action: :discard_draft
+                post :publish
+              end
+              resources :versions, only: [:index, :show], controller: 'chatbot_versions' do
+                post :restore, on: :member
+              end
+            end
             resources :followup_flows, only: [:index, :show, :create, :update, :destroy] do
               collection do
                 get :templates

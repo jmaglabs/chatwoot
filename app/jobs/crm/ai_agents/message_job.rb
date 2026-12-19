@@ -3,6 +3,9 @@
 class Crm::AiAgents::MessageJob < ApplicationJob
   DEBOUNCE = 5.seconds
 
+  # A chatbot calls the AI inside the transaction that ends its part.
+  self.enqueue_after_transaction_commit = true
+
   queue_as :default
 
   def perform(message_id)

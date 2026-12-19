@@ -56,6 +56,14 @@ RSpec.describe Crm::Outbound do
       expect(rows.first.scheduled_at).to eq(now + 60.seconds)
     end
 
+    it 'keeps the options of a menu in the last bubble' do
+      create(:crm_send_guard, inbox: inbox, enabled: false, max_bubble_chars: 100)
+      menu = { 'content_type' => 'input_select', 'items' => [{ 'title' => 'Vendas', 'value' => 'Vendas' }] }
+
+      rows = described_class.enqueue(conversation: conversation, content: long_text, source_type: 'chatbot', payload: menu)
+      expect(rows.map(&:payload)).to eq([{}, menu])
+    end
+
     it 'returns nothing for blank content' do
       expect(described_class.enqueue(conversation: conversation, content: '  ', source_type: 'test')).to eq([])
       expect(CrmOutboundMessage.count).to eq(0)

@@ -43,6 +43,8 @@ class CrmAiAgentListener < BaseListener
     return unless AccountModules.enabled?(message.account, 'ai_agents')
     return if message.content.blank? && !media_read?(message.account)
     return unless Crm::AiAgents.active_for_inbox?(message.inbox)
+    # The chatbot answers first and calls the AI when it is its turn.
+    return if Crm::Chatbots.in_charge?(message.conversation)
 
     Crm::AiAgents::MessageJob.set(wait: Crm::AiAgents::MessageJob::DEBOUNCE).perform_later(message.id)
   end

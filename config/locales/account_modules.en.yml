@@ -6,6 +6,9 @@ en:
     ai_agents:
       name: 'AI agents'
       description: 'CRM AI agents, AI settings and usage, reply suggestions, knowledge base, alerts and AI evolution.'
+    chatbots:
+      name: 'Chatbot'
+      description: 'Chatbots with a flow of questions, menus and actions.'
     crm_funnels:
       name: 'Funnels'
       description: 'Sales funnels, stages, tasks, activities and funnel automations.'
