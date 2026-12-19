@@ -1039,6 +1039,7 @@ pt_BR:
       intent_description_blank: 'Diga quando escolher cada intenção.'
       intent_description_long: 'O texto de quando escolher pode ter até 500 caracteres.'
       intent_agent_invalid: 'Escolha o agente que atende cada intenção.'
+      intent_stage_invalid: 'A etapa de destino não existe mais. Escolha outra ou deixe sem destino.'
       examples_invalid: 'Cada intenção pode ter até 10 frases de exemplo, com até 200 caracteres cada.'
       test_message_blank: 'Escreva uma frase para testar.'
   crm_ai_settings:

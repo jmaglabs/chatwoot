@@ -14,7 +14,8 @@ class Crm::AiAgents::RouterTest
     reason = reason_for(result)
     agent = reason == 'chosen' ? result.intent.crm_ai_agent : fallback
     { intent: result.intent&.name, confidence: result.confidence, min_confidence: @router.min_confidence, reason: reason,
-      agent_id: agent&.id, agent_name: agent&.name, error: result.error, **cost(result.usage) }
+      agent_id: agent&.id, agent_name: agent&.name, stage_name: (stage_name(result.intent) if reason == 'chosen'),
+      error: result.error, **cost(result.usage) }
   end
 
   private
@@ -25,6 +26,11 @@ class Crm::AiAgents::RouterTest
     return 'low_confidence' if result.confidence < @router.min_confidence
 
     result.intent.crm_ai_agent.enabled? ? 'chosen' : 'agent_off'
+  end
+
+  def stage_name(intent)
+    stage = intent.destination_stage
+    stage && "#{stage.funnel.name} › #{stage.name}"
   end
 
   # As CrmAiRouter#entry_agent, also for a router that is off.

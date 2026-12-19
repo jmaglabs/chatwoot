@@ -27,6 +27,7 @@ export const emptyIntent = () => ({
   name: '',
   description: '',
   examples: '',
+  stage_id: null,
 });
 
 export const emptyRouter = () => ({
@@ -53,6 +54,7 @@ export const formFromRouter = router => {
       name: intent.name,
       description: intent.description || '',
       examples: (intent.examples || []).join('\n'),
+      stage_id: intent.stage_id ?? null,
     })),
   };
 };
@@ -78,6 +80,7 @@ export const buildRouter = form => ({
     name: intent.name.trim(),
     description: intent.description.trim(),
     examples: exampleLines(intent.examples),
+    stage_id: idOrNull(intent.stage_id),
   })),
 });
 

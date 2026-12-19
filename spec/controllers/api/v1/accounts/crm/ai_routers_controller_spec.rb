@@ -79,6 +79,19 @@ RSpec.describe 'CRM AI routers API', type: :request do
     expect(CrmAiRouter.find(id).intents).to be_present
   end
 
+  it 'keeps the destination stage of an intent, and only of this account' do
+    stage = create(:crm_funnel, :with_stages, account: account, name: 'Cobrança').stages.second
+    call(:post, **config, intents: [intent.merge(stage_id: stage.id)])
+    expect(payload['intents'].first).to include('stage_id' => stage.id, 'stage_name' => 'Cobrança › Em andamento')
+
+    call(:patch, "#{path}/#{payload['id']}", intents: [intent.merge(id: payload['intents'].first['id'], stage_id: nil)])
+    expect(payload['intents'].first).to include('stage_id' => nil, 'stage_name' => nil)
+
+    foreign = create(:crm_funnel, :with_stages).stages.first
+    call(:post, **config, intents: [intent.merge(stage_id: foreign.id)])
+    expect(message).to eq(CrmAiRouter.error_text(:intent_stage_invalid))
+  end
+
   it 'says what is wrong in an intent' do
     call(:post, **config, intents: [intent.merge(description: '')])
 
@@ -104,7 +117,7 @@ RSpec.describe 'CRM AI routers API', type: :request do
 
     it 'uses what is on the screen, without saving it' do
       expect { call(:post, "#{path}/test", **config, message: 'Cadê meu boleto?') }.not_to change(CrmAiRouter, :count)
-      expect(payload).to include('intent' => 'Boletos', 'confidence' => 90, 'reason' => 'chosen', 'agent_name' => 'Financeiro')
+      expect(payload).to include('intent' => 'Boletos', 'confidence' => 90, 'reason' => 'chosen', 'agent_name' => 'Financeiro', 'stage_name' => nil)
 
       call(:post, **config)
       id = payload['id']

@@ -18,6 +18,9 @@ json.intents router.intents do |intent|
   json.agent_enabled intent.crm_ai_agent.enabled
   json.description intent.description
   json.examples intent.examples
+  stage = intent.destination_stage
+  json.stage_id stage&.id
+  json.stage_name stage && "#{stage.funnel.name} › #{stage.name}"
 end
 json.inboxes router.inboxes.sort_by(&:id) do |inbox|
   json.id inbox.id

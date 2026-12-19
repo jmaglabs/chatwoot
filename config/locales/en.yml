@@ -1019,6 +1019,7 @@ en:
       intent_description_blank: 'Say when to choose each intent.'
       intent_description_long: 'The text of when to choose can have up to 500 characters.'
       intent_agent_invalid: 'Choose the agent that answers each intent.'
+      intent_stage_invalid: 'The destination stage no longer exists. Choose another one or leave it without a destination.'
       examples_invalid: 'Each intent can have up to 10 example sentences, with up to 200 characters each.'
       test_message_blank: 'Write a sentence to test.'
   crm_ai_settings:

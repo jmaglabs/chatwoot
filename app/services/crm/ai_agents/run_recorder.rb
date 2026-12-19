@@ -55,6 +55,11 @@ class Crm::AiAgents::RunRecorder
                    reason: choice.reason, error: result&.error, **spent(result&.usage))
   end
 
+  # Where the card went by the destination of the intent (Crm::AiAgents::RouterDestination).
+  def destination(result, stage)
+    step('destination', result: result, stage: stage) unless result == 'already'
+  end
+
   # What the agent read before answering.
   def context(agent, history, ai_context)
     step('context', agent: agent.name, messages: history.size, articles: ai_context.knowledge_items.size, files: ai_context.files_count,

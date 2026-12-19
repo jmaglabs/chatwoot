@@ -140,6 +140,9 @@ const test = async () => {
             : t('CRM_AI_ROUTERS.TEST.NOBODY')
         }}
       </p>
+      <p v-if="result.stage_name" class="mb-0">
+        {{ t('CRM_AI_ROUTERS.TEST.STAGE', { stage: result.stage_name }) }}
+      </p>
       <p v-if="result.model" class="mb-0 text-xs text-n-slate-11">
         {{ usageText }}
       </p>

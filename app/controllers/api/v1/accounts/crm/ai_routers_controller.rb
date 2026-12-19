@@ -2,7 +2,8 @@
 # only. The inboxes of a router are chosen in the settings of each inbox
 # (Inboxes::AiAgentsController). Changes take effect right away.
 #
-#   intents: the whole list, in order; one that is left out is deleted
+#   intents: the whole list, in order; one that is left out is deleted.
+#            stage_id (optional): destination stage of the card
 #   POST /ai_routers/test  sorts `message` with what is on the screen, saved or
 #                          not (id: of a saved one); sends and writes nothing
 class Api::V1::Accounts::Crm::AiRoutersController < Api::V1::Accounts::Crm::BaseController
@@ -57,7 +58,7 @@ class Api::V1::Accounts::Crm::AiRoutersController < Api::V1::Accounts::Crm::Base
   private
 
   def router_scope
-    CrmAiRouter.where(account_id: Current.account.id).includes(:fallback_agent, :inboxes, intents: :crm_ai_agent)
+    CrmAiRouter.where(account_id: Current.account.id).includes(:fallback_agent, :inboxes, intents: [:crm_ai_agent, { destination_stage: :funnel }])
   end
 
   def fetch_router
@@ -66,7 +67,7 @@ class Api::V1::Accounts::Crm::AiRoutersController < Api::V1::Accounts::Crm::Base
 
   def assign_config
     @router.assign_attributes(params.permit(*PERMITTED))
-    rows = params.permit(intents: [:id, :name, :agent_id, :description, { examples: [] }])[:intents]
+    rows = params.permit(intents: [:id, :name, :agent_id, :description, :stage_id, { examples: [] }])[:intents]
     assign_intents(rows) unless rows.nil?
   end
 
@@ -75,7 +76,7 @@ class Api::V1::Accounts::Crm::AiRoutersController < Api::V1::Accounts::Crm::Base
     rows.each_with_index do |row, position|
       intent = old.delete(row[:id].to_i) || @router.intents.build
       intent.assign_attributes(name: row[:name], crm_ai_agent_id: row[:agent_id], description: row[:description],
-                               examples: row[:examples] || [], position: position)
+                               examples: row[:examples] || [], crm_funnel_stage_id: row[:stage_id].presence, position: position)
     end
     old.each_value(&:mark_for_destruction)
   end
