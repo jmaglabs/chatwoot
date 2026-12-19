@@ -14,4 +14,14 @@ describe('relativeTime', () => {
     expect(ago(20)).toBe('agora');
     expect(ago(-90)).toBe('agora');
   });
+
+  it('can use whole words, for sentences like "Criado há 22 horas"', () => {
+    const long = seconds =>
+      relativeTime(now / 1000 - seconds, 'pt-BR', now, { style: 'long' });
+    expect(long(22 * 60 * 60)).toBe('há 22 horas');
+    expect(long(5 * 60)).toBe('há 5 minutos');
+    expect(
+      relativeTime(now / 1000 - 22 * 60 * 60, 'en', now, { style: 'long' })
+    ).toBe('22 hours ago');
+  });
 });

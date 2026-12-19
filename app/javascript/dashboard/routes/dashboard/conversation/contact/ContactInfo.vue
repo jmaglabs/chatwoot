@@ -19,7 +19,7 @@ import ComposeConversation from 'dashboard/components-next/NewConversation/Compo
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
-import InboxName from 'dashboard/components-next/Conversation/InboxName.vue';
+import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 
 export default {
   components: {
@@ -34,7 +34,7 @@ export default {
     ContactDeleteModal,
     InlineInput,
     Flag,
-    InboxName,
+    ChannelIcon,
   },
   props: {
     contact: {
@@ -316,12 +316,16 @@ export default {
               @click="startEditingName"
             />
           </div>
-          <InboxName
+          <p
             v-if="inbox && inbox.id"
-            :inbox="inbox"
-            class="[&_span]:text-xs"
+            :title="inbox.name"
+            class="flex items-center min-w-0 gap-1 mb-0 text-xs text-n-slate-10"
             data-testid="contact-channel"
-          />
+          >
+            <span class="flex-shrink-0">{{ $t('CONTACT_PANEL.VIA') }}</span>
+            <ChannelIcon :inbox="inbox" class="flex-shrink-0 size-3.5" />
+            <span class="min-w-0 break-words">{{ inbox.name }}</span>
+          </p>
         </div>
       </div>
 

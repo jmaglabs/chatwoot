@@ -11,8 +11,16 @@ const UNITS = [
  *
  * @param {number} time - Unix seconds.
  * @param {string} locale - Tag that the Intl APIs accept.
+ * @param {number} [now] - Current time in milliseconds.
+ * @param {Object} [options]
+ * @param {'short'|'long'} [options.style] - "há 3 h" or "há 3 horas".
  */
-export const relativeTime = (time, locale, now = Date.now()) => {
+export const relativeTime = (
+  time,
+  locale,
+  now = Date.now(),
+  { style = 'short' } = {}
+) => {
   const elapsed = Math.max(now / 1000 - time, 0);
   const [unit, seconds] = UNITS.find(([, size]) => elapsed >= size) || [
     'second',
@@ -20,7 +28,7 @@ export const relativeTime = (time, locale, now = Date.now()) => {
   ];
   const amount = unit === 'second' ? 0 : Math.floor(elapsed / seconds);
   return new Intl.RelativeTimeFormat(locale, {
-    style: 'short',
+    style,
     numeric: amount ? 'always' : 'auto',
   }).format(-amount, unit);
 };

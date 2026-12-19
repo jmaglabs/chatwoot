@@ -3,8 +3,9 @@ import { computed, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
-import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
+import { useLocale } from 'shared/composables/useLocale';
+import { relativeTime } from 'dashboard/components-next/listing/relativeTime';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -53,17 +54,20 @@ onMounted(() => {
   Object.assign(contactData.value, getInitialContactData());
 });
 
-const createdAt = computed(() => {
-  return contactData.value?.createdAt
-    ? dynamicTime(contactData.value.createdAt)
-    : '';
-});
+const { resolvedLocale } = useLocale();
 
-const lastActivityAt = computed(() => {
-  return contactData.value?.lastActivityAt
-    ? dynamicTime(contactData.value.lastActivityAt)
+// "há 22 horas" / "22 hours ago", in the language of the person.
+const timeAgo = time =>
+  time
+    ? relativeTime(time, resolvedLocale.value, Date.now(), { style: 'long' })
     : '';
-});
+
+const createdAt = computed(() => timeAgo(contactData.value?.createdAt));
+
+// Shown only when the contact had some activity.
+const lastActivityAt = computed(() =>
+  timeAgo(contactData.value?.lastActivityAt)
+);
 
 const avatarSrc = computed(() => {
   return avatarUrl.value ? avatarUrl.value : contactData.value?.thumbnail;
@@ -156,12 +160,16 @@ const handleAvatarDelete = async () => {
             <span class="i-ph-user-gear text-n-slate-10 size-4" />
             {{ selectedContact?.identifier }}
           </span>
-          <span class="inline-flex items-center gap-1 text-sm text-n-slate-11">
+          <span
+            class="inline-flex flex-wrap items-center gap-1 text-sm text-n-slate-11"
+            data-testid="contact-dates"
+          >
             <span
               v-if="selectedContact?.identifier"
               class="i-ph-activity text-n-slate-10 size-4"
             />
             <span
+              v-if="createdAt"
               v-tooltip.top="{
                 content: exactTimestamp(contactData?.createdAt),
                 delay: { show: 500, hide: 0 },
@@ -171,23 +179,30 @@ const handleAvatarDelete = async () => {
                 $t('CONTACTS_LAYOUT.DETAILS.CREATED_AT', { date: createdAt })
               }}
             </span>
-            •
-            <span
-              v-tooltip.top="{
-                content: exactTimestamp(contactData?.lastActivityAt),
-                delay: { show: 500, hide: 0 },
-              }"
-            >
-              {{
-                $t('CONTACTS_LAYOUT.DETAILS.LAST_ACTIVITY', {
-                  date: lastActivityAt,
-                })
-              }}
-            </span>
+            <template v-if="lastActivityAt">
+              <span v-if="createdAt" aria-hidden="true">•</span>
+              <span
+                v-tooltip.top="{
+                  content: exactTimestamp(contactData?.lastActivityAt),
+                  delay: { show: 500, hide: 0 },
+                }"
+              >
+                {{
+                  $t('CONTACTS_LAYOUT.DETAILS.LAST_ACTIVITY', {
+                    date: lastActivityAt,
+                  })
+                }}
+              </span>
+            </template>
           </span>
         </div>
       </div>
-      <ContactLabels :contact-id="selectedContact?.id" />
+      <div class="flex flex-col gap-2" data-testid="contact-labels-block">
+        <span class="text-sm font-medium text-n-slate-12">
+          {{ t('CONTACTS_LAYOUT.DETAILS.LABELS_TITLE') }}
+        </span>
+        <ContactLabels :contact-id="selectedContact?.id" />
+      </div>
       <ContactMarks
         v-if="selectedContact?.id"
         :contact-id="selectedContact.id"

@@ -1,5 +1,6 @@
 <script setup>
-import { computed, reactive, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { vOnClickOutside } from '@vueuse/components';
 import { useI18n } from 'vue-i18n';
 import { required, email } from '@vuelidate/validators';
 import { useVuelidate } from '@vuelidate/core';
@@ -11,6 +12,8 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import CompanySelector from 'dashboard/components-next/Companies/CompanySelector.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import PhoneNumberInput from 'dashboard/components-next/phonenumberinput/PhoneNumberInput.vue';
 
 const props = defineProps({
@@ -53,6 +56,18 @@ const SOCIAL_CONFIG = {
   TIKTOK: 'i-ri-tiktok-fill',
   TWITTER: 'i-ri-twitter-x-fill',
   GITHUB: 'i-ri-github-fill',
+};
+
+// Brand names stay the same in every language.
+const SOCIAL_NAMES = {
+  LINKEDIN: 'LinkedIn',
+  FACEBOOK: 'Facebook',
+  INSTAGRAM: 'Instagram',
+  WHATSAPP: 'WhatsApp',
+  TELEGRAM: 'Telegram',
+  TIKTOK: 'TikTok',
+  TWITTER: 'X (Twitter)',
+  GITHUB: 'GitHub',
 };
 
 const defaultState = {
@@ -181,6 +196,46 @@ const socialProfilesForm = computed(() =>
   }))
 );
 
+// On the contact page, only the networks that have a value are shown; the
+// others are added one by one from the "+ Social network" menu.
+const visibleSocialKeys = ref([]);
+const showSocialMenu = ref(false);
+const socialInputRefs = {};
+
+const syncVisibleSocialKeys = () => {
+  const profiles = state.additionalAttributes.socialProfiles || {};
+  visibleSocialKeys.value = Object.keys(SOCIAL_CONFIG).filter(
+    key => !!profiles[key.toLowerCase()]
+  );
+};
+
+const shownSocialProfiles = computed(() => {
+  if (!props.isDetailsView) return socialProfilesForm.value;
+  return socialProfilesForm.value.filter(item =>
+    visibleSocialKeys.value.includes(item.key)
+  );
+});
+
+const socialMenuItems = computed(() =>
+  socialProfilesForm.value
+    .filter(item => !visibleSocialKeys.value.includes(item.key))
+    .map(item => ({
+      label: SOCIAL_NAMES[item.key],
+      value: item.key,
+      action: 'addSocialProfile',
+      icon: item.icon,
+    }))
+);
+
+const addSocialProfile = async ({ value }) => {
+  showSocialMenu.value = false;
+  if (!visibleSocialKeys.value.includes(value)) {
+    visibleSocialKeys.value = [...visibleSocialKeys.value, value];
+  }
+  await nextTick();
+  socialInputRefs[value]?.focus();
+};
+
 const isValidationField = key => {
   const field = FORM_CONFIG[key]?.field;
   return ['firstName', 'email'].includes(field);
@@ -270,8 +325,10 @@ const resetForm = () => {
 
 watch(
   () => [props.contactData?.id, props.contactData?.companyId],
-  ([id]) => {
-    if (id) prepareStateBasedOnProps();
+  ([id], [oldId] = []) => {
+    if (!id) return;
+    prepareStateBasedOnProps();
+    if (id !== oldId) syncVisibleSocialKeys();
   },
   { immediate: true }
 );
@@ -350,9 +407,9 @@ defineExpose({
       <span class="py-1 text-sm font-medium text-n-slate-12">
         {{ t('CONTACTS_LAYOUT.CARD.SOCIAL_MEDIA.TITLE') }}
       </span>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2" data-testid="contact-social-profiles">
         <div
-          v-for="item in socialProfilesForm"
+          v-for="item in shownSocialProfiles"
           :key="item.key"
           class="flex items-center h-8 gap-2 px-2 rounded-lg"
           :class="{
@@ -365,6 +422,7 @@ defineExpose({
             class="flex-shrink-0 text-n-slate-11 size-4"
           />
           <input
+            :ref="el => (socialInputRefs[item.key] = el)"
             v-model="
               state.additionalAttributes.socialProfiles[item.key.toLowerCase()]
             "
@@ -372,6 +430,29 @@ defineExpose({
             :placeholder="item.placeholder"
             :size="item.placeholder.length"
             @input="handleSocialProfileInput(item)"
+          />
+        </div>
+        <div
+          v-if="isDetailsView && socialMenuItems.length"
+          v-on-click-outside="() => (showSocialMenu = false)"
+          class="relative"
+        >
+          <Button
+            icon="i-lucide-plus"
+            :label="t('CONTACTS_LAYOUT.CARD.SOCIAL_MEDIA.ADD_BUTTON')"
+            size="sm"
+            variant="faded"
+            color="slate"
+            type="button"
+            :aria-expanded="showSocialMenu ? 'true' : 'false'"
+            data-testid="add-social-profile"
+            @click="showSocialMenu = !showSocialMenu"
+          />
+          <DropdownMenu
+            v-if="showSocialMenu"
+            :menu-items="socialMenuItems"
+            class="z-20 w-48 mt-1 top-full ltr:left-0 rtl:right-0"
+            @action="addSocialProfile"
           />
         </div>
       </div>
