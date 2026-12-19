@@ -172,6 +172,114 @@ RSpec.describe 'Webhooks::WhatsappUnifiedController', type: :request do
       expect(Webhooks::WhatsappEventsJob).not_to have_received(:perform_later)
     end
 
+    # Two Meta apps subscribed to the same WhatsApp account: both send every event, each with its own signature.
+    describe 'copy sent by another Meta app' do
+      let(:change) { change_for(channel_a, value: { messages: [{ id: 'wamid.copy', type: 'text', text: { body: 'Olá, ação' } }] }) }
+      let(:body) { payload_with({ id: 'waba-a', changes: [change] }).to_json }
+      let(:audit) { InboundWebhookDelivery.order(:id).last }
+
+      def post_copy(content = body)
+        post_unified(content, signature: signature_for(content, 'another-app-secret'))
+      end
+
+      it 'is acknowledged without being processed after the original was accepted', :aggregate_failures do
+        post_unified(body, signature: signature_for(body, secret_a))
+        post_copy
+
+        expect(response).to have_http_status(:ok)
+        expect(Webhooks::WhatsappEventsJob).to have_received(:perform_later).once
+        expect(audit).to have_attributes(audit_status: :ignored, audit_reason: 'repeated_from_other_app')
+      end
+
+      it 'is refused while the original has not arrived, and acknowledged when Meta repeats it later', :aggregate_failures do
+        post_copy
+        expect(response).to have_http_status(:unauthorized)
+        expect(audit).to have_attributes(audit_status: :rejected, audit_reason: 'invalid_app_signature')
+        expect(Webhooks::WhatsappEventsJob).not_to have_received(:perform_later)
+
+        post_unified(body, signature: signature_for(body, secret_a))
+        post_copy
+        expect(response).to have_http_status(:ok)
+        expect(Webhooks::WhatsappEventsJob).to have_received(:perform_later).once
+      end
+
+      it 'is recognized when the other app groups the events in another way', :aggregate_failures do
+        second = change_for(channel_a, value: { statuses: [{ id: 'wamid.copy2', status: 'read' }] })
+        [change, second].each do |item|
+          content = payload_with({ id: 'waba-a', changes: [item] }).to_json
+          post_unified(content, signature: signature_for(content, secret_a))
+        end
+        post_copy(payload_with({ id: 'waba-a', changes: [change, second] }).to_json)
+
+        expect(response).to have_http_status(:ok)
+        expect(Webhooks::WhatsappEventsJob).to have_received(:perform_later).twice
+      end
+
+      it 'is refused when any part of it is new', :aggregate_failures do
+        post_unified(body, signature: signature_for(body, secret_a))
+        new_change = change_for(channel_a, value: { messages: [{ id: 'wamid.new', type: 'text' }] })
+        post_copy(payload_with({ id: 'waba-a', changes: [change, new_change] }).to_json)
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(Webhooks::WhatsappEventsJob).to have_received(:perform_later).once
+      end
+
+      it 'is refused when one character changed' do
+        post_unified(body, signature: signature_for(body, secret_a))
+        post_copy(body.sub('wamid.copy', 'wamid.c0py'))
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'does not use what another inbox accepted', :aggregate_failures do
+        registry = Whatsapp::AcceptedWebhookRegistry.new
+        part = Whatsapp::UnifiedWebhookRouter::Part.new(channel: channel_a, field: 'messages', payload: { object: 'x' })
+        registry.remember(part)
+
+        expect(registry.accepted?(part)).to be(true)
+        expect(registry.accepted?(Whatsapp::UnifiedWebhookRouter::Part.new(**part.to_h, channel: channel_b))).to be(false)
+      end
+
+      it 'is not recognized from a webhook accepted without a checked signature', :aggregate_failures do
+        channel_a.update_column(:provider_config, # rubocop:disable Rails/SkipsModelValidations
+                                channel_a.provider_config.except('app_secret').merge('source' => 'manual'))
+        post_copy
+        expect(response).to have_http_status(:ok)
+
+        channel_a.update_column(:provider_config, channel_a.provider_config.merge('app_secret' => secret_a)) # rubocop:disable Rails/SkipsModelValidations
+        post_copy
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'is refused again after the record expires' do
+        post_unified(body, signature: signature_for(body, secret_a))
+        key = Redis::Alfred.scan_each(match: "WHATSAPP_ACCEPTED_WEBHOOK::#{channel_a.id}::*").first
+        expect(Redis::Alfred.ttl(key)).to be_between(1, 7.days.to_i)
+        Redis::Alfred.delete(key)
+        post_copy
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'keeps receiving and refusing as before when Redis fails', :aggregate_failures do
+        allow(Redis::Alfred).to receive(:set).and_raise(Redis::CannotConnectError)
+        allow(Redis::Alfred).to receive(:exists?).and_raise(Redis::CannotConnectError)
+
+        post_unified(body, signature: signature_for(body, secret_a))
+        expect(response).to have_http_status(:ok)
+        post_copy
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'is answered the same way when the audit cannot write' do
+        allow(InboundWebhooks::Audit).to receive(:receive).and_return(nil)
+        post_unified(body, signature: signature_for(body, secret_a))
+        post_copy
+
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
     it 'returns 401 when the payload is signed with another inbox app secret only' do
       body = payload_with({ id: 'waba-a', changes: [change_for(channel_a)] }).to_json
       channel_b

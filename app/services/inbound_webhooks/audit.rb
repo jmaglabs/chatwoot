@@ -4,9 +4,10 @@ class InboundWebhooks::Audit
       safely { InboundWebhookDelivery.create!(provider: provider, request_data: request_data) }
     end
 
-    def respond(delivery, status, error = nil, response_data: nil)
+    # reason: a code of InboundWebhooks::Reason
+    def respond(delivery, status, error = nil, response_data: nil, reason: nil)
       response_data = (response_data || { 'status' => status }).merge('error' => WebhookAudits::Content.error(error)).compact
-      safely { delivery.update!(http_status: status, error_type: error&.class&.name, response_data: response_data) }
+      safely { delivery.update!(http_status: status, error_type: error&.class&.name || reason, response_data: response_data) }
     end
 
     def track_job(delivery_id, job)
