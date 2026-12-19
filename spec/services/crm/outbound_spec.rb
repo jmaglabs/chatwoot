@@ -100,4 +100,21 @@ RSpec.describe Crm::Outbound do
       expect(theirs.reload).to be_queued
     end
   end
+
+  describe 'files and WhatsApp templates' do
+    let(:conversation) { create(:conversation) }
+
+    it 'queues a file without text in one bubble' do
+      rows = described_class.enqueue(conversation: conversation, content: '', source_type: 'chatbot', payload: { attachment: { blob_id: 7 } })
+      expect(rows.map { |row| [row.content, row.payload] }).to eq([['', { 'attachment' => { 'blob_id' => 7 } }]])
+    end
+
+    it 'never splits a template' do
+      create(:crm_send_guard, inbox: conversation.inbox, enabled: false, max_bubble_chars: 80)
+      text = "Oi.\n\n#{'Seu pedido saiu. ' * 10}"
+      payload = { 'template_params' => { 'name' => 'oi' } }
+      rows = described_class.enqueue(conversation: conversation, content: text, source_type: 'chatbot', payload: payload)
+      expect(rows.map(&:content)).to eq([text])
+    end
+  end
 end

@@ -24,7 +24,7 @@ RSpec.describe Crm::Chatbots::Engine do
       def open_chatbot(id) = flows[id]
       def default_error(_block) = 'Não entendi.'
 
-      def say(text, options: nil)
+      def say(text, options: nil, **)
         raise Crm::Chatbots::Engine::OnHold if closed
         raise Crm::Chatbots::Engine::CannotSend if blocked
 

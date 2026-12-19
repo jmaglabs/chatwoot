@@ -29,6 +29,14 @@ class CrmChatbotsAPI extends ApiClient {
     return axios.post(`${this.chatbotUrl(chatbotId)}/publish`);
   }
 
+  // A photo, video, audio or document for a message of this chatbot. Returns
+  // what the message block keeps: { blob_id, file_type, name }.
+  uploadMedia(chatbotId, file) {
+    const data = new FormData();
+    data.append('file', file);
+    return axios.post(`${this.chatbotUrl(chatbotId)}/media`, data);
+  }
+
   // params: event (start, reply or wake), text, state and the flow on screen.
   test(chatbotId, params) {
     return axios.post(`${this.chatbotUrl(chatbotId)}/test`, params);

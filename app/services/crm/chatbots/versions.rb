@@ -52,7 +52,7 @@ class Crm::Chatbots::Versions
   private
 
   def validator(flow)
-    Crm::Chatbots::Validator.new(flow, account: @chatbot.account)
+    Crm::Chatbots::Validator.new(flow, account: @chatbot.account, chatbot: @chatbot)
   end
 
   # The versions that conversations in progress still use stay.

@@ -135,5 +135,34 @@ export const LIMITS = {
   TEST_TEXT_MAX: 1000,
 };
 
+// What a message can carry: the same kinds of file the server accepts
+// (Crm::Chatbots::Media), the limits of WhatsApp.
+export const MEDIA_ACCEPT = [
+  'image/jpeg',
+  'image/png',
+  'video/mp4',
+  'audio/aac',
+  'audio/mp4',
+  'audio/mpeg',
+  'audio/amr',
+  'audio/ogg',
+  '.pdf',
+  '.txt',
+  '.csv',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.ppt',
+  '.pptx',
+].join(',');
+
+export const MEDIA_ICONS = {
+  image: 'i-lucide-image',
+  video: 'i-lucide-video',
+  audio: 'i-lucide-music',
+  file: 'i-lucide-file-text',
+};
+
 export const DEFAULT_ATTEMPTS = 3;
 export const DEFAULT_TIMEOUT_MINUTES = 23 * 60;

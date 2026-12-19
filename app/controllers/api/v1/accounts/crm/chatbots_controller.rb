@@ -38,6 +38,7 @@ class Api::V1::Accounts::Crm::ChatbotsController < Api::V1::Accounts::Crm::BaseC
     source = @chatbot
     @chatbot = account_chatbots.create!(name: copy_name(source.name), description: source.description,
                                         draft: source.current_flow, draft_saved_at: Time.current, draft_saved_by: Current.user)
+    source.files.blobs.each { |blob| @chatbot.files.attach(blob) }
     render :show, status: :created
   end
 
@@ -56,11 +57,19 @@ class Api::V1::Accounts::Crm::ChatbotsController < Api::V1::Accounts::Crm::BaseC
     render :show
   end
 
+  # A file for a message block. Returns what the block keeps.
+  def media
+    blob = Crm::Chatbots::Media.attach!(@chatbot, params[:file])
+    render json: Crm::Chatbots::Media.to_block(blob)
+  rescue Crm::Chatbots::Media::Invalid => e
+    render json: { message: e.message }, status: :unprocessable_entity
+  end
+
   # Runs the flow on the editor (saved or not) without sending anything. The
   # blocks must be complete; how it starts does not matter here.
   def test
     flow = params.key?(:flow) ? flow_param : @chatbot.current_flow
-    problems = Crm::Chatbots::Validator.new(flow, account: Current.account).test_errors
+    problems = Crm::Chatbots::Validator.new(flow, account: Current.account, chatbot: @chatbot).test_errors
     return render_problems(problems) if problems.any?
 
     tester = Crm::Chatbots::Tester.new(@chatbot, flow: flow, state: params.to_unsafe_h[:state].as_json)

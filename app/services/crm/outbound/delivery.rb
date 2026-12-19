@@ -93,7 +93,13 @@ class Crm::Outbound::Delivery
     stop_reason = Crm::SendStop.blocked_reason(conversation, marketing: marketing)
     return stop_reason if stop_reason
 
-    self.class.inbox_skip_reason(conversation) || source_skip_reason(conversation) || ai_skip_reason(conversation)
+    inbox_skip_reason(conversation) || source_skip_reason(conversation) || ai_skip_reason(conversation)
+  end
+
+  # An approved WhatsApp template goes out of the 24 hours too.
+  def inbox_skip_reason(conversation)
+    reason = self.class.inbox_skip_reason(conversation)
+    reason unless reason == 'messaging_window_closed' && payload.key?('template_params')
   end
 
   def source_skip_reason(conversation)
@@ -155,18 +161,42 @@ class Crm::Outbound::Delivery
     [scheduler.delivery_time, now].max
   end
 
+  def payload
+    @outbound.payload || {}
+  end
+
+  # A file that is gone: the text still goes, alone; without text nothing goes.
   def deliver!
-    payload = @outbound.payload || {}
-    message = @outbound.conversation.messages.create!(
+    blob = attachment_blob
+    return skip!('media_missing') if payload['attachment'] && blob.nil? && @outbound.content.blank?
+
+    message = @outbound.conversation.messages.new(message_attributes)
+    if blob
+      message.attachments.new(account_id: @outbound.account_id, file_type: Crm::Chatbots::Media.file_type(blob.content_type) || 'file', file: blob)
+    end
+    message.save!
+    @outbound.update!(status: :sent, sent_at: Time.current, message: message, error_code: nil)
+  end
+
+  def message_attributes
+    {
       message_type: :outgoing,
       account_id: @outbound.account_id,
       inbox_id: @outbound.inbox_id,
-      content: @outbound.content,
+      content: @outbound.content.presence,
       sender: @outbound.sender,
       content_type: payload['content_type'] || 'text',
-      content_attributes: { crm_outbound_id: @outbound.id, items: payload['items'] }.compact
-    )
-    @outbound.update!(status: :sent, sent_at: Time.current, message: message, error_code: nil)
+      content_attributes: { crm_outbound_id: @outbound.id, items: payload['items'] }.compact,
+      additional_attributes: payload['template_params'] ? { 'template_params' => payload['template_params'] } : {}
+    }
+  end
+
+  # Only a file of this account (AccountBlobFinder).
+  def attachment_blob
+    return unless payload['attachment'].is_a?(Hash)
+
+    blob = ActiveStorage::Blob.find_by(id: payload['attachment']['blob_id'])
+    blob if blob && AccountBlobFinder.new(@outbound.account).accessible?(blob)
   end
 
   def reschedule!(time)

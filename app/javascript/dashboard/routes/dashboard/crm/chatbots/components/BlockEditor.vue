@@ -6,6 +6,7 @@ import Input from 'dashboard/components-next/input/Input.vue';
 import Select from 'dashboard/components-next/select/Select.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import ExitSelect from './ExitSelect.vue';
+import MessageExtras from './MessageExtras.vue';
 import {
   ACTION_MODULES,
   ACTION_TYPES,
@@ -253,6 +254,8 @@ const optional = value => (value === '' ? null : value);
         </button>
       </div>
     </div>
+
+    <MessageExtras v-if="block.type === 'message'" />
 
     <!-- Menu -->
     <template v-if="block.type === 'menu'">
