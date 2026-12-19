@@ -82,6 +82,24 @@ export const routes = [
     component: () => import('./pages/AiRouterFormPage.vue'),
   },
   {
+    path: 'ai-tools',
+    name: ROUTES.TOOLS,
+    meta: administrators,
+    component: () => import('./pages/AiToolsIndexPage.vue'),
+  },
+  {
+    path: 'ai-tools/new',
+    name: ROUTES.TOOL_NEW,
+    meta: administrators,
+    component: () => import('./pages/AiToolFormPage.vue'),
+  },
+  {
+    path: 'ai-tools/:toolId(\\d+)',
+    name: ROUTES.TOOL_EDIT,
+    meta: administrators,
+    component: () => import('./pages/AiToolFormPage.vue'),
+  },
+  {
     path: 'ai-knowledge',
     name: ROUTES.KNOWLEDGE,
     meta: administrators,

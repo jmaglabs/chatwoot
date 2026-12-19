@@ -75,6 +75,7 @@ class CrmAiAgent < ApplicationRecord
   before_validation { self.see_images = see_images.present? }
   # After the checks above, so they keep their order.
   include CrmAiAgentHours
+  include CrmAiAgentTools
 
   before_save :sync_agent_bot
   before_destroy :release_own_knowledge_items

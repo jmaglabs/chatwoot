@@ -6,6 +6,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { aiErrorLabel, formatUsd } from '../../../settings/crmAi/helpers';
 import { apiErrorMessage } from '../helpers';
+import { toolStepText } from '../tools';
 
 // A made-up conversation with the agent. The server asks the AI for real, with
 // the key and the credits of the account, but nothing is sent to a customer and
@@ -218,6 +219,7 @@ const REASONS = {
   reply_limit: () => t('CRM_AI_AGENTS.REASONS.REPLY_LIMIT'),
   audio_unread: () => t('CRM_AI_AGENTS.REASONS.AUDIO_UNREAD'),
   photo_unread: () => t('CRM_AI_AGENTS.REASONS.PHOTO_UNREAD'),
+  tool_failed: () => t('CRM_AI_AGENTS.REASONS.TOOL_FAILED'),
 };
 
 const OWN_ERRORS = {
@@ -234,6 +236,7 @@ const OWN_ERRORS = {
   photo_too_big: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PHOTO_TOO_BIG'),
   photo_format: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PHOTO_FORMAT'),
   photo_unreadable: () => t('CRM_AI_AGENTS.TEST.MEDIA_ERRORS.PHOTO_UNREADABLE'),
+  tool_failed: () => t('CRM_AI_TOOLS.RUN.FAILED'),
 };
 const errorText = code => OWN_ERRORS[code]?.() || aiErrorLabel(t, code);
 
@@ -386,6 +389,14 @@ const usageText = result => {
               }}
             </p>
           </div>
+          <p
+            v-for="(step, position) in entry.result.tools"
+            :key="`tool-${position}`"
+            data-testid="ai-agent-test-tool"
+            class="mb-0"
+          >
+            {{ toolStepText(t, step) }}
+          </p>
           <p
             v-for="(action, position) in entry.result.actions"
             :key="position"

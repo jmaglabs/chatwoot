@@ -918,6 +918,37 @@ en:
       not_assignable: 'This person cannot take conversations of this inbox.'
       target_missing: 'Choose a person or a team.'
       note_long: 'The note can have up to 1,000 characters.'
+  crm_ai_tools:
+    errors:
+      name_blank: 'Enter a name for the tool, for example Order status.'
+      name_long: 'The name can have up to 80 characters.'
+      name_taken: 'Another tool already has this name.'
+      description_blank: 'Say in plain words what the tool does and when the AI should use it.'
+      description_long: 'The description can have up to 1,000 characters.'
+      method_invalid: 'Choose GET, POST, PUT, PATCH or DELETE.'
+      auth_invalid: 'Choose no authentication, Bearer token or API key in a header.'
+      body_long: 'The body can have up to 4,000 characters.'
+      body_invalid: 'The body must be valid JSON, for example {"order": "{{order_id}}"}.'
+      too_many: 'An account can have up to %{max} tools. Remove one you no longer use.'
+      url_blank: 'Enter the address of the API.'
+      url_placeholder_in_host: 'Use {{...}} only in the path or the query of the address, never in the server name.'
+      url_invalid: 'Enter a full address, for example https://api.example.com/orders/{{order_id}}.'
+      url_https_required: 'Use an address with https://.'
+      url_credentials_in_url: 'Do not put a user or password in the address. Use the authentication field.'
+      url_internal_address: 'This address points to an internal network and is not allowed.'
+      url_port_not_allowed: 'Use the usual https port (443) or 8443.'
+      placeholder_unknown: 'Add these parameters or remove them from the text: %{names}.'
+      parameters_too_many: 'A tool can have up to %{max} parameters.'
+      parameter_name_taken: 'Two parameters have the same name.'
+      parameter_name_invalid: 'The parameter "%{name}" must start with a letter and use only lowercase letters, numbers and _.'
+      parameter_type_invalid: 'Choose the type of the parameter "%{name}".'
+      parameter_description_long: 'The description of the parameter "%{name}" can have up to 300 characters.'
+      header_invalid: 'Enter a valid header name, for example X-Api-Key.'
+      secret_blank: 'Enter the token or key.'
+      secret_invalid: 'The token or key is too long or has line breaks.'
+      secret_again: 'The server changed: enter the token or key again.'
+      encryption_unavailable: 'Encryption is not set up on this server, so tokens cannot be saved. Talk to the administrator.'
+      test_limit: 'Too many tests in a short time. Wait a minute and try again.'
   crm_ai_mcp_accesses:
     errors:
       name_blank: 'Enter a name for the access, for example Claude.'
@@ -957,9 +988,14 @@ en:
       test_media_off: 'Turn on "Hears audios" or "Sees photos" to send this file.'
       test_media_unknown: 'Send an audio or a photo.'
       test_photo_gone: 'The photo of this test is no longer available. Start the test again.'
+      tools_too_many: 'An agent can use up to 10 tools.'
+      tool_mode_invalid: 'Choose "Only looks up" or "Can take actions" for each tool.'
+      tool_invalid: 'One of the chosen tools no longer exists. Refresh the page and choose again.'
     handoff:
       # Sent to the customer when the agent has no handoff message of its own.
       no_information: "I don't have that information here. I'll call someone from the team to help you."
+      tool_failed: "I couldn't check that right now. I'll call someone from the team to help you."
+      tool_failed_summary: 'The tool "%{tool}" of another system did not answer, so the AI stopped.'
       note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
       summary: 'Summary'
       reasons:
@@ -972,6 +1008,7 @@ en:
         case_escalated: 'the team passed a case to a person'
         audio_unread: 'the AI could not hear an audio from the customer'
         photo_unread: 'the AI could not see a photo from the customer'
+        tool_failed: 'a tool of another system did not answer'
         chatbot: 'the chatbot passed the conversation to a person'
       media:
         audio_not_accepted: 'This agent does not hear audios.'

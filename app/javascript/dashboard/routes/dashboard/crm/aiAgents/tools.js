@@ -1,0 +1,191 @@
+// Tools of other systems (CrmAiTool): the form of Agente de IA > Ferramentas.
+
+// The same limits of the server.
+export const TOOL_LIMITS = {
+  NAME: 80,
+  DESCRIPTION: 1000,
+  URL: 2048,
+  PARAMETERS: 10,
+  PARAMETER_DESCRIPTION: 300,
+  BODY_TEMPLATE: 4000,
+  SECRET: 2000,
+  HEADER_NAME: 80,
+};
+
+export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+export const BODY_METHODS = ['POST', 'PUT', 'PATCH'];
+export const AUTH_TYPES = ['none', 'bearer', 'header'];
+export const PARAMETER_TYPES = ['string', 'number', 'integer', 'boolean'];
+export const TOOL_MODES = ['read', 'action'];
+// What the agent may call in one answer (CrmAiAgentTools::MAX_TOOLS).
+export const MAX_AGENT_TOOLS = 10;
+
+const PARAMETER_NAME = /^[a-z][a-z0-9_]{0,39}$/;
+const PLACEHOLDER = /\{\{\s*([a-z][a-z0-9_]{0,39})\s*\}\}/g;
+
+let lastKey = 0;
+const newKey = () => {
+  lastKey += 1;
+  return lastKey;
+};
+
+// key: of the row on the screen.
+export const emptyParameter = () => ({
+  key: newKey(),
+  name: '',
+  type: 'string',
+  required: false,
+  description: '',
+});
+
+export const emptyTool = () => ({
+  name: '',
+  description: '',
+  http_method: 'GET',
+  url: '',
+  auth_type: 'bearer',
+  auth_header_name: '',
+  secret: '',
+  parameters: [],
+  body_template: '',
+});
+
+// The secret never comes back: the field starts blank and blank keeps it.
+export const formFromTool = tool => ({
+  ...emptyTool(),
+  name: tool.name || '',
+  description: tool.description || '',
+  http_method: tool.http_method || 'GET',
+  url: tool.url || '',
+  auth_type: tool.auth_type || 'none',
+  auth_header_name: tool.auth_header_name || '',
+  parameters: (tool.parameters || []).map(item => ({
+    ...emptyParameter(),
+    name: item.name,
+    type: item.type || 'string',
+    required: Boolean(item.required),
+    description: item.description || '',
+  })),
+  body_template: tool.body_template || '',
+});
+
+export const hasBody = method => BODY_METHODS.includes(method);
+
+// What is sent to the server. The secret only when it was typed.
+export const buildTool = form => {
+  const tool = {
+    name: form.name.trim(),
+    description: form.description.trim(),
+    http_method: form.http_method,
+    url: form.url.trim(),
+    auth_type: form.auth_type,
+    auth_header_name:
+      form.auth_type === 'header' ? form.auth_header_name.trim() : null,
+    parameters: form.parameters
+      .filter(item => item.name.trim())
+      .map(item => ({
+        name: item.name.trim(),
+        type: item.type,
+        required: Boolean(item.required),
+        description: item.description.trim(),
+      })),
+    body_template: hasBody(form.http_method) ? form.body_template.trim() : '',
+  };
+  const secret = form.auth_type === 'none' ? '' : form.secret.trim();
+  return secret ? { ...tool, secret } : tool;
+};
+
+// Names used by {{name}} in a text.
+export const placeholdersIn = text =>
+  [...(text || '').matchAll(PLACEHOLDER)].map(match => match[1]);
+
+export const isParameterNameValid = name => PARAMETER_NAME.test(name.trim());
+
+const isJson = text => {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+// Key of CRM_AI_TOOLS.FORM.ERRORS for the first problem the screen can see,
+// or ''. The server checks everything again (and the address in more depth).
+export const toolProblem = (form, { hasSavedSecret = false } = {}) => {
+  if (!form.name.trim()) return 'NAME';
+  if (!form.description.trim()) return 'DESCRIPTION';
+  if (!/^https?:\/\/\S+$/i.test(form.url.trim())) return 'URL';
+  if (form.parameters.some(item => !isParameterNameValid(item.name))) {
+    return 'PARAMETER_NAME';
+  }
+  const names = form.parameters.map(item => item.name.trim());
+  if (new Set(names).size !== names.length) return 'PARAMETER_TAKEN';
+  const body = hasBody(form.http_method) ? form.body_template.trim() : '';
+  if (body && !isJson(body)) return 'BODY';
+  const used = [...placeholdersIn(form.url), ...placeholdersIn(body)];
+  if (used.some(name => !names.includes(name))) return 'PLACEHOLDER';
+  if (form.auth_type === 'header' && !form.auth_header_name.trim()) {
+    return 'HEADER';
+  }
+  if (form.auth_type !== 'none' && !form.secret.trim() && !hasSavedSecret) {
+    return 'SECRET';
+  }
+  return '';
+};
+
+// Example values of the test: one per parameter, kept when the list changes.
+export const testArguments = (parameters, values) =>
+  Object.fromEntries(
+    parameters
+      .filter(item => item.name.trim() && `${values[item.name] ?? ''}` !== '')
+      .map(item => [item.name.trim(), values[item.name]])
+  );
+
+// Statuses of a call (Crm::AiTools::Toolbox and Tester), keys of CRM_AI_TOOLS.STATUSES.
+export const TOOL_STATUSES = [
+  'ok',
+  'client_error',
+  'missing_arguments',
+  'unsafe_url',
+  'timeout',
+  'connection',
+  'too_large',
+  'not_text',
+  'redirect',
+  'unauthorized',
+  'rate_limited',
+  'server_error',
+  'internal',
+  'limit',
+  'simulated',
+  'confirmation_asked',
+];
+
+export const toolStatusText = (t, status) =>
+  TOOL_STATUSES.includes(status)
+    ? // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      t(`CRM_AI_TOOLS.STATUSES.${status.toUpperCase()}`)
+    : status;
+
+// One call of a tool in "Execuções da IA" and in the test of the agent: its
+// name, how it may be used, the status and the time; never the data.
+export const toolStepText = (t, step) => {
+  const values = {
+    agent: step.agent,
+    tool: step.tool,
+    mode:
+      step.mode === 'action'
+        ? t('CRM_AI_TOOLS.MODES.ACTION')
+        : t('CRM_AI_TOOLS.MODES.READ'),
+    status: toolStatusText(t, step.status),
+  };
+  const text = step.agent
+    ? t('CRM_AI_TOOLS.RUN.STEP_BY', values)
+    : t('CRM_AI_TOOLS.RUN.STEP', values);
+  const details = [
+    step.http_status ? `HTTP ${step.http_status}` : '',
+    Number.isFinite(step.latency_ms) ? `${step.latency_ms} ms` : '',
+  ].filter(Boolean);
+  return details.length ? `${text} (${details.join(' · ')})` : text;
+};

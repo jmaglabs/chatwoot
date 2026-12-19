@@ -5,13 +5,15 @@
 # targets: agents this one may pass the conversation to now.
 # came_from: name of the agent that had the conversation, only in the first answer after it changed.
 # context: Crm::Ai::Context with the company memory, what this agent may read of the knowledge base and the contact notes.
+# toolbox: Crm::AiTools::Toolbox with the tools of other systems the agent may call.
 class Crm::AiAgents::Prompt
   MAX_TOKENS = 800
   TEMPERATURE = 0.3
 
-  def initialize(agent:, actions:, context:, targets: [], came_from: nil)
+  def initialize(agent:, actions:, context:, targets: [], came_from: nil, toolbox: nil) # rubocop:disable Metrics/ParameterLists
     @agent = agent
     @actions = actions
+    @toolbox = toolbox
     @context = context
     @targets = targets
     @came_from = came_from
@@ -30,7 +32,7 @@ class Crm::AiAgents::Prompt
   def tools
     list = @agent.capability?('handoff') ? [Crm::AiAgents::HandoffTool] : []
     list << Crm::AiAgents::TransferTool if @targets.any?
-    list + @actions.tools
+    list + @actions.tools + (@toolbox&.tools || [])
   end
 
   def system(history)
@@ -45,6 +47,7 @@ class Crm::AiAgents::Prompt
       came_from_section,
       routes_section,
       @actions.prompt_section,
+      @toolbox&.prompt_section,
       media_section(history),
       section('Instructions', @agent.instructions),
       *@context.sections
