@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CrmAiToolsAPI from 'dashboard/api/crmAiTools';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
@@ -18,13 +19,15 @@ export const useAgentConfigText = agents => {
   const articles = ref(null);
   const files = ref(null);
   const funnels = ref(null);
+  const tools = ref(null);
 
   // Only for the names: without them the rest still shows.
   const loadKnowledge = async () => {
-    const [items, uploads, funnelList] = await Promise.allSettled([
+    const [items, uploads, funnelList, toolList] = await Promise.allSettled([
       CrmKnowledgeItemsAPI.get(),
       CrmKnowledgeFilesAPI.get(),
       CrmFunnelsAPI.get(),
+      CrmAiToolsAPI.get(),
     ]);
     articles.value =
       items.value?.data.payload?.map(({ id, title }) => ({
@@ -33,6 +36,7 @@ export const useAgentConfigText = agents => {
       })) || null;
     files.value = uploads.value?.data.payload || null;
     funnels.value = funnelList.value?.data.payload || null;
+    tools.value = toolList.value?.data.payload || null;
   };
 
   // Same order and same names as the form.
@@ -50,6 +54,7 @@ export const useAgentConfigText = agents => {
     see_images: () => t('CRM_AI_AGENTS.MEDIA.SEE_IMAGES'),
     route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
     capabilities: () => t('CRM_AI_AGENTS.FORM.CAPABILITIES'),
+    tool_choices: () => t('CRM_AI_TOOLS.AGENT.TITLE'),
     handoff_team_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_TEAM'),
     handoff_assignee_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_ASSIGNEE'),
     handoff_message: () => t('CRM_AI_AGENTS.FORM.HANDOFF_MESSAGE'),
@@ -115,6 +120,21 @@ export const useAgentConfigText = agents => {
       )
       .join('\n');
 
+  // One line per tool: its name and how the agent may use it.
+  const toolsText = choices =>
+    (choices || [])
+      .map(choice => {
+        const name = tools.value
+          ? nameIn(tools.value, choice.tool_id)
+          : `#${choice.tool_id}`;
+        const mode =
+          choice.mode === 'action'
+            ? t('CRM_AI_TOOLS.MODES.ACTION')
+            : t('CRM_AI_TOOLS.MODES.READ');
+        return `${name} (${mode})`;
+      })
+      .join('\n');
+
   const VALUES = {
     schedule: scheduleText,
     closed_on_holidays: yesOrNo,
@@ -131,6 +151,7 @@ export const useAgentConfigText = agents => {
     route_agent_ids: ids => ids?.map(id => nameIn(agents.value, id)).join(', '),
     capabilities: items =>
       items?.map(item => CAPABILITY_LABELS[item]?.() || item).join(', '),
+    tool_choices: toolsText,
     handoff_team_id: id => id && nameIn(teams.value, id),
     handoff_assignee_id: id => id && nameIn(people.value, id),
   };

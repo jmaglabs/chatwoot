@@ -8,6 +8,9 @@
 # answering_id: the agent the test conversation was passed to, when it was.
 # transfers: passes already made for the last customer message.
 #
+# Tools of other systems that only look things up are called for real, with the
+# arguments the model chose; tools that change something are never run here.
+#
 # The reply limit belongs to the inbox: the test uses the one of the first inbox
 # where the agent answers, or the usual 20 when it has none, and reports which.
 class Crm::AiAgents::TestRun
@@ -110,8 +113,12 @@ class Crm::AiAgents::TestRun
   def prompt
     query = Crm::AiAgents::Prompt.recent_customer_text(@messages)
     context = Crm::Ai::Context.new(conversation: Conversation.new(account: @agent.account), query: query, agent: @answering)
-    Crm::AiAgents::Prompt.new(agent: @answering, actions: actions, context: context, targets: targets,
+    Crm::AiAgents::Prompt.new(agent: @answering, actions: actions, context: context, targets: targets, toolbox: toolbox,
                               came_from: (@agent.name if @transfers.positive? && @answering.id != @agent.id))
+  end
+
+  def toolbox
+    @toolbox ||= Crm::AiTools::Toolbox.new(agent: @answering, test: true)
   end
 
   def actions
@@ -122,6 +129,7 @@ class Crm::AiAgents::TestRun
   def outcome(result)
     details = { usage: result.usage, error: result.blocked_reason || result.error_code }
     return details.merge(handoff: handoff('ai_unavailable', nil, nil)) unless result.ok?
+    return details.merge(error: 'tool_failed', handoff: tool_failed) if toolbox.failed?
 
     details.merge(answer(result)).merge(actions: actions.proposals(result.tool_calls))
   end
@@ -138,6 +146,11 @@ class Crm::AiAgents::TestRun
     return { error: 'empty_reply', handoff: handoff('ai_unavailable', nil, nil) } if result.content.blank?
 
     { reply: result.content.to_s.strip }
+  end
+
+  def tool_failed
+    reason = Crm::AiAgents::HandoffTool::TOOL_FAILED
+    handoff(reason, nil, Crm::AiAgents::HandoffTool.customer_message(@answering, reason))
   end
 
   def call_arguments(result, tool)
@@ -159,7 +172,7 @@ class Crm::AiAgents::TestRun
   def report(usage: nil, **details)
     {
       agent_id: @answering.id, agent_name: @answering.name, reply_limit: reply_limit,
-      reply: nil, handoff: nil, transfer: nil, actions: [], error: nil,
+      reply: nil, handoff: nil, transfer: nil, actions: [], error: nil, tools: (@toolbox&.results || []),
       model: usage&.model, input_tokens: usage&.input_tokens.to_i, output_tokens: usage&.output_tokens.to_i,
       cost_cents: usage&.cost_cents.to_f, latency_ms: usage&.latency_ms
     }.merge(details)

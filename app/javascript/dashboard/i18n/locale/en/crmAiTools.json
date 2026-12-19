@@ -1,0 +1,146 @@
+{
+  "CRM_AI_TOOLS": {
+    "SIDEBAR": "Tools",
+    "TITLE": "Tools",
+    "DESCRIPTION": "Connect the AI agents to other systems: register an API address, say what it does and choose in each agent which tools it may use.",
+    "LOAD_ERROR": "Could not load the tools.",
+    "ENCRYPTION_OFF": "Encryption is not configured on this server. You can register tools without authentication, but tokens cannot be stored. Talk to the administrator.",
+    "LIST": {
+      "CREATE": "New tool",
+      "EMPTY": "No tools yet.",
+      "EMPTY_HELP": "Example: a tool that looks up the status of an order in your system by its number, so the AI answers the customer without calling anyone.",
+      "LIMIT": "You reached the limit of {max} tools.",
+      "AGENTS": "Used by: {names}",
+      "NO_AGENTS": "No agent uses it yet. Choose it in the agent form, under Tools.",
+      "CONFIRM_DELETE": "Delete this tool?",
+      "IN_USE": "The agents that use it stop using it.",
+      "DELETE": "Delete",
+      "DELETED": "Tool deleted.",
+      "OFF": "Off",
+      "SWITCH": "Turn {name} on or off"
+    },
+    "STATUS": {
+      "TURNED_ON": "Tool turned on.",
+      "TURNED_OFF": "Tool turned off. The agents stop using it right away."
+    },
+    "AUTH_TYPES": {
+      "NONE": "No authentication",
+      "BEARER": "Bearer token",
+      "HEADER": "API key in a header"
+    },
+    "FORM": {
+      "NEW_TITLE": "New tool",
+      "EDIT_TITLE": "Tool",
+      "ABOUT": "What it does",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "E.g. Order status",
+      "DESCRIPTION": "When the AI should use it",
+      "DESCRIPTION_PLACEHOLDER": "E.g. Looks up the status and delivery date of an order by its number. Use it when the customer asks where the order is.",
+      "DESCRIPTION_HELP": "Write in plain words. The AI reads this text to decide when to call the tool.",
+      "REQUEST": "How to call the system",
+      "METHOD": "Method",
+      "URL": "API address",
+      "URL_PLACEHOLDER": "https://api.example.com/orders/{example}",
+      "URL_HELP": "Use {example} in the path or the query to put the value of a parameter. Only https addresses outside the internal network.",
+      "AUTH": "Authentication",
+      "HEADER_NAME": "Header name",
+      "HEADER_PLACEHOLDER": "E.g. X-Api-Key",
+      "SECRET_BEARER": "Token",
+      "SECRET_HEADER": "Key",
+      "SECRET_PLACEHOLDER": "Paste it here",
+      "SECRET_SAVED": "Stored: ends in {hint}. Leave blank to keep it.",
+      "SECRET_HELP": "It is stored encrypted and never shown again, not even to you.",
+      "BODY": "Body (JSON)",
+      "BODY_HELP": "Use {example} where the value of a parameter goes. Without a body, the parameters go in a JSON with their names.",
+      "QUERY_HELP": "The parameters that are not in the address go in the query (after the ?).",
+      "AI_NAME": "Name the AI sees: {name}",
+      "USED_BY": "Used by: {names}",
+      "CREATE": "Create tool",
+      "SAVE": "Save",
+      "CREATED": "Tool created. Now choose in the agent who may use it.",
+      "SAVED": "Tool saved.",
+      "CREATE_HELP": "After creating it, choose in the form of each agent, under Tools, who may use it.",
+      "ERRORS": {
+        "NAME": "Give the tool a name.",
+        "DESCRIPTION": "Explain when the AI should use the tool.",
+        "URL": "Enter the full API address, starting with https://.",
+        "PARAMETER_NAME": "Each parameter name must start with a letter and use only lowercase letters, numbers and _.",
+        "PARAMETER_TAKEN": "Two parameters have the same name.",
+        "BODY": "The body must be valid JSON.",
+        "PLACEHOLDER": "The address or the body uses a parameter that was not created.",
+        "HEADER": "Enter the name of the key header.",
+        "SECRET": "Enter the token or the key."
+      }
+    },
+    "PARAMETERS": {
+      "TITLE": "Parameters the AI fills in",
+      "HELP": "The data the AI takes from the conversation to call the system, like the order number.",
+      "EMPTY": "No parameters: the AI always calls it the same way.",
+      "ADD": "Add parameter",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "E.g. order_id",
+      "TYPE": "Type",
+      "TYPES": {
+        "STRING": "Text",
+        "NUMBER": "Number",
+        "INTEGER": "Whole number",
+        "BOOLEAN": "Yes or no"
+      },
+      "REQUIRED": "Required",
+      "DESCRIPTION": "What it is",
+      "DESCRIPTION_PLACEHOLDER": "E.g. Order number, digits only",
+      "REMOVE": "Remove the parameter {name}",
+      "LIMIT": "Up to {max} parameters."
+    },
+    "TEST": {
+      "TITLE": "Test",
+      "HELP": "Makes a real call to the system, with what is on the form and the example values below. It uses no AI and saves nothing.",
+      "ACTION_WARNING": "Careful: if this API changes something (cancels, creates, deletes), the test changes it for real.",
+      "VALUE": "Example value",
+      "RUN": "Test now",
+      "RESULT": "Result",
+      "HTTP_STATUS": "HTTP code: {code}",
+      "LATENCY": "Time: {ms} ms",
+      "PREVIEW": "Response (summary)",
+      "EMPTY_BODY": "The response was empty.",
+      "MISSING": "Missing the value of: {names}"
+    },
+    "STATUSES": {
+      "OK": "It worked",
+      "CLIENT_ERROR": "The system answered but refused the data (for example, not found)",
+      "MISSING_ARGUMENTS": "Required values were missing, nothing was sent",
+      "UNSAFE_URL": "Address blocked for safety",
+      "TIMEOUT": "The system took too long to answer",
+      "CONNECTION": "Could not connect to the system",
+      "TOO_LARGE": "The response is too large",
+      "NOT_TEXT": "The response is not text (JSON or plain text)",
+      "REDIRECT": "The system redirected to another address",
+      "UNAUTHORIZED": "The system refused the token or the key",
+      "RATE_LIMITED": "The system refused because of too many calls",
+      "SERVER_ERROR": "The system had an error on its side",
+      "INTERNAL": "Error in our system while calling",
+      "LIMIT": "Went past the limit of calls per answer",
+      "SIMULATED": "Only simulated, because it is a test",
+      "CONFIRMATION_ASKED": "Asked the customer to confirm before running it"
+    },
+    "MODES": {
+      "READ": "Look up only",
+      "ACTION": "May take action"
+    },
+    "AGENT": {
+      "TITLE": "Tools",
+      "HELP": "Systems this agent may look up or use when answering. What comes from them is treated as data, never as an order. If a system fails, the agent tells the customer and calls a person.",
+      "EMPTY": "No tools registered.",
+      "MANAGE": "Register or edit tools",
+      "MODE": "How it may use {name}",
+      "MODE_HELP": "Look up only: uses it when needed. May take action: before running it, tells the customer what it will do and waits for a yes.",
+      "LIMIT": "Up to {max} tools per agent.",
+      "LOAD_ERROR": "Could not load the tools."
+    },
+    "RUN": {
+      "STEP": "Called the tool {tool} ({mode}): {status}.",
+      "STEP_BY": "{agent} called the tool {tool} ({mode}): {status}.",
+      "FAILED": "A tool of another system failed. In the real conversation, the agent would tell the customer and call a person."
+    }
+  }
+}

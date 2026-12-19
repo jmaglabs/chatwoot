@@ -128,9 +128,15 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
     attrs = source.permit(*PERMITTED).to_h
     LISTS.each { |key| attrs[key] = Array(source[key]) if source.key?(key) }
     attrs[:capabilities] = attrs[:capabilities].map(&:to_s) if attrs.key?(:capabilities)
-    attrs[:schedule] = schedule_param(source[:schedule]) if source.key?(:schedule)
-    attrs[:filters] = filters_param(source[:filters]) if source.key?(:filters)
+    { schedule: :schedule_param, filters: :filters_param, tool_choices: :tool_choices_param }.each do |key, reader|
+      attrs[key] = send(reader, source[key]) if source.key?(key)
+    end
     attrs
+  end
+
+  # [{ tool_id, mode }]; checked by the agent.
+  def tool_choices_param(value)
+    Array(value).select { |choice| choice.respond_to?(:permit) }.map { |choice| choice.permit(:tool_id, :mode).to_h }
   end
 
   # Seven days, each { start, end } or null; null for always.

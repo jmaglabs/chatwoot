@@ -49,6 +49,7 @@ export const CODES_TO_SOLVE = [
   'photo_too_big',
   'photo_format',
   'photo_unreadable',
+  'tool_failed',
 ];
 export const CODES_TO_EXPLAIN = [
   'conversation_missing',
@@ -106,6 +107,7 @@ const LINKS = {
   photo_not_accepted: 'AGENT',
   account_paused: 'SEND_STOP',
   inbox_disconnected: 'INBOXES',
+  tool_failed: 'TOOLS',
 };
 
 // Where the administrator solves it: { key, name, params } or null. The agent
@@ -121,6 +123,7 @@ export const runLink = run => {
     AGENT: { name: ROUTES.EDIT, params: { agentId: run.agent_id } },
     SEND_STOP: { name: 'crm_send_stop_settings' },
     INBOXES: { name: 'settings_inbox_list' },
+    TOOLS: { name: ROUTES.TOOLS },
   };
   return { key, ...routes[key] };
 };

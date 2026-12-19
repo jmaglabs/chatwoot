@@ -75,7 +75,7 @@ RSpec.describe Reports::AiOverview do
     expect(handoffs[:avg_time_to_attend]).to be_within(5).of(3600)
     expect(handoffs[:by_reason]).to eq('requested_by_ai' => 0, 'customer_asked' => 1, 'ai_unavailable' => 0,
                                        'reply_limit' => 1, 'manual' => 0, 'followup' => 0, 'case_escalated' => 0,
-                                       'audio_unread' => 0, 'photo_unread' => 0)
+                                       'audio_unread' => 0, 'photo_unread' => 0, 'tool_failed' => 0)
   end
 
   it 'lists the actions and each agent with activity, leaving idle agents out' do
@@ -91,7 +91,8 @@ RSpec.describe Reports::AiOverview do
     result = overview
 
     expect(result[:agents_count]).to eq(3)
-    expect(result[:actions]).to eq('move_card' => 1, 'open_case' => 1, 'start_followup' => 0, 'cancel_followup' => 0)
+    expect(result[:actions]).to eq('move_card' => 1, 'open_case' => 1, 'start_followup' => 0, 'cancel_followup' => 0,
+                                   'create_reminder' => 0, 'add_label' => 0)
     expect(result[:agents].map { |row| row.slice(:name, :conversations, :replies, :actions) })
       .to eq([{ name: 'Sol', conversations: 2, replies: 2, actions: 0 }, { name: 'Luna', conversations: 1, replies: 1, actions: 2 }])
   end

@@ -15,6 +15,9 @@ vi.mock('dashboard/api/crmAiAgents', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmKnowledgeItems', () => ({
   default: { get: vi.fn() },
 }));
+vi.mock('dashboard/api/crmAiTools', () => ({
+  default: { get: vi.fn().mockResolvedValue({ data: { payload: [] } }) },
+}));
 vi.mock('dashboard/api/crmFunnels', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
   default: { get: vi.fn() },
