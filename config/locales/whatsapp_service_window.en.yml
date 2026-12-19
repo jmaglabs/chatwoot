@@ -172,7 +172,7 @@ en:
       window_statuses:
         open: 'Open'
         expired: 'Expired'
-        never_opened: 'The customer has not written yet'
+        never_opened: 'The customer has not written or called yet'
       free_entry_point_statuses:
         none: 'No ad window'
         waiting: 'Came from an ad, waiting for Meta to confirm'
