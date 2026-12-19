@@ -1,7 +1,6 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import CrmAiAPI from 'dashboard/api/crmAi';
-import AiCompanyMemoryPage from '../pages/AiCompanyMemoryPage.vue';
 import AiKnowledgePage from '../pages/AiKnowledgePage.vue';
 import AiUsagePage from '../pages/AiUsagePage.vue';
 
@@ -10,6 +9,11 @@ withFullI18n();
 
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ accountScopedRoute: name => ({ name }) }),
+}));
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
+  useRoute: () => ({ query: {} }),
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock('dashboard/api/crmAi', () => ({ default: { getSettings: vi.fn() } }));
 vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
@@ -37,8 +41,7 @@ const mountPage = async page => {
 };
 
 describe.each([
-  ['Base de conhecimento', AiKnowledgePage, 'knowledge-stub', 'Knowledge base'],
-  ['Memória da empresa', AiCompanyMemoryPage, 'memory-stub', 'Company memory'],
+  ['Conhecimento da IA', AiKnowledgePage, 'knowledge-stub', 'AI knowledge'],
   ['Custos e uso', AiUsagePage, 'costs-stub', 'Costs and usage'],
 ])('%s page', (_name, page, content, title) => {
   beforeEach(() => {

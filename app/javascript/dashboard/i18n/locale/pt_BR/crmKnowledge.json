@@ -1,7 +1,17 @@
 {
+  "CRM_AI_KNOWLEDGE": {
+    "PAGE_TITLE": "Conhecimento da IA",
+    "INTRO": "O que os agentes de IA sabem sobre a sua empresa.",
+    "TABS": {
+      "BASE": "Base de conhecimento",
+      "MEMORY": "Memória da empresa"
+    },
+    "HELP": {
+      "BASE": "Para artigos e arquivos maiores, como tabela de preços, política de troca e manual. Cada agente lê só os que pode usar e, quando a base é grande, só os trechos ligados à pergunta do cliente.",
+      "MEMORY": "Para fatos curtos, como horário, endereço e jeito de falar: até 30, de até 300 caracteres cada. Todos os agentes de IA leem esses fatos em toda resposta."
+    }
+  },
   "CRM_KNOWLEDGE": {
-    "PAGE_TITLE": "Base de conhecimento",
-    "INTRO": "Artigos e arquivos que os agentes de IA e o \"Sugerir resposta\" usam como fatos: preços, entrega, políticas, horários. Cada agente usa a base toda ou só os itens que você escolher nele. Quando a base fica grande, a IA recebe só as partes mais ligadas ao que o cliente perguntou.",
     "COUNT": "{count} de {max} itens · {active} ligados",
     "SEARCH": "Buscar na base",
     "NEW": "Novo artigo",
@@ -70,8 +80,6 @@
     }
   },
   "CRM_COMPANY_MEMORY": {
-    "PAGE_TITLE": "Memória da empresa",
-    "INTRO": "Fatos curtos que todos os agentes de IA sabem.",
     "NEW": "Novo fato",
     "COUNT": "{count} de {max} fatos, {used} em uso",
     "CONTENT_LABEL": "Fato",

@@ -22,6 +22,14 @@ export const ROUTER_ROUTE_NAMES = [
 
 export const AI_SETTINGS_ROUTE = 'settings_ai';
 
+// Conhecimento da IA: one page, two tabs. The open tab is in the address
+// (?aba=), so a link can open either one.
+export const KNOWLEDGE_TABS = { BASE: 'base', MEMORY: 'memoria' };
+export const knowledgeTab = query =>
+  Object.values(KNOWLEDGE_TABS).includes(query?.aba)
+    ? query.aba
+    : KNOWLEDGE_TABS.BASE;
+
 // The AI agents page used to have tabs (?tab=). Each one is a page now, and
 // the old addresses still open the right one.
 export const OLD_TAB_ROUTES = {
