@@ -969,6 +969,7 @@ pt_BR:
       secret_again: 'O servidor mudou: informe o token ou a chave de novo.'
       encryption_unavailable: 'A criptografia não está configurada neste servidor, então não dá para guardar tokens. Fale com o administrador.'
       test_limit: 'Muitos testes em pouco tempo. Espere um minuto e tente de novo.'
+      list_limit: 'Muitas listagens em pouco tempo. Espere um minuto e tente de novo.'
       kind_invalid: 'Escolha uma API ou um servidor MCP.'
       kind_change: 'Uma ferramenta não muda entre API e servidor MCP. Crie uma nova.'
       url_placeholder_mcp: 'O endereço de um servidor MCP não pode ter {{...}}.'

@@ -143,7 +143,7 @@ RSpec.describe Crm::AiTools::Toolbox do
 
     before do
       allow(Resolv).to receive(:getaddresses).with('mcp.example.com').and_return(['93.184.216.40'])
-      stub_request(:post, 'https://mcp.example.com/mcp').to_rack(server)
+      stub_request(:any, 'https://mcp.example.com/mcp').to_rack(server)
     end
 
     it 'gives the model each allowed tool with the description and schema saved when it was chosen' do
