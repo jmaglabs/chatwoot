@@ -46,6 +46,52 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('AI agents of an inbox', () => {
+    const link = action => ({
+      auditable_type: 'CrmAiAgentInbox',
+      action,
+      user_id: 1,
+      auditable_id: 40,
+      audited_changes: { crm_ai_agent_id: 3, inbox_id: 7 },
+    });
+
+    it('names the agent and the inbox when one is linked or removed', () => {
+      expect(generateLogActionKey(link('create'))).toBe(
+        'AUDIT_LOGS.CRM_AI_AGENT_INBOX.ADD'
+      );
+      expect(generateLogActionKey(link('destroy'))).toBe(
+        'AUDIT_LOGS.CRM_AI_AGENT_INBOX.REMOVE'
+      );
+      expect(
+        generateTranslationPayload(link('create'), agentList)
+      ).toMatchObject({ agentName: 'Agent 1', aiAgentId: 3, inboxId: 7 });
+    });
+
+    it('tells a change of the reply limit from the other changes of an inbox', () => {
+      const item = {
+        auditable_type: 'Inbox',
+        action: 'update',
+        user_id: 1,
+        auditable_id: 7,
+        audited_changes: { ai_reply_limit: [20, 15] },
+      };
+      expect(generateLogActionKey(item)).toBe(
+        'AUDIT_LOGS.INBOX.AI_REPLY_LIMIT'
+      );
+      expect(generateTranslationPayload(item, agentList)).toMatchObject({
+        id: 7,
+        from: 20,
+        to: 15,
+      });
+      expect(
+        generateLogActionKey({
+          ...item,
+          audited_changes: { name: ['a', 'b'] },
+        })
+      ).toBe('AUDIT_LOGS.INBOX.EDIT');
+    });
+  });
+
   describe('generateTranslationPayload', () => {
     it('should handle AccountUser create', () => {
       const auditLogItem = {

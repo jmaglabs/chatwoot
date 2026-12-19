@@ -1,64 +1,62 @@
 <script setup>
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMapGetter } from 'dashboard/composables/store';
-import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import { useAccount } from 'dashboard/composables/useAccount';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
-import { channelName } from '../helpers';
 
-// Inboxes where one AI agent answers.
+// Where one AI agent answers, to read only: it is chosen in the settings of
+// each inbox, with the reply limit.
 defineProps({
-  ids: { type: Array, required: true },
-  disabled: { type: Boolean, default: false },
-  // Bumped when a change is refused, so the checkbox redraws.
-  revision: { type: Number, default: 0 },
+  inboxes: { type: Array, required: true },
 });
-const emit = defineEmits(['toggle']);
 
 const { t } = useI18n();
-const allInboxes = useMapGetter('inboxes/getInboxes');
+const { accountScopedRoute } = useAccount();
 
-const inboxes = computed(() =>
-  [...(allInboxes.value || [])].sort((first, second) =>
-    (first.name || '').localeCompare(second.name || '', undefined, {
-      sensitivity: 'base',
-    })
-  )
-);
+const inboxRoute = inbox =>
+  accountScopedRoute('settings_inbox_show', {
+    inboxId: inbox.id,
+    tab: 'bot-configuration',
+  });
 </script>
 
 <template>
-  <section class="flex flex-col gap-2">
-    <h2 class="mb-0 text-sm font-medium text-n-slate-12">
-      {{ t('CRM_AI_AGENTS.FORM.INBOXES') }}
-    </h2>
-    <p class="mb-0 text-xs text-n-slate-11">
-      {{ t('CRM_AI_AGENTS.FORM.INBOXES_HELP') }}
-    </p>
-    <p v-if="!inboxes.length" class="mb-0 text-sm text-n-slate-11">
-      {{ t('CRM_AI_AGENTS.FORM.NO_INBOXES') }}
-    </p>
-    <ul
-      v-else
-      class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+  <section
+    v-if="inboxes.length"
+    data-testid="ai-agent-inboxes"
+    class="flex flex-wrap items-center text-sm gap-x-3 gap-y-2 text-n-slate-11"
+  >
+    <span>{{ t('CRM_AI_AGENTS.FORM.ANSWERS_IN') }}</span>
+    <router-link
+      v-for="inbox in inboxes"
+      :key="inbox.id"
+      data-testid="ai-agent-inbox"
+      :to="inboxRoute(inbox)"
+      class="inline-flex items-center max-w-full min-w-0 gap-1.5 font-medium underline text-n-slate-12"
     >
-      <li v-for="inbox in inboxes" :key="`${inbox.id}-${revision}`">
-        <label
-          data-testid="ai-agent-inbox"
-          class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-n-slate-12"
-        >
-          <Checkbox
-            :model-value="ids.includes(inbox.id)"
-            :disabled="disabled"
-            @update:model-value="checked => emit('toggle', inbox.id, checked)"
-          />
-          <ChannelIcon :inbox="inbox" class="flex-shrink-0 size-4" />
-          <span class="min-w-0 break-words">{{ inbox.name }}</span>
-          <span class="text-xs shrink-0 ms-auto text-n-slate-11">
-            {{ channelName(inbox.channel_type) }}
-          </span>
-        </label>
-      </li>
-    </ul>
+      <ChannelIcon :inbox="inbox" class="shrink-0 size-4" />
+      <span class="min-w-0 break-words">{{ inbox.name }}</span>
+    </router-link>
+  </section>
+  <section
+    v-else
+    data-testid="ai-agent-no-inbox"
+    class="flex items-start gap-3 px-4 py-3 text-sm rounded-xl bg-n-blue-3 text-n-slate-12"
+  >
+    <Icon icon="i-lucide-inbox" class="mt-0.5 size-4 shrink-0" />
+    <div class="flex flex-col min-w-0 gap-1">
+      <p class="mb-0 font-medium">
+        {{ t('CRM_AI_AGENTS.FORM.CHOOSE_INBOX') }}
+      </p>
+      <p class="mb-0 text-n-slate-11">
+        {{ t('CRM_AI_AGENTS.FORM.CHOOSE_INBOX_HELP') }}
+      </p>
+      <router-link
+        :to="accountScopedRoute('settings_inbox_list')"
+        class="font-medium underline text-n-slate-12"
+      >
+        {{ t('CRM_AI_AGENTS.FORM.OPEN_INBOXES') }}
+      </router-link>
+    </div>
   </section>
 </template>

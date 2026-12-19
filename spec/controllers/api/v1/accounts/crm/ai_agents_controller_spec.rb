@@ -15,22 +15,20 @@ RSpec.describe 'CRM AI agents API', type: :request do
 
   before { create(:crm_ai_provider_key, account: account) }
 
-  it 'creates and lists an agent with its inboxes' do
+  it 'creates and lists an agent' do
     item = create(:crm_knowledge_item, account: account)
     params = { name: 'Luna', role: 'triage', **choice, routing_description: 'Recebe todo cliente', instructions: 'Seja breve.',
-               knowledge_scope: 'selected', knowledge_item_ids: [item.id], inbox_ids: [inbox.id],
+               knowledge_scope: 'selected', knowledge_item_ids: [item.id],
                capabilities: %w[handoff move_card], handoff_team_id: team.id, handoff_assignee_id: agent_user.id,
-               handoff_message: 'Um momento.', max_replies_per_conversation: 10 }
+               handoff_message: 'Um momento.' }
     post path, params: params, headers: admin.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:created)
     body = response.parsed_body['payload']
     expect(body).to include('name' => 'Luna', 'role' => 'triage', 'routing_description' => 'Recebe todo cliente',
-                            'inbox_ids' => [inbox.id], 'handoff_team_id' => team.id,
-                            'handoff_assignee_id' => agent_user.id, 'max_replies_per_conversation' => 10,
+                            'inbox_ids' => [], 'handoff_team_id' => team.id, 'handoff_assignee_id' => agent_user.id,
                             'knowledge_scope' => 'selected', 'knowledge_item_ids' => [item.id], 'knowledge_file_ids' => [],
                             'capabilities' => %w[handoff move_card])
-    expect(body['inboxes'].first).to include('id' => inbox.id, 'channel_type' => inbox.channel_type)
     id = body['id']
 
     get path, headers: admin.create_new_auth_token
@@ -81,12 +79,23 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(response.parsed_body['payload']).to include('name' => 'Luna', 'provider' => 'openai', 'provider_ready' => false)
   end
 
-  it 'updates the inboxes and deletes the agent' do
+  it 'shows the inboxes and ignores changes to them and to the reply limit, which are settings of the inbox' do
     agent = create(:crm_ai_agent, account: account)
     agent.crm_ai_agent_inboxes.create!(inbox: inbox)
 
-    patch "#{path}/#{agent.id}", params: { name: 'Luna 2', inbox_ids: [] }, headers: admin.create_new_auth_token, as: :json
-    expect(response.parsed_body['payload']).to include('name' => 'Luna 2', 'inbox_ids' => [])
+    patch "#{path}/#{agent.id}", params: { name: 'Luna 2', inbox_ids: [], max_replies_per_conversation: 5 },
+                                 headers: admin.create_new_auth_token, as: :json
+
+    body = response.parsed_body['payload']
+    expect(body).to include('name' => 'Luna 2', 'inbox_ids' => [inbox.id])
+    expect(body['inboxes']).to eq([{ 'id' => inbox.id, 'name' => inbox.name, 'channel_type' => inbox.channel_type }])
+    expect(body).not_to have_key('max_replies_per_conversation')
+    expect(inbox.reload.ai_reply_limit).to eq(20)
+  end
+
+  it 'deletes the agent' do
+    agent = create(:crm_ai_agent, account: account)
+    agent.crm_ai_agent_inboxes.create!(inbox: inbox)
 
     delete "#{path}/#{agent.id}", headers: admin.create_new_auth_token
     expect(response).to have_http_status(:no_content)
@@ -112,37 +121,13 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(CrmAiAgent.count).to eq(0)
   end
 
-  it 'refuses inboxes, teams and agents of another account' do
-    foreign_inbox = create(:inbox, account: other_account)
-    post path, params: { name: 'X', **choice, inbox_ids: [foreign_inbox.id] }, headers: admin.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(CrmAiAgent.count).to eq(0)
-
+  it 'refuses teams and agents of another account' do
     foreign_team = create(:team, account: other_account)
     post path, params: { name: 'X', **choice, handoff_team_id: foreign_team.id }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
 
     post path, params: { name: 'X', **choice, handoff_assignee_id: other_admin.id }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-  end
-
-  it 'refuses an inbox that uses an external bot (one mode per inbox)' do
-    AgentBotInbox.create!(inbox: inbox, agent_bot: create(:agent_bot, account: account))
-    post path, params: { name: 'Y', **choice, inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
-
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['message']).to include('Agent Bot')
-    expect(CrmAiAgent.count).to eq(0)
-  end
-
-  it 'allows several agents in an inbox but only one triage agent' do
-    create(:crm_ai_agent, account: account, role: 'triage').crm_ai_agent_inboxes.create!(inbox: inbox)
-    post path, params: { name: 'Y', **choice, inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:created)
-    post path, params: { name: 'Z', **choice, role: 'triage', inbox_ids: [inbox.id] }, headers: admin.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.triage_taken'))
-    expect(CrmAiAgent.where(name: 'Z')).to be_empty
   end
 
   it 'sets and replaces the agents an agent can pass the conversation to' do

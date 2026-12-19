@@ -952,6 +952,7 @@ en:
       team_invalid: 'Choose a team of this account.'
       assignee_invalid: 'Choose an agent of this account.'
       invalid_inbox: 'Choose inboxes of this account.'
+      agent_gone: 'One of the AI agents no longer exists. Refresh the page and choose again.'
       inbox_taken: 'One of the inboxes already has another AI agent.'
       role_invalid: 'Choose the agent role: triage or specialist.'
       model_invalid: 'Enter a valid model identifier without spaces.'
