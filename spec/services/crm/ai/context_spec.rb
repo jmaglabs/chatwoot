@@ -27,6 +27,21 @@ RSpec.describe Crm::Ai::Context do
     expect(memory).not_to include('Outro contato')
   end
 
+  it 'starts with the company memory, whatever the agent may read of the base' do
+    create(:crm_company_memory, account: account, content: 'Rua das Flores, 10.')
+    create(:crm_company_memory, account: account, content: 'Promoção de Natal.', valid_until: 1.week.ago.to_date)
+    create(:crm_company_memory, content: 'Outra empresa.')
+    create(:crm_knowledge_item, account: account, title: 'Entrega', content: 'Até 5 dias úteis.')
+    agent = create(:crm_ai_agent, account: account, knowledge_scope: 'selected',
+                                  knowledge_item_ids: [create(:crm_knowledge_item, account: account, title: 'Trocas', content: '30 dias.').id])
+
+    company, knowledge = context(agent: agent).sections
+
+    expect(company).to start_with('## Company memory').and end_with("\n- Rua das Flores, 10.")
+    expect(knowledge).to include('Trocas')
+    expect(knowledge).not_to include('Entrega')
+  end
+
   it 'picks the articles that match the customer words first when the base is too long' do
     stub_const("#{described_class}::KNOWLEDGE_CHARS", 200)
     filler = 'x' * 120

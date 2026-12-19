@@ -1661,6 +1661,19 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.index ["followup_flow_id"], name: "index_crm_campaigns_on_followup_flow_id"
   end
 
+  create_table "crm_company_memories", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.text "content", null: false
+    t.boolean "active", default: true, null: false
+    t.date "valid_until"
+    t.string "source", limit: 20, default: "manual", null: false
+    t.bigint "created_by_id"
+    t.bigint "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_crm_company_memories_on_account_created"
+  end
+
   create_table "crm_contact_memories", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "contact_id", null: false
@@ -1935,6 +1948,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "crm_ai_agent_id"
+    t.bigint "company_memory_id"
     t.index ["account_id", "status", "created_at"], name: "index_crm_knowledge_suggestions_on_account_status_created"
     t.index ["contact_id"], name: "index_crm_knowledge_suggestions_on_contact_id"
     t.index ["crm_ai_agent_id"], name: "index_crm_knowledge_suggestions_on_crm_ai_agent_id"
@@ -3297,6 +3311,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
   add_foreign_key "crm_campaigns", "crm_followup_flows", column: "followup_flow_id", on_delete: :nullify
   add_foreign_key "crm_campaigns", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_campaigns", "users", column: "started_by_id", on_delete: :nullify
+  add_foreign_key "crm_company_memories", "accounts", on_delete: :cascade
+  add_foreign_key "crm_company_memories", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "crm_company_memories", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "crm_contact_memories", "accounts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "contacts", on_delete: :cascade
   add_foreign_key "crm_contact_memories", "conversations", column: "source_conversation_id", on_delete: :nullify
@@ -3355,6 +3372,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
   add_foreign_key "crm_knowledge_suggestions", "contacts", on_delete: :cascade
   add_foreign_key "crm_knowledge_suggestions", "conversations", column: "source_conversation_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "crm_ai_agents", on_delete: :cascade
+  add_foreign_key "crm_knowledge_suggestions", "crm_company_memories", column: "company_memory_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "crm_contact_memories", column: "contact_memory_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "crm_knowledge_items", column: "knowledge_item_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "users", column: "reviewed_by_id", on_delete: :nullify

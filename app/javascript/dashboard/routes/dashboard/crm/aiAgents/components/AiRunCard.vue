@@ -101,6 +101,7 @@ const STEP_TEXTS = {
       step.agent
         ? t('CRM_AI_RUNS.STEPS.CONTEXT_BY', step)
         : t('CRM_AI_RUNS.STEPS.CONTEXT', step),
+      step.company ? t('CRM_AI_RUNS.STEPS.CONTEXT_COMPANY', step) : '',
       step.files ? t('CRM_AI_RUNS.STEPS.CONTEXT_FILES', step) : '',
     ]
       .filter(Boolean)

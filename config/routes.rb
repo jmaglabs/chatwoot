@@ -174,6 +174,7 @@ Rails.application.routes.draw do
               get :download, on: :member
             end
             resources :contact_memories, only: [:index, :create, :update, :destroy]
+            resources :company_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]
             resources :knowledge_suggestions, only: [:index] do
               member do
