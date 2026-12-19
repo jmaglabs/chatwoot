@@ -81,6 +81,13 @@
       "FAILED": "O roteador {router} não conseguiu escolher ({error}). Quem atendeu: {agent}.",
       "PASSED": "O roteador {router} não mudou nada: a conversa foi passada para {agent} de propósito."
     },
+    "DESTINATION": {
+      "CREATED": "Criou o card em {stage}, destino da intenção.",
+      "MOVED": "Moveu o card para {stage}, destino da intenção.",
+      "AHEAD": "Não moveu o card para {stage}: ele já está numa etapa seguinte.",
+      "CLOSED": "Não moveu o card para {stage}: ele já está encerrado.",
+      "FAILED": "Não conseguiu levar o card para {stage}. O agente atendeu mesmo assim."
+    },
     "ACTIONS": {
       "CARD_MOVED": "Moveu o card para {detail}.",
       "STAGE_UNAVAILABLE": "Tentou mover o card, mas a etapa não existe ou não é desta caixa.",

@@ -167,6 +167,64 @@ RSpec.describe Crm::AiAgents::RouterTurn do
     expect(current).to be_nil
   end
 
+  describe 'destination of the intent' do
+    let(:funnel) { create(:crm_funnel, :with_stages, account: account, name: 'Cobrança') }
+    let(:first_stage) { funnel.stages.first }
+    let(:second_stage) { funnel.stages.second }
+    let(:card) { CrmTask.find_by(conversation: conversation, funnel: funnel) }
+
+    before { router.intents.first.update!(destination_stage: second_stage) }
+
+    it 'takes the card to the stage of the intent before the agent answers' do
+      allow(writer).to receive(:chat) do
+        expect(card.stage).to eq(second_stage)
+        success('Claro!')
+      end
+      sorted(1)
+      customer_says('Quero meu boleto')
+
+      expect(to_customer).to eq([[finance.agent_bot, 'Claro!']])
+      expect(run.steps.pluck('type')).to eq(%w[router destination context model reply])
+      expect(run.steps.find { |item| item['type'] == 'destination' }).to include('result' => 'created', 'stage' => 'Cobrança › Em andamento')
+    end
+
+    it 'does not move the card again at each message of the same subject, so a person can move it back' do
+      sorted(1)
+      customer_says('Quero meu boleto')
+      card.place!(first_stage, 0)
+      customer_says('E a segunda via?')
+
+      expect(card.reload.stage).to eq(first_stage)
+      expect(run.steps.pluck('type')).not_to include('destination')
+    end
+
+    it 'never takes a card back' do
+      router.intents.first.update!(destination_stage: first_stage)
+      create(:crm_task, funnel: funnel, stage: second_stage, conversation: conversation)
+      sorted(1)
+      customer_says('Quero meu boleto')
+
+      expect(card.reload.stage).to eq(second_stage)
+      expect(run.steps.find { |item| item['type'] == 'destination' }).to include('result' => 'ahead')
+    end
+
+    it 'answers anyway when the card cannot be written' do
+      allow_any_instance_of(CrmTask).to receive(:place!).and_raise(ActiveRecord::StatementInvalid) # rubocop:disable RSpec/AnyInstance
+      sorted(1)
+      customer_says('Quero meu boleto')
+
+      expect(to_customer).to eq([[finance.agent_bot, 'Claro!']])
+      expect(run.steps.find { |item| item['type'] == 'destination' }).to include('result' => 'failed')
+    end
+
+    it 'does nothing in doubt' do
+      sorted(1, 0.3)
+      customer_says('Oi')
+
+      expect(card).to be_nil
+    end
+  end
+
   describe 'audios and photos' do
     let(:transcriber) { instance_double(Crm::Ai::Transcriber) }
     let(:audio) { [:audio, file_fixture('audio/tone.ogg').binread] }

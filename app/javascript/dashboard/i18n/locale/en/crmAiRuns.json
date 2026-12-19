@@ -81,6 +81,13 @@
       "FAILED": "The router {router} could not choose ({error}). Who answered: {agent}.",
       "PASSED": "The router {router} changed nothing: the conversation was passed to {agent} on purpose."
     },
+    "DESTINATION": {
+      "CREATED": "Created the card in {stage}, destination of the intent.",
+      "MOVED": "Moved the card to {stage}, destination of the intent.",
+      "AHEAD": "Did not move the card to {stage}: it is already in a later stage.",
+      "CLOSED": "Did not move the card to {stage}: it is already closed.",
+      "FAILED": "Could not take the card to {stage}. The agent answered anyway."
+    },
     "ACTIONS": {
       "CARD_MOVED": "Moved the card to {detail}.",
       "STAGE_UNAVAILABLE": "Tried to move the card, but the stage does not exist or is not of this inbox.",

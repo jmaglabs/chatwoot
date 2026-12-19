@@ -125,6 +125,12 @@ const STEP_TEXTS = {
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     return t(`CRM_AI_RUNS.ROUTER.${step.reason.toUpperCase()}`, values);
   },
+  // The card went to the destination stage of the intent.
+  destination: step =>
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    t(`CRM_AI_RUNS.DESTINATION.${step.result.toUpperCase()}`, {
+      stage: step.stage,
+    }),
   audio: step =>
     step.error
       ? t('CRM_AI_RUNS.STEPS.AUDIO_ERROR', {

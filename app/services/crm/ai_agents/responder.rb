@@ -61,7 +61,7 @@ class Crm::AiAgents::Responder
     return agent if !turn.router? || reading.problem(agent) || outdated?(agent)
 
     choice = turn.choose(reading.history(agent))
-    @conversation.with_lock do
+    chosen = @conversation.with_lock do
       @conversation.reload
       @run.router(choice)
       current = @guard.agent
@@ -70,10 +70,23 @@ class Crm::AiAgents::Responder
       # Meanwhile the conversation got another agent, or the chosen one was turned off.
       current.id == agent.id && choice.agent.reload.enabled? ? hand_to(choice, turn) : current
     end
+    take_card(chosen)
+    chosen
+  end
+
+  # Before the agent answers, so it already sees the card where the intent put it.
+  def take_card(chosen)
+    stage = @destination
+    @destination = nil
+    return if chosen.nil? || stage.nil?
+
+    destination = Crm::AiAgents::RouterDestination.new(@conversation, stage)
+    @run.destination(destination.apply, destination.label)
   end
 
   def hand_to(choice, turn)
     turn.apply!(choice, @message.id)
+    @destination = turn.destination(choice)
     @came_from = choice.from
     @guard.passed_on!
     choice.agent

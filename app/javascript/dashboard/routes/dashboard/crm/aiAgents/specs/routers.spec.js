@@ -41,6 +41,7 @@ describe('routers', () => {
           name: 'Financeiro',
           description: 'Boletos',
           examples: ['meu boleto', 'segunda via'],
+          stage_id: 7,
         },
       ],
     };
@@ -52,6 +53,9 @@ describe('routers', () => {
       'meu boleto',
       'pix',
     ]);
+
+    form.intents[0].stage_id = '';
+    expect(buildRouter(form).intents[0].stage_id).toBeNull();
   });
 
   it('fills a subject with its agent, without touching what was written', () => {
