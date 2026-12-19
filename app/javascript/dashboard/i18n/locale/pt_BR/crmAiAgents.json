@@ -396,7 +396,7 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alertas",
     "TITLE": "Central de alertas",
-    "DESCRIPTION": "Tudo o que a IA passou para a equipe: conversas transferidas para uma pessoa e casos que a IA abriu. Assuma para responder; numa conversa transferida a IA fica em silêncio até alguém devolvê-la. Os administradores também veem aqui quando o gasto de IA chega perto do limite do mês.",
+    "DESCRIPTION": "Conversas e casos que a IA passou para a equipe. Assuma para responder; a IA fica em silêncio até alguém devolver.",
     "TABS": {
       "OPEN": "Novos",
       "ACKNOWLEDGED": "Atendendo",
@@ -426,6 +426,7 @@
     },
     "FILTER": {
       "LABEL": "Filtrar por tipo",
+      "TYPE": "Tipo:",
       "ALL": "Todos",
       "HANDOFF": "Passou para a equipe",
       "CASE": "Caso aberto pela IA",
