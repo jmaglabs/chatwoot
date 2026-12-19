@@ -10,7 +10,7 @@ RSpec.describe Crm::AiTools::McpCall do
   before do
     allow(Resolv).to receive(:getaddresses).and_call_original
     allow(Resolv).to receive(:getaddresses).with('mcp.example.com').and_return(['93.184.216.40'])
-    stub_request(:post, 'https://mcp.example.com/mcp').to_rack(server)
+    stub_request(:any, 'https://mcp.example.com/mcp').to_rack(server)
   end
 
   def call(name = 'get_order', arguments = { 'order_id' => 'A1' })

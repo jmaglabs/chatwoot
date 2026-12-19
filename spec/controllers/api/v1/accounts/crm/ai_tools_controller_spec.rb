@@ -124,7 +124,7 @@ RSpec.describe 'CRM AI tools API', type: :request do
       server.tools = [{ name: 'get_order', title: 'Consultar pedido', description: 'Consulta um pedido.', annotations: { readOnlyHint: true },
                         inputSchema: { type: 'object', properties: { order_id: { type: 'string' } } } },
                       { name: 'nome com espaço', inputSchema: {} }]
-      stub_request(:post, 'https://mcp.example.com/mcp').to_rack(server)
+      stub_request(:any, 'https://mcp.example.com/mcp').to_rack(server)
     end
 
     it 'lists the tools of the server on the form, without saving, and with the saved secret' do
@@ -146,6 +146,47 @@ RSpec.describe 'CRM AI tools API', type: :request do
       post "#{path}/discover", params: mcp_params, headers: headers, as: :json
       expect(response.parsed_body['payload']).to include('ok' => false, 'status' => 'unauthorized', 'tools' => [])
       expect(response.body).not_to include('token-ficticio')
+    end
+
+    it 'lists with only the address and the access of the server, and ends the session' do
+      post "#{path}/discover", params: mcp_params.except(:name, :description), headers: headers, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload']).to include('ok' => true, 'status' => 'ok')
+      expect(response.parsed_body['payload']['tools'].pluck('name')).to eq(['get_order'])
+      expect(server.closed.pluck(:session)).to eq([CrmAiMcpServer::SESSION])
+
+      post "#{path}/discover", params: mcp_params.merge(name: '', description: '', url: ''), headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body).to include('message' => CrmAiTool.error_text(:url_blank), 'attributes' => ['url'])
+    end
+
+    it 'answers a wrong form in the language of the account' do
+      account.update!(locale: 'pt_BR')
+      post "#{path}/discover", params: mcp_params.merge(url: ''), headers: headers, as: :json
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_tools.errors.url_blank', locale: :pt_BR))
+
+      account.update!(locale: 'en')
+      post "#{path}/discover", params: mcp_params.merge(url: ''), headers: headers, as: :json
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_tools.errors.url_blank', locale: :en))
+      expect(I18n.t('crm_ai_tools.errors.url_blank', locale: :en)).not_to eq(I18n.t('crm_ai_tools.errors.url_blank', locale: :pt_BR))
+    end
+
+    it 'has its own limit of lists per minute, apart from the tests' do
+      stub_const('Crm::AiTools::Tester::MAX_PER_MINUTE', 1)
+      stub_const('Crm::AiTools::Tester::MAX_LISTS_PER_MINUTE', 2)
+      2.times do
+        post "#{path}/discover", params: mcp_params, headers: headers, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+
+      post "#{path}/discover", params: mcp_params, headers: headers, as: :json
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.parsed_body['message']).to eq(CrmAiTool.error_text(:list_limit))
+
+      stub_request(:get, 'https://api.example.com/orders/A1').to_return(status: 200, body: '{}', headers: json)
+      post "#{path}/test", params: params.merge(arguments: { order_id: 'A1' }), headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
     end
 
     it 'saves the chosen tools and never shows the secret' do

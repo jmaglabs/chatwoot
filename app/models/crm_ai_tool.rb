@@ -55,6 +55,8 @@ class CrmAiTool < ApplicationRecord
   MAX_BODY_TEMPLATE = 4_000
   MAX_SECRET = 2_000
   HINT_LENGTH = 4
+  # Validation context of "Listar ferramentas" (Crm::AiTools::Tester#discover).
+  LISTING = :tool_listing
   PARAMETER_NAME = /\A[a-z][a-z0-9_]{0,39}\z/
   HEADER_NAME = /\A[A-Za-z0-9-]{1,80}\z/
   # Headers that the request itself sets, or that would change how it travels.
@@ -71,14 +73,17 @@ class CrmAiTool < ApplicationRecord
   audited associated_with: :account, only: AUDITED_ATTRIBUTES.map(&:to_sym), on: %i[create update destroy]
 
   validates :kind, inclusion: { in: KINDS, message: ->(*) { error_text(:kind_invalid) } }
-  validates :name, presence: { message: ->(*) { error_text(:name_blank) } },
-                   length: { maximum: MAX_NAME, message: ->(*) { error_text(:name_long) } }
-  validates :description, presence: { message: ->(*) { error_text(:description_blank) } },
-                          length: { maximum: MAX_DESCRIPTION, message: ->(*) { error_text(:description_long) } }
+  # Listing the tools of a server MCP (LISTING) needs only where it is and how to get in.
+  with_options unless: :listing? do
+    validates :name, presence: { message: ->(*) { error_text(:name_blank) } },
+                     length: { maximum: MAX_NAME, message: ->(*) { error_text(:name_long) } }
+    validates :description, presence: { message: ->(*) { error_text(:description_blank) } },
+                            length: { maximum: MAX_DESCRIPTION, message: ->(*) { error_text(:description_long) } }
+    validate :name_unique
+  end
   validates :http_method, inclusion: { in: METHODS, message: ->(*) { error_text(:method_invalid) } }
   validates :auth_type, inclusion: { in: AUTH_TYPES, message: ->(*) { error_text(:auth_invalid) } }
   validates :body_template, length: { maximum: MAX_BODY_TEMPLATE, message: ->(*) { error_text(:body_long) } }
-  validate :name_unique
   validate :within_account_limit, on: :create
   validate :url_allowed
   validate :parameters_valid
@@ -110,6 +115,10 @@ class CrmAiTool < ApplicationRecord
 
   def parameter_names
     parameters.pluck('name')
+  end
+
+  def listing?
+    validation_context == LISTING
   end
 
   private
