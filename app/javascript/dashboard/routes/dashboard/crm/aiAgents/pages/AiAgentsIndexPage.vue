@@ -161,13 +161,27 @@ onMounted(load);
     </div>
     <template v-else>
       <section class="flex flex-col gap-3">
-        <p
+        <div
           v-if="!agents.length"
-          data-testid="ai-agents-empty"
-          class="py-6 mb-0 text-sm text-center text-n-slate-11"
+          class="flex flex-col items-center gap-3 py-6 text-center"
         >
-          {{ t('CRM_AI_AGENTS.LIST.EMPTY') }}
-        </p>
+          <p
+            data-testid="ai-agents-empty"
+            class="mb-0 text-sm text-n-slate-11 break-words"
+          >
+            {{ t('CRM_AI_AGENTS.LIST.EMPTY') }}
+          </p>
+          <Button
+            data-testid="ai-agents-guide"
+            :label="t('CRM_SETUP.GUIDE.OPEN')"
+            icon="i-lucide-book-open"
+            slate
+            faded
+            size="sm"
+            type="button"
+            @click="router.push(accountScopedRoute(ROUTES.SETUP_GUIDE))"
+          />
+        </div>
         <ul
           v-else
           class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"

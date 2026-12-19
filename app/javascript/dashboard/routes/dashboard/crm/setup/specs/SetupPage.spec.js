@@ -301,6 +301,23 @@ describe('Configuração inicial', () => {
     );
   });
 
+  it('opens the full guide in another tab from the last step', async () => {
+    const wrapper = await mountPage();
+
+    await click(wrapper, 'setup-step-done');
+    await click(wrapper, 'setup-done-guide');
+
+    expect(mocks.resolve).toHaveBeenCalledWith({
+      name: 'crm_setup_guide',
+      params: { accountId: 1 },
+    });
+    expect(window.open).toHaveBeenCalledWith(
+      '/app/crm_setup_guide',
+      '_blank',
+      'noopener'
+    );
+  });
+
   it('can be left at any step', async () => {
     const wrapper = await mountPage();
 

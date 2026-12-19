@@ -119,6 +119,68 @@
       "NEXT_ON": "Turn the agent on. From then on it answers real customers.",
       "NEXT_WATCH": "Follow it in the Alerts center and in AI usage.",
       "OPEN_AGENTS": "Open AI agents"
+    },
+    "GUIDE": {
+      "OPEN": "See the full step-by-step guide",
+      "TITLE": "Step by step: turn the AI on",
+      "DESCRIPTION": "From the first visit to the first AI agent answering customers. It works for any new account.",
+      "OPEN_SETUP": "Open Initial setup",
+      "EXAMPLES_NOTE": "The examples on this page are made up. Replace them with your company's details.",
+      "STEPS": {
+        "OPEN": {
+          "TITLE": "Open the Initial setup",
+          "WHERE": "It opens by itself on an administrator's first visit. Later: AI agent › AI agents › Initial setup.",
+          "TEXT": "There are four steps: Channels, AI, First agent and Done. You can use Skip this step and come back whenever you want. Leave setup deletes nothing."
+        },
+        "CHANNELS": {
+          "TITLE": "Channels: connect where customers talk to you",
+          "WHERE": "Channels step › What do you want to connect?",
+          "TEXT": "Click a channel (WhatsApp, website, email and others). It opens in another tab; when you are done, come back and click Refresh list. Each channel becomes an inbox. You can also connect it later in Settings › Inboxes."
+        },
+        "KEY": {
+          "TITLE": "AI: add the provider key",
+          "WHERE": "AI step, or Settings › Artificial intelligence",
+          "TEXT": "Click Add key, paste the API key of your OpenAI, Anthropic or Gemini account and click Save key. The provider charges the cost to that key. Once saved, the screen only shows its last characters."
+        },
+        "BUDGET": {
+          "TITLE": "AI: set a monthly limit",
+          "WHERE": "AI step › Monthly limit (optional), or AI agent › AI usage › Costs and usage",
+          "TEXT": "Fill in Limit per month (US$), for example 10.00, and click Save limit. When the estimated spend reaches the limit, the AI stops until next month. In Costs and usage you also choose, in Alert at (% of the limit), when you get the warning."
+        },
+        "ASSISTANT": {
+          "TITLE": "First agent: use the assistant",
+          "WHERE": "First agent step › Setup assistant (shown once the key is saved)",
+          "TEXT": "Answer the questions about the company and click Generate proposal. In Review the proposal, edit the Company memory facts, the Knowledge base texts and the agent, then click Create. The assistant uses your key: the cost goes into AI usage and the monthly limit. Do not share passwords, keys or customer data.",
+          "EXAMPLE": "Made-up answer: \"We are Example Store, we sell clothes online and answer Monday to Friday, 9 am to 6 pm.\""
+        },
+        "MANUAL": {
+          "TITLE": "Or set it up yourself",
+          "WHERE": "First agent step › Rather set it up yourself?",
+          "TEXT": "In Open AI knowledge, add short facts to the Company memory (New fact) and longer texts to the Knowledge base (Send file or New article). Then, in Create agent, fill in the Name, the Instructions and who gets the conversation in Pass to a person. The agent only answers with what is in the AI knowledge.",
+          "EXAMPLE": "Made-up fact: \"Free shipping on orders over $40.\" Made-up instruction: \"You are Bia, the assistant of Example Store. Answer briefly and kindly. If you do not know, pass to a person.\""
+        },
+        "DONE": {
+          "TITLE": "Done: check what is left",
+          "WHERE": "Done step",
+          "TEXT": "The list shows Channels connected, AI key saved, Monthly limit set (optional) and First agent created. The title says All set here when nothing required is missing, or Check what is left. Click Finish."
+        },
+        "TEST": {
+          "TITLE": "Test without real customers",
+          "WHERE": "AI agent › AI agents › open the agent › Test tab",
+          "TEXT": "The agent starts turned off. Write like a customer and read the answer. Nothing is sent to anyone and no action happens, but the test uses the key (the screen shows its estimated cost). Ask 5 to 10 real questions, including one that is not in the AI knowledge, and use Start over between topics.",
+          "EXAMPLE": "Made-up question: \"How long does delivery take?\""
+        },
+        "INBOX": {
+          "TITLE": "Put the agent in an inbox and turn it on",
+          "WHERE": "Settings › Inboxes › open the inbox › AI agents and bots tab",
+          "TEXT": "Choose Internal AI agents and, in Agent or router, your agent. Set the Reply limit per conversation (for example 10) and save it. Then click Turn this agent on: from then on it answers real customers. Start with a quiet inbox. To turn it off, use the On / Off switch in the AI agents list."
+        },
+        "WATCH": {
+          "TITLE": "Follow up and adjust",
+          "WHERE": "AI agent › Alerts (Alerts center) and AI agent › AI usage",
+          "TEXT": "In the Alerts center, answer the conversations the AI passed to the team. In AI usage, see what it did (Runs) and how much it spent (Costs and usage). What the AI did not know, add to the AI knowledge. To change the agent: Save draft, Test and Publish; customers only see the published version."
+        }
+      }
     }
   }
 }
