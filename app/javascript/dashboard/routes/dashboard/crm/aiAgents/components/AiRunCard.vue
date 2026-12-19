@@ -112,6 +112,13 @@ const STEP_TEXTS = {
           error: aiErrorLabel(t, step.error),
         })
       : t('CRM_AI_RUNS.STEPS.MODEL', { agent: step.agent }),
+  audio: step =>
+    step.error
+      ? t('CRM_AI_RUNS.STEPS.AUDIO_ERROR', {
+          agent: step.agent,
+          error: aiErrorLabel(t, step.error),
+        })
+      : t('CRM_AI_RUNS.STEPS.AUDIO', { agent: step.agent }),
   transfer: step => t('CRM_AI_RUNS.STEPS.TRANSFER', step),
   handoff: step =>
     t('CRM_AI_RUNS.STEPS.HANDOFF', {
@@ -128,14 +135,19 @@ const STEP_TEXTS = {
     }),
 };
 const stepText = step => STEP_TEXTS[step.type]?.(step) || step.type;
-const usageText = step =>
-  t('CRM_AI_RUNS.STEPS.USAGE', {
+const usageText = step => {
+  const usage = {
     model: step.model,
     input: step.input_tokens,
     output: step.output_tokens,
     cost: money(step.cost_cents),
     seconds: seconds(step.latency_ms),
-  });
+  };
+  // Audio is charged by the minute at some providers.
+  return step.type === 'audio'
+    ? t('CRM_AI_RUNS.STEPS.AUDIO_USAGE', usage)
+    : t('CRM_AI_RUNS.STEPS.USAGE', usage);
+};
 
 const toggle = async () => {
   isOpen.value = !isOpen.value;
@@ -262,7 +274,7 @@ const toggle = async () => {
           >
             {{ stepText(step) }}
             <span
-              v-if="step.type === 'model' && step.model"
+              v-if="['model', 'audio'].includes(step.type) && step.model"
               class="block text-xs text-n-slate-11"
             >
               {{ usageText(step) }}

@@ -1,6 +1,16 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
+// What matters in the configuration of an agent to read an audio or a photo.
+const MEDIA_CONFIG = [
+  'provider',
+  'model',
+  'handoff_message',
+  'hear_audio',
+  'see_images',
+  'route_agent_ids',
+];
+
 // CRM AI agents of the account and the conversations they passed to people.
 class CrmAiAgentsAPI extends ApiClient {
   constructor() {
@@ -24,6 +34,21 @@ class CrmAiAgentsAPI extends ApiClient {
   // uses the credits of the account's AI key.
   test(id, data) {
     return axios.post(`${this.url}/${id}/test`, data);
+  }
+
+  // An audio or a photo for the same conversation: the audio comes back as
+  // text, the photo as a token. answeringId: agent that received it, if any.
+  testMedia(id, { file, config, answeringId }) {
+    const data = new FormData();
+    data.append('file', file);
+    if (answeringId) data.append('answering_id', answeringId);
+    MEDIA_CONFIG.forEach(key =>
+      [config[key] ?? ''].flat().forEach(value => {
+        const name = Array.isArray(config[key]) ? `[${key}][]` : `[${key}]`;
+        data.append(`config${name}`, value);
+      })
+    );
+    return axios.post(`${this.url}/${id}/test_media`, data);
   }
 
   getVersions(id) {

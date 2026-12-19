@@ -31,6 +31,7 @@
     },
     "FEATURES": {
       "AGENT": "AI agent",
+      "AUDIO_TRANSCRIPTION": "Audio to text",
       "ROUTER": "Router",
       "REPLY_SUGGESTION": "Reply suggestion",
       "CLASSIFY_REPLY": "Reply classification",

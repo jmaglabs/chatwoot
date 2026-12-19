@@ -31,6 +31,7 @@
     },
     "FEATURES": {
       "AGENT": "Agente de IA",
+      "AUDIO_TRANSCRIPTION": "Áudio em texto",
       "ROUTER": "Roteador",
       "REPLY_SUGGESTION": "Sugestão de resposta",
       "CLASSIFY_REPLY": "Classificação de resposta",

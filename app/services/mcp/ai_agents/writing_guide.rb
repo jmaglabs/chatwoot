@@ -33,6 +33,8 @@ class Mcp::AiAgents::WritingGuide
     'prompt by themselves and may change.',
     'Only promise what the agent can do: an action works only if its capability is on. It cannot look anything up outside this prompt, ' \
     'open links, send files or see other conversations.',
+    'Audios and photos of the customer are read only with hear_audio and see_images on, and only by a provider and model that take them ' \
+    '(takes_audio in list_options). When one cannot be read, a person is called: do not write instructions about it.',
     'Between triage and specialists, the routing_description of the target decides when it receives a conversation: write there the ' \
     'subjects it takes care of.',
     'Never put passwords, keys or data of a customer in instructions or articles.',

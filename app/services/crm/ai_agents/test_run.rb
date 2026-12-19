@@ -4,6 +4,7 @@
 # writes nothing: it only says what would happen.
 #
 # config: what is on the form, saved or not. Without it, the published one.
+# messages: { role:, content: }, and for what came from Crm::AiAgents::TestMedia, kind: 'audio' or photo: token.
 # answering_id: the agent the test conversation was passed to, when it was.
 # transfers: passes already made for the last customer message.
 class Crm::AiAgents::TestRun
@@ -11,18 +12,31 @@ class Crm::AiAgents::TestRun
 
   MAX_MESSAGES = 30
   MAX_CHARS = 2_000
+  ROLES = %w[user assistant].freeze
+
+  # [agent with the configuration of the form, its routes, agent that answers now]
+  def self.resolve(agent, config, answering_id)
+    agent, full_config = Crm::AiAgents::Config.preview!(agent, config || {})
+    route_ids = full_config[Crm::AiAgents::Config::ROUTES]
+    passed = answering_id.present? && answering_id.to_i != agent.id &&
+             CrmAiAgent.with_targets(enabled_ids(agent, route_ids)).include?(answering_id.to_i)
+    [agent, route_ids, passed ? CrmAiAgent.find(answering_id) : agent]
+  end
+
+  def self.enabled_ids(agent, ids)
+    CrmAiAgent.where(account_id: agent.account_id, id: ids, enabled: true).ids
+  end
 
   def initialize(agent:, messages:, config: nil, answering_id: nil, transfers: 0)
-    @agent, full_config = Crm::AiAgents::Config.preview!(agent, config || {})
-    @route_ids = full_config[Crm::AiAgents::Config::ROUTES]
+    @agent, @route_ids, @answering = self.class.resolve(agent, config, answering_id)
     @messages = clean(messages)
     @transfers = transfers.to_i
-    @answering = answering(answering_id)
     raise InvalidConversation unless @messages.last&.fetch(:role) == 'user'
   end
 
   def perform
     return report(handoff: handoff('reply_limit', nil, @answering.handoff_message)) if reply_limit_reached?
+    return photo_not_accepted if photo_out_of_reach?
 
     report(**outcome(client.chat(**prompt.request(@messages))))
   end
@@ -30,28 +44,49 @@ class Crm::AiAgents::TestRun
   private
 
   def clean(messages)
-    Array(messages).filter_map do |message|
-      role = message[:role].to_s
-      content = message[:content].to_s.strip.truncate(MAX_CHARS)
-      { role: role, content: content } if %w[user assistant].include?(role) && content.present?
-    end.last(MAX_MESSAGES)
+    kept = Array(messages).select { |message| ROLES.include?(message[:role].to_s) }.last(MAX_MESSAGES)
+    photos = kept.pluck(:photo).compact_blank.last(Crm::AiAgents::Media::MAX_PHOTOS)
+    kept.filter_map { |message| media_item(message, photos) || text_item(message) }
   end
 
-  def answering(id)
-    return @agent if id.blank? || id.to_i == @agent.id || CrmAiAgent.with_targets(enabled_ids(@route_ids)).exclude?(id.to_i)
-
-    CrmAiAgent.find(id)
+  def text_item(message)
+    content = message[:content].to_s.strip.truncate(MAX_CHARS)
+    { role: message[:role].to_s, content: content } if content.present?
   end
 
-  def enabled_ids(ids)
-    CrmAiAgent.where(account_id: @agent.account_id, id: ids, enabled: true).ids
+  # The same text a real conversation would have (Crm::AiAgents::Media#item).
+  def media_item(message, photos)
+    return unless message[:role].to_s == 'user'
+
+    text = message[:content].to_s.strip
+    return Crm::AiAgents::MediaText.item(lines: [Crm::AiAgents::MediaText.audio(text)], said: [text]) if message[:kind].to_s == 'audio'
+    return if message[:photo].blank?
+
+    photo = Crm::AiAgents::TestMedia.photo(@agent.account, message[:photo]) if photos.include?(message[:photo]) && sees_photos?
+    line = Crm::AiAgents::MediaText.photo(photo)
+    Crm::AiAgents::MediaText.item(lines: [line], said: [], text: text.truncate(MAX_CHARS), images: [photo].compact)
+  end
+
+  def sees_photos?
+    Crm::AiAgents::Media.sees_photos?(@answering)
+  end
+
+  # The agent that received the conversation does not see photos, and the last message is only one.
+  def photo_out_of_reach?
+    last = @messages.last
+    last[:media] && last[:said].blank? && last[:content].include?(Crm::AiAgents::MediaText::PHOTO_NOT_SEEN)
+  end
+
+  def photo_not_accepted
+    problem = Crm::AiAgents::Media::Problem.new('photo_not_accepted')
+    report(error: problem.code, handoff: handoff(problem.handoff_reason, problem.summary, @answering.handoff_message))
   end
 
   def targets
     return [] if @transfers >= Crm::AiAgents::Responder::MAX_TRANSFERS
 
-    @targets ||= CrmAiAgent.where(id: enabled_ids(@answering.id == @agent.id ? @route_ids : @answering.routes.pluck(:target_agent_id)))
-                           .order(:id).to_a
+    ids = @answering.id == @agent.id ? @route_ids : @answering.routes.pluck(:target_agent_id)
+    @targets ||= CrmAiAgent.where(id: self.class.enabled_ids(@agent, ids)).order(:id).to_a
   end
 
   def reply_limit_reached?

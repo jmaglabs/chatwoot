@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_06_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_11_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1479,6 +1479,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_06_100000) do
     t.bigint "knowledge_item_ids", default: [], null: false, array: true
     t.bigint "knowledge_file_ids", default: [], null: false, array: true
     t.bigint "draft_mcp_access_id"
+    t.boolean "hear_audio", default: false, null: false
+    t.boolean "see_images", default: false, null: false
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 

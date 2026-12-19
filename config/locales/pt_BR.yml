@@ -985,6 +985,9 @@ pt_BR:
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
       test_message_blank: 'Escreva a mensagem do cliente para testar.'
+      test_media_off: 'Ligue "Ouve áudios" ou "Vê fotos" para enviar este arquivo.'
+      test_media_unknown: 'Envie um áudio ou uma foto.'
+      test_photo_gone: 'A foto deste teste não está mais disponível. Comece o teste de novo.'
     handoff:
       # Sent to the customer when the agent has no handoff message of its own.
       no_information: 'Não tenho essa informação aqui. Vou chamar uma pessoa do time para ajudar você.'
@@ -998,6 +1001,18 @@ pt_BR:
         manual: 'uma pessoa assumiu'
         followup: 'um follow-up pediu uma pessoa'
         case_escalated: 'a equipe passou um caso para atendimento humano'
+        audio_unread: 'a IA não conseguiu ouvir um áudio do cliente'
+        photo_unread: 'a IA não conseguiu ver uma foto do cliente'
+      media:
+        audio_not_accepted: 'Este agente não ouve áudios.'
+        audio_too_big: 'O áudio é grande demais para a IA (até 14 MB).'
+        audio_too_long: 'O áudio é longo demais para a IA (até 10 minutos).'
+        audio_format: 'O formato do áudio não é aceito pela IA.'
+        audio_unreadable: 'Não foi possível abrir o áudio.'
+        photo_not_accepted: 'Este agente não vê fotos.'
+        photo_too_big: 'A foto é grande demais para a IA (até 15 MB).'
+        photo_format: 'O formato da foto não é aceito pela IA.'
+        photo_unreadable: 'Não foi possível abrir a foto.'
     transfer:
       note: 'O agente de IA %{from} passou esta conversa para o agente de IA %{to}. Resumo: %{summary}'
     actions:

@@ -31,6 +31,8 @@ RSpec.describe 'CRM AI settings API', type: :request do
 
       providers = response.parsed_body['provider_status']['providers']
       expect(providers.pluck('id')).to eq(%w[openai anthropic gemini])
+      expect(providers.pluck('takes_audio')).to eq([true, false, true])
+      expect(providers).to all(include('models_without_audio' => be_an(Array), 'models_without_images' => be_an(Array)))
       expect(providers).to all(include('key_present' => false, 'key_hint' => nil, 'agents' => [], 'agentless' => false))
     end
 

@@ -2,7 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import AiAgentTest from '../components/AiAgentTest.vue';
 
-vi.mock('dashboard/api/crmAiAgents', () => ({ default: { test: vi.fn() } }));
+vi.mock('dashboard/api/crmAiAgents', () => ({
+  default: { test: vi.fn(), testMedia: vi.fn() },
+}));
 
 const config = { name: 'Luna', instructions: 'Oi' };
 
@@ -39,10 +41,46 @@ const say = async (wrapper, text) => {
   await flushPromises();
 };
 
+const reading = (overrides = {}) => ({
+  data: {
+    payload: {
+      agent_id: 3,
+      agent_name: 'Luna',
+      kind: 'audio',
+      text: 'Quero o boleto',
+      photo: null,
+      handoff: null,
+      error: null,
+      model: 'gpt-transcribe',
+      cost_cents: 0.01,
+      latency_ms: 900,
+      ...overrides,
+    },
+  },
+});
+
+const audio = new File(['x'], 'audio.ogg', { type: 'audio/ogg' });
+const photo = new File(['x'], 'nota.jpg', { type: 'image/jpeg' });
+const choose = async (wrapper, file) => {
+  const input = find(wrapper, 'ai-agent-test-file');
+  Object.defineProperty(input.element, 'files', {
+    value: [file],
+    configurable: true,
+  });
+  await input.trigger('change');
+};
+const submit = async wrapper => {
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+};
+
 describe('AI agent test', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     CrmAiAgentsAPI.test.mockResolvedValue(answer());
+    CrmAiAgentsAPI.testMedia.mockResolvedValue(reading());
+    URL.createObjectURL = vi.fn(() => 'blob:foto');
+    URL.revokeObjectURL = vi.fn();
   });
 
   it('warns about the credits before anything is asked', () => {
@@ -180,5 +218,133 @@ describe('AI agent test', () => {
     expect(find(wrapper, 'ai-agent-test-result-error').text()).toBe(
       'CRM_AI_AGENTS.TEST.ERROR_EMPTY'
     );
+  });
+
+  describe('audios and photos', () => {
+    const open = (options = { hear_audio: true, see_images: true }) =>
+      mountTest({ config: { ...config, ...options } });
+
+    it('offers only what the agent reads', () => {
+      expect(find(open({}), 'ai-agent-test-attach').exists()).toBe(false);
+
+      const offer = options => {
+        const wrapper = open(options);
+        return [
+          find(wrapper, 'ai-agent-test-attach').text(),
+          find(wrapper, 'ai-agent-test-file').attributes('accept'),
+        ];
+      };
+      expect(offer({ hear_audio: true })).toEqual([
+        'CRM_AI_AGENTS.TEST.ATTACH_AUDIO',
+        'audio/*',
+      ]);
+      expect(offer({ see_images: true })).toEqual([
+        'CRM_AI_AGENTS.TEST.ATTACH_PHOTO',
+        'image/*',
+      ]);
+      expect(offer({ hear_audio: true, see_images: true })).toEqual([
+        'CRM_AI_AGENTS.TEST.ATTACH_BOTH',
+        'audio/*,image/*',
+      ]);
+    });
+
+    it('sends an audio as the text heard in it, and only when asked', async () => {
+      const wrapper = open();
+      await choose(wrapper, audio);
+      expect(find(wrapper, 'ai-agent-test-attached').text()).toContain(
+        'audio.ogg'
+      );
+      expect(CrmAiAgentsAPI.testMedia).not.toHaveBeenCalled();
+
+      await find(wrapper, 'ai-agent-test-text').setValue('É urgente');
+      await submit(wrapper);
+      expect(CrmAiAgentsAPI.testMedia).toHaveBeenCalledWith(3, {
+        file: audio,
+        config: { ...config, hear_audio: true, see_images: true },
+        answeringId: null,
+      });
+      expect(CrmAiAgentsAPI.test.mock.lastCall[1].messages).toEqual([
+        { role: 'user', content: 'Quero o boleto', kind: 'audio' },
+        { role: 'user', content: 'É urgente' },
+      ]);
+      expect(find(wrapper, 'ai-agent-test-audio').text()).toBe('audio.ogg');
+      expect(find(wrapper, 'ai-agent-test-audio-usage').text()).toBe(
+        'CRM_AI_AGENTS.TEST.AUDIO_USAGE'
+      );
+      expect(find(wrapper, 'ai-agent-test-attached').exists()).toBe(false);
+    });
+
+    it('keeps an audio with no speech in the conversation', async () => {
+      CrmAiAgentsAPI.testMedia.mockResolvedValue(reading({ text: '' }));
+      const wrapper = open();
+      await choose(wrapper, audio);
+      await submit(wrapper);
+
+      expect(wrapper.text()).toContain('CRM_AI_AGENTS.TEST.AUDIO_SILENT');
+      expect(CrmAiAgentsAPI.test.mock.lastCall[1].messages).toEqual([
+        { role: 'user', content: '', kind: 'audio' },
+      ]);
+    });
+
+    it('sends a photo with the text as its caption', async () => {
+      CrmAiAgentsAPI.testMedia.mockResolvedValue(
+        reading({ kind: 'photo', text: null, photo: 'token-1', model: null })
+      );
+      const wrapper = open();
+      await choose(wrapper, photo);
+      await find(wrapper, 'ai-agent-test-text').setValue('Tem este?');
+      await submit(wrapper);
+
+      expect(CrmAiAgentsAPI.test.mock.lastCall[1].messages).toEqual([
+        { role: 'user', content: 'Tem este?', photo: 'token-1' },
+      ]);
+      expect(find(wrapper, 'ai-agent-test-photo').attributes('src')).toBe(
+        'blob:foto'
+      );
+      expect(find(wrapper, 'ai-agent-test-audio-usage').exists()).toBe(false);
+
+      await find(wrapper, 'ai-agent-test-restart').trigger('click');
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:foto');
+    });
+
+    it('calls a person when the file cannot be read, without asking the AI', async () => {
+      CrmAiAgentsAPI.testMedia.mockResolvedValue(
+        reading({
+          text: null,
+          model: null,
+          error: 'audio_too_long',
+          handoff: { reason: 'audio_unread', summary: 'Longo', message: null },
+        })
+      );
+      const wrapper = open();
+      await choose(wrapper, audio);
+      await submit(wrapper);
+
+      expect(CrmAiAgentsAPI.test).not.toHaveBeenCalled();
+      expect(find(wrapper, 'ai-agent-test-result-error').text()).toBe(
+        'CRM_AI_AGENTS.TEST.MEDIA_ERRORS.AUDIO_TOO_LONG'
+      );
+      expect(find(wrapper, 'ai-agent-test-over').exists()).toBe(true);
+    });
+
+    it('gives the file and the text back when the test fails', async () => {
+      CrmAiAgentsAPI.testMedia.mockRejectedValue({
+        response: { data: { message: 'Envie um áudio ou uma foto.' } },
+      });
+      const wrapper = open();
+      await choose(wrapper, audio);
+      await find(wrapper, 'ai-agent-test-text').setValue('É urgente');
+      await submit(wrapper);
+
+      expect(find(wrapper, 'ai-agent-test-error').text()).toBe(
+        'Envie um áudio ou uma foto.'
+      );
+      expect(entries(wrapper)).toHaveLength(0);
+      expect(find(wrapper, 'ai-agent-test-text').element.value).toBe(
+        'É urgente'
+      );
+      await find(wrapper, 'ai-agent-test-detach').trigger('click');
+      expect(find(wrapper, 'ai-agent-test-attached').exists()).toBe(false);
+    });
   });
 });

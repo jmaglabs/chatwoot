@@ -266,13 +266,38 @@ RSpec.describe 'CRM AI agents API', type: :request do
       expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.test_message_blank'))
     end
 
+    it 'reads an audio and a photo for the test, with the options of the form' do
+      transcriber = instance_double(Crm::Ai::Transcriber)
+      usage = create(:crm_ai_usage, account: account, feature: 'test')
+      allow(Crm::Ai::Transcriber).to receive(:new).and_return(transcriber)
+      allow(transcriber).to receive(:call).and_return(Crm::Ai::Result.success(content: 'Quero um orçamento.', usage: usage))
+      audio = fixture_file_upload('audio/tone.ogg', 'audio/ogg')
+      photo = fixture_file_upload(Rails.root.join('spec/assets/avatar.png'), 'image/png')
+
+      post "#{agent_path}/test_media", params: { file: audio, config: { hear_audio: 'true' } }, headers: headers
+      expect(payload).to include('kind' => 'audio', 'text' => 'Quero um orçamento.')
+
+      post "#{agent_path}/test_media", params: { file: photo, config: { hear_audio: 'true' } }, headers: headers
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.test_media_off'))
+
+      post "#{agent_path}/test_media", params: { file: photo, config: { see_images: 'true' } }, headers: headers
+      expect(payload).to include('kind' => 'photo', 'photo' => be_present)
+      expect(agent.reload).to have_attributes(hear_audio: false, see_images: false)
+
+      post "#{agent_path}/test", params: { messages: [{ role: 'user', content: '', photo: 'expired' }], config: { see_images: true } },
+                                 headers: headers, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.test_photo_gone'))
+    end
+
     it 'is closed to agents and to other accounts' do
       member = agent_user.create_new_auth_token
       foreign = create(:crm_ai_agent, account: other_account)
       Crm::AiAgents::Versions.new(foreign).publish!('instructions' => 'De outra conta')
       version = foreign.versions.first
 
-      [[:put, 'draft'], [:delete, 'draft'], [:post, 'publish'], [:post, 'test'], [:get, 'versions'],
+      [[:put, 'draft'], [:delete, 'draft'], [:post, 'publish'], [:post, 'test'], [:post, 'test_media'], [:get, 'versions'],
        [:get, "versions/#{version.id}"], [:post, "versions/#{version.id}/restore"]].each do |verb, action|
         public_send(verb, "#{agent_path}/#{action}", headers: member, as: :json)
         expect(response).to have_http_status(:unauthorized), action
