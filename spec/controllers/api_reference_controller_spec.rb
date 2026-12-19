@@ -36,7 +36,7 @@ RSpec.describe 'API reference', type: :request do
 
     routes = ApiReference::Routes.signatures
     published = document['paths'].flat_map { |path, item| item.slice(*ApiReference::Document::METHODS).keys.map { |verb| [verb, path] } }
-    expect(published.map { |verb, path| ApiReference::Routes.signature(verb, path) }.to_set).to be_subset(routes)
+    expect(published.to_set { |verb, path| ApiReference::Routes.signature(verb, path) }).to be_subset(routes)
     expect(document['tags'].pluck('name').grep(/captain|sla|custom role/i)).to eq([])
   end
 
