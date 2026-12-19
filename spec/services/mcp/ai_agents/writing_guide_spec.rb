@@ -23,6 +23,14 @@ RSpec.describe Mcp::AiAgents::WritingGuide do
     expect(filled.squish).to eq(real.squish)
   end
 
+  it 'names every section the system adds, the company memory included' do
+    create(:crm_company_memory, account: account)
+    titles = Crm::Ai::Context.new(conversation: create(:conversation, account: account)).sections.map { |section| section[/\A## (.+)/, 1] }
+
+    expect(titles).to eq(['Company memory'])
+    expect(guide.to_json).to include('\"Company memory\"')
+  end
+
   it 'describes every tool the agent can get, and every capability' do
     described = guide[:agent_tools].pluck(:tool)
 

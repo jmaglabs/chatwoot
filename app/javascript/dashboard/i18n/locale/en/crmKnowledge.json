@@ -69,6 +69,32 @@
       }
     }
   },
+  "CRM_COMPANY_MEMORY": {
+    "PAGE_TITLE": "Company memory",
+    "INTRO": "Short facts that all AI agents know.",
+    "NEW": "New fact",
+    "COUNT": "{count} of {max} facts, {used} in use",
+    "CONTENT_LABEL": "Fact",
+    "CONTENT_PLACEHOLDER": "E.g. We open Monday to Friday, from 9 am to 6 pm.",
+    "VALID_UNTIL_LABEL": "Valid until (optional)",
+    "VALID_UNTIL": "Valid until {date}",
+    "EXPIRED": "Expired on {date}",
+    "ACTIVE": "Use this fact",
+    "OFF": "Off",
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "EDIT": "Edit",
+    "DELETE": "Delete",
+    "CONFIRM_DELETE": "Delete this fact?",
+    "SAVED": "Fact saved.",
+    "DELETED": "Fact deleted.",
+    "SAVED_BY": "{name}, {date}",
+    "EMPTY": "No facts yet",
+    "EMPTY_HINT": "For example: opening hours, address and way of speaking.",
+    "LOAD_ERROR": "Could not load the company memory.",
+    "RETRY": "Try again",
+    "GENERIC_ERROR": "Could not save. Try again."
+  },
   "CRM_CONTACT_MEMORY": {
     "TITLE": "AI memory",
     "HINT": "Notes the CRM AI uses when it answers this contact. Do not write passwords or sensitive data.",
@@ -88,12 +114,12 @@
   },
   "CRM_KNOWLEDGE_SUGGESTIONS": {
     "TITLE": "Learn from conversations",
-    "HINT": "Once a day the AI reads resolved conversations answered by your team and suggests articles and notes about the contact. It also reads the conversations an AI agent passed to a person and suggests what to add to that agent's instructions. Nothing enters the knowledge base, the contact's notes or the instructions until an administrator approves it. Uses the account AI budget.",
+    "HINT": "Once a day the AI reads resolved conversations answered by your team and suggests articles, notes about the contact and facts about the company. It also reads the conversations an AI agent passed to a person and suggests what to add to that agent's instructions. Nothing is used until an administrator approves it. Uses the account AI budget.",
     "ON": "Learning from conversations is on. Suggestions arrive once a day.",
     "OFF": "Learning from conversations is off.",
     "AI_BLOCKED": "On, but the CRM AI is paused, has no API key or reached its monthly limit: no suggestions arrive meanwhile. Set the API key in Settings › Artificial intelligence and the limit in AI agent › Costs and usage.",
     "EMPTY_ON": "No suggestions waiting. New ones arrive once a day.",
-    "EMPTY_OFF": "Turn it on to receive suggestions of articles, contact notes and AI agent instructions from conversations.",
+    "EMPTY_OFF": "Turn it on to receive suggestions of articles, contact notes, company facts and AI agent instructions from conversations.",
     "FROM_CONVERSATION": "From conversation #{id}",
     "NO_CONVERSATION": "Conversation deleted",
     "APPROVE": "Approve",
@@ -120,6 +146,10 @@
     "INSTRUCTION_LABEL": "Text to add to the instructions",
     "APPROVED_INSTRUCTION": "Text added to the instructions of the agent {name}.",
     "INSTRUCTION_HISTORY": "Instruction for the agent {name}: {title}",
-    "NO_AGENT": "AI agent"
+    "NO_AGENT": "AI agent",
+    "COMPANY_BADGE": "Company memory",
+    "COMPANY_LABEL": "Fact",
+    "APPROVED_COMPANY": "Fact saved to the company memory.",
+    "COMPANY_HISTORY": "Company memory: {content}"
   }
 }

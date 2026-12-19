@@ -78,6 +78,25 @@ RSpec.describe Crm::AiAgents::Responder do
     )
   end
 
+  it 'knows the company memory with any choice of the base, also after passing the conversation' do
+    create(:crm_company_memory, account: account, content: 'Rua das Flores, 10.')
+    finance = create(:crm_ai_agent, account: account, name: 'Financeiro', knowledge_scope: 'selected',
+                                    knowledge_item_ids: [create(:crm_knowledge_item, account: account).id])
+    agent.update!(role: 'triage')
+    agent.routes.create!(target_agent: finance)
+    call = { id: 'c1', name: 'transfer_to_agent', arguments: { 'agent_id' => finance.id, 'summary' => 'Endereço' } }
+    prompts = []
+    allow(client).to receive(:chat) do |args|
+      prompts << args[:system]
+      prompts.one? ? success('', tool_calls: [call]) : success('Rua das Flores, 10.')
+    end
+
+    respond(customer_says('Onde fica a loja?'))
+
+    expect(prompts.size).to eq(2)
+    expect(prompts).to all(include('- Rua das Flores, 10.').and(include('come only from the instructions, the company memory')))
+  end
+
   it 'reads only what each agent may read, also after passing the conversation' do
     shipping = create(:crm_knowledge_item, account: account, title: 'Frete', content: 'Frete grátis.')
     billing = create(:crm_knowledge_file, account: account, name: 'boletos.txt', text: 'Boleto vence em 3 dias.')

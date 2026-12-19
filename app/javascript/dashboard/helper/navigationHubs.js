@@ -182,6 +182,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_BUILD',
+    key: 'AI_MEMORY',
+    icon: 'i-lucide-brain',
+    route: 'crm_ai_memory',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
     key: 'FOLLOWUPS',
     icon: 'i-lucide-workflow',
     route: 'crm_followups',

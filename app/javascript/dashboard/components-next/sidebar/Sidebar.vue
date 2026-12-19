@@ -854,6 +854,13 @@ const sectionEntries = computed(() => ({
         activeOn: [AI_ROUTES.KNOWLEDGE],
       },
       {
+        name: 'CRM AI Memory',
+        label: t('CRM_COMPANY_MEMORY.PAGE_TITLE'),
+        icon: 'i-lucide-brain',
+        to: accountScopedRoute(AI_ROUTES.MEMORY),
+        activeOn: [AI_ROUTES.MEMORY],
+      },
+      {
         name: 'CRM AI Runs',
         label: t('CRM_AI_RUNS.SIDEBAR'),
         icon: 'i-lucide-list-checks',
