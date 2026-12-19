@@ -86,6 +86,7 @@
       "SOURCE": {
         "FOLLOWUP": "Follow-up",
         "AI_AGENT": "Agente de IA",
+        "AI_ROUTER": "Frase do roteador ao trocar de agente",
         "AI_HANDOFF": "Mensagem de transferência da IA",
         "AI_CASE": "Resposta de um caso",
         "CAMPAIGN": "Campanha",

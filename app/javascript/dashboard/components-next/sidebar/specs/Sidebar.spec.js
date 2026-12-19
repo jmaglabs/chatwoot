@@ -39,6 +39,7 @@ const ROUTES = {
   twilio_dialer: EVERYONE,
   call_log: EVERYONE,
   crm_ai_agents_index: ADMIN,
+  crm_ai_routers_index: ADMIN,
   crm_ai_knowledge: ADMIN,
   crm_ai_memory: ADMIN,
   crm_ai_runs: ADMIN,
@@ -72,6 +73,7 @@ const FLAGS = {
   webmail_dashboard: 'webmail',
   twilio_dialer: 'channel_twilio',
   crm_ai_agents_index: 'ai_agents',
+  crm_ai_routers_index: 'ai_agents',
   crm_ai_knowledge: 'ai_agents',
   crm_ai_memory: 'ai_agents',
   crm_ai_runs: 'ai_agents',
@@ -225,6 +227,7 @@ describe('Sidebar sections', () => {
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM Alerts',
       'CRM AI Agents',
+      'CRM AI Routers',
       'CRM AI Knowledge',
       'CRM AI Memory',
       'CRM AI Runs',
@@ -253,6 +256,7 @@ describe('Sidebar sections', () => {
     const wrapper = await mountSidebar();
     const ai = [
       'CRM AI Agents',
+      'CRM AI Routers',
       'CRM AI Knowledge',
       'CRM AI Memory',
       'CRM AI Runs',
@@ -260,20 +264,22 @@ describe('Sidebar sections', () => {
     ].map(name => groupNamed(wrapper, name));
     expect(ai.map(item => item.props('activeOn'))).toEqual([
       ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
+      ['crm_ai_routers_index', 'crm_ai_routers_new', 'crm_ai_routers_edit'],
       ['crm_ai_knowledge'],
       ['crm_ai_memory'],
       ['crm_ai_runs'],
       ['crm_ai_usage'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(5);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(6);
     const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
+    expect(seeAll).not.toContain('crm_ai_routers_index');
     expect(seeAll).not.toContain('crm_ai_knowledge');
     expect(seeAll).not.toContain('crm_ai_memory');
     expect(seeAll).not.toContain('crm_ai_runs');
     expect(seeAll).not.toContain('crm_ai_usage');
   });
 
-  it('hides the five AI items when the AI agents resource is off', async () => {
+  it('hides the AI items when the AI agents resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
     expect(itemsOf(wrapper, 'ai')).toEqual([
       'CRM Alerts',

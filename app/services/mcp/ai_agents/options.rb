@@ -8,8 +8,8 @@ class Mcp::AiAgents::Options
   end
 
   def to_h
-    { providers: providers, capabilities: capabilities, roles: CrmAiAgent::ROLES, inboxes: inboxes, teams: teams, people: people,
-      limits: limits }
+    { providers: providers, capabilities: capabilities, inboxes: inboxes, routers: routers, teams: teams,
+      people: people, limits: limits }
   end
 
   private
@@ -34,8 +34,19 @@ class Mcp::AiAgents::Options
   def inboxes
     linked = CrmAiAgentInbox.joins(:crm_ai_agent).where(crm_ai_agents: { account_id: @account.id })
                             .pluck(:inbox_id, :crm_ai_agent_id).group_by(&:first)
+    routed = CrmAiRouterInbox.joins(:crm_ai_router).where(crm_ai_routers: { account_id: @account.id }).pluck(:inbox_id, :crm_ai_router_id).to_h
     @account.inboxes.order(:id).limit(MAX_ROWS).map do |inbox|
-      inbox.slice(:id, :name, :channel_type, :ai_reply_limit).merge(ai_agent_ids: linked.fetch(inbox.id, []).map(&:last).sort)
+      inbox.slice(:id, :name, :channel_type, :ai_reply_limit).merge(
+        ai_agent_ids: routed[inbox.id] ? [] : linked.fetch(inbox.id, []).map(&:last).sort, ai_router_id: routed[inbox.id]
+      )
+    end
+  end
+
+  # A router sends each customer message to the agent of its subject.
+  def routers
+    CrmAiRouter.where(account_id: @account.id).includes(:intents).order(:id).limit(MAX_ROWS).map do |router|
+      { id: router.id, name: router.name, on: router.enabled, fallback_agent_id: router.fallback_agent_id,
+        subjects: router.intents.map { |intent| { name: intent.name, agent_id: intent.crm_ai_agent_id } } }
     end
   end
 

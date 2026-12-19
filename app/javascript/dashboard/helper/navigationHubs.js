@@ -175,6 +175,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_BUILD',
+    key: 'AI_ROUTERS',
+    icon: 'i-lucide-split',
+    route: 'crm_ai_routers_index',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
     key: 'AI_KNOWLEDGE',
     icon: 'i-lucide-book-open',
     route: 'crm_ai_knowledge',

@@ -25,7 +25,6 @@ const DialogStub = {
 
 const config = (overrides = {}) => ({
   name: 'Luna',
-  role: 'specialist',
   instructions: 'Seja breve.\nFale de vendas.',
   route_agent_ids: [],
   ...overrides,

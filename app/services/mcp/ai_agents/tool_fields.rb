@@ -6,12 +6,10 @@ module Mcp::AiAgents::ToolFields
   # answers it gives: a person decides where it works and how much.
   CONFIG = {
     name: { type: 'string', maxLength: 80, description: 'Shown to customers as the sender and used in the prompt ("You are {name}").' },
-    role: { type: 'string', enum: Agent::ROLES,
-            description: 'triage answers first in an inbox and passes the conversation on; an inbox has at most one.' },
     provider: { type: 'string', enum: Crm::Ai::AccountProvider::PROVIDERS, description: 'Only a provider with a key (list_options).' },
     model: { type: 'string', maxLength: 120, description: 'Model id of that provider (list_options).' },
     routing_description: { type: %w[string null], maxLength: Agent::MAX_ROUTING_DESCRIPTION,
-                           description: 'When other agents should pass a conversation to this one.' },
+                           description: 'When other agents and routers should send a conversation to this one.' },
     instructions: { type: %w[string null], maxLength: Agent::MAX_INSTRUCTIONS,
                     description: 'How the agent talks and acts; facts go in articles. The whole text: it replaces the current one.' },
     knowledge_scope: { type: 'string', enum: Agent::KNOWLEDGE_SCOPES,
