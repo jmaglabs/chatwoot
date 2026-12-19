@@ -527,6 +527,22 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
       ).toBe(false);
     });
 
+    it('moves to "Chatbot + Internal agent" when a chatbot is checked next to an AI agent', async () => {
+      mocks.linked = 1;
+      const { wrapper } = await mountTab({ chatbots: true });
+      expect(checkedModes(wrapper)).toEqual(['crm_ai_agents']);
+
+      await radio(wrapper, 'chatbot').setValue(true);
+      chatbotsStub(wrapper).vm.$emit('linkedCount', 1);
+      await wrapper.vm.$nextTick();
+
+      expect(checkedModes(wrapper)).toEqual(['chatbot_and_ai']);
+      expect(
+        wrapper.find('[data-testid="inbox-mode-conflict-agents"]').exists()
+      ).toBe(false);
+      expect(agentsStub(wrapper).isVisible()).toBe(true);
+    });
+
     it('asks to remove the chatbot to use only the AI agents or an external bot', async () => {
       mocks.chatbots = 1;
       mocks.chatbotUnlinkAll.mockResolvedValue(true);

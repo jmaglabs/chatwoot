@@ -249,6 +249,15 @@ export default {
     onChatbotCount(count) {
       // Removing the last chatbot keeps the list open to pick another one.
       if (!count && this.chatbotCount) this.selectedMode = this.mode;
+      // A chatbot checked next to an AI agent: both answer now.
+      if (
+        count &&
+        !this.chatbotCount &&
+        this.linkedCount &&
+        this.selectedMode === MODES.CHATBOT
+      ) {
+        this.selectedMode = MODES.CHATBOT_AI;
+      }
       this.chatbotCount = count;
     },
     selectMode(option) {
