@@ -248,7 +248,7 @@
       },
       "REPLY_LIMIT": {
         "WHAT": "A IA chegou ao limite de respostas desta conversa.",
-        "DO": "Se for cedo demais, aumente o limite de respostas no agente."
+        "DO": "Se for cedo demais, aumente o limite de respostas na caixa de entrada, aba Agentes de IA e robôs."
       },
       "AI_UNAVAILABLE": {
         "WHAT": "A IA não conseguiu responder.",

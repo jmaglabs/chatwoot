@@ -24,7 +24,7 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
     it 'shows what is published, the draft and what changes between them' do
       CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: inbox)
       expect(read).to include('name' => 'Luna', 'has_draft' => false, 'draft' => nil, 'draft_changes' => [],
-                              'inboxes' => [{ 'id' => inbox.id, 'name' => 'WhatsApp Loja' }])
+                              'inboxes' => [{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'ai_reply_limit' => 20 }])
 
       Crm::AiAgents::Versions.new(agent, user: access.created_by).save_draft!('instructions' => 'Rascunho')
       payload = read
@@ -163,6 +163,15 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       expect(agent.reload.draft).to be_nil
     end
 
+    it 'takes as many articles and files as the base holds, and as many agents as the account' do
+      revision = read['revision']
+      too_many = ->(field, size) { refusal(save(revision: revision, knowledge_scope: 'selected', **{ field => Array.new(size) { |i| i + 1 } })) }
+
+      expect(too_many.call(:knowledge_item_ids, 150)).not_to include('can have up to')
+      expect(too_many.call(:knowledge_file_ids, CrmKnowledgeItem::MAX_PER_ACCOUNT + 1)).to include('can have up to 300 items')
+      expect(refusal(save(revision: revision, route_agent_ids: Array.new(101) { |i| i + 1 }))).to include('can have up to 100 items')
+    end
+
     it 'refuses another account in the configuration' do
       team = create(:team, account: foreign.account)
 
@@ -216,6 +225,45 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
 
       expect(text).to include('An administrator has to compare')
       expect(agent.reload.handoff_message).to eq('Outra')
+    end
+  end
+
+  describe 'inboxes' do
+    def set_limit(**arguments)
+      call_tool('set_inbox_ai_reply_limit', inbox_id: inbox.id, **arguments)
+    end
+
+    it 'changes how many answers a conversation gets in an inbox, with the name of the access in the trail' do
+      expect(data(set_limit(reply_limit: 8, previous_reply_limit: 20))).to eq('inbox_id' => inbox.id, 'inbox_name' => 'WhatsApp Loja',
+                                                                              'ai_reply_limit' => 8)
+
+      expect(inbox.reload.ai_reply_limit).to eq(8)
+      expect(data(call_tool('list_options'))['inboxes'].first).to include('ai_reply_limit' => 8)
+      expect(Audited::Audit.where(action: 'mcp_call').last.audited_changes).to eq(
+        'access_name' => 'Claude', 'tool' => 'set_inbox_ai_reply_limit', 'ok' => true, 'inbox_id' => inbox.id,
+        'inbox_name' => 'WhatsApp Loja', 'reply_limit' => [20, 8]
+      )
+      expect(Audited::Audit.where(auditable: inbox, action: 'update')).to be_empty
+    end
+
+    it 'refuses a limit somebody changed after the read, out of range, or of another account' do
+      inbox.update!(ai_reply_limit: 30)
+      other = create(:inbox, account: foreign.account)
+
+      expect(refusal(set_limit(reply_limit: 8, previous_reply_limit: 20))).to include('is 30 now, not 20')
+      expect(refusal(set_limit(reply_limit: 201, previous_reply_limit: 30))).to eq(I18n.t('crm_ai_agents.errors.reply_limit_invalid', locale: :en))
+      expect(refusal(call_tool('set_inbox_ai_reply_limit', inbox_id: other.id, reply_limit: 8, previous_reply_limit: 20)))
+        .to include('not found in this account')
+      expect([inbox.reload.ai_reply_limit, other.reload.ai_reply_limit]).to eq([30, 20])
+      expect(Audited::Audit.where(action: 'mcp_call').order(:id).map { |audit| audit.audited_changes.values_at('ok', 'inbox_id') })
+        .to eq([[false, inbox.id], [false, inbox.id], [false, nil]])
+    end
+
+    it 'never links an agent to an inbox' do
+      arguments = { inbox_id: inbox.id, reply_limit: 8, previous_reply_limit: 20, add_agent_ids: [agent.id] }
+
+      expect(refusal(call_tool('set_inbox_ai_reply_limit', arguments))).to include('Unknown argument: add_agent_ids.')
+      expect(agent.inboxes).to eq([])
     end
   end
 
@@ -355,6 +403,36 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       expect(CrmKnowledgeItem.active.readable_by(agent).pluck(:content)).to eq(['Novo'])
       expect(drafting.reload.draft['knowledge_item_ids']).to eq([other.id, payload['id']])
       expect(whole.reload).to have_attributes(knowledge_item_ids: [], draft: nil)
+    end
+
+    it 'records the change in the history of the agents, and a draft that was up to date stays up to date' do
+      item = create(:crm_knowledge_item, account: account)
+      agent.update!(knowledge_scope: 'selected', knowledge_item_ids: [item.id])
+      Crm::AiAgents::Versions.new(agent, user: access.created_by).change!('edited') { nil }
+      save(revision: read['revision'], instructions: 'Rascunho da IA')
+      payload = data(call_tool('update_knowledge_article', article_id: item.id, revision: article(item.id)['revision'], content: 'Novo'))
+
+      Current.user = access.created_by
+      CrmKnowledgeItem.find(payload['id']).update!(active: true)
+      Current.reset
+
+      versions = data(call_tool('list_ai_agent_versions', agent_id: agent.id))['versions']
+      expect(versions.first).to include('source' => 'article_replaced', 'saved_by' => access.created_by.name, 'current' => true,
+                                        'changed_fields' => ['knowledge_item_ids'])
+      expect(read).to include('draft_outdated' => false, 'draft_changes' => ['instructions'], 'published_knowledge_off' => [])
+    end
+
+    it 'says which chosen articles are off, for example after going back to a version from before the new one' do
+      item = create(:crm_knowledge_item, account: account, title: 'Entrega')
+      agent.update!(knowledge_scope: 'selected', knowledge_item_ids: [item.id])
+      Crm::AiAgents::Versions.new(agent, user: access.created_by).change!('edited') { nil }
+      payload = data(call_tool('update_knowledge_article', article_id: item.id, revision: article(item.id)['revision'], content: 'Novo'))
+      CrmKnowledgeItem.find(payload['id']).update!(active: true)
+
+      Crm::AiAgents::Versions.new(agent.reload, user: access.created_by).restore!(agent.versions.find_by!(number: 1))
+
+      expect(agent.reload.knowledge_item_ids).to eq([item.id])
+      expect(read['published_knowledge_off']).to eq([{ 'kind' => 'article', 'id' => item.id, 'name' => 'Entrega' }])
     end
 
     it 'lists the files without their text, and only the ones of the account' do

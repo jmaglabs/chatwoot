@@ -163,7 +163,9 @@
       "CALL_AGENT": "The external AI {accessName} used {tool} by MCP on the agent {aiAgentName}",
       "CALL_AGENT_FAILED": "The external AI {accessName} tried {tool} by MCP on the agent {aiAgentName} (refused)",
       "CALL_ARTICLE": "The external AI {accessName} used {tool} by MCP on the article #{articleId}",
-      "CALL_ARTICLE_FAILED": "The external AI {accessName} tried {tool} by MCP on the article #{articleId} (refused)"
+      "CALL_ARTICLE_FAILED": "The external AI {accessName} tried {tool} by MCP on the article #{articleId} (refused)",
+      "CALL_INBOX": "The external AI {accessName} changed by MCP the AI reply limit of the inbox {inboxName} from {from} to {to}",
+      "CALL_INBOX_FAILED": "The external AI {accessName} tried to change by MCP the AI reply limit of the inbox {inboxName} (refused)"
     }
   }
 }

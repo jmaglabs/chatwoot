@@ -28,7 +28,7 @@ module Mcp::AiAgents::ToolDefinitions
          'does, and the limits. Read it before you write.', schema, read_only: true),
     tool('list_options',
          'What can be chosen in a configuration: providers with a key and their models, capabilities, teams, people and size limits. Also ' \
-         'the inboxes with their agents and how many AI answers a conversation gets there (ai_reply_limit): only to read.', schema, read_only: true),
+         'the inboxes with their agents and how many AI answers a conversation gets there (ai_reply_limit).', schema, read_only: true),
     tool('list_ai_agents', 'Lists the AI agents: name, role, whether it is on, inboxes, model and whether a draft waits.', schema,
          read_only: true),
     tool('get_ai_agent',
@@ -86,7 +86,14 @@ module Mcp::AiAgents::ToolDefinitions
   PUBLISHING = [
     tool('publish_ai_agent_draft',
          'Publishes the saved draft. If the agent is on, customers get the new configuration right away. Use it only when the person ' \
-         'you work for asked to publish.', schema({ agent_id: AGENT_ID, revision: AGENT_REVISION }, %w[agent_id revision]), destructive: true)
+         'you work for asked to publish.', schema({ agent_id: AGENT_ID, revision: AGENT_REVISION }, %w[agent_id revision]), destructive: true),
+    tool('set_inbox_ai_reply_limit',
+         'Changes how many AI answers a conversation gets in one inbox, for every agent there; after them the conversation goes to a ' \
+         'person. It counts right away, also in conversations that are going on. Use it only when the person you work for asked.',
+         schema({ inbox_id: { type: 'integer', description: 'Inbox id, from list_options.' },
+                  reply_limit: { type: 'integer', minimum: 1, maximum: 200, description: 'Checked again by the inbox (1 to 200).' },
+                  previous_reply_limit: { type: 'integer', description: 'The ai_reply_limit you read in list_options. Refused when it changed.' } },
+                %w[inbox_id reply_limit previous_reply_limit]), destructive: true)
   ].freeze
 
   # permission of the access (nil: always allowed) => tools

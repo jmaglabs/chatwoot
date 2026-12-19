@@ -248,7 +248,7 @@
       },
       "REPLY_LIMIT": {
         "WHAT": "The AI reached the limit of answers of this conversation.",
-        "DO": "If that is too soon, raise the limit of answers in the agent."
+        "DO": "If that is too soon, raise the limit of answers in the inbox, AI agents and bots tab."
       },
       "AI_UNAVAILABLE": {
         "WHAT": "The AI could not answer.",

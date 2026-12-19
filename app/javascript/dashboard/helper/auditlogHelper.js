@@ -82,6 +82,8 @@ const translationKeys = {
   'crmaimcpaccess:mcp_call:agent:failed': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_AGENT_FAILED`,
   'crmaimcpaccess:mcp_call:article': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_ARTICLE`,
   'crmaimcpaccess:mcp_call:article:failed': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_ARTICLE_FAILED`,
+  'crmaimcpaccess:mcp_call:inbox': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_INBOX`,
+  'crmaimcpaccess:mcp_call:inbox:failed': `AUDIT_LOGS.CRM_AI_MCP_ACCESS.CALL_INBOX_FAILED`,
   // CRM > Metas: who created, changed or deleted a sales goal.
   'crmgoal:create': `AUDIT_LOGS.CRM_GOAL.ADD`,
   'crmgoal:update': `AUDIT_LOGS.CRM_GOAL.EDIT`,
@@ -229,6 +231,9 @@ const mcpAccessPayload = ({ auditable_id: id, audited_changes: changes }) => ({
   tool: changes?.tool,
   aiAgentName: changes?.agent_name,
   articleId: changes?.article_id,
+  inboxName: changes?.inbox_name,
+  from: changes?.reply_limit?.[0],
+  to: changes?.reply_limit?.[1],
 });
 
 const mcpAccessSuffix = (action, changes) => {
@@ -237,6 +242,7 @@ const mcpAccessSuffix = (action, changes) => {
   let target = '';
   if (changes.agent_name) target = ':agent';
   else if (changes.article_id) target = ':article';
+  else if (changes.inbox_name) target = ':inbox';
   return `${target}${changes.ok === false ? ':failed' : ''}`;
 };
 
