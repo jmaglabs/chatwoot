@@ -364,7 +364,7 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
     :description="t('CRM_ALERTS.DESCRIPTION')"
   >
     <template #tabs>
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
         <div class="max-w-full overflow-x-auto">
           <TabBar
             :tabs="tabs"
@@ -372,23 +372,35 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
             @tab-changed="selectTab"
           />
         </div>
-        <div
-          role="group"
-          :aria-label="t('CRM_ALERTS.FILTER.LABEL')"
-          class="flex flex-wrap items-center gap-2"
-        >
-          <Button
-            v-for="option in typeOptions"
-            :key="option.type"
-            :data-testid="`crm-alert-type-${option.type}`"
-            :label="option.label"
-            :variant="typeFilter === option.type ? 'solid' : 'faded'"
-            :color="typeFilter === option.type ? 'blue' : 'slate'"
-            :aria-pressed="typeFilter === option.type"
-            size="sm"
-            type="button"
-            @click="selectType(option.type)"
-          />
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <!-- One compact picker instead of a row of buttons: it never wraps
+               on a 320px phone. The choice stays in the address (?type=). -->
+          <label
+            class="relative inline-flex items-center h-8 max-w-full min-w-0 gap-1 mb-0 text-sm rounded-lg ps-3 bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-within:outline focus-within:outline-1 focus-within:outline-n-brand"
+          >
+            <span class="shrink-0">{{ t('CRM_ALERTS.FILTER.TYPE') }}</span>
+            <!-- The global select style draws its own arrow and border; this
+                 one sits inside the pill, with the chevron icon below. -->
+            <select
+              data-testid="crm-alert-type-filter"
+              :value="typeFilter"
+              :aria-label="t('CRM_ALERTS.FILTER.LABEL')"
+              class="!w-auto min-w-0 !h-8 !p-0 ltr:!pr-8 rtl:!pl-8 !m-0 !border-0 !rounded-lg !bg-transparent !bg-none !shadow-none !outline-none appearance-none text-sm font-medium text-n-slate-12 cursor-pointer"
+              @change="selectType($event.target.value)"
+            >
+              <option
+                v-for="option in typeOptions"
+                :key="option.type"
+                :value="option.type"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+            <span
+              aria-hidden="true"
+              class="absolute pointer-events-none i-lucide-chevron-down size-4 end-2.5 text-n-slate-11"
+            />
+          </label>
           <Button
             v-if="conversationFilter"
             data-testid="crm-alert-conversation-filter"
