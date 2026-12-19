@@ -89,10 +89,14 @@ RSpec.describe 'Inbound webhook audit', type: :request do
       expect(open_audit("#{audit_path}/#{delivery.id}")).to include('Motivo', 'Número sem caixa no Chatwoot')
     end
 
-    it 'tells that the Facebook app secret is missing' do
+    it 'tells that the Facebook app secret is missing, with one line an hour in the log', :aggregate_failures do
       InstallationConfig.where(name: 'FB_APP_SECRET').delete_all
       GlobalConfig.clear_cache
-      post '/bot', params: { object: 'instagram', entry: [{ id: '1', messaging: [] }] }, as: :json
+      Redis::Alfred.delete(Integrations::Facebook::WebhookServer::MISSING_SECRET_LOG_KEY)
+      allow(Rails.logger).to receive(:error).and_call_original
+      2.times { post '/bot', params: { object: 'instagram', entry: [{ id: '1', messaging: [] }] }, as: :json }
+
+      expect(Rails.logger).to have_received(:error).with(/FB_APP_SECRET is not configured/).once
 
       expect(response).to have_http_status(:bad_request)
       expect(InboundWebhookDelivery.last).to have_attributes(audit_status: :rejected, audit_reason: 'facebook_app_secret_missing')

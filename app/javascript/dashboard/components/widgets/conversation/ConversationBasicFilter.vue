@@ -30,16 +30,12 @@ const emit = defineEmits(['changeFilter']);
 const store = useStore();
 const { t } = useI18n();
 
-const { updateUISettings } = useUISettings();
+const { uiSettings, updateUISettings } = useUISettings();
 
 const chatStatusFilter = useMapGetter('getChatStatusFilter');
 const chatSortFilter = useMapGetter('getChatSortFilter');
 
 const [showActionsDropdown, toggleDropdown] = useToggle();
-
-const currentStatusFilter = computed(() => {
-  return chatStatusFilter.value || wootConstants.STATUS_TYPE.OPEN;
-});
 
 const currentSortBy = computed(() => {
   return (
@@ -139,10 +135,18 @@ const activeChatSortLabel = computed(
     ''
 );
 
+// A list can open with a status of its own (the WhatsApp windows about to close),
+// so a new order keeps the status the person saved, not the one on the screen.
+const savedStatus = computed(
+  () =>
+    uiSettings.value.conversations_filter_by?.status ||
+    wootConstants.STATUS_TYPE.OPEN
+);
+
 const saveSelectedFilter = (type, value) => {
   updateUISettings({
     conversations_filter_by: {
-      status: type === 'status' ? value : currentStatusFilter.value,
+      status: type === 'status' ? value : savedStatus.value,
       order_by: type === 'sort' ? value : currentSortBy.value,
     },
   });

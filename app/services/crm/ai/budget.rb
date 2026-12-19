@@ -19,6 +19,11 @@ class Crm::Ai::Budget
     name && ActiveSupport::TimeZone[name] ? name : DEFAULT_TIMEZONE
   end
 
+  # First day of the month of the budget, as saved in the alerts.
+  def self.current_month(account)
+    Time.current.in_time_zone(timezone_for(account)).to_date.beginning_of_month
+  end
+
   def timezone
     self.class.timezone_for(account)
   end
@@ -61,29 +66,30 @@ class Crm::Ai::Budget
     spent_this_month_cents * 100 >= budget_cents.to_d * settings.alert_threshold_percent
   end
 
-  # Dispatches crm_ai.budget_threshold_reached once per month, the first time
-  # spending reaches the alert threshold. Safe under concurrency: only the
-  # process that stamps threshold_alerted_at dispatches.
+  # Alerts the administrators once per month when spending reaches the alert threshold
+  # (CrmAiBudgetAlert), and once more when it uses up the limit.
   def check_threshold!
     return false unless settings.persisted? && threshold_reached?
 
-    month_start = month_range.begin
-    claimed = CrmAiSetting.where(id: settings.id)
-                          .where('threshold_alerted_at IS NULL OR threshold_alerted_at < ?', month_start)
-                          .update_all(threshold_alerted_at: @now, updated_at: @now) # rubocop:disable Rails/SkipsModelValidations
-    return false if claimed.zero?
+    alert!(spent_this_month_cents >= budget_cents ? CrmAiBudgetAlert::LIMIT_REACHED : settings.alert_threshold_percent)
+  end
 
-    Rails.configuration.dispatcher.dispatch(
-      Events::Types::CRM_AI_BUDGET_THRESHOLD_REACHED, @now,
-      account: account, percent_used: percent_used, budget_cents: budget_cents,
-      spent_cents: spent_this_month_cents.to_f, threshold_percent: settings.alert_threshold_percent
-    )
-    true
+  # A call was refused: the estimate of a call does not fit any more, even when the spending is a little
+  # below the limit. That is when the AI stops.
+  def limit_reached!
+    settings.persisted? && budget_cents.to_i.positive? && alert!(CrmAiBudgetAlert::LIMIT_REACHED)
   end
 
   # Clears the memoized spending after a new usage row.
   def reload
     @spent_this_month_cents = nil
     self
+  end
+
+  private
+
+  def alert!(percent)
+    CrmAiBudgetAlert.raise_once(account, month: month_range.begin.to_date, percent: percent, budget_cents: budget_cents,
+                                         spent_cents: spent_this_month_cents)
   end
 end

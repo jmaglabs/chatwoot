@@ -943,6 +943,12 @@ pt_BR:
       content_long: 'A nota pode ter até 500 caracteres.'
       contact_invalid: 'Escolha um contato desta conta.'
       too_many: 'Um contato pode ter até %{max} notas.'
+  crm_company_memories:
+    errors:
+      content_blank: 'Escreva a informação.'
+      content_long: 'A informação pode ter até 300 caracteres.'
+      valid_until_invalid: 'Informe uma data válida.'
+      too_many: 'A memória da empresa pode ter até %{max} informações. Exclua uma antes de adicionar outra.'
   crm_contact_owners:
     errors:
       contact_invalid: 'Escolha um contato desta conta.'
@@ -1333,6 +1339,8 @@ pt_BR:
       flow_inactive: 'Este follow-up está desligado.'
       already_running: 'Este follow-up já está em andamento nesta conversa.'
       run_not_active: 'Este follow-up já terminou.'
+      run_not_pausable: 'Este follow-up já está pausado.'
+      run_not_paused: 'Este follow-up não está pausado.'
       steps:
         steps_not_list: 'Os passos do follow-up estão em um formato inválido.'
         too_many_steps: 'Um follow-up pode ter no máximo %{max} passos.'

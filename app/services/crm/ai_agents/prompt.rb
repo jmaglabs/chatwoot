@@ -4,7 +4,7 @@
 #
 # targets: agents this one may pass the conversation to now.
 # came_from: name of the agent that had the conversation, only in the first answer after it changed.
-# context: Crm::Ai::Context with what this agent may read of the knowledge base and the contact notes.
+# context: Crm::Ai::Context with the company memory, what this agent may read of the knowledge base and the contact notes.
 class Crm::AiAgents::Prompt
   MAX_TOKENS = 800
   TEMPERATURE = 0.3
@@ -37,7 +37,7 @@ class Crm::AiAgents::Prompt
     [
       "You are #{@agent.name}, a customer service assistant. Answer in the customer's language, briefly and politely.",
       'Facts about the company (prices, policies, deadlines, stock, opening hours, how things work) come only from the instructions, ' \
-      'the knowledge base and the files below. Never invent them, guess them or take them from your general knowledge.',
+      'the company memory, the knowledge base and the files below. Never invent them, guess them or take them from your general knowledge.',
       'When what the customer asks is not there, do not answer it: call the handoff tool with the reason no_information. ' \
       'The customer is told that you do not have the information and a person takes over.',
       'Also call the handoff tool when the customer asks for a person or when you cannot help.',

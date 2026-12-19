@@ -30,7 +30,9 @@ Everything is in `app/services/whatsapp/service_window/`:
 | `settings.rb` | What the Super Admin chose, always cut to the limits of `policy.rb`. |
 | `settings_change.rb` | Validates and saves a change together with its history. |
 | `recorder.rb` | The only writer of the window. |
+| `saved_calls.rb` | Passes to the recorder the calls stored before the window had its own record. Safe to run again. |
 | `state.rb` | The only place that calculates the window. `Conversation#can_reply?` gets here through `Conversations::MessageWindowService`. |
+| `ending_soon.rb` | The conversations whose window closes within the next hour, for the card of the overview and the list it opens. The same answer as `state.rb`, asked to the database. |
 | `status_webhook.rb` | Reads the Free Entry Point that Meta confirms in the status webhook. |
 | `notifier.rb` | Tells the open screens that the window changed. |
 
@@ -61,8 +63,8 @@ must ask `Conversation#can_reply?`, never calculate the 24 hours by itself.
 
 ## Known limits
 
-- A contact without any recorded event uses the previous calculation: 24 hours from the last incoming message. Nothing was
-  recalculated when the tables were created.
+- A contact without any recorded event uses the previous calculation: 24 hours from the last incoming message. The calls
+  stored before the tables existed were passed to the recorder once (`saved_calls.rb`).
 - Meta does not say what an outgoing call that nobody answered does, nor an ad click without a message. Both change nothing.
 - Calls of an inbox with WhatsApp calls off are not stored, so they do not open the window here even though Meta opens it.
   The error is on the safe side: a template is asked when a free message would be accepted.

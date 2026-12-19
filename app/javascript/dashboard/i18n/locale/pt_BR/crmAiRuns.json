@@ -57,6 +57,7 @@
       "EMPTY": "Nenhum passo foi registrado.",
       "CONTEXT": "Leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
       "CONTEXT_BY": "{agent} leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
+      "CONTEXT_COMPANY": "Memória da empresa: {company}.",
       "CONTEXT_FILES": "Arquivos da base: {files}.",
       "MODEL": "{agent} consultou a IA.",
       "MODEL_ERROR": "{agent} consultou a IA e deu erro: {error}.",

@@ -6,8 +6,9 @@ RSpec.describe Crm::Ai::SelfLearning do
   let(:client) { instance_double(Crm::Ai::Client) }
   let!(:setting) { create(:crm_ai_setting, :active, account: account, self_learning_enabled: true) }
 
-  def answer(*items, memories: [])
-    Crm::Ai::Result.success(content: { items: items, memories: memories.map { |text| { content: text } } }.to_json, usage: nil)
+  def answer(*items, memories: [], company: [])
+    texts = { company: company, memories: memories }.transform_values { |list| list.map { |text| { content: text } } }
+    Crm::Ai::Result.success(content: { items: items, **texts }.to_json, usage: nil)
   end
 
   def resolved_conversation(at: now - 2.hours, human_reply: true)
@@ -144,6 +145,38 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(CrmKnowledgeSuggestion.last).to have_attributes(kind: 'contact_memory', contact: conversation.contact,
                                                            content: 'Prefere falar depois das 18h.', status: 'pending')
     expect(CrmContactMemory.count).to eq(1)
+  end
+
+  it 'suggests one fact of the company memory, never saved alone' do
+    conversation = resolved_conversation
+    create(:crm_company_memory, account: account, content: 'Rua das Flores, 10.')
+    call = nil
+    allow(client).to receive(:chat) do |**args|
+      call = args
+      answer(company: ['Atendemos das 9h às 18h.', 'Fale de você.'])
+    end
+
+    expect(described_class.new(account, now: now).perform).to eq(1)
+
+    expect(CrmKnowledgeSuggestion.last).to have_attributes(kind: 'company_memory', content: 'Atendemos das 9h às 18h.', status: 'pending',
+                                                           title: nil, source_conversation: conversation)
+    expect(CrmCompanyMemory.count).to eq(1)
+    expect(call[:system]).to include("## Already in the company memory\n- Rua das Flores, 10.")
+  end
+
+  it 'drops facts of the company already known, waiting, with personal data or without room' do
+    create(:crm_company_memory, account: account, content: 'Rua das Flores, 10.')
+    create(:crm_knowledge_suggestion, :company_memory, account: account, content: 'Fale de você.')
+    ['rua das flores, 10.', 'fale de você.', 'Escreva para ana@cliente.com'].each do |fact|
+      allow(client).to receive(:chat).and_return(answer(company: [fact]))
+      resolved_conversation
+      expect(described_class.new(account, now: now).perform).to eq(0)
+      setting.update!(self_learning_checked_until: nil)
+    end
+
+    stub_const('CrmCompanyMemory::MAX_PER_ACCOUNT', 2)
+    allow(client).to receive(:chat).and_return(answer(company: ['Atendemos das 9h às 18h.']))
+    expect(described_class.new(account, now: now).perform).to eq(0)
   end
 
   it 'drops phone numbers in notes but keeps amounts and dates' do

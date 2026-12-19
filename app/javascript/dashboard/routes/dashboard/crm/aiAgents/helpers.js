@@ -3,6 +3,7 @@ export const ROUTES = {
   NEW: 'crm_ai_agents_new',
   EDIT: 'crm_ai_agents_edit',
   KNOWLEDGE: 'crm_ai_knowledge',
+  MEMORY: 'crm_ai_memory',
   USAGE: 'crm_ai_usage',
   RUNS: 'crm_ai_runs',
   ROUTERS: 'crm_ai_routers_index',

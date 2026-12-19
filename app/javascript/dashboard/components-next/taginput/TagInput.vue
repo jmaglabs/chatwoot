@@ -34,6 +34,8 @@ const props = defineProps({
     default: MODE.MULTIPLE,
     validator: value => [MODE.SINGLE, MODE.MULTIPLE].includes(value),
   },
+  // Text the input starts with, to put back what was typed before a failure.
+  initialText: { type: String, default: '' },
   focusOnMount: { type: Boolean, default: false },
   allowCreate: { type: Boolean, default: false },
   // Skip label-based dedup when the consumer already filters menuItems by ID.
@@ -60,7 +62,7 @@ const modelValue = defineModel({
 
 const tagInputRef = ref(null);
 const tags = ref(props.modelValue);
-const newTag = ref('');
+const newTag = ref(props.initialText);
 const isFocused = ref(props.autoOpenDropdown);
 
 const rules = computed(() => getValidationRules(props.type));

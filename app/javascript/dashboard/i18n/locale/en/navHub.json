@@ -117,9 +117,17 @@
         "TITLE": "Knowledge base",
         "DESCRIPTION": "Articles and files with the facts the agents use: prices, delivery, policies and opening hours."
       },
+      "AI_MEMORY": {
+        "TITLE": "Company memory",
+        "DESCRIPTION": "Short facts every agent knows: opening hours, address, way of speaking."
+      },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",
         "DESCRIPTION": "How the agent picks up a conversation that went cold, so none dies in silence."
+      },
+      "FOLLOWUP_QUEUE": {
+        "TITLE": "Follow-up queue",
+        "DESCRIPTION": "Everything in progress: what goes out next, when and to whom."
       },
       "BOTS": {
         "TITLE": "Bots (API and MCP)",

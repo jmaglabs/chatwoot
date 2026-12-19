@@ -139,6 +139,10 @@ Rails.application.routes.draw do
                 post :resolve
               end
             end
+            resources :ai_budget_alerts, only: [:index] do
+              get :summary, on: :collection
+              post :acknowledge, on: :member
+            end
             resources :activities, only: [:index]
             resources :goals, only: [:index, :create, :update, :destroy] do
               get :progress, on: :collection
@@ -173,6 +177,7 @@ Rails.application.routes.draw do
               get :download, on: :member
             end
             resources :contact_memories, only: [:index, :create, :update, :destroy]
+            resources :company_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]
             resources :knowledge_suggestions, only: [:index] do
               member do
@@ -206,7 +211,18 @@ Rails.application.routes.draw do
                 post :move, on: :member
               end
             end
+            resources :followup_runs, only: [:index] do
+              member do
+                post :pause
+                post :resume
+                post :cancel
+              end
+            end
             resources :followup_flows, only: [:index, :show, :create, :update, :destroy] do
+              collection do
+                get :templates
+                post :from_template
+              end
               member do
                 post :duplicate
                 get :runs
@@ -268,7 +284,11 @@ Rails.application.routes.draw do
               resources :labels, only: [:create, :index]
               resources :crm_tasks, only: [:index, :create]
               resources :crm_followup_runs, only: [:index, :create] do
-                post :cancel, on: :member
+                member do
+                  post :pause
+                  post :resume
+                  post :cancel
+                end
               end
               resource :participants, only: [:show, :create, :update, :destroy]
               resource :video_call, only: [:show, :create, :destroy] do

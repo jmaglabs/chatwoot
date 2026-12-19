@@ -52,7 +52,10 @@ import {
   ROUTER_ROUTE_NAMES as AI_ROUTER_ROUTE_NAMES,
   ROUTES as AI_ROUTES,
 } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
-import { FOLLOWUP_ROUTE_NAMES } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
+import {
+  FOLLOWUP_ROUTE_NAMES,
+  ROUTES as FOLLOWUP_ROUTES,
+} from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
 import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
@@ -454,7 +457,12 @@ const sectionEntries = computed(() => ({
             0,
             allUnreadCount.value - webmailUnreadCount.value
           ),
-          activeOn: ['inbox_conversation'],
+          // The list of the WhatsApp window has no item of its own: the overview opens it.
+          activeOn: [
+            'inbox_conversation',
+            'conversation_whatsapp_window',
+            'conversation_through_whatsapp_window',
+          ],
           to: accountScopedRoute('home'),
         },
         {
@@ -862,6 +870,13 @@ const sectionEntries = computed(() => ({
         activeOn: [AI_ROUTES.KNOWLEDGE],
       },
       {
+        name: 'CRM AI Memory',
+        label: t('CRM_COMPANY_MEMORY.PAGE_TITLE'),
+        icon: 'i-lucide-brain',
+        to: accountScopedRoute(AI_ROUTES.MEMORY),
+        activeOn: [AI_ROUTES.MEMORY],
+      },
+      {
         name: 'CRM AI Runs',
         label: t('CRM_AI_RUNS.SIDEBAR'),
         icon: 'i-lucide-list-checks',
@@ -875,12 +890,16 @@ const sectionEntries = computed(() => ({
         to: accountScopedRoute(AI_ROUTES.USAGE),
         activeOn: [AI_ROUTES.USAGE],
       },
-      // Follow-up flows are set up by administrators only.
+    ]),
+    // Administrators set up the flows; agents only follow the queue.
+    ...onlyIf(isAdminOrAgent.value, [
       {
         name: 'CRM Followups',
         label: t('CRM_FOLLOWUPS.SIDEBAR'),
         icon: 'i-lucide-workflow',
-        to: accountScopedRoute('crm_followups'),
+        to: accountScopedRoute(
+          isAdmin.value ? FOLLOWUP_ROUTES.INDEX : FOLLOWUP_ROUTES.QUEUE
+        ),
         activeOn: FOLLOWUP_ROUTE_NAMES,
       },
     ]),

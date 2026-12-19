@@ -70,6 +70,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'crm.task_deleted': this.onCrmTaskDeleted,
       'crm.ai_handoff.updated': this.onCrmAiHandoffUpdated,
       'crm.support_case.updated': this.onCrmSupportCaseUpdated,
+      'crm.ai_budget_alert.updated': this.onCrmAiBudgetAlertUpdated,
       'conversation_export.updated': this.onConversationExportUpdated,
       'whatsapp_voice_call.ringing': this.onWhatsappVoiceCallRinging,
       'whatsapp_voice_call.updated': this.onWhatsappVoiceCallUpdated,
@@ -128,6 +129,12 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onCrmSupportCaseUpdated = data => {
     emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, data);
+  };
+
+  // The AI spending got close to the monthly limit, or the limit ended.
+  // eslint-disable-next-line class-methods-use-this
+  onCrmAiBudgetAlertUpdated = data => {
+    emitter.emit(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, data);
   };
 
   // Conversation PDF export (background job): tells the agent who asked for it

@@ -1,7 +1,8 @@
 # Delivers one queued bubble, once. Called by Crm::OutboundDeliveryJob.
 #
 # Under the inbox guard lock and the row lock it:
-# - ignores rows that are no longer queued or that were moved to later;
+# - ignores rows that are no longer queued or that were moved to later, and the
+#   ones of a paused follow-up (the sweep delivers them after it is resumed);
 # - skips (status skipped + error_code) when the account is paused, the module
 #   that queued it is off for the account (error_code `module_disabled`: see
 #   AccountModules::OUTBOUND_SOURCES; turning the module back on does not resend
@@ -57,7 +58,7 @@ class Crm::Outbound::Delivery
   end
 
   def due?
-    @outbound.scheduled_at <= now + EARLY_TOLERANCE
+    @outbound.scheduled_at <= now + EARLY_TOLERANCE && !@outbound.held?
   end
 
   def process
@@ -139,7 +140,7 @@ class Crm::Outbound::Delivery
   end
 
   def older_queued_bubble
-    CrmOutboundMessage.queued
+    CrmOutboundMessage.queued.not_held
                       .where(conversation_id: @outbound.conversation_id)
                       .where('crm_outbound_messages.id < ?', @outbound.id)
                       .order(:id)

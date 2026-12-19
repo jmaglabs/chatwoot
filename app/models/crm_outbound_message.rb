@@ -58,7 +58,16 @@ class CrmOutboundMessage < ApplicationRecord
 
   # Rows that use up the inbox budget: already sent or still waiting.
   scope :counting, -> { where(status: [:sent, :queued]) }
+  # Bubbles of a paused follow-up: they stay in the queue, but never go out nor
+  # hold the other bubbles of the conversation until it is resumed.
+  scope :not_held, lambda {
+    where.not(source_type: 'followup').or(where.not(source_id: CrmFollowupRun.where.not(paused_at: nil).select(:id)))
+  }
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
+
+  def held?
+    queued? && source_type == 'followup' && CrmFollowupRun.active.where(id: source_id).where.not(paused_at: nil).exists?
+  end
 
   # When this row was (or will be) sent: sent_at once sent, scheduled_at while queued.
   def effective_time

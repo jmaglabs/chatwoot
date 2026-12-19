@@ -18,6 +18,8 @@ module Crm::Ai::Errors
     [Timeout::Error, 'timeout'],
     [Faraday::ConnectionFailed, 'connection_failed']
   ].freeze
+  # The provider answered without a text and without a tool call.
+  EMPTY_REPLY = 'empty_reply'.freeze
   # Errors that become a failure result instead of raising.
   PROVIDER = [
     RubyLLM::Error, RubyLLM::ModelNotFoundError, RubyLLM::ConfigurationError,

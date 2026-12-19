@@ -41,9 +41,11 @@ const ROUTES = {
   crm_ai_agents_index: ADMIN,
   crm_ai_routers_index: ADMIN,
   crm_ai_knowledge: ADMIN,
+  crm_ai_memory: ADMIN,
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
   crm_followups: ADMIN,
+  crm_followup_queue: EVERYONE,
   settings_inbox_list: ADMIN,
   settings_templates: ADMIN,
   settings_whatsapp_flows: ADMIN,
@@ -73,6 +75,7 @@ const FLAGS = {
   crm_ai_agents_index: 'ai_agents',
   crm_ai_routers_index: 'ai_agents',
   crm_ai_knowledge: 'ai_agents',
+  crm_ai_memory: 'ai_agents',
   crm_ai_runs: 'ai_agents',
   crm_ai_usage: 'ai_agents',
   settings_integrations_webhook: 'api_and_webhooks',
@@ -226,6 +229,7 @@ describe('Sidebar sections', () => {
       'CRM AI Agents',
       'CRM AI Routers',
       'CRM AI Knowledge',
+      'CRM AI Memory',
       'CRM AI Runs',
       'CRM AI Usage',
       'CRM Followups',
@@ -254,6 +258,7 @@ describe('Sidebar sections', () => {
       'CRM AI Agents',
       'CRM AI Routers',
       'CRM AI Knowledge',
+      'CRM AI Memory',
       'CRM AI Runs',
       'CRM AI Usage',
     ].map(name => groupNamed(wrapper, name));
@@ -261,13 +266,15 @@ describe('Sidebar sections', () => {
       ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
       ['crm_ai_routers_index', 'crm_ai_routers_new', 'crm_ai_routers_edit'],
       ['crm_ai_knowledge'],
+      ['crm_ai_memory'],
       ['crm_ai_runs'],
       ['crm_ai_usage'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(5);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(6);
     const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
     expect(seeAll).not.toContain('crm_ai_routers_index');
     expect(seeAll).not.toContain('crm_ai_knowledge');
+    expect(seeAll).not.toContain('crm_ai_memory');
     expect(seeAll).not.toContain('crm_ai_runs');
     expect(seeAll).not.toContain('crm_ai_usage');
   });
@@ -320,7 +327,15 @@ describe('Sidebar sections', () => {
   it('hides a section with no screen the user may open', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(sectionNames(wrapper)).toEqual(['service', 'crm', 'ai']);
-    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Alerts', 'See all ai']);
+    expect(itemsOf(wrapper, 'ai')).toEqual([
+      'CRM Alerts',
+      'CRM Followups',
+      'See all ai',
+    ]);
+    // Agents go straight to the queue: the flows are for administrators.
+    expect(groupNamed(wrapper, 'CRM Followups').props('to')).toMatchObject({
+      name: 'crm_followup_queue',
+    });
   });
 
   it('gives an agent the daily screens and the settings hub, nothing of admin', async () => {
@@ -343,7 +358,7 @@ describe('Sidebar sections', () => {
     const items = wrapper
       .findAll('[data-section] [data-item]')
       .map(i => i.attributes('data-item'));
-    ['CRM AI Agents', 'CRM Followups', 'Connections', 'Webhooks', 'Portals']
+    ['CRM AI Agents', 'Connections', 'Webhooks', 'Portals']
       .concat(['CRM AI Knowledge', 'CRM AI Usage'])
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
       .concat(['Overview Reports', 'Service Reports', 'Email Reports'])

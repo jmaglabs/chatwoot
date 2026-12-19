@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 import {
+  ENDING_SOON_SECONDS,
   durationParts,
   useMessagingWindow,
 } from 'dashboard/composables/useMessagingWindow';
@@ -16,8 +17,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['pickTemplate']);
-
-const ENDING_SOON_SECONDS = 60 * 60;
 
 const { t, locale } = useI18n();
 const store = useStore();

@@ -33,7 +33,8 @@ module MessageTemplatePreview
     preview = template_preview_service.perform if template_message? && whatsapp_template_inbox?
     self.additional_attributes = additional_attributes.except(KEY).merge({ KEY => preview }.compact_blank)
   rescue StandardError => e
-    # The copy is only for display: it must never stop the message.
+    # The copy is only for display: it must never stop the message. The one of the request goes all the same.
+    self.additional_attributes = additional_attributes.except(KEY)
     Rails.logger.warn("[TEMPLATE PREVIEW] Inbox #{inbox_id}: copy not stored (#{e.class})")
   end
 

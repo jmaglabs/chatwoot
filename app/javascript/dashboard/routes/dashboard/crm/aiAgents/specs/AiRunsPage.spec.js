@@ -162,7 +162,13 @@ describe('AiRunsPage', () => {
       data: {
         payload: {
           steps: [
-            { type: 'context', messages: 3, articles: 1, notes: 0 },
+            {
+              type: 'context',
+              messages: 3,
+              articles: 1,
+              notes: 0,
+              company: 2,
+            },
             {
               type: 'context',
               agent: 'Nina',
@@ -206,7 +212,7 @@ describe('AiRunsPage', () => {
         .findAll(id('ai-run-step'))
         .map(item => item.element.firstChild.data.trim())
     ).toEqual([
-      'Read the conversation. Messages: 3. Knowledge base articles: 1. Contact notes: 0.',
+      'Read the conversation. Messages: 3. Knowledge base articles: 1. Contact notes: 0. Company memory: 2.',
       'Nina read the conversation. Messages: 3. Knowledge base articles: 2. Contact notes: 0. Knowledge base files: 1.',
       'Luna asked the AI.',
       'Luna asked the AI and got an error: Unknown provider error.',
@@ -263,11 +269,11 @@ describe('AiRunsPage', () => {
     const steps = wrapper.findAll(id('ai-run-step'));
     const texts = steps.map(item => item.element.firstChild.data.trim());
     expect(texts.slice(0, 5)).toEqual([
-      'The router Front desk chose Nina. Subject: Billing (92% sure).',
-      'The router Front desk passed the conversation to Nina. Subject: Billing (92% sure).',
-      'The router Front desk kept Nina. Subject: Billing (92% sure).',
+      'The router Front desk chose Nina. Intent: Billing (92% sure).',
+      'The router Front desk passed the conversation to Nina. Intent: Billing (92% sure).',
+      'The router Front desk kept Nina. Intent: Billing (92% sure).',
       'The router Front desk was in doubt (Billing, 40% sure). Who answered: Nina.',
-      'The router Front desk did not recognize the subject. Who answered: Nina.',
+      'The router Front desk did not recognize the intent. Who answered: Nina.',
     ]);
     expect(texts[5]).toContain('its agent is off. Who answered: Nina.');
     expect(texts[6]).toContain('could not choose (');

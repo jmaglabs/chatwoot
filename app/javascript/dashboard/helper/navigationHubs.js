@@ -189,6 +189,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_BUILD',
+    key: 'AI_MEMORY',
+    icon: 'i-lucide-brain',
+    route: 'crm_ai_memory',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
     key: 'FOLLOWUPS',
     icon: 'i-lucide-workflow',
     route: 'crm_followups',
@@ -206,6 +213,14 @@ export const NAV_HUB_ITEMS = [
     key: 'COPILOT',
     icon: 'i-lucide-sparkles',
     route: 'copilot_settings_index',
+  },
+  {
+    // Agents open it too: only the conversations of their inboxes.
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'FOLLOWUP_QUEUE',
+    icon: 'i-lucide-list-ordered',
+    route: 'crm_followup_queue',
   },
   {
     hub: 'ai',

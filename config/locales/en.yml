@@ -923,6 +923,12 @@ en:
       content_long: 'The note can have up to 500 characters.'
       contact_invalid: 'Choose a contact of this account.'
       too_many: 'A contact can have up to %{max} notes.'
+  crm_company_memories:
+    errors:
+      content_blank: 'Write the information.'
+      content_long: 'The information can have up to 300 characters.'
+      valid_until_invalid: 'Enter a valid date.'
+      too_many: 'The company memory can have up to %{max} entries. Delete one before adding another.'
   crm_contact_owners:
     errors:
       contact_invalid: 'Choose a contact of this account.'
@@ -1313,6 +1319,8 @@ en:
       flow_inactive: 'This follow-up is turned off.'
       already_running: 'This follow-up is already running in this conversation.'
       run_not_active: 'This follow-up has already ended.'
+      run_not_pausable: 'This follow-up is already paused.'
+      run_not_paused: 'This follow-up is not paused.'
       steps:
         steps_not_list: 'The steps of the follow-up are in an invalid format.'
         too_many_steps: 'A follow-up can have up to %{max} steps.'

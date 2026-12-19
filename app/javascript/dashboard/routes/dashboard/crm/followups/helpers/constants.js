@@ -2,6 +2,7 @@ export const ROUTES = {
   INDEX: 'crm_followups',
   NEW: 'crm_followup_new',
   BUILDER: 'crm_followup',
+  QUEUE: 'crm_followup_queue',
 };
 
 export const FOLLOWUP_ROUTE_NAMES = Object.values(ROUTES);
@@ -102,5 +103,8 @@ export const MESSAGE_VARIABLES = [
   'agent.name',
   'inbox.name',
 ];
+
+// Filters of the queue, same as Crm::Followups::Queue::SITUATIONS.
+export const QUEUE_SITUATIONS = ['scheduled', 'awaiting_reply', 'paused'];
 
 export const ACTIVE_RUN_STATUSES = ['running', 'waiting'];

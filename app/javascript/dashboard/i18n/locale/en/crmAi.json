@@ -18,7 +18,7 @@
       "BUDGET_PLACEHOLDER": "No limit",
       "BUDGET_HELP": "Empty: the AI has no spending limit. With a limit, the AI stops when the estimated spending reaches it and resumes next month.",
       "THRESHOLD": "Alert at (% of the limit)",
-      "THRESHOLD_HELP": "Administrators are notified once a month when spending reaches this share of the limit."
+      "THRESHOLD_HELP": "Administrators are notified in the Alerts center once a month when spending reaches this share of the limit, and again when the limit is over."
     },
     "USAGE_CARD": {
       "TITLE": "Spending this month",
@@ -83,6 +83,7 @@
         "DISABLED": "AI paused",
         "ENDPOINT_BLOCKED": "API address not allowed",
         "PROVIDER_ERROR": "Unknown provider error",
+        "EMPTY_REPLY": "The provider answered with nothing",
         "INTERNAL": "Error in our system",
         "OTHER": "Error: {code}"
       }
