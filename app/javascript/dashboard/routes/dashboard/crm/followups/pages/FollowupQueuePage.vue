@@ -259,7 +259,7 @@ onMounted(() => load(1));
                     conversation_id: run.conversation.display_id,
                   })
                 "
-                class="text-sm font-medium break-words text-n-slate-12 hover:underline"
+                class="min-w-0 text-sm font-medium break-words text-n-slate-12 hover:underline"
               >
                 {{ contactName(run) }}
               </RouterLink>

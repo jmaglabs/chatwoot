@@ -26,6 +26,8 @@ class Crm::Followups::NextStep
     @run = run
     @queued = Array(queued)
     @now = now
+    # While paused, time stands still for the run since the pause (see Holding).
+    @base = run.paused? ? run.paused_at : now
   end
 
   # Nil when the run ended or its step was removed from the flow.
@@ -34,11 +36,12 @@ class Crm::Followups::NextStep
     return if upcoming.nil?
 
     at = upcoming.delete(:at)
-    base = upcoming.merge(awaiting_reply: awaiting_reply?)
-    base[:window_closed] = window_closed?(at) if base[:type] == 'send_message'
-    return base.merge(at: nil, remaining: [at - @run.paused_at, 0].max.to_i) if @run.paused?
+    remaining = [at - @base, 0].max
+    result = upcoming.merge(awaiting_reply: awaiting_reply?)
+    result[:window_closed] = window_closed?(@now + remaining) if result[:type] == 'send_message'
+    return result.merge(at: nil, remaining: remaining.to_i) if @run.paused?
 
-    base.merge(at: at)
+    result.merge(at: at)
   end
 
   private
@@ -68,7 +71,7 @@ class Crm::Followups::NextStep
 
   # Goes through the waits and repeats after the current step, adding up the time.
   def walk
-    return finish_at(@now) if @run.cursor_step_id.blank?
+    return finish_at(@base) if @run.cursor_step_id.blank?
     return if @run.current_step.nil?
 
     @counts = (@run.repeat_counts || {}).dup
@@ -90,11 +93,11 @@ class Crm::Followups::NextStep
 
   # Where the run goes when its current wait is over.
   def start
-    return [@run.cursor_step_id, @now] if pending_step.nil?
+    return [@run.cursor_step_id, @base] if pending_step.nil?
 
     id = pending_step['id']
     target = pending_step['type'] == 'classify_reply' ? tree.branch_entry(id, 'no_reply') : tree.next_after(id)
-    [target, @run.wake_at || @now]
+    [target, @run.wake_at || @base]
   end
 
   def after_repeat(step)
@@ -128,6 +131,6 @@ class Crm::Followups::NextStep
     return false if window.nil?
 
     expires_at = window.expires_at
-    expires_at.nil? || expires_at <= [time, @now].max
+    expires_at.nil? || expires_at <= time
   end
 end

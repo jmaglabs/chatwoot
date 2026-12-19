@@ -55,6 +55,36 @@ RSpec.describe Crm::Followups::NextStep do
     expect(step).to include(type: 'send_message', at: nil, remaining: 4.hours.to_i)
   end
 
+  it 'has no time left while paused when the next step is already due, however long the pause' do
+    steps = [wait('w1'), say('m1'), wait('w2'), say('m2')]
+    due = { status: :waiting, wake_at: now - 5.hours, paused_at: now - 5.hours }
+
+    expect(next_step(steps, cursor: { 'step_id' => 'm1' }, **due)).to include(type: 'send_message', at: nil, remaining: 0)
+    other = create(:conversation, account: account)
+    expect(next_step(steps, conversation: other, cursor: { 'step_id' => 'w2' }, **due)).to include(type: 'send_message', remaining: 1.day.to_i)
+    expect(next_step(steps, conversation: create(:conversation, account: account), cursor: {}, **due)).to include(type: 'end', remaining: 0)
+  end
+
+  it 'agrees with what happens on resume after the customer answered during the pause' do
+    classify = { 'id' => 'c1', 'type' => 'classify_reply', 'mode' => 'keywords', 'wait_up_to' => { 'amount' => 2, 'unit' => 'days' },
+                 'categories' => [{ 'key' => 'yes', 'label' => 'Quer', 'keywords' => ['sim'] }],
+                 'branches' => { 'yes' => [say('m1')], 'other' => [], 'no_reply' => [] } }
+    flow = create(:crm_followup_flow, :active, account: account, steps: [classify])
+    run = create(:crm_followup_run, flow: flow, conversation: conversation, created_at: now,
+                                    **waiting_at('c1', now + 1.day, 'awaiting_reply_since' => now.iso8601))
+    Crm::Followups::Runner.new(run).pause!(now: now + 1.hour)
+    reply = travel_to(now + 2.hours) do
+      create(:message, account: account, inbox: conversation.inbox, conversation: conversation, message_type: :incoming, content: 'sim')
+    end
+    Crm::Followups::Runner.new(run.reload).handle_reply!(reply, now: now + 2.hours)
+
+    travel_to(now + 9.hours) do
+      expect(described_class.for_runs([run.reload])[run.id]).to include(type: 'send_message', at: nil, remaining: 0)
+      Crm::Followups::Runner.new(run).resume!
+      expect(run.reload.wake_at).to eq(Time.current)
+    end
+  end
+
   it 'is the message already in the sending queue, when there is one' do
     flow = create(:crm_followup_flow, :active, account: account)
     run = create(:crm_followup_run, flow: flow, conversation: conversation, status: :waiting, wake_at: now, cursor: {})
@@ -81,6 +111,14 @@ RSpec.describe Crm::Followups::NextStep do
 
       expect(next_step(steps, **waiting_at('w1', now + 2.hours))).to include(window_closed: false)
       expect(next_step(steps, **waiting_at('w1', now + 2.days))).to include(window_closed: true)
+    end
+
+    it 'counts the time left from now while paused' do
+      travel_to(now - 20.hours) { create(:message, account: account, inbox: channel.inbox, conversation: conversation, message_type: :incoming) }
+      paused = { paused_at: now - 10.hours }
+
+      expect(next_step([wait('w1'), say('m1')], **waiting_at('w1', now - 8.hours), **paused)).to include(window_closed: false)
+      expect(next_step([wait('w1'), say('m1')], **waiting_at('w1', now - 4.hours), **paused)).to include(window_closed: true)
     end
   end
 end
