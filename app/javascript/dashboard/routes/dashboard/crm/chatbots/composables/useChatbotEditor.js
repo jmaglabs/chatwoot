@@ -28,6 +28,9 @@ export const useChatbotEditor = () => {
     funnels: ref([]),
     // Off when the account has no Funnels module: no "move in funnel".
     funnelsOn: ref(false),
+    followups: ref([]),
+    // Off when the account has no Follow-ups module: no "start follow-up".
+    followupsOn: ref(false),
     attributes: ref([]),
     chatbots: ref([]),
   };

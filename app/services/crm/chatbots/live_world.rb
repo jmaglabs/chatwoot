@@ -46,6 +46,8 @@ class Crm::Chatbots::LiveWorld
     case action['type']
     when 'set_field' then save_field(action['field'], new_value(action))
     when 'remove_label' then remove_label(action['label'])
+    when 'set_team' then change_team(action['team_id'])
+    when 'start_followup' then start_followup(action['followup_id'])
     else Crm::Followups::ActionExecutor.new(@run, action.merge('kind' => action['type'])).call
     end
   rescue Crm::Followups::ActionExecutor::ActionError => e
@@ -81,6 +83,18 @@ class Crm::Chatbots::LiveWorld
   def new_value(action)
     value = action['value']
     value.is_a?(String) ? Crm::Chatbots::Template.render(value, @conversation) : value
+  end
+
+  # Only the team: an agent assigned here would stop the chatbot (a person took over).
+  def change_team(team_id)
+    team = Team.find_by(id: team_id, account_id: @run.account_id)
+    @conversation.update!(team: team) if team && @conversation.team_id != team.id
+  end
+
+  # An off follow-up, one already running here or the module off: nothing starts.
+  def start_followup(followup_id)
+    followup = CrmFollowupFlow.find_by(id: followup_id, account_id: @run.account_id)
+    Crm::Followups::Starter.start(flow: followup, conversation: @conversation, reason: Crm::Chatbots::FOLLOWUP_START_REASON) if followup
   end
 
   def remove_label(label)

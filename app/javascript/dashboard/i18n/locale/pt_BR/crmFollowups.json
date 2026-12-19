@@ -280,7 +280,8 @@
       "lead_received": "lead recebido",
       "appointment_no_show": "falta no agendamento",
       "ai_agent": "iniciado pela IA",
-      "campaign": "iniciado por uma campanha do funil"
+      "campaign": "iniciado por uma campanha do funil",
+      "chatbot": "iniciado pelo chatbot"
     },
     "END_REASONS": {
       "customer_replied": "O cliente respondeu",

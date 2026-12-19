@@ -13,6 +13,12 @@ import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { formatDateTime } from '../../funnels/helpers/time';
 import { apiErrorMessage } from '../../funnels/composables/useFunnelBoard';
 import { LIMITS, ROUTES } from '../helpers/constants';
+import {
+  TEMPLATE_IDS,
+  templateDescription,
+  templateFlow,
+  templateName,
+} from '../helpers/templates';
 
 // Chatbots of the account (administrators): published or draft, inboxes and
 // conversations in progress. A new chatbot opens in the editor.
@@ -26,6 +32,8 @@ const hasError = ref(false);
 const busyIds = ref([]);
 const pending = ref(null);
 const newName = ref('');
+// '' starts blank; otherwise one of TEMPLATE_IDS.
+const newTemplate = ref('');
 const createError = ref('');
 const isCreating = ref(false);
 const isDeleting = ref(false);
@@ -48,8 +56,34 @@ const load = async () => {
 const openEditor = chatbot =>
   router.push(accountScopedRoute(ROUTES.EDITOR, { chatbotId: chatbot.id }));
 
+const startOptions = [
+  {
+    id: '',
+    name: t('CRM_CHATBOTS.TEMPLATES.BLANK.TITLE'),
+    description: t('CRM_CHATBOTS.TEMPLATES.BLANK.DESCRIPTION'),
+  },
+  ...TEMPLATE_IDS.map(id => ({
+    id,
+    name: templateName(id, t),
+    description: templateDescription(id, t),
+  })),
+];
+
+// The name follows the template until the person types their own.
+const pickTemplate = id => {
+  const previous = startOptions.find(item => item.id === newTemplate.value);
+  if (
+    !newName.value.trim() ||
+    (newTemplate.value && newName.value === previous.name)
+  ) {
+    newName.value = id ? templateName(id, t) : '';
+  }
+  newTemplate.value = id;
+};
+
 const askCreate = () => {
   newName.value = '';
+  newTemplate.value = '';
   createError.value = '';
   createDialog.value?.open();
 };
@@ -63,7 +97,10 @@ const create = async () => {
   isCreating.value = true;
   createError.value = '';
   try {
-    const { data } = await CrmChatbotsAPI.create({ name });
+    const flow = newTemplate.value ? templateFlow(newTemplate.value, t) : null;
+    const { data } = await CrmChatbotsAPI.create(
+      flow ? { name, flow } : { name }
+    );
     createDialog.value?.close();
     openEditor(data.payload);
   } catch (error) {
@@ -276,6 +313,39 @@ onMounted(load);
         data-test="new-name"
         @enter="create"
       />
+      <fieldset class="flex flex-col gap-2 p-0 m-0 mt-4 border-0">
+        <legend class="p-0 mb-2 text-sm font-medium text-n-slate-12">
+          {{ t('CRM_CHATBOTS.TEMPLATES.START') }}
+        </legend>
+        <label
+          v-for="option in startOptions"
+          :key="option.id || 'blank'"
+          class="flex items-start gap-3 p-3 border cursor-pointer rounded-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-n-brand"
+          :class="
+            option.id === newTemplate
+              ? 'border-n-brand bg-n-alpha-2'
+              : 'border-n-weak'
+          "
+          data-test="new-template"
+        >
+          <input
+            type="radio"
+            name="crm-chatbot-template"
+            class="flex-shrink-0 m-0 mt-1"
+            :value="option.id"
+            :checked="option.id === newTemplate"
+            @change="pickTemplate(option.id)"
+          />
+          <span class="flex flex-col flex-1 min-w-0 gap-1">
+            <span class="text-sm font-medium break-words text-n-slate-12">
+              {{ option.name }}
+            </span>
+            <span class="text-sm break-words text-n-slate-11">
+              {{ option.description }}
+            </span>
+          </span>
+        </label>
+      </fieldset>
     </Dialog>
     <Dialog
       ref="deleteDialog"

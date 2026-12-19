@@ -78,6 +78,8 @@ module Crm::Chatbots::BlockValidation
     when 'add_label', 'remove_label' then check_label(block, action['label'])
     when 'set_field' then check_set_field(block, action)
     when 'move_stage' then check_stage(block, action)
+    when 'set_team' then check_set_team(block, action)
+    when 'start_followup' then check_followup(block, action)
     else add(block['id'], :action)
     end
   end
