@@ -2,6 +2,7 @@ import WebmailAPI from 'dashboard/api/webmail';
 
 export const SET_WEBMAIL_ACCOUNTS = 'SET_WEBMAIL_ACCOUNTS';
 export const SET_WEBMAIL_UI_FLAG = 'SET_WEBMAIL_UI_FLAG';
+export const REMOVE_WEBMAIL_ACCOUNT = 'REMOVE_WEBMAIL_ACCOUNT';
 
 // Email accounts (email inboxes) the current user can open in the mailbox.
 // Kept in Vuex because the sidebar badge and the mailbox page share them.
@@ -42,6 +43,23 @@ export const mutations = {
     $state.meta = {
       totalUnread: meta.total_unread || 0,
       canConnect: !!meta.can_connect,
+    };
+  },
+  // A deleted email inbox leaves the mailbox at once, without waiting for the
+  // next refresh of the list.
+  [REMOVE_WEBMAIL_ACCOUNT]($state, inboxId) {
+    const removed = $state.accounts.find(
+      account => account.id === Number(inboxId)
+    );
+    if (!removed) return;
+
+    $state.accounts = $state.accounts.filter(account => account !== removed);
+    $state.meta = {
+      ...$state.meta,
+      totalUnread: Math.max(
+        0,
+        $state.meta.totalUnread - (removed.unread_count || 0)
+      ),
     };
   },
   [SET_WEBMAIL_UI_FLAG]($state, flags) {

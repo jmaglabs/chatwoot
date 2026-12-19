@@ -3,7 +3,7 @@ class Inboxes::FetchImapEmailInboxesJob < ApplicationJob
   include BillingHelper
 
   def perform
-    email_inboxes = Inbox.where(channel_type: 'Channel::Email')
+    email_inboxes = Inbox.not_pending_deletion.where(channel_type: 'Channel::Email')
     email_inboxes.find_each(batch_size: 100) do |inbox|
       next unless should_fetch_emails?(inbox)
 

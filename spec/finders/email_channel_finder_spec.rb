@@ -16,6 +16,18 @@ describe EmailChannelFinder do
       end
     end
 
+    context 'when the inbox is being deleted' do
+      let(:reply_mail) { create_inbound_email_from_fixture('reply.eml') }
+
+      it 'does not route the email to it' do
+        channel_email.update(email: 'test@example.com')
+        channel_email.inbox.request_deletion!
+        reply_mail.mail['to'] = 'test@example.com'
+
+        expect(described_class.new(reply_mail.mail).perform).to be_nil
+      end
+    end
+
     context 'with to mail' do
       let(:reply_mail) { create_inbound_email_from_fixture('reply.eml') }
 

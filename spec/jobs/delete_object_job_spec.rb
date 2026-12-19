@@ -34,6 +34,77 @@ RSpec.describe DeleteObjectJob, type: :job do
       end
     end
 
+    context 'when the inbox is an email inbox of the Webmail', :webmail do
+      let!(:account) { create(:account) }
+      let!(:inbox) { create(:channel_email, :imap_email, account: account).inbox }
+      let!(:other_inbox) { create(:channel_email, account: account, email: 'other@acme.test').inbox }
+      let(:user) { create(:user, account: account, role: :administrator) }
+      let!(:thread) { create_webmail_thread(inbox: inbox, outgoing: true) }
+      let!(:kept_thread) { create_webmail_thread(inbox: other_inbox) }
+
+      before do
+        attachment = thread.messages.first.attachments.new(account_id: account.id, file_type: :image)
+        attachment.file.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
+        attachment.save!
+        create(:mailbox_star, conversation: thread, user: user)
+        MailboxThreadState.move!(conversation: create_webmail_thread(inbox: inbox), folder: 'trash')
+        create(:mailbox_draft, account: account, user: user, inbox: inbox)
+        create(:mailbox_draft, account: account, user: user, conversation: thread, mode: 'reply')
+        create(:mailbox_draft, account: account, user: user, inbox: other_inbox)
+        Webmail::SyncStatus.record_success(inbox)
+        inbox.request_deletion!
+      end
+
+      it 'leaves nothing of the inbox behind in Chatwoot', :aggregate_failures do
+        conversation_ids = inbox.conversations.pluck(:id)
+        message_ids = inbox.messages.pluck(:id)
+        blob_ids = Attachment.where(message_id: message_ids).map { |item| item.file.blob.id }
+
+        perform_enqueued_jobs { described_class.perform_now(inbox, user) }
+
+        expect(Inbox.where(id: inbox.id)).to be_empty
+        expect(Conversation.where(id: conversation_ids)).to be_empty
+        expect(Message.where(id: message_ids)).to be_empty
+        expect(Attachment.where(message_id: message_ids)).to be_empty
+        expect(ActiveStorage::Blob.where(id: blob_ids)).to be_empty
+        expect(MailboxDraft.where(inbox_id: inbox.id)).to be_empty
+        expect(MailboxStar.where(conversation_id: conversation_ids)).to be_empty
+        expect(MailboxThreadState.where(conversation_id: conversation_ids)).to be_empty
+        expect(ContactInbox.where(inbox_id: inbox.id)).to be_empty
+        expect(Webmail::SyncStatus.for(inbox)).to eq(last_success_at: nil, last_error_at: nil, error: nil)
+      end
+
+      it 'removes everything in this job, without waiting for follow-up jobs' do
+        described_class.perform_now(inbox, user)
+
+        expect(Conversation.where(inbox_id: inbox.id)).to be_empty
+        expect(Message.where(inbox_id: inbox.id)).to be_empty
+        expect(MailboxDraft.where(inbox_id: inbox.id)).to be_empty
+      end
+
+      it 'also removes an email saved by a sync that was still running' do
+        job = described_class.new
+        allow(job).to receive(:purge_heavy_associations).and_wrap_original do |original, object|
+          original.call(object)
+          create_webmail_thread(inbox: inbox)
+        end
+
+        job.perform(inbox, user)
+
+        expect(Inbox.where(id: inbox.id)).to be_empty
+        expect(Conversation.where(inbox_id: inbox.id)).to be_empty
+        expect(Message.where(inbox_id: inbox.id)).to be_empty
+      end
+
+      it 'keeps the other inboxes of the account untouched' do
+        described_class.perform_now(inbox, user)
+
+        expect(other_inbox.reload).to be_present
+        expect(kept_thread.reload.messages).not_to be_empty
+        expect(MailboxDraft.where(inbox_id: other_inbox.id).count).to eq(1)
+      end
+    end
+
     context 'when object is heavy (Account)' do
       let!(:account) { create(:account) }
       let!(:inbox1) { create(:inbox, account: account) }

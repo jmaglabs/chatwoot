@@ -77,6 +77,37 @@ RSpec.describe Inbox do
     end
   end
 
+  describe 'deletion request' do
+    let(:inbox) { create(:inbox) }
+    let!(:other_inbox) { create(:inbox, account: inbox.account) }
+
+    it 'hides the inbox from the active scope right away' do
+      inbox.request_deletion!
+
+      expect(inbox.reload).to be_pending_deletion
+      expect(described_class.not_pending_deletion).to include(other_inbox)
+      expect(described_class.not_pending_deletion).not_to include(inbox)
+    end
+
+    it 'keeps the first request time' do
+      travel_to(Time.zone.parse('2026-12-19 16:26:18 UTC')) { inbox.request_deletion! }
+      travel_to(Time.zone.parse('2026-12-19 16:30:00 UTC')) { inbox.request_deletion! }
+
+      expect(inbox.reload.deletion_requested_at).to eq(Time.zone.parse('2026-12-19 16:26:18 UTC'))
+    end
+
+    it 'reports inboxes that are gone or being deleted' do
+      expect(described_class.gone_or_pending_deletion?(inbox.id)).to be(false)
+
+      described_class.find(inbox.id).request_deletion!
+      expect(described_class.gone_or_pending_deletion?(inbox.id)).to be(true)
+
+      other_id = other_inbox.id
+      other_inbox.destroy!
+      expect(described_class.gone_or_pending_deletion?(other_id)).to be(true)
+    end
+  end
+
   describe 'filtered unread count invalidation' do
     let(:account) { create(:account) }
     let(:inbox) { create(:inbox, account: account) }

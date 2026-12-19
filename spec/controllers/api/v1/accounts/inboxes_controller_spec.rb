@@ -575,6 +575,48 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(json_response['message']).to eq('Your inbox deletion request will be processed in some time.')
       end
 
+      context 'when it is an email inbox of the Webmail', :webmail do
+        let(:email_inbox) { create(:channel_email, :imap_email, account: account, email: 'sales@acme.test').inbox }
+        let(:kept_inbox) { create(:channel_email, account: account, email: 'support@acme.test').inbox }
+        let!(:deleted_thread) { create_webmail_thread(inbox: email_inbox) }
+        let!(:kept_thread) { create_webmail_thread(inbox: kept_inbox) }
+        let(:headers) { admin.create_new_auth_token }
+
+        before { create(:mailbox_draft, account: account, user: admin, conversation: deleted_thread, mode: 'reply') }
+
+        it 'hides the inbox and its emails at once, before the background deletion runs' do
+          delete "/api/v1/accounts/#{account.id}/inboxes/#{email_inbox.id}", headers: headers, as: :json
+
+          expect(response).to have_http_status(:success)
+          expect(email_inbox.reload).to be_pending_deletion
+          expect(DeleteObjectJob).to have_been_enqueued.with(email_inbox, admin, anything)
+
+          get "/api/v1/accounts/#{account.id}/inboxes", headers: headers, as: :json
+          expect(response.parsed_body['payload'].pluck('id')).not_to include(email_inbox.id)
+
+          get webmail_path(account, 'accounts'), headers: headers, as: :json
+          expect(payload_ids).to eq([kept_inbox.id])
+
+          get webmail_path(account, 'threads'), headers: headers, as: :json
+          expect(payload_ids).to eq([kept_thread.display_id])
+
+          get webmail_path(account, "threads/#{deleted_thread.display_id}"), headers: headers, as: :json
+          expect(response).to have_http_status(:not_found)
+        end
+
+        it 'deletes every conversation, message and draft of the inbox in Chatwoot' do
+          perform_enqueued_jobs do
+            delete "/api/v1/accounts/#{account.id}/inboxes/#{email_inbox.id}", headers: headers, as: :json
+          end
+
+          expect(Inbox.where(id: email_inbox.id)).to be_empty
+          expect(Conversation.where(inbox_id: email_inbox.id)).to be_empty
+          expect(Message.where(inbox_id: email_inbox.id)).to be_empty
+          expect(MailboxDraft.where(inbox_id: email_inbox.id)).to be_empty
+          expect(kept_thread.reload.messages).not_to be_empty
+        end
+      end
+
       it 'is unable to delete inbox of another account' do
         other_account = create(:account)
         other_inbox = create(:inbox, account: other_account)

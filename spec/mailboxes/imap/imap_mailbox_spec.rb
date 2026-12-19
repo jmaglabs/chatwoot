@@ -30,6 +30,19 @@ RSpec.describe Imap::ImapMailbox do
       end
     end
 
+    context 'when the inbox is being deleted' do
+      let(:inbound_mail) { create_inbound_email_from_mail(from: 'testemail@gmail.com', to: 'imap@gmail.com', subject: 'Late email') }
+
+      it 'saves nothing for the inbox' do
+        inbox.request_deletion!
+
+        expect do
+          class_instance.process(inbound_mail.mail, channel)
+        end.not_to change(Message, :count)
+        expect(Conversation.where(inbox_id: inbox.id)).to be_empty
+      end
+    end
+
     context 'when reply-to contains an empty quoted address' do
       let(:inbound_mail) { create_inbound_email_from_fixture('malformed_reply_to.eml') }
       let(:mail) { inbound_mail.mail }
