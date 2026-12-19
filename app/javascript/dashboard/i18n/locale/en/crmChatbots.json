@@ -1,0 +1,238 @@
+{
+  "CRM_CHATBOTS": {
+    "SIDEBAR": "Chatbots",
+    "ERROR": "Could not finish. Try again.",
+    "LOAD_ERROR": "Could not load.",
+    "RETRY": "Try again",
+    "CANCEL": "Cancel",
+    "BACK": "Back",
+    "DONE": "Done",
+    "REMOVE": "Remove",
+    "NONE": "None",
+    "CHOOSE": "Choose",
+    "NAME": "Name",
+    "NAME_PLACEHOLDER": "E.g.: First service",
+    "DESCRIPTION": "Description",
+    "LIST": {
+      "TITLE": "Chatbots",
+      "DESCRIPTION": "Flows of messages, menus and questions that serve the customer before the team.",
+      "CREATE": "New chatbot",
+      "CREATE_CONFIRM": "Create",
+      "NAME_REQUIRED": "Enter a name.",
+      "EMPTY": "No chatbots yet.",
+      "INBOXES": "In no inbox | In 1 inbox | In {count} inboxes",
+      "ACTIVE": "No conversations now | 1 conversation now | {count} conversations now",
+      "UPDATED_AT": "Changed on {time}",
+      "DUPLICATE": "Duplicate",
+      "DUPLICATED": "Chatbot duplicated.",
+      "DELETE": "Delete",
+      "DELETED": "Chatbot deleted."
+    },
+    "DELETE": {
+      "TITLE": "Delete chatbot?",
+      "DESCRIPTION": "{name} leaves every inbox and stops in the conversations in progress.",
+      "CONFIRM": "Delete"
+    },
+    "STATUS": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published · version {number}",
+      "UNPUBLISHED_CHANGES": "Unpublished changes"
+    },
+    "EDITOR": {
+      "TITLE": "Chatbot",
+      "SAVE": "Save draft",
+      "SAVED": "Draft saved.",
+      "UNSAVED": "Unsaved changes",
+      "PUBLISH": "Publish",
+      "PUBLISHED": "Chatbot published.",
+      "FIX_PROBLEMS": "Fix what is marked in red to publish.",
+      "DISCARD": "Discard draft",
+      "DISCARDED": "Draft discarded.",
+      "NOT_FOUND": "Chatbot not found.",
+      "START_HERE": "Starts here",
+      "SET_START": "Start here",
+      "ADD_BLOCK": "Add block",
+      "EMPTY": "Add the first block.",
+      "MOVE_UP": "Move up",
+      "MOVE_DOWN": "Move down",
+      "DUPLICATE": "Duplicate",
+      "DELETE_BLOCK": "Delete block"
+    },
+    "PUBLISH_CONFIRM": {
+      "TITLE": "Publish chatbot?",
+      "DESCRIPTION": "New conversations use this version. Those already in the chatbot keep their version."
+    },
+    "DISCARD_CONFIRM": {
+      "TITLE": "Discard draft?",
+      "DESCRIPTION": "The editor goes back to the published version."
+    },
+    "VERSIONS": {
+      "TITLE": "Versions",
+      "EMPTY": "No published versions.",
+      "NUMBER": "Version {number}",
+      "CURRENT": "live",
+      "RESTORE": "Restore",
+      "RESTORED": "Version restored as the draft.",
+      "RESTORE_TITLE": "Restore this version?",
+      "RESTORE_DESCRIPTION": "It becomes the draft and replaces what was not published. Nothing changes live until you publish."
+    },
+    "TRIGGERS": {
+      "TITLE": "When it starts",
+      "ADD": "Add",
+      "MATCH": "How to compare",
+      "KEYWORDS_PLACEHOLDER": "Keywords separated by commas",
+      "TYPES": {
+        "keyword": "Keyword",
+        "first_contact": "First contact",
+        "any_message": "Any message"
+      },
+      "MATCHES": {
+        "contains": "Contains",
+        "exact": "Is equal to",
+        "starts_with": "Starts with"
+      }
+    },
+    "BLOCKS": {
+      "message": "Message",
+      "menu": "Menu",
+      "question": "Question",
+      "condition": "Condition",
+      "action": "Action",
+      "wait": "Wait",
+      "chatbot": "Another chatbot",
+      "ai": "AI agent",
+      "team": "Team",
+      "end": "End"
+    },
+    "SUMMARY": {
+      "RULES": "No conditions | 1 condition | {count} conditions",
+      "WAIT": {
+        "seconds": "0 seconds | 1 second | {count} seconds",
+        "minutes": "0 minutes | 1 minute | {count} minutes",
+        "hours": "0 hours | 1 hour | {count} hours",
+        "days": "0 days | 1 day | {count} days"
+      }
+    },
+    "EXITS": {
+      "next": "Then",
+      "yes": "If yes",
+      "else_next": "If not",
+      "failed_next": "If it does not understand",
+      "timeout_next": "If there is no answer",
+      "reply_next": "If the customer writes",
+      "OPTION": "Option {number}",
+      "EMPTY": "AI agent or team",
+      "EMPTY_TIMEOUT": "Ends the chatbot"
+    },
+    "FORM": {
+      "TEXT": "Message",
+      "FAREWELL": "Message before leaving (optional)",
+      "VARIABLES": "Variables:",
+      "OPTIONS": "Options",
+      "GOES_TO": "Goes to",
+      "ADD_OPTION": "Add option",
+      "ANSWER_TYPE": "Answer type",
+      "SAVE_TO": "Keep the answer in",
+      "SAVE_TO_NONE": "Do not keep",
+      "ERROR_TEXT": "Message when it does not understand",
+      "ERROR_TEXT_PLACEHOLDER": "Default message",
+      "ATTEMPTS": "Attempts",
+      "TIMEOUT": "Time to answer",
+      "UNIT": "Unit",
+      "MATCH_LABEL": "Goes to \"If yes\" when",
+      "MATCH": {
+        "all": "All conditions are met",
+        "any": "Any condition is met"
+      },
+      "RULE": "Condition",
+      "LABEL": "Label",
+      "FIELD": "Field",
+      "OPERATOR": "Comparison",
+      "VALUE": "Value",
+      "ADD_RULE": "Add condition",
+      "ACTION": "Action",
+      "FUNNEL": "Funnel",
+      "STAGE": "Stage",
+      "ADD_ACTION": "Add action",
+      "WAIT": "Wait",
+      "CHATBOT": "Chatbot",
+      "TEAM": "Team",
+      "AGENT": "Agent"
+    },
+    "ANSWER_TYPES": {
+      "text": "Text",
+      "number": "Number",
+      "email": "Email",
+      "phone": "Phone",
+      "cpf": "CPF",
+      "date": "Date"
+    },
+    "UNITS": {
+      "seconds": "Seconds",
+      "minutes": "Minutes",
+      "hours": "Hours",
+      "days": "Days"
+    },
+    "RULE_TYPES": {
+      "label": "Label",
+      "field": "Field",
+      "business_hours": "Business hours"
+    },
+    "OPERATORS": {
+      "has": "Has",
+      "has_not": "Does not have",
+      "filled": "Is filled",
+      "empty": "Is empty",
+      "equals": "Is equal to",
+      "not_equals": "Is not equal to",
+      "contains": "Contains",
+      "greater": "Is greater than",
+      "less": "Is less than",
+      "open": "Open now",
+      "closed": "Closed now"
+    },
+    "ACTION_TYPES": {
+      "add_label": "Add label",
+      "remove_label": "Remove label",
+      "set_field": "Fill field",
+      "move_stage": "Move in funnel"
+    },
+    "CONTACT_FIELDS": {
+      "contact_name": "Contact name",
+      "contact_email": "Contact email",
+      "contact_phone_number": "Contact phone"
+    },
+    "FIELD_OF": {
+      "contact": "Contact: {name}",
+      "conversation": "Conversation: {name}"
+    },
+    "TEST": {
+      "TITLE": "Test",
+      "START": "Start",
+      "RESTART": "Restart",
+      "NOTHING_SENT": "Nothing is sent to the customer. Tests what is on screen, even unsaved.",
+      "PLACEHOLDER": "Answer as the customer",
+      "SEND": "Send",
+      "SKIP_WAIT": "Skip wait",
+      "NO_ANSWER": "Simulate no answer",
+      "SKIPPED_WAIT": "Wait skipped",
+      "SKIPPED_ANSWER": "Customer did not answer",
+      "HERE": "Test is here",
+      "OUTCOMES": {
+        "default": "Passed to the AI agent or the team",
+        "to_ai": "Passed to the AI agent",
+        "to_human": "Passed to the team",
+        "to_human_named": "Passed to {name}",
+        "completed": "End of the chatbot",
+        "no_reply": "Ended without an answer from the customer"
+      },
+      "REASONS": {
+        "too_many_steps": "Stopped: too many blocks in a row without the customer answering",
+        "too_many_messages": "Stopped: too many messages without an answer from the customer",
+        "block_missing": "Stopped: a block on the path no longer exists",
+        "cannot_send": "Stopped: the message cannot be sent",
+        "other": "Stopped"
+      }
+    }
+  }
+}

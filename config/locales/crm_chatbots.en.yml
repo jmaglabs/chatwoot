@@ -9,6 +9,14 @@ en:
       phone: 'That phone number does not look right. Please include the area code.'
       cpf: 'That CPF does not look right. Could you check it and send it again?'
       date: 'I did not get the date. Send it like this: 25/12/2026.'
+    test:
+      invalid: 'The test could not run. Start it again.'
+      notes:
+        field: '%{field} = %{value}'
+        label_added: 'Label added: %{label}'
+        label_removed: 'Label removed: %{label}'
+        move_stage: 'Funnel stage: %{stage}'
+        chatbot: 'Went on in the chatbot %{name}'
     errors:
       name_blank: 'Enter a name for the chatbot.'
       name_too_long: 'The name can have up to %{max} characters.'

@@ -31,13 +31,25 @@ class Crm::Chatbots::Validator
     return @errors if shape_errors.any?
 
     check_triggers
-    @blocks.each { |block| check_block(block) }
-    check_start
-    check_loops if @errors.empty?
+    check_blocks
+    @errors
+  end
+
+  # Enough to try it on the editor: everything but how it starts.
+  def test_errors
+    return @errors if shape_errors.any?
+
+    check_blocks
     @errors
   end
 
   private
+
+  def check_blocks
+    @blocks.each { |block| check_block(block) }
+    check_start
+    check_loops if @errors.empty?
+  end
 
   def check_shape
     return add(nil, :shape) unless flow_shape?

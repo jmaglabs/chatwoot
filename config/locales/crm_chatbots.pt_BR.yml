@@ -9,6 +9,14 @@ pt_BR:
       phone: 'Esse telefone não parece certo. Envie com o DDD, por favor.'
       cpf: 'Esse CPF não parece certo. Pode conferir e enviar de novo?'
       date: 'Não entendi a data. Envie assim: 25/12/2026.'
+    test:
+      invalid: 'Não foi possível testar. Comece o teste de novo.'
+      notes:
+        field: '%{field} = %{value}'
+        label_added: 'Etiqueta adicionada: %{label}'
+        label_removed: 'Etiqueta removida: %{label}'
+        move_stage: 'Etapa do funil: %{stage}'
+        chatbot: 'Seguiu no chatbot %{name}'
     errors:
       name_blank: 'Informe um nome para o chatbot.'
       name_too_long: 'O nome pode ter até %{max} caracteres.'

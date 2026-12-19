@@ -1,0 +1,238 @@
+{
+  "CRM_CHATBOTS": {
+    "SIDEBAR": "Chatbots",
+    "ERROR": "Não foi possível concluir. Tente de novo.",
+    "LOAD_ERROR": "Não foi possível carregar.",
+    "RETRY": "Tentar de novo",
+    "CANCEL": "Cancelar",
+    "BACK": "Voltar",
+    "DONE": "Pronto",
+    "REMOVE": "Remover",
+    "NONE": "Nenhum",
+    "CHOOSE": "Escolha",
+    "NAME": "Nome",
+    "NAME_PLACEHOLDER": "Ex.: Atendimento inicial",
+    "DESCRIPTION": "Descrição",
+    "LIST": {
+      "TITLE": "Chatbots",
+      "DESCRIPTION": "Fluxos de mensagens, menus e perguntas que atendem o cliente antes da equipe.",
+      "CREATE": "Novo chatbot",
+      "CREATE_CONFIRM": "Criar",
+      "NAME_REQUIRED": "Informe um nome.",
+      "EMPTY": "Nenhum chatbot ainda.",
+      "INBOXES": "Em nenhuma caixa | Em 1 caixa | Em {count} caixas",
+      "ACTIVE": "Nenhuma conversa agora | 1 conversa agora | {count} conversas agora",
+      "UPDATED_AT": "Alterado em {time}",
+      "DUPLICATE": "Duplicar",
+      "DUPLICATED": "Chatbot duplicado.",
+      "DELETE": "Excluir",
+      "DELETED": "Chatbot excluído."
+    },
+    "DELETE": {
+      "TITLE": "Excluir chatbot?",
+      "DESCRIPTION": "{name} sai de todas as caixas e para nas conversas em andamento.",
+      "CONFIRM": "Excluir"
+    },
+    "STATUS": {
+      "DRAFT": "Rascunho",
+      "PUBLISHED": "Publicado · versão {number}",
+      "UNPUBLISHED_CHANGES": "Alterações não publicadas"
+    },
+    "EDITOR": {
+      "TITLE": "Chatbot",
+      "SAVE": "Salvar rascunho",
+      "SAVED": "Rascunho salvo.",
+      "UNSAVED": "Alterações não salvas",
+      "PUBLISH": "Publicar",
+      "PUBLISHED": "Chatbot publicado.",
+      "FIX_PROBLEMS": "Corrija o que está marcado em vermelho para publicar.",
+      "DISCARD": "Descartar rascunho",
+      "DISCARDED": "Rascunho descartado.",
+      "NOT_FOUND": "Chatbot não encontrado.",
+      "START_HERE": "Começa aqui",
+      "SET_START": "Começar aqui",
+      "ADD_BLOCK": "Adicionar bloco",
+      "EMPTY": "Adicione o primeiro bloco.",
+      "MOVE_UP": "Subir",
+      "MOVE_DOWN": "Descer",
+      "DUPLICATE": "Duplicar",
+      "DELETE_BLOCK": "Excluir bloco"
+    },
+    "PUBLISH_CONFIRM": {
+      "TITLE": "Publicar chatbot?",
+      "DESCRIPTION": "As próximas conversas usam esta versão. As que já estão no chatbot seguem na versão delas."
+    },
+    "DISCARD_CONFIRM": {
+      "TITLE": "Descartar rascunho?",
+      "DESCRIPTION": "O editor volta para a versão publicada."
+    },
+    "VERSIONS": {
+      "TITLE": "Versões",
+      "EMPTY": "Nenhuma versão publicada.",
+      "NUMBER": "Versão {number}",
+      "CURRENT": "no ar",
+      "RESTORE": "Restaurar",
+      "RESTORED": "Versão restaurada como rascunho.",
+      "RESTORE_TITLE": "Restaurar esta versão?",
+      "RESTORE_DESCRIPTION": "Ela vira o rascunho e substitui o que não foi publicado. Nada muda no ar até publicar."
+    },
+    "TRIGGERS": {
+      "TITLE": "Quando começa",
+      "ADD": "Adicionar",
+      "MATCH": "Como comparar",
+      "KEYWORDS_PLACEHOLDER": "Palavras-chave separadas por vírgula",
+      "TYPES": {
+        "keyword": "Palavra-chave",
+        "first_contact": "Primeiro contato",
+        "any_message": "Qualquer mensagem"
+      },
+      "MATCHES": {
+        "contains": "Contém",
+        "exact": "É igual a",
+        "starts_with": "Começa com"
+      }
+    },
+    "BLOCKS": {
+      "message": "Mensagem",
+      "menu": "Menu",
+      "question": "Pergunta",
+      "condition": "Condição",
+      "action": "Ação",
+      "wait": "Espera",
+      "chatbot": "Outro chatbot",
+      "ai": "Agente de IA",
+      "team": "Time",
+      "end": "Fim"
+    },
+    "SUMMARY": {
+      "RULES": "Sem condições | 1 condição | {count} condições",
+      "WAIT": {
+        "seconds": "0 segundos | 1 segundo | {count} segundos",
+        "minutes": "0 minutos | 1 minuto | {count} minutos",
+        "hours": "0 horas | 1 hora | {count} horas",
+        "days": "0 dias | 1 dia | {count} dias"
+      }
+    },
+    "EXITS": {
+      "next": "Depois",
+      "yes": "Se sim",
+      "else_next": "Se não",
+      "failed_next": "Se não entender",
+      "timeout_next": "Se não responder",
+      "reply_next": "Se o cliente escrever",
+      "OPTION": "Opção {number}",
+      "EMPTY": "Agente de IA ou time",
+      "EMPTY_TIMEOUT": "Encerra o chatbot"
+    },
+    "FORM": {
+      "TEXT": "Mensagem",
+      "FAREWELL": "Mensagem antes de sair (opcional)",
+      "VARIABLES": "Variáveis:",
+      "OPTIONS": "Opções",
+      "GOES_TO": "Vai para",
+      "ADD_OPTION": "Adicionar opção",
+      "ANSWER_TYPE": "Tipo de resposta",
+      "SAVE_TO": "Guardar a resposta em",
+      "SAVE_TO_NONE": "Não guardar",
+      "ERROR_TEXT": "Mensagem quando não entender",
+      "ERROR_TEXT_PLACEHOLDER": "Mensagem padrão",
+      "ATTEMPTS": "Tentativas",
+      "TIMEOUT": "Tempo para responder",
+      "UNIT": "Unidade",
+      "MATCH_LABEL": "Segue em \"Se sim\" quando",
+      "MATCH": {
+        "all": "Todas as condições valem",
+        "any": "Qualquer condição vale"
+      },
+      "RULE": "Condição",
+      "LABEL": "Etiqueta",
+      "FIELD": "Campo",
+      "OPERATOR": "Comparação",
+      "VALUE": "Valor",
+      "ADD_RULE": "Adicionar condição",
+      "ACTION": "Ação",
+      "FUNNEL": "Funil",
+      "STAGE": "Etapa",
+      "ADD_ACTION": "Adicionar ação",
+      "WAIT": "Esperar",
+      "CHATBOT": "Chatbot",
+      "TEAM": "Time",
+      "AGENT": "Agente"
+    },
+    "ANSWER_TYPES": {
+      "text": "Texto",
+      "number": "Número",
+      "email": "E-mail",
+      "phone": "Telefone",
+      "cpf": "CPF",
+      "date": "Data"
+    },
+    "UNITS": {
+      "seconds": "Segundos",
+      "minutes": "Minutos",
+      "hours": "Horas",
+      "days": "Dias"
+    },
+    "RULE_TYPES": {
+      "label": "Etiqueta",
+      "field": "Campo",
+      "business_hours": "Horário de atendimento"
+    },
+    "OPERATORS": {
+      "has": "Tem",
+      "has_not": "Não tem",
+      "filled": "Está preenchido",
+      "empty": "Está vazio",
+      "equals": "É igual a",
+      "not_equals": "É diferente de",
+      "contains": "Contém",
+      "greater": "É maior que",
+      "less": "É menor que",
+      "open": "Aberto agora",
+      "closed": "Fechado agora"
+    },
+    "ACTION_TYPES": {
+      "add_label": "Adicionar etiqueta",
+      "remove_label": "Remover etiqueta",
+      "set_field": "Preencher campo",
+      "move_stage": "Mover no funil"
+    },
+    "CONTACT_FIELDS": {
+      "contact_name": "Nome do contato",
+      "contact_email": "E-mail do contato",
+      "contact_phone_number": "Telefone do contato"
+    },
+    "FIELD_OF": {
+      "contact": "Contato: {name}",
+      "conversation": "Conversa: {name}"
+    },
+    "TEST": {
+      "TITLE": "Teste",
+      "START": "Começar",
+      "RESTART": "Recomeçar",
+      "NOTHING_SENT": "Nada é enviado ao cliente. Testa o que está na tela, mesmo sem salvar.",
+      "PLACEHOLDER": "Responda como o cliente",
+      "SEND": "Enviar",
+      "SKIP_WAIT": "Pular espera",
+      "NO_ANSWER": "Simular sem resposta",
+      "SKIPPED_WAIT": "Espera pulada",
+      "SKIPPED_ANSWER": "Cliente não respondeu",
+      "HERE": "Teste aqui",
+      "OUTCOMES": {
+        "default": "Passou para o agente de IA ou o time",
+        "to_ai": "Passou para o agente de IA",
+        "to_human": "Passou para o time",
+        "to_human_named": "Passou para {name}",
+        "completed": "Fim do chatbot",
+        "no_reply": "Encerrado sem resposta do cliente"
+      },
+      "REASONS": {
+        "too_many_steps": "Parou: muitos blocos seguidos sem o cliente responder",
+        "too_many_messages": "Parou: muitas mensagens sem resposta do cliente",
+        "block_missing": "Parou: um bloco do caminho não existe mais",
+        "cannot_send": "Parou: a mensagem não pode ser enviada",
+        "other": "Parou"
+      }
+    }
+  }
+}
