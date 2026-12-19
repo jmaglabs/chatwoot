@@ -6,8 +6,12 @@
 #   client.call_tool('get_order', { 'id' => '42' }) # => { 'content' => [...], 'isError' => false }
 #
 # Every use starts with the initialize handshake (revisions up to 2025-11-25) and its own
-# session. A server that only speaks the stateless revision 2026-07-28 refuses it naming
-# that revision; then every request carries the revision in _meta and in the headers.
+# session, and ends it with DELETE when the server named one (Mcp-Session-Id), so that
+# the server can let it go. A server without that support answers 405: nothing to do.
+# Closing never fails the use, and waits at most CLOSE_TIMEOUT.
+# A server that only speaks the stateless revision 2026-07-28 refuses the handshake
+# naming that revision; then every request carries the revision in _meta and in the
+# headers, and there is no session to end.
 #
 # Every request goes through Crm::AiTools::HttpClient: the same SSRF rules, 5 seconds and
 # 100 KB each, POST without redirects, and TOTAL_TIMEOUT in all. The answer may be JSON or a
@@ -24,6 +28,7 @@ class Crm::AiTools::McpClient
   UNSUPPORTED_VERSION = -32_022
   CLIENT_INFO = { name: 'Chatwoot', version: '1.0' }.freeze
   TOTAL_TIMEOUT = 10.seconds
+  CLOSE_TIMEOUT = 2.seconds
   MAX_PAGES = 3
   MAX_TOOLS = 100
   # Mcp-Session-Id and Mcp-Name go back in a header: visible ASCII only.
@@ -81,6 +86,22 @@ class Crm::AiTools::McpClient
       start
       yield
     end
+  ensure
+    close
+  end
+
+  # Outside TOTAL_TIMEOUT, so that a use that ran out of time still ends its session.
+  def close
+    return unless @session_id
+
+    Timeout.timeout(CLOSE_TIMEOUT, Crm::AiTools::HttpClient::TimeoutError) do
+      Crm::AiTools::HttpClient.new(method: 'DELETE', url: @tool.url, headers: headers({}).except('Content-Type'),
+                                   sensitive: @tool.sensitive_headers).perform
+    end
+  rescue Crm::AiTools::HttpClient::Error
+    nil
+  ensure
+    @session_id = nil
   end
 
   def start

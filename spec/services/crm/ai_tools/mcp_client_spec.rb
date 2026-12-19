@@ -18,7 +18,7 @@ RSpec.describe Crm::AiTools::McpClient do
     allow(Resolv).to receive(:getaddresses).with('inside.example.com').and_return(['10.0.0.7'])
     server.tools = listed
     server.token = 'token-ficticio-abcd'
-    stub_request(:post, 'https://mcp.example.com/mcp').to_rack(server)
+    stub_request(:any, 'https://mcp.example.com/mcp').to_rack(server)
   end
 
   def client(tool = record)
@@ -73,6 +73,41 @@ RSpec.describe Crm::AiTools::McpClient do
     client(tool).list_tools
 
     expect(a_request(:post, 'https://mcp.example.com/mcp').with(headers: { 'X-Api-Key' => 'chave-ficticia-1' })).to have_been_made.times(3)
+    expect(server.closed.pluck(:api_key)).to eq(['chave-ficticia-1'])
+  end
+
+  it 'ends its session on the server when done, also after a call' do
+    client.list_tools
+    expect(server.closed).to eq([{ session: CrmAiMcpServer::SESSION, version: '2025-06-18', authorization: 'Bearer token-ficticio-abcd',
+                                   api_key: nil }])
+
+    client.call_tool('get_order', { 'order_id' => 'A1' })
+    expect(server.closed.size).to eq(2)
+    expect(server.calls('initialize').size).to eq(2)
+  end
+
+  it 'ends the session even when the use fails' do
+    server.version = '2023-01-01'
+
+    expect { client.list_tools }.to raise_error(described_class::ProtocolError)
+    expect(server.closed.pluck(:session)).to eq([CrmAiMcpServer::SESSION])
+  end
+
+  it 'works with a server that cannot end sessions, or does not answer the end' do
+    server.closable = false
+    expect(client.list_tools.size).to eq(2)
+    expect(server.closed.size).to eq(1)
+
+    stub_request(:delete, 'https://mcp.example.com/mcp').to_timeout
+    expect(client.list_tools.size).to eq(2)
+  end
+
+  it 'has no session to end in the stateless revision' do
+    server.stateless = true
+    client.list_tools
+
+    expect(server.closed).to be_empty
+    expect(a_request(:delete, 'https://mcp.example.com/mcp')).not_to have_been_made
   end
 
   it 'tells a refused token apart' do

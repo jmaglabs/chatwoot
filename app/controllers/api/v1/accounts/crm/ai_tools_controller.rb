@@ -5,7 +5,8 @@
 #
 # POST test makes one real call with what is on the form (Crm::AiTools::Tester),
 # without saving it and without AI. With id, it uses the saved secret of that tool.
-# POST discover lists the tools of a server MCP on the form, the same way.
+# POST discover lists the tools of a server MCP on the form, the same way; it needs
+# only the address and the access (no name nor description), and has its own limit.
 #
 # mcp_tools (kind "mcp") are the tools of the server the administrator chose, with
 # the description and the parameters (a JSON schema) the server gave in discover.
@@ -51,16 +52,16 @@ class Api::V1::Accounts::Crm::AiToolsController < Api::V1::Accounts::Crm::BaseCo
     arguments = params[:arguments].respond_to?(:permit) ? params[:arguments].permit!.to_h : {}
     result = Crm::AiTools::Tester.new(account: Current.account, attributes: tool_params, tool: tool, arguments: arguments).perform
     render json: { payload: result }
-  rescue Crm::AiTools::Tester::LimitReached
-    render json: { message: CrmAiTool.error_text(:test_limit) }, status: :too_many_requests
+  rescue Crm::AiTools::Tester::LimitReached => e
+    render json: { message: CrmAiTool.error_text(e.key) }, status: :too_many_requests
   end
 
   def discover
     tool = tools.find(params[:id]) if params[:id].present?
     result = Crm::AiTools::Tester.new(account: Current.account, attributes: tool_params.merge(kind: 'mcp'), tool: tool).discover
     render json: { payload: result }
-  rescue Crm::AiTools::Tester::LimitReached
-    render json: { message: CrmAiTool.error_text(:test_limit) }, status: :too_many_requests
+  rescue Crm::AiTools::Tester::LimitReached => e
+    render json: { message: CrmAiTool.error_text(e.key) }, status: :too_many_requests
   end
 
   private
