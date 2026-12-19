@@ -256,6 +256,7 @@
       "CONFIRM_UNSAVED": "As alterações não salvas na aba Configuração serão perdidas.",
       "RESTORED": "Versão {number} em uso de novo.",
       "RESTORED_PARTLY": "Versão {number} em uso de novo. Confira estes campos, que não voltaram como eram porque algo foi apagado ou está sem key: {fields}.",
+      "RESTORED_OFF": "Atenção: esta versão escolhe itens da Base de conhecimento que estão desligados, e o agente não os lê: {names}. Ligue-os na Base de conhecimento ou escolha outros na aba Configuração.",
       "GONE": "(não existe mais)",
       "ARTICLES": "Artigos escolhidos",
       "FILES": "Arquivos escolhidos",
@@ -267,7 +268,8 @@
         "PUBLISHED": "Publicação",
         "EDITED": "Alteração direta",
         "RESTORED": "Restauração",
-        "SUGGESTION": "Sugestão aprovada"
+        "SUGGESTION": "Sugestão aprovada",
+        "ARTICLE_REPLACED": "Nova versão de artigo ligada"
       }
     },
     "MCP": {
@@ -307,7 +309,7 @@
         "TEST": "Testar agentes",
         "TEST_HELP": "Nada é enviado a clientes, mas cada teste gasta o limite de IA da conta.",
         "PUBLISH": "Publicar rascunhos",
-        "PUBLISH_HELP": "Se o agente estiver ligado, os clientes passam a falar com a nova versão na hora, sem uma pessoa conferir.",
+        "PUBLISH_HELP": "Se o agente estiver ligado, os clientes passam a falar com a nova versão na hora, sem uma pessoa conferir. Também deixa mudar quantas respostas a IA dá por conversa em cada caixa de entrada.",
         "SAVED": "Permissões salvas."
       },
       "CONNECT": {

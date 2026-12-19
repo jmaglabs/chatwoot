@@ -18,7 +18,7 @@ class Api::V1::Accounts::Crm::AiAgentVersionsController < Api::V1::Accounts::Crm
   def restore
     version = @agent.versions.find(params[:id])
     missing = Crm::AiAgents::Versions.new(@agent, user: Current.user).restore!(version)
-    render json: { number: @agent.reload.published_version, missing_fields: missing }
+    render json: { number: @agent.reload.published_version, missing_fields: missing, off_knowledge: Crm::AiAgents::Config.off_knowledge(@agent) }
   end
 
   private

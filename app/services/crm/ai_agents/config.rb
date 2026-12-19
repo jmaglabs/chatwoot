@@ -89,6 +89,16 @@ module Crm::AiAgents::Config
     [cleaned, config.keys.reject { |field| config[field] == cleaned[field] } + old_text]
   end
 
+  # Articles and files the agent chose that are turned off, so it does not read them. Happens after
+  # going back to a version from before an article got a new version.
+  def self.off_knowledge(agent)
+    return [] if agent.whole_base?
+
+    off = ->(model) { model.where(account_id: agent.account_id, active: false).order(:id) }
+    off.call(CrmKnowledgeItem).where(id: agent.knowledge_item_ids).map { |item| { kind: 'article', id: item.id, name: item.title } } +
+      off.call(CrmKnowledgeFile).where(id: agent.knowledge_file_ids).map { |file| { kind: 'file', id: file.id, name: file.name } }
+  end
+
   def self.references(agent, config)
     account_id = agent.account_id
     {

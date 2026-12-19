@@ -462,6 +462,31 @@ describe('Helper functions', () => {
         articleId: changes.article_id,
       });
     });
+
+    it.each([
+      [{ ok: true, reply_limit: [20, 8] }, 'CALL_INBOX', 20, 8],
+      [{ ok: false }, 'CALL_INBOX_FAILED', undefined, undefined],
+    ])(
+      'says which inbox limit the AI changed: %o',
+      (changes, key, from, to) => {
+        const item = entry('mcp_call', {
+          access_name: 'Claude',
+          tool: 'set_inbox_ai_reply_limit',
+          inbox_id: 2,
+          inbox_name: 'Loja',
+          ...changes,
+        });
+        expect(generateLogActionKey(item)).toBe(
+          `AUDIT_LOGS.CRM_AI_MCP_ACCESS.${key}`
+        );
+        expect(generateTranslationPayload(item, agentList)).toMatchObject({
+          accessName: 'Claude',
+          inboxName: 'Loja',
+          from,
+          to,
+        });
+      }
+    );
   });
 
   describe('AI budget changes', () => {

@@ -2,8 +2,9 @@
 module Mcp::AiAgents::ToolFields
   Agent = CrmAiAgent
 
-  # The fields of Crm::AiAgents::Config an external AI can write. Not its inboxes nor how many
-  # answers it gives: a person decides where it works and how much.
+  # The fields of Crm::AiAgents::Config an external AI can write. Not its inboxes: a person decides
+  # where it works. How many answers a conversation gets belongs to each inbox (set_inbox_ai_reply_limit).
+  # The lists take as many ids as there can be of that thing in the account.
   CONFIG = {
     name: { type: 'string', maxLength: 80, description: 'Shown to customers as the sender and used in the prompt ("You are {name}").' },
     provider: { type: 'string', enum: Crm::Ai::AccountProvider::PROVIDERS, description: 'Only a provider with a key (list_options).' },
@@ -14,9 +15,9 @@ module Mcp::AiAgents::ToolFields
                     description: 'How the agent talks and acts; facts go in articles. The whole text: it replaces the current one.' },
     knowledge_scope: { type: 'string', enum: Agent::KNOWLEDGE_SCOPES,
                        description: 'all: every article and file that is on, also the ones added later. selected: only the ones chosen below.' },
-    knowledge_item_ids: { type: 'array', items: { type: 'integer' },
+    knowledge_item_ids: { type: 'array', items: { type: 'integer' }, maxItems: CrmKnowledgeItem::MAX_PER_ACCOUNT,
                           description: 'Articles this agent reads (list_knowledge_articles). Only together with knowledge_scope selected.' },
-    knowledge_file_ids: { type: 'array', items: { type: 'integer' },
+    knowledge_file_ids: { type: 'array', items: { type: 'integer' }, maxItems: CrmKnowledgeItem::MAX_PER_ACCOUNT,
                           description: 'Files this agent reads (list_knowledge_files). Only together with knowledge_scope selected.' },
     capabilities: { type: 'array', items: { type: 'string', enum: Agent::CAPABILITIES },
                     description: 'What the agent may do (list_options explains each one). handoff is always on.' },
@@ -28,7 +29,8 @@ module Mcp::AiAgents::ToolFields
                   description: 'The agent reads the audios of the customer, transcribed. Needs a provider that takes audio (list_options).' },
     see_images: { type: 'boolean',
                   description: 'The agent sees the photos of the customer. Needs a model that takes images (list_options).' },
-    route_agent_ids: { type: 'array', items: { type: 'integer' }, description: 'Agents this one may pass a conversation to.' }
+    route_agent_ids: { type: 'array', items: { type: 'integer' }, maxItems: Mcp::AiAgents::AgentTools::MAX_AGENTS,
+                       description: 'Agents this one may pass a conversation to.' }
   }.freeze
 
   MESSAGES = {

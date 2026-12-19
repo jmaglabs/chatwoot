@@ -9,7 +9,7 @@ module Mcp::AiAgents::Presenter
   def agent_summary(agent)
     {
       id: agent.id, name: agent.name, on: agent.enabled, provider: agent.provider, model: agent.model,
-      inboxes: agent.inboxes.sort_by(&:id).map { |inbox| inbox.slice(:id, :name) },
+      inboxes: agent.inboxes.sort_by(&:id).map { |inbox| inbox.slice(:id, :name, :ai_reply_limit) },
       published_version: agent.published_version, has_draft: agent.draft.present?,
       draft_saved_by: author(agent.draft_saved_by, agent.draft_mcp_access), updated_at: agent.updated_at.iso8601
     }
@@ -21,6 +21,8 @@ module Mcp::AiAgents::Presenter
     agent_summary(agent).merge(
       revision: Crm::AiAgents::Versions.revision(agent),
       published: published,
+      # Chosen in what is published but turned off: the agent does not read them.
+      published_knowledge_off: Crm::AiAgents::Config.off_knowledge(agent),
       draft: draft,
       draft_changes: draft ? Crm::AiAgents::Config.changed_fields(published, draft) : [],
       draft_saved_at: agent.draft_saved_at&.iso8601,
