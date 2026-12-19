@@ -36,6 +36,7 @@ const SOURCES = [
   'followup',
   'ai_agent',
   'ai_router',
+  'ai_closed',
   'ai_handoff',
   'ai_case',
   'campaign',

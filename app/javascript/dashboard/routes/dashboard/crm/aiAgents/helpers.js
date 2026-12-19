@@ -37,6 +37,9 @@ export const LIMITS = {
   HANDOFF_MESSAGE: 1000,
   MAX_REPLIES: 200,
   ROUTING_DESCRIPTION: 500,
+  OUT_OF_HOURS_MESSAGE: 1000,
+  FILTER_ITEMS: 20,
+  KEYWORD: 60,
 };
 
 // Order shown in the form. Handoff is always on; the other actions start off
@@ -46,6 +49,8 @@ export const CAPABILITIES = [
   'move_card',
   'open_case',
   'schedule_followup',
+  'create_reminder',
+  'add_label',
 ];
 export const FIXED_CAPABILITIES = ['handoff'];
 export const ACTIVE_CAPABILITIES = [...CAPABILITIES];
@@ -67,6 +72,45 @@ const CHANNEL_NAMES = {
 export const channelName = channelType =>
   CHANNEL_NAMES[channelType] || (channelType || '').replace('Channel::', '');
 
+// When the agent answers: null is always; else 7 days, Sunday first, each null
+// (closed) or { start, end } in HH:MM. The API shows a closed day as {}.
+export const DAYS = 7;
+export const DEFAULT_SHIFT = { start: '08:00', end: '18:00' };
+const isShift = day => Boolean(day?.start && day?.end);
+export const normalizeSchedule = schedule =>
+  Array.isArray(schedule) && schedule.length === DAYS
+    ? schedule.map(day =>
+        isShift(day) ? { start: day.start, end: day.end } : null
+      )
+    : null;
+// Monday to Friday, the usual opening hours.
+export const defaultSchedule = () =>
+  Array.from({ length: DAYS }, (_, day) =>
+    day === 0 || day === 6 ? null : { ...DEFAULT_SHIFT }
+  );
+// A shift whose end is not after its start ends the next day; 00:00 to 00:00
+// is the whole day.
+export const isWholeDay = day => day?.start === '00:00' && day?.end === '00:00';
+export const endsNextDay = day =>
+  isShift(day) && !isWholeDay(day) && day.end <= day.start;
+
+// Which new conversations the agent takes. An empty list does not filter.
+export const FILTER_LISTS = [
+  'keywords',
+  'include_labels',
+  'exclude_labels',
+  'include_funnel_ids',
+  'exclude_funnel_ids',
+];
+export const emptyFilters = () =>
+  Object.fromEntries(FILTER_LISTS.map(list => [list, []]));
+export const normalizeFilters = filters =>
+  Object.fromEntries(
+    FILTER_LISTS.map(list => [list, [...(filters?.[list] || [])]])
+  );
+export const hasFilters = filters =>
+  FILTER_LISTS.some(list => filters?.[list]?.length);
+
 export const emptyAgent = () => ({
   name: '',
   provider: '',
@@ -83,6 +127,10 @@ export const emptyAgent = () => ({
   handoff_message: '',
   hear_audio: false,
   see_images: false,
+  schedule: null,
+  closed_on_holidays: false,
+  out_of_hours_message: '',
+  filters: emptyFilters(),
 });
 
 export const formFromAgent = agent => ({
@@ -94,6 +142,8 @@ export const formFromAgent = agent => ({
   knowledge_item_ids: [...(agent.knowledge_item_ids || [])],
   knowledge_file_ids: [...(agent.knowledge_file_ids || [])],
   capabilities: [...(agent.capabilities || ['handoff'])],
+  schedule: normalizeSchedule(agent.schedule),
+  filters: normalizeFilters(agent.filters),
 });
 
 // The form opens with the draft when there is one, else with what is published.
@@ -140,6 +190,12 @@ export const buildConfig = form => ({
   handoff_message: form.handoff_message.trim(),
   hear_audio: Boolean(form.hear_audio),
   see_images: Boolean(form.see_images),
+  schedule: form.schedule
+    ? form.schedule.map(day => (isShift(day) ? { ...day } : {}))
+    : null,
+  closed_on_holidays: Boolean(form.closed_on_holidays),
+  out_of_hours_message: (form.out_of_hours_message || '').trim(),
+  filters: normalizeFilters(form.filters),
 });
 
 // The limit is of the inbox, for the whole conversation.

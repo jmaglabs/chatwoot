@@ -46,13 +46,17 @@
       "HANDOFF": "Passar para uma pessoa",
       "MOVE_CARD": "Mover card do funil",
       "OPEN_CASE": "Abrir caso de suporte",
-      "SCHEDULE_FOLLOWUP": "Agendar follow-up"
+      "SCHEDULE_FOLLOWUP": "Agendar follow-up",
+      "CREATE_REMINDER": "Criar lembrete",
+      "ADD_LABEL": "Etiquetar conversa"
     },
     "CAPABILITY_HELP": {
       "HANDOFF": "Sempre ligado: quando não consegue ajudar, o agente chama uma pessoa.",
       "MOVE_CARD": "Move o card da conversa para a etapa certa dos funis das caixas de entrada dele. Usa o significado e a \"Descrição para a IA\" de cada etapa. Fechar o card como ganho ou perdido nunca resolve a conversa.",
       "OPEN_CASE": "Abre um caso de suporte para a equipe quando o cliente relata um problema. No máximo um caso aberto por conversa.",
-      "SCHEDULE_FOLLOWUP": "Inicia ou para um dos follow-ups ligados. Follow-up desligado nunca é iniciado."
+      "SCHEDULE_FOLLOWUP": "Inicia ou para um dos follow-ups ligados. Follow-up desligado nunca é iniciado.",
+      "CREATE_REMINDER": "Cria um lembrete nesta conversa para o agente de \"Passar para uma pessoa\". O lembrete some se o cliente responder antes.",
+      "ADD_LABEL": "Põe na conversa uma etiqueta que já existe na conta. Nunca cria nem tira etiquetas."
     },
     "FORM": {
       "NEW_TITLE": "Novo agente de IA",
@@ -91,7 +95,8 @@
       "CREATE": "Criar agente",
       "CREATE_HELP": "O agente começa desligado. Depois de criar, escolha a caixa ou o roteador, teste e ligue.",
       "CREATED": "Agente criado, ainda desligado. Próximo passo: escolha a caixa ou o roteador.",
-      "ROUTE_OFF": "(desligado: não recebe conversas)"
+      "ROUTE_OFF": "(desligado: não recebe conversas)",
+      "REMINDER_NO_PERSON": "Escolha um agente em \"Passar para uma pessoa\". Sem ele, o agente de IA não cria lembretes."
     },
     "KNOWLEDGE": {
       "OPEN": "Abrir Base de conhecimento",
@@ -125,6 +130,50 @@
       "YES": "Sim",
       "NO": "Não"
     },
+    "FILTERS": {
+      "TITLE": "Quais conversas ele pega",
+      "HELP": "Vale só para conversas novas. Lista vazia não filtra, e a exclusão sempre vence.",
+      "KEYWORDS": "Palavras-chave",
+      "KEYWORDS_HELP": "O cliente precisa escrever uma delas.",
+      "KEYWORD_PLACEHOLDER": "ex.: boleto",
+      "ADD": "Adicionar",
+      "REMOVE": "Remover {name}",
+      "INCLUDE_LABELS": "Só com estas etiquetas",
+      "EXCLUDE_LABELS": "Nunca com estas etiquetas",
+      "INCLUDE_FUNNEL_IDS": "Só com card aberto nestes funis",
+      "EXCLUDE_FUNNEL_IDS": "Nunca com card aberto nestes funis",
+      "CHOOSE": "Adicionar...",
+      "NO_LABELS": "A conta não tem etiquetas.",
+      "NO_FUNNELS": "A conta não tem funis.",
+      "FULL": "Máximo de {count} itens."
+    },
+    "SCHEDULE": {
+      "TITLE": "Horário de atendimento",
+      "HELP": "Fora do horário, o agente responde quando abrir.",
+      "ALWAYS": "Sempre",
+      "CUSTOM": "Em horários definidos",
+      "TIME_ZONE": "Fuso horário da conta: {zone}",
+      "DAYS": {
+        "0": "Domingo",
+        "1": "Segunda",
+        "2": "Terça",
+        "3": "Quarta",
+        "4": "Quinta",
+        "5": "Sexta",
+        "6": "Sábado"
+      },
+      "CLOSED": "Fechado",
+      "START": "Início de {day}",
+      "END": "Fim de {day}",
+      "NEXT_DAY": "termina no dia seguinte",
+      "WHOLE_DAY": "Dia todo",
+      "SAME_HOURS": "Usar {hours} em todos os dias abertos",
+      "NO_DAY": "Escolha pelo menos um dia.",
+      "HOLIDAYS": "Não atender em feriado nacional",
+      "MESSAGE": "Mensagem fora do horário (opcional)",
+      "MESSAGE_PLACEHOLDER": "ex.: Nosso atendimento volta às 8h.",
+      "MESSAGE_HELP": "Vai uma vez por período fechado. Em branco, não envia nada."
+    },
     "INBOX": {
       "TITLE": "Agente ou roteador",
       "DESC": "Um agente responde tudo. Um roteador escolhe o agente de cada assunto.",
@@ -150,23 +199,30 @@
         "CRM_AI_AGENTS_HELP": "Um agente de IA do sistema, ou um roteador que escolhe o agente de cada assunto.",
         "EXTERNAL_BOT": "Robô externo",
         "EXTERNAL_BOT_HELP": "Um robô seu atende por webhook, API ou MCP (Claude, Codex e outros).",
+        "CHATBOT": "Chatbot",
+        "CHATBOT_HELP": "Um fluxo de mensagens, menus e perguntas. Se nada servir, a conversa vai para a sua equipe.",
+        "CHATBOT_AI": "Chatbot + Agente interno",
+        "CHATBOT_AI_HELP": "O chatbot atende primeiro e passa para o agente de IA quando o fluxo mandar ou nada servir.",
         "NONE": "Nenhum",
         "NONE_HELP": "Ninguém responde sozinho aqui. Só a sua equipe atende. Follow-ups, campanhas, automações, saudação e aviso de ausência que estiverem ligados continuam enviando.",
         "ACTIVE": "Em uso",
-        "BOT_IN_USE": "Esta caixa usa o robô externo \"{name}\". Desconecte o robô para usar os agentes internos.",
-        "DIALOGFLOW_IN_USE": "Esta caixa usa o Dialogflow. Desligue-o para esta caixa em Configurações > Integrações > Dialogflow para usar os agentes internos.",
-        "AGENTS_IN_USE": "Esta caixa usa um agente ou roteador de IA interno. Remova-o desta caixa para conectar um robô externo.",
+        "BOT_IN_USE": "Esta caixa usa o robô externo \"{name}\". Desconecte o robô para usar este modo.",
+        "DIALOGFLOW_IN_USE": "Esta caixa usa o Dialogflow. Desligue-o para esta caixa em Configurações > Integrações > Dialogflow para usar este modo.",
+        "AGENTS_IN_USE": "Esta caixa usa um agente ou roteador de IA interno. Remova-o desta caixa para usar este modo.",
+        "CHATBOTS_IN_USE": "Esta caixa usa chatbot. Remova-o desta caixa para usar este modo.",
         "UNLINK_AGENTS": "Remover desta caixa",
+        "UNLINK_CHATBOTS": "Remover chatbot desta caixa",
         "NOTHING_CHOSEN": "Enquanto nada estiver conectado, esta caixa continua em \"Nenhum\".",
         "LOAD_ERROR": "Não foi possível ver quem atende nesta caixa. Atualize a página e tente de novo.",
         "NONE_CONFIRM": {
           "TITLE": "Deixar esta caixa sem atendimento automático?",
           "DESC": "Será desligado desta caixa:",
+          "CHATBOTS": "Chatbot",
           "AGENTS": "Agente ou roteador de IA interno",
           "BOT": "Robô externo \"{name}\"",
           "DIALOGFLOW": "Dialogflow (para voltar a usar, conecte de novo em Configurações > Integrações)",
-          "UNKNOWN": "Todo agente de IA ou robô conectado a ela",
-          "KEEP": "Os agentes e os robôs não são apagados e continuam nas outras caixas. As conversas que esperavam por eles passam para a sua equipe.",
+          "UNKNOWN": "Todo chatbot, agente de IA ou robô conectado a ela",
+          "KEEP": "Os chatbots, agentes e robôs não são apagados e continuam nas outras caixas. As conversas que esperavam por eles passam para a sua equipe.",
           "CONFIRM": "Desligar",
           "DONE": "Pronto. Agora só a sua equipe atende nesta caixa.",
           "ERROR": "Não foi possível desligar. Tente de novo."

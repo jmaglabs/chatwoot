@@ -60,7 +60,7 @@ properties:
           type: integer
       capabilities:
         type: array
-        description: 'O que o agente pode fazer: `handoff`, `move_card`, `open_case`, `schedule_followup`'
+        description: 'O que o agente pode fazer: `handoff`, `move_card`, `open_case`, `schedule_followup`, `create_reminder`, `add_label`'
         items:
           type: string
           example: handoff
@@ -164,3 +164,66 @@ properties:
         type: boolean
         description: Se o agente vê fotos
         example: false
+
+      schedule:
+        type:
+          - array
+          - 'null'
+        description: 'Quando o agente atende, no fuso da conta: 7 dias, começando no domingo. Dia fechado é `{}`. Fim antes do início termina no dia seguinte; 00:00 a 00:00 é o dia todo. Nulo: sempre'
+        minItems: 7
+        maxItems: 7
+        items:
+          type: object
+          properties:
+            start:
+              type: string
+              example: '08:00'
+            end:
+              type: string
+              example: '18:00'
+      closed_on_holidays:
+        type: boolean
+        description: Não atende nos feriados nacionais
+        example: false
+      out_of_hours_message:
+        type:
+          - string
+          - 'null'
+        description: Enviada uma vez quando o cliente escreve com o agente fechado, até 1.000 caracteres. O agente responde quando abrir
+        example: Nosso atendimento volta às 8h.
+      filters:
+        type: object
+        description: Quais conversas novas o agente pega. Cada lista preenchida precisa bater; exclusão sempre vence
+        properties:
+          keywords:
+            type: array
+            description: Uma destas palavras no que o cliente escreveu
+            items:
+              type: string
+              example: boleto
+          include_labels:
+            type: array
+            description: Etiqueta da conversa ou do contato
+            items:
+              type: string
+              example: vip
+          exclude_labels:
+            type: array
+            items:
+              type: string
+              example: spam
+          include_funnel_ids:
+            type: array
+            description: Cartão aberto do contato no funil
+            items:
+              type: integer
+              example: 3
+          exclude_funnel_ids:
+            type: array
+            items:
+              type: integer
+              example: 4
+      time_zone:
+        type: string
+        description: Fuso dos horários (o da conta)
+        example: America/Sao_Paulo

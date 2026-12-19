@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   reload: vi.fn(),
   linked: 0,
   loads: true,
+  chatbotUnlinkAll: vi.fn(),
+  chatbotReload: vi.fn(),
+  chatbots: 0,
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
@@ -38,6 +41,35 @@ vi.mock(
   }
 );
 
+vi.mock(
+  'dashboard/routes/dashboard/crm/chatbots/components/InboxChatbots.vue',
+  async () => {
+    const {
+      defineComponent: define,
+      h: render,
+      onMounted,
+    } = await import('vue');
+    return {
+      default: define({
+        name: 'InboxChatbots',
+        props: { inboxId: [Number, String], locked: Boolean },
+        emits: ['linkedCount', 'loaded'],
+        setup(_, { expose, emit }) {
+          expose({
+            unlinkAll: mocks.chatbotUnlinkAll,
+            reload: mocks.chatbotReload,
+          });
+          onMounted(() => {
+            emit('linkedCount', mocks.chatbots);
+            emit('loaded', true);
+          });
+          return () => render('section', { 'data-testid': 'chatbots-stub' });
+        },
+      }),
+    };
+  }
+);
+
 const DialogStub = {
   name: 'Dialog',
   props: ['isLoading', 'disableClose'],
@@ -60,6 +92,7 @@ const buildStore = ({
   flag = true,
   dialogflowHooks = [],
   aiAgents = true,
+  chatbots = false,
   botsLoad = true,
   integrationsLoad = true,
 } = {}) => {
@@ -79,7 +112,7 @@ const buildStore = ({
           isFeatureEnabledonAccount: () => () => flag,
           getAccount: () => () => ({
             id: 1,
-            features: { ai_agents: aiAgents },
+            features: { ai_agents: aiAgents, chatbots },
           }),
         },
       },
@@ -130,6 +163,12 @@ const mountTab = async options => {
 };
 
 const agentsStub = wrapper => wrapper.findComponent({ name: 'InboxAiAgents' });
+const chatbotsStub = wrapper =>
+  wrapper.findComponent({ name: 'InboxChatbots' });
+const modes = wrapper =>
+  wrapper
+    .findAll('[data-testid="inbox-automation-mode"] input')
+    .map(input => input.element.value);
 const dialog = wrapper => wrapper.findComponent({ name: 'Dialog' });
 const radio = (wrapper, mode) =>
   wrapper.get(`[data-testid="inbox-mode-${mode}"] input`);
@@ -144,6 +183,7 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
     vi.clearAllMocks();
     mocks.linked = 0;
     mocks.loads = true;
+    mocks.chatbots = 0;
   });
 
   it('opens on "None" when nothing answers in the inbox', async () => {
@@ -421,5 +461,144 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
     expect(nothing.find('[data-testid="inbox-automation-mode"]').exists()).toBe(
       false
     );
+  });
+
+  describe('chatbots', () => {
+    it('offers the five modes in order, without the AI one when the account has no AI agents', async () => {
+      const { wrapper } = await mountTab({ chatbots: true });
+      expect(modes(wrapper)).toEqual([
+        'crm_ai_agents',
+        'external_bot',
+        'chatbot',
+        'chatbot_and_ai',
+        'none',
+      ]);
+      expect(chatbotsStub(wrapper).isVisible()).toBe(false);
+
+      const { wrapper: noAi } = await mountTab({
+        chatbots: true,
+        aiAgents: false,
+      });
+      expect(modes(noAi)).toEqual(['external_bot', 'chatbot', 'none']);
+      expect(agentsStub(noAi).exists()).toBe(false);
+
+      const { wrapper: off } = await mountTab();
+      expect(chatbotsStub(off).exists()).toBe(false);
+    });
+
+    it('opens on "Chatbot" or on "Chatbot + Internal agent" by what the inbox has', async () => {
+      mocks.chatbots = 1;
+      const { wrapper } = await mountTab({ chatbots: true });
+      expect(checkedModes(wrapper)).toEqual(['chatbot']);
+      expect(chatbotsStub(wrapper).isVisible()).toBe(true);
+      expect(agentsStub(wrapper).isVisible()).toBe(false);
+
+      mocks.linked = 1;
+      const { wrapper: both } = await mountTab({ chatbots: true });
+      expect(checkedModes(both)).toEqual(['chatbot_and_ai']);
+      expect(chatbotsStub(both).isVisible()).toBe(true);
+      expect(agentsStub(both).isVisible()).toBe(true);
+      expect(
+        both.find('[data-testid="inbox-mode-conflict-agents"]').exists()
+      ).toBe(false);
+    });
+
+    it('asks to remove the AI agent to use only the chatbot', async () => {
+      mocks.chatbots = 1;
+      mocks.linked = 1;
+      mocks.unlinkAll.mockResolvedValue(true);
+      const { wrapper } = await mountTab({ chatbots: true });
+
+      await radio(wrapper, 'chatbot').setValue(true);
+      expect(
+        wrapper.get('[data-testid="inbox-mode-conflict-agents"]').text()
+      ).toContain('CRM_AI_AGENTS.INBOX.MODE.AGENTS_IN_USE');
+      await wrapper
+        .get('[data-testid="inbox-mode-unlink-agents"]')
+        .trigger('click');
+      await flushPromises();
+      expect(mocks.unlinkAll).toHaveBeenCalled();
+
+      agentsStub(wrapper).vm.$emit('linkedCount', 0);
+      await wrapper.vm.$nextTick();
+      expect(checkedModes(wrapper)).toEqual(['chatbot']);
+      expect(
+        wrapper.find('[data-testid="inbox-mode-conflict-agents"]').exists()
+      ).toBe(false);
+    });
+
+    it('moves to "Chatbot + Internal agent" when a chatbot is checked next to an AI agent', async () => {
+      mocks.linked = 1;
+      const { wrapper } = await mountTab({ chatbots: true });
+      expect(checkedModes(wrapper)).toEqual(['crm_ai_agents']);
+
+      await radio(wrapper, 'chatbot').setValue(true);
+      chatbotsStub(wrapper).vm.$emit('linkedCount', 1);
+      await wrapper.vm.$nextTick();
+
+      expect(checkedModes(wrapper)).toEqual(['chatbot_and_ai']);
+      expect(
+        wrapper.find('[data-testid="inbox-mode-conflict-agents"]').exists()
+      ).toBe(false);
+      expect(agentsStub(wrapper).isVisible()).toBe(true);
+    });
+
+    it('asks to remove the chatbot to use only the AI agents or an external bot', async () => {
+      mocks.chatbots = 1;
+      mocks.chatbotUnlinkAll.mockResolvedValue(true);
+      const { wrapper } = await mountTab({ chatbots: true });
+
+      await radio(wrapper, 'crm_ai_agents').setValue(true);
+      expect(
+        wrapper.get('[data-testid="inbox-mode-conflict-chatbots"]').text()
+      ).toContain('CRM_AI_AGENTS.INBOX.MODE.CHATBOTS_IN_USE');
+      expect(chatbotsStub(wrapper).isVisible()).toBe(false);
+
+      await radio(wrapper, 'external_bot').setValue(true);
+      expect(wrapper.find('[data-testid="inbox-external-bot"]').exists()).toBe(
+        false
+      );
+      await wrapper
+        .get('[data-testid="inbox-mode-unlink-chatbots"]')
+        .trigger('click');
+      await flushPromises();
+      expect(mocks.chatbotUnlinkAll).toHaveBeenCalled();
+      expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.INBOX.UNLINKED');
+
+      chatbotsStub(wrapper).vm.$emit('linkedCount', 0);
+      await wrapper.vm.$nextTick();
+      expect(checkedModes(wrapper)).toEqual(['external_bot']);
+      expect(wrapper.find('[data-testid="inbox-external-bot"]').exists()).toBe(
+        true
+      );
+    });
+
+    it('locks the chatbots while an external bot answers', async () => {
+      const { wrapper } = await mountTab({
+        chatbots: true,
+        activeBot: { id: 9, name: 'Claude' },
+      });
+
+      await radio(wrapper, 'chatbot').setValue(true);
+      expect(chatbotsStub(wrapper).props('locked')).toBe(true);
+      expect(
+        wrapper.get('[data-testid="inbox-mode-conflict-bot"]').text()
+      ).toContain('Claude');
+    });
+
+    it('turns off the chatbots too with "None"', async () => {
+      mocks.chatbots = 1;
+      const { wrapper, actions } = await mountTab({ chatbots: true });
+
+      await radio(wrapper, 'none').setValue(true);
+      expect(dialog(wrapper).text()).toContain(
+        'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.CHATBOTS'
+      );
+      dialog(wrapper).vm.$emit('confirm');
+      await flushPromises();
+
+      expect(actions.turnOffAutomation).toHaveBeenCalled();
+      expect(mocks.chatbotReload).toHaveBeenCalled();
+    });
   });
 });

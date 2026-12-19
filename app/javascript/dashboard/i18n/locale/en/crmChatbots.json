@@ -233,6 +233,15 @@
         "cannot_send": "Stopped: the message cannot be sent",
         "other": "Stopped"
       }
+    },
+    "INBOX": {
+      "TITLE": "Chatbots in this inbox",
+      "DESC": "Check the ones that answer here. With more than one, keyword comes before first contact and any message.",
+      "EMPTY": "No chatbots yet.",
+      "OFF": "Off",
+      "NOT_LIVE": "Publish the chatbot so it answers.",
+      "SAVED": "Inbox chatbots saved.",
+      "MANAGE": "Manage chatbots"
     }
   }
 }

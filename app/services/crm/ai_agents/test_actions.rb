@@ -21,13 +21,31 @@ class Crm::AiAgents::TestActions < Crm::AiAgents::Actions
 
   private
 
-  # The stage, the case text or the follow-up the call names; nil when it names none.
+  # The stage, the case text, the follow-up, the reminder or the label the call names; nil when it names none.
   def describe(name, arguments)
     case name
     when 'move_card' then stage_named(arguments['stage_id'])
-    when 'open_case' then arguments.values_at('title', 'details').map { |text| text.to_s.squish.truncate(300) }.compact_blank.join(': ').presence
-    else active_flows.find { |item| item.id == integer(arguments['flow_id']) }&.name
+    when 'open_case' then case_described(arguments)
+    when 'create_reminder' then reminder_described(arguments)
+    when 'add_label' then account_labels.find { |title| title == arguments['label'].to_s.strip.downcase }
+    else flow_named(arguments['flow_id'])
     end
+  end
+
+  def case_described(arguments)
+    arguments.values_at('title', 'details').map { |text| text.to_s.squish.truncate(300) }.compact_blank.join(': ').presence
+  end
+
+  def flow_named(id)
+    active_flows.find { |item| item.id == integer(id) }&.name
+  end
+
+  def reminder_described(arguments)
+    remind_at = local_time(arguments['remind_at'])
+    return if remind_at.nil? || reminder_person.nil?
+
+    note = arguments['note'].to_s.squish.truncate(300)
+    ["#{I18n.l(remind_at, format: :short)} (#{reminder_person.name})", note.presence].compact.join(': ')
   end
 
   def stage_named(id)

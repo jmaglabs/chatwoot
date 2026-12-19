@@ -5,8 +5,10 @@ import { useStore } from 'vuex';
 import { useMapGetter } from 'dashboard/composables/store';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import AiAgentFilters from './AiAgentFilters.vue';
 import AiAgentKnowledge from './AiAgentKnowledge.vue';
 import AiAgentMedia from './AiAgentMedia.vue';
+import AiAgentSchedule from './AiAgentSchedule.vue';
 import AiProviderModelFields from './AiProviderModelFields.vue';
 import AiSetupNotice from './AiSetupNotice.vue';
 import {
@@ -32,6 +34,8 @@ const store = useStore();
 const teams = useMapGetter('teams/getTeams');
 const agents = useMapGetter('agents/getAgents');
 const otherAgents = ref([]);
+// Of the account: the hours of every agent follow it.
+const timeZone = ref('');
 
 const fieldClass =
   'w-full px-3 py-2 text-sm border rounded-lg bg-n-alpha-black2 border-n-weak text-n-slate-12 focus:outline-none focus:border-n-brand';
@@ -66,6 +70,7 @@ const loadOtherAgents = async () => {
     otherAgents.value = (data.payload || []).filter(
       item => String(item.id) !== String(props.agentId)
     );
+    timeZone.value = data.meta?.time_zone || '';
   } catch (error) {
     otherAgents.value = [];
   }
@@ -74,6 +79,11 @@ const loadOtherAgents = async () => {
 const isFixedCapability = item => FIXED_CAPABILITIES.includes(item);
 const isCapabilityChecked = item =>
   isFixedCapability(item) || form.value.capabilities.includes(item);
+// A reminder is for the person the agent hands over to.
+const lacksReminderPerson = item =>
+  item === 'create_reminder' &&
+  form.value.capabilities.includes(item) &&
+  !form.value.handoff_assignee_id;
 const toggleCapability = (item, checked) => {
   form.value.capabilities = toggledIds(form.value.capabilities, item, checked);
 };
@@ -156,6 +166,14 @@ onMounted(() => {
 
     <AiAgentMedia v-model="form" :providers="providers" />
 
+    <AiAgentSchedule
+      v-model="form"
+      :time-zone="timeZone"
+      :field-class="fieldClass"
+    />
+
+    <AiAgentFilters v-model="form" :field-class="fieldClass" />
+
     <section class="flex flex-col gap-2">
       <h2 class="mb-0 text-sm font-medium text-n-slate-12">
         {{ t('CRM_AI_AGENTS.FORM.ROUTES') }}
@@ -233,6 +251,15 @@ onMounted(() => {
               </span>
             </span>
           </label>
+          <div v-if="lacksReminderPerson(item)" class="px-3 pb-3">
+            <p
+              role="status"
+              data-testid="ai-agent-reminder-no-person"
+              class="px-3 py-2 mb-0 text-sm break-words rounded-lg bg-n-amber-3 text-n-amber-12"
+            >
+              {{ t('CRM_AI_AGENTS.FORM.REMINDER_NO_PERSON') }}
+            </p>
+          </div>
         </li>
       </ul>
     </section>

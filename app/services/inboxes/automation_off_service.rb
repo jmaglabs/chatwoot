@@ -1,6 +1,6 @@
 # "Nenhum" in the inbox settings: nothing answers on its own in this inbox any
-# more. Removes what is connected here (internal AI agent or router, the external bot
-# and Dialogflow), never the agents or bots themselves, which stay in their
+# more. Removes what is connected here (chatbots, internal AI agent or router, the
+# external bot and Dialogflow), never the chatbots, agents or bots themselves, which stay in their
 # other inboxes, and gives the conversations they were answering to the team.
 #
 # Follow-ups, campaigns, automation rules, greeting and out-of-office messages
@@ -10,6 +10,7 @@ class Inboxes::AutomationOffService
 
   def perform
     ActiveRecord::Base.transaction do
+      CrmChatbotInbox.where(inbox_id: inbox.id).destroy_all
       CrmAiAgentInbox.where(inbox_id: inbox.id).destroy_all
       CrmAiRouterInbox.where(inbox_id: inbox.id).destroy_all
       AgentBotInbox.where(inbox_id: inbox.id).delete_all

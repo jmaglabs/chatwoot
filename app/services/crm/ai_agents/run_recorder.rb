@@ -107,6 +107,12 @@ class Crm::AiAgents::RunRecorder
     step('not_used', reason: reason)
   end
 
+  # The agent was closed: it answers at the next opening.
+  def out_of_hours(agent, notified)
+    @agent = agent
+    step('closed', agent: agent.name, notice: notified)
+  end
+
   # The answer was not given and nobody else went on from here.
   def left_unanswered(reason)
     not_used(reason)

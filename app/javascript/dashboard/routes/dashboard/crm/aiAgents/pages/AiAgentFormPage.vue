@@ -115,6 +115,9 @@ const validate = () => {
   if (lacksKnowledge(form.value)) {
     return t('CRM_AI_AGENTS.KNOWLEDGE.REQUIRED');
   }
+  if (form.value.schedule && !form.value.schedule.some(Boolean)) {
+    return t('CRM_AI_AGENTS.SCHEDULE.NO_DAY');
+  }
   return '';
 };
 

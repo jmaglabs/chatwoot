@@ -1481,6 +1481,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_16_100000) do
     t.bigint "draft_mcp_access_id"
     t.boolean "hear_audio", default: false, null: false
     t.boolean "see_images", default: false, null: false
+    t.jsonb "schedule"
+    t.boolean "closed_on_holidays", default: false, null: false
+    t.text "out_of_hours_message"
+    t.jsonb "filters", default: {}, null: false
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 

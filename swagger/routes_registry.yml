@@ -117,6 +117,8 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions
       - GET /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions/:id
       - POST /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions/:id/restore
+      - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/chatbots
+      - PATCH /api/v1/accounts/:account_id/inboxes/:inbox_id/chatbots
   - reason: 'Devolvem, trocam ou guardam chave, token ou segredo: só pela tela do sistema.'
     routes:
       - POST /api/v1/accounts/:account_id/agent_bots/:id/reset_access_token

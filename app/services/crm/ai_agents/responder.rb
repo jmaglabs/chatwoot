@@ -26,6 +26,10 @@
 # An agent may also read the audios and see the photos of the customer (Crm::AiAgents::Media).
 # When it cannot, a person takes over: the agent never guesses what is in them.
 #
+# An agent answers only the new conversations that pass its filters
+# (Crm::AiAgents::EntryFilter) and only in its hours: out of them the message is
+# answered at the next opening (Crm::AiAgents::OutOfHours).
+#
 # Each turn leaves its trail in a CrmAiRun (Crm::AiAgents::RunRecorder).
 class Crm::AiAgents::Responder
   MAX_TRANSFERS = 2
@@ -45,9 +49,13 @@ class Crm::AiAgents::Responder
     Crm::AiAgents::RunRecorder.record(conversation: @conversation, kind: CrmAiRun::MESSAGE, source_id: @message.id, agent: agent) do |run|
       @run = run
       next reply_limit_handoff(agent) if @guard.reply_limit_reached?
+      next @run.not_used('filtered') unless Crm::AiAgents::EntryFilter.new(agent, @conversation, @message).pass?
 
       agent = routed(agent)
-      answer(agent, 0) if agent
+      next if agent.nil?
+      next Crm::AiAgents::OutOfHours.new(agent: agent, conversation: @conversation, message: @message, run: @run).perform unless agent.hours.open?
+
+      answer(agent, 0)
     end
   end
 

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
 import AiAgentDraftChanges from '../components/AiAgentDraftChanges.vue';
@@ -14,6 +15,7 @@ vi.mock('dashboard/api/crmAiAgents', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmKnowledgeItems', () => ({
   default: { get: vi.fn() },
 }));
+vi.mock('dashboard/api/crmFunnels', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
   default: { get: vi.fn() },
 }));
@@ -93,6 +95,44 @@ describe('Changes of a draft', () => {
     expect(drafts).toHaveLength(3);
     expect(drafts[1].text()).toContain('Trocas');
     expect(drafts[2].text()).toContain('#9');
+  });
+
+  it('writes the hours and the entry filters', async () => {
+    CrmFunnelsAPI.get.mockResolvedValue({
+      data: { payload: [{ id: 7, name: 'Vendas' }] },
+    });
+    const wrapper = mountChanges(
+      config({
+        schedule: [
+          null,
+          { start: '08:00', end: '18:00' },
+          null,
+          null,
+          null,
+          null,
+          { start: '22:00', end: '02:00' },
+        ],
+        closed_on_holidays: true,
+        filters: { keywords: ['boleto', 'pix'], include_funnel_ids: [7] },
+      })
+    );
+
+    await find(wrapper, 'ai-agent-compare').trigger('click');
+    await flushPromises();
+
+    const drafts = wrapper
+      .findAll('[data-testid="ai-agent-change-draft"]')
+      .map(item => item.text());
+    expect(drafts).toHaveLength(3);
+    expect(drafts[0]).toContain('CRM_AI_AGENTS.SCHEDULE.DAYS.1: 08:00 - 18:00');
+    expect(drafts[0]).toContain(
+      'CRM_AI_AGENTS.SCHEDULE.DAYS.6: 22:00 - 02:00 (CRM_AI_AGENTS.SCHEDULE.NEXT_DAY)'
+    );
+    expect(drafts[0]).not.toContain('DAYS.0');
+    expect(drafts[2]).toContain('CRM_AI_AGENTS.FILTERS.KEYWORDS: boleto, pix');
+    expect(drafts[2]).toContain(
+      'CRM_AI_AGENTS.FILTERS.INCLUDE_FUNNEL_IDS: Vendas'
+    );
   });
 
   it('says when the draft is the same', () => {

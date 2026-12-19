@@ -6,7 +6,8 @@
 # - open_case: open a support case, at most one open case per conversation;
 #   When the team asked the customer something in a case, any agent gets the
 #   tool that gives the answer back (Crm::SupportCases), with no capability;
-# - schedule_followup: start an active follow-up or stop a running one.
+# - schedule_followup: start an active follow-up or stop a running one;
+# - create_reminder and add_label: see Crm::AiAgents::TeamActions.
 #
 # The tools only acknowledge during the model call. This class lists the
 # choices in the prompt, then re-checks every call and applies it after the
@@ -15,6 +16,8 @@
 # single private note, so the team sees what the AI did; done actions are also
 # recorded for the AI report (CrmAiActionEvent).
 class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
+  include Crm::AiAgents::TeamActions
+
   MAX_CALLS = 5
   MAX_FUNNELS = 10
   MAX_STAGES_PER_FUNNEL = 15
@@ -22,13 +25,19 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   TOOLS = {
     'move_card' => Crm::AiAgents::MoveCardTool,
     'open_case' => Crm::AiAgents::OpenCaseTool,
-    'schedule_followup' => [Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool]
+    'schedule_followup' => [Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool],
+    'create_reminder' => Crm::AiAgents::CreateReminderTool,
+    'add_label' => Crm::AiAgents::AddLabelTool
   }.freeze
+  # The method that runs each tool.
+  HANDLERS = { 'move_card' => :move_card, 'open_case' => :open_case, 'provide_case_answer' => :answer_case,
+               'start_followup' => :start_followup, 'cancel_followup' => :cancel_followup,
+               'create_reminder' => :create_reminder, 'add_label' => :add_label }.freeze
   CASE_TITLE_MAX = 160
   CASE_DETAILS_MAX = 4_000
   FOLLOWUP_START_REASON = 'ai_agent'.freeze
   FOLLOWUP_CANCEL_REASON = 'cancelled_by_ai'.freeze
-  # A capability whose module is off for the account is left out of the tools and the prompt.
+  # A capability whose module is off for the account is left out of the tools and the prompt (the others need none).
   CAPABILITY_MODULES = { 'move_card' => 'crm_funnels', 'open_case' => 'support_cases', 'schedule_followup' => 'crm_followups' }.freeze
 
   # What each applied call did, for the runs screen: { action:, result:, detail: }.
@@ -42,7 +51,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   end
 
   def tools
-    list = TOOLS.flat_map { |capability, tools| capability?(capability) ? Array(tools) : [] }
+    list = TOOLS.flat_map { |capability, tools| offered?(capability) ? Array(tools) : [] }
     waiting_case ? list + [Crm::AiAgents::CaseAnswerTool] : list
   end
 
@@ -52,11 +61,11 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
 
   # Prompt text with the ids the model may use, or nil without action tools.
   def prompt_section
-    parts = [move_card_section, open_case_section, waiting_case_section, followups_section].compact
+    parts = [move_card_section, open_case_section, waiting_case_section, followups_section, reminder_section, label_section].compact
     return if parts.empty?
 
     "## Actions you can take\nUse these tools only when the conversation clearly calls for it, and still answer " \
-      "the customer normally. Do not mention internal cards, cases or follow-ups to the customer.\n\n#{parts.join("\n\n")}"
+      "the customer normally. Do not mention internal cards, cases, follow-ups, reminders or labels to the customer.\n\n#{parts.join("\n\n")}"
   end
 
   # Applies the action calls of a model result. Returns the note lines.
@@ -77,7 +86,14 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   private
 
   def capability?(name)
-    @agent.capability?(name) && AccountModules.enabled?(@conversation.account, CAPABILITY_MODULES.fetch(name))
+    return false unless @agent.capability?(name)
+
+    CAPABILITY_MODULES.key?(name) ? AccountModules.enabled?(@conversation.account, CAPABILITY_MODULES[name]) : true
+  end
+
+  # A reminder needs a person to remind.
+  def offered?(capability)
+    capability?(capability) && (capability != 'create_reminder' || reminder_person.present?)
   end
 
   def requested(tool_calls)
@@ -88,13 +104,8 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
 
   def run(name, arguments)
     @running = name
-    case name
-    when 'move_card' then move_card(arguments)
-    when 'open_case' then open_case(arguments)
-    when 'provide_case_answer' then answer_case(arguments)
-    when 'start_followup' then start_followup(arguments)
-    when 'cancel_followup' then cancel_followup(arguments)
-    end
+    handler = HANDLERS[name]
+    send(handler, arguments) if handler
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
     Rails.logger.warn("[CRM AI agents] #{name} refused for conversation #{@conversation.id}: #{e.class}")
     line(:failed, action: name)
@@ -275,7 +286,7 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
   # --- note ---
 
   def line(key, **values)
-    @results << { action: @running, result: key.to_s, detail: values[:stage] || values[:flow] }.compact
+    @results << { action: @running, result: key.to_s, detail: values[:stage] || values[:flow] || values[:label] }.compact
     with_account_locale { I18n.t("crm_ai_agents.actions.#{key}", **values) }
   end
 

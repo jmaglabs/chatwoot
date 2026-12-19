@@ -2,7 +2,7 @@
 # moved the card, opened a case, started or stopped a follow-up. Feeds the AI
 # report; refused calls are not recorded. Rows are never updated.
 class CrmAiActionEvent < ApplicationRecord
-  ACTIONS = %w[move_card open_case start_followup cancel_followup].freeze
+  ACTIONS = %w[move_card open_case start_followup cancel_followup create_reminder add_label].freeze
 
   belongs_to :account
 

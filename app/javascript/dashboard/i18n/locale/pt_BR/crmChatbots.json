@@ -233,6 +233,15 @@
         "cannot_send": "Parou: a mensagem não pode ser enviada",
         "other": "Parou"
       }
+    },
+    "INBOX": {
+      "TITLE": "Chatbots desta caixa",
+      "DESC": "Marque os que atendem aqui. Com mais de um, palavra-chave vale antes de primeiro contato e de qualquer mensagem.",
+      "EMPTY": "Nenhum chatbot criado ainda.",
+      "OFF": "Desligado",
+      "NOT_LIVE": "Publique o chatbot para ele atender.",
+      "SAVED": "Chatbots da caixa salvos.",
+      "MANAGE": "Gerenciar chatbots"
     }
   }
 }

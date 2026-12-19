@@ -236,4 +236,41 @@ RSpec.describe CrmAiAgent do
       expect(create(:inbox, account: account).automation_mode).to be_nil
     end
   end
+
+  describe 'hours and entry filters' do
+    let(:shift) { { 'start' => '08:00', 'end' => '18:00', 'extra' => 'x' } }
+
+    it 'saves 7 days, keeps only start and end and cleans the rest' do
+      create(:label, account: account, title: 'vip')
+      agent = create(:crm_ai_agent, account: account, schedule: [nil, shift, shift, shift, shift, shift, ''],
+                                    closed_on_holidays: '1', out_of_hours_message: '  Voltamos já.  ',
+                                    filters: { keywords: [' Boleto ', 'boleto', ''], include_labels: ['VIP'] })
+
+      expect(agent.schedule).to eq([nil] + Array.new(5) { { 'start' => '08:00', 'end' => '18:00' } } + [nil])
+      expect(agent).to have_attributes(closed_on_holidays: true, out_of_hours_message: 'Voltamos já.')
+      expect(agent.filters).to eq('keywords' => ['boleto'], 'include_labels' => ['vip'])
+    end
+
+    it 'means always without a schedule and refuses one it cannot read' do
+      expect(create(:crm_ai_agent, account: account, schedule: []).schedule).to be_nil
+
+      agent = build(:crm_ai_agent, account: account, schedule: Array.new(7) { { 'start' => '25:00', 'end' => '18:00' } })
+      expect(agent).not_to be_valid
+      expect(agent.errors.attribute_names).to include(:schedule)
+
+      closed = build(:crm_ai_agent, account: account, schedule: Array.new(7))
+      expect(closed).not_to be_valid
+      expect(closed.errors.attribute_names).to include(:schedule)
+    end
+
+    it 'refuses labels and funnels of another account and a long out of hours message' do
+      other = create(:account)
+      agent = build(:crm_ai_agent, account: account, out_of_hours_message: 'a' * 1001,
+                                   filters: { include_labels: [create(:label, account: other).title],
+                                              exclude_funnel_ids: [create(:crm_funnel, account: other).id] })
+
+      expect(agent).not_to be_valid
+      expect(agent.errors.attribute_names).to include(:filters, :out_of_hours_message)
+    end
+  end
 end

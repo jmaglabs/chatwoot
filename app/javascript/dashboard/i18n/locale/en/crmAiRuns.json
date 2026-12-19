@@ -29,6 +29,8 @@
       "HANDOFF": "Passed to the team",
       "HANDOFF_FAILED": "Failed and passed to the team",
       "NOT_USED": "Answer not used",
+      "CLOSED": "{agent} was out of hours: it answers when it opens.",
+      "CLOSED_NOTICE": "{agent} was out of hours and sent the out of hours message. It answers when it opens.",
       "NOT_SENT": "Failed",
       "RUNNING": "Working",
       "INTERRUPTED": "Interrupted"
@@ -103,6 +105,12 @@
       "FOLLOWUP_CANCELLED": "Stopped the follow-up {detail}.",
       "FOLLOWUP_NOT_RUNNING": "Tried to stop a follow-up that was not running.",
       "FOLLOWUP_UNAVAILABLE": "Tried to start a follow-up that does not exist or is off.",
+      "REMINDER_CREATED": "Created a reminder for the team.",
+      "REMINDER_UNAVAILABLE": "Tried to create a reminder, but the agent has no person to receive handoffs.",
+      "REMINDER_INVALID": "Tried to create a reminder with a date or time that is not valid.",
+      "LABEL_ADDED": "Added the label {detail}.",
+      "LABEL_PRESENT": "Did not add the label {detail}: it was already on the conversation.",
+      "LABEL_UNKNOWN": "Tried to add a label that does not exist.",
       "FAILED": "Tried an action, but the system did not accept the data."
     },
     "CODES": {
@@ -258,6 +266,12 @@
       },
       "CUSTOMER_ASKED": {
         "WHAT": "The customer asked to talk to a person."
+      },
+      "OUT_OF_HOURS": {
+        "WHAT": "Out of the agent hours. It answers when it opens."
+      },
+      "FILTERED": {
+        "WHAT": "The conversation did not pass the entry filters of the agent."
       },
       "REQUESTED_BY_AI": {
         "WHAT": "The AI could not help and called the team.",

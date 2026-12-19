@@ -31,7 +31,14 @@ const REASONS = [
   'followup',
   'case_escalated',
 ];
-const ACTIONS = ['move_card', 'open_case', 'start_followup', 'cancel_followup'];
+const ACTIONS = [
+  'move_card',
+  'open_case',
+  'start_followup',
+  'cancel_followup',
+  'create_reminder',
+  'add_label',
+];
 
 const { t, locale } = useI18n();
 const { accountId, accountScopedRoute } = useAccount();

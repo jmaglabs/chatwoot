@@ -7,4 +7,6 @@ json.meta do
   json.active_capabilities CrmAiAgent::ACTIVE_CAPABILITIES
   json.max_instructions CrmAiAgent::MAX_INSTRUCTIONS
   json.knowledge_scopes CrmAiAgent::KNOWLEDGE_SCOPES
+  # The schedules are read in this time zone.
+  json.time_zone Crm::AiAgents::Schedule.time_zone(Current.account).tzinfo.name
 end
