@@ -1,5 +1,6 @@
 # How many seconds an audio lasts, read from the bytes of the file: the server has
-# no audio program. nil when the file does not say.
+# no audio program. nil when the file does not say. The file comes from the
+# customer: what searches in it must stop at its end.
 class Crm::Ai::AudioDuration
   OPUS_RATE = 48_000
   # kbps of MPEG layer III: version 1, then versions 2 and 2.5.
@@ -7,10 +8,12 @@ class Crm::Ai::AudioDuration
     [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
     [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
   ].freeze
+  MP3_FRAME = /\xFF[\xE0-\xFF]/n
   MP3_RATES = { 3 => [44_100, 48_000, 32_000], 2 => [22_050, 24_000, 16_000], 0 => [11_025, 12_000, 8_000] }.freeze
   AAC_RATES = [96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8_000, 7_350].freeze
   AAC_FRAME_SAMPLES = 1_024
   WEBM_CLUSTER = "\x1F\x43\xB6\x75".b.freeze
+  WEBM_TIME = "\xE7".b.freeze
   WEBM_DURATION = "\x44\x89".b.freeze
   WEBM_HEADER_BYTES = 4_096
 
@@ -80,7 +83,7 @@ class Crm::Ai::AudioDuration
   def mp3
     start = mp3_start
     version = (@bytes.getbyte(start + 1) >> 3) & 3
-    rate = MP3_RATES.fetch(version)[(@bytes.getbyte(start + 2) >> 2) & 3]
+    rate = MP3_RATES[version][(@bytes.getbyte(start + 2) >> 2) & 3]
     frames = mp3_frames(start)
     return frames.to_f * (version == 3 ? 1_152 : 576) / rate if frames
 
@@ -90,8 +93,7 @@ class Crm::Ai::AudioDuration
 
   def mp3_start
     tag = @bytes.start_with?('ID3') ? @bytes.byteslice(6, 4).bytes.reduce(0) { |sum, byte| (sum << 7) | byte } + 10 : 0
-    tag += 1 until @bytes.getbyte(tag) == 0xFF && @bytes.getbyte(tag + 1) >= 0xE0
-    tag
+    @bytes.index(MP3_FRAME, tag)
   end
 
   def mp3_frames(start)
@@ -109,8 +111,7 @@ class Crm::Ai::AudioDuration
       return number(mark + 3, size, size == 8 ? 'G' : 'g') / 1_000
     end
 
-    time = @bytes.rindex(WEBM_CLUSTER)
-    time += 1 until @bytes.getbyte(time) == 0xE7
+    time = @bytes.index(WEBM_TIME, @bytes.rindex(WEBM_CLUSTER))
     size = @bytes.getbyte(time + 1) & 15
     @bytes.byteslice(time + 2, size).bytes.reduce(0) { |sum, byte| (sum << 8) | byte } / 1_000.0
   end
