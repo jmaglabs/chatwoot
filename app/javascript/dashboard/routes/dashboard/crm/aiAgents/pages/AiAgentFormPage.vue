@@ -24,6 +24,7 @@ import {
   formFromAgent,
   formToEdit,
   formatDate,
+  lacksKnowledge,
   providerChoiceProblem,
   toggledIds,
   validReplyLimit,
@@ -104,6 +105,9 @@ const validate = () => {
     aiSettings.value
   );
   if (choice) return CHOICE_ERRORS[choice]();
+  if (lacksKnowledge(form.value)) {
+    return t('CRM_AI_AGENTS.KNOWLEDGE.REQUIRED');
+  }
   if (!validReplyLimit(form.value.max_replies_per_conversation)) {
     return t('CRM_AI_AGENTS.FORM.REPLY_LIMIT_INVALID');
   }
@@ -246,6 +250,14 @@ watch(
           :disabled="Boolean(busy)"
           @toggle="toggleEnabled"
         />
+        <p
+          v-if="lacksKnowledge(agent)"
+          role="status"
+          data-testid="ai-agent-knowledge-lost"
+          class="px-4 py-3 mb-0 text-sm break-words rounded-xl bg-n-amber-3 text-n-amber-12"
+        >
+          {{ t('CRM_AI_AGENTS.KNOWLEDGE.LOST') }}
+        </p>
         <div class="max-w-full overflow-x-auto">
           <TabBar
             :tabs="tabs"

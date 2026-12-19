@@ -95,7 +95,16 @@ const seconds = ms =>
   }).format((ms || 0) / 1000);
 
 const STEP_TEXTS = {
-  context: step => t('CRM_AI_RUNS.STEPS.CONTEXT', step),
+  // Old runs have no `files` and no `agent`.
+  context: step =>
+    [
+      step.agent
+        ? t('CRM_AI_RUNS.STEPS.CONTEXT_BY', step)
+        : t('CRM_AI_RUNS.STEPS.CONTEXT', step),
+      step.files ? t('CRM_AI_RUNS.STEPS.CONTEXT_FILES', step) : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
   model: step =>
     step.error
       ? t('CRM_AI_RUNS.STEPS.MODEL_ERROR', {

@@ -24,12 +24,59 @@ RSpec.describe CrmAiAgent do
   end
 
   it 'validates sizes, capabilities and the reply limit' do
-    agent = build(:crm_ai_agent, account: account, name: '', instructions: 'a' * 8_001, knowledge: 'a' * 30_001,
+    agent = build(:crm_ai_agent, account: account, name: '', instructions: 'a' * 8_001, knowledge_scope: 'some',
                                  capabilities: ['send_money'], max_replies_per_conversation: 0)
 
     expect(agent).not_to be_valid
-    expect(agent.errors.attribute_names).to include(:name, :instructions, :knowledge, :capabilities, :max_replies_per_conversation)
-    expect(build(:crm_ai_agent, account: account, knowledge: 'a' * 30_000)).to be_valid
+    expect(agent.errors.attribute_names).to include(:name, :instructions, :knowledge_scope, :capabilities, :max_replies_per_conversation)
+  end
+
+  describe 'what it reads of the knowledge base' do
+    let(:item) { create(:crm_knowledge_item, account: account) }
+    let(:file) { create(:crm_knowledge_file, account: account, text: 'Trocas em 30 dias') }
+
+    def chosen(**choice)
+      build(:crm_ai_agent, account: account, knowledge_scope: 'selected', **choice)
+    end
+
+    it 'is the whole base by default, without choices' do
+      agent = create(:crm_ai_agent, account: account, knowledge_item_ids: [item.id])
+
+      expect(agent).to have_attributes(knowledge_scope: 'all', knowledge_item_ids: [])
+    end
+
+    it 'asks for a choice and only takes what exists in the account and may be read by it' do
+      other = create(:crm_ai_agent, account: account)
+      private_item = create(:crm_knowledge_item, account: account, crm_ai_agent: other)
+
+      expect(chosen).not_to be_valid
+      expect(chosen.tap(&:valid?).errors.full_messages.to_sentence).to include(I18n.t('crm_ai_agents.errors.knowledge_choice_blank'))
+      expect(chosen(knowledge_item_ids: [create(:crm_knowledge_item).id])).not_to be_valid
+      expect(chosen(knowledge_file_ids: [create(:crm_knowledge_file).id])).not_to be_valid
+      expect(chosen(knowledge_item_ids: [private_item.id])).not_to be_valid
+      expect(chosen(knowledge_item_ids: [10**30])).not_to be_valid
+      expect(chosen(knowledge_item_ids: [item.id, item.id.to_s], knowledge_file_ids: [file.id])).to be_valid
+    end
+
+    it 'stays without a base, and never goes to the whole one, when the last choice is deleted' do
+      agent = chosen(knowledge_item_ids: [item.id], knowledge_file_ids: [file.id]).tap(&:save!)
+
+      item.destroy!
+      expect(agent.reload).to have_attributes(knowledge_item_ids: [], knowledge_file_ids: [file.id])
+      file.destroy!
+      expect(agent.reload).to have_attributes(knowledge_scope: 'selected', knowledge_file_ids: [])
+      expect(CrmKnowledgeItem.readable_by(agent)).to be_empty
+      expect { agent.update!(name: 'Outro', enabled: false) }.not_to raise_error
+    end
+
+    it 'turns its own articles off, instead of giving them to everybody, when it is deleted' do
+      agent = create(:crm_ai_agent, account: account)
+      item.update!(crm_ai_agent: agent)
+
+      agent.destroy!
+
+      expect(item.reload).to have_attributes(active: false, crm_ai_agent_id: nil)
+    end
   end
 
   it 'only accepts a handoff team and agent of the same account' do

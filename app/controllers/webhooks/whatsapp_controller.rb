@@ -62,7 +62,10 @@ class Webhooks::WhatsappController < ActionController::API
       return
     end
 
-    head :unauthorized unless ActiveSupport::SecurityUtils.secure_compare(params[:webhook_token].to_s, expected_token)
+    return if ActiveSupport::SecurityUtils.secure_compare(params[:webhook_token].to_s, expected_token)
+
+    InboundWebhooks::Reason.note(request.env, 'unauthorized')
+    head :unauthorized
   end
 
   def whatsapp_business_payload_channel

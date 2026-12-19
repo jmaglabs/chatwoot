@@ -8,11 +8,11 @@
                   { include_blank: t("super_admin.filters.all") }, class: "rounded-lg border border-n-weak bg-n-solid-1 px-3 py-2" %>
   <%= form.submit t("super_admin.webhook_audits.filter"), class: "rounded-lg bg-n-blue-9 px-3 py-2 text-white" %>
 <% end %>
-<div class="overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
+<div class="relative overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1">
   <table class="w-full text-start text-sm">
     <thead class="border-b border-n-weak text-n-slate-11">
       <tr>
-        <% %w[delivery received provider status http tasks error].each do |column| %>
+        <% %w[delivery received provider status http tasks reason].each do |column| %>
           <th scope="col" class="px-4 py-3 text-start"><%= t("super_admin.webhook_audits.#{column}") %></th>
         <% end %>
         <th scope="col" class="px-4 py-3 text-start"><span class="sr-only"><%= t("super_admin.webhook_audits.view") %></span></th>
@@ -34,7 +34,7 @@
           <td class="whitespace-nowrap px-4 py-3">
             <%= delivery.inbound_webhook_jobs.count(&:processed?) %> / <%= delivery.inbound_webhook_jobs.size %>
           </td>
-          <td class="px-4 py-3"><%= delivery.audit_error_type || "—" %></td>
+          <td class="px-4 py-3"><div class="w-64 break-words md:w-auto md:min-w-56 md:max-w-md"><%= webhook_audit_reason(delivery) %></div></td>
           <td class="px-4 py-3"><%= link_to t("super_admin.webhook_audits.view"), detail_url, class: "text-n-blue-11 hover:underline" %></td>
         </tr>
       <% end %>

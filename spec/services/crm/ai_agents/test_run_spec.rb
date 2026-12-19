@@ -39,6 +39,23 @@ RSpec.describe Crm::AiAgents::TestRun do
     expect([Message, Conversation, CrmOutboundMessage, CrmAiHandoff, CrmTask, SupportCase, CrmAiActionEvent].map(&:count)).to eq(before)
   end
 
+  it 'reads what the form chose of the knowledge base, not what is published' do
+    chosen = create(:crm_knowledge_item, account: account, title: 'Frete', content: 'Frete grátis.')
+    create(:crm_knowledge_item, account: account, title: 'Troca', content: 'Troca em 30 dias.')
+    answer
+
+    run(config: { 'knowledge_scope' => 'selected', 'knowledge_item_ids' => [chosen.id] })
+    expect(client).to have_received(:chat).with(hash_including(system: include('Frete grátis.').and(exclude('Troca em'))))
+    expect(agent.reload.knowledge_scope).to eq('all')
+  end
+
+  it 'tells what the customer would read when the answer is not in the base' do
+    agent.update!(handoff_message: nil)
+    answer(tool_calls: [{ id: '1', name: 'handoff', arguments: { 'reason' => 'no_information', 'summary' => 'Preço' } }])
+
+    expect(run[:handoff]).to include(reason: 'requested_by_ai', message: a_string_including("don't have that information"))
+  end
+
   it 'describes the actions without doing them' do
     funnel = create(:crm_funnel, account: account, name: 'Vendas')
     stage = create(:crm_funnel_stage, funnel: funnel, name: 'Proposta')

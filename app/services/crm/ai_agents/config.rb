@@ -3,10 +3,14 @@
 # and what a version keeps. The inboxes and the on/off switch are not part of
 # it: they act right away and never come back with an old version.
 module Crm::AiAgents::Config
-  COLUMNS = %w[name role provider model routing_description instructions knowledge capabilities handoff_team_id handoff_assignee_id
-               handoff_message max_replies_per_conversation].freeze
+  COLUMNS = %w[name role provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids
+               capabilities handoff_team_id handoff_assignee_id handoff_message max_replies_per_conversation].freeze
   ROUTES = 'route_agent_ids'.freeze
   FIELDS = (COLUMNS + [ROUTES]).freeze
+  # Drafts and versions from before the choice: the agent read the whole base,
+  # plus a text of its own (OLD_TEXT) that is only shown now.
+  WHOLE_BASE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
+  OLD_TEXT = 'knowledge'.freeze
 
   def self.of(agent)
     columns_of(agent).merge(ROUTES => agent.routes.pluck(:target_agent_id).sort)
@@ -17,7 +21,8 @@ module Crm::AiAgents::Config
   end
 
   def self.changed_fields(before, after)
-    FIELDS.reject { |field| comparable(before.to_h[field]) == comparable(after.to_h[field]) }
+    before, after = [before, after].map { |config| WHOLE_BASE.merge(config.to_h) }
+    FIELDS.reject { |field| comparable(before[field]) == comparable(after[field]) }
   end
 
   def self.comparable(value)
@@ -27,10 +32,10 @@ module Crm::AiAgents::Config
 
   # Writes the fields that are present in `config` to the agent. Raises
   # ActiveRecord::RecordInvalid with a readable message.
-  def self.apply!(agent, config)
+  def self.apply!(agent, config, context: nil)
     config = config.to_h.stringify_keys
     agent.assign_attributes(config.slice(*COLUMNS))
-    agent.save!
+    agent.save!(context: context)
     replace_routes!(agent, config[ROUTES]) if config.key?(ROUTES)
   end
 
@@ -60,23 +65,25 @@ module Crm::AiAgents::Config
     raise ActiveRecord::RecordInvalid, agent
   end
 
-  # `config` without the teams, people and agents that no longer exist.
+  # `config` without the teams, people, agents, articles and files that no longer exist.
   def self.without_gone(agent, config)
-    config = config.slice(*FIELDS)
+    config = WHOLE_BASE.merge(config.slice(*FIELDS))
     config.merge(references(agent, config))
   end
 
   # What can be put back of an old configuration. Returns [config, names of the
   # fields that stay out]: what no longer exists is left blank, and a provider
   # or model the account cannot use now gives way to the one the agent uses.
+  # The old knowledge text never comes back: the agent reads the base.
   def self.still_valid(agent, config)
+    old_text = [OLD_TEXT].select { |field| config[field].present? }
     config = config.slice(*FIELDS)
     cleaned = without_gone(agent, config)
     candidate = CrmAiAgent.find(agent.id)
     candidate.assign_attributes(cleaned.slice(*COLUMNS))
     candidate.valid?
     cleaned = cleaned.merge(columns_of(agent).slice('provider', 'model')) if %i[provider model].any? { |field| candidate.errors.include?(field) }
-    [cleaned, config.keys.reject { |field| config[field] == cleaned[field] }]
+    [cleaned, config.keys.reject { |field| config[field] == cleaned[field] } + old_text]
   end
 
   def self.references(agent, config)
@@ -86,7 +93,15 @@ module Crm::AiAgents::Config
       'handoff_assignee_id' => AccountUser.where(account_id: account_id, user_id: config['handoff_assignee_id']).pick(:user_id),
       ROUTES => CrmAiAgent.where(account_id: account_id, id: config[ROUTES]).where.not(id: agent.id).order(:id).ids,
       'capabilities' => Array(config['capabilities']) & CrmAiAgent::CAPABILITIES
-    }
+    }.merge(knowledge_references(agent, config))
   end
   private_class_method :references
+
+  def self.knowledge_references(agent, config)
+    {
+      'knowledge_item_ids' => CrmKnowledgeItem.offered_to(agent).where(id: config['knowledge_item_ids']).order(:id).ids,
+      'knowledge_file_ids' => CrmKnowledgeFile.offered_to(agent).where(id: config['knowledge_file_ids']).order(:id).ids
+    }
+  end
+  private_class_method :knowledge_references
 end
