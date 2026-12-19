@@ -6,10 +6,12 @@ import { getRandomColor } from 'dashboard/helper/labelColor';
 import { useVuelidate } from '@vuelidate/core';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import LabelUseSelect from './LabelUseSelect.vue';
 
 export default {
   components: {
     NextButton,
+    LabelUseSelect,
   },
   props: {
     prefillTitle: {
@@ -27,6 +29,7 @@ export default {
       description: '',
       title: '',
       showOnSidebar: true,
+      appliesTo: 'both',
     };
   },
   validations,
@@ -54,6 +57,7 @@ export default {
           description: this.description,
           title: this.title.toLowerCase(),
           show_on_sidebar: this.showOnSidebar,
+          applies_to: this.appliesTo,
         });
         useAlert(this.$t('LABEL_MGMT.ADD.API.SUCCESS_MESSAGE'));
         this.onClose();
@@ -103,6 +107,7 @@ export default {
           <woot-color-picker v-model="color" />
         </label>
       </div>
+      <LabelUseSelect v-model="appliesTo" />
       <div class="flex items-center w-full gap-2">
         <input v-model="showOnSidebar" type="checkbox" :value="true" />
         <label for="conversation_creation">

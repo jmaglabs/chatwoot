@@ -3,6 +3,7 @@ import types from '../mutation-types';
 import LabelsAPI from '../../api/labels';
 import AnalyticsHelper from '../../helper/AnalyticsHelper';
 import { LABEL_EVENTS } from '../../helper/AnalyticsHelper/events';
+import { isContactLabel, isConversationLabel } from '../../helper/labelUsage';
 
 export const state = {
   records: [],
@@ -21,10 +22,26 @@ export const getters = {
   getUIFlags(_state) {
     return _state.uiFlags;
   },
+  // Labels an agent can put on a conversation (use "conversation" or "both").
+  getConversationLabels(_state) {
+    return _state.records.filter(isConversationLabel);
+  },
+  // Labels an agent can put on a contact (use "contact" or "both").
+  getContactLabels(_state) {
+    return _state.records.filter(isContactLabel);
+  },
   getLabelsOnSidebar(_state) {
     return _state.records
       .filter(record => record.show_on_sidebar)
       .sort((a, b) => a.title.localeCompare(b.title));
+  },
+  // Sidebar "Labels" under conversations.
+  getConversationLabelsOnSidebar(_state, _getters) {
+    return _getters.getLabelsOnSidebar.filter(isConversationLabel);
+  },
+  // Sidebar "Tagged with" under contacts.
+  getContactLabelsOnSidebar(_state, _getters) {
+    return _getters.getLabelsOnSidebar.filter(isContactLabel);
   },
   getLabelById: _state => id => {
     return _state.records.find(record => record.id === Number(id)) || {};

@@ -30,6 +30,7 @@ const REASONS = [
   'manual',
   'followup',
   'case_escalated',
+  'tool_failed',
 ];
 const ACTIONS = [
   'move_card',

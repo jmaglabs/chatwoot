@@ -46,7 +46,7 @@ const router = useRouter();
 const store = useStore();
 
 const campaigns = useMapGetter('campaigns/getWhatsAppCampaigns');
-const labels = useMapGetter('labels/getLabels');
+const labels = useMapGetter('labels/getContactLabels');
 const whatsAppInboxes = useMapGetter('inboxes/getWhatsAppInboxes');
 const whatsAppTemplates = useMapGetter('inboxes/getFilteredWhatsAppTemplates');
 const uiFlags = useMapGetter('campaigns/getUIFlags');

@@ -25,6 +25,8 @@ json.closed_on_holidays agent.closed_on_holidays
 json.out_of_hours_message agent.out_of_hours_message
 json.time_zone agent.hours.zone.tzinfo.name
 json.filters agent.filters.presence || {}
+# Tools of other systems: [{ tool_id, mode }] (Agente de IA > Ferramentas).
+json.tool_choices agent.tool_choices
 json.agent_bot_id agent.agent_bot_id
 json.inboxes agent.inboxes.sort_by(&:id) do |inbox|
   json.id inbox.id

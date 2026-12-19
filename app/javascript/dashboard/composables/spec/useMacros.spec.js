@@ -116,7 +116,7 @@ describe('useMacros', () => {
 
   beforeEach(() => {
     useStoreGetters.mockReturnValue({
-      'labels/getLabels': { value: mockLabels },
+      'labels/getConversationLabels': { value: mockLabels },
       'teams/getTeams': { value: mockTeams },
       'agents/getVerifiedAgents': { value: mockAgents },
     });
@@ -221,7 +221,7 @@ describe('useMacros', () => {
 
   it('handles empty data correctly', () => {
     useStoreGetters.mockReturnValue({
-      'labels/getLabels': { value: [] },
+      'labels/getConversationLabels': { value: [] },
       'teams/getTeams': { value: [] },
       'agents/getVerifiedAgents': { value: [] },
     });

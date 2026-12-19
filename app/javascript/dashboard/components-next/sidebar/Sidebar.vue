@@ -50,6 +50,7 @@ import {
 import {
   AGENT_ROUTE_NAMES as AI_AGENT_ROUTE_NAMES,
   ROUTER_ROUTE_NAMES as AI_ROUTER_ROUTE_NAMES,
+  TOOL_ROUTE_NAMES as AI_TOOL_ROUTE_NAMES,
   ROUTES as AI_ROUTES,
 } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import {
@@ -242,7 +243,8 @@ useEventListener(document, 'touchmove', onResizeMove, { passive: false });
 useEventListener(document, 'touchend', onResizeEnd);
 
 const inboxes = useMapGetter('inboxes/getInboxes');
-const labels = useMapGetter('labels/getLabelsOnSidebar');
+const labels = useMapGetter('labels/getConversationLabelsOnSidebar');
+const contactLabels = useMapGetter('labels/getContactLabelsOnSidebar');
 const allUnreadCount = useMapGetter(
   'conversationUnreadCounts/getAllUnreadCount'
 );
@@ -681,7 +683,7 @@ const sectionEntries = computed(() => ({
           label: t('SIDEBAR.TAGGED_WITH'),
           collapsible: true,
           showTreeLine: true,
-          children: labels.value.map(label => ({
+          children: contactLabels.value.map(label => ({
             name: `${label.title}-${label.id}`,
             label: label.title,
             icon: h('span', {
@@ -865,6 +867,13 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-split',
         to: accountScopedRoute(AI_ROUTES.ROUTERS),
         activeOn: AI_ROUTER_ROUTE_NAMES,
+      },
+      {
+        name: 'CRM AI Tools',
+        label: t('CRM_AI_TOOLS.SIDEBAR'),
+        icon: 'i-lucide-plug',
+        to: accountScopedRoute(AI_ROUTES.TOOLS),
+        activeOn: AI_TOOL_ROUTE_NAMES,
       },
       {
         name: 'CRM Chatbots',

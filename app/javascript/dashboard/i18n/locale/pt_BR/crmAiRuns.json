@@ -60,7 +60,8 @@
       "AGENT": "Abrir o agente",
       "COSTS": "Ver custos e limite",
       "SEND_STOP": "Ver envios automáticos",
-      "INBOXES": "Ver caixas de entrada"
+      "INBOXES": "Ver caixas de entrada",
+      "TOOLS": "Ver ferramentas"
     },
     "STEPS": {
       "TITLE": "Passo a passo",
@@ -329,6 +330,10 @@
       "PHOTO_UNREADABLE": {
         "WHAT": "A IA não conseguiu abrir a foto do cliente.",
         "DO": "Veja a foto e responda esta conversa."
+      },
+      "TOOL_FAILED": {
+        "WHAT": "Uma ferramenta de outro sistema falhou ou não respondeu a tempo. O agente avisou o cliente e chamou uma pessoa.",
+        "DO": "Responda esta conversa. Depois, abra a ferramenta e use Testar para ver o que houve."
       }
     }
   }

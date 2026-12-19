@@ -5,16 +5,16 @@
 module Crm::AiAgents::Config
   COLUMNS = %w[name provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids
                capabilities handoff_team_id handoff_assignee_id handoff_message
-               hear_audio see_images schedule closed_on_holidays out_of_hours_message filters].freeze
+               hear_audio see_images schedule closed_on_holidays out_of_hours_message filters tool_choices].freeze
   ROUTES = 'route_agent_ids'.freeze
   FIELDS = (COLUMNS + [ROUTES]).freeze
   # Drafts and versions from before the choice: the agent read the whole base,
   # plus a text of its own (OLD_TEXT) that is only shown now.
   WHOLE_BASE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
   # What a draft or version from before a field means: the whole base, neither
-  # audios nor photos, always open and no filter.
+  # audios nor photos, always open, no filter and no tool of other systems.
   DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false, 'schedule' => nil,
-                              'closed_on_holidays' => false, 'out_of_hours_message' => nil, 'filters' => {}).freeze
+                              'closed_on_holidays' => false, 'out_of_hours_message' => nil, 'filters' => {}, 'tool_choices' => []).freeze
   OLD_TEXT = 'knowledge'.freeze
 
   def self.of(agent)
@@ -112,7 +112,7 @@ module Crm::AiAgents::Config
       ROUTES => CrmAiAgent.where(account_id: account_id, id: config[ROUTES]).where.not(id: agent.id).order(:id).ids,
       'capabilities' => Array(config['capabilities']) & CrmAiAgent::CAPABILITIES,
       'filters' => filter_references(agent, config['filters'])
-    }.merge(knowledge_references(agent, config))
+    }.merge(knowledge_references(agent, config), 'tool_choices' => CrmAiAgent.existing_tool_choices(account_id, config['tool_choices']))
   end
   private_class_method :references
 

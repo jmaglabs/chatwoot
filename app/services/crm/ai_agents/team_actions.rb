@@ -72,7 +72,7 @@ module Crm::AiAgents::TeamActions
   end
 
   def account_labels
-    @account_labels ||= Label.where(account_id: @conversation.account_id).order(:title).limit(MAX_LABELS).pluck(:title)
+    @account_labels ||= Label.for_conversations.where(account_id: @conversation.account_id).order(:title).limit(MAX_LABELS).pluck(:title)
   end
 
   def label_section

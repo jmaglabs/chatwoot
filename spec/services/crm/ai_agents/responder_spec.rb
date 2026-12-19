@@ -177,6 +177,58 @@ RSpec.describe Crm::AiAgents::Responder do
     expect(client).to have_received(:chat).once
   end
 
+  describe 'with a tool of another system' do
+    include_context 'with CRM AI account key encryption'
+
+    let(:tool) { create(:crm_ai_tool, account: account, name: 'Consultar pedido') }
+    let(:run) { CrmAiRun.where(conversation: conversation).last }
+
+    before do
+      allow(Resolv).to receive(:getaddresses).and_call_original
+      allow(Resolv).to receive(:getaddresses).with('api.example.com').and_return(['93.184.216.34'])
+      agent.update!(tool_choices: [{ tool_id: tool.id, mode: 'read' }])
+      account.update!(locale: 'pt_BR')
+    end
+
+    # RubyLLM runs the tools inside the provider call: here the fake client does it.
+    def model_calls_tool(answer)
+      allow(client).to receive(:chat) do |args|
+        args[:tools].find { |item| item.respond_to?(:record) }.execute(order_id: 'A1')
+        success(answer)
+      end
+    end
+
+    it 'answers with what the tool returned and leaves only its status in the run' do
+      stub_request(:get, 'https://api.example.com/orders/A1').to_return(status: 200, body: '{"status":"enviado"}',
+                                                                        headers: { 'Content-Type' => 'application/json' })
+      model_calls_tool('Seu pedido foi enviado.')
+
+      respond(customer_says('Cadê meu pedido A1?'))
+
+      expect(client).to have_received(:chat).with(hash_including(system: a_string_including('Tools of other systems'),
+                                                                 tools: [Crm::AiAgents::HandoffTool, an_instance_of(Crm::AiTools::HttpTool)]))
+      expect(bot_replies.pluck(:content)).to eq(['Seu pedido foi enviado.'])
+      expect(run.steps.find { |step| step['type'] == 'tool' }).to include('agent' => 'Luna', 'tool' => 'Consultar pedido', 'mode' => 'read',
+                                                                          'status' => 'ok', 'http_status' => 200)
+      expect(run.steps.to_json).not_to include('enviado', 'A1', 'token-ficticio')
+    end
+
+    it 'never sends what the model invented when the tool fails: a person takes over' do
+      stub_request(:get, 'https://api.example.com/orders/A1').to_return(status: 503)
+      model_calls_tool('Seu pedido chega amanhã!')
+
+      respond(customer_says('Cadê meu pedido A1?'))
+
+      expect(bot_replies.pluck(:content)).to eq([I18n.t('crm_ai_agents.handoff.tool_failed', locale: :pt_BR)])
+      handoff = CrmAiHandoff.find_by!(conversation: conversation)
+      expect(handoff).to have_attributes(reason: 'tool_failed', status: 'open')
+      expect(handoff.summary).to include('Consultar pedido')
+      expect(run.steps.pluck('type')).to include('tool')
+      expect(run.steps.find { |step| step['type'] == 'tool' }).to include('status' => 'server_error', 'http_status' => 503)
+      expect(conversation.reload).to be_open
+    end
+  end
+
   describe 'when the key of its provider is removed' do
     include_context 'with CRM AI account key encryption'
 

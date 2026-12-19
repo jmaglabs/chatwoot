@@ -100,6 +100,11 @@ class Crm::AiAgents::RunRecorder
     results.each { |result| step('action', agent: agent.name, **result) }
   end
 
+  # results: Crm::AiTools::Toolbox#results (tool name, mode, status, HTTP status and time; never the data).
+  def tools(agent, results)
+    results.each { |result| step('tool', agent: agent.name, **result) }
+  end
+
   # The answer was not needed any more. A provider error no longer matters.
   def not_used(reason)
     @outcome = 'not_used'

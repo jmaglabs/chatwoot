@@ -113,6 +113,10 @@
         "TITLE": "Roteadores",
         "DESCRIPTION": "Escolhem o agente certo para cada assunto."
       },
+      "AI_TOOLS": {
+        "TITLE": "Ferramentas",
+        "DESCRIPTION": "Ligam o agente a outros sistemas por API."
+      },
       "AI_KNOWLEDGE": {
         "TITLE": "Conhecimento da IA",
         "DESCRIPTION": "Base de conhecimento com artigos e arquivos, e Memória da empresa com fatos curtos que todos os agentes sabem."

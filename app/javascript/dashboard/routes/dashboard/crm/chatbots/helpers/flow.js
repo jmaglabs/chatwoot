@@ -80,6 +80,21 @@ export const blockExits = block => {
   return [...options, ...others];
 };
 
+// Points `key` of the block ("next", "option:1"...) at another block. An
+// empty target passes to the AI or the team.
+export const setExit = (block, key, target) => {
+  if (key.startsWith('option:')) {
+    const index = Number(key.split(':')[1]);
+    if (!block.options?.[index]) return block;
+    const options = block.options.map((option, position) =>
+      position === index ? { ...option, next: target } : option
+    );
+    return { ...block, options };
+  }
+  if (!(BLOCK_EXITS[block.type] || []).includes(key)) return block;
+  return { ...block, [key]: target };
+};
+
 // Optional exits that stay hidden on the card while unused.
 const OPTIONAL_EXITS = ['timeout_next', 'reply_next'];
 export const visibleExits = block =>
@@ -132,6 +147,10 @@ export const duplicateBlock = (flow, id) => {
     ...JSON.parse(JSON.stringify(source)),
     id: newBlockId(flow.blocks, source.type),
   };
+  // On the canvas the copy shows a little below and to the right.
+  if (source.position) {
+    copy.position = { x: source.position.x + 40, y: source.position.y + 40 };
+  }
   return insertBlock(flow, copy, id);
 };
 

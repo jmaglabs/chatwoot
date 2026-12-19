@@ -15,7 +15,7 @@ const { t } = useI18n();
 
 const formRef = ref(null);
 const uiFlags = useMapGetter('agentCapacityPolicies/getUIFlags');
-const labelsList = useMapGetter('labels/getLabels');
+const labelsList = useMapGetter('labels/getConversationLabels');
 
 const allLabels = computed(() =>
   labelsList.value?.map(({ title, color, id }) => ({

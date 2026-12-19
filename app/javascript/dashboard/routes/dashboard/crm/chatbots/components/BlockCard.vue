@@ -5,6 +5,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { BLOCK_ICONS } from '../helpers/constants';
 import { visibleExits } from '../helpers/flow';
+import { useBlockText } from '../composables/useBlockText';
 
 // One block of the flow: number, kind, a short summary, where each exit goes
 // and its problems. Clicking it opens its form on the side.
@@ -30,71 +31,10 @@ const editor = inject('chatbotEditor');
 const problems = computed(() => editor.errors.value[props.block.id] || []);
 const number = computed(() => editor.position(props.block.id));
 
-const nameOf = (list, id) =>
-  list.find(item => String(item.id) === String(id))?.name || '';
-
-const summary = computed(() => {
-  const { block } = props;
-  switch (block.type) {
-    case 'menu':
-      return [block.text, (block.options || []).map(o => o.title).join(' · ')]
-        .filter(Boolean)
-        .join(' — ');
-    case 'message':
-      return [block.media?.name, block.text].filter(Boolean).join(' · ');
-    case 'question':
-      return block.text;
-    case 'condition':
-      return t(
-        'CRM_CHATBOTS.SUMMARY.RULES',
-        { count: (block.rules || []).length },
-        (block.rules || []).length
-      );
-    case 'action':
-      return (block.actions || [])
-        .map(action => t(`CRM_CHATBOTS.ACTION_TYPES.${action.type}`))
-        .join(' · ');
-    case 'wait':
-      return t(
-        `CRM_CHATBOTS.SUMMARY.WAIT.${block.unit || 'hours'}`,
-        { count: block.amount || 0 },
-        block.amount || 0
-      );
-    case 'chatbot':
-      return nameOf(editor.lookups.chatbots.value, block.chatbot_id);
-    case 'team':
-      return [
-        nameOf(editor.lookups.teams.value, block.team_id),
-        nameOf(editor.lookups.agents.value, block.user_id),
-        block.text,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-    default:
-      return block.text;
-  }
-});
-
-const exitLabel = key => {
-  if (key.startsWith('option:')) {
-    const index = Number(key.split(':')[1]);
-    const title = props.block.options?.[index]?.title;
-    return title || t('CRM_CHATBOTS.EXITS.OPTION', { number: index + 1 });
-  }
-  if (props.block.type === 'condition' && key === 'next') {
-    return t('CRM_CHATBOTS.EXITS.yes');
-  }
-  return t(`CRM_CHATBOTS.EXITS.${key}`);
-};
-
-const targetLabel = exit => {
-  if (exit.target) return editor.blockName(exit.target);
-  return t(
-    exit.key === 'timeout_next'
-      ? 'CRM_CHATBOTS.EXITS.EMPTY_TIMEOUT'
-      : 'CRM_CHATBOTS.EXITS.EMPTY'
-  );
-};
+const text = useBlockText(editor);
+const summary = computed(() => text.summary(props.block));
+const exitLabel = key => text.exitLabel(props.block, key);
+const { targetLabel } = text;
 
 const exits = computed(() => visibleExits(props.block));
 

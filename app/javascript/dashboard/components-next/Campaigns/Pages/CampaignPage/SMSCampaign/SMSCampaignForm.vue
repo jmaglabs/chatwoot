@@ -17,7 +17,7 @@ const { t } = useI18n();
 
 const formState = {
   uiFlags: useMapGetter('campaigns/getUIFlags'),
-  labels: useMapGetter('labels/getLabels'),
+  labels: useMapGetter('labels/getContactLabels'),
   inboxes: useMapGetter('inboxes/getSMSInboxes'),
 };
 

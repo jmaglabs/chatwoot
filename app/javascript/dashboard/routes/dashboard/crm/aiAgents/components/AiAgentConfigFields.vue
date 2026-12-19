@@ -9,6 +9,7 @@ import AiAgentFilters from './AiAgentFilters.vue';
 import AiAgentKnowledge from './AiAgentKnowledge.vue';
 import AiAgentMedia from './AiAgentMedia.vue';
 import AiAgentSchedule from './AiAgentSchedule.vue';
+import AiAgentTools from './AiAgentTools.vue';
 import AiProviderModelFields from './AiProviderModelFields.vue';
 import AiSetupNotice from './AiSetupNotice.vue';
 import {
@@ -263,6 +264,8 @@ onMounted(() => {
         </li>
       </ul>
     </section>
+
+    <AiAgentTools v-model="form" :field-class="fieldClass" />
 
     <section class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">

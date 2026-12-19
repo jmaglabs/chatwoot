@@ -41,6 +41,7 @@ const moreActions = computed(() => [
   <BulkLabelPicker
     :label="t('LISTING.BULK.ADD_LABELS')"
     icon="i-lucide-tag"
+    contact-labels-only
     :disabled="disabled"
     @apply="emit('run', { action: 'add_labels', labels: $event })"
   />

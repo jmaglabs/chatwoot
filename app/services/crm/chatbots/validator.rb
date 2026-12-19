@@ -13,6 +13,8 @@ class Crm::Chatbots::Validator
   KEYWORDS = (1..50)
   KEYWORD_MAX = 60
   ID_FORMAT = /\A[A-Za-z0-9_-]{1,40}\z/
+  # Where a block sits on the editor board, in pixels. Optional.
+  POSITION_LIMIT = 1_000_000
 
   # chatbot: the owner of the files of the message blocks.
   def initialize(flow, account:, chatbot: nil)
@@ -68,7 +70,15 @@ class Crm::Chatbots::Validator
   end
 
   def block_shape?(block)
-    block['id'].is_a?(String) && block['id'].match?(ID_FORMAT) && Crm::Chatbots::Flow::BLOCK_TYPES.include?(block['type'])
+    block['id'].is_a?(String) && block['id'].match?(ID_FORMAT) && Crm::Chatbots::Flow::BLOCK_TYPES.include?(block['type']) &&
+      position?(block['position'])
+  end
+
+  def position?(position)
+    return true if position.nil?
+
+    position.is_a?(Hash) && position.keys.sort == %w[x y] &&
+      position.values.all? { |value| value.is_a?(Numeric) && value.finite? && value.abs <= POSITION_LIMIT }
   end
 
   def objects?(list)

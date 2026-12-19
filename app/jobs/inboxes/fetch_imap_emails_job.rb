@@ -25,8 +25,9 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
 
   private
 
+  # A job queued before the inbox was deleted has nothing to fetch any more.
   def should_fetch_email?(channel)
-    channel.imap_enabled? && !channel.reauthorization_required?
+    !Inbox.gone_or_pending_deletion?(channel.inbox.id) && channel.imap_enabled? && !channel.reauthorization_required?
   end
 
   def handle_unexpected_error(error, channel)
@@ -47,6 +48,9 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
     end
 
     duration = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at).round(1)
+    # Deleted while fetching: leave no sync status behind for it.
+    return log_deleted_inbox(channel) if Inbox.gone_or_pending_deletion?(inbox_id)
+
     if success
       Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Job completed for inbox #{inbox_id} in #{duration}s"
       Webmail::SyncStatus.record_success(channel.inbox)
@@ -56,7 +60,13 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
     end
   end
 
+  def log_deleted_inbox(channel)
+    Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Skipping fetch for #{channel.inbox.id} : inbox deleted"
+  end
+
   def log_skipped_fetch(channel)
+    return log_deleted_inbox(channel) if Inbox.gone_or_pending_deletion?(channel.inbox.id)
+
     Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Skipping fetch for #{channel.inbox.id} : " \
                       "imap_enabled: #{channel.imap_enabled?}, reauthorization_required: #{channel.reauthorization_required?}"
     # A channel waiting for a new login has not synced; the mailbox says why.
@@ -64,6 +74,8 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
   end
 
   def record_sync_failure(channel, error)
+    return if Inbox.gone_or_pending_deletion?(channel.inbox.id)
+
     Webmail::SyncStatus.record_failure(channel.inbox, Webmail::SyncStatus.reason_for(error))
   end
 
@@ -78,9 +90,7 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
 
     Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetched #{inbound_emails.length} new emails for inbox #{channel.inbox.id}"
 
-    inbound_emails.each do |inbound_mail|
-      process_mail(inbound_mail, channel)
-    end
+    process_mails(inbound_emails, channel)
 
     Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Finished processing fetched emails for inbox #{channel.inbox.id}"
     true
@@ -88,6 +98,15 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
     Rails.logger.error "[IMAP::FETCH_EMAIL_SERVICE] OAuth error for inbox #{channel.inbox.id} : #{e.message}"
     channel.authorization_error!
     false
+  end
+
+  def process_mails(inbound_emails, channel)
+    inbound_emails.each do |inbound_mail|
+      # The inbox can be deleted while a long batch runs: stop saving its emails.
+      break if Inbox.gone_or_pending_deletion?(channel.inbox.id)
+
+      process_mail(inbound_mail, channel)
+    end
   end
 
   def should_skip_email?(message_id)

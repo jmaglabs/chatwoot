@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
+import { isContactLabel } from 'dashboard/helper/labelUsage';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
@@ -12,6 +13,8 @@ const props = defineProps({
   label: { type: String, required: true },
   icon: { type: String, required: true },
   disabled: { type: Boolean, default: false },
+  // true: offer only the labels used on contacts (for adding to contacts).
+  contactLabelsOnly: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['apply']);
@@ -26,7 +29,11 @@ const picked = ref([]);
 
 const matches = computed(() => {
   const term = search.value.trim().toLowerCase();
-  return labels.value.filter(({ title }) => title.toLowerCase().includes(term));
+  return labels.value.filter(
+    label =>
+      (!props.contactLabelsOnly || isContactLabel(label)) &&
+      label.title.toLowerCase().includes(term)
+  );
 });
 
 const onShow = async () => {

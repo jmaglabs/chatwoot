@@ -60,7 +60,8 @@
       "AGENT": "Open the agent",
       "COSTS": "See costs and limit",
       "SEND_STOP": "See automated sends",
-      "INBOXES": "See inboxes"
+      "INBOXES": "See inboxes",
+      "TOOLS": "See tools"
     },
     "STEPS": {
       "TITLE": "Step by step",
@@ -329,6 +330,10 @@
       "PHOTO_UNREADABLE": {
         "WHAT": "The AI could not open the photo of the customer.",
         "DO": "Look at the photo and answer this conversation."
+      },
+      "TOOL_FAILED": {
+        "WHAT": "A tool of another system failed or did not answer in time. The agent told the customer and called a person.",
+        "DO": "Answer this conversation. Then open the tool and use Test to see what happened."
       }
     }
   }

@@ -40,6 +40,7 @@ const ROUTES = {
   call_log: EVERYONE,
   crm_ai_agents_index: ADMIN,
   crm_ai_routers_index: ADMIN,
+  crm_ai_tools_index: ADMIN,
   crm_ai_knowledge: ADMIN,
   crm_ai_memory: ADMIN,
   crm_ai_activity: ADMIN,
@@ -76,6 +77,7 @@ const FLAGS = {
   twilio_dialer: 'channel_twilio',
   crm_ai_agents_index: 'ai_agents',
   crm_ai_routers_index: 'ai_agents',
+  crm_ai_tools_index: 'ai_agents',
   crm_ai_knowledge: 'ai_agents',
   crm_ai_memory: 'ai_agents',
   crm_ai_activity: 'ai_agents',
@@ -132,7 +134,8 @@ const buildStore = (role, inboxes = []) =>
       'customViews/getContactCustomViews': () => [],
       'customViews/getConversationCustomViews': () => [],
       'inboxes/getInboxes': () => inboxes,
-      'labels/getLabelsOnSidebar': () => [],
+      'labels/getConversationLabelsOnSidebar': () => [],
+      'labels/getContactLabelsOnSidebar': () => [],
       'sidebarSortPreferences/getSectionSort': () => () => undefined,
       'teams/getMyTeams': () => [],
     },
@@ -232,6 +235,7 @@ describe('Sidebar sections', () => {
       'CRM Alerts',
       'CRM AI Agents',
       'CRM AI Routers',
+      'CRM AI Tools',
       'CRM Chatbots',
       'CRM AI Knowledge',
       'CRM AI Activity',
@@ -260,23 +264,26 @@ describe('Sidebar sections', () => {
     const ai = [
       'CRM AI Agents',
       'CRM AI Routers',
+      'CRM AI Tools',
       'CRM AI Knowledge',
       'CRM AI Activity',
     ].map(name => groupNamed(wrapper, name));
     expect(ai.map(item => item.props('activeOn'))).toEqual([
       ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
       ['crm_ai_routers_index', 'crm_ai_routers_new', 'crm_ai_routers_edit'],
+      ['crm_ai_tools_index', 'crm_ai_tools_new', 'crm_ai_tools_edit'],
       // One item for both tabs: the old memory address lights it up too.
       ['crm_ai_knowledge', 'crm_ai_memory'],
       // Runs and costs are tabs of one page; the old addresses light it up.
       ['crm_ai_activity', 'crm_ai_runs', 'crm_ai_usage'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(4);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(5);
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Memory');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Runs');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Usage');
     const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
     expect(seeAll).not.toContain('crm_ai_routers_index');
+    expect(seeAll).not.toContain('crm_ai_tools_index');
     expect(seeAll).not.toContain('crm_ai_knowledge');
     expect(seeAll).not.toContain('crm_ai_memory');
     expect(seeAll).not.toContain('crm_ai_runs');

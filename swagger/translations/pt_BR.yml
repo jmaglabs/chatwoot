@@ -1291,6 +1291,8 @@ texts:
   The description of the team: Descrição do time
   The label title: Nome da etiqueta
   A short description for the label: Descrição curta da etiqueta
+  'Where the label is used: on contacts, on conversations or on both': 'Onde a etiqueta é usada: em contatos, em conversas ou nos dois'
+  'Where the label is used: on contacts, on conversations or on both. Defaults to both': 'Onde a etiqueta é usada: em contatos, em conversas ou nos dois. Padrão: nos dois'
   The url where the events should be sent: Endereço que vai receber os eventos
   The events you want to subscribe to.: Eventos que você quer receber.
   The ID of app for which integration hook is being created: ID do aplicativo da conexão

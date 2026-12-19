@@ -10,6 +10,9 @@ export const ROUTES = {
   ROUTERS: 'crm_ai_routers_index',
   ROUTER_NEW: 'crm_ai_routers_new',
   ROUTER_EDIT: 'crm_ai_routers_edit',
+  TOOLS: 'crm_ai_tools_index',
+  TOOL_NEW: 'crm_ai_tools_new',
+  TOOL_EDIT: 'crm_ai_tools_edit',
 };
 
 // Screens of the "Agentes de IA" menu item: the list and the agent form. The
@@ -19,6 +22,12 @@ export const ROUTER_ROUTE_NAMES = [
   ROUTES.ROUTERS,
   ROUTES.ROUTER_NEW,
   ROUTES.ROUTER_EDIT,
+];
+
+export const TOOL_ROUTE_NAMES = [
+  ROUTES.TOOLS,
+  ROUTES.TOOL_NEW,
+  ROUTES.TOOL_EDIT,
 ];
 
 export const AI_SETTINGS_ROUTE = 'settings_ai';
@@ -148,6 +157,7 @@ export const emptyAgent = () => ({
   closed_on_holidays: false,
   out_of_hours_message: '',
   filters: emptyFilters(),
+  tool_choices: [],
 });
 
 export const formFromAgent = agent => ({
@@ -161,6 +171,7 @@ export const formFromAgent = agent => ({
   capabilities: [...(agent.capabilities || ['handoff'])],
   schedule: normalizeSchedule(agent.schedule),
   filters: normalizeFilters(agent.filters),
+  tool_choices: (agent.tool_choices || []).map(choice => ({ ...choice })),
 });
 
 // The form opens with the draft when there is one, else with what is published.
@@ -213,6 +224,9 @@ export const buildConfig = form => ({
   closed_on_holidays: Boolean(form.closed_on_holidays),
   out_of_hours_message: (form.out_of_hours_message || '').trim(),
   filters: normalizeFilters(form.filters),
+  tool_choices: [...(form.tool_choices || [])]
+    .map(choice => ({ tool_id: choice.tool_id, mode: choice.mode }))
+    .sort((a, b) => a.tool_id - b.tool_id),
 });
 
 // The limit is of the inbox, for the whole conversation.

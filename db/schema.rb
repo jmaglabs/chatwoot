@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_16_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_21_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1485,6 +1485,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_16_100000) do
     t.boolean "closed_on_holidays", default: false, null: false
     t.text "out_of_hours_message"
     t.jsonb "filters", default: {}, null: false
+    t.jsonb "tool_choices", default: [], null: false
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
@@ -1648,6 +1649,25 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_16_100000) do
     t.string "agentless_model", limit: 120
     t.string "budget_currency", limit: 3, default: "BRL", null: false
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
+  end
+
+  create_table "crm_ai_tools", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "kind", limit: 10, default: "http", null: false
+    t.string "name", limit: 80, null: false
+    t.text "description", null: false
+    t.boolean "enabled", default: true, null: false
+    t.string "http_method", limit: 10, default: "GET", null: false
+    t.string "url", limit: 2048, null: false
+    t.string "auth_type", limit: 10, default: "none", null: false
+    t.string "auth_header_name", limit: 80
+    t.text "secret"
+    t.string "secret_hint", limit: 4
+    t.jsonb "parameters", default: [], null: false
+    t.text "body_template"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_ai_tools_on_account_id"
   end
 
   create_table "crm_ai_usages", force: :cascade do |t|
@@ -2575,6 +2595,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_16_100000) do
     t.string "business_name"
     t.jsonb "csat_config", default: {}, null: false
     t.integer "ai_reply_limit", default: 20, null: false
+    t.datetime "deletion_requested_at"
     t.index ["account_id"], name: "index_inboxes_on_account_id"
     t.index ["channel_id", "channel_type"], name: "index_inboxes_on_channel_id_and_channel_type"
     t.index ["portal_id"], name: "index_inboxes_on_portal_id"
@@ -2612,6 +2633,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_16_100000) do
     t.bigint "account_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "applies_to", default: 0, null: false
     t.index ["account_id"], name: "index_labels_on_account_id"
     t.index ["title", "account_id"], name: "index_labels_on_title_and_account_id", unique: true
   end
@@ -3412,6 +3434,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_16_100000) do
   add_foreign_key "crm_ai_runs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_runs", "crm_ai_agents", on_delete: :nullify
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_tools", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "accounts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "contacts", on_delete: :cascade

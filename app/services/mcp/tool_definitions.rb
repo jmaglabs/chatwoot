@@ -36,7 +36,9 @@ module Mcp::ToolDefinitions
          schema({ conversation_id: CONVERSATION_ID, content: CONTENT }, %w[conversation_id content])),
     tool('add_private_note', 'Adds a private note that only the team sees.',
          schema({ conversation_id: CONVERSATION_ID, content: CONTENT }, %w[conversation_id content])),
-    tool('update_labels', 'Adds or removes labels. Only labels that already exist in the account can be added.',
+    tool('update_labels',
+         'Adds or removes conversation labels. Only labels that already exist in the account and are used on ' \
+         'conversations (not the ones only for contacts) can be added.',
          schema({ conversation_id: CONVERSATION_ID, add: STRING_LIST, remove: STRING_LIST }, %w[conversation_id])),
     tool('list_handoff_targets', 'Lists the teams and agents that can receive a conversation of an inbox.',
          schema({ inbox_id: { type: 'integer' } }, %w[inbox_id]), read_only: true),

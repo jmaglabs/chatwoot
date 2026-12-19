@@ -15,7 +15,7 @@ class Webmail::Access
 
   def inboxes
     @inboxes ||= begin
-      scope = account.inboxes.where(channel_type: 'Channel::Email')
+      scope = account.inboxes.not_pending_deletion.where(channel_type: 'Channel::Email')
       administrator? ? scope : scope.where(id: user.inboxes.where(account_id: account.id).select(:id))
     end
   end

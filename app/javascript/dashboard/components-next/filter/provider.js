@@ -57,7 +57,7 @@ export function useConversationFilterContext() {
     'attributes/getConversationAttributes'
   );
 
-  const labels = useMapGetter('labels/getLabels');
+  const labels = useMapGetter('labels/getConversationLabels');
   const agents = useMapGetter('agents/getAgents');
   const inboxes = useMapGetter('inboxes/getInboxes');
   const teams = useMapGetter('teams/getTeams');

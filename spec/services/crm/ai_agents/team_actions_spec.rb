@@ -75,5 +75,17 @@ RSpec.describe Crm::AiAgents::TeamActions do
       expect(actions.results.pluck(:result)).to eq(['label_present'])
       expect(CrmAiActionEvent.count).to eq(0)
     end
+
+    it 'leaves out the labels that are only for contacts' do
+      create(:label, account: account, title: 'cliente_antigo', applies_to: :contact)
+      create(:label, account: account, title: 'suporte', applies_to: :conversation)
+
+      expect(actions.prompt_section).to include("### Labels (add_label)\n- orcamento\n- suporte\n- vip")
+
+      actions.apply([call('add_label', { 'label' => 'cliente_antigo' })])
+
+      expect(conversation.reload.label_list).to be_empty
+      expect(actions.results.pluck(:result)).to eq(['label_unknown'])
+    end
   end
 end

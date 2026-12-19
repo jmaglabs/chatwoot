@@ -2,6 +2,7 @@ import {
   mutations,
   SET_WEBMAIL_ACCOUNTS,
   SET_WEBMAIL_UI_FLAG,
+  REMOVE_WEBMAIL_ACCOUNT,
 } from '../../webmail';
 
 const buildState = () => ({
@@ -40,5 +41,34 @@ describe('#webmail mutations', () => {
       hasFetched: false,
       hasError: false,
     });
+  });
+
+  it('removes a deleted email inbox and its unread count', () => {
+    const state = buildState();
+    state.accounts = [
+      { id: 1, name: 'Sales', unread_count: 4 },
+      { id: 2, name: 'Support', unread_count: 2 },
+    ];
+    state.meta = { totalUnread: 6, canConnect: true };
+
+    mutations[REMOVE_WEBMAIL_ACCOUNT](state, '1');
+
+    expect(state.accounts).toEqual([
+      { id: 2, name: 'Support', unread_count: 2 },
+    ]);
+    expect(state.meta).toEqual({ totalUnread: 2, canConnect: true });
+  });
+
+  it('keeps the list when the deleted inbox is not an email account', () => {
+    const state = buildState();
+    state.accounts = [{ id: 2, name: 'Support', unread_count: 2 }];
+    state.meta = { totalUnread: 2, canConnect: false };
+
+    mutations[REMOVE_WEBMAIL_ACCOUNT](state, 9);
+
+    expect(state.accounts).toEqual([
+      { id: 2, name: 'Support', unread_count: 2 },
+    ]);
+    expect(state.meta).toEqual({ totalUnread: 2, canConnect: false });
   });
 });

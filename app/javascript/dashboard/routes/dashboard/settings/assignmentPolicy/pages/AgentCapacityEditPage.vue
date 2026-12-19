@@ -24,7 +24,7 @@ const selectedPolicyById = useMapGetter(
   'agentCapacityPolicies/getAgentCapacityPolicyById'
 );
 const agentsList = useMapGetter('agents/getAgents');
-const labelsList = useMapGetter('labels/getLabels');
+const labelsList = useMapGetter('labels/getConversationLabels');
 const inboxes = useMapGetter('inboxes/getAllInboxes');
 const inboxesUiFlags = useMapGetter('inboxes/getUIFlags');
 
