@@ -149,13 +149,9 @@
         "TITLE": "Envios automáticos",
         "DESCRIPTION": "Pare follow-ups, campanhas e agentes de IA de mandar mensagens aos clientes."
       },
-      "AI_RUNS": {
-        "TITLE": "Execuções da IA",
-        "DESCRIPTION": "O que a IA fez com cada mensagem, por que falhou e o que fazer."
-      },
-      "AI_USAGE": {
-        "TITLE": "Custos e uso",
-        "DESCRIPTION": "Quanto a IA consumiu e qual é o teto de gasto do mês."
+      "AI_ACTIVITY": {
+        "TITLE": "Uso da IA",
+        "DESCRIPTION": "O que a IA fez com cada mensagem, por que falhou, quanto gastou e o teto do mês."
       },
       "AI_EVOLUTION": {
         "TITLE": "Evolução da IA",

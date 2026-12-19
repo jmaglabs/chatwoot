@@ -1,7 +1,5 @@
 {
   "CRM_AI": {
-    "TITLE": "Costs and usage",
-    "DESCRIPTION": "How much the AI spent this month, the latest calls and an optional monthly limit. The cost is estimated in US dollars and charged to this account's API keys.",
     "LOADING": "Loading settings...",
     "LOAD_ERROR": "Could not load the CRM AI settings.",
     "RETRY": "Try again",

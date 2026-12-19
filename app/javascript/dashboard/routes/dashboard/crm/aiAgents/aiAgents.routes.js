@@ -1,10 +1,12 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import {
+  ACTIVITY_TABS,
   KNOWLEDGE_TABS,
   MCP_ROUTE,
   MCP_SECTION_ID,
   OLD_TAB_ROUTES,
   ROUTES,
+  activityTab,
   knowledgeTab,
 } from './helpers';
 
@@ -29,11 +31,11 @@ export const redirectOldTab = to => {
   return { name, params: { accountId: to.params.accountId }, replace: true };
 };
 
-// The knowledge page always shows its tab in the address. No replace here:
-// the redirect keeps the push of the menu click, so Back still returns to the
-// page before (a guard with replace would drop that page from the history).
-export const keepKnowledgeTab = to => {
-  const aba = knowledgeTab(to.query);
+// A page with tabs always shows its tab in the address. No replace here: the
+// redirect keeps the push of the menu click, so Back still returns to the page
+// before (a guard with replace would drop that page from the history).
+const keepTab = tabOf => to => {
+  const aba = tabOf(to.query);
   if (to.query?.aba === aba) return true;
   return {
     name: to.name,
@@ -42,6 +44,16 @@ export const keepKnowledgeTab = to => {
     hash: to.hash,
   };
 };
+export const keepKnowledgeTab = keepTab(knowledgeTab);
+export const keepActivityTab = keepTab(activityTab);
+
+// An old page that became a tab: its address opens the tab, with its filters.
+const toTab = (name, aba) => to => ({
+  name,
+  params: to.params,
+  query: { ...to.query, aba },
+  hash: to.hash,
+});
 
 export const routes = [
   {
@@ -118,15 +130,24 @@ export const routes = [
     }),
   },
   {
+    path: 'ai-activity',
+    name: ROUTES.ACTIVITY,
+    meta: administrators,
+    beforeEnter: keepActivityTab,
+    component: () => import('./pages/AiActivityPage.vue'),
+  },
+  {
+    // Runs and costs had a page each: they are tabs of Uso da IA now. Links
+    // with filters (?failures=1) keep them.
     path: 'ai-runs',
     name: ROUTES.RUNS,
     meta: administrators,
-    component: () => import('./pages/AiRunsPage.vue'),
+    redirect: toTab(ROUTES.ACTIVITY, ACTIVITY_TABS.RUNS),
   },
   {
     path: 'ai-usage',
     name: ROUTES.USAGE,
     meta: administrators,
-    component: () => import('./pages/AiUsagePage.vue'),
+    redirect: toTab(ROUTES.ACTIVITY, ACTIVITY_TABS.COSTS),
   },
 ];

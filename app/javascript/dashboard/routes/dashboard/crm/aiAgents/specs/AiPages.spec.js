@@ -2,7 +2,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { withFullI18n } from 'test-i18n';
 import CrmAiAPI from 'dashboard/api/crmAi';
 import AiKnowledgePage from '../pages/AiKnowledgePage.vue';
-import AiUsagePage from '../pages/AiUsagePage.vue';
+import AiActivityPage from '../pages/AiActivityPage.vue';
 
 // Real messages: also proves the titles exist.
 withFullI18n();
@@ -25,6 +25,9 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
 vi.mock('../../../settings/crmAi/Index.vue', () => ({
   default: { template: '<section data-testid="costs-stub" />' },
 }));
+vi.mock('../components/AiRunsList.vue', () => ({
+  default: { template: '<section data-testid="runs-stub" />' },
+}));
 vi.mock('../components/CrmCompanyMemory.vue', () => ({
   default: { template: '<section data-testid="memory-stub" />' },
 }));
@@ -42,7 +45,7 @@ const mountPage = async page => {
 
 describe.each([
   ['Conhecimento da IA', AiKnowledgePage, 'knowledge-stub', 'AI knowledge'],
-  ['Custos e uso', AiUsagePage, 'costs-stub', 'Costs and usage'],
+  ['Uso da IA', AiActivityPage, 'runs-stub', 'AI usage'],
 ])('%s page', (_name, page, content, title) => {
   beforeEach(() => {
     CrmAiAPI.getSettings.mockResolvedValue({

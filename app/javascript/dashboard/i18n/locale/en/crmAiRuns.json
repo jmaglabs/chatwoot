@@ -1,8 +1,17 @@
 {
+  "CRM_AI_ACTIVITY": {
+    "PAGE_TITLE": "AI usage",
+    "INTRO": "What the AI did in conversations and what it cost.",
+    "TABS": {
+      "RUNS": "Runs",
+      "COSTS": "Costs and usage"
+    },
+    "HELP": {
+      "RUNS": "What the AI did with each customer message, why it failed and what to do. Conversations a person already had are not here.",
+      "COSTS": "How much the AI spent this month, the latest calls and an optional monthly limit."
+    }
+  },
   "CRM_AI_RUNS": {
-    "SIDEBAR": "AI runs",
-    "TITLE": "AI runs",
-    "DESCRIPTION": "What the AI did with each customer message, why it failed and what to do. Conversations a person already had are not here, because the AI does not work in them.",
     "LOAD_ERROR": "Could not load the runs.",
     "REFRESH": "Refresh",
     "LOAD_MORE": "Load more",
