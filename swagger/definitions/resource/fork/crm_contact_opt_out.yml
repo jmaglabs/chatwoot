@@ -1,0 +1,48 @@
+type: object
+properties:
+  contact_id:
+    type: integer
+    description: ID do contato
+    example: 90
+  opted_out:
+    type: boolean
+    description: Se o contato saiu dos envios automáticos
+    example: false
+  reason:
+    type:
+      - string
+      - 'null'
+    description: Motivo
+    example: keyword
+  keyword:
+    type:
+      - string
+      - 'null'
+    description: Palavra-chave
+    example: SAIR
+  source_message_id:
+    type:
+      - integer
+      - 'null'
+    description: Mensagem em que o cliente pediu para sair, ou nulo
+  created_at:
+    type:
+      - string
+      - 'null'
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  created_by:
+    type:
+      - object
+      - 'null'
+    description: Quem criou
+  can_remove:
+    type: boolean
+    description: Se a pessoa pode tirar o bloqueio
+    example: false
+  marketing_opted_out_at:
+    type:
+      - string
+      - 'null'
+    description: Quando o contato deixou de aceitar propaganda, ou nulo
+    example: '2025-12-19T14:30:00Z'

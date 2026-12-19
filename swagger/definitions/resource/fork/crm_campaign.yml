@@ -41,7 +41,8 @@ properties:
       inbox_ids:
         type: array
         description: IDs das caixas de entrada
-        items: {}
+        items:
+          type: integer
       stage_ids:
         type: array
         description: IDs das etapas
@@ -164,7 +165,8 @@ properties:
       inboxes:
         type: array
         description: Nomes das caixas de entrada
-        items: {}
+        items:
+          type: string
       label:
         type:
           - string
@@ -235,7 +237,7 @@ properties:
             name:
               type: string
               description: Nome
-              example: WhatsApp da loja
+              example: WhatsApp Vendas
         followup_run:
           type:
             - object

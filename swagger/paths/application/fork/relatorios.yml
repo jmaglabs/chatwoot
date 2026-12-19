@@ -1,0 +1,886 @@
+sales_report:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Reports
+    operationId: relatorio-de-vendas
+    summary: Relatório de vendas
+    description: Funis, leads e anúncios no período.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: days
+        in: query
+        description: Período em dias. Sem valor, 30
+        schema:
+          type: string
+          enum:
+            - '7'
+            - '30'
+            - '90'
+          example: '30'
+      - name: time_zone
+        in: query
+        description: Fuso horário
+        schema:
+          type: string
+          example: America/Sao_Paulo
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days:
+                  type: integer
+                  description: Período, em dias
+                  example: 7
+                since:
+                  type: string
+                  description: Início do período
+                  example: '2025-12-19T14:30:00Z'
+                totals:
+                  type: object
+                  description: Totais
+                  properties:
+                    created:
+                      type: integer
+                      description: Criados
+                      example: 1
+                    open:
+                      type: integer
+                      description: Abertos
+                      example: 1
+                    won:
+                      type: integer
+                      description: Cartões ganhos
+                      example: 0
+                    lost:
+                      type: integer
+                      description: Cartões perdidos
+                      example: 0
+                    win_rate:
+                      type:
+                        - number
+                        - 'null'
+                      description: Ganhos entre os cartões encerrados, em %
+                    avg_time_to_win:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tempo médio até ganhar, em segundos
+                funnels_count:
+                  type: integer
+                  description: Quantidade de funis
+                  example: 1
+                funnels:
+                  type: array
+                  description: Funis
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Vendas
+                      created:
+                        type: integer
+                        description: Cartões criados
+                        example: 1
+                      open:
+                        type: integer
+                        description: Abertos
+                        example: 1
+                      won:
+                        type: integer
+                        description: Cartões ganhos
+                        example: 0
+                      lost:
+                        type: integer
+                        description: Cartões perdidos
+                        example: 0
+                      win_rate:
+                        type:
+                          - number
+                          - 'null'
+                        description: Ganhos entre os cartões encerrados, em %
+                      avg_time_to_win:
+                        type:
+                          - number
+                          - 'null'
+                        description: Tempo médio até ganhar, em segundos
+                      bottleneck_stage_id:
+                        type: integer
+                        description: ID da etapa em que os cartões ficam mais tempo
+                        example: 12
+                      stages:
+                        type: array
+                        description: Etapas, na ordem do quadro
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: ID do registro
+                              example: 12
+                            name:
+                              type: string
+                              description: Nome
+                              example: Proposta enviada
+                            color:
+                              type: string
+                              description: Cor, em hexadecimal
+                              example: '#3B82F6'
+                            kind:
+                              type: string
+                              description: 'Tipo da etapa: `open`, `won` ou `lost`'
+                              example: open
+                            count:
+                              type: integer
+                              description: Quantidade
+                              example: 1
+                            avg_time_in_stage:
+                              type:
+                                - integer
+                                - 'null'
+                              description: Tempo médio na etapa, em segundos
+                              example: 1
+                            conversion_rate:
+                              type:
+                                - number
+                                - 'null'
+                              description: Quanto passa para a próxima etapa, em %
+                              example: 0.0
+                leads:
+                  type: object
+                  description: Leads
+                  properties:
+                    total:
+                      type: integer
+                      description: Total
+                      example: 1
+                    with_deal:
+                      type: integer
+                      description: Leads com cartão no funil
+                      example: 0
+                    won:
+                      type: integer
+                      description: Leads com cartão ganho
+                      example: 0
+                    by_origin:
+                      type: object
+                      description: Leads por origem
+                      properties:
+                        rule:
+                          type: integer
+                          description: Criados por uma regra
+                          example: 0
+                        manual:
+                          type: integer
+                          description: Marcados por uma pessoa
+                          example: 1
+                        lead_source:
+                          type: integer
+                          description: Vieram de uma fonte de captação
+                          example: 0
+                    by_rule:
+                      type: array
+                      description: Leads por regra
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type:
+                              - integer
+                              - 'null'
+                            description: ID. Nulo quando a regra ou fonte foi apagada
+                          name:
+                            type:
+                              - string
+                              - 'null'
+                            description: Nome
+                          count:
+                            type: integer
+                            description: Quantidade de leads
+                    by_source:
+                      type: array
+                      description: Leads por fonte
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type:
+                              - integer
+                              - 'null'
+                            description: ID. Nulo quando a regra ou fonte foi apagada
+                          name:
+                            type:
+                              - string
+                              - 'null'
+                            description: Nome
+                          count:
+                            type: integer
+                            description: Quantidade de leads
+                ads:
+                  description: Anúncios
+                ad_spend:
+                  type: array
+                  description: Gasto em anúncios e retorno, um item por moeda
+                  items:
+                    type: object
+                    properties:
+                      spend:
+                        type: number
+                        description: Gasto
+                        example: 50.0
+                      revenue:
+                        type: number
+                        description: Valor vendido
+                        example: 0.0
+                      return:
+                        type: number
+                        description: Valor vendido dividido pelo gasto. Nulo quando não houve gasto
+                        example: 0.0
+                      sales:
+                        type: integer
+                        description: Vendas
+                        example: 0
+                      currency:
+                        type: string
+                        description: Moeda
+                        example: BRL
+                daily:
+                  type: array
+                  description: Números por dia
+                  items:
+                    type: object
+                    properties:
+                      date:
+                        type: string
+                        description: Dia
+                        example: '2025-12-19'
+                      leads:
+                        type: integer
+                        description: Leads
+                        example: 0
+                      created:
+                        type: integer
+                        description: Criados
+                        example: 0
+                      won:
+                        type: integer
+                        description: Cartões ganhos
+                        example: 0
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+ai_report:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Reports
+    operationId: relatorio-da-ia
+    summary: Relatório da IA
+    description: O que os agentes de IA fizeram com os clientes no período.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: days
+        in: query
+        description: Período em dias. Sem valor, 30
+        schema:
+          type: string
+          enum:
+            - '7'
+            - '30'
+            - '90'
+          example: '30'
+      - name: time_zone
+        in: query
+        description: Fuso horário
+        schema:
+          type: string
+          example: America/Sao_Paulo
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days:
+                  type: integer
+                  description: Período, em dias
+                  example: 7
+                since:
+                  type: string
+                  description: Início do período
+                  example: '2025-12-19T14:30:00Z'
+                agents_count:
+                  type: integer
+                  description: Quantidade de agentes de IA na conta
+                  example: 1
+                totals:
+                  type: object
+                  description: Totais
+                  properties:
+                    conversations:
+                      type: integer
+                      description: Conversas
+                      example: 1
+                    replies:
+                      type: integer
+                      description: Mensagens de clientes que a IA respondeu
+                      example: 1
+                    resolved_without_human:
+                      type: integer
+                      description: Conversas resolvidas sem nenhuma pessoa
+                      example: 0
+                    resolved_rate:
+                      type: number
+                      description: Porcentagem de conversas resolvidas só pela IA
+                      example: 0.0
+                    handoff_rate:
+                      type: number
+                      description: Porcentagem das conversas atendidas pela IA que foram para uma pessoa
+                      example: 100.0
+                handoffs:
+                  type: object
+                  description: Passagens para pessoas
+                  properties:
+                    total:
+                      type: integer
+                      description: Total
+                      example: 1
+                    attended:
+                      type: integer
+                      description: Passagens que uma pessoa já atendeu
+                      example: 0
+                    avg_time_to_attend:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tempo médio até uma pessoa assumir, em segundos
+                    open_now:
+                      type: integer
+                      description: Passagens esperando agora
+                      example: 1
+                    by_reason:
+                      type: object
+                      description: Passagens por motivo
+                      properties:
+                        requested_by_ai:
+                          type: integer
+                          description: A IA decidiu passar
+                          example: 1
+                        customer_asked:
+                          type: integer
+                          description: O cliente pediu uma pessoa
+                          example: 0
+                        ai_unavailable:
+                          type: integer
+                          description: A IA não conseguiu responder
+                          example: 0
+                        reply_limit:
+                          type: integer
+                          description: A IA chegou ao limite de respostas
+                          example: 0
+                        manual:
+                          type: integer
+                          description: Feitas por uma pessoa
+                          example: 0
+                        followup:
+                          type: integer
+                          description: Um follow-up passou a conversa
+                          example: 0
+                        case_escalated:
+                          type: integer
+                          description: Um caso precisou de uma pessoa
+                          example: 0
+                actions:
+                  type: object
+                  description: Ações que a IA quis fazer. No teste nada é feito de verdade
+                  properties:
+                    move_card:
+                      type: integer
+                      description: Cartões que a IA moveu
+                      example: 0
+                    open_case:
+                      type: integer
+                      description: Casos que a IA abriu
+                      example: 0
+                    start_followup:
+                      type: integer
+                      description: Follow-ups que a IA iniciou
+                      example: 0
+                    cancel_followup:
+                      type: integer
+                      description: Follow-ups que a IA parou
+                      example: 0
+                agents:
+                  type: array
+                  description: Agentes
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Carlos Lima
+                      conversations:
+                        type: integer
+                        description: Conversas
+                        example: 1
+                      replies:
+                        type: integer
+                        description: Mensagens de clientes que a IA respondeu
+                        example: 1
+                      handoffs:
+                        type: integer
+                        description: Passagens para pessoas
+                        example: 1
+                      actions:
+                        type: integer
+                        description: Ações que a IA quis fazer. No teste nada é feito de verdade
+                        example: 0
+                daily:
+                  type: array
+                  description: Números por dia
+                  items:
+                    type: object
+                    properties:
+                      date:
+                        type: string
+                        description: Dia
+                        example: '2025-12-19'
+                      conversations:
+                        type: integer
+                        description: Conversas
+                        example: 0
+                      replies:
+                        type: integer
+                        description: Mensagens de clientes que a IA respondeu
+                        example: 0
+                      handoffs:
+                        type: integer
+                        description: Passagens para pessoas
+                        example: 0
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+call_report:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Reports
+    operationId: relatorio-de-ligacoes
+    summary: Relatório de ligações
+    description: Ligações no período.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: days
+        in: query
+        description: Período em dias. Sem valor, 30
+        schema:
+          type: string
+          enum:
+            - '7'
+            - '30'
+            - '90'
+          example: '30'
+      - name: time_zone
+        in: query
+        description: Fuso horário
+        schema:
+          type: string
+          example: America/Sao_Paulo
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days:
+                  type: integer
+                  description: Período, em dias
+                  example: 30
+                since:
+                  type: string
+                  description: Início do período
+                  example: '2025-12-19T14:30:00Z'
+                ever:
+                  type: boolean
+                  description: Se a conta já teve alguma ligação
+                  example: true
+                totals:
+                  type: object
+                  description: Totais
+                  properties:
+                    calls:
+                      type: integer
+                      description: Ligações
+                      example: 1
+                    inbound:
+                      type: integer
+                      description: Recebidas
+                      example: 1
+                    outbound:
+                      type: integer
+                      description: Feitas
+                      example: 0
+                    answered:
+                      type: integer
+                      description: Atendidas
+                      example: 0
+                    missed:
+                      type: integer
+                      description: Não atendidas
+                      example: 1
+                    rejected:
+                      type: integer
+                      description: Recusadas
+                      example: 0
+                    failed:
+                      type: integer
+                      description: Quantidade com falha
+                      example: 0
+                    answer_rate:
+                      type: number
+                      description: Porcentagem de ligações atendidas entre as que já terminaram
+                      example: 0.0
+                    live_now:
+                      type: integer
+                      description: Ligações tocando ou em andamento agora
+                      example: 0
+                    avg_duration:
+                      type:
+                        - number
+                        - 'null'
+                      description: Duração média da conversa, em segundos
+                    total_duration:
+                      type: integer
+                      description: Tempo total de conversa, em segundos
+                      example: 0
+                inbound:
+                  type: object
+                  description: Recebidas
+                  properties:
+                    calls:
+                      type: integer
+                      description: Ligações recebidas
+                      example: 1
+                    answered:
+                      type: integer
+                      description: Ligações atendidas
+                      example: 0
+                    missed:
+                      type: integer
+                      description: Não atendidas
+                      example: 1
+                    rejected:
+                      type: integer
+                      description: Recusadas
+                      example: 0
+                outbound:
+                  type: object
+                  description: Feitas
+                  properties:
+                    calls:
+                      type: integer
+                      description: Ligações feitas
+                      example: 0
+                    answered:
+                      type: integer
+                      description: Ligações atendidas
+                      example: 0
+                    missed:
+                      type: integer
+                      description: Não atendidas
+                      example: 0
+                    rejected:
+                      type: integer
+                      description: Recusadas
+                      example: 0
+                agents:
+                  type: array
+                  description: Agentes
+                  items:
+                    type: object
+                daily:
+                  type: array
+                  description: Números por dia
+                  items:
+                    type: object
+                    properties:
+                      date:
+                        type: string
+                        description: Dia
+                        example: '2025-12-19'
+                      inbound:
+                        type: integer
+                        description: Recebidas
+                        example: 0
+                      outbound:
+                        type: integer
+                        description: Feitas
+                        example: 0
+                      missed:
+                        type: integer
+                        description: Não atendidas
+                        example: 0
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+email_report:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Reports
+    operationId: relatorio-de-email
+    summary: Relatório de e-mail
+    description: Números das caixas de e-mail no período.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: days
+        in: query
+        description: Período em dias. Sem valor, 30
+        schema:
+          type: string
+          enum:
+            - '1'
+            - '7'
+            - '30'
+            - '90'
+          example: '30'
+      - name: inbox_id
+        in: query
+        description: ID de uma caixa de e-mail
+        schema:
+          type: integer
+          example: 5
+      - name: time_zone
+        in: query
+        description: Fuso horário
+        schema:
+          type: string
+          example: America/Sao_Paulo
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days:
+                  type: integer
+                  description: Período, em dias
+                  example: 7
+                since:
+                  type: string
+                  description: Início do período
+                  example: '2025-12-19T14:30:00Z'
+                totals:
+                  type: object
+                  description: Totais
+                  properties:
+                    received:
+                      type: integer
+                      description: Recebidos
+                      example: 1
+                    sent:
+                      type: integer
+                      description: Enviados
+                      example: 0
+                    failed:
+                      type: integer
+                      description: Quantidade com falha
+                      example: 0
+                    threads:
+                      type: integer
+                      description: Conversas de e-mail novas
+                      example: 1
+                    first_response_avg:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tempo médio até a primeira resposta, em segundos
+                    first_response_count:
+                      type: integer
+                      description: Conversas que entraram nesse tempo médio
+                      example: 0
+                    resolution_avg:
+                      type:
+                        - number
+                        - 'null'
+                      description: Tempo médio até resolver, em segundos
+                    resolution_count:
+                      type: integer
+                      description: Conversas que entraram nesse tempo médio
+                      example: 0
+                awaiting:
+                  type: object
+                  description: E-mails em que o cliente falou por último e espera resposta agora
+                  properties:
+                    count:
+                      type: integer
+                      description: Quantidade
+                      example: 1
+                    oldest_waiting_since:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando começou a espera mais antiga
+                      example: '2025-12-19T14:30:00Z'
+                by_inbox:
+                  type: array
+                  description: Números de cada caixa
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: WhatsApp Vendas
+                      email:
+                        type: string
+                        description: E-mail
+                        example: ana.souza@exemplo.com.br
+                      received:
+                        type: integer
+                        description: Recebidos
+                        example: 1
+                      sent:
+                        type: integer
+                        description: Enviados
+                        example: 0
+                      awaiting:
+                        type: integer
+                        description: E-mails em que o cliente falou por último e espera resposta agora
+                        example: 1
+                      first_response_avg:
+                        type:
+                          - number
+                          - 'null'
+                        description: Tempo médio até a primeira resposta, em segundos
+                by_agent:
+                  type: array
+                  description: Números de cada pessoa
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID
+                      name:
+                        type: string
+                        description: Nome
+                      replies:
+                        type: integer
+                        description: E-mails respondidos
+                      threads:
+                        type: integer
+                        description: Conversas respondidas
+                      first_response_avg:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Tempo médio até a primeira resposta, em segundos
+                daily:
+                  type: array
+                  description: Números por dia
+                  items:
+                    type: object
+                    properties:
+                      date:
+                        type: string
+                        description: Dia
+                        example: '2025-12-19'
+                      received:
+                        type: integer
+                        description: Recebidos
+                        example: 0
+                      sent:
+                        type: integer
+                        description: Enviados no dia
+                        example: 0
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A caixa não existe ou não é de e-mail.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

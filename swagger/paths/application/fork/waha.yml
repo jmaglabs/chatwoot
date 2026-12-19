@@ -1,0 +1,153 @@
+waha_session:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  get:
+    tags:
+      - Conexão WAHA
+    operationId: ver-conexao-waha
+    summary: Ver conexão
+    description: Mostra se o número está conectado e o QR Code para conectar.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/waha_session'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O serviço WAHA não respondeu ou não está configurado.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+waha_reconnect:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  post:
+    tags:
+      - Conexão WAHA
+    operationId: reconectar-waha
+    summary: Reconectar
+    description: Começa a conexão de novo e gera outro QR Code.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Conexão recomeçada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/waha_session'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O serviço WAHA não respondeu ou não está configurado.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+waha_disconnect:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  post:
+    tags:
+      - Conexão WAHA
+    operationId: desconectar-waha
+    summary: Desconectar
+    description: Desliga o número. Para usar de novo, é preciso ler o QR Code no celular.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Número desconectado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/waha_session'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O serviço WAHA não respondeu ou não está configurado.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

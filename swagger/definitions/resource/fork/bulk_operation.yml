@@ -1,0 +1,38 @@
+type: object
+properties:
+  id:
+    type: string
+    description: ID do registro
+    example: eed28184-3790-4937-9f2d-f27df12fcad4
+  type:
+    type: string
+    description: Tipo
+    example: Contact
+  action_name:
+    type: string
+    description: Ação da operação
+    example: block
+  finished:
+    type: boolean
+    description: Se a operação já terminou
+    example: false
+  total:
+    type: integer
+    description: Total
+    example: 1
+  processed:
+    type: integer
+    description: Quantos itens já foram processados
+    example: 0
+  succeeded:
+    type: integer
+    description: Quantos itens deram certo
+    example: 0
+  failure_counts:
+    type: object
+    description: Quantidade de falhas por motivo
+  failures:
+    type: array
+    description: Falhas
+    items:
+      type: object

@@ -1,0 +1,50 @@
+type: object
+properties:
+  payload:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Codex
+      token_hint:
+        type: string
+        description: Fim da chave, para reconhecer qual é
+        example: a1B2
+      can_save_drafts:
+        type: boolean
+        description: Se o acesso pode salvar rascunhos
+        example: true
+      can_write_articles:
+        type: boolean
+        description: Se o acesso pode escrever na Base de conhecimento
+        example: true
+      can_test:
+        type: boolean
+        description: Se o acesso pode testar agentes, o que gasta crédito da IA
+        example: true
+      can_publish:
+        type: boolean
+        description: Se o acesso pode publicar alterações nos agentes
+        example: false
+      created_by:
+        type: string
+        description: Quem criou
+        example: Ana Souza
+      created_at:
+        type: string
+        description: Data de criação
+        example: '2025-12-19T14:30:00Z'
+      last_used_at:
+        type:
+          - string
+          - 'null'
+        description: Último uso, ou nulo
+      working:
+        type: boolean
+        description: Se o acesso ainda funciona
+        example: true
