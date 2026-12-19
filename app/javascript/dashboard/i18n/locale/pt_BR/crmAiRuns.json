@@ -56,6 +56,7 @@
       "ERROR": "Não foi possível carregar os passos.",
       "EMPTY": "Nenhum passo foi registrado.",
       "CONTEXT": "Leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
+      "CONTEXT_BY": "{agent} leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
       "CONTEXT_FILES": "Arquivos da base: {files}.",
       "MODEL": "{agent} consultou a IA.",
       "MODEL_ERROR": "{agent} consultou a IA e deu erro: {error}.",
@@ -102,7 +103,7 @@
       },
       "CONTEXT_TOO_LONG": {
         "WHAT": "A conversa e as instruções não couberam no modelo.",
-        "DO": "Encurte as instruções ou o conhecimento do agente, ou escolha um modelo maior."
+        "DO": "Encurte as instruções do agente, escolha menos artigos para ele ou use um modelo maior."
       },
       "CONTENT_FILTERED": {
         "WHAT": "O provedor bloqueou o conteúdo pelas regras dele.",

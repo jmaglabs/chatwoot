@@ -95,10 +95,12 @@ const seconds = ms =>
   }).format((ms || 0) / 1000);
 
 const STEP_TEXTS = {
-  // Runs from before the files have no `files`.
+  // Old runs have no `files` and no `agent`.
   context: step =>
     [
-      t('CRM_AI_RUNS.STEPS.CONTEXT', step),
+      step.agent
+        ? t('CRM_AI_RUNS.STEPS.CONTEXT_BY', step)
+        : t('CRM_AI_RUNS.STEPS.CONTEXT', step),
       step.files ? t('CRM_AI_RUNS.STEPS.CONTEXT_FILES', step) : '',
     ]
       .filter(Boolean)

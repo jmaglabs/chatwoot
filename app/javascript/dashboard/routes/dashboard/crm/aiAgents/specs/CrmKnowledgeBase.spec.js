@@ -77,6 +77,22 @@ describe('CrmKnowledgeBase', () => {
     );
   });
 
+  it('marks the article that only one agent reads', async () => {
+    CrmKnowledgeItemsAPI.get.mockResolvedValueOnce({
+      data: {
+        payload: [
+          item(),
+          item({ id: 2, crm_ai_agent_id: 3, crm_ai_agent_name: 'Luna' }),
+        ],
+      },
+    });
+    const wrapper = await mountBase();
+    const marks = rows(wrapper).map(row =>
+      row.find('[data-testid="knowledge-only-agent"]').exists()
+    );
+    expect(marks).toEqual([false, true]);
+  });
+
   it('shows the empty state and a retry on load errors', async () => {
     CrmKnowledgeItemsAPI.get.mockResolvedValueOnce({ data: { payload: [] } });
     const empty = await mountBase();

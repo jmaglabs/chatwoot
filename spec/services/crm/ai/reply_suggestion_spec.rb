@@ -49,15 +49,20 @@ RSpec.describe Crm::Ai::ReplySuggestion do
     end
   end
 
-  it 'adds the instructions and knowledge of the CRM AI agent of the inbox' do
-    agent = create(:crm_ai_agent, account: account, instructions: 'Trate por você.', knowledge: 'Frete grátis acima de R$ 200.')
+  it 'uses the instructions of the CRM AI agent of the inbox and only what that agent may read' do
+    item = create(:crm_knowledge_item, account: account, title: 'Frete', content: 'Frete grátis acima de R$ 200.')
+    create(:crm_knowledge_item, account: account, title: 'Interno', content: 'Comissão de 5%.')
+    agent = create(:crm_ai_agent, account: account, instructions: 'Trate por você.', knowledge_scope: 'selected', knowledge_item_ids: [item.id])
     agent.crm_ai_agent_inboxes.create!(inbox: inbox)
     add_message('Quanto é o frete?')
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'Frete grátis acima de R$ 200.', usage: nil))
 
     suggest
 
-    expect(client).to have_received(:chat).with(hash_including(system: a_string_including('Trate por você.', 'Frete grátis')))
+    expect(client).to have_received(:chat) do |args|
+      expect(args[:system]).to include('Trate por você.', 'Frete grátis')
+      expect(args[:system]).not_to include('Comissão')
+    end
   end
 
   it 'adds the account knowledge base and the notes about the contact' do

@@ -1,7 +1,7 @@
 {
   "CRM_KNOWLEDGE": {
     "PAGE_TITLE": "Base de conhecimento",
-    "INTRO": "Artigos e arquivos que todos os agentes de IA e o \"Sugerir resposta\" usam como fatos: preços, entrega, políticas, horários. Quando a base fica grande, a IA recebe só as partes mais ligadas ao que o cliente perguntou.",
+    "INTRO": "Artigos e arquivos que os agentes de IA e o \"Sugerir resposta\" usam como fatos: preços, entrega, políticas, horários. Cada agente usa a base toda ou só os itens que você escolher nele. Quando a base fica grande, a IA recebe só as partes mais ligadas ao que o cliente perguntou.",
     "COUNT": "{count} de {max} itens · {active} ligados",
     "SEARCH": "Buscar na base",
     "NEW": "Novo artigo",
@@ -16,6 +16,7 @@
     "CONFIRM_DELETE": "Excluir este artigo?",
     "ACTIVE": "A IA usa este artigo",
     "OFF": "Desligado",
+    "ONLY_AGENT": "Só para o agente {name}",
     "SAVED": "Artigo salvo.",
     "DELETED": "Artigo excluído.",
     "EMPTY": "A base de conhecimento está vazia",

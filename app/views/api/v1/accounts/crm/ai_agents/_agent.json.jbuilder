@@ -8,7 +8,9 @@ json.model agent.model
 json.provider_ready agent.model.present? && ready_providers.include?(agent.provider)
 json.routing_description agent.routing_description
 json.instructions agent.instructions
-json.knowledge agent.knowledge
+json.knowledge_scope agent.knowledge_scope
+json.knowledge_item_ids agent.knowledge_item_ids
+json.knowledge_file_ids agent.knowledge_file_ids
 json.capabilities agent.capabilities
 json.handoff_team_id agent.handoff_team_id
 json.handoff_team_name agent.handoff_team&.name

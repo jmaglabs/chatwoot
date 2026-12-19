@@ -1,7 +1,7 @@
 {
   "CRM_KNOWLEDGE": {
     "PAGE_TITLE": "Knowledge base",
-    "INTRO": "Articles and files that every AI agent and \"Suggest reply\" use as facts: prices, delivery, policies, opening hours. When the base gets long, the AI gets only the parts closest to what the customer asked.",
+    "INTRO": "Articles and files the AI agents and \"Suggest reply\" use as facts: prices, delivery, policies, opening hours. Each agent uses the whole base or only the items you choose for it. When the base gets big, the AI gets only the parts closest to what the customer asked.",
     "COUNT": "{count} of {max} items · {active} on",
     "SEARCH": "Search the base",
     "NEW": "New article",
@@ -16,6 +16,7 @@
     "CONFIRM_DELETE": "Delete this article?",
     "ACTIVE": "AI uses this article",
     "OFF": "Off",
+    "ONLY_AGENT": "Only for the agent {name}",
     "SAVED": "Article saved.",
     "DELETED": "Article deleted.",
     "EMPTY": "The knowledge base is empty",

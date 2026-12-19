@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_04_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_06_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1474,6 +1474,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_04_100000) do
     t.integer "draft_base_version"
     t.integer "published_version"
     t.bigint "draft_saved_by_id"
+    t.string "knowledge_scope", limit: 20, default: "all", null: false
+    t.bigint "knowledge_item_ids", default: [], null: false, array: true
+    t.bigint "knowledge_file_ids", default: [], null: false, array: true
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
@@ -1874,7 +1877,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_04_100000) do
     t.bigint "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "crm_ai_agent_id"
     t.index ["account_id", "active", "updated_at"], name: "index_crm_knowledge_items_on_account_active_updated"
+    t.index ["crm_ai_agent_id"], name: "index_crm_knowledge_items_on_crm_ai_agent_id"
   end
 
   create_table "crm_knowledge_suggestions", force: :cascade do |t|
@@ -3255,6 +3260,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_04_100000) do
   add_foreign_key "crm_knowledge_files", "accounts", on_delete: :cascade
   add_foreign_key "crm_knowledge_files", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_items", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_knowledge_items", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "updated_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "accounts", on_delete: :cascade

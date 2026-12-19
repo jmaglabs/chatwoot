@@ -1,8 +1,9 @@
 # A file of the account knowledge base (PDF, Word, text, spreadsheet), next to
 # the articles (CrmKnowledgeItem). Its text is read in the background
-# (Crm::Knowledge::ReadFilesJob) and kept in pieces; every AI agent and
+# (Crm::Knowledge::ReadFilesJob) and kept in pieces; the AI agents and
 # "Sugerir resposta" get the pieces that match the conversation
-# (Crm::Knowledge::Excerpts). Counts as one item of the base.
+# (Crm::Knowledge::Excerpts). An agent may read only the chosen files
+# (CrmAiAgent#knowledge_scope). Counts as one item of the base.
 class CrmKnowledgeFile < ApplicationRecord
   READING = 'reading'.freeze
   READY = 'ready'.freeze
@@ -26,11 +27,19 @@ class CrmKnowledgeFile < ApplicationRecord
   validates :active, inclusion: { in: [true, false] }
   validate :account_limit, on: :create
 
+  after_destroy -> { CrmAiAgent.forget_knowledge(account_id, :knowledge_file_ids, id) }
   after_create_commit -> { Crm::Knowledge::ReadFilesJob.perform_later }
 
   scope :usable, -> { where(active: true, status: READY) }
   scope :waiting, -> { where(status: READING) }
+  # What can be chosen for this agent.
+  scope :offered_to, ->(agent) { where(account_id: agent.account_id) }
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
+
+  # What this agent may read. Without one, every file.
+  def self.readable_by(agent)
+    agent.nil? || agent.whole_base? ? all : where(id: agent.knowledge_file_ids)
+  end
 
   def table?
     TABLE_KINDS.include?(kind)

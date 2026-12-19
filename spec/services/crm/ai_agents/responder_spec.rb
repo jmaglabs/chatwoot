@@ -44,6 +44,7 @@ RSpec.describe Crm::AiAgents::Responder do
   end
 
   it 'answers the last customer message once, as the agent bot, with history and knowledge' do
+    create(:crm_knowledge_item, account: account, title: 'Horário', content: 'Abrimos das 9h às 18h.')
     customer_says('Olá')
     message = customer_says('Que horas vocês abrem?')
     allow(client).to receive(:chat).and_return(success('Abrimos às 9h.'))
@@ -75,6 +76,40 @@ RSpec.describe Crm::AiAgents::Responder do
     expect(client).to have_received(:chat).with(
       hash_including(system: a_string_including("### Frete\nFrete grátis acima de R$ 200.", '- Cliente VIP.'))
     )
+  end
+
+  it 'reads only what each agent may read, also after passing the conversation' do
+    shipping = create(:crm_knowledge_item, account: account, title: 'Frete', content: 'Frete grátis.')
+    billing = create(:crm_knowledge_file, account: account, name: 'boletos.txt', text: 'Boleto vence em 3 dias.')
+    finance = create(:crm_ai_agent, account: account, name: 'Financeiro', knowledge_scope: 'selected', knowledge_file_ids: [billing.id])
+    agent.update!(role: 'triage', knowledge_scope: 'selected', knowledge_item_ids: [shipping.id])
+    agent.routes.create!(target_agent: finance)
+    call = { id: 'c1', name: 'transfer_to_agent', arguments: { 'agent_id' => finance.id, 'summary' => 'Boleto' } }
+    prompts = []
+    allow(client).to receive(:chat) do |args|
+      prompts << args[:system]
+      prompts.one? ? success('', tool_calls: [call]) : success('Vence em 3 dias.')
+    end
+
+    respond(customer_says('Frete e boleto?'))
+
+    expect(prompts.first).to include('Frete grátis.')
+    expect(prompts.first).not_to include('Boleto vence')
+    expect(prompts.second).to include('Boleto vence')
+    expect(prompts.second).not_to include('Frete grátis.')
+  end
+
+  it 'says it does not know and calls a person when the answer is not in the base' do
+    message = customer_says('Vocês consertam relógio?')
+    call = { id: 'c1', name: 'handoff', arguments: { 'reason' => 'no_information', 'summary' => 'Quer conserto' } }
+    allow(client).to receive(:chat).and_return(success('Acho que sim!', tool_calls: [call]))
+    account.update!(locale: 'pt_BR')
+
+    respond(message)
+
+    expect(client).to have_received(:chat).with(hash_including(system: a_string_including('do not answer it', 'reason no_information')))
+    expect(bot_replies.pluck(:content)).to eq(['Não tenho essa informação aqui. Vou chamar uma pessoa do time para ajudar você.'])
+    expect(CrmAiHandoff.last).to have_attributes(reason: 'requested_by_ai', summary: 'Quer conserto')
   end
 
   it 'only answers the newest customer message (debounce)' do

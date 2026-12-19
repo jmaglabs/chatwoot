@@ -16,8 +16,9 @@ RSpec.describe 'CRM AI agents API', type: :request do
   before { create(:crm_ai_provider_key, account: account) }
 
   it 'creates and lists an agent with its inboxes' do
+    item = create(:crm_knowledge_item, account: account)
     params = { name: 'Luna', role: 'triage', **choice, routing_description: 'Recebe todo cliente', instructions: 'Seja breve.',
-               knowledge: 'FAQ', inbox_ids: [inbox.id],
+               knowledge_scope: 'selected', knowledge_item_ids: [item.id], inbox_ids: [inbox.id],
                capabilities: %w[handoff move_card], handoff_team_id: team.id, handoff_assignee_id: agent_user.id,
                handoff_message: 'Um momento.', max_replies_per_conversation: 10 }
     post path, params: params, headers: admin.create_new_auth_token, as: :json
@@ -27,13 +28,14 @@ RSpec.describe 'CRM AI agents API', type: :request do
     expect(body).to include('name' => 'Luna', 'role' => 'triage', 'routing_description' => 'Recebe todo cliente',
                             'inbox_ids' => [inbox.id], 'handoff_team_id' => team.id,
                             'handoff_assignee_id' => agent_user.id, 'max_replies_per_conversation' => 10,
+                            'knowledge_scope' => 'selected', 'knowledge_item_ids' => [item.id], 'knowledge_file_ids' => [],
                             'capabilities' => %w[handoff move_card])
     expect(body['inboxes'].first).to include('id' => inbox.id, 'channel_type' => inbox.channel_type)
     id = body['id']
 
     get path, headers: admin.create_new_auth_token
     expect(response.parsed_body['payload'].pluck('id')).to eq([id])
-    expect(response.parsed_body['meta']).to include('max_knowledge' => 30_000,
+    expect(response.parsed_body['meta']).to include('knowledge_scopes' => %w[all selected],
                                                     'active_capabilities' => %w[handoff move_card
                                                                                 open_case schedule_followup])
   end
@@ -92,11 +94,22 @@ RSpec.describe 'CRM AI agents API', type: :request do
   end
 
   it 'rejects invalid data with a readable message' do
-    post path, params: { name: '', knowledge: 'a' * 30_001 }, headers: admin.create_new_auth_token, as: :json
+    post path, params: { name: '', knowledge_scope: 'selected' }, headers: admin.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response.parsed_body['message']).to include(I18n.t('crm_ai_agents.errors.name_blank'))
-    expect(response.parsed_body['attributes']).to include('name', 'knowledge')
+    expect(response.parsed_body['attributes']).to include('name', 'knowledge_item_ids')
+  end
+
+  it 'refuses articles and files of another account' do
+    [{ knowledge_item_ids: [create(:crm_knowledge_item, account: other_account).id] },
+     { knowledge_file_ids: [create(:crm_knowledge_file, account: other_account).id] }].each do |choice_of_other|
+      post path, params: { name: 'X', **choice, knowledge_scope: 'selected', **choice_of_other }, headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.knowledge_choice_invalid'))
+    end
+    expect(CrmAiAgent.count).to eq(0)
   end
 
   it 'refuses inboxes, teams and agents of another account' do

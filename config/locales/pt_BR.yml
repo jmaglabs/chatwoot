@@ -957,7 +957,9 @@ pt_BR:
       name_blank: 'Informe um nome para o agente de IA.'
       name_long: 'O nome pode ter até 80 caracteres.'
       instructions_long: 'As instruções podem ter até 8.000 caracteres.'
-      knowledge_long: 'O conhecimento pode ter até 30.000 caracteres.'
+      knowledge_scope_invalid: 'Escolha se o agente usa toda a Base de conhecimento ou só o que você escolher.'
+      knowledge_choice_blank: 'Escolha pelo menos um artigo ou arquivo da Base de conhecimento, ou use toda a base.'
+      knowledge_choice_invalid: 'Um dos artigos ou arquivos escolhidos não está mais na Base de conhecimento. Atualize a página e escolha de novo.'
       handoff_message_long: 'A mensagem de transferência pode ter até 1.000 caracteres.'
       reply_limit_invalid: 'O limite de respostas precisa ser um número inteiro de 1 a 200.'
       capability_invalid: 'Capacidade desconhecida.'
@@ -978,6 +980,8 @@ pt_BR:
       handoff_released: 'Esta conversa já foi devolvida à IA.'
       test_message_blank: 'Escreva a mensagem do cliente para testar.'
     handoff:
+      # Sent to the customer when the agent has no handoff message of its own.
+      no_information: 'Não tenho essa informação aqui. Vou chamar uma pessoa do time para ajudar você.'
       note: 'O agente de IA %{agent} passou esta conversa para uma pessoa. Motivo: %{reason}.'
       summary: 'Resumo'
       reasons:
