@@ -313,6 +313,7 @@ export const actions = {
     try {
       await InboxesAPI.delete(inboxId);
       commit(types.default.DELETE_INBOXES, inboxId);
+      commit('webmail/REMOVE_WEBMAIL_ACCOUNT', inboxId, { root: true });
       commit(types.default.SET_INBOXES_UI_FLAG, { isDeleting: false });
     } catch (error) {
       commit(types.default.SET_INBOXES_UI_FLAG, { isDeleting: false });

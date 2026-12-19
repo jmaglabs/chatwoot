@@ -25,6 +25,14 @@ RSpec.describe Webmail::SyncStatus do
     )
   end
 
+  it 'forgets the status of a deleted inbox' do
+    described_class.record_success(inbox)
+
+    described_class.clear(inbox)
+
+    expect(described_class.for(inbox)).to eq(last_success_at: nil, last_error_at: nil, error: nil)
+  end
+
   it 'stores only known reason codes' do
     described_class.record_failure(inbox, 'secret server text')
     expect(described_class.for(inbox)[:error]).to eq('unknown')

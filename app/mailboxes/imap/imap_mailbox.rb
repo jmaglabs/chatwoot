@@ -19,6 +19,8 @@ class Imap::ImapMailbox
 
     ActiveRecord::Base.transaction do
       next if duplicate_email?
+      # Checked after the lock: an inbox being deleted takes no new emails.
+      next if Inbox.gone_or_pending_deletion?(@inbox.id)
 
       find_or_create_contact
       find_or_create_conversation

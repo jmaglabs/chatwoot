@@ -47,6 +47,14 @@ RSpec.describe Inboxes::FetchImapEmailInboxesJob do
       described_class.perform_now
     end
 
+    it 'skips inboxes that are being deleted' do
+      imap_email_channel.inbox.request_deletion!
+
+      expect(Inboxes::FetchImapEmailsJob).not_to receive(:perform_later).with(imap_email_channel)
+
+      described_class.perform_now
+    end
+
     it 'skips suspended accounts' do
       expect(Inboxes::FetchImapEmailsJob).not_to receive(:perform_later).with(imap_email_channel_suspended)
 

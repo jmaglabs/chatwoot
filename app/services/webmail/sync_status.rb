@@ -45,6 +45,13 @@ class Webmail::SyncStatus
       }
     end
 
+    # Called when the inbox is deleted, so no sync status outlives it.
+    def clear(inbox)
+      Redis::Alfred.delete(key(inbox))
+    rescue StandardError
+      nil
+    end
+
     def reason_for(error)
       return 'auth' if error.is_a?(OAuth2::Error)
       return no_response_reason(error) if error.is_a?(Net::IMAP::NoResponseError)
