@@ -89,7 +89,7 @@
       "EXPIRED": "Janela de atendimento encerrada em {date}",
       "EXPIRED_HINT": "Para falar com o cliente agora, envie um modelo aprovado pela Meta. Mensagem livre volta a funcionar quando o cliente responder.",
       "NEVER_OPENED": "Janela de atendimento ainda não aberta",
-      "NEVER_OPENED_HINT": "O cliente ainda não escreveu para este número. Para iniciar o contato, envie um modelo aprovado pela Meta.",
+      "NEVER_OPENED_HINT": "O cliente ainda não escreveu nem ligou para este número. Para iniciar o contato, envie um modelo aprovado pela Meta.",
       "PICK_TEMPLATE": "Escolher modelo",
       "POLICY_LINK": "Ver a regra da Meta",
       "AD": {
@@ -382,7 +382,7 @@
       "MSG_INPUT": "Shift + enter para nova linha. Digite '/' para selecionar uma resposta rápida.",
       "PRIVATE_MSG_INPUT": "A mensagem será visível apenas para agentes",
       "MESSAGING_RESTRICTED": "Você não pode responder esta conversa",
-      "MESSAGING_RESTRICTED_WHATSAPP": "Você só pode responder usando uma mensagem de modelo devido à restrição da janela de 24 horas",
+      "MESSAGING_RESTRICTED_WHATSAPP": "Escolha um modelo para responder",
       "MESSAGING_RESTRICTED_API": "Você só pode responder usando uma mensagem de template devido à restrição da janela de mensagens",
       "MESSAGE_SIGNATURE_NOT_CONFIGURED": "A assinatura da mensagem não está configurada. Por favor, configure-a nas configurações do perfil.",
       "COPILOT_MSG_INPUT": "Forneça instruções adicionais ao Copilot ou pergunte algo mais... Pressione Enter para enviar",

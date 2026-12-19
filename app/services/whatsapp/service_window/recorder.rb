@@ -33,7 +33,7 @@ class Whatsapp::ServiceWindow::Recorder
       event = events.find_by(event_key: "call:#{call.id}")
       next follow_call(event, type, call.status) if event && event.reason != 'waiting_call'
 
-      at = event_time(call_time(call))
+      at = event_time(call_time(call), arrived_at: call.created_at)
       effect, reason = call_effect(call, type, at)
       log("call:#{call.id}", type, at || call.created_at, effect: effect, reason: reason, direction: call.direction,
                                                           status: call.status, details: { 'call_id' => call.id })
@@ -90,10 +90,10 @@ class Whatsapp::ServiceWindow::Recorder
 
   # Nil: the event came without its time and the Super Admin chose to ignore those. A clock ahead of ours must not
   # open a window longer than the real one, so the future becomes now.
-  def event_time(value)
+  def event_time(value, arrived_at: Time.current)
     return [value, Time.current].min if value.present?
 
-    @settings.ignore_events_without_time? ? nil : Time.current
+    @settings.ignore_events_without_time? ? nil : arrived_at
   end
 
   def apply(type, at, skip_message: nil)
