@@ -64,6 +64,7 @@ class Account < ApplicationRecord
   store_accessor :settings, :enforce_mfa
   store_accessor :settings, :bots_read_private_notes
   include AccountCaptainAutoResolve
+  include AccountCrmSetup
 
   has_many :account_users, dependent: :destroy_async
   has_many :agent_bot_inboxes, dependent: :destroy_async

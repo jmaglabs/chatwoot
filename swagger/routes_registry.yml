@@ -24,6 +24,10 @@ internal:
       - GET /api/v1/accounts/:account_id/crm/ai_tools/:id
       - PATCH /api/v1/accounts/:account_id/crm/ai_tools/:id
       - DELETE /api/v1/accounts/:account_id/crm/ai_tools/:id
+  - reason: 'Configuração inicial da conta: usada só pela tela Configuração inicial, só por administradores; nenhuma key volta na resposta.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/setup
+      - PATCH /api/v1/accounts/:account_id/crm/setup
   - reason: 'Super Admin: administração da instalação, com login próprio.'
     areas:
       - '/super_admin*'

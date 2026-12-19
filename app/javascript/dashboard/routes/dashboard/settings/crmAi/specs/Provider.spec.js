@@ -333,6 +333,22 @@ describe('AI settings keys', () => {
     });
   });
 
+  describe('inside the Configuração inicial', () => {
+    it('shows only the keys and reports each answer of the API', async () => {
+      CrmAiAPI.getSettings.mockResolvedValue(response([withKey(OPENAI)]));
+      const wrapper = mount(Provider, {
+        props: { showAgentless: false },
+        global: { stubs: { Icon: true, Spinner: true } },
+      });
+      await flushPromises();
+
+      expect(has(wrapper, 'ai-provider-openai')).toBe(true);
+      expect(wrapper.html()).not.toContain('ai-agentless');
+      const [[data]] = wrapper.emitted('updated');
+      expect(data.provider_status.providers[0].key_present).toBe(true);
+    });
+  });
+
   describe('features without an agent', () => {
     it('are off, with no fields, while there is no key', async () => {
       const wrapper = await mountPage();

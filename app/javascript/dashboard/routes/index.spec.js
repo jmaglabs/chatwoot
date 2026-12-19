@@ -387,5 +387,69 @@ describe('#validateAuthenticateRoutePermission', () => {
         );
       });
     });
+
+    describe('Configuração inicial', () => {
+      const home = {
+        name: 'home',
+        params: { accountId: 1 },
+        meta: { permissions: ['administrator', 'agent'] },
+      };
+      const setUser = (account = {}) => {
+        store.getters.getCurrentUser = {
+          account_id: 1,
+          id: 1,
+          accounts: [
+            {
+              id: 1,
+              role: 'administrator',
+              permissions: ['administrator'],
+              status: 'active',
+              crm_setup: 'pending',
+              ...account,
+            },
+          ],
+        };
+      };
+
+      beforeEach(() => window.localStorage.clear());
+
+      it('opens the setup once when an administrator lands on a pending account', async () => {
+        setUser();
+
+        await validateAuthenticateRoutePermission({ query: {}, ...home }, next);
+        expect(next).toHaveBeenLastCalledWith('/app/accounts/1/setup');
+
+        await validateAuthenticateRoutePermission({ query: {}, ...home }, next);
+        expect(next).toHaveBeenLastCalledWith();
+        expect(router.resolve('/app/accounts/1/setup').name).toBe('crm_setup');
+      });
+
+      it.each([
+        ['an agent', { role: 'agent', permissions: ['agent'] }],
+        ['a finished setup', { crm_setup: 'done' }],
+        ['a skipped setup', { crm_setup: 'skipped' }],
+        ['an account with AI agents', { crm_setup: 'not_needed' }],
+        ['a suspended account', { status: 'suspended' }],
+      ])('leaves %s alone', async (_label, account) => {
+        setUser(account);
+
+        await validateAuthenticateRoutePermission({ query: {}, ...home }, next);
+
+        expect(next).not.toHaveBeenCalledWith('/app/accounts/1/setup');
+      });
+
+      it('never takes over a page the administrator asked for', async () => {
+        setUser();
+        const to = {
+          name: 'general_settings_index',
+          params: { accountId: 1 },
+          meta: { permissions: ['administrator'] },
+        };
+
+        await validateAuthenticateRoutePermission({ query: {}, ...to }, next);
+
+        expect(next).toHaveBeenCalledWith();
+      });
+    });
   });
 });

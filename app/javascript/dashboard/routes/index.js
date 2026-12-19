@@ -13,6 +13,7 @@ import {
   requiresShopifyBilling,
 } from 'v3/helpers/AuthHelper';
 import AnalyticsHelper from '../helper/AnalyticsHelper';
+import { shouldOpenSetup } from './dashboard/crm/setup/helpers';
 
 const ONBOARDING_STEPS = ['account_details', 'enrichment', 'inbox_setup'];
 const routes = [...dashboard.routes];
@@ -157,6 +158,19 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
   }
   if (!needsOnboarding && isOnOnboardingView(to)) {
     return next(frontendURL(`accounts/${routeAccountId}/dashboard`));
+  }
+
+  // Configuração inicial: an administrator landing on an account with no AI
+  // agent yet (and the setup not finished or skipped) sees it first.
+  if (
+    !needsOnboarding &&
+    shouldOpenSetup({
+      account: userAccount,
+      isAdmin,
+      toName: to.name,
+    })
+  ) {
+    return next(frontendURL(`accounts/${routeAccountId}/setup`));
   }
 
   const nextRoute = validateLoggedInRoutes(to, store.getters.getCurrentUser);
