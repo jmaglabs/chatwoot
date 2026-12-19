@@ -172,7 +172,7 @@ pt_BR:
       window_statuses:
         open: 'Aberta'
         expired: 'Expirada'
-        never_opened: 'O cliente ainda não escreveu'
+        never_opened: 'O cliente ainda não escreveu nem ligou'
       free_entry_point_statuses:
         none: 'Sem janela de anúncio'
         waiting: 'Veio de anúncio, falta a Meta confirmar'
