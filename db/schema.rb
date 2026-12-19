@@ -3089,6 +3089,47 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_06_100000) do
     t.index ["contact_id"], name: "index_whatsapp_marketing_preferences_on_contact_id"
   end
 
+  create_table "whatsapp_service_window_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "contact_inbox_id", null: false
+    t.bigint "conversation_id"
+    t.string "event_key", null: false
+    t.string "event_type", limit: 40, null: false
+    t.string "direction", limit: 10
+    t.string "status", limit: 20
+    t.datetime "occurred_at", null: false
+    t.string "effect", limit: 10, null: false
+    t.string "reason", limit: 40, null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_whatsapp_service_window_events_on_account_id"
+    t.index ["contact_inbox_id", "occurred_at"], name: "idx_on_contact_inbox_id_occurred_at_88979b3c56"
+    t.index ["conversation_id"], name: "index_whatsapp_service_window_events_on_conversation_id"
+    t.index ["event_type", "occurred_at"], name: "idx_on_event_type_occurred_at_189e8c93b7"
+    t.index ["inbox_id", "event_key"], name: "index_whatsapp_service_window_events_on_inbox_id_and_event_key", unique: true
+    t.index ["occurred_at"], name: "index_whatsapp_service_window_events_on_occurred_at"
+  end
+
+  create_table "whatsapp_service_windows", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "inbox_id", null: false
+    t.bigint "contact_inbox_id", null: false
+    t.datetime "last_customer_window_activity_at"
+    t.string "last_activity_type", limit: 40
+    t.datetime "last_ad_interaction_at"
+    t.datetime "free_entry_point_started_at"
+    t.datetime "free_entry_point_expires_at"
+    t.boolean "free_entry_point_expiry_from_meta", default: false, null: false
+    t.string "free_entry_point_meta_id", limit: 120
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_whatsapp_service_windows_on_account_id"
+    t.index ["contact_inbox_id"], name: "index_whatsapp_service_windows_on_contact_inbox_id", unique: true
+    t.index ["inbox_id"], name: "index_whatsapp_service_windows_on_inbox_id"
+  end
+
   create_table "whatsapp_voice_calls", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "inbox_id", null: false
@@ -3360,6 +3401,13 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_06_100000) do
   add_foreign_key "whatsapp_flows", "inboxes", on_delete: :cascade
   add_foreign_key "whatsapp_marketing_preferences", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_marketing_preferences", "contacts", on_delete: :cascade
+  add_foreign_key "whatsapp_service_window_events", "accounts", on_delete: :cascade
+  add_foreign_key "whatsapp_service_window_events", "contact_inboxes", on_delete: :cascade
+  add_foreign_key "whatsapp_service_window_events", "conversations", on_delete: :nullify
+  add_foreign_key "whatsapp_service_window_events", "inboxes", on_delete: :cascade
+  add_foreign_key "whatsapp_service_windows", "accounts", on_delete: :cascade
+  add_foreign_key "whatsapp_service_windows", "contact_inboxes", on_delete: :cascade
+  add_foreign_key "whatsapp_service_windows", "inboxes", on_delete: :cascade
   add_foreign_key "whatsapp_voice_calls", "accounts", on_delete: :cascade
   add_foreign_key "whatsapp_voice_calls", "contacts", on_delete: :nullify
   add_foreign_key "whatsapp_voice_calls", "conversations", on_delete: :nullify
