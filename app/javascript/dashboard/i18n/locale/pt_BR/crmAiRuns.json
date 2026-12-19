@@ -56,6 +56,7 @@
       "ERROR": "Não foi possível carregar os passos.",
       "EMPTY": "Nenhum passo foi registrado.",
       "CONTEXT": "Leu a conversa. Mensagens: {messages}. Artigos da base: {articles}. Anotações do contato: {notes}.",
+      "CONTEXT_FILES": "Arquivos da base: {files}.",
       "MODEL": "{agent} consultou a IA.",
       "MODEL_ERROR": "{agent} consultou a IA e deu erro: {error}.",
       "USAGE": "{model} · {input} tokens de entrada e {output} de saída · {cost} · {seconds} s",

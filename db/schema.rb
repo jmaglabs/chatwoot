@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_03_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_04_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1832,6 +1832,38 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_03_100000) do
     t.index ["account_id"], name: "index_crm_google_connections_on_account_id", unique: true
   end
 
+  create_table "crm_knowledge_chunks", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "crm_knowledge_file_id", null: false
+    t.integer "position", null: false
+    t.string "heading", limit: 300
+    t.text "content", null: false
+    t.tsvector "search"
+    t.index ["account_id"], name: "index_crm_knowledge_chunks_on_account_id"
+    t.index ["crm_knowledge_file_id", "position"], name: "index_crm_knowledge_chunks_on_file_and_position", unique: true
+    t.index ["search"], name: "index_crm_knowledge_chunks_on_search", using: :gin
+  end
+
+  create_table "crm_knowledge_files", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 255, null: false
+    t.string "kind", limit: 10, null: false
+    t.bigint "byte_size", null: false
+    t.string "status", limit: 20, default: "reading", null: false
+    t.string "failure", limit: 40
+    t.boolean "active", default: true, null: false
+    t.integer "chars", default: 0, null: false
+    t.integer "pages"
+    t.integer "image_pages"
+    t.integer "read_attempts", default: 0, null: false
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_knowledge_files_on_account_id"
+    t.index ["created_by_id"], name: "index_crm_knowledge_files_on_created_by_id"
+    t.index ["read_attempts", "id"], name: "index_crm_knowledge_files_waiting", where: "((status)::text = 'reading'::text)"
+  end
+
   create_table "crm_knowledge_items", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "title", limit: 150, null: false
@@ -3218,6 +3250,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_03_100000) do
   add_foreign_key "crm_goals", "users", on_delete: :cascade
   add_foreign_key "crm_google_connections", "accounts", on_delete: :cascade
   add_foreign_key "crm_google_connections", "users", column: "connected_by_id", on_delete: :nullify
+  add_foreign_key "crm_knowledge_chunks", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_chunks", "crm_knowledge_files", on_delete: :cascade
+  add_foreign_key "crm_knowledge_files", "accounts", on_delete: :cascade
+  add_foreign_key "crm_knowledge_files", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "accounts", on_delete: :cascade
   add_foreign_key "crm_knowledge_items", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_items", "users", column: "updated_by_id", on_delete: :nullify

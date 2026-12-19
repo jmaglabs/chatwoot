@@ -1,0 +1,52 @@
+# A file of the account knowledge base (PDF, Word, text, spreadsheet), next to
+# the articles (CrmKnowledgeItem). Its text is read in the background
+# (Crm::Knowledge::ReadFilesJob) and kept in pieces; every AI agent and
+# "Sugerir resposta" get the pieces that match the conversation
+# (Crm::Knowledge::Excerpts). Counts as one item of the base.
+class CrmKnowledgeFile < ApplicationRecord
+  READING = 'reading'.freeze
+  READY = 'ready'.freeze
+  FAILED = 'failed'.freeze
+  STATUSES = [READING, READY, FAILED].freeze
+  KINDS = %w[pdf docx txt md csv xlsx].freeze
+  TABLE_KINDS = %w[csv xlsx].freeze
+  MAX_SIZE = 10.megabytes
+  # The reader says why it could not read; `internal` is our own failure.
+  FAILURES = %w[empty scanned garbled password wrong_type damaged too_heavy too_many_pages too_long too_slow internal].freeze
+
+  belongs_to :account
+  belongs_to :created_by, class_name: 'User', optional: true
+  has_many :chunks, class_name: 'CrmKnowledgeChunk', dependent: :delete_all
+  has_one_attached :file
+
+  validates :name, presence: true, length: { maximum: 255 }
+  validates :kind, inclusion: { in: KINDS }
+  validates :status, inclusion: { in: STATUSES }
+  validates :failure, inclusion: { in: FAILURES }, allow_nil: true
+  validates :active, inclusion: { in: [true, false] }
+  validate :account_limit, on: :create
+
+  after_create_commit -> { Crm::Knowledge::ReadFilesJob.perform_later }
+
+  scope :usable, -> { where(active: true, status: READY) }
+  scope :waiting, -> { where(status: READING) }
+  scope :recent_first, -> { order(created_at: :desc, id: :desc) }
+
+  def table?
+    TABLE_KINDS.include?(kind)
+  end
+
+  def text
+    chunks.order(:position).pluck(:content).join
+  end
+
+  def fail_with(code)
+    update!(status: FAILED, failure: FAILURES.include?(code) ? code : 'internal')
+  end
+
+  private
+
+  def account_limit
+    errors.add(:base, CrmKnowledgeItem.error_text(:too_many)) if CrmKnowledgeItem.base_full?(account_id)
+  end
+end

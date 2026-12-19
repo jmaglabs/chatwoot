@@ -56,6 +56,7 @@
       "ERROR": "Could not load the steps.",
       "EMPTY": "No step was recorded.",
       "CONTEXT": "Read the conversation. Messages: {messages}. Knowledge base articles: {articles}. Contact notes: {notes}.",
+      "CONTEXT_FILES": "Knowledge base files: {files}.",
       "MODEL": "{agent} asked the AI.",
       "MODEL_ERROR": "{agent} asked the AI and got an error: {error}.",
       "USAGE": "{model} · {input} input tokens and {output} output tokens · {cost} · {seconds} s",

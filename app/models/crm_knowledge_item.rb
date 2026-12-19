@@ -6,6 +6,7 @@ class CrmKnowledgeItem < ApplicationRecord
   SOURCES = %w[manual ai_suggestion].freeze
   MAX_TITLE = 150
   MAX_CONTENT = 4_000
+  # Articles and files (CrmKnowledgeFile) together.
   MAX_PER_ACCOUNT = 300
 
   belongs_to :account
@@ -28,6 +29,10 @@ class CrmKnowledgeItem < ApplicationRecord
     I18n.t("crm_knowledge.errors.#{key}", max: MAX_PER_ACCOUNT)
   end
 
+  def self.base_full?(account_id)
+    [self, CrmKnowledgeFile].sum { |model| model.where(account_id: account_id).count } >= MAX_PER_ACCOUNT
+  end
+
   private
 
   def strip_text
@@ -36,9 +41,6 @@ class CrmKnowledgeItem < ApplicationRecord
   end
 
   def account_limit
-    return if account.nil?
-    return if self.class.where(account_id: account_id).count < MAX_PER_ACCOUNT
-
-    errors.add(:base, self.class.error_text(:too_many))
+    errors.add(:base, self.class.error_text(:too_many)) if account && self.class.base_full?(account_id)
   end
 end

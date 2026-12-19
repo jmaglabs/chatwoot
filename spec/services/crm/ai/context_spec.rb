@@ -38,4 +38,32 @@ RSpec.describe Crm::Ai::Context do
     expect(context('qual a garantia').knowledge_items.map(&:title)).to eq(['Garantia'])
     expect(context.knowledge_items.map(&:title)).to eq(['Horário'])
   end
+
+  describe 'files' do
+    let(:long_text) { Array.new(400) { |n| "Parágrafo #{n} sobre a entrega da loja.\n\n" }.join }
+
+    it 'adds the files in their own section and leaves the one of the articles as it was' do
+      create(:crm_knowledge_item, account: account, title: 'Entrega', content: 'Até 5 dias úteis.')
+      before = context('entrega').sections
+      create(:crm_knowledge_file, account: account, name: 'manual.txt', text: long_text)
+
+      articles, files = context('entrega').sections
+
+      expect(articles).to eq(before.first)
+      expect(files).to include('<file name="manual.txt">', 'sobre a entrega')
+      expect(context('entrega').files_count).to eq(1)
+    end
+
+    it 'never lets big files push the articles out nor pass their own limit' do
+      25.times { |n| create(:crm_knowledge_item, account: account, title: "Artigo #{n}", content: 'entrega ' * 100) }
+      before = context('entrega').knowledge_items.map(&:id)
+      3.times { create(:crm_knowledge_file, account: account, text: long_text) }
+
+      with_files = context('entrega')
+
+      expect(with_files.knowledge_items.map(&:id)).to eq(before)
+      expect(with_files.sections.second.length)
+        .to be <= Crm::Knowledge::Excerpts::MAX_CHARS + Crm::Knowledge::Excerpts::INTRO.length
+    end
+  end
 end
