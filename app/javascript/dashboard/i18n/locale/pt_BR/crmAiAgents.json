@@ -212,7 +212,7 @@
     },
     "MCP": {
       "TITLE": "Configurar com uma IA externa",
-      "DESCRIPTION": "Dê a Claude, Codex ou outra IA um acesso para ler e melhorar os agentes desta conta: instruções, conhecimento e configurações. Ela não vê conversas nem contatos, não liga nem desliga agentes, não exclui nada e não vê as keys dos provedores.",
+      "DESCRIPTION": "Dê a Claude, Codex ou outra IA um acesso para ler e melhorar os agentes desta conta: instruções, configurações e Base de conhecimento. Ela não vê conversas nem contatos, não liga nem desliga agentes, não exclui nada e não vê as keys dos provedores.",
       "NEW": "Criar acesso",
       "NAME": "Nome do acesso",
       "NAME_PLACEHOLDER": "Ex.: Claude",

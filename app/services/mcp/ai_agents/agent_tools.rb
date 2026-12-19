@@ -35,7 +35,7 @@ module Mcp::AiAgents::AgentTools
   end
 
   def config_arguments
-    @args.slice(*Crm::AiAgents::Config::FIELDS)
+    @args.slice(*Mcp::AiAgents::ToolFields::CONFIG.keys.map(&:to_s))
   end
 
   def tool_list_ai_agents

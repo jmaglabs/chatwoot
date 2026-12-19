@@ -2,7 +2,8 @@
 module Mcp::AiAgents::ToolFields
   Agent = CrmAiAgent
 
-  # The fields of Crm::AiAgents::Config, the same a person has on the screen.
+  # The fields of Crm::AiAgents::Config an external AI can write. Not the own knowledge text of the
+  # agent: facts go in the knowledge base.
   CONFIG = {
     name: { type: 'string', maxLength: 80, description: 'Shown to customers as the sender and used in the prompt ("You are {name}").' },
     role: { type: 'string', enum: Agent::ROLES,
@@ -12,9 +13,7 @@ module Mcp::AiAgents::ToolFields
     routing_description: { type: %w[string null], maxLength: Agent::MAX_ROUTING_DESCRIPTION,
                            description: 'When other agents should pass a conversation to this one.' },
     instructions: { type: %w[string null], maxLength: Agent::MAX_INSTRUCTIONS,
-                    description: 'How the agent behaves. The whole text: it replaces the current one.' },
-    knowledge: { type: %w[string null], maxLength: Agent::MAX_KNOWLEDGE,
-                 description: 'Facts only this agent needs. The whole text: it replaces the current one.' },
+                    description: 'How the agent talks and acts; facts go in articles. The whole text: it replaces the current one.' },
     capabilities: { type: 'array', items: { type: 'string', enum: Agent::CAPABILITIES },
                     description: 'What the agent may do (list_options explains each one). handoff is always on.' },
     handoff_team_id: { type: %w[integer null], description: 'Team that receives the conversation when the agent passes it to a person.' },

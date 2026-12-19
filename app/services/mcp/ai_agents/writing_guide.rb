@@ -16,11 +16,12 @@ class Mcp::AiAgents::WritingGuide
   # Stand-ins of the example, in the places the administrator fills in.
   NAME = '{name}'.freeze
   INSTRUCTIONS = '{your instructions}'.freeze
-  KNOWLEDGE = '{your knowledge}'.freeze
   Target = Struct.new(:id, :name, :routing_description)
   NoContext = Struct.new(:sections)
 
   TIPS = [
+    'Instructions say how the agent talks and acts. Facts (prices, policies, opening hours, deadlines) go in the knowledge base, as ' \
+    'articles: one subject per article, with a title made of words customers use. Do not copy facts into the instructions.',
     'Write the instructions in the language of the administrator, in short direct sentences or lists. Say what to do, not only what ' \
     'to avoid.',
     'Do not repeat what the system already adds: who the agent is, answering in the language of the customer, being brief and polite, ' \
@@ -30,11 +31,9 @@ class Mcp::AiAgents::WritingGuide
     'prompt by themselves and may change.',
     'Only promise what the agent can do: an action works only if its capability is on. It cannot look anything up outside this prompt, ' \
     'open links, send files or see other conversations.',
-    'Facts that only this agent uses go in knowledge. Facts every agent should know (prices, policies, opening hours) go in articles: ' \
-    'one subject per article, with a title made of words customers use.',
     'Between triage and specialists, the routing_description of the target decides when it receives a conversation: write there the ' \
     'subjects it takes care of.',
-    'Never put passwords, keys or data of a customer in instructions, knowledge or articles.',
+    'Never put passwords, keys or data of a customer in instructions or articles.',
     'After a change, read the runs that failed and, if you are allowed to, test the draft with a few made-up messages before you say ' \
     'that it is ready.'
   ].freeze
@@ -51,7 +50,7 @@ class Mcp::AiAgents::WritingGuide
   private
 
   def example_prompt
-    agent = CrmAiAgent.new(account: @account, name: NAME, instructions: INSTRUCTIONS, knowledge: KNOWLEDGE)
+    agent = CrmAiAgent.new(account: @account, name: NAME, instructions: INSTRUCTIONS)
     targets = [Target.new(12, '{another agent}', '{its routing_description}')]
     Crm::AiAgents::Prompt.new(agent: agent, actions: Crm::AiAgents::TestActions.new(agent: agent, inbox_ids: []),
                               context: NoContext.new([]), targets: targets).request([])[:system]
@@ -61,6 +60,7 @@ class Mcp::AiAgents::WritingGuide
     [
       '"Agents you can pass to": only with route_agent_ids of agents that are on.',
       '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids.',
+      '"Knowledge": a text of its own that an older agent may still have. You can read it, not write it: propose its facts as articles.',
       "\"Company knowledge base\": the articles that are on, up to #{Crm::Ai::Context::KNOWLEDGE_CHARS} characters. When they do not all " \
       'fit, the ones that share more words with the last customer messages go first, and words of the title count double.',
       '"What the team knows about this customer": short notes the team saved about that customer.'

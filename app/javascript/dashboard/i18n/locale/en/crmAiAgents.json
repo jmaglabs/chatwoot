@@ -212,7 +212,7 @@
     },
     "MCP": {
       "TITLE": "Configure with an external AI",
-      "DESCRIPTION": "Give Claude, Codex or another AI an access to read and improve the agents of this account: instructions, knowledge and settings. It does not see conversations or contacts, does not turn agents on or off, deletes nothing and does not see the provider keys.",
+      "DESCRIPTION": "Give Claude, Codex or another AI an access to read and improve the agents of this account: instructions, settings and knowledge base. It does not see conversations or contacts, does not turn agents on or off, deletes nothing and does not see the provider keys.",
       "NEW": "Create access",
       "NAME": "Access name",
       "NAME_PLACEHOLDER": "E.g. Claude",
