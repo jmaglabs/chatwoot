@@ -13,6 +13,7 @@ export const ROUTES = {
   TOOLS: 'crm_ai_tools_index',
   TOOL_NEW: 'crm_ai_tools_new',
   TOOL_EDIT: 'crm_ai_tools_edit',
+  SETUP: 'crm_setup',
 };
 
 // Screens of the "Agentes de IA" menu item: the list and the agent form. The

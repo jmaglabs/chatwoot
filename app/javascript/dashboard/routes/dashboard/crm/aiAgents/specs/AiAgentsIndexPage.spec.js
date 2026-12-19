@@ -269,6 +269,18 @@ describe('AI agents list', () => {
     });
   });
 
+  it('opens the Configuração inicial again', async () => {
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="ai-agent-setup"]').trigger('click');
+
+    expect(mocks.push).toHaveBeenLastCalledWith({
+      name: 'crm_setup',
+      params: undefined,
+      query: undefined,
+    });
+  });
+
   it('shows a retry when loading fails', async () => {
     CrmAiAgentsAPI.get.mockRejectedValue(new Error('offline'));
     const wrapper = await mountPage();

@@ -30,6 +30,7 @@ const FEATURE_LABELS = {
   self_learning: () => t('CRM_AI.FEATURES.SELF_LEARNING'),
   instruction_coach: () => t('CRM_AI.FEATURES.INSTRUCTION_COACH'),
   faq_answer: () => t('CRM_AI.FEATURES.FAQ_ANSWER'),
+  setup_assistant: () => t('CRM_AI.FEATURES.SETUP_ASSISTANT'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),

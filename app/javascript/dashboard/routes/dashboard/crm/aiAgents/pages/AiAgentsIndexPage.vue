@@ -120,6 +120,16 @@ onMounted(load);
   >
     <template #actions>
       <Button
+        data-testid="ai-agent-setup"
+        :label="t('CRM_SETUP.OPEN')"
+        icon="i-lucide-list-checks"
+        slate
+        faded
+        size="sm"
+        type="button"
+        @click="router.push(accountScopedRoute(ROUTES.SETUP))"
+      />
+      <Button
         data-testid="ai-agent-new"
         :label="t('CRM_AI_AGENTS.LIST.CREATE')"
         icon="i-lucide-plus"

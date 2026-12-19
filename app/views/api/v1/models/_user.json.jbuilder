@@ -35,6 +35,8 @@ json.accounts do
     json.name account.name
     json.status account.status
     json.onboarding_step account.onboarding_step
+    # Configuração inicial: only administrators are sent to it.
+    json.crm_setup account.crm_setup_status if account_user.administrator?
     json.shopify_integration Shopify::FeatureGate.enabled?(account: account)
     json.shopify_connected shopify_account_ids.include?(account.id)
     json.active_at account_user.active_at

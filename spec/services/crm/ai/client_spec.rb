@@ -416,6 +416,15 @@ RSpec.describe Crm::Ai::Client do
 
       expect(provider).to have_attributes(provider: nil, model: nil, configured?: false)
     end
+
+    it 'are the ones a screen chose, still with the account key' do
+      create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+      chosen = Crm::Ai::AccountProvider.new(account, provider: 'anthropic', model: 'claude-haiku-4-5')
+      client = described_class.new(account: account, feature: 'setup_assistant', provider: chosen)
+
+      expect(client.provider).to have_attributes(provider: 'anthropic', model: 'claude-haiku-4-5', configured?: true)
+      expect(client.blocked_reason).to be_nil
+    end
   end
 
   describe '.account_blocked_reason' do
