@@ -25,6 +25,7 @@ import { routes as crmActivityRoutes } from './crm/activity/activity.routes';
 import { routes as crmGoalsRoutes } from './crm/goals/goals.routes';
 import { routes as crmAiEvolutionRoutes } from './crm/aiEvolution/aiEvolution.routes';
 import { routes as followupRoutes } from './crm/followups/followup.routes';
+import { routes as chatbotRoutes } from './crm/chatbots/chatbots.routes';
 import { routes as crmCampaignRoutes } from './crm/campaigns/campaigns.routes';
 import { routes as dialerRoutes } from './dialer/dialer.routes';
 import { routes as callLogRoutes } from './callLog/callLog.routes';
@@ -59,6 +60,7 @@ export default {
         ...crmGoalsRoutes,
         ...crmAiEvolutionRoutes,
         ...followupRoutes,
+        ...chatbotRoutes,
         ...crmCampaignRoutes,
         ...dialerRoutes,
         ...callLogRoutes,

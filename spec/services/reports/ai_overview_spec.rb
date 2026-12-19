@@ -67,13 +67,15 @@ RSpec.describe Reports::AiOverview do
     create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent_id: luna.id, reason: 'reply_limit')
     create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'manual', created_at: 60.days.ago)
     create(:crm_ai_handoff)
+    create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'chatbot')
 
     handoffs = overview[:handoffs]
 
     expect(handoffs).to include(total: 2, attended: 1, open_now: 2)
     expect(handoffs[:avg_time_to_attend]).to be_within(5).of(3600)
     expect(handoffs[:by_reason]).to eq('requested_by_ai' => 0, 'customer_asked' => 1, 'ai_unavailable' => 0,
-                                       'reply_limit' => 1, 'manual' => 0, 'followup' => 0, 'case_escalated' => 0)
+                                       'reply_limit' => 1, 'manual' => 0, 'followup' => 0, 'case_escalated' => 0,
+                                       'audio_unread' => 0, 'photo_unread' => 0)
   end
 
   it 'lists the actions and each agent with activity, leaving idle agents out' do

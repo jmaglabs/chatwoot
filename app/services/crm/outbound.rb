@@ -20,9 +20,12 @@ module Crm::Outbound
     # When the account is paused or the contact opted out (Crm::SendStop) the
     # rows are saved as `skipped` with error_code `account_paused` /
     # `contact_opted_out` (campaigns: also `marketing_opted_out`) and nothing is scheduled: check `rows.all?(&:skipped?)`.
-    def enqueue(conversation:, content:, source_type:, source_id: nil, sender: nil)
+    #
+    # payload: what the message has besides its text (content_type and items of
+    # a menu). It goes with the last bubble.
+    def enqueue(conversation:, content:, source_type:, **)
       Crm::Outbound::Enqueuer.new(
-        conversation: conversation, content: content, source_type: source_type, source_id: source_id, sender: sender
+        conversation: conversation, content: content, source_type: source_type, **
       ).perform
     end
 

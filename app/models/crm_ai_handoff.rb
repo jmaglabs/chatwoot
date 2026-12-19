@@ -7,7 +7,9 @@
 class CrmAiHandoff < ApplicationRecord
   CABLE_EVENT = 'crm.ai_handoff.updated'.freeze
   REASONS = %w[requested_by_ai customer_asked ai_unavailable reply_limit manual followup case_escalated audio_unread
-               photo_unread].freeze
+               photo_unread chatbot].freeze
+  # A chatbot passes conversations on as part of its flow: the AI reports leave it out.
+  AI_REASONS = (REASONS - %w[chatbot]).freeze
   STATUSES = %w[open acknowledged released].freeze
   PAUSED_STATUSES = %w[open acknowledged].freeze
   MAX_SUMMARY = 2_000
@@ -25,6 +27,7 @@ class CrmAiHandoff < ApplicationRecord
 
   scope :paused, -> { where(status: PAUSED_STATUSES) }
   scope :alerts, -> { where(status: 'open') }
+  scope :by_ai, -> { where(reason: AI_REASONS) }
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
 
   def self.paused_for?(conversation)

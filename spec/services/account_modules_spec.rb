@@ -8,7 +8,7 @@ RSpec.describe AccountModules do
   end
   let(:resources) do
     %w[channel_whatsapp_cloud channel_whatsapp_waha channel_whatsapp_embedded webmail channel_telegram channel_line channel_sms
-       channel_api channel_twilio whatsapp_outbound_calls crm_campaigns inbox_hub external_contact_lookup]
+       channel_api channel_twilio whatsapp_outbound_calls crm_campaigns inbox_hub external_contact_lookup chatbots]
   end
   let(:core_modules) do
     %w[channel_email channel_facebook help_center macros automations integrations channel_website campaigns reports
@@ -82,6 +82,7 @@ RSpec.describe AccountModules do
       expect(described_class.outbound_module('followup')).to eq('crm_followups')
       expect(described_class.outbound_module('ai_agent')).to eq('ai_agents')
       expect(described_class.outbound_module('lead_source')).to eq('crm_leads')
+      expect(described_class.outbound_module('chatbot')).to eq('chatbots')
       expect(described_class.outbound_module('campaign')).to be_nil
     end
   end

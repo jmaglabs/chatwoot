@@ -1,11 +1,14 @@
 # Backs Crm::Outbound.enqueue: bubbles + schedule + queue rows + delivery jobs.
 class Crm::Outbound::Enqueuer
-  def initialize(conversation:, content:, source_type:, source_id: nil, sender: nil)
+  # options: source_id, sender, payload (see Crm::Outbound.enqueue)
+  def initialize(conversation:, content:, source_type:, **options)
+    options.assert_valid_keys(:source_id, :sender, :payload)
     @conversation = conversation
     @content = content
     @source_type = source_type.to_s
-    @source_id = source_id
-    @sender = sender
+    @source_id = options[:source_id]
+    @sender = options[:sender]
+    @payload = options[:payload] || {}
   end
 
   def perform
@@ -16,6 +19,7 @@ class Crm::Outbound::Enqueuer
     return [] if bubbles.empty?
 
     stop_reason = Crm::SendStop.blocked_reason(@conversation, marketing: Crm::SendStop.marketing?(@source_type, @source_id))
+    @last_index = bubbles.size - 1
     return create_skipped_rows(bubbles, stop_reason) if stop_reason
 
     rows = CrmOutboundMessage.transaction { create_rows(bubbles) }
@@ -59,6 +63,7 @@ class Crm::Outbound::Enqueuer
       sender: @sender,
       content: text,
       bubble_index: index,
+      payload: index == @last_index ? @payload : {},
       source_type: @source_type,
       source_id: @source_id
     }

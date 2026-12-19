@@ -94,7 +94,7 @@ module ActivityMessageHandler
   end
 
   def automation_status_change_activity_content
-    if [AutomationRule, CrmFunnel, CrmFollowupFlow].any? { |klass| Current.executed_by.instance_of?(klass) }
+    if [AutomationRule, CrmFunnel, CrmFollowupFlow, CrmChatbot].any? { |klass| Current.executed_by.instance_of?(klass) }
       I18n.t("conversations.activity.status.#{status}", user_name: I18n.t('automation.system_name'))
     elsif Current.executed_by.instance_of?(Contact)
       Current.executed_by = nil

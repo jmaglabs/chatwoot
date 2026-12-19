@@ -143,13 +143,17 @@ class CrmAiAgent < ApplicationRecord
   end
 
   # The new version of an article takes the place of the old one in the agents that chose it, and
-  # in their drafts: turning it on must not leave them without that article.
+  # in their drafts: turning it on must not leave them without that article. A change of what is
+  # published goes to the history, in the name of who turned the article on.
   def self.replace_knowledge_item(account_id, old_id, new_id)
     swap = ->(ids) { ids.include?(old_id) ? ((ids - [old_id]) | [new_id]).sort : ids }
     where(account_id: account_id).where("knowledge_item_ids @> ARRAY[:id]::bigint[] OR draft -> 'knowledge_item_ids' @> :json::jsonb",
                                         id: old_id, json: [old_id].to_json).lock.find_each do |agent|
       draft = agent.draft&.merge('knowledge_item_ids' => swap.call(Array(agent.draft['knowledge_item_ids'])))
-      agent.update_columns(knowledge_item_ids: swap.call(agent.knowledge_item_ids), draft: draft) # rubocop:disable Rails/SkipsModelValidations
+      swapped = { knowledge_item_ids: swap.call(agent.knowledge_item_ids), draft: draft }
+      next agent.update_columns(swapped) if swapped[:knowledge_item_ids] == agent.knowledge_item_ids # rubocop:disable Rails/SkipsModelValidations
+
+      Crm::AiAgents::Versions.new(agent, user: Current.user).change_with_draft!('article_replaced') { agent.update_columns(swapped) } # rubocop:disable Rails/SkipsModelValidations
     end
   end
 

@@ -81,6 +81,18 @@ class Crm::AiAgents::Versions
     missing
   end
 
+  # A change made in what is published and in the draft at once (the new version of an article): a
+  # draft that was up to date stays up to date, so publishing it does not look like undoing the change.
+  def change_with_draft!(source)
+    @agent.with_lock do
+      keep_initial
+      up_to_date = @agent.draft.present? && @agent.draft_base_version == @agent.published_version
+      yield
+      record(source)
+      keep(draft_base_version: @agent.published_version) if up_to_date
+    end
+  end
+
   # Runs a change of the published configuration and records the version.
   def change!(source)
     @agent.with_lock do

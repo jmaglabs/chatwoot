@@ -182,6 +182,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_BUILD',
+    key: 'CHATBOTS',
+    icon: 'i-lucide-bot-message-square',
+    route: 'crm_chatbots',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
     key: 'AI_KNOWLEDGE',
     icon: 'i-lucide-book-open',
     route: 'crm_ai_knowledge',

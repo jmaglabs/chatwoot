@@ -1,11 +1,18 @@
 module InboxBotStatus
   extend ActiveSupport::Concern
 
-  # A bot whose account module is off (agent_bots, ai_agents) does not answer,
+  INTERNAL_PROVIDERS = %i[crm_ai_agents chatbot].freeze
+
+  # A bot whose account module is off (agent_bots, ai_agents, chatbots) does not answer,
   # so new conversations start open for the team.
   def active_bot?
     (agent_bot_active? && AccountModules.enabled?(account, 'agent_bots')) || dialogflow_active? ||
-      (crm_ai_agent_active? && AccountModules.enabled?(account, 'ai_agents'))
+      (crm_ai_agent_active? && AccountModules.enabled?(account, 'ai_agents')) || chatbot_active?
+  end
+
+  # A published chatbot answers here (and the account has the module).
+  def chatbot_active?
+    AccountModules.enabled?(account, 'chatbots') && CrmChatbot.live_in(self).exists?
   end
 
   # An internal AI agent answers here, so new conversations start pending.
@@ -13,26 +20,30 @@ module InboxBotStatus
     CrmAiAgent.active_for(self).present?
   end
 
-  # Automation mode of the inbox. An inbox uses either internal AI agents or
-  # an external bot (Agent Bot or Dialogflow), never both: 'crm_ai_agents',
-  # 'external_bot' or nil when nothing answers automatically.
+  # Automation mode of the inbox: 'external_bot' (Agent Bot or Dialogflow),
+  # 'crm_ai_agents', 'chatbot', 'chatbot_and_ai' or nil when nothing answers
+  # automatically. An external bot never shares the inbox with the others.
   def automation_mode
     return 'external_bot' if external_bot_active?
-    return 'crm_ai_agents' if crm_ai_agents_linked?
+    return crm_ai_agents_linked? ? 'chatbot_and_ai' : 'chatbot' if chatbots_linked?
 
-    nil
+    'crm_ai_agents' if crm_ai_agents_linked?
   end
 
   def external_bot_active?
     agent_bot_active? || dialogflow_active?
   end
 
+  # Chatbots and internal AI agents can share an inbox; external bots cannot.
   def conflicting_bot_provider(provider)
     return 'Agent Bot' if provider != :agent_bot && agent_bot_active?
     return 'Dialogflow' if provider != :dialogflow && dialogflow_active?
-    return I18n.t('errors.inboxes.crm_ai_agents_provider') if provider != :crm_ai_agents && crm_ai_agents_linked?
 
-    nil
+    internal_provider_name unless INTERNAL_PROVIDERS.include?(provider)
+  end
+
+  def chatbots_linked?
+    CrmChatbotInbox.exists?(inbox_id: id)
   end
 
   def crm_ai_agents_linked?
@@ -42,7 +53,7 @@ module InboxBotStatus
   # A linked agent or router may be turned off: the inbox keeps its mode, but nobody
   # answers on its own.
   def answers_automatically?
-    external_bot_active? || crm_ai_agent_active?
+    external_bot_active? || crm_ai_agent_active? || chatbot_active?
   end
 
   # An agent or bot left this inbox, or was turned off: when nothing else
@@ -52,6 +63,12 @@ module InboxBotStatus
   end
 
   private
+
+  def internal_provider_name
+    return I18n.t('errors.inboxes.crm_ai_agents_provider') if crm_ai_agents_linked?
+
+    I18n.t('errors.inboxes.chatbot_provider') if chatbots_linked?
+  end
 
   # Bot links can outlive their bot until async cleanup runs.
   def agent_bot_active?

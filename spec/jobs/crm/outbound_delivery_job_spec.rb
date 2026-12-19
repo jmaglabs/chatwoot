@@ -26,6 +26,19 @@ RSpec.describe Crm::OutboundDeliveryJob do
     expect(row.reload).to have_attributes(status: 'sent', sent_at: now, message_id: message.id)
   end
 
+  it 'creates a message with options' do
+    items = [{ 'title' => 'Vendas', 'value' => 'Vendas' }]
+    described_class.perform_now(queued(content: 'Escolha', payload: { 'content_type' => 'input_select', 'items' => items }).id)
+
+    expect(conversation.messages.outgoing.last).to have_attributes(content_type: 'input_select', items: [include('title' => 'Vendas')])
+  end
+
+  it 'drops what a chatbot left in the queue when it stopped' do
+    row = queued(source_type: 'chatbot', source_id: 0)
+    expect { described_class.perform_now(row.id) }.not_to change(Message, :count)
+    expect(row.reload).to have_attributes(status: 'skipped', error_code: 'chatbot_stopped')
+  end
+
   it 'is idempotent' do
     row = queued
 

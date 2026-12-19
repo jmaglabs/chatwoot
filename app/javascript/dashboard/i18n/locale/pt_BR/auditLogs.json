@@ -168,7 +168,9 @@
       "CALL_AGENT": "A IA externa {accessName} usou {tool} pelo MCP no agente {aiAgentName}",
       "CALL_AGENT_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP no agente {aiAgentName} (recusado)",
       "CALL_ARTICLE": "A IA externa {accessName} usou {tool} pelo MCP no artigo #{articleId}",
-      "CALL_ARTICLE_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP no artigo #{articleId} (recusado)"
+      "CALL_ARTICLE_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP no artigo #{articleId} (recusado)",
+      "CALL_INBOX": "A IA externa {accessName} mudou pelo MCP o limite de respostas da IA na caixa de entrada {inboxName} de {from} para {to}",
+      "CALL_INBOX_FAILED": "A IA externa {accessName} tentou mudar pelo MCP o limite de respostas da IA na caixa de entrada {inboxName} (recusado)"
     }
   }
 }
