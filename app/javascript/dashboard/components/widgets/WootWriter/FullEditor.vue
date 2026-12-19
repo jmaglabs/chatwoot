@@ -32,6 +32,7 @@ import {
 import { isEscape } from 'shared/helpers/KeyboardHelpers';
 import { collapseSelection } from 'dashboard/helper/editorHelper';
 import { useAlert } from 'dashboard/composables';
+import { useEditorTranslations } from 'dashboard/composables/useEditorTranslations';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import SlashCommandMenu from './SlashCommandMenu.vue';
@@ -92,11 +93,13 @@ export default {
   setup() {
     const { uiSettings, updateUISettings } = useUISettings();
     const globalConfig = useMapGetter('globalConfig/get');
+    const { translateEditorText } = useEditorTranslations();
 
     return {
       uiSettings,
       updateUISettings,
       globalConfig,
+      translateEditorText,
     };
   },
   data() {
@@ -449,6 +452,7 @@ export default {
     createEditorView() {
       editorView = new EditorView(this.$refs.editor, {
         state: state,
+        translate: this.translateEditorText,
         nodeViews: {
           image: imageResizeView,
         },

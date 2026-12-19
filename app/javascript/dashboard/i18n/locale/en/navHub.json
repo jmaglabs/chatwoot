@@ -111,7 +111,7 @@
       },
       "AI_KNOWLEDGE": {
         "TITLE": "Knowledge base",
-        "DESCRIPTION": "Articles with the facts every agent uses: prices, delivery, policies and opening hours."
+        "DESCRIPTION": "Articles and files with the facts the agents use: prices, delivery, policies and opening hours."
       },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",

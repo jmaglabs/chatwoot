@@ -71,6 +71,54 @@ RSpec.describe 'Inbound webhook audit', type: :request do
     expect(response.body).to include('Auditoria de webhooks', 'Processado')
   end
 
+  describe 'reason of a refused or ignored webhook' do
+    def open_audit(path)
+      sign_in(create(:super_admin), scope: :super_admin)
+      with_modified_env(DEFAULT_LOCALE: 'pt_BR') { get path }
+      expect(response).to have_http_status(:ok)
+      CGI.unescapeHTML(response.body)
+    end
+
+    it 'shows a sentence for a number without an inbox, in the list and on the page of the webhook', :aggregate_failures do
+      change = { field: 'messages', value: { metadata: { phone_number_id: '9999', display_phone_number: '5500000000000' } } }
+      post '/webhooks/whatsapp', params: { object: 'whatsapp_business_account', entry: [{ id: 'waba-x', changes: [change] }] }, as: :json
+      delivery = InboundWebhookDelivery.last
+      expect(delivery).to have_attributes(http_status: 200, audit_status: :ignored, audit_reason: 'unknown_number')
+
+      expect(open_audit(audit_path)).to include('Número sem caixa no Chatwoot', 'Ignorado')
+      expect(open_audit("#{audit_path}/#{delivery.id}")).to include('Motivo', 'Número sem caixa no Chatwoot')
+    end
+
+    it 'tells that the Facebook app secret is missing' do
+      InstallationConfig.where(name: 'FB_APP_SECRET').delete_all
+      GlobalConfig.clear_cache
+      post '/bot', params: { object: 'instagram', entry: [{ id: '1', messaging: [] }] }, as: :json
+
+      expect(response).to have_http_status(:bad_request)
+      expect(InboundWebhookDelivery.last).to have_attributes(audit_status: :rejected, audit_reason: 'facebook_app_secret_missing')
+      expect(open_audit(audit_path)).to include('Instagram/Facebook: segredo do app não configurado')
+    end
+
+    it 'explains the webhooks recorded before the reason was saved' do
+      InboundWebhookDelivery.create!(provider: 'whatsapp', http_status: 401)
+      InboundWebhookDelivery.create!(provider: 'facebook', http_status: 400)
+
+      expect(open_audit(audit_path)).to include('Assinatura não confere: o aviso veio de outro app da Meta',
+                                                'a assinatura não confere ou o segredo do app não está configurado')
+    end
+
+    it 'keeps the class of an error and shows nothing for an accepted webhook', :aggregate_failures do
+      expect(InboundWebhookDelivery.new(provider: 'whatsapp', http_status: 500, error_type: 'ArgumentError').audit_reason).to be_nil
+      expect(InboundWebhookDelivery.new(provider: 'whatsapp', http_status: 200).audit_reason).to be_nil
+    end
+
+    it 'has a sentence for every reason in English and Portuguese' do
+      %i[en pt_BR].product(InboundWebhooks::Reason::ALL).each do |locale, code|
+        expect(I18n.exists?("super_admin.webhook_audits.reasons.#{code}", locale, fallback: false)).to be(true), "#{locale} #{code}"
+      end
+    end
+  end
+
   it 'rejects page numbers outside PostgreSQL offset bounds' do
     sign_in(create(:super_admin), scope: :super_admin)
 

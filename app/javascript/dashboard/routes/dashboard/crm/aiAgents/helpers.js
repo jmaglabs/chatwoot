@@ -28,7 +28,6 @@ export const ROLES = ['triage', 'specialist'];
 export const LIMITS = {
   NAME: 80,
   INSTRUCTIONS: 8000,
-  KNOWLEDGE: 30000,
   HANDOFF_MESSAGE: 1000,
   MAX_REPLIES: 200,
   ROUTING_DESCRIPTION: 500,
@@ -70,7 +69,9 @@ export const emptyAgent = () => ({
   routing_description: '',
   route_agent_ids: [],
   instructions: '',
-  knowledge: '',
+  knowledge_scope: 'all',
+  knowledge_item_ids: [],
+  knowledge_file_ids: [],
   inbox_ids: [],
   capabilities: ['handoff'],
   handoff_team_id: null,
@@ -86,6 +87,8 @@ export const formFromAgent = agent => ({
   ),
   inbox_ids: [...(agent.inbox_ids || [])],
   route_agent_ids: [...(agent.route_agent_ids || [])],
+  knowledge_item_ids: [...(agent.knowledge_item_ids || [])],
+  knowledge_file_ids: [...(agent.knowledge_file_ids || [])],
   capabilities: [...(agent.capabilities || ['handoff'])],
 });
 
@@ -96,6 +99,25 @@ export const formToEdit = agent =>
 const idOrNull = value =>
   value === '' || value === null || value === undefined ? null : Number(value);
 
+// The whole base keeps no list; the ticks stay on the form in case the person
+// goes back to them.
+const sortedIds = ids => [...ids].sort((a, b) => a - b);
+const knowledgeChoice = form => {
+  const isChosen = form.knowledge_scope === 'selected';
+  return {
+    knowledge_scope: isChosen ? 'selected' : 'all',
+    knowledge_item_ids: isChosen ? sortedIds(form.knowledge_item_ids) : [],
+    knowledge_file_ids: isChosen ? sortedIds(form.knowledge_file_ids) : [],
+  };
+};
+
+// Only what was chosen, and nothing is: when publishing it is a mistake; in a
+// published agent it means that everything chosen was deleted.
+export const lacksKnowledge = agent =>
+  agent.knowledge_scope === 'selected' &&
+  !agent.knowledge_item_ids?.length &&
+  !agent.knowledge_file_ids?.length;
+
 // What a draft, a version and a test hold. The inboxes and the on/off switch
 // are not part of it: they change right away.
 export const buildConfig = form => ({
@@ -105,7 +127,7 @@ export const buildConfig = form => ({
   model: (form.model || '').trim() || null,
   routing_description: (form.routing_description || '').trim(),
   instructions: form.instructions,
-  knowledge: form.knowledge,
+  ...knowledgeChoice(form),
   route_agent_ids: [...form.route_agent_ids],
   capabilities: form.capabilities.filter(item =>
     ACTIVE_CAPABILITIES.includes(item)
@@ -161,6 +183,13 @@ export const toggledIds = (ids, id, checked) =>
   checked
     ? [...new Set([...(ids || []), id])]
     : (ids || []).filter(item => item !== id);
+
+// For searches that ignore case and accents.
+export const normalizeText = text =>
+  (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 
 export const apiErrorMessage = (error, fallback) =>
   error?.response?.data?.message || fallback;

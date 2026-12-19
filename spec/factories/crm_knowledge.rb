@@ -7,6 +7,23 @@ FactoryBot.define do
     content { 'Entregamos em todo o Brasil em até 5 dias úteis.' }
   end
 
+  # With `text`, the file is ready and its pieces are saved.
+  factory :crm_knowledge_file do
+    account
+    sequence(:name) { |n| "arquivo-#{n}.txt" }
+    kind { 'txt' }
+    byte_size { 10 }
+    transient { text { nil } }
+
+    after(:build) do |file|
+      file.file.attach(io: StringIO.new('conteúdo'), filename: file.name, content_type: 'text/plain', identify: false) unless file.file.attached?
+    end
+
+    after(:create) do |file, context|
+      Crm::Knowledge::FileImport.new(file).send(:save, { text: context.text }) if context.text
+    end
+  end
+
   factory :crm_contact_memory do
     account
     contact { association :contact, account: account }

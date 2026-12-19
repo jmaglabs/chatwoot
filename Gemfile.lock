@@ -1126,7 +1126,7 @@ DEPENDENCIES
   opensearch-ruby
   opentelemetry-exporter-otlp
   opentelemetry-sdk
-  pdf-reader
+  pdf-reader (~> 2.16)
   pg
   pg_search
   pgvector

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import CrmKnowledgeItemsAPI from 'dashboard/api/crmKnowledgeItems';
+import CrmKnowledgeFilesAPI from 'dashboard/api/crmKnowledgeFiles';
 import CrmKnowledgeBase from '../components/CrmKnowledgeBase.vue';
 
 const mocks = vi.hoisted(() => ({ alert: vi.fn() }));
@@ -12,6 +13,10 @@ vi.mock('dashboard/api/crmKnowledgeItems', () => ({
     update: vi.fn(),
     delete: vi.fn(),
   },
+}));
+
+vi.mock('dashboard/api/crmKnowledgeFiles', () => ({
+  default: { get: vi.fn() },
 }));
 
 vi.mock('../components/CrmKnowledgeSuggestions.vue', () => ({
@@ -33,7 +38,7 @@ const item = (overrides = {}) => ({
 
 const mountBase = async () => {
   const wrapper = mount(CrmKnowledgeBase, {
-    global: { stubs: { Spinner: true } },
+    global: { stubs: { Spinner: true, KnowledgeFileTextDialog: true } },
   });
   await flushPromises();
   return wrapper;
@@ -44,6 +49,7 @@ const rows = wrapper => wrapper.findAll('[data-testid="knowledge-row"]');
 describe('CrmKnowledgeBase', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    CrmKnowledgeFilesAPI.get.mockResolvedValue({ data: { payload: [] } });
     CrmKnowledgeItemsAPI.get.mockResolvedValue({
       data: {
         payload: [
@@ -69,6 +75,22 @@ describe('CrmKnowledgeBase', () => {
     expect(wrapper.get('[data-testid="knowledge-count"]').text()).toBe(
       'CRM_KNOWLEDGE.COUNT'
     );
+  });
+
+  it('marks the article that only one agent reads', async () => {
+    CrmKnowledgeItemsAPI.get.mockResolvedValueOnce({
+      data: {
+        payload: [
+          item(),
+          item({ id: 2, crm_ai_agent_id: 3, crm_ai_agent_name: 'Luna' }),
+        ],
+      },
+    });
+    const wrapper = await mountBase();
+    const marks = rows(wrapper).map(row =>
+      row.find('[data-testid="knowledge-only-agent"]').exists()
+    );
+    expect(marks).toEqual([false, true]);
   });
 
   it('shows the empty state and a retry on load errors', async () => {
