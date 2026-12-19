@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe Captain::RewriteService do
+  include_context 'with the account AI'
+
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
@@ -12,10 +14,7 @@ RSpec.describe Captain::RewriteService do
   let(:mock_response) { instance_double(RubyLLM::Message, content: 'Rewritten text', tokens: RubyLLM::Tokens.new(input: 10, output: 5)) }
 
   before do
-    # The account's OpenAI integration key (there is no instance-wide key).
-    allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
-    create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'fixture-hook-key' })
-    allow(Llm::Config).to receive(:with_api_key).and_yield(mock_context)
+    stub_account_context(mock_context)
     allow(mock_chat).to receive(:with_instructions)
     allow(mock_chat).to receive(:with_thinking).and_return(mock_chat)
     allow(mock_chat).to receive(:ask).and_return(mock_response)

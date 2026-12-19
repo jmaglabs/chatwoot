@@ -10,3 +10,24 @@ RSpec.shared_context 'with CRM AI account key encryption' do
 
   before { allow(CrmAiSetting).to receive(:encryption_available?).and_return(true) }
 end
+
+# The account has a provider, a model and a key for AI without an agent, and the
+# calls reach the given RubyLLM context instead of the provider.
+RSpec.shared_context 'with the account AI' do
+  include_context 'with CRM AI account key encryption'
+
+  let(:ai_setting) do
+    create(:crm_ai_setting, :with_api_key, account: account).tap { |setting| setting.update!(agentless_model: 'gpt-5.2') }
+  end
+
+  before { ai_setting }
+
+  # The account key stays inside Crm::Ai::AccountProvider: stub the context it yields.
+  def stub_account_context(context = nil, error: nil)
+    allow(Crm::Ai::AccountProvider).to receive(:new).and_wrap_original do |original, *args, **options|
+      original.call(*args, **options).tap do |provider|
+        error ? allow(provider).to(receive(:with_context).and_raise(error)) : allow(provider).to(receive(:with_context).and_yield(context))
+      end
+    end
+  end
+end

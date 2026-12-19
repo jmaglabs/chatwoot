@@ -8,7 +8,6 @@ RSpec.describe Captain::CsatUtilityAnalysisService do
 
   before do
     create(:crm_ai_setting, :with_api_key, account: account)
-    allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
   end
 
   describe '#perform' do
@@ -34,24 +33,6 @@ RSpec.describe Captain::CsatUtilityAnalysisService do
       ).and_return({ message: '{"classification":"LIKELY_UTILITY"}' })
 
       service.perform
-    end
-  end
-
-  describe '#llm_credential' do
-    context 'when account has an OpenAI hook key' do
-      before do
-        create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'customer-own-key' })
-      end
-
-      it 'uses the account hook key' do
-        expect(service.send(:llm_credential)).to eq(api_key: 'customer-own-key', source: :hook)
-      end
-    end
-
-    context 'when account does not have an OpenAI hook key' do
-      it "uses the account's AI settings key" do
-        expect(service.send(:llm_credential)).to eq(source: :account)
-      end
     end
   end
 end
