@@ -108,6 +108,15 @@ RSpec.describe Crm::Chatbots::Validator do
     half.each { |item| expect(problems(flow(item)).pluck(0).uniq).to eq(['b1']), item.inspect }
   end
 
+  it 'keeps where each block sits on the board, and nothing else there' do
+    placed = flow(block('end', position: { 'x' => -120, 'y' => 48.5 }))
+    expect(problems(placed)).to eq([])
+
+    [{ 'x' => 1 }, { 'x' => '1', 'y' => 2 }, { 'x' => 1, 'y' => 2, 'z' => 3 }, [1, 2], { 'x' => 1, 'y' => 10**9 }].each do |position|
+      expect(problems(flow(block('end', position: position)))).to eq([[nil, text(:shape)]]), position.inspect
+    end
+  end
+
   it 'lets a half done flow be saved as a draft' do
     half = described_class.new(flow(block('menu', text: '')), account: account)
     expect(half.shape_errors).to eq([])
