@@ -167,6 +167,70 @@ RSpec.describe 'CRM follow-up flows API', type: :request do
     end
   end
 
+  describe 'GET templates' do
+    it 'lists the ready-made flows with the numbers of each one to admins only' do
+      get "#{flows_path}/templates", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['payload'].find { |item| item['id'] == 'quiet_customer' }).to eq(
+        'id' => 'quiet_customer', 'name' => 'Cliente parou de responder',
+        'description' => 'Duas mensagens no mesmo dia, para retomar a conversa.', 'trigger_type' => 'silence',
+        'messages_count' => 2, 'duration' => 15.hours.to_i, 'beyond_a_day' => false
+      )
+
+      get "#{flows_path}/templates", headers: member.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe 'POST from_template' do
+    def use_template(params, user: admin)
+      post "#{flows_path}/from_template", params: params, headers: user.create_new_auth_token, as: :json
+    end
+
+    it 'creates a flow switched off, ignoring any design sent by the browser' do
+      use_template({ template_id: 'quiet_customer', active: true, name: 'Outro', trigger_config: { silence_hours: 1 }, steps: [] })
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body).to include('name' => 'Cliente parou de responder', 'active' => false, 'trigger_type' => 'silence',
+                                              'trigger_config' => { 'silence_hours' => 3 }, 'steps_count' => 3)
+      expect(CrmFollowupFlow.find(response.parsed_body['id'])).to have_attributes(account_id: account.id, created_by: admin)
+    end
+
+    it 'numbers the name when the template was already used' do
+      names = Array.new(3) do
+        use_template({ template_id: 'quiet_customer' })
+        response.parsed_body['name']
+      end
+
+      expect(names).to eq(['Cliente parou de responder', 'Cliente parou de responder (2)', 'Cliente parou de responder (3)'])
+    end
+
+    it 'asks for a stage of the account when the template starts by stage' do
+      stage = funnel.stages.first
+      foreign = create(:crm_funnel, :with_stages).stages.first
+      [{}, { funnel_id: foreign.funnel_id, stage_id: foreign.id }].each do |ids|
+        use_template({ template_id: 'quote_sent', **ids })
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to eq(I18n.t('crm_followups.errors.trigger_stage'))
+      end
+
+      use_template({ template_id: 'quote_sent', funnel_id: funnel.id, stage_id: stage.id })
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body['trigger_config']).to eq('funnel_id' => funnel.id, 'stage_id' => stage.id)
+    end
+
+    it 'is a 404 for an unknown template and forbidden for agents' do
+      use_template({ template_id: 'nope' })
+      expect(response).to have_http_status(:not_found)
+
+      use_template({ template_id: 'quiet_customer' }, user: member)
+      expect(response).to have_http_status(:unauthorized)
+      expect(CrmFollowupFlow.where(account: account).count).to eq(1)
+    end
+  end
+
   describe 'GET runs' do
     it 'shows recent runs with their timeline to admins only' do
       conversation = create(:conversation, account: account)

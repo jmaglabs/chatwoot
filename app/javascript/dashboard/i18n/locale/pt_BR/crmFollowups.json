@@ -365,6 +365,17 @@
       "PAUSED": "Follow-up pausado",
       "RESUMED": "Follow-up retomado",
       "CANCELLED": "Follow-up cancelado"
+    },
+    "TEMPLATES": {
+      "OPEN": "Modelos prontos",
+      "TITLE": "Modelos prontos",
+      "USE": "Usar modelo",
+      "LOAD_ERROR": "Não foi possível carregar os modelos.",
+      "MESSAGES": "1 mensagem | {count} mensagens",
+      "IN": "{messages} em {duration}",
+      "NO_FUNNELS": "Crie um funil para usar este modelo.",
+      "CREATED": "Follow-up criado. Ele começa desligado.",
+      "WINDOW_HINT": "Na API oficial do WhatsApp, mensagens depois de 24 h sem resposta do cliente não saem."
     }
   }
 }
