@@ -3,7 +3,7 @@
 # and what a version keeps. The inboxes, with their reply limit, and the on/off
 # switch are not part of it: they act right away and never come back with an old version.
 module Crm::AiAgents::Config
-  COLUMNS = %w[name role provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids
+  COLUMNS = %w[name provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids
                capabilities handoff_team_id handoff_assignee_id handoff_message].freeze
   ROUTES = 'route_agent_ids'.freeze
   FIELDS = (COLUMNS + [ROUTES]).freeze

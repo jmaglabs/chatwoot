@@ -1,6 +1,6 @@
 # Answers the last customer message of a conversation with the AI agent in
-# charge of it (CrmAiAgent.for_conversation: the inbox triage agent, or the
-# agent the conversation was passed to).
+# charge of it (CrmAiAgent.for_conversation: the one that answers first in the
+# inbox, or the agent the conversation was passed to).
 #
 # It answers only when the inbox has a linked agent, no human is assigned,
 # no handoff pauses the conversation and the reply limit is not reached. A
@@ -8,6 +8,9 @@
 # customer message (one Crm::Outbound source per customer message). Replies go
 # through Crm::Outbound, so the inbox CrmSendGuard applies. The provider call
 # runs outside the conversation lock; the answer re-checks everything inside it.
+#
+# In an inbox with a router (CrmAiRouter), the router first chooses the agent of
+# each message (Crm::AiAgents::RouterTurn), once per message.
 #
 # An agent with routes may pass the conversation to one of its targets
 # (transfer_to_agent): the target then answers the same customer message, up to
@@ -37,11 +40,35 @@ class Crm::AiAgents::Responder
 
     Crm::AiAgents::RunRecorder.record(conversation: @conversation, kind: CrmAiRun::MESSAGE, source_id: @message.id, agent: agent) do |run|
       @run = run
-      reply_limit_reached? ? reply_limit_handoff(agent) : answer(agent, 0)
+      next reply_limit_handoff(agent) if reply_limit_reached?
+
+      agent = routed(agent)
+      answer(agent, 0) if agent
     end
   end
 
   private
+
+  # The agent the router of the inbox chose, or the same one without a router.
+  # nil when nobody must answer any more.
+  def routed(agent)
+    turn = Crm::AiAgents::RouterTurn.new(@conversation, history)
+    choice = turn.choose
+    return agent if choice.nil?
+
+    @conversation.with_lock do
+      @conversation.reload
+      @run.router(choice)
+      current = answerable_agent
+      next not_used(nil) if current.nil?
+      # Meanwhile the conversation got another agent, or the chosen one was turned off.
+      next current if current.id != agent.id || !choice.agent.reload.enabled?
+
+      turn.apply!(choice, @message.id)
+      @came_from = choice.from
+      choice.agent
+    end
+  end
 
   def answer(agent, transfers)
     result = ask(agent, transfers)
@@ -81,6 +108,7 @@ class Crm::AiAgents::Responder
   def not_used(next_agent)
     reason = not_used_reason
     reason == 'agent_changed' && next_agent.nil? ? @run.left_unanswered(reason) : @run.not_used(reason)
+    nil
   end
 
   # Why the answer just written is not for this agent to give any more.
@@ -143,7 +171,7 @@ class Crm::AiAgents::Responder
   # Returns the agent that must answer next (after a transfer), else nil.
   def handle_result(agent, result, transfers)
     unless result.ok?
-      handoff(agent, 'ai_unavailable', unavailable_summary(result), nil)
+      handoff(agent, 'ai_unavailable', result.problem, nil)
       return
     end
 
@@ -185,31 +213,17 @@ class Crm::AiAgents::Responder
       return
     end
 
-    CrmAiConversationAgent.assign!(@conversation, target, from: agent)
-    add_transfer_note(agent, target, arguments['summary'])
+    CrmAiConversationAgent.assign!(@conversation, target, from: agent, on_purpose: true)
+    @came_from = agent
+    Crm::AiAgents.add_note(agent, @conversation, 'crm_ai_agents.transfer.note',
+                           from: agent.name, to: target.name, summary: arguments['summary'].to_s.strip.presence || '-')
     @run.transfer(agent, target)
     target
-  end
-
-  def add_transfer_note(agent, target, summary)
-    Messages::MessageBuilder.new(agent.agent_bot, @conversation,
-                                 { content: transfer_note(agent, target, summary), private: true, message_type: :outgoing }).perform
-  end
-
-  def transfer_note(agent, target, summary)
-    locale = @conversation.account.locale.to_s
-    I18n.with_locale(I18n.locale_available?(locale) ? locale : I18n.default_locale) do
-      I18n.t('crm_ai_agents.transfer.note', from: agent.name, to: target.name, summary: summary.to_s.strip.presence || '-')
-    end
   end
 
   # Agents this one may pass the message to: only the ones turned on.
   def targets(agent, transfers)
     transfers < MAX_TRANSFERS ? agent.route_targets.where(enabled: true).order(:id).to_a : []
-  end
-
-  def unavailable_summary(result)
-    (result.blocked_reason || result.error_code).to_s
   end
 
   def handoff(agent, reason, summary, customer_message)
@@ -229,7 +243,7 @@ class Crm::AiAgents::Responder
   end
 
   def prompt(agent, transfers)
-    Crm::AiAgents::Prompt.new(agent: agent, context: ai_context(agent), targets: targets(agent, transfers),
+    Crm::AiAgents::Prompt.new(agent: agent, context: ai_context(agent), targets: targets(agent, transfers), came_from: @came_from&.name,
                               actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation))
   end
 

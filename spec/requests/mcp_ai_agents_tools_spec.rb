@@ -48,11 +48,24 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       expect(options['providers'].first['models']).to be_present
       expect(options['teams']).to eq([{ 'id' => team.id, 'name' => 'vendas' }])
       expect(options['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'channel_type' => 'Channel::WebWidget', 'ai_reply_limit' => 20,
-                                          'ai_agent_ids' => [agent.id] }])
+                                          'ai_agent_ids' => [agent.id], 'ai_router_id' => nil }])
       expect(options['capabilities'].find { |item| item['capability'] == 'open_case' }['works']).to be(false)
       expect(options['limits']).to include('instructions' => CrmAiAgent::MAX_INSTRUCTIONS, 'article_content' => 4000)
       key = CrmAiProviderKey.find_by(account: account)
       expect(response.body).not_to include(key.api_key, 'email', access.created_by.email)
+    end
+
+    it 'shows the routers and which inboxes they answer, only to read' do
+      create(:crm_ai_router, agent: foreign)
+      CrmAiAgentInbox.create!(crm_ai_agent: agent, inbox: inbox)
+      router = create(:crm_ai_router, agent: agent, name: 'Recepção', fallback_agent: agent)
+      router.crm_ai_router_inboxes.create!(inbox: inbox)
+
+      options = data(call_tool('list_options'))
+
+      expect(options['routers']).to eq([{ 'id' => router.id, 'name' => 'Recepção', 'on' => false, 'fallback_agent_id' => agent.id,
+                                          'subjects' => [{ 'name' => 'Financeiro', 'agent_id' => agent.id }] }])
+      expect(options['inboxes'].first).to include('ai_agent_ids' => [], 'ai_router_id' => router.id)
     end
 
     it 'never reads another account' do

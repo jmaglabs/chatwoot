@@ -33,6 +33,8 @@ class CrmAiHandoff < ApplicationRecord
   after_commit :broadcast_alert, on: [:create, :update]
 
   def release!(user = nil)
+    # A person had it since: the router may choose the agent again.
+    CrmAiConversationAgent.where(conversation_id: conversation_id).update_all(passed_on_purpose: false) # rubocop:disable Rails/SkipsModelValidations
     update!(status: 'released', released_by: user, released_at: Time.current)
   end
 

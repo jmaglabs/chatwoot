@@ -1,6 +1,5 @@
 json.id agent.id
 json.name agent.name
-json.role agent.role
 json.enabled agent.enabled
 json.provider agent.provider
 json.model agent.model
@@ -24,6 +23,10 @@ json.inboxes agent.inboxes.sort_by(&:id) do |inbox|
   json.channel_type inbox.channel_type
 end
 json.inbox_ids agent.inboxes.map(&:id).sort
+json.routers agent.routers do |router|
+  json.id router.id
+  json.name router.name
+end
 json.routes agent.route_targets.sort_by(&:id) do |target|
   json.id target.id
   json.name target.name

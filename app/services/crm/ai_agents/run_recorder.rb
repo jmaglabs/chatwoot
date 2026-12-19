@@ -46,6 +46,15 @@ class Crm::AiAgents::RunRecorder
     end
   end
 
+  # What the router chose (Crm::AiAgents::RouterTurn::Choice). A failure of its
+  # call is not a problem of the turn: an agent answers anyway.
+  def router(choice)
+    @agent = choice.agent
+    result = choice.classification
+    step('router', router: choice.router.name, intent: choice.intent&.name, confidence: result&.confidence, agent: choice.agent.name,
+                   reason: choice.reason, error: result&.error, **spent(result&.usage))
+  end
+
   # What the agent read before answering.
   def context(agent, history, ai_context)
     step('context', agent: agent.name, messages: history.size, articles: ai_context.knowledge_items.size, files: ai_context.files_count,
@@ -54,7 +63,7 @@ class Crm::AiAgents::RunRecorder
 
   def model_call(agent, result)
     @agent = agent
-    error = (result.blocked_reason || result.error_code)&.to_s
+    error = result.problem
     failed(error) if error
     step('model', agent: agent.name, error: error, **spent(result.usage))
   end

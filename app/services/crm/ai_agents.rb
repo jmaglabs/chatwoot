@@ -11,6 +11,11 @@ module Crm::AiAgents
   OUTBOUND_SOURCE = 'ai_agent'.freeze
   HANDOFF_SOURCE = 'ai_handoff'.freeze
   OUTBOUND_SOURCES = [OUTBOUND_SOURCE, HANDOFF_SOURCE].freeze
+  # The fixed text of a router when the agent changes. Not an answer: it does not
+  # count for the reply limit nor marks the customer message as answered.
+  ROUTER_SOURCE = 'ai_router'.freeze
+  # What no longer goes out when a person takes the conversation.
+  WAITING_SOURCES = [OUTBOUND_SOURCE, ROUTER_SOURCE].freeze
   HUMAN_TOOK_OVER = 'human_took_over'.freeze
   TURNED_OFF = 'ai_turned_off'.freeze
 
@@ -38,6 +43,18 @@ module Crm::AiAgents
                           source_id: source_message_id, sender: agent.agent_bot)
   end
 
+  # Texts for the team are written in the language of the account.
+  def self.in_account_language(account, &)
+    locale = account.locale.to_s
+    I18n.with_locale(I18n.locale_available?(locale) ? locale : I18n.default_locale, &)
+  end
+
+  # Leaves a private note for the team, with a text of the translations.
+  def self.add_note(agent, conversation, key, **texts)
+    content = in_account_language(conversation.account) { I18n.t(key, **texts) }
+    Messages::MessageBuilder.new(agent.agent_bot, conversation, { content: content, private: true, message_type: :outgoing }).perform
+  end
+
   # Why a queued AI answer must not go out any more, or nil: a person is
   # assigned, the AI was paused (handoff or human reply), the conversation was
   # closed or the inbox has no AI agent any more since the answer was queued.
@@ -54,6 +71,7 @@ module Crm::AiAgents
   def self.cancel_queued(conversation)
     Crm::SupportCases.cancel_queued(conversation)
     cancelled = CrmOutboundMessage.statuses[:cancelled]
-    outbound_rows(conversation).where(source_type: OUTBOUND_SOURCE).queued.update_all(status: cancelled, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    CrmOutboundMessage.queued.where(conversation_id: conversation.id, source_type: WAITING_SOURCES)
+                      .update_all(status: cancelled, updated_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
   end
 end

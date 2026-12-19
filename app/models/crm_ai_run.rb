@@ -14,7 +14,7 @@
 # cost_cents (also in the steps): US dollar cents.
 #
 # steps: the trail, only codes, ids, counts and the names an administrator gave
-# (agents, stages, follow-ups). Never prompt, customer or answer text.
+# (agents, routers and their subjects, stages, follow-ups). Never prompt, customer or answer text.
 class CrmAiRun < ApplicationRecord
   MESSAGE = 'message'.freeze
   CASE_REPLY = 'case_reply'.freeze

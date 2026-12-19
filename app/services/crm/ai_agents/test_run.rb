@@ -8,7 +8,7 @@
 # transfers: passes already made for the last customer message.
 #
 # The reply limit belongs to the inbox: the test uses the one of the first inbox
-# of the agent, or the usual 20 when it has none, and reports which.
+# where the agent answers, or the usual 20 when it has none, and reports which.
 class Crm::AiAgents::TestRun
   class InvalidConversation < StandardError; end
 
@@ -63,7 +63,7 @@ class Crm::AiAgents::TestRun
 
   def reply_limit
     @reply_limit ||= begin
-      inbox = @agent.inboxes.min_by(&:id)
+      inbox = @agent.answering_inboxes.first
       { value: (inbox || Inbox.new).ai_reply_limit, inbox_name: inbox&.name }
     end
   end
@@ -75,11 +75,12 @@ class Crm::AiAgents::TestRun
   def prompt
     query = Crm::AiAgents::Prompt.recent_customer_text(@messages)
     context = Crm::Ai::Context.new(conversation: Conversation.new(account: @agent.account), query: query, agent: @answering)
-    Crm::AiAgents::Prompt.new(agent: @answering, actions: actions, context: context, targets: targets)
+    Crm::AiAgents::Prompt.new(agent: @answering, actions: actions, context: context, targets: targets,
+                              came_from: (@agent.name if @transfers.positive? && @answering.id != @agent.id))
   end
 
   def actions
-    @actions ||= Crm::AiAgents::TestActions.new(agent: @answering, inbox_ids: @agent.inboxes.ids)
+    @actions ||= Crm::AiAgents::TestActions.new(agent: @answering, inbox_ids: @agent.answering_inboxes.ids)
   end
 
   # In the order of Crm::AiAgents::Responder#handle_result.

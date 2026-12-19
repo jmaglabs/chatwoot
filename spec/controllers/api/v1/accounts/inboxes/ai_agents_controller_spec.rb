@@ -17,30 +17,46 @@ RSpec.describe 'Inbox AI agents API', type: :request do
     CrmAiAgentInbox.where(inbox_id: inbox.id).order(:crm_ai_agent_id).pluck(:crm_ai_agent_id)
   end
 
-  it 'shows the reply limit and the agents of the account, linked or not' do
-    create(:crm_ai_agent, account: other_account)
-    create(:crm_ai_agent, account: account, name: 'Caixa', enabled: false).crm_ai_agent_inboxes.create!(inbox: inbox)
+  def routed_ids
+    CrmAiRouterInbox.where(inbox_id: inbox.id).pluck(:crm_ai_router_id)
+  end
+
+  def payload
+    response.parsed_body['payload']
+  end
+
+  it 'shows who answers, the reply limit and what can be chosen in the account' do
+    create(:crm_ai_router, agent: create(:crm_ai_agent, account: other_account))
+    cashier = create(:crm_ai_agent, account: account, name: 'Caixa', enabled: false, routing_description: 'Boletos')
+    cashier.crm_ai_agent_inboxes.create!(inbox: inbox)
+    router = create(:crm_ai_router, agent: agent, name: 'Recepção')
 
     get url, headers: admin.create_new_auth_token
 
-    expect(response.parsed_body['payload']['reply_limit']).to eq(20)
-    expect(response.parsed_body['payload']['agents'].map { |item| item.slice('name', 'role', 'enabled', 'linked') })
-      .to eq([{ 'name' => 'Caixa', 'role' => 'specialist', 'enabled' => false, 'linked' => true },
-              { 'name' => 'Luna', 'role' => 'specialist', 'enabled' => true, 'linked' => false }])
+    expect(payload).to eq(
+      'reply_limit' => 20, 'answered_by' => { 'type' => 'agent', 'id' => cashier.id },
+      'agents' => [{ 'id' => cashier.id, 'name' => 'Caixa', 'routing_description' => 'Boletos', 'enabled' => false },
+                   { 'id' => agent.id, 'name' => 'Luna', 'routing_description' => nil, 'enabled' => true }],
+      'routers' => [{ 'id' => router.id, 'name' => 'Recepção', 'enabled' => false, 'agent_names' => ['Luna'] }]
+    )
   end
 
-  it 'links and unlinks only what came, without touching the other agents' do
+  it 'has one agent or one router at a time, or nobody' do
+    router = create(:crm_ai_router, agent: agent)
     other = create(:crm_ai_agent, account: account)
     other.crm_ai_agent_inboxes.create!(inbox: inbox)
 
-    change(add_agent_ids: [agent.id])
-    expect(response).to have_http_status(:ok)
-    expect(linked_ids).to eq([agent.id, other.id])
+    change(answered_by: { type: 'agent', id: agent.id })
+    expect([payload['answered_by'], linked_ids, routed_ids]).to eq([{ 'type' => 'agent', 'id' => agent.id }, [agent.id], []])
 
-    change(add_agent_ids: [agent.id], remove_agent_ids: [other.id])
-    expect(response).to have_http_status(:ok)
-    expect(linked_ids).to eq([agent.id])
-    expect(inbox.reload.ai_reply_limit).to eq(20)
+    change(answered_by: { type: 'router', id: router.id })
+    expect([payload['answered_by'], linked_ids, routed_ids]).to eq([{ 'type' => 'router', 'id' => router.id }, [], [router.id]])
+
+    change(reply_limit: 5)
+    expect([linked_ids, routed_ids]).to eq([[], [router.id]])
+
+    change(answered_by: nil)
+    expect([payload['answered_by'], linked_ids, routed_ids]).to eq([nil, [], []])
   end
 
   it 'changes the reply limit, from 1 to 200' do
@@ -57,53 +73,47 @@ RSpec.describe 'Inbox AI agents API', type: :request do
   end
 
   it 'saves everything or nothing' do
-    change(add_agent_ids: [agent.id], reply_limit: 500)
+    change(answered_by: { type: 'agent', id: agent.id }, reply_limit: 500)
 
     expect(response).to have_http_status(:unprocessable_entity)
     expect(linked_ids).to be_empty
   end
 
-  it 'keeps one triage agent per inbox and lets one take the place of the other' do
-    first, second = Array.new(2) { create(:crm_ai_agent, account: account, role: 'triage') }
-    change(add_agent_ids: [first.id])
-
-    change(add_agent_ids: [second.id])
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.triage_taken'))
-
-    change(add_agent_ids: [second.id], remove_agent_ids: [first.id])
-    expect(linked_ids).to eq([second.id])
-  end
-
   it 'refuses an inbox that uses an external bot' do
     AgentBotInbox.create!(inbox: inbox, agent_bot: create(:agent_bot, account: account))
 
-    change(add_agent_ids: [agent.id])
+    [{ type: 'agent', id: agent.id }, { type: 'router', id: create(:crm_ai_router, agent: agent).id }].each do |choice|
+      change(answered_by: choice)
 
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['message']).to include('Agent Bot')
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to include('Agent Bot')
+    end
   end
 
-  it 'keeps in the audit log who linked, unlinked and changed the limit' do
-    change(add_agent_ids: [agent.id])
-    change(remove_agent_ids: [agent.id], reply_limit: 9)
+  it 'keeps in the audit log who chose the agent or the router and changed the limit' do
+    router = create(:crm_ai_router, agent: agent)
+    change(answered_by: { type: 'agent', id: agent.id })
+    change(answered_by: { type: 'router', id: router.id }, reply_limit: 9)
 
-    link = { 'crm_ai_agent_id' => agent.id, 'inbox_id' => inbox.id }
-    audits = account.associated_audits.where(auditable_type: 'CrmAiAgentInbox').order(:id)
-    expect(audits.map { |audit| [audit.action, audit.user_id, audit.audited_changes] })
-      .to eq([['create', admin.id, link], ['destroy', admin.id, link]])
+    audits = account.associated_audits.where(auditable_type: %w[CrmAiAgentInbox CrmAiRouterInbox]).order(:id)
+    expect(audits.map { |audit| [audit.action, audit.user_id, audit.audited_changes.except('inbox_id')] })
+      .to eq([['create', admin.id, { 'crm_ai_agent_id' => agent.id }], ['destroy', admin.id, { 'crm_ai_agent_id' => agent.id }],
+              ['create', admin.id, { 'crm_ai_router_id' => router.id }]])
     expect(account.associated_audits.where(auditable: inbox, action: 'update').last)
       .to have_attributes(user_id: admin.id, audited_changes: { 'ai_reply_limit' => [20, 9] })
 
-    get "/api/v1/accounts/#{account.id}/audit_logs", params: { types: ['CrmAiAgentInbox'] }, headers: admin.create_new_auth_token
-    expect(response.parsed_body['audit_logs'].pluck('action')).to eq(%w[destroy create])
+    get "/api/v1/accounts/#{account.id}/audit_logs", params: { types: ['CrmAiRouterInbox'] }, headers: admin.create_new_auth_token
+    expect(response.parsed_body['audit_logs'].pluck('action')).to eq(%w[create])
   end
 
   it 'keeps accounts apart and is only for administrators' do
     foreign = create(:crm_ai_agent, account: other_account)
-    change(add_agent_ids: [foreign.id])
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.agent_gone'))
+    foreign_router = create(:crm_ai_router, agent: foreign)
+    [{ type: 'agent', id: foreign.id }, { type: 'router', id: foreign_router.id }, { type: 'person', id: 1 }, { id: [[1]] }, 'x'].each do |choice|
+      change(answered_by: choice)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.agent_gone'))
+    end
 
     create(:inbox_member, user: member, inbox: inbox)
     change(user: member, reply_limit: 5)
