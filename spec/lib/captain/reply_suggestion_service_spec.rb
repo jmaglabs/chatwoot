@@ -3,6 +3,8 @@ require 'rails_helper'
 RSpec.describe Captain::ReplySuggestionService do
   subject(:service) { described_class.new(account: account, conversation_display_id: conversation.display_id, user: agent) }
 
+  include_context 'with the account AI'
+
   let(:account) { create(:account) }
   let(:agent) { create(:user, account: account, name: 'Jane Smith') }
   let(:inbox) { create(:inbox, account: account) }
@@ -10,9 +12,6 @@ RSpec.describe Captain::ReplySuggestionService do
   let(:captured_messages) { [] }
 
   before do
-    # The account's OpenAI integration key (there is no instance-wide key).
-    allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
-    create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'fixture-hook-key' })
     create(:message, conversation: conversation, message_type: :incoming, content: 'I need help')
     allow(account).to receive(:feature_enabled?).and_call_original
     allow(account).to receive(:feature_enabled?).with('captain_tasks').and_return(true)
@@ -21,7 +20,7 @@ RSpec.describe Captain::ReplySuggestionService do
     mock_chat = instance_double(RubyLLM::Chat)
     mock_context = instance_double(RubyLLM::Context, chat: mock_chat)
 
-    allow(Llm::Config).to receive(:with_api_key).and_yield(mock_context)
+    stub_account_context(mock_context)
     allow(mock_chat).to receive(:with_tools).and_return(mock_chat)
     allow(mock_chat).to receive(:after_message).and_return(mock_chat)
     allow(mock_chat).to receive(:with_instructions) { |msg| captured_messages << { role: 'system', content: msg } }
@@ -35,7 +34,7 @@ RSpec.describe Captain::ReplySuggestionService do
 
   describe '#perform' do
     it 'routes through the editor feature' do
-      expect(Llm::FeatureRouter).to receive(:resolve).with(feature: 'editor', account: account).and_call_original
+      expect(Captain::ResponsesConfig).to receive(:options).with(hash_including(feature: 'editor')).at_least(:once).and_call_original
 
       service.perform
     end

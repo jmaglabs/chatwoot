@@ -232,71 +232,6 @@ RSpec.describe Integrations::Hook do
     end
   end
 
-  describe 'openai api key validation' do
-    let(:account) { create(:account) }
-
-    it 'prevents saving an openai hook with an invalid key' do
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(false)
-
-      hook = build(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'sk-bad' })
-
-      expect(hook).not_to be_valid
-      expect(hook.errors[:base]).to include(I18n.t('errors.openai.invalid_api_key'))
-    end
-
-    it 'prevents saving an openai hook with a blank key' do
-      hook = build(:integrations_hook, :openai, account: account, settings: { 'api_key' => '' })
-
-      expect(hook).not_to be_valid
-    end
-
-    it 'allows saving an openai hook with a valid key' do
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
-
-      hook = build(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'sk-good' })
-
-      expect(hook).to be_valid
-    end
-
-    it 'skips validation when an enabled openai hook is saved without changing the api key' do
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
-      hook = create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'sk-good' })
-
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(false)
-
-      expect(hook.save).to be true
-    end
-
-    it 'validates when a disabled openai hook is re-enabled' do
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
-      hook = create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'sk-bad' })
-      hook.update!(status: :disabled)
-
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).with('sk-bad').and_return(false)
-
-      expect(hook.update(status: :enabled)).to be false
-      expect(hook.errors[:base]).to include(I18n.t('errors.openai.invalid_api_key'))
-    end
-
-    it 'skips validation for disabled hooks' do
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(true)
-      hook = create(:integrations_hook, :openai, account: account, settings: { 'api_key' => 'sk-good' })
-
-      # Even with validator returning false, disable succeeds because disabled hooks skip validation
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(false)
-      hook.disable
-      expect(hook.reload).to be_disabled
-    end
-
-    it 'does not validate keys for non-openai hooks' do
-      allow(Integrations::Openai::KeyValidator).to receive(:valid?).and_return(false)
-
-      hook = build(:integrations_hook, account: account, app_id: 'slack')
-
-      expect(hook).to be_valid
-    end
-  end
-
   describe 'google translate credential validation' do
     let!(:hook) do
       allow(Integrations::GoogleTranslate::CredentialsValidator).to receive(:valid?).and_return(true)
@@ -326,131 +261,28 @@ RSpec.describe Integrations::Hook do
     end
   end
 
-  describe 'cloudflare realtimekit credential validation' do
+  describe 'apps that left the catalogue' do
     let(:account) { create(:account) }
-    let(:settings) { { 'account_id' => 'account_id', 'app_id' => 'app_id', 'api_token' => 'api_token' } }
 
-    it 'prevents saving a RealtimeKit hook with an invalid API token' do
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(false, :invalid_api_token))
+    %w[openai dyte not_an_app].each do |app_id|
+      it "does not accept a new #{app_id} hook" do
+        hook = build(:integrations_hook, account: account, app_id: app_id, settings: { 'api_key' => 'fixture-key' })
 
-      hook = build(:integrations_hook, :dyte, account: account, settings: settings)
-
-      expect(hook).not_to be_valid
-      expect(hook.errors[:base]).to include(I18n.t('errors.cloudflare.realtimekit.invalid_api_token'))
+        expect(hook).not_to be_valid
+        expect(hook.errors).to be_of_kind(:app_id, :inclusion)
+      end
     end
 
-    it 'prevents saving a RealtimeKit hook with an invalid account or missing token permissions' do
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(false, :invalid_account_or_permissions))
+    it 'keeps the hooks saved before usable' do
+      %i[openai dyte].each do |trait|
+        hook = described_class.find(create(:integrations_hook, trait, account: account).id)
 
-      hook = build(:integrations_hook, :dyte, account: account, settings: settings)
-
-      expect(hook).not_to be_valid
-      expect(hook.errors[:base]).to include(I18n.t('errors.cloudflare.realtimekit.invalid_account_or_permissions'))
+        expect(hook.app).to be_nil
+        expect(hook.feature_allowed?).to be true
+        expect(hook.disable).to be true
+        expect(hook.reload).to be_disabled
+        expect(hook.destroy).to be_truthy
+      end
     end
-
-    it 'prevents saving a RealtimeKit hook when the app is not found' do
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(false, :app_not_found))
-
-      hook = build(:integrations_hook, :dyte, account: account, settings: settings)
-
-      expect(hook).not_to be_valid
-      expect(hook.errors[:base]).to include(I18n.t('errors.cloudflare.realtimekit.app_not_found'))
-    end
-
-    it 'allows saving a RealtimeKit hook with valid credentials' do
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(true))
-
-      hook = build(:integrations_hook, :dyte, account: account, settings: settings)
-
-      expect(hook).to be_valid
-    end
-
-    it 'skips validation when an enabled RealtimeKit hook is saved without changing credentials' do
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(true))
-      hook = create(:integrations_hook, :dyte, account: account, settings: settings)
-
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(false, :invalid_api_token))
-      hook.settings['account_id'] = 'account_id'
-
-      expect(hook.save).to be true
-    end
-
-    it 'validates when a disabled RealtimeKit hook is re-enabled' do
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(true))
-      hook = create(:integrations_hook, :dyte, account: account, settings: settings)
-      hook.update!(status: :disabled)
-
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .with('account_id', 'app_id', 'api_token')
-        .and_return(cloudflare_validator_result(false, :invalid_api_token))
-
-      expect(hook.update(status: :enabled)).to be false
-      expect(hook.errors[:base]).to include(I18n.t('errors.cloudflare.realtimekit.invalid_api_token'))
-    end
-
-    it 'skips validation for disabled RealtimeKit hooks' do
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(true))
-      hook = create(:integrations_hook, :dyte, account: account, settings: settings)
-
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(false, :invalid_api_token))
-      hook.disable
-
-      expect(hook.reload).to be_disabled
-    end
-
-    it 'allows disabling a persisted legacy Dyte hook without RealtimeKit credentials' do
-      hook = build(:integrations_hook, :dyte, account: account, settings: { 'organization_id' => 'org_id', 'api_key' => 'dyte_api_key' })
-      hook.save!(validate: false)
-
-      allow(Integrations::Cloudflare::RealtimeKitCredentialsValidator).to receive(:validate)
-        .and_return(cloudflare_validator_result(false, :invalid_api_token))
-
-      expect(hook.disable).to be true
-      expect(hook.reload).to be_disabled
-    end
-
-    it 'allows re-enabling a persisted legacy Dyte hook without RealtimeKit credential validation' do
-      hook = build(:integrations_hook, :dyte, account: account, settings: { 'organization_id' => 'org_id', 'api_key' => 'dyte_api_key' })
-      hook.save!(validate: false)
-      hook.disable
-
-      expect(Integrations::Cloudflare::RealtimeKitCredentialsValidator).not_to receive(:validate)
-
-      expect(hook.update(status: :enabled)).to be true
-      expect(hook.reload).to be_enabled
-    end
-
-    it 'validates settings when a legacy Dyte hook settings payload is changed' do
-      hook = build(:integrations_hook, :dyte, account: account, settings: { 'organization_id' => 'org_id', 'api_key' => 'dyte_api_key' })
-      hook.save!(validate: false)
-
-      hook.settings = { 'account_id' => 'account_id' }
-
-      expect(hook).not_to be_valid
-      expect(hook.errors[:settings]).to include(': Invalid settings data')
-    end
-
-    it 'rejects new legacy Dyte hooks' do
-      hook = build(:integrations_hook, :dyte,
-                   account: account,
-                   status: :disabled,
-                   settings: { 'organization_id' => 'org_id', 'api_key' => 'dyte_api_key' })
-
-      expect(hook).not_to be_valid
-      expect(hook.errors[:settings]).to include(': Invalid settings data')
-    end
-  end
-
-  def cloudflare_validator_result(success, error = nil)
-    Integrations::Cloudflare::RealtimeKitCredentialsValidator::Result.new(success, error)
   end
 end

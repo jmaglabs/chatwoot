@@ -38,8 +38,4 @@ class Captain::ReplySuggestionService < Captain::BaseTaskService
   def event_name
     'reply_suggestion'
   end
-
-  def use_account_openai_hook?
-    true
-  end
 end

@@ -21,7 +21,9 @@ FactoryBot.define do
       end
     end
 
+    # The Dyte and OpenAI integrations were removed: these are hooks saved before that.
     trait :dyte do
+      to_create { |hook| hook.save!(validate: false) }
       app_id { 'dyte' }
       settings { { account_id: 'account_id', app_id: 'app_id', api_token: 'api_token' } }
     end
@@ -39,6 +41,7 @@ FactoryBot.define do
     end
 
     trait :openai do
+      to_create { |hook| hook.save!(validate: false) }
       app_id { 'openai' }
       settings { { api_key: 'api_key' } }
     end
