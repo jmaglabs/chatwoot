@@ -56,7 +56,7 @@ describe('McpConnectGuide', () => {
 
   it('links to the access that configures the AI agents, when the account has them', () => {
     expect(mountGuide().findComponent(RouterLinkStub).props('to')).toEqual({
-      name: 'crm_ai_agents_index',
+      name: 'settings_integrations_api_mcp',
       hash: '#external-ai',
     });
 

@@ -26,19 +26,31 @@ const integrationList = computed(
   () => getters['integrations/getAppIntegrations'].value
 );
 
+const { t } = useI18n();
+const router = useRouter();
+const { accountId, accountScopedRoute } = useAccount();
+
+// Pages of this system shown first, next to the apps from the server.
+const systemItems = computed(() => [
+  {
+    id: 'api_mcp',
+    icon: 'i-lucide-bot',
+    name: t('INTEGRATION_SETTINGS.API_MCP.NAME'),
+    description: t('INTEGRATION_SETTINGS.API_MCP.DESCRIPTION'),
+    to: accountScopedRoute('settings_integrations_api_mcp'),
+  },
+]);
+
 const filteredIntegrationList = computed(() => {
+  const items = [...systemItems.value, ...integrationList.value];
   const query = searchQuery.value.trim();
-  if (!query) return integrationList.value;
-  return picoSearch(integrationList.value, query, ['name', 'description']);
+  if (!query) return items;
+  return picoSearch(items, query, ['name', 'description']);
 });
 
 onMounted(() => {
   store.dispatch('integrations/get');
 });
-
-const { t } = useI18n();
-const router = useRouter();
-const { accountId } = useAccount();
 
 usePageCommands(() =>
   recordCommands({
@@ -94,6 +106,8 @@ usePageCommands(() =>
             :name="item.name"
             :description="item.description"
             :enabled="item.enabled"
+            :icon="item.icon"
+            :to="item.to"
           />
         </div>
       </div>

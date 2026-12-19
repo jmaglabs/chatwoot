@@ -8,14 +8,14 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { MCP_SECTION_ID, ROUTES } from '../../../crm/aiAgents/helpers';
+import { MCP_ROUTE, MCP_SECTION_ID } from '../../../crm/aiAgents/helpers';
 
 const { t } = useI18n();
 const { accountScopedRoute, isModuleOn } = useAccount();
 
-// Configuring the AI agents is another access, in the AI agents page.
+// Configuring the AI agents is another access, in Integrations > API e MCP.
 const agentsRoute = computed(() => ({
-  ...accountScopedRoute(ROUTES.INDEX),
+  ...accountScopedRoute(MCP_ROUTE),
   hash: `#${MCP_SECTION_ID}`,
 }));
 

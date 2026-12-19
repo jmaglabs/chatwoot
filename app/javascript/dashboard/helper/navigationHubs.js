@@ -505,6 +505,7 @@ export const NAV_HUB_ITEMS = [
     activeOn: [
       'settings_applications_integration',
       'settings_integrations_dashboard_apps',
+      'settings_integrations_api_mcp',
       'settings_integrations_slack',
       'settings_integrations_linear',
       'settings_integrations_notion',

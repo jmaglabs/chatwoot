@@ -25,6 +25,16 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Pages of this system (not apps from the server list): an icon instead of
+  // a logo, their own route and no on/off status.
+  icon: {
+    type: String,
+    default: '',
+  },
+  to: {
+    type: Object,
+    default: null,
+  },
 });
 
 const getters = useStoreGetters();
@@ -47,8 +57,10 @@ const SVG_LOGOS = ['stripe', 'external_contact_lookup'];
 const isSvgLogo = computed(() => SVG_LOGOS.includes(props.id));
 const logoExtension = computed(() => (isSvgLogo.value ? 'svg' : 'png'));
 
-const actionURL = computed(() =>
-  frontendURL(`accounts/${accountId.value}/settings/integrations/${props.id}`)
+const actionURL = computed(
+  () =>
+    props.to ||
+    frontendURL(`accounts/${accountId.value}/settings/integrations/${props.id}`)
 );
 </script>
 
@@ -57,7 +69,13 @@ const actionURL = computed(() =>
     class="flex flex-col flex-1 p-4 m-px outline outline-n-container outline-1 bg-n-card rounded-xl"
   >
     <div class="flex items-start justify-between">
-      <div class="flex h-12 w-12 mb-2">
+      <div
+        v-if="icon"
+        class="flex items-center justify-center mb-2 border shadow-sm size-12 rounded-md border-n-weak bg-n-alpha-3"
+      >
+        <span :class="icon" class="size-6 text-n-slate-12" />
+      </div>
+      <div v-else class="flex h-12 w-12 mb-2">
         <img
           :src="`/dashboard/images/integrations/${id}.${logoExtension}`"
           :alt="name"
@@ -76,6 +94,7 @@ const actionURL = computed(() =>
         />
       </div>
       <Label
+        v-if="!icon"
         :label="integrationStatus"
         :color="integrationStatusColor"
         compact
