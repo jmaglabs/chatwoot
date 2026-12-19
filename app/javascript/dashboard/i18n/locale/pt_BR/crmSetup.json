@@ -106,6 +106,7 @@
     },
     "DONE": {
       "TITLE": "Tudo certo por aqui",
+      "TITLE_PENDING": "Confira o que falta",
       "HELP": "Confira o que já está pronto e o que falta para a IA começar a atender.",
       "CHECK_CHANNELS": "Canais conectados",
       "CHECK_KEY": "Key da IA salva",

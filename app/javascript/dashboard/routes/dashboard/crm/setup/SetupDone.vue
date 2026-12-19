@@ -32,6 +32,12 @@ const checks = computed(() => [
   },
 ]);
 
+// Optional items do not count: the title only says "all set" when nothing
+// required is missing.
+const allDone = computed(() =>
+  checks.value.every(check => check.done || check.optional)
+);
+
 const nextSteps = computed(() => [
   t('CRM_SETUP.DONE.NEXT_TEST'),
   t('CRM_SETUP.DONE.NEXT_INBOX'),
@@ -43,8 +49,15 @@ const nextSteps = computed(() => [
 <template>
   <section class="flex flex-col gap-4" data-testid="setup-done">
     <div class="flex flex-col gap-1 min-w-0">
-      <h2 class="mb-0 text-heading-2 text-n-slate-12 break-words">
-        {{ t('CRM_SETUP.DONE.TITLE') }}
+      <h2
+        class="mb-0 text-heading-2 text-n-slate-12 break-words"
+        data-testid="setup-done-title"
+      >
+        {{
+          allDone
+            ? t('CRM_SETUP.DONE.TITLE')
+            : t('CRM_SETUP.DONE.TITLE_PENDING')
+        }}
       </h2>
       <p class="mb-0 text-body-main text-n-slate-11 break-words">
         {{ t('CRM_SETUP.DONE.HELP') }}
