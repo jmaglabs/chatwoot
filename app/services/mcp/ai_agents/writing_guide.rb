@@ -33,10 +33,10 @@ class Mcp::AiAgents::WritingGuide
     'prompt by themselves and may change.',
     'Only promise what the agent can do: an action works only if its capability is on. It cannot look anything up outside this prompt, ' \
     'open links, send files or see other conversations.',
+    'The routing_description of an agent decides when other agents pass it a conversation, and is the first text of its subject in a ' \
+    'router: write there the subjects it takes care of.',
     'Audios and photos of the customer are read only with hear_audio and see_images on, and only by a provider and model that take them ' \
     '(takes_audio in list_options). When one cannot be read, a person is called: do not write instructions about it.',
-    'Between triage and specialists, the routing_description of the target decides when it receives a conversation: write there the ' \
-    'subjects it takes care of.',
     'Never put passwords, keys or data of a customer in instructions or articles.',
     'After a change, read the runs that failed and, if you are allowed to, test the draft with a few made-up messages before you say ' \
     'that it is ready.'
@@ -86,6 +86,8 @@ class Mcp::AiAgents::WritingGuide
       'handoff ends the turn of the agent: the customer receives handoff_message, not the answer of the model.',
       'Each inbox has a limit of AI answers per conversation (ai_reply_limit in list_options); after it the conversation goes to a ' \
       'person. With the permission to publish, set_inbox_ai_reply_limit changes it.',
+      'An inbox is answered by one agent or by a router, which only chooses the agent of each message by subject and never writes to the ' \
+      'customer. An administrator sets routers up in Chatwoot.',
       'transfer_to_agent makes the other agent answer the same customer message, with its own instructions.',
       'provide_case_answer appears by itself when the team asked the customer something in a case.'
     ]

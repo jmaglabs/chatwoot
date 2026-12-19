@@ -27,7 +27,7 @@ describe('accountModules', () => {
       .filter(feature => feature.module)
       .map(feature => feature.name);
     expect([...ACCOUNT_MODULE_FLAGS].sort()).toEqual([...moduleNames].sort());
-    expect(ACCOUNT_MODULE_FLAGS).toHaveLength(39);
+    expect(ACCOUNT_MODULE_FLAGS).toHaveLength(40);
     expect(isAccountModuleFlag(FEATURE_FLAGS.CRM_ADS)).toBe(true);
     expect(isAccountModuleFlag(FEATURE_FLAGS.HELP_CENTER)).toBe(true);
     expect(isAccountModuleFlag(FEATURE_FLAGS.CHANNEL_WHATSAPP_WAHA)).toBe(true);

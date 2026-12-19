@@ -1,8 +1,7 @@
 # Wires CRM AI agents to conversation events: customer messages schedule an
 # answer, a human public reply takes the conversation over (pausing the AI, or
 # attending the open alert of a handoff), and resolving a conversation gives it
-# back to the AI for the next contact (starting again with the inbox triage
-# agent).
+# back to the AI for the next contact (starting from the beginning again).
 class CrmAiAgentListener < BaseListener
   def message_created(event)
     message = extract_message_and_account(event)[0]
@@ -44,6 +43,8 @@ class CrmAiAgentListener < BaseListener
     return unless AccountModules.enabled?(message.account, 'ai_agents')
     return if message.content.blank? && !media_read?(message.account)
     return unless Crm::AiAgents.active_for_inbox?(message.inbox)
+    # The chatbot answers first and calls the AI when it is its turn.
+    return if Crm::Chatbots.in_charge?(message.conversation)
 
     Crm::AiAgents::MessageJob.set(wait: Crm::AiAgents::MessageJob::DEBOUNCE).perform_later(message.id)
   end

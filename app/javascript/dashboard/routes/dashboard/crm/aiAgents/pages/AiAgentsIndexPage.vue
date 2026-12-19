@@ -14,11 +14,11 @@ import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { providerName } from '../../../settings/crmAi/helpers';
 import { ROUTES, apiErrorMessage, channelName } from '../helpers';
 
-// Internal AI agents (triage and specialists). The knowledge base they all
-// read and the costs are pages of their own, the keys of the AI providers are in
-// Settings > Inteligência artificial and the conversations they passed to
-// people are in the Central de alertas. External bots (webhook, API or MCP)
-// stay in Settings > Bots; each inbox uses one or the other.
+// Internal AI agents. The routers that choose between them, the knowledge base
+// they all read and the costs are pages of their own, the keys of the AI
+// providers are in Settings > Inteligência artificial and the conversations they
+// passed to people are in the Central de alertas. External bots (webhook, API or
+// MCP) stay in Settings > Bots; each inbox uses one or the other.
 const { t } = useI18n();
 const router = useRouter();
 const { accountScopedRoute } = useAccount();
@@ -78,12 +78,20 @@ const removeAgent = async agent => {
   }
 };
 
-const inboxesText = agent =>
-  agent.inboxes?.length
-    ? agent.inboxes
-        .map(inbox => `${inbox.name} (${channelName(inbox.channel_type)})`)
-        .join(', ')
-    : t('CRM_AI_AGENTS.LIST.NO_INBOXES');
+// Where it answers: in its own inboxes, by the choice of a router, or nowhere.
+const placesText = agent => {
+  const places = (agent.inboxes || []).map(
+    inbox => `${inbox.name} (${channelName(inbox.channel_type)})`
+  );
+  if (agent.routers?.length) {
+    places.push(
+      t('CRM_AI_AGENTS.LIST.ROUTERS', {
+        names: agent.routers.map(item => item.name).join(', '),
+      })
+    );
+  }
+  return places.join(' · ') || t('CRM_AI_AGENTS.LIST.NO_INBOXES');
+};
 
 const routesText = agent =>
   agent.routes?.length
@@ -100,11 +108,6 @@ const draftLabel = agent =>
 const modelText = agent =>
   [providerName(agent.provider), agent.model].filter(Boolean).join(' · ') ||
   t('CRM_AI_AGENTS.LIST.NO_MODEL');
-
-const roleLabel = agent =>
-  agent.role === 'triage'
-    ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
-    : t('CRM_AI_AGENTS.ROLES.SPECIALIST');
 
 onMounted(load);
 </script>
@@ -185,17 +188,6 @@ onMounted(load);
                   {{ agent.name }}
                 </span>
                 <span
-                  data-testid="ai-agent-role"
-                  class="px-2 py-0.5 text-xs rounded-full"
-                  :class="
-                    agent.role === 'triage'
-                      ? 'bg-n-violet-3 text-n-violet-11'
-                      : 'bg-n-teal-3 text-n-teal-11'
-                  "
-                >
-                  {{ roleLabel(agent) }}
-                </span>
-                <span
                   v-if="!agent.enabled"
                   data-testid="ai-agent-off"
                   class="px-2 py-0.5 text-xs rounded-full bg-n-slate-3 text-n-slate-11"
@@ -222,7 +214,7 @@ onMounted(load);
                 </span>
               </span>
               <span class="text-xs break-words text-n-slate-11">
-                {{ inboxesText(agent) }}
+                {{ placesText(agent) }}
               </span>
               <span
                 data-testid="ai-agent-model"

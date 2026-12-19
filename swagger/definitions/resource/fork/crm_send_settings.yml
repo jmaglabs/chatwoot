@@ -1,0 +1,50 @@
+type: object
+properties:
+  opt_out_keywords:
+    type: array
+    description: Palavras que tiram o cliente dos envios automáticos
+    items:
+      type: string
+      example: SAIR
+  default_keywords:
+    type: array
+    description: Palavras padrão para sair da lista
+    items:
+      type: string
+      example: SAIR
+  opt_out_enabled:
+    type: boolean
+    description: Se o cliente pode sair da lista por palavra-chave
+    example: true
+  paused:
+    type: boolean
+    description: Se os envios automáticos estão pausados
+    example: false
+  paused_at:
+    type:
+      - string
+      - 'null'
+    description: Data em que foi pausado
+  pause_reason:
+    type:
+      - string
+      - 'null'
+    description: Motivo da pausa, ou nulo
+  paused_by:
+    type:
+      - object
+      - 'null'
+    description: Quem pausou, ou nulo
+  queued_count:
+    type: integer
+    description: Envios esperando a vez
+    example: 0
+  opted_out_count:
+    type: integer
+    description: Contatos que pediram para não receber
+    example: 0
+  updated_at:
+    type:
+      - string
+      - 'null'
+    description: Data da última alteração

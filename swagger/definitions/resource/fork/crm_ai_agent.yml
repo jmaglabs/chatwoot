@@ -1,0 +1,166 @@
+type: object
+properties:
+  payload:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Assistente de vendas
+      role:
+        type: string
+        description: 'Função: `triage` (recebe e encaminha) ou `specialist` (atende um assunto)'
+        example: triage
+      enabled:
+        type: boolean
+        description: Se está ligado
+        example: true
+      provider:
+        type: string
+        description: Provedor
+        example: openai
+      model:
+        type: string
+        description: Modelo de IA
+        example: gpt-6-luna
+      provider_ready:
+        type: boolean
+        description: Se o provedor escolhido tem chave e pode ser usado
+        example: true
+      routing_description:
+        type:
+          - string
+          - 'null'
+        description: Quando encaminhar conversas para este agente
+        example: Recebe todo cliente
+      instructions:
+        type:
+          - string
+          - 'null'
+        description: Instruções do agente
+        example: Seja breve.
+      knowledge_scope:
+        type: string
+        description: 'O que o agente lê da Base: `all` (tudo) ou `selected` (só o escolhido)'
+        example: selected
+      knowledge_item_ids:
+        type: array
+        description: IDs dos textos da Base que o agente lê
+        items:
+          type: integer
+          example: 1
+      knowledge_file_ids:
+        type: array
+        description: IDs dos arquivos da Base que o agente lê
+        items:
+          type: integer
+      capabilities:
+        type: array
+        description: 'O que o agente pode fazer: `handoff`, `move_card`, `open_case`, `schedule_followup`'
+        items:
+          type: string
+          example: handoff
+      handoff_team_id:
+        type:
+          - integer
+          - 'null'
+        description: ID do time que recebe as conversas
+        example: 12
+      handoff_team_name:
+        type:
+          - string
+          - 'null'
+        description: Nome do time que recebe as conversas
+        example: Comercial
+      handoff_assignee_id:
+        type:
+          - integer
+          - 'null'
+        description: ID da pessoa que recebe as conversas
+        example: 12
+      handoff_assignee_name:
+        type:
+          - string
+          - 'null'
+        description: Nome da pessoa que recebe as conversas
+        example: Ana Souza
+      handoff_message:
+        type:
+          - string
+          - 'null'
+        description: Mensagem enviada ao cliente ao passar para uma pessoa
+        example: Um momento.
+      agent_bot_id:
+        type: integer
+        description: ID do robô que envia as respostas deste agente
+        example: 12
+      inboxes:
+        type: array
+        description: Caixas de entrada
+        items:
+          type: object
+          properties:
+            id:
+              type: integer
+              description: ID
+            name:
+              type: string
+              description: Nome
+            channel_type:
+              type: string
+              description: Tipo do canal
+      inbox_ids:
+        type: array
+        description: IDs das caixas de entrada
+        items:
+          type: integer
+      routes:
+        type: array
+        description: Agentes para quem este encaminha
+        items:
+          type: object
+          properties:
+            id:
+              type: integer
+              description: ID
+            name:
+              type: string
+              description: Nome
+      route_agent_ids:
+        type: array
+        description: IDs dos agentes para quem este encaminha
+        items:
+          type: integer
+      created_at:
+        type: string
+        description: Data de criação
+        example: '2025-12-19T14:30:00Z'
+      updated_at:
+        type: string
+        description: Data da última alteração
+        example: '2025-12-19T14:30:00Z'
+      published_version:
+        type: integer
+        description: Número da versão publicada
+        example: 1
+      has_draft:
+        type: boolean
+        description: Se tem rascunho não publicado
+        example: false
+      draft_by_mcp:
+        type:
+          - string
+          - 'null'
+        description: Nome do acesso MCP que escreveu o rascunho, ou nulo
+      hear_audio:
+        type: boolean
+        description: Se o agente ouve áudios
+        example: false
+      see_images:
+        type: boolean
+        description: Se o agente vê fotos
+        example: false

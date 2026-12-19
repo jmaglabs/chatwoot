@@ -1,0 +1,48 @@
+type: object
+properties:
+  payload:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Política de trocas.docx
+      kind:
+        type: string
+        description: Tipo
+        example: docx
+      byte_size:
+        type: integer
+        description: Tamanho do arquivo, em bytes
+        example: 723
+      status:
+        type: string
+        description: Situação
+        example: reading
+      failure:
+        type:
+          - string
+          - 'null'
+        description: Motivo de o arquivo não ter sido lido, ou nulo
+      active:
+        type: boolean
+        description: Se está ligado
+        example: true
+      pages:
+        type:
+          - integer
+          - 'null'
+        description: Páginas do arquivo, ou nulo
+      image_pages:
+        type:
+          - integer
+          - 'null'
+        description: Páginas que eram imagem, lidas pela IA
+      created_at:
+        type: integer
+        description: Data de criação
+        example: 1766154600

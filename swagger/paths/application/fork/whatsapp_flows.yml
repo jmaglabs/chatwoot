@@ -1,0 +1,1300 @@
+whatsapp_flows:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - WhatsApp Flows
+    operationId: listar-formularios-do-whatsapp
+    summary: Listar formulários da conta
+    description: Lista os formulários (Flows) de todas as caixas do WhatsApp oficial.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      inbox_id:
+                        type: integer
+                        description: ID da caixa de entrada
+                        example: 3
+                      flow_id:
+                        type: string
+                        description: ID do follow-up
+                        example: '501'
+                      name:
+                        type: string
+                        description: Nome
+                        example: Cadastro
+                      status:
+                        type: string
+                        description: Situação
+                        example: PUBLISHED
+                      categories:
+                        type: array
+                        description: Categorias do formulário
+                        items:
+                          type: string
+                          example: SIGN_UP
+                      json_version:
+                        type:
+                          - string
+                          - 'null'
+                        description: Versão do formato das telas, ou nulo
+                      validation_errors:
+                        type: array
+                        description: Erros que a Meta encontrou nas telas
+                        items:
+                          type: object
+                      screens:
+                        type: array
+                        description: Telas do formulário
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              description: ID do registro
+                              example: WELCOME
+                            title:
+                              type: string
+                              description: Título
+                              example: Boas-vindas
+                      field_labels:
+                        type: object
+                        description: Nome de cada campo do formulário
+                        properties:
+                          plan:
+                            type: string
+                            description: Exemplo de campo
+                            example: Plano
+                          email:
+                            type: string
+                            description: Exemplo de campo
+                            example: E-mail
+                          full_name:
+                            type: string
+                            description: Exemplo de campo
+                            example: Nome completo
+                      field_options:
+                        type: object
+                        description: Opções dos campos de escolha
+                        properties:
+                          plan:
+                            type: object
+                            description: Exemplo de campo de escolha
+                            properties:
+                              1_pro:
+                                type: string
+                                description: Exemplo de opção
+                                example: Profissional
+                              0_basic:
+                                type: string
+                                description: Exemplo de opção
+                                example: Básico
+                      contact_mapping:
+                        type: object
+                        description: Campo do contato que cada resposta do formulário preenche
+                      synced_at:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Última cópia dos dados da Meta
+                        example: 1766154600
+                      has_local_pages:
+                        type: boolean
+                        description: Se as telas estão guardadas neste sistema
+                        example: false
+                      pages_pending:
+                        type: boolean
+                        description: Se as telas mudaram aqui e ainda não foram aceitas pela Meta
+                        example: false
+                      lead_rules:
+                        type: array
+                        description: Regras de leads que usam este formulário
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: ID
+                            name:
+                              type: string
+                              description: Nome
+                      inbox_name:
+                        type: string
+                        description: Nome da caixa de entrada
+                        example: WhatsApp Vendas
+                inboxes:
+                  type: array
+                  description: Caixas de entrada
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: WhatsApp Vendas
+                      phone_number:
+                        type: string
+                        description: Telefone
+                        example: '+5511999990000'
+                      meta_token_rejected:
+                        type: boolean
+                        description: Se a Meta recusou o acesso da caixa
+                        example: false
+                      synced_at:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Última cópia dos dados da Meta
+                        example: 1766154600
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_whatsapp_flows:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  get:
+    tags:
+      - WhatsApp Flows
+    operationId: listar-formularios-da-caixa
+    summary: Listar formulários da caixa
+    description: Lista os formulários copiados da Meta para esta caixa.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      inbox_id:
+                        type: integer
+                        description: ID da caixa de entrada
+                        example: 3
+                      flow_id:
+                        type: string
+                        description: ID do follow-up
+                        example: '501'
+                      name:
+                        type: string
+                        description: Nome
+                        example: Cadastro
+                      status:
+                        type: string
+                        description: Situação
+                        example: PUBLISHED
+                      categories:
+                        type: array
+                        description: Categorias do formulário
+                        items:
+                          type: string
+                          example: SIGN_UP
+                      json_version:
+                        type:
+                          - string
+                          - 'null'
+                        description: Versão do formato das telas, ou nulo
+                      validation_errors:
+                        type: array
+                        description: Erros que a Meta encontrou nas telas
+                        items:
+                          type: object
+                      screens:
+                        type: array
+                        description: Telas do formulário
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              description: ID do registro
+                              example: WELCOME
+                            title:
+                              type: string
+                              description: Título
+                              example: Boas-vindas
+                      field_labels:
+                        type: object
+                        description: Nome de cada campo do formulário
+                        properties:
+                          plan:
+                            type: string
+                            description: Exemplo de campo
+                            example: Plano
+                          email:
+                            type: string
+                            description: Exemplo de campo
+                            example: E-mail
+                          full_name:
+                            type: string
+                            description: Exemplo de campo
+                            example: Nome completo
+                      field_options:
+                        type: object
+                        description: Opções dos campos de escolha
+                        properties:
+                          plan:
+                            type: object
+                            description: Exemplo de campo de escolha
+                            properties:
+                              1_pro:
+                                type: string
+                                description: Exemplo de opção
+                                example: Profissional
+                              0_basic:
+                                type: string
+                                description: Exemplo de opção
+                                example: Básico
+                      contact_mapping:
+                        type: object
+                        description: Campo do contato que cada resposta do formulário preenche
+                      synced_at:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Última cópia dos dados da Meta
+                        example: 1766154600
+                      has_local_pages:
+                        type: boolean
+                        description: Se as telas estão guardadas neste sistema
+                        example: false
+                      pages_pending:
+                        type: boolean
+                        description: Se as telas mudaram aqui e ainda não foram aceitas pela Meta
+                        example: false
+                      lead_rules:
+                        type: array
+                        description: Regras de leads que usam este formulário
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: ID do registro
+                              example: 12
+                            name:
+                              type: string
+                              description: Nome
+                              example: Leads do Flow
+                            active:
+                              type: boolean
+                              description: Se está ligado
+                              example: true
+                synced_at:
+                  type: integer
+                  description: Última cópia dos dados da Meta
+                  example: 1766154600
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - WhatsApp Flows
+    operationId: criar-formulario
+    summary: Criar formulário
+    description: Cria um formulário em rascunho na Meta.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - categories
+            properties:
+              name:
+                type: string
+                description: Nome, como aparece na Meta
+                example: Cadastro de clientes
+              categories:
+                type: array
+                items:
+                  type: string
+                description: 'Assuntos: `SIGN_UP`, `SIGN_IN`, `APPOINTMENT_BOOKING`, `LEAD_GENERATION`, `CONTACT_US`, `CUSTOMER_SUPPORT`, `SURVEY` ou `OTHER`'
+                example:
+                  - LEAD_GENERATION
+              clone_flow_id:
+                type: integer
+                description: ID de um formulário desta caixa para copiar
+                example: 6
+          example:
+            name: Cadastro de clientes
+            categories:
+              - LEAD_GENERATION
+    responses:
+      '200':
+        description: Formulário criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_flows_sync:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  post:
+    tags:
+      - WhatsApp Flows
+    operationId: copiar-formularios-da-meta
+    summary: Copiar formulários da Meta
+    description: Lê de novo na Meta a lista de formulários da caixa.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Lista atualizada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      inbox_id:
+                        type: integer
+                        description: ID da caixa de entrada
+                        example: 3
+                      flow_id:
+                        type: string
+                        description: ID do follow-up
+                        example: '501'
+                      name:
+                        type: string
+                        description: Nome
+                        example: Cadastro
+                      status:
+                        type: string
+                        description: Situação
+                        example: PUBLISHED
+                      categories:
+                        type: array
+                        description: Categorias do formulário
+                        items:
+                          type: string
+                          example: SIGN_UP
+                      json_version:
+                        type:
+                          - string
+                          - 'null'
+                        description: Versão do formato das telas, ou nulo
+                      validation_errors:
+                        type: array
+                        description: Erros que a Meta encontrou nas telas
+                        items:
+                          type: object
+                      screens:
+                        type: array
+                        description: Telas do formulário
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              description: ID do registro
+                              example: WELCOME
+                            title:
+                              type: string
+                              description: Título
+                              example: Boas-vindas
+                      field_labels:
+                        type: object
+                        description: Nome de cada campo do formulário
+                        properties:
+                          plan:
+                            type: string
+                            description: Exemplo de campo
+                            example: Plano
+                          email:
+                            type: string
+                            description: Exemplo de campo
+                            example: E-mail
+                          full_name:
+                            type: string
+                            description: Exemplo de campo
+                            example: Nome completo
+                      field_options:
+                        type: object
+                        description: Opções dos campos de escolha
+                        properties:
+                          plan:
+                            type: object
+                            description: Exemplo de campo de escolha
+                            properties:
+                              1_pro:
+                                type: string
+                                description: Exemplo de opção
+                                example: Profissional
+                              0_basic:
+                                type: string
+                                description: Exemplo de opção
+                                example: Básico
+                      contact_mapping:
+                        type: object
+                        description: Campo do contato que cada resposta do formulário preenche
+                      synced_at:
+                        type: integer
+                        description: Última cópia dos dados da Meta
+                        example: 1766154600
+                      has_local_pages:
+                        type: boolean
+                        description: Se as telas estão guardadas neste sistema
+                        example: false
+                      pages_pending:
+                        type: boolean
+                        description: Se as telas mudaram aqui e ainda não foram aceitas pela Meta
+                        example: false
+                      lead_rules:
+                        type: array
+                        description: Regras de leads que usam este formulário
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: ID
+                            name:
+                              type: string
+                              description: Nome
+                synced_at:
+                  type: integer
+                  description: Última cópia dos dados da Meta
+                  example: 1766154600
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_whatsapp_flows_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID do formulário neste sistema
+      schema:
+        type: integer
+  patch:
+    tags:
+      - WhatsApp Flows
+    operationId: ligar-respostas-ao-contato
+    summary: Copiar respostas para o contato
+    description: Escolhe quais respostas do formulário são copiadas para o contato.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - contact_mapping
+            properties:
+              contact_mapping:
+                type: object
+                description: 'A chave é o campo do formulário e o valor é o campo do contato: `name`, `email`, `phone` ou `custom_attribute:chave`.'
+                additionalProperties:
+                  type: string
+                example:
+                  nome_completo: name
+                  email: email
+    responses:
+      '200':
+        description: Escolha gravada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - WhatsApp Flows
+    operationId: excluir-formulario
+    summary: Excluir formulário
+    description: Exclui um rascunho, ou aposenta e esconde um publicado. As regras de leads que usam o formulário são desligadas, e os nomes delas voltam na resposta.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: status
+        in: query
+        description: Situação que você viu. Se o formulário mudou depois, nada é excluído. Sem valor, `DRAFT`
+        schema:
+          type: string
+          example: DRAFT
+    responses:
+      '200':
+        description: Formulário excluído
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deactivated_lead_rules:
+                  type: array
+                  description: Nomes das regras de leads que foram desligadas junto
+                  items:
+                    type: string
+                    example: Leads do Flow
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_flows_flow_json:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID do formulário neste sistema
+      schema:
+        type: integer
+  get:
+    tags:
+      - WhatsApp Flows
+    operationId: ver-telas-do-formulario
+    summary: Ver telas do formulário
+    description: Devolve o Flow JSON, o arquivo da Meta que descreve as telas.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: source
+        in: query
+        description: Com `local`, usa só a cópia deste sistema, sem falar com a Meta
+        schema:
+          type: string
+          enum:
+            - local
+          example: local
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                flow_json:
+                  type:
+                    - string
+                    - 'null'
+                  description: Telas do formulário, em texto JSON no formato da Meta
+                  example: |-
+                    {
+                      "version": "7.3",
+                      "screens": []
+                    }
+                pending:
+                  type: boolean
+                  description: Se as telas ainda não foram aceitas pela Meta
+                  example: false
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_flows_upload_json:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID do formulário neste sistema
+      schema:
+        type: integer
+  post:
+    tags:
+      - WhatsApp Flows
+    operationId: enviar-telas-do-formulario
+    summary: Enviar telas do formulário
+    description: Troca as telas de um formulário em rascunho. `validation_errors` traz o que a Meta pede para corrigir.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - flow_json
+            properties:
+              flow_json:
+                type: string
+                description: Flow JSON inteiro, como texto
+                example: '{"version": "7.0", "screens": []}'
+    responses:
+      '200':
+        description: Telas enviadas
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_flows_publish:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID do formulário neste sistema
+      schema:
+        type: integer
+  post:
+    tags:
+      - WhatsApp Flows
+    operationId: publicar-formulario
+    summary: Publicar formulário
+    description: Publica o formulário na Meta. Depois disso ele não volta a ser rascunho.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Formulário publicado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_flows_deprecate:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID do formulário neste sistema
+      schema:
+        type: integer
+  post:
+    tags:
+      - WhatsApp Flows
+    operationId: aposentar-formulario
+    summary: Aposentar formulário
+    description: Tira de uso um formulário publicado. Não dá para desfazer.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Formulário aposentado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, há dados inválidos ou a Meta recusou. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+conversations_whatsapp_flows:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+  get:
+    tags:
+      - WhatsApp Flows
+    operationId: listar-formularios-para-a-conversa
+    summary: Listar formulários para a conversa
+    description: Formulários publicados que dá para enviar nesta conversa.
+    x-new: true
+    x-permission: agent
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                can_reply:
+                  type: boolean
+                  description: Se dá para enviar mensagem livre ao cliente agora
+                  example: true
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      flow_id:
+                        type: string
+                        description: ID do follow-up
+                        example: '100001'
+                      name:
+                        type: string
+                        description: Nome
+                        example: Cadastro
+                      status:
+                        type: string
+                        description: Situação
+                        example: PUBLISHED
+                      categories:
+                        type: array
+                        description: Categorias do formulário
+                        items:
+                          type: string
+                          example: SIGN_UP
+                      screens:
+                        type: array
+                        description: Telas do formulário
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              description: ID do registro
+                              example: WELCOME
+                            title:
+                              type: string
+                              description: Título
+                              example: Boas-vindas
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - WhatsApp Flows
+    operationId: enviar-formulario
+    summary: Enviar formulário ao cliente
+    description: Envia um formulário publicado na conversa.
+    x-new: true
+    x-permission: agent
+    x-module: whatsapp_flows
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - whatsapp_flow_id
+              - body
+              - cta
+            properties:
+              whatsapp_flow_id:
+                type: integer
+                description: ID do formulário neste sistema
+                example: 6
+              body:
+                type: string
+                description: Texto da mensagem
+                example: Preencha seu cadastro para continuar
+              cta:
+                type: string
+                description: Texto do botão
+                example: Abrir cadastro
+              header:
+                type: string
+                description: Título
+                example: Cadastro
+              footer:
+                type: string
+                description: Rodapé
+                example: Leva 1 minuto
+              screen:
+                type: string
+                description: Tela que abre primeiro
+                example: CADASTRO
+              data:
+                type: object
+                description: Dados para preencher a primeira tela
+                additionalProperties: true
+                example:
+                  nome: Ana Souza
+    responses:
+      '200':
+        description: Mensagem criada
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  description: ID do registro
+                  example: 12
+                content:
+                  type: string
+                  description: Texto
+                  example: Preencha
+                inbox_id:
+                  type: integer
+                  description: ID da caixa de entrada
+                  example: 3
+                conversation_id:
+                  type: integer
+                  description: Número da conversa
+                  example: 128
+                message_type:
+                  type: integer
+                  description: Tipo da mensagem
+                  example: 1
+                content_type:
+                  type: string
+                  description: Tipo do conteúdo
+                  example: text
+                status:
+                  type: string
+                  description: Situação
+                  example: sent
+                content_attributes:
+                  type: object
+                  description: Dados extras da mensagem
+                  properties:
+                    whatsapp_flow:
+                      type: object
+                      description: Formulário enviado
+                      properties:
+                        whatsapp_flow_id:
+                          type: integer
+                          description: ID do formulário
+                          example: 12
+                        flow_id:
+                          type: string
+                          description: ID do formulário na Meta
+                          example: '100004'
+                        name:
+                          type: string
+                          description: Nome
+                          example: Cadastro
+                        flow_token:
+                          type: string
+                          description: Código deste envio
+                          example: cwflow.100004.8e14c74a4144
+                        cta:
+                          type: string
+                          description: Texto do botão
+                          example: Abrir
+                        screen:
+                          type: string
+                          description: Primeira tela aberta
+                          example: WELCOME
+                        data:
+                          type: object
+                          description: Dados extras
+                          properties:
+                            origem:
+                              type: string
+                              description: Exemplo de dado enviado para a primeira tela
+                              example: chat
+                        via:
+                          type: string
+                          description: Por onde foi enviado
+                          example: interactive
+                created_at:
+                  type: integer
+                  description: Data de criação
+                  example: 1766154600
+                private:
+                  type: boolean
+                  description: Se é nota interna
+                  example: false
+                source_id:
+                  type:
+                    - integer
+                    - 'null'
+                  description: ID de origem
+                sender:
+                  type: object
+                  description: Quem enviou
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    name:
+                      type: string
+                      description: Nome
+                      example: Ana Souza
+                    available_name:
+                      type: string
+                      description: Nome mostrado aos clientes
+                      example: Ana Souza
+                    avatar_url:
+                      type: string
+                      description: Endereço da foto
+                      example: ''
+                    type:
+                      type: string
+                      description: Tipo
+                      example: user
+                    availability_status:
+                      type: string
+                      description: 'Disponibilidade: `online`, `busy` ou `offline`'
+                      example: offline
+                    thumbnail:
+                      type: string
+                      description: Endereço da foto
+                      example: ''
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A janela de atendimento está fechada, ou há dados inválidos. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

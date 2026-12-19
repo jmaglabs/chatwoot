@@ -1,0 +1,84 @@
+type: object
+properties:
+  configured:
+    type: boolean
+    description: Se já está configurado
+    example: true
+  callback_url:
+    type: string
+    description: Endereço de retorno para cadastrar no Google
+    example: https://exemplo.com.br/arquivo
+  connected:
+    type: boolean
+    description: Se está conectado
+    example: false
+  connected_at:
+    type:
+      - string
+      - 'null'
+    description: Quando foi conectado
+    example: '2025-12-19T14:30:00Z'
+  connected_by:
+    type:
+      - string
+      - 'null'
+    description: Quem conectou
+    example: Ana Souza
+  token_status:
+    type: string
+    description: Situação do acesso
+    example: missing
+  token_error:
+    type:
+      - string
+      - 'null'
+    description: Erro do acesso, ou nulo
+  ads:
+    type: object
+    description: Anúncios
+    properties:
+      accounts:
+        type: array
+        description: Contas de anúncios ligadas
+        items:
+          type: object
+          properties:
+            external_id:
+              type: string
+              description: ID na plataforma de anúncios
+              example: '900000001'
+            name:
+              type: string
+              description: Nome
+              example: Conta Loja Exemplo
+            currency:
+              type: string
+              description: Moeda
+              example: BRL
+            time_zone:
+              type: string
+              description: Fuso horário
+              example: America/Sao_Paulo
+            status:
+              type: string
+              description: Situação
+              example: pending
+            error:
+              type:
+                - string
+                - 'null'
+              description: Erro
+            last_synced_at:
+              type:
+                - string
+                - 'null'
+              description: Última atualização, ou nulo
+            retry_at:
+              type:
+                - string
+                - 'null'
+              description: Quando haverá nova tentativa, ou nulo
+            history_loaded:
+              type: boolean
+              description: Se o histórico de gasto já foi carregado
+              example: false

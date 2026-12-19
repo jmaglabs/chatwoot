@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_16_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1504,8 +1504,11 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.bigint "routed_from_agent_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "passed_on_purpose", default: false, null: false
+    t.bigint "crm_ai_router_intent_id"
     t.index ["conversation_id"], name: "index_crm_ai_conversation_agents_on_conversation_id", unique: true
     t.index ["crm_ai_agent_id"], name: "index_crm_ai_conversation_agents_on_crm_ai_agent_id"
+    t.index ["crm_ai_router_intent_id"], name: "index_crm_ai_conversation_agents_on_crm_ai_router_intent_id"
   end
 
   create_table "crm_ai_handoffs", force: :cascade do |t|
@@ -1555,6 +1558,46 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id", "provider"], name: "index_crm_ai_provider_keys_on_account_id_and_provider", unique: true
+  end
+
+  create_table "crm_ai_router_inboxes", force: :cascade do |t|
+    t.bigint "crm_ai_router_id", null: false
+    t.bigint "inbox_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["crm_ai_router_id"], name: "index_crm_ai_router_inboxes_on_crm_ai_router_id"
+    t.index ["inbox_id"], name: "index_crm_ai_router_inboxes_on_inbox_id", unique: true
+  end
+
+  create_table "crm_ai_router_intents", force: :cascade do |t|
+    t.bigint "crm_ai_router_id", null: false
+    t.bigint "crm_ai_agent_id", null: false
+    t.string "name", limit: 80, null: false
+    t.text "description", null: false
+    t.jsonb "examples", default: [], null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "crm_funnel_stage_id"
+    t.index ["crm_ai_agent_id"], name: "index_crm_ai_router_intents_on_crm_ai_agent_id"
+    t.index ["crm_ai_router_id"], name: "index_crm_ai_router_intents_on_crm_ai_router_id"
+    t.index ["crm_funnel_stage_id"], name: "index_crm_ai_router_intents_on_crm_funnel_stage_id"
+  end
+
+  create_table "crm_ai_routers", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 80, null: false
+    t.boolean "enabled", default: false, null: false
+    t.string "provider", limit: 20
+    t.string "model", limit: 120
+    t.integer "min_confidence", default: 60, null: false
+    t.integer "context_messages", default: 8, null: false
+    t.bigint "fallback_agent_id"
+    t.text "switch_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_ai_routers_on_account_id"
+    t.index ["fallback_agent_id"], name: "index_crm_ai_routers_on_fallback_agent_id"
   end
 
   create_table "crm_ai_runs", force: :cascade do |t|
@@ -1661,6 +1704,60 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.index "account_id, lower((name)::text)", name: "index_crm_campaigns_on_account_and_lower_name", unique: true
     t.index ["account_id", "status", "created_at"], name: "index_crm_campaigns_on_account_status_created"
     t.index ["followup_flow_id"], name: "index_crm_campaigns_on_followup_flow_id"
+  end
+
+  create_table "crm_chatbot_inboxes", force: :cascade do |t|
+    t.bigint "chatbot_id", null: false
+    t.bigint "inbox_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chatbot_id", "inbox_id"], name: "index_crm_chatbot_inboxes_on_chatbot_id_and_inbox_id", unique: true
+    t.index ["inbox_id"], name: "index_crm_chatbot_inboxes_on_inbox_id"
+  end
+
+  create_table "crm_chatbot_runs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "chatbot_id", null: false
+    t.bigint "version_id"
+    t.bigint "conversation_id", null: false
+    t.integer "status", default: 0, null: false
+    t.string "end_reason", limit: 60
+    t.jsonb "state", default: {}, null: false
+    t.bigint "last_message_id"
+    t.datetime "wake_at"
+    t.datetime "ended_at"
+    t.boolean "ai_in_charge", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_chatbot_runs_on_account_id"
+    t.index ["chatbot_id", "created_at"], name: "index_crm_chatbot_runs_on_chatbot_id_and_created_at"
+    t.index ["conversation_id", "created_at"], name: "index_crm_chatbot_runs_on_conversation_id_and_created_at"
+    t.index ["conversation_id"], name: "index_crm_chatbot_runs_one_active_per_conversation", unique: true, where: "(status = 0)"
+    t.index ["status", "wake_at"], name: "index_crm_chatbot_runs_on_status_and_wake_at"
+    t.index ["version_id"], name: "index_crm_chatbot_runs_on_version_id"
+  end
+
+  create_table "crm_chatbot_versions", force: :cascade do |t|
+    t.bigint "chatbot_id", null: false
+    t.integer "number", null: false
+    t.jsonb "flow", null: false
+    t.bigint "user_id"
+    t.datetime "created_at", null: false
+    t.index ["chatbot_id", "number"], name: "index_crm_chatbot_versions_on_chatbot_id_and_number", unique: true
+  end
+
+  create_table "crm_chatbots", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 80, null: false
+    t.string "description", limit: 300
+    t.boolean "enabled", default: true, null: false
+    t.jsonb "draft"
+    t.datetime "draft_saved_at"
+    t.bigint "draft_saved_by_id"
+    t.bigint "published_version_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "index_crm_chatbots_on_account_and_lower_name", unique: true
   end
 
   create_table "crm_company_memories", force: :cascade do |t|
@@ -2103,6 +2200,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.string "error_code", limit: 60
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "payload", default: {}, null: false
     t.index ["account_id"], name: "index_crm_outbound_messages_on_account_id"
     t.index ["conversation_id"], name: "index_crm_outbound_messages_on_conversation_id"
     t.index ["inbox_id", "status", "sent_at"], name: "index_crm_outbound_messages_on_inbox_id_and_status_and_sent_at"
@@ -3293,11 +3391,19 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
   add_foreign_key "crm_ai_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "crm_ai_mcp_accesses", column: "draft_mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agents", "users", column: "draft_saved_by_id", on_delete: :nullify
+  add_foreign_key "crm_ai_conversation_agents", "crm_ai_router_intents", on_delete: :nullify
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_mcp_accesses", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_mcp_accesses", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_provider_keys", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_router_inboxes", "crm_ai_routers", on_delete: :cascade
+  add_foreign_key "crm_ai_router_inboxes", "inboxes", on_delete: :cascade
+  add_foreign_key "crm_ai_router_intents", "crm_ai_agents", on_delete: :cascade
+  add_foreign_key "crm_ai_router_intents", "crm_ai_routers", on_delete: :cascade
+  add_foreign_key "crm_ai_router_intents", "crm_funnel_stages", on_delete: :nullify
+  add_foreign_key "crm_ai_routers", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_routers", "crm_ai_agents", column: "fallback_agent_id", on_delete: :nullify
   add_foreign_key "crm_ai_runs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_runs", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_runs", "crm_ai_agents", on_delete: :nullify
@@ -3313,6 +3419,16 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
   add_foreign_key "crm_campaigns", "crm_followup_flows", column: "followup_flow_id", on_delete: :nullify
   add_foreign_key "crm_campaigns", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_campaigns", "users", column: "started_by_id", on_delete: :nullify
+  add_foreign_key "crm_chatbot_inboxes", "crm_chatbots", column: "chatbot_id", on_delete: :cascade
+  add_foreign_key "crm_chatbot_inboxes", "inboxes", on_delete: :cascade
+  add_foreign_key "crm_chatbot_runs", "accounts", on_delete: :cascade
+  add_foreign_key "crm_chatbot_runs", "conversations", on_delete: :cascade
+  add_foreign_key "crm_chatbot_runs", "crm_chatbot_versions", column: "version_id", on_delete: :nullify
+  add_foreign_key "crm_chatbot_runs", "crm_chatbots", column: "chatbot_id", on_delete: :cascade
+  add_foreign_key "crm_chatbot_versions", "crm_chatbots", column: "chatbot_id", on_delete: :cascade
+  add_foreign_key "crm_chatbot_versions", "users", on_delete: :nullify
+  add_foreign_key "crm_chatbots", "accounts", on_delete: :cascade
+  add_foreign_key "crm_chatbots", "users", column: "draft_saved_by_id", on_delete: :nullify
   add_foreign_key "crm_company_memories", "accounts", on_delete: :cascade
   add_foreign_key "crm_company_memories", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "crm_company_memories", "users", column: "updated_by_id", on_delete: :nullify

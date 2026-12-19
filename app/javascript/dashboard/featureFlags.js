@@ -87,6 +87,7 @@ export const FEATURE_FLAGS = {
   CRM_CAMPAIGNS: 'crm_campaigns',
   INBOX_HUB: 'inbox_hub',
   EXTERNAL_CONTACT_LOOKUP: 'external_contact_lookup',
+  CHATBOTS: 'chatbots',
 };
 
 // Account resources a super admin turns on or off per account (config/features.yml
@@ -98,6 +99,7 @@ export const FEATURE_FLAGS = {
 export const ACCOUNT_MODULE_FLAGS = [
   FEATURE_FLAGS.AGENT_BOTS,
   FEATURE_FLAGS.AI_AGENTS,
+  FEATURE_FLAGS.CHATBOTS,
   FEATURE_FLAGS.CRM_FUNNELS,
   FEATURE_FLAGS.CRM_LEADS,
   FEATURE_FLAGS.CRM_ADS,

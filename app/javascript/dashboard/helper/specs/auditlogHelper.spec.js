@@ -67,6 +67,23 @@ describe('Helper functions', () => {
       ).toMatchObject({ agentName: 'Agent 1', aiAgentId: 3, inboxId: 7 });
     });
 
+    it('names the router and the inbox when one is linked or removed', () => {
+      const router = action => ({
+        ...link(action),
+        auditable_type: 'CrmAiRouterInbox',
+        audited_changes: { crm_ai_router_id: 2, inbox_id: 7 },
+      });
+      expect(generateLogActionKey(router('create'))).toBe(
+        'AUDIT_LOGS.CRM_AI_ROUTER_INBOX.ADD'
+      );
+      expect(generateLogActionKey(router('destroy'))).toBe(
+        'AUDIT_LOGS.CRM_AI_ROUTER_INBOX.REMOVE'
+      );
+      expect(
+        generateTranslationPayload(router('create'), agentList)
+      ).toMatchObject({ agentName: 'Agent 1', aiRouterId: 2, inboxId: 7 });
+    });
+
     it('tells a change of the reply limit from the other changes of an inbox', () => {
       const item = {
         auditable_type: 'Inbox',

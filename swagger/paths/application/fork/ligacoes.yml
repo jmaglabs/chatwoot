@@ -1,0 +1,1857 @@
+call_logs:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Ligações
+    operationId: listar-ligacoes
+    summary: Listar ligações
+    description: Ligações de WhatsApp, telefone e vídeo, em páginas de 25. Administradores veem todas, e agentes veem as das conversas a que têm acesso.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: source
+        in: query
+        description: Tipo da ligação
+        schema:
+          type: string
+          enum:
+            - whatsapp
+            - twilio
+            - video
+          example: whatsapp
+      - name: inbox_id
+        in: query
+        description: ID da caixa
+        schema:
+          type: integer
+          example: 5
+      - name: situation
+        in: query
+        description: 'Situação: `live` em andamento, `answered` atendida, `missed` perdida, `no_answer` o cliente não atendeu, `rejected` recusada, `failed` falhou,
+          `unreturned` perdida e ainda sem retorno'
+        schema:
+          type: string
+          enum:
+            - live
+            - answered
+            - missed
+            - no_answer
+            - rejected
+            - failed
+            - unreturned
+          example: missed
+      - name: direction
+        in: query
+        description: '`inbound` recebidas, `outbound` feitas'
+        schema:
+          type: string
+          enum:
+            - inbound
+            - outbound
+          example: inbound
+      - name: agent_id
+        in: query
+        description: ID da pessoa que atendeu ou ligou
+        schema:
+          type: integer
+          example: 7
+      - name: recorded
+        in: query
+        description: Só as que têm gravação
+        schema:
+          type: boolean
+          example: true
+      - name: since
+        in: query
+        description: Início, em segundos desde 1970
+        schema:
+          type: integer
+          example: 1893456000
+      - name: until
+        in: query
+        description: Fim, em segundos desde 1970
+        schema:
+          type: integer
+          example: 1896134400
+      - name: q
+        in: query
+        description: Nome, telefone ou número da ligação, como `#12`
+        schema:
+          type: string
+          example: Ana
+      - name: sort
+        in: query
+        description: Ordem. Com `-`, do maior para o menor
+        schema:
+          type: string
+          enum:
+            - created_at
+            - -created_at
+            - duration
+            - -duration
+          example: -created_at
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: ID do registro
+                        example: whatsapp-1
+                      call_id:
+                        type: integer
+                        description: ID da ligação na tabela do seu tipo. Use junto com `source`
+                        example: 12
+                      display_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      source:
+                        type: string
+                        description: Origem
+                        example: whatsapp
+                      direction:
+                        type: string
+                        description: 'Sentido: `inbound` (recebida) ou `outbound` (feita)'
+                        example: inbound
+                      situation:
+                        type: string
+                        description: 'Situação: `live`, `answered`, `missed`, `no_answer`, `rejected` ou `failed`'
+                        example: answered
+                      contact:
+                        type:
+                          - object
+                          - 'null'
+                        description: Contato
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Ana Souza
+                          phone_number:
+                            type: string
+                            description: Telefone
+                            example: '+5511999990000'
+                          thumbnail:
+                            type: string
+                            description: Endereço da foto
+                            example: ''
+                      number:
+                        type: string
+                        description: Telefone
+                        example: '+5511999990000'
+                      conversation_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Número da conversa
+                        example: 128
+                      inbox:
+                        type: object
+                        description: Caixa de entrada
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: WhatsApp Vendas
+                          channel_type:
+                            type: string
+                            description: Tipo do canal
+                            example: Channel::Whatsapp
+                          provider:
+                            type:
+                              - string
+                              - 'null'
+                            description: Provedor
+                            example: whatsapp_cloud
+                          medium:
+                            type:
+                              - string
+                              - 'null'
+                            description: Tipo da caixa Twilio (`sms` ou `whatsapp`), ou nulo
+                      agent:
+                        type:
+                          - object
+                          - 'null'
+                        description: Pessoa ou agente de IA
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Atendente virtual
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      duration_seconds:
+                        type:
+                          - integer
+                          - 'null'
+                        description: Duração, em segundos
+                        example: 30
+                      recording:
+                        type:
+                          - string
+                          - 'null'
+                        description: 'Gravação: `ready`, `pending`, `failed`, `off`, `none`, `unsupported` ou nulo quando não houve conversa'
+                        example: 'off'
+                      recording_parts:
+                        type: integer
+                        description: Partes da gravação. Uma ligação transferida tem uma por pessoa
+                        example: 0
+                      transcript:
+                        type:
+                          - string
+                          - 'null'
+                        description: Transcrição, com as mesmas situações de `recording`
+                        example: 'off'
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    current_page:
+                      type: integer
+                      description: Página atual
+                      example: 1
+                    per_page:
+                      type: integer
+                      description: Itens por página
+                      example: 25
+                    total_count:
+                      type: integer
+                      description: Total de itens
+                      example: 3
+                    totals:
+                      type: object
+                      description: Totais
+                      properties:
+                        total:
+                          type: integer
+                          description: Total
+                          example: 3
+                        answered:
+                          type: integer
+                          description: Atendidas
+                          example: 3
+                        missed:
+                          type: integer
+                          description: Não atendidas
+                          example: 0
+                        avg_duration:
+                          type:
+                            - integer
+                            - 'null'
+                          description: Duração média da conversa, em segundos
+                          example: 57
+                options:
+                  type: object
+                  description: Opções dos filtros
+                  properties:
+                    inboxes:
+                      type: array
+                      description: Caixas de entrada
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: WhatsApp Vendas
+                          channel_type:
+                            type: string
+                            description: Tipo do canal
+                            example: Channel::Whatsapp
+                          provider:
+                            type:
+                              - string
+                              - 'null'
+                            description: Provedor
+                            example: whatsapp_cloud
+                          medium:
+                            type:
+                              - string
+                              - 'null'
+                            description: Tipo da caixa Twilio (`sms` ou `whatsapp`), ou nulo
+                    agents:
+                      type: array
+                      description: Pessoas que aparecem no filtro
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Carlos Lima
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_calls:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Ligações
+    operationId: listar-ligacoes-tocando
+    summary: Listar ligações do WhatsApp tocando
+    description: Ligações recebidas que ainda esperam alguém atender. Para o histórico, use Listar ligações.
+    x-new: true
+    x-permission: agent
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/whatsapp_voice_call'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_calls_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Ligações
+    operationId: ver-ligacao-do-whatsapp
+    summary: Ver ligação do WhatsApp
+    description: Mostra uma ligação. `sdp_offer` e `sdp_answer` são dados técnicos de áudio, usados só pela tela do sistema.
+    x-new: true
+    x-permission: agent
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  description: ID do registro
+                  example: 12
+                display_id:
+                  type: integer
+                  description: Número da conversa
+                  example: 128
+                account_id:
+                  type: integer
+                  description: ID da conta
+                  example: 12
+                inbox_id:
+                  type: integer
+                  description: ID da caixa de entrada
+                  example: 3
+                inbox_name:
+                  type: string
+                  description: Nome da caixa de entrada
+                  example: WhatsApp Vendas
+                conversation_id:
+                  type: integer
+                  description: Número da conversa
+                  example: 128
+                status:
+                  type: string
+                  description: Situação
+                  example: ringing
+                direction:
+                  type: string
+                  description: 'Sentido: `inbound` (recebida) ou `outbound` (feita)'
+                  example: inbound
+                agent_id:
+                  type:
+                    - integer
+                    - 'null'
+                  description: ID de quem atende
+                  example: 12
+                agent_name:
+                  type:
+                    - string
+                    - 'null'
+                  description: Nome do agente de IA
+                  example: Atendente virtual
+                contact:
+                  type: object
+                  description: Contato
+                  properties:
+                    id:
+                      type: integer
+                      description: ID do registro
+                      example: 12
+                    name:
+                      type: string
+                      description: Nome
+                      example: Ana Souza
+                    phone_number:
+                      type:
+                        - string
+                        - 'null'
+                      description: Telefone
+                    thumbnail:
+                      type: string
+                      description: Endereço da foto
+                      example: ''
+                duration_seconds:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Duração, em segundos
+                error_code:
+                  type:
+                    - string
+                    - 'null'
+                  description: Motivo da falha
+                problem:
+                  type:
+                    - string
+                    - 'null'
+                  description: Código do problema, ou nulo
+                has_sdp_answer:
+                  type: boolean
+                  description: Se a ligação feita já tem resposta técnica do áudio
+                  example: false
+                created_at:
+                  type: integer
+                  description: Data de criação
+                  example: 1766154600
+                ring_expires_at:
+                  type: integer
+                  description: Até quando a ligação toca
+                  example: 1766154600
+                answered_at:
+                  type:
+                    - string
+                    - 'null'
+                  description: Quando foi atendida
+                ended_at:
+                  type:
+                    - string
+                    - 'null'
+                  description: Data em que terminou
+                sdp_offer:
+                  type: string
+                  description: Dados técnicos do áudio, do lado de quem liga
+                  example: v=0 offer
+                sdp_answer:
+                  type:
+                    - string
+                    - 'null'
+                  description: Dados técnicos do áudio, do lado de quem atende
+                  example: v=0 answer
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_calls_reject:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  post:
+    tags:
+      - Ligações
+    operationId: recusar-ligacao-do-whatsapp
+    summary: Recusar ligação do WhatsApp
+    description: Recusa uma ligação que está tocando.
+    x-new: true
+    x-permission: agent
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Ligação recusada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_voice_call'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '409':
+        description: A ligação já terminou ou está com outra pessoa. `payload` traz a situação atual.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A Meta recusou o pedido.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_calls_terminate:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  post:
+    tags:
+      - Ligações
+    operationId: desligar-ligacao-do-whatsapp
+    summary: Desligar ligação do WhatsApp
+    description: Encerra a ligação. Só quem está nela ou um administrador pode desligar.
+    x-new: true
+    x-permission: agent
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Ligação encerrada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_voice_call'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '409':
+        description: A ligação já terminou ou está com outra pessoa. `payload` traz a situação atual.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_calls_outbound_status:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Ligações
+    operationId: ver-se-pode-ligar
+    summary: Ver se dá para ligar pelo WhatsApp
+    description: Diz se o cliente da conversa já autorizou ligações e o que impede a ligação agora.
+    x-new: true
+    x-permission: agent
+    x-module: whatsapp_outbound_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: conversation_id
+        in: query
+        required: true
+        description: Número da conversa
+        schema:
+          type: integer
+          example: 1024
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                blocked_reason:
+                  type:
+                    - string
+                    - 'null'
+                  description: Motivo do bloqueio, ou nulo quando está liberado
+                messaging_window_open:
+                  type: boolean
+                  description: Se a janela de 24 horas do WhatsApp está aberta
+                  example: false
+                request:
+                  type:
+                    - object
+                    - 'null'
+                  description: Último pedido de autorização, ou nulo
+                live_call:
+                  type:
+                    - object
+                    - 'null'
+                  description: Ligação em andamento com este contato, ou nulo
+                capture:
+                  type: object
+                  description: Gravação e transcrição da ligação
+                  properties:
+                    record:
+                      type: boolean
+                      description: Se a ligação é gravada
+                      example: false
+                    transcribe:
+                      type: boolean
+                      description: Se a ligação é transcrita
+                      example: false
+                permission:
+                  type: object
+                  description: Autorização do cliente para receber ligações
+                  properties:
+                    status:
+                      type: string
+                      description: Situação da autorização na Meta
+                      example: permanent
+                    expires_at:
+                      type:
+                        - string
+                        - 'null'
+                      description: Quando deixa de valer
+                can_start_call:
+                  type: boolean
+                  description: Se dá para ligar agora
+                  example: true
+                can_request_permission:
+                  type: boolean
+                  description: Se dá para pedir autorização ao cliente agora
+                  example: false
+                limits:
+                  type: object
+                  description: Limites da Meta para cada ação
+                  properties:
+                    start_call:
+                      type: array
+                      description: Limites para ligar
+                      items:
+                        type: object
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: A pessoa não faz parte da caixa, ou o recurso está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_calls_request_permission:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Ligações
+    operationId: pedir-autorizacao-para-ligar
+    summary: Pedir autorização para ligar
+    description: Envia ao cliente a mensagem que pede autorização para ligações.
+    x-new: true
+    x-permission: agent
+    x-module: whatsapp_outbound_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - conversation_id
+            properties:
+              conversation_id:
+                type: integer
+                description: Número da conversa
+                example: 1024
+              body:
+                type: string
+                description: Texto do pedido
+                example: Podemos ligar para falar do seu pedido?
+    responses:
+      '200':
+        description: Pedido enviado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message_id:
+                  type: integer
+                  description: ID da mensagem
+                  example: 12
+                status:
+                  type: object
+                  description: Situação
+                  properties:
+                    blocked_reason:
+                      type:
+                        - string
+                        - 'null'
+                      description: Motivo do bloqueio, ou nulo quando está liberado
+                    messaging_window_open:
+                      type: boolean
+                      description: Se a janela de 24 horas do WhatsApp está aberta
+                      example: true
+                    request:
+                      type: object
+                      description: Último pedido de autorização, ou nulo
+                      properties:
+                        message_id:
+                          type: integer
+                          description: ID da mensagem
+                          example: 12
+                        state:
+                          type: string
+                          description: Situação
+                          example: pending
+                        requested_at:
+                          type: integer
+                          description: Quando foi pedido
+                          example: 1766154600
+                        responded_at:
+                          type:
+                            - string
+                            - 'null'
+                          description: Quando o cliente respondeu, ou nulo
+                        expires_at:
+                          type:
+                            - string
+                            - 'null'
+                          description: Quando deixa de valer
+                        permanent:
+                          type: boolean
+                          description: Se a autorização vale para sempre
+                          example: false
+                    live_call:
+                      type:
+                        - object
+                        - 'null'
+                      description: Ligação em andamento com este contato, ou nulo
+                    capture:
+                      type: object
+                      description: Gravação e transcrição da ligação
+                      properties:
+                        record:
+                          type: boolean
+                          description: Se a ligação é gravada
+                          example: false
+                        transcribe:
+                          type: boolean
+                          description: Se a ligação é transcrita
+                          example: false
+                    permission:
+                      type: object
+                      description: Autorização do cliente para receber ligações
+                      properties:
+                        status:
+                          type: string
+                          description: Situação da autorização na Meta
+                          example: no_permission
+                        expires_at:
+                          type:
+                            - string
+                            - 'null'
+                          description: Quando deixa de valer
+                    can_start_call:
+                      type: boolean
+                      description: Se dá para ligar agora
+                      example: false
+                    can_request_permission:
+                      type: boolean
+                      description: Se dá para pedir autorização ao cliente agora
+                      example: false
+                    limits:
+                      type: object
+                      description: Limites da Meta para cada ação
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: A pessoa não faz parte da caixa, ou o recurso está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Não dá para pedir agora. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_calls_recording:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Ligações
+    operationId: ouvir-gravacao-do-whatsapp
+    summary: Baixar gravação do WhatsApp
+    description: Áudio da ligação, para quem pode ver a conversa.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Áudio
+        content:
+          audio/ogg:
+            schema:
+              type: string
+              format: binary
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_calls_transcript:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Ligações
+    operationId: ler-transcricao-da-ligacao
+    summary: Ler transcrição da ligação
+    description: Texto da ligação, para quem pode ver a conversa.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language:
+                  type: string
+                  description: Idioma
+                  example: pt
+                segments:
+                  type: array
+                  description: Trechos da conversa
+                  items:
+                    type: object
+                    properties:
+                      start:
+                        type: number
+                        description: Segundo em que o trecho começa
+                        example: 2.0
+                      speaker:
+                        type: string
+                        description: 'Quem falou: `contact` ou `agent`'
+                        example: contact
+                      text:
+                        type: string
+                        description: O que foi dito
+                        example: Queria saber o prazo de entrega.
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+twilio_voice_calls:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Ligações
+    operationId: listar-ligacoes-do-telefone
+    summary: Listar ligações de telefone recentes
+    description: As 50 mais recentes das caixas de telefone da pessoa dona do token.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: inbox_id
+        in: query
+        description: ID da caixa
+        schema:
+          type: integer
+          example: 5
+      - name: ringing
+        in: query
+        description: Com `1`, só as que esperam alguém atender
+        schema:
+          type: string
+          enum:
+            - '1'
+          example: '1'
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/twilio_voice_call'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+twilio_voice_calls_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Ligações
+    operationId: ver-ligacao-de-telefone
+    summary: Ver ligação de telefone
+    description: Mostra uma ligação de uma caixa da pessoa dona do token.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/twilio_voice_call'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+twilio_voice_calls_origins:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Ligações
+    operationId: listar-numeros-para-ligar
+    summary: Listar números para ligar
+    description: Caixas de telefone de onde a pessoa pode ligar.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                available:
+                  type: boolean
+                  description: Se está disponível
+                  example: true
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Ligações SP
+                      phone_number:
+                        type: string
+                        description: Telefone
+                        example: '+5511999990000'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+twilio_voice_calls_preflight:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Ligações
+    operationId: conferir-antes-de-ligar
+    summary: Conferir antes de ligar
+    description: Diz o que impede uma ligação de telefone agora. `blocked_reason` vem nulo quando está tudo certo.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: inbox_id
+        in: query
+        required: true
+        description: ID da caixa de telefone
+        schema:
+          type: integer
+          example: 5
+      - name: to
+        in: query
+        description: Número para ligar
+        schema:
+          type: string
+          example: '+5511999990000'
+      - name: conversation_id
+        in: query
+        description: Número da conversa, para ligar ao contato dela
+        schema:
+          type: integer
+          example: 1024
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                blocked_reason:
+                  type:
+                    - string
+                    - 'null'
+                  description: Motivo do bloqueio, ou nulo quando está liberado
+                  example: invalid_number
+                number:
+                  type: string
+                  description: Telefone
+                  example: '+5511999990000'
+                live_call:
+                  type:
+                    - object
+                    - 'null'
+                  description: Ligação em andamento com este contato, ou nulo
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: A caixa ou a conversa não existe ou não é sua.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+twilio_voice_calls_hangup:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  post:
+    tags:
+      - Ligações
+    operationId: desligar-ligacao-de-telefone
+    summary: Desligar ligação de telefone
+    description: Encerra a ligação. Só quem está nela ou um administrador pode desligar.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Ligação encerrada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/twilio_voice_call'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: A ligação é de outra pessoa.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+twilio_voice_calls_transfer_targets:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Ligações
+    operationId: ver-para-quem-passar-a-ligacao
+    summary: Ver para quem passar a ligação
+    description: Pessoas da caixa que podem receber a ligação.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Bruno Lima
+                      thumbnail:
+                        type: string
+                        description: Endereço da foto
+                        example: ''
+                      busy:
+                        type: boolean
+                        description: Se a pessoa está em outra ligação
+                        example: false
+                      availability_status:
+                        type: string
+                        description: 'Disponibilidade: `online`, `busy` ou `offline`'
+                        example: online
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+twilio_voice_calls_transfer:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  post:
+    tags:
+      - Ligações
+    operationId: passar-ligacao
+    summary: Passar ligação
+    description: Passa uma ligação em andamento para outra pessoa da caixa.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - agent_id
+            properties:
+              agent_id:
+                type: integer
+                description: ID da pessoa
+                example: 7
+    responses:
+      '200':
+        description: Ligação tocando para a outra pessoa
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/twilio_voice_call'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Não dá para passar agora. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+twilio_voice_calls_recording:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da ligação
+      schema:
+        type: integer
+  get:
+    tags:
+      - Ligações
+    operationId: ouvir-gravacao-do-telefone
+    summary: Baixar gravação do telefone
+    description: Áudio da ligação, para quem atende na caixa ou pode ver a conversa.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: part
+        in: query
+        description: Com `1`, a parte depois de a ligação ser passada para outra pessoa
+        schema:
+          type: string
+          enum:
+            - '1'
+          example: '1'
+    responses:
+      '200':
+        description: Áudio
+        content:
+          audio/mpeg:
+            schema:
+              type: string
+              format: binary
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '502':
+        description: O serviço de telefone não entregou o áudio.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+inboxes_whatsapp_voice_call_settings:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  get:
+    tags:
+      - Ligações
+    operationId: ver-ligacoes-da-caixa
+    summary: Ver configuração de ligações
+    description: Mostra se a caixa recebe e faz ligações pelo WhatsApp, e se grava.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_voice_call_settings'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, ou a escolha não é possível agora. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Ligações
+    operationId: alterar-ligacoes-da-caixa
+    summary: Alterar configuração de ligações
+    description: Altera só o que você enviar.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              enabled:
+                type: boolean
+                description: Recebe ligações
+                example: true
+              outbound_enabled:
+                type: boolean
+                description: Faz ligações. Precisa receber também
+                example: true
+              capture:
+                type: object
+                description: Gravação e transcrição
+                properties:
+                  record:
+                    type: boolean
+                    description: Grava a ligação
+                    example: true
+                  transcribe:
+                    type: boolean
+                    description: Transcreve a ligação
+                    example: false
+                  purpose:
+                    type: string
+                    description: Motivo, falado ao cliente antes da ligação, até 250 caracteres
+                    example: Melhorar o atendimento
+                  language:
+                    type: string
+                    description: Idioma do aviso
+                    example: pt
+          example:
+            enabled: true
+    responses:
+      '200':
+        description: Configuração gravada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/whatsapp_voice_call_settings'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial, ou a escolha não é possível agora. `error` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_call_settings_meta_status:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  get:
+    tags:
+      - Ligações
+    operationId: ver-ligacoes-na-meta
+    summary: Ver situação na Meta
+    description: Lê na Meta se o número está com ligações ligadas. `error` vem preenchido quando a Meta não responde.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: Situação
+                  example: ENABLED
+                error:
+                  type:
+                    - object
+                    - 'null'
+                  description: Erro
+                  properties:
+                    code:
+                      type: string
+                      description: Código
+                      example: '190'
+                    message:
+                      type: string
+                      description: Mensagem
+                      example: O acesso da Meta venceu
+                sip:
+                  type: object
+                  description: Ligação do número com outro sistema de telefonia
+                  properties:
+                    enabled:
+                      type: boolean
+                      description: Se está ligado
+                      example: false
+                    servers:
+                      type: array
+                      description: Servidores SIP cadastrados no número
+                      items:
+                        type: string
+                        example: sip.example.com
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A caixa não é do WhatsApp oficial.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_call_settings_meta_calling:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  post:
+    tags:
+      - Ligações
+    operationId: ligar-ligacoes-na-meta
+    summary: Ligar ou desligar na Meta
+    description: Liga ou desliga as ligações do número na Meta.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - enabled
+            properties:
+              enabled:
+                type: boolean
+                description: Liga ou desliga
+                example: true
+    responses:
+      '200':
+        description: Situação atual na Meta
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: Situação
+                  example: ENABLED
+                error:
+                  type:
+                    - string
+                    - 'null'
+                  description: Erro
+                sip:
+                  type: object
+                  description: Ligação do número com outro sistema de telefonia
+                  properties:
+                    enabled:
+                      type: boolean
+                      description: Se está ligado
+                      example: false
+                    servers:
+                      type: array
+                      description: Servidores SIP cadastrados no número
+                      items:
+                        type: string
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A Meta recusou, ou o número está preso a outro sistema de ligações.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+whatsapp_voice_call_settings_meta_sip_off:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: inbox_id
+      in: path
+      required: true
+      description: ID da caixa de entrada
+      schema:
+        type: integer
+  post:
+    tags:
+      - Ligações
+    operationId: soltar-numero-de-outro-sistema
+    summary: Soltar número de outro sistema
+    description: Tira o número do outro sistema de ligações (SIP), para ele funcionar aqui. O outro sistema para de receber as ligações.
+    x-new: true
+    x-permission: administrator
+    x-module: whatsapp_calls
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Número liberado
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: Situação
+                  example: DISABLED
+                error:
+                  type:
+                    - string
+                    - 'null'
+                  description: Erro
+                sip:
+                  type: object
+                  description: Ligação do número com outro sistema de telefonia
+                  properties:
+                    enabled:
+                      type: boolean
+                      description: Se está ligado
+                      example: false
+                    servers:
+                      type: array
+                      description: Servidores SIP cadastrados no número
+                      items:
+                        type: string
+                        example: sip.example.com
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A Meta recusou ou não confirmou a mudança.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

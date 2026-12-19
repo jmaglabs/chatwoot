@@ -65,6 +65,7 @@ module DataExports::Person::Coverage
     'automation_rule_pending_executions' => CONTROL,
     'action_mailbox_inbound_emails' => 'E-mail bruto em processamento (message_id é o do e-mail): o conteúdo vira mensagem.',
     'crm_ai_conversation_agents' => CONTROL,
+    'crm_chatbot_runs' => CONTROL,
     'platform_email_deliveries' => 'Registro dos e-mails da plataforma aos usuários (message_id é o do e-mail), sem assunto nem texto.',
     'conversation_exports' => 'Exportação em PDF pedida pela equipe: é cópia das mensagens, que já saem aqui.'
   }.freeze

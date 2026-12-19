@@ -97,13 +97,15 @@ class Crm::Outbound::Delivery
   end
 
   def source_skip_reason(conversation)
-    followup_skip_reason(conversation) || campaign_skip_reason
+    case @outbound.source_type
+    when 'followup' then followup_skip_reason(conversation)
+    when CrmCampaign::OUTBOUND_SOURCE then campaign_skip_reason
+    when Crm::Chatbots::OUTBOUND_SOURCE then Crm::Chatbots.delivery_skip_reason(@outbound, conversation)
+    end
   end
 
   # What a cancelled (or deleted) funnel campaign left in the queue never goes out.
   def campaign_skip_reason
-    return unless @outbound.source_type == CrmCampaign::OUTBOUND_SOURCE
-
     status = CrmCampaign.where(id: @outbound.source_id, account_id: @outbound.account_id).pick(:status)
     'campaign_cancelled' if status.nil? || status == 'cancelled'
   end
@@ -117,15 +119,13 @@ class Crm::Outbound::Delivery
   # have taken the conversation in the meantime.
   def ai_skip_reason(conversation)
     case @outbound.source_type
-    when Crm::AiAgents::OUTBOUND_SOURCE then Crm::AiAgents.delivery_skip_reason(conversation)
+    when *Crm::AiAgents::WAITING_SOURCES then Crm::AiAgents.delivery_skip_reason(conversation)
     when Crm::SupportCases::OUTBOUND_SOURCE then Crm::SupportCases.outbound_skip_reason(@outbound, conversation)
     end
   end
 
   # The reply job may still be behind this delivery in the queue.
   def followup_skip_reason(conversation)
-    return unless @outbound.source_type == 'followup'
-
     run = CrmFollowupRun.active.find_by(id: @outbound.source_id, account_id: @outbound.account_id, conversation_id: conversation.id)
     return 'flow_inactive' unless run&.flow&.active?
     return unless run.flow.stop_on_reply
@@ -156,13 +156,15 @@ class Crm::Outbound::Delivery
   end
 
   def deliver!
+    payload = @outbound.payload || {}
     message = @outbound.conversation.messages.create!(
       message_type: :outgoing,
       account_id: @outbound.account_id,
       inbox_id: @outbound.inbox_id,
       content: @outbound.content,
       sender: @outbound.sender,
-      content_attributes: { crm_outbound_id: @outbound.id }
+      content_type: payload['content_type'] || 'text',
+      content_attributes: { crm_outbound_id: @outbound.id, items: payload['items'] }.compact
     )
     @outbound.update!(status: :sent, sent_at: Time.current, message: message, error_code: nil)
   end

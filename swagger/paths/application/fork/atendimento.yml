@@ -1,0 +1,781 @@
+crm_attendance:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Atendimento
+    operationId: listar-atendimento
+    summary: Listar atendimento
+    description: Conversas por situação, com a quantidade de cada aba em `counts`. Agentes veem só as conversas a que têm acesso. Vem em páginas de 25.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: tab
+        in: query
+        description: 'Aba: `queue` esperam uma pessoa, `automatic` a IA responde, `mine` estão com quem faz o pedido. Sem valor, `queue`'
+        schema:
+          type: string
+          enum:
+            - queue
+            - automatic
+            - mine
+          example: queue
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                meta:
+                  type: object
+                  description: Dados da página
+                  properties:
+                    tab:
+                      type: string
+                      description: Aba
+                      example: queue
+                    page:
+                      type: integer
+                      description: Página atual
+                      example: 1
+                    per_page:
+                      type: integer
+                      description: Itens por página
+                      example: 25
+                    counts:
+                      type: object
+                      description: Quantidades
+                      properties:
+                        queue:
+                          type: integer
+                          description: Conversas na fila, sem responsável
+                          example: 2
+                        automatic:
+                          type: integer
+                          description: Conversas que a IA está atendendo
+                          example: 2
+                        mine:
+                          type: integer
+                          description: Conversas com você
+                          example: 1
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      status:
+                        type: string
+                        description: Situação
+                        example: pending
+                      contact_name:
+                        type: string
+                        description: Nome do contato
+                        example: Ana Souza
+                      inbox_id:
+                        type: integer
+                        description: ID da caixa de entrada
+                        example: 3
+                      inbox_name:
+                        type: string
+                        description: Nome da caixa de entrada
+                        example: WhatsApp Vendas
+                      assignee_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da pessoa responsável
+                        example: 7
+                      assignee_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da pessoa responsável
+                        example: Ana Souza
+                      team_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome do time
+                        example: Comercial
+                      waiting_since:
+                        type:
+                          - string
+                          - 'null'
+                        description: Desde quando o cliente espera
+                        example: '2025-12-19T14:30:00Z'
+                      last_activity_at:
+                        type: string
+                        description: Última atividade
+                        example: '2025-12-19T14:30:00Z'
+                      preview:
+                        type:
+                          - string
+                          - 'null'
+                        description: Última mensagem, resumida
+                        example: Quero um orçamento
+                      ai_paused_reason:
+                        type:
+                          - string
+                          - 'null'
+                        description: Motivo de a IA estar parada na conversa, ou nulo
+                        example: customer_asked
+                      contact_owner_id:
+                        type:
+                          - integer
+                          - 'null'
+                        description: ID da pessoa que cuida do contato
+                        example: 12
+                      contact_owner_name:
+                        type:
+                          - string
+                          - 'null'
+                        description: Nome da pessoa que cuida do contato
+                        example: Ana Souza
+                      contact_owned_by_me:
+                        type: boolean
+                        description: Se você é a pessoa que cuida deste contato
+                        example: false
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+attendance_take:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: Número da conversa
+      schema:
+        type: integer
+  post:
+    tags:
+      - Atendimento
+    operationId: assumir-conversa
+    summary: Assumir conversa
+    description: Passa a conversa para a pessoa dona do token. A IA para de responder.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Conversa assumida
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_attendance_item'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A conversa já está com outra pessoa. `error` traz `already_taken`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+attendance_targets:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: Número da conversa
+      schema:
+        type: integer
+  get:
+    tags:
+      - Atendimento
+    operationId: ver-para-quem-transferir
+    summary: Ver para quem transferir
+    description: Pessoas e times que podem receber a conversa.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                agents:
+                  type: array
+                  description: Agentes
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Carlos Lima
+                teams:
+                  type: array
+                  description: Times
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Comercial
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+attendance_transfer:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: Número da conversa
+      schema:
+        type: integer
+  post:
+    tags:
+      - Atendimento
+    operationId: transferir-conversa
+    summary: Transferir conversa
+    description: Passa a conversa para outra pessoa ou time. A observação vira uma nota privada na conversa.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              assignee_id:
+                type: integer
+                description: ID da pessoa
+                example: 7
+              team_id:
+                type: integer
+                description: ID do time
+                example: 2
+              note:
+                type: string
+                description: Observação para quem recebe
+                example: Cliente quer fechar hoje
+          example:
+            assignee_id: 7
+            note: Cliente quer fechar hoje
+    responses:
+      '200':
+        description: Conversa transferida
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_attendance_item'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A conversa já está com outra pessoa, ou não pode ir para quem foi escolhido. `error` traz `already_taken` ou `not_assignable`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_contact_owner:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Contacts
+    operationId: ver-vendedor-do-contato
+    summary: Ver vendedor do contato
+    description: Mostra quem é o vendedor dono do contato. `payload` vem nulo quando não há.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: contact_id
+        in: query
+        required: true
+        description: ID do contato
+        schema:
+          type: integer
+          example: 90
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_owner'
+      '400':
+        description: Falta `contact_id`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: O contato não existe, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Contacts
+    operationId: trocar-vendedor-do-contato
+    summary: Trocar vendedor do contato
+    description: Define quem é o vendedor dono do contato.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - contact_id
+              - user_id
+            properties:
+              contact_id:
+                type: integer
+                description: ID do contato
+                example: 90
+              user_id:
+                type: integer
+                description: ID da pessoa
+                example: 7
+    responses:
+      '200':
+        description: Vendedor gravado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_contact_owner'
+      '400':
+        description: Falta `contact_id` ou `user_id`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: O contato ou a pessoa não existe nesta conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Contacts
+    operationId: tirar-vendedor-do-contato
+    summary: Tirar vendedor do contato
+    description: Deixa o contato sem vendedor dono.
+    x-new: true
+    x-permission: administrator
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: contact_id
+        in: query
+        required: true
+        description: ID do contato
+        schema:
+          type: integer
+          example: 90
+    responses:
+      '204':
+        description: Vendedor retirado
+      '400':
+        description: Falta `contact_id`.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: O contato não existe, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+my_performance:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Reports
+    operationId: ver-meu-desempenho
+    summary: Ver meu desempenho
+    description: 'Números da pessoa dona do token: conversas, tempos de resposta e avaliações. Nunca mostra os de outra pessoa.'
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: period
+        in: query
+        description: Período. Sem valor, `7d`
+        schema:
+          type: string
+          enum:
+            - 24h
+            - 7d
+            - 30d
+          example: 7d
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                period:
+                  type: string
+                  description: Período
+                  example: 7d
+                since:
+                  type: string
+                  description: Início do período
+                  example: '2025-12-19T14:30:00Z'
+                csat:
+                  type: object
+                  description: Avaliações dos clientes
+                  properties:
+                    average:
+                      type:
+                        - number
+                        - 'null'
+                      description: Nota média, de 1 a 5
+                      example: 3.7
+                    satisfied_percent:
+                      type:
+                        - integer
+                        - 'null'
+                      description: Porcentagem de notas 4 e 5
+                      example: 67
+                    count:
+                      type: integer
+                      description: Quantidade
+                      example: 3
+                latest_ratings:
+                  type: array
+                  description: Últimas avaliações recebidas
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      rating:
+                        type: integer
+                        description: Nota, de 1 a 5
+                        example: 2
+                      feedback_message:
+                        type:
+                          - string
+                          - 'null'
+                        description: Comentário do cliente
+                        example: Atendimento ótimo
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      conversation_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      contact:
+                        type: object
+                        description: Contato
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Ana Souza
+                resolved_count:
+                  type: integer
+                  description: Conversas que você resolveu
+                  example: 1
+                avg_first_response_time:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Tempo médio até a primeira resposta, em segundos
+                  example: 90
+                avg_resolution_time:
+                  type:
+                    - integer
+                    - 'null'
+                  description: Tempo médio até resolver, em segundos
+                  example: 3600
+                open_assigned_count:
+                  type: integer
+                  description: Conversas abertas com você agora
+                  example: 5
+                calls:
+                  type:
+                    - object
+                    - 'null'
+                  description: Ligações
+                  properties:
+                    answered:
+                      type: integer
+                      description: Ligações atendidas
+                      example: 3
+                    talk_time:
+                      type: integer
+                      description: Tempo de conversa, em segundos
+                      example: 60
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+my_performance_ratings:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Reports
+    operationId: listar-minhas-avaliacoes
+    summary: Listar minhas avaliações
+    description: Avaliações que os clientes deram à pessoa dona do token.
+    x-new: true
+    x-permission: agent
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    parameters:
+      - name: period
+        in: query
+        description: Período. Sem valor, `7d`
+        schema:
+          type: string
+          enum:
+            - 24h
+            - 7d
+            - 30d
+          example: 7d
+      - name: page
+        in: query
+        description: Número da página
+        schema:
+          type: integer
+          example: 1
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                period:
+                  type: string
+                  description: Período
+                  example: 30d
+                count:
+                  type: integer
+                  description: Quantidade
+                  example: 4
+                page:
+                  type: integer
+                  description: Página atual
+                  example: 1
+                per_page:
+                  type: integer
+                  description: Itens por página
+                  example: 20
+                ratings:
+                  type: array
+                  description: Avaliações
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      rating:
+                        type: integer
+                        description: Nota, de 1 a 5
+                        example: 2
+                      feedback_message:
+                        type:
+                          - string
+                          - 'null'
+                        description: Comentário do cliente
+                        example: Atendimento ótimo
+                      created_at:
+                        type: integer
+                        description: Data de criação
+                        example: 1766154600
+                      conversation_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+                      contact:
+                        type: object
+                        description: Contato
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Ana Souza
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

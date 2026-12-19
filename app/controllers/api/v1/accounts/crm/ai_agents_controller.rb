@@ -13,7 +13,7 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
   include CrmAiAgentErrors
 
   requires_account_module :ai_agents
-  PERMITTED = %i[name role provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message
+  PERMITTED = %i[name provider model routing_description instructions knowledge_scope handoff_team_id handoff_assignee_id handoff_message
                  hear_audio see_images].freeze
   LISTS = %i[capabilities route_agent_ids knowledge_item_ids knowledge_file_ids].freeze
 
@@ -97,7 +97,7 @@ class Api::V1::Accounts::Crm::AiAgentsController < Api::V1::Accounts::Crm::BaseC
 
   def agent_scope
     CrmAiAgent.where(account_id: Current.account.id).includes(:inboxes, :route_targets, :handoff_team, :handoff_assignee,
-                                                              :draft_mcp_access)
+                                                              :draft_mcp_access, :fallback_routers, router_intents: :crm_ai_router)
   end
 
   def fetch_agent

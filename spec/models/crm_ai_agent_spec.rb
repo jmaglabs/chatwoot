@@ -11,7 +11,6 @@ RSpec.describe CrmAiAgent do
   it 'is a specialist by default and always keeps the handoff capability' do
     agent = create(:crm_ai_agent, account: account, capabilities: ['move_card'])
 
-    expect(agent.role).to eq('specialist')
     expect(agent.capabilities).to contain_exactly('handoff', 'move_card')
     expect(agent.capability?('handoff')).to be(true)
     expect(agent.capability?('move_card')).to be(true)
@@ -171,32 +170,20 @@ RSpec.describe CrmAiAgent do
     expect(create(:conversation, account: account, inbox: inbox)).to be_pending
   end
 
-  it 'allows several agents per inbox, triage first, and only inboxes of its account' do
-    first = create(:crm_ai_agent, account: account, role: 'triage')
-    first.crm_ai_agent_inboxes.create!(inbox: inbox)
+  it 'allows several agents per inbox, the oldest first, and only inboxes of its account' do
+    first = create(:crm_ai_agent, account: account)
     second = create(:crm_ai_agent, account: account)
 
     expect(second.crm_ai_agent_inboxes.create!(inbox: inbox)).to be_persisted
+    first.crm_ai_agent_inboxes.create!(inbox: inbox)
     expect(second.crm_ai_agent_inboxes.build(inbox: inbox)).not_to be_valid
     expect(second.crm_ai_agent_inboxes.build(inbox: create(:inbox))).not_to be_valid
     expect(described_class.active_for(inbox)).to eq(first)
-  end
-
-  it 'refuses a second triage agent in an inbox and unknown roles' do
-    create(:crm_ai_agent, account: account, role: 'triage').crm_ai_agent_inboxes.create!(inbox: inbox)
-    second = create(:crm_ai_agent, account: account)
-    second.crm_ai_agent_inboxes.create!(inbox: inbox)
-
-    second.role = 'triage'
-    expect(second).not_to be_valid
-    expect(second.errors[:role]).to include(I18n.t('crm_ai_agents.errors.triage_taken'))
-    third = create(:crm_ai_agent, account: account, role: 'triage')
-    expect(third.crm_ai_agent_inboxes.build(inbox: inbox)).not_to be_valid
-    expect(build(:crm_ai_agent, account: account, role: 'boss')).not_to be_valid
+    expect(described_class.entry_agents([inbox, create(:inbox, account: account)])).to eq(inbox.id => first)
   end
 
   it 'routes only to other agents of the account and follows the conversation agent while reachable' do
-    triage = create(:crm_ai_agent, account: account, role: 'triage')
+    triage = create(:crm_ai_agent, account: account)
     triage.crm_ai_agent_inboxes.create!(inbox: inbox)
     finance = create(:crm_ai_agent, account: account, routing_description: ' Boletos e pagamentos ')
     other = create(:crm_ai_agent, account: account)

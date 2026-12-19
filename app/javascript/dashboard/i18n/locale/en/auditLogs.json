@@ -38,7 +38,8 @@
         "CRM_GOALS": "Sales goals",
         "PERSON_EXPORTS": "Personal data exports",
         "EXTERNAL_AI": "External AI (AI agents)",
-        "AI_AGENT_INBOXES": "AI agents of the inboxes"
+        "AI_AGENT_INBOXES": "AI agents of the inboxes",
+        "AI_ROUTER_INBOXES": "AI routers of the inboxes"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -109,6 +110,10 @@
     "CRM_AI_AGENT_INBOX": {
       "ADD": "{agentName} added the AI agent (#{aiAgentId}) to an inbox (#{inboxId})",
       "REMOVE": "{agentName} removed the AI agent (#{aiAgentId}) from an inbox (#{inboxId})"
+    },
+    "CRM_AI_ROUTER_INBOX": {
+      "ADD": "{agentName} added the AI router (#{aiRouterId}) to an inbox (#{inboxId})",
+      "REMOVE": "{agentName} removed the AI router (#{aiRouterId}) from an inbox (#{inboxId})"
     },
     "TEAM_MEMBER": {
       "ADD": "{agentName} added {user} to the team(#{team_id})",

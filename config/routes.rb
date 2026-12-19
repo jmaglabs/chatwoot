@@ -132,6 +132,9 @@ Rails.application.routes.draw do
                 post :restore, on: :member
               end
             end
+            resources :ai_routers, only: [:index, :show, :create, :update, :destroy] do
+              post :test, on: :collection
+            end
             resources :ai_mcp_accesses, only: [:index, :create, :update, :destroy]
             resources :ai_handoffs, only: [:index] do
               get :summary, on: :collection
@@ -217,6 +220,18 @@ Rails.application.routes.draw do
                 post :pause
                 post :resume
                 post :cancel
+              end
+            end
+            resources :chatbots, only: [:index, :show, :create, :update, :destroy] do
+              member do
+                post :duplicate
+                put :draft, action: :save_draft
+                delete :draft, action: :discard_draft
+                post :publish
+                post :test
+              end
+              resources :versions, only: [:index, :show], controller: 'chatbot_versions' do
+                post :restore, on: :member
               end
             end
             resources :followup_flows, only: [:index, :show, :create, :update, :destroy] do

@@ -1,0 +1,99 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 12
+  display_id:
+    type: integer
+    description: Número da conversa
+    example: 128
+  account_id:
+    type: integer
+    description: ID da conta
+    example: 12
+  inbox_id:
+    type: integer
+    description: ID da caixa de entrada
+    example: 3
+  inbox_name:
+    type: string
+    description: Nome da caixa de entrada
+    example: WhatsApp Vendas
+  conversation_id:
+    type: integer
+    description: Número da conversa
+    example: 128
+  status:
+    type: string
+    description: Situação
+    example: rejected
+  direction:
+    type: string
+    description: 'Sentido: `inbound` (recebida) ou `outbound` (feita)'
+    example: inbound
+  agent_id:
+    type: integer
+    description: ID de quem atende
+    example: 12
+  agent_name:
+    type: string
+    description: Nome do agente de IA
+    example: Atendente virtual
+  contact:
+    type: object
+    description: Contato
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Ana Souza
+      phone_number:
+        type:
+          - string
+          - 'null'
+        description: Telefone
+      thumbnail:
+        type: string
+        description: Endereço da foto
+        example: ''
+  duration_seconds:
+    type:
+      - integer
+      - 'null'
+    description: Duração, em segundos
+  error_code:
+    type:
+      - string
+      - 'null'
+    description: Motivo da falha
+  problem:
+    type:
+      - string
+      - 'null'
+    description: Código do problema, ou nulo
+  has_sdp_answer:
+    type: boolean
+    description: Se a ligação feita já tem resposta técnica do áudio
+    example: false
+  created_at:
+    type: integer
+    description: Data de criação
+    example: 1766154600
+  ring_expires_at:
+    type: integer
+    description: Até quando a ligação toca
+    example: 1766154600
+  answered_at:
+    type:
+      - string
+      - 'null'
+    description: Quando foi atendida
+  ended_at:
+    type: integer
+    description: Data em que terminou
+    example: 1766154600

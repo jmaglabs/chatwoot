@@ -109,6 +109,10 @@
         "TITLE": "AI agents",
         "DESCRIPTION": "Who answers for you: instructions, model, tools and the inboxes they serve."
       },
+      "AI_ROUTERS": {
+        "TITLE": "Routers",
+        "DESCRIPTION": "They choose the right agent for each subject."
+      },
       "AI_KNOWLEDGE": {
         "TITLE": "Knowledge base",
         "DESCRIPTION": "Articles and files with the facts the agents use: prices, delivery, policies and opening hours."
@@ -116,6 +120,10 @@
       "AI_MEMORY": {
         "TITLE": "Company memory",
         "DESCRIPTION": "Short facts every agent knows: opening hours, address, way of speaking."
+      },
+      "CHATBOTS": {
+        "TITLE": "Chatbots",
+        "DESCRIPTION": "Menus, questions and ready answers that serve before the AI agent or the team."
       },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",

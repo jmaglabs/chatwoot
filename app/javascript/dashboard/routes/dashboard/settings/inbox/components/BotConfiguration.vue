@@ -16,8 +16,8 @@ const MODES = {
   NONE: 'none',
 };
 
-// Inbox automation tab. Each inbox uses ONE mode: internal AI agents (several,
-// one of them triage), one external bot (webhook, API or MCP: Claude, Codex
+// Inbox automation tab. Each inbox uses ONE mode: internal AI (one agent, or one
+// router that chooses between agents), one external bot (webhook, API or MCP: Claude, Codex
 // and others) or none. The backend refuses both at once; here the other mode
 // must be removed before the chosen one can be set. "None" asks first and then
 // turns off what is connected. Agents and bots only count once connected: until
@@ -135,13 +135,7 @@ export default {
     turnOffItems() {
       const items = [];
       if (this.linkedCount > 0) {
-        items.push(
-          this.$t(
-            'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.AGENTS',
-            { count: this.linkedCount },
-            this.linkedCount
-          )
-        );
+        items.push(this.$t('CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.AGENTS'));
       }
       if (this.botConnected) {
         items.push(
@@ -195,7 +189,7 @@ export default {
       if (!success) this.loadFailed = true;
     },
     onLinkedCount(count) {
-      // Unchecking the last agent keeps the list open to pick another one.
+      // Removing the agent or router keeps the list open to pick another one.
       if (!count && this.linkedCount) this.selectedMode = this.mode;
       this.linkedCount = count;
     },
@@ -398,11 +392,7 @@ export default {
         class="flex flex-wrap items-center gap-3 p-3 text-sm rounded-xl bg-n-amber-3 text-n-amber-12"
       >
         <span class="flex-1 min-w-0">
-          {{
-            $t('CRM_AI_AGENTS.INBOX.MODE.AGENTS_IN_USE', {
-              count: linkedCount,
-            })
-          }}
+          {{ $t('CRM_AI_AGENTS.INBOX.MODE.AGENTS_IN_USE') }}
         </span>
         <NextButton
           type="button"

@@ -13,7 +13,7 @@ class Crm::AiAgents::TurnedOffJob < ApplicationJob
     # Does nothing when part of the answer already went out or nobody else answers there.
     message_ids.each { |id| Crm::AiAgents::MessageJob.perform_later(id) }
 
-    agent.inboxes.each(&:release_bot_conversations_later)
+    agent.answering_inboxes.each(&:release_bot_conversations_later)
   end
 
   private

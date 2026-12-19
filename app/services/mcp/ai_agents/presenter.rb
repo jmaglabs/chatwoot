@@ -8,7 +8,7 @@ module Mcp::AiAgents::Presenter
 
   def agent_summary(agent)
     {
-      id: agent.id, name: agent.name, role: agent.role, on: agent.enabled, provider: agent.provider, model: agent.model,
+      id: agent.id, name: agent.name, on: agent.enabled, provider: agent.provider, model: agent.model,
       inboxes: agent.inboxes.sort_by(&:id).map { |inbox| inbox.slice(:id, :name, :ai_reply_limit) },
       published_version: agent.published_version, has_draft: agent.draft.present?,
       draft_saved_by: author(agent.draft_saved_by, agent.draft_mcp_access), updated_at: agent.updated_at.iso8601

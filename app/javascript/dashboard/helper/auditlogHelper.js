@@ -45,6 +45,8 @@ const translationKeys = {
   // AI agents that answer in an inbox.
   'crmaiagentinbox:create': `AUDIT_LOGS.CRM_AI_AGENT_INBOX.ADD`,
   'crmaiagentinbox:destroy': `AUDIT_LOGS.CRM_AI_AGENT_INBOX.REMOVE`,
+  'crmairouterinbox:create': `AUDIT_LOGS.CRM_AI_ROUTER_INBOX.ADD`,
+  'crmairouterinbox:destroy': `AUDIT_LOGS.CRM_AI_ROUTER_INBOX.REMOVE`,
   'teammember:create': `AUDIT_LOGS.TEAM_MEMBER.ADD`,
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
@@ -315,6 +317,11 @@ export function generateTranslationPayload(
     translationPayload.inboxId = changes?.inbox_id;
   }
 
+  if (auditableType === 'crmairouterinbox') {
+    translationPayload.aiRouterId = changes?.crm_ai_router_id;
+    translationPayload.inboxId = changes?.inbox_id;
+  }
+
   if (auditableType === 'accountuser') {
     translationPayload = handleAccountUser(
       auditLogItem,
@@ -426,6 +433,7 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'Macro', key: 'MACROS' },
       { value: 'AgentBot', key: 'MCP_CALLS' },
       { value: 'CrmAiAgentInbox', key: 'AI_AGENT_INBOXES' },
+      { value: 'CrmAiRouterInbox', key: 'AI_ROUTER_INBOXES' },
       { value: 'CrmAiSetting', key: 'AI_BUDGET' },
       { value: 'CrmAiProviderKey', key: 'AI_KEYS' },
       { value: 'CrmAiMcpAccess', key: 'EXTERNAL_AI' },

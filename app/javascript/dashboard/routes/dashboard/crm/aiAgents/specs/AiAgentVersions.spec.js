@@ -175,6 +175,7 @@ describe('AI agent versions', () => {
         payload: version({
           config: {
             name: 'Luna',
+            // Old versions still have it; it means nothing now.
             role: 'triage',
             instructions: 'Seja breve.',
             route_agent_ids: [4, 99],

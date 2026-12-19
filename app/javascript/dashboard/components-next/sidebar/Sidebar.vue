@@ -49,12 +49,17 @@ import {
 } from 'dashboard/routes/dashboard/crm/funnels/helpers/constants';
 import {
   AGENT_ROUTE_NAMES as AI_AGENT_ROUTE_NAMES,
+  ROUTER_ROUTE_NAMES as AI_ROUTER_ROUTE_NAMES,
   ROUTES as AI_ROUTES,
 } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import {
   FOLLOWUP_ROUTE_NAMES,
   ROUTES as FOLLOWUP_ROUTES,
 } from 'dashboard/routes/dashboard/crm/followups/helpers/constants';
+import {
+  CHATBOT_ROUTE_NAMES,
+  ROUTES as CHATBOT_ROUTES,
+} from 'dashboard/routes/dashboard/crm/chatbots/helpers/constants';
 import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
@@ -853,6 +858,20 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-bot',
         to: accountScopedRoute(AI_ROUTES.INDEX),
         activeOn: AI_AGENT_ROUTE_NAMES,
+      },
+      {
+        name: 'CRM AI Routers',
+        label: t('CRM_AI_ROUTERS.SIDEBAR'),
+        icon: 'i-lucide-split',
+        to: accountScopedRoute(AI_ROUTES.ROUTERS),
+        activeOn: AI_ROUTER_ROUTE_NAMES,
+      },
+      {
+        name: 'CRM Chatbots',
+        label: t('CRM_CHATBOTS.SIDEBAR'),
+        icon: 'i-lucide-bot-message-square',
+        to: accountScopedRoute(CHATBOT_ROUTES.INDEX),
+        activeOn: CHATBOT_ROUTE_NAMES,
       },
       {
         name: 'CRM AI Knowledge',

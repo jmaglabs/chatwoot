@@ -80,8 +80,8 @@ class Reports::AiOverview
       total: handoffs_since.count,
       attended: attended.count,
       avg_time_to_attend: wait&.to_f&.round,
-      open_now: CrmAiHandoff.where(account_id: @account.id).alerts.count,
-      by_reason: CrmAiHandoff::REASONS.index_with(0).merge(handoffs_since.group(:reason).count)
+      open_now: CrmAiHandoff.by_ai.where(account_id: @account.id).alerts.count,
+      by_reason: CrmAiHandoff::AI_REASONS.index_with(0).merge(handoffs_since.group(:reason).count)
     }
   end
 
@@ -141,7 +141,7 @@ class Reports::AiOverview
   end
 
   def handoffs_from(from)
-    CrmAiHandoff.where(account_id: @account.id, created_at: from..)
+    CrmAiHandoff.by_ai.where(account_id: @account.id, created_at: from..)
   end
 
   def action_events

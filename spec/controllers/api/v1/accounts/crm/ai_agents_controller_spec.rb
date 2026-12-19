@@ -17,7 +17,7 @@ RSpec.describe 'CRM AI agents API', type: :request do
 
   it 'creates and lists an agent' do
     item = create(:crm_knowledge_item, account: account)
-    params = { name: 'Luna', role: 'triage', **choice, routing_description: 'Recebe todo cliente', instructions: 'Seja breve.',
+    params = { name: 'Luna', **choice, routing_description: 'Recebe todo cliente', instructions: 'Seja breve.',
                knowledge_scope: 'selected', knowledge_item_ids: [item.id],
                capabilities: %w[handoff move_card], handoff_team_id: team.id, handoff_assignee_id: agent_user.id,
                handoff_message: 'Um momento.' }
@@ -25,7 +25,7 @@ RSpec.describe 'CRM AI agents API', type: :request do
 
     expect(response).to have_http_status(:created)
     body = response.parsed_body['payload']
-    expect(body).to include('name' => 'Luna', 'role' => 'triage', 'routing_description' => 'Recebe todo cliente',
+    expect(body).to include('name' => 'Luna', 'routing_description' => 'Recebe todo cliente',
                             'inbox_ids' => [], 'handoff_team_id' => team.id, 'handoff_assignee_id' => agent_user.id,
                             'knowledge_scope' => 'selected', 'knowledge_item_ids' => [item.id], 'knowledge_file_ids' => [],
                             'capabilities' => %w[handoff move_card])

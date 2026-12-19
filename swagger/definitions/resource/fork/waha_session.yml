@@ -1,0 +1,33 @@
+type: object
+properties:
+  status:
+    type: string
+    description: Situação
+    example: SCAN_QR_CODE
+  connected:
+    type: boolean
+    description: Se está conectado
+    example: false
+  me_name:
+    type:
+      - string
+      - 'null'
+    description: Nome do WhatsApp conectado, ou nulo
+  me_phone:
+    type:
+      - string
+      - 'null'
+    description: Número do WhatsApp conectado, ou nulo
+  phone_mismatch:
+    type: boolean
+    description: Se o número conectado é diferente do número da caixa
+    example: false
+  qr_code:
+    type: string
+    description: Imagem do QR Code para conectar, ou nulo
+    example: data:image/png;base64,iVBORw0KGgo=
+  last_error:
+    type:
+      - string
+      - 'null'
+    description: Último erro da conexão, ou nulo
