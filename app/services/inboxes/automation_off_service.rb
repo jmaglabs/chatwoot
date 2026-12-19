@@ -10,7 +10,7 @@ class Inboxes::AutomationOffService
 
   def perform
     ActiveRecord::Base.transaction do
-      CrmAiAgentInbox.where(inbox_id: inbox.id).delete_all
+      CrmAiAgentInbox.where(inbox_id: inbox.id).destroy_all
       AgentBotInbox.where(inbox_id: inbox.id).delete_all
       turn_off_dialogflow
       detach_bots_from_conversations

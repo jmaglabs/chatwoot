@@ -26,8 +26,8 @@
           <td class="px-4 py-3"><%= delivery.id %></td>
           <td class="whitespace-nowrap px-4 py-3"><%= l(delivery.created_at, format: t("super_admin.webhook_audits.timestamp_format")) %></td>
           <td class="px-4 py-3"><%= t("super_admin.webhook_audits.providers.#{delivery.provider}", default: delivery.provider.titleize) %></td>
-          <td class="whitespace-nowrap px-4 py-3">
-            <%= render "badge", label: t("super_admin.webhook_audits.states.#{status}"),
+          <td class="min-w-44 px-4 py-3">
+            <%= render "badge", wrap: true, label: t("super_admin.webhook_audits.states.#{status}"),
                        tone: { failed: :danger, rejected: :danger, processed: :success }.fetch(status, :neutral) %>
           </td>
           <td class="px-4 py-3"><%= delivery.http_status || "—" %></td>

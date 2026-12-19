@@ -174,6 +174,51 @@ describe('#filterByUnattended', () => {
   });
 });
 
+describe('#applyPageFilters with the WhatsApp window', () => {
+  const now = 1_797_000_000;
+  const filters = { conversationType: 'whatsapp_window', status: 'open' };
+  const shows = (expiresAt, overrides = {}) =>
+    applyPageFilters(
+      {
+        id: 1,
+        status: 'open',
+        meta: {},
+        labels: [],
+        messaging_window: { expires_at: expiresAt },
+        ...overrides,
+      },
+      { ...filters }
+    );
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now * 1000);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps only what closes within the next hour', () => {
+    expect(shows(now + 1)).toBe(true);
+    expect(shows(now + 3600)).toBe(true);
+    expect(shows(now + 3601)).toBe(false);
+    expect(shows(now)).toBe(false);
+  });
+
+  it('leaves out a conversation without a window or with another status', () => {
+    expect(shows(null)).toBe(false);
+    expect(shows(now + 60, { messaging_window: undefined })).toBe(false);
+    expect(shows(now + 60, { status: 'resolved' })).toBe(false);
+  });
+
+  it('does not touch the other lists', () => {
+    expect(
+      applyPageFilters(
+        { id: 1, status: 'open', meta: {}, labels: [] },
+        { status: 'open' }
+      )
+    ).toBe(true);
+  });
+});
+
 describe('last message sorting', () => {
   const chats = [
     { id: 1, last_message_at: null },

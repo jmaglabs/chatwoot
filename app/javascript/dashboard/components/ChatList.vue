@@ -263,7 +263,7 @@ const isWebmail = computed(
 );
 
 // Email conversations belong to the Webmail: every other list (all,
-// mentions, participating, unattended, inbox, label, team, folders, filters)
+// mentions, participating, unattended, WhatsApp window, inbox, label, team, folders, filters)
 // shows only channel conversations. The server applies the same rule.
 const listScope = computed(() => ({
   channelScope: isWebmail.value ? 'email' : 'non_email',
@@ -291,6 +291,11 @@ const activeTeam = computed(() => {
   return {};
 });
 
+const isWhatsappWindow = computed(
+  () =>
+    props.conversationType === wootConstants.CONVERSATION_TYPE.WHATSAPP_WINDOW
+);
+
 const pageTitle = computed(() => {
   if (isWebmail.value) return t('SIDEBAR.WEBMAIL');
   if (hasAppliedFilters.value) {
@@ -315,6 +320,9 @@ const pageTitle = computed(() => {
   }
   if (props.conversationType === wootConstants.CONVERSATION_TYPE.UNATTENDED) {
     return t('CHAT_LIST.UNATTENDED_HEADING');
+  }
+  if (isWhatsappWindow.value) {
+    return t('CHAT_LIST.WHATSAPP_WINDOW_HEADING');
   }
   if (hasActiveFolders.value) {
     return activeFolder.value.name;
@@ -412,6 +420,17 @@ function setFiltersFromUISettings() {
   activeSortBy.value = sortOptions.value.includes(orderBy)
     ? orderBy
     : wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC;
+}
+
+// The card of the overview counts the open conversations of everybody, so its list starts with the same ones.
+let assigneeTabBefore = activeAssigneeTab.value;
+function showAllOpenConversations() {
+  const { ALL } = wootConstants.ASSIGNEE_TYPE;
+  assigneeTabBefore = activeAssigneeTab.value;
+  activeStatus.value = wootConstants.STATUS_TYPE.OPEN;
+  if (assigneeTabItems.value.some(({ key }) => key === ALL)) {
+    activeAssigneeTab.value = ALL;
+  }
 }
 
 function emitConversationLoaded() {
@@ -876,6 +895,7 @@ useEmitter(CMD_MARK_UNREAD, markAsUnread);
 function initializeConversationList() {
   store.dispatch('setChatListFilters', conversationFilters.value);
   setFiltersFromUISettings();
+  if (isWhatsappWindow.value) showAllOpenConversations();
   store.dispatch('setChatStatusFilter', activeStatus.value);
   store.dispatch('setChatSortFilter', activeSortBy.value);
   if (!applyRouteFilters()) resetAndFetchData();
@@ -930,6 +950,14 @@ provide('markAsRead', markAsRead);
 provide('assignPriority', assignPriority);
 provide('isConversationSelected', isConversationSelected);
 provide('deleteConversation', handleDelete);
+
+// Before the watchers that fetch. Any other list goes back to the tab and the status of the person.
+watch(isWhatsappWindow, isOn => {
+  setFiltersFromUISettings();
+  if (isOn) showAllOpenConversations();
+  else activeAssigneeTab.value = assigneeTabBefore;
+  store.dispatch('setChatStatusFilter', activeStatus.value);
+});
 
 watch(activeTeam, () => resetAndFetchData());
 

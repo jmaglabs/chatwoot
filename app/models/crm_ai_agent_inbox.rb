@@ -1,8 +1,11 @@
 # Inbox where an AI agent answers. An inbox can have several agents, but at
 # most one triage agent (the one that answers first and routes). An inbox
 # that uses an external bot (Agent Bot or Dialogflow) takes no internal agent:
-# each inbox uses one mode or the other, never both.
+# each inbox uses one mode or the other, never both. Who linked or unlinked an
+# agent stays in the audit log.
 class CrmAiAgentInbox < ApplicationRecord
+  audited associated_with: :account, only: %i[crm_ai_agent_id inbox_id]
+
   belongs_to :crm_ai_agent
   belongs_to :inbox
 
@@ -12,6 +15,8 @@ class CrmAiAgentInbox < ApplicationRecord
   validate :no_external_bot, on: :create
 
   after_destroy_commit -> { inbox&.release_bot_conversations_later }
+
+  delegate :account, to: :inbox, allow_nil: true
 
   private
 

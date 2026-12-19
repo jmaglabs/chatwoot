@@ -167,7 +167,10 @@ defineExpose({ open, close });
               {{ title }}
             </h3>
             <slot name="description">
-              <p v-if="description" class="mb-0 text-sm text-n-slate-11">
+              <p
+                v-if="description"
+                class="mb-0 text-sm break-words text-n-slate-11"
+              >
                 {{ description }}
               </p>
             </slot>

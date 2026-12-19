@@ -37,7 +37,8 @@
         "AI_KEYS": "AI keys",
         "CRM_GOALS": "Sales goals",
         "PERSON_EXPORTS": "Personal data exports",
-        "EXTERNAL_AI": "External AI (AI agents)"
+        "EXTERNAL_AI": "External AI (AI agents)",
+        "AI_AGENT_INBOXES": "AI agents of the inboxes"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -79,7 +80,8 @@
       "DELETE": "{agentName} deleted an inbox (#{id})",
       "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revealed the webhook verify token in an inbox (#{id})",
       "SECRET_REVEALED_API_KEY": "{agentName} revealed the API key of an inbox (#{id})",
-      "SECRET_REVEALED_APP_SECRET": "{agentName} revealed the app secret of an inbox (#{id})"
+      "SECRET_REVEALED_APP_SECRET": "{agentName} revealed the app secret of an inbox (#{id})",
+      "AI_REPLY_LIMIT": "{agentName} changed the AI reply limit of an inbox (#{id}) from {from} to {to}"
     },
     "WEBHOOK": {
       "ADD": "{agentName} created a new webhook (#{id})",
@@ -103,6 +105,10 @@
     "INBOX_MEMBER": {
       "ADD": "{agentName} added {user} to the inbox(#{inbox_id})",
       "REMOVE": "{agentName} removed {user} from the inbox(#{inbox_id})"
+    },
+    "CRM_AI_AGENT_INBOX": {
+      "ADD": "{agentName} added the AI agent (#{aiAgentId}) to an inbox (#{inboxId})",
+      "REMOVE": "{agentName} removed the AI agent (#{aiAgentId}) from an inbox (#{inboxId})"
     },
     "TEAM_MEMBER": {
       "ADD": "{agentName} added {user} to the team(#{team_id})",

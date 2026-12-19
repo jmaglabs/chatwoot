@@ -1482,6 +1482,19 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
+  create_table "crm_ai_budget_alerts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "acknowledged_by_id"
+    t.date "month", null: false
+    t.integer "percent", null: false
+    t.integer "budget_cents", null: false
+    t.decimal "spent_cents", precision: 14, scale: 6, null: false
+    t.datetime "acknowledged_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "month", "budget_cents", "percent"], name: "index_crm_ai_budget_alerts_once", unique: true
+  end
+
   create_table "crm_ai_conversation_agents", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "conversation_id", null: false
@@ -1764,6 +1777,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.datetime "ended_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "paused_at"
     t.index ["account_id", "ended_at"], name: "index_crm_followup_runs_on_account_id_and_ended_at"
     t.index ["account_id", "status"], name: "index_crm_followup_runs_on_account_id_and_status"
     t.index ["conversation_id", "status"], name: "index_crm_followup_runs_on_conversation_id_and_status"
@@ -2442,6 +2456,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
     t.integer "sender_name_type", default: 0, null: false
     t.string "business_name"
     t.jsonb "csat_config", default: {}, null: false
+    t.integer "ai_reply_limit", default: 20, null: false
     t.index ["account_id"], name: "index_inboxes_on_account_id"
     t.index ["channel_id", "channel_type"], name: "index_inboxes_on_channel_id_and_channel_type"
     t.index ["portal_id"], name: "index_inboxes_on_portal_id"
@@ -3254,6 +3269,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_14_100000) do
   add_foreign_key "crm_ai_agent_versions", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_versions", "crm_ai_mcp_accesses", column: "mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agent_versions", "users", on_delete: :nullify
+  add_foreign_key "crm_ai_budget_alerts", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_budget_alerts", "users", column: "acknowledged_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_conversation_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "conversations", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_agents", on_delete: :cascade

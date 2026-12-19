@@ -7,8 +7,9 @@
 # browser; nobody in `ring_seconds` and RingTimeoutJob plays a short message and hangs up.
 # Twilio retries the same CallSid on errors: the call is created once.
 class TwilioVoice::Inbound
-  # Number Twilio shows for a caller who hid it.
-  HIDDEN_NUMBER = '+266696687'.freeze
+  # Numbers Twilio shows for a caller who hid theirs or whose number did not come: the words ANONYMOUS, BLOCKED,
+  # RESTRICTED, UNKNOWN and UNAVAILABLE typed on a keypad.
+  HIDDEN_NUMBERS = %w[+266696687 +2562533 +7378742833 +8656696 +86282452253].freeze
 
   def initialize(channel:, params:)
     @channel = channel
@@ -51,7 +52,7 @@ class TwilioVoice::Inbound
   # Hidden caller IDs ("anonymous", "Restricted", Twilio's "+266696687") still ring. Each call gets a
   # contact of its own, so calls of different people never share a conversation.
   def hidden_caller?
-    from_number == HIDDEN_NUMBER || !Channel::TwilioVoice::E164.match?(from_number)
+    HIDDEN_NUMBERS.include?(from_number) || !Channel::TwilioVoice::E164.match?(from_number)
   end
 
   def hidden_caller_name

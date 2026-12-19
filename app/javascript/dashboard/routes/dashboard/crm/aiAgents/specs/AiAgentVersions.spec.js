@@ -178,6 +178,9 @@ describe('AI agent versions', () => {
     expect(text).toContain('Sol, CRM_AI_AGENTS.VERSIONS.GONE');
     expect(text).toContain('Suporte');
     expect(text).toContain('CRM_AI_AGENTS.VERSIONS.BLANK');
+    // Old versions still have the limit, which is of the inbox now.
+    expect(text).not.toContain('REPLY_LIMIT');
+    expect(text).not.toContain('max_replies_per_conversation');
   });
 
   const openVersion = async config => {

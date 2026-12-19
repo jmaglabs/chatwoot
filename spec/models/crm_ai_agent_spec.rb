@@ -12,7 +12,6 @@ RSpec.describe CrmAiAgent do
     agent = create(:crm_ai_agent, account: account, capabilities: ['move_card'])
 
     expect(agent.role).to eq('specialist')
-    expect(agent.max_replies_per_conversation).to eq(20)
     expect(agent.capabilities).to contain_exactly('handoff', 'move_card')
     expect(agent.capability?('handoff')).to be(true)
     expect(agent.capability?('move_card')).to be(true)
@@ -23,12 +22,12 @@ RSpec.describe CrmAiAgent do
     expect(create(:crm_ai_agent, account: account).capabilities).to eq(['handoff'])
   end
 
-  it 'validates sizes, capabilities and the reply limit' do
+  it 'validates sizes and capabilities' do
     agent = build(:crm_ai_agent, account: account, name: '', instructions: 'a' * 8_001, knowledge_scope: 'some',
-                                 capabilities: ['send_money'], max_replies_per_conversation: 0)
+                                 capabilities: ['send_money'])
 
     expect(agent).not_to be_valid
-    expect(agent.errors.attribute_names).to include(:name, :instructions, :knowledge_scope, :capabilities, :max_replies_per_conversation)
+    expect(agent.errors.attribute_names).to include(:name, :instructions, :knowledge_scope, :capabilities)
   end
 
   describe 'what it reads of the knowledge base' do

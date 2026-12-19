@@ -39,4 +39,9 @@ module ActivitySituation
 
     last_activity_at.present? && last_activity_at > ACTIVE_WINDOW.ago ? 'active' : 'inactive'
   end
+
+  # Presence changes live in the browser, so it gets the situation for each case.
+  def situations
+    { online: situation(online: true), offline: situation }
+  end
 end

@@ -120,6 +120,8 @@ class ConversationFinder
       @conversations = @conversations.where(id: participant_conversation_ids)
     when 'unattended'
       @conversations = @conversations.unattended
+    when 'whatsapp_window'
+      @conversations = Whatsapp::ServiceWindow::EndingSoon.new(current_account).among(@conversations)
     end
     @conversations
   end
