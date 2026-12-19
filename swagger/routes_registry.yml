@@ -113,6 +113,7 @@ internal:
       - PUT /api/v1/accounts/:account_id/crm/chatbots/:id/draft
       - DELETE /api/v1/accounts/:account_id/crm/chatbots/:id/draft
       - POST /api/v1/accounts/:account_id/crm/chatbots/:id/publish
+      - POST /api/v1/accounts/:account_id/crm/chatbots/:id/test
       - GET /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions
       - GET /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions/:id
       - POST /api/v1/accounts/:account_id/crm/chatbots/:chatbot_id/versions/:id/restore

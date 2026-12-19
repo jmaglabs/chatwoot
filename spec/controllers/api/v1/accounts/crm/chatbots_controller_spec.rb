@@ -88,6 +88,37 @@ RSpec.describe 'CRM chatbots API', type: :request do
     expect(payload(:post, "#{old}/restore")).to include('flow' => flow, 'has_draft' => true)
   end
 
+  it 'tests the flow on the editor without saving or sending it', :aggregate_failures do
+    menu = { 'triggers' => [{ 'type' => 'any_message' }], 'start' => 'm',
+             'blocks' => [{ 'id' => 'm', 'type' => 'menu', 'text' => 'Escolha', 'options' => [{ 'title' => 'Vendas', 'next' => 'f' }] },
+                          { 'id' => 'f', 'type' => 'end', 'text' => 'Até logo' }] }
+    started = call(:post, "#{path}/#{chatbot.id}/test", { flow: menu, event: 'start' })
+    expect(started).to include('messages' => [{ 'text' => 'Escolha', 'options' => ['Vendas'] }], 'block_id' => 'm')
+
+    ended = call(:post, "#{path}/#{chatbot.id}/test", { flow: menu, event: 'reply', text: 'vendas', state: started['state'] })
+    expect(ended).to include('messages' => [{ 'text' => 'Até logo' }], 'outcome' => { 'kind' => 'completed' }, 'state' => nil)
+    expect(chatbot.reload).to have_attributes(draft: nil)
+    expect(CrmOutboundMessage.count).to eq(0)
+
+    call(:post, "#{path}/#{chatbot.id}/test", { flow: { 'blocks' => 'x' }, event: 'start' })
+    expect(response).to have_http_status(:unprocessable_entity)
+    call(:post, "#{path}/#{chatbot.id}/test", { flow: menu, event: 'reply', text: '', state: started['state'] })
+    expect(response).to have_http_status(:unprocessable_entity)
+    # The block it waited on left the editor: start again, no crash.
+    changed = menu.merge('start' => 'f', 'blocks' => menu['blocks'].reject { |block| block['id'] == 'm' })
+    stale = call(:post, "#{path}/#{chatbot.id}/test", { flow: changed, event: 'reply', text: 'vendas', state: started['state'] })
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(stale['message']).to eq(I18n.t('crm_chatbots.test.invalid'))
+
+    # How it starts does not matter in the test; an unfinished block does.
+    call(:post, "#{path}/#{chatbot.id}/test", { flow: menu.merge('triggers' => []), event: 'start' })
+    expect(response).to have_http_status(:ok)
+    unfinished = menu.merge('blocks' => [menu['blocks'].first.merge('text' => '')] + menu['blocks'].drop(1))
+    problems = call(:post, "#{path}/#{chatbot.id}/test", { flow: unfinished, event: 'start' })
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(problems['problems']).to eq([{ 'block_id' => 'm', 'message' => I18n.t('crm_chatbots.errors.text_blank') }])
+  end
+
   it 'is only for administrators of the account, with the module on' do
     agent = create(:user, account: account, role: :agent)
     call(:get, path, user: agent)

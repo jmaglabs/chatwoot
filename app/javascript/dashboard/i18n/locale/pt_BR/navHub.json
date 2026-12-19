@@ -121,6 +121,10 @@
         "TITLE": "Memória da empresa",
         "DESCRIPTION": "Fatos curtos que todos os agentes sabem: horário, endereço, jeito de falar."
       },
+      "CHATBOTS": {
+        "TITLE": "Chatbots",
+        "DESCRIPTION": "Menus, perguntas e respostas prontas que atendem antes do agente de IA ou da equipe."
+      },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",
         "DESCRIPTION": "Como o agente retoma uma conversa que esfriou, para nenhuma morrer no silêncio."

@@ -56,6 +56,19 @@ class Api::V1::Accounts::Crm::ChatbotsController < Api::V1::Accounts::Crm::BaseC
     render :show
   end
 
+  # Runs the flow on the editor (saved or not) without sending anything. The
+  # blocks must be complete; how it starts does not matter here.
+  def test
+    flow = params.key?(:flow) ? flow_param : @chatbot.current_flow
+    problems = Crm::Chatbots::Validator.new(flow, account: Current.account).test_errors
+    return render_problems(problems) if problems.any?
+
+    tester = Crm::Chatbots::Tester.new(@chatbot, flow: flow, state: params.to_unsafe_h[:state].as_json)
+    render json: tester.call(params[:event].to_s, text: params[:text].to_s.presence)
+  rescue Crm::Chatbots::Tester::Invalid
+    render json: { message: I18n.t('crm_chatbots.test.invalid') }, status: :unprocessable_entity
+  end
+
   private
 
   def check_access
@@ -81,6 +94,10 @@ class Api::V1::Accounts::Crm::ChatbotsController < Api::V1::Accounts::Crm::BaseC
   # As plain JSON (string keys, no Rails wrappers).
   def flow_param
     params.to_unsafe_h[:flow].as_json
+  end
+
+  def render_problems(problems)
+    render json: { message: problems.first[:message], problems: problems }, status: :unprocessable_entity
   end
 
   def copy_name(name)

@@ -13,14 +13,22 @@ class Crm::Chatbots::Rules
 
   def met?(rule)
     case rule['type']
-    when 'label' then @conversation.label_list.include?(rule['label']) == (rule['operator'] == 'has')
-    when 'field' then field_met?(rule['operator'], Crm::Chatbots::Fields.new(@conversation).value(rule['field']), rule['value'])
+    when 'label' then labels.include?(rule['label']) == (rule['operator'] == 'has')
+    when 'field' then field_met?(rule['operator'], field_value(rule['field']), rule['value'])
     when 'business_hours' then open_now? == (rule['operator'] == 'open')
     else false
     end
   end
 
   private
+
+  def labels
+    @conversation.label_list
+  end
+
+  def field_value(field)
+    Crm::Chatbots::Fields.new(@conversation).value(field)
+  end
 
   # An inbox without business hours is always open.
   def open_now?
