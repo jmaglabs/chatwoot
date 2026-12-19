@@ -207,3 +207,17 @@ remove_orphan_conversations_job:
   cron: '0 */12 * * *'
   class: 'Internal::RemoveOrphanConversationsJob'
   queue: housekeeping
+
+# executed daily at 0700 UTC (04:00 BRT), outside the 0430-0600 UTC maintenance window
+# off-site copy of the database to the S3 bucket, kept 30 days (JMAG Labs)
+database_offsite_backup_job:
+  cron: '0 7 * * *'
+  class: 'Internal::DatabaseOffsiteBackupJob'
+  queue: scheduled_jobs
+
+# executed on day 1 of each month at 0730 UTC
+# downloads the newest off-site copy and reads it whole with pg_restore (no database restore)
+database_backup_restore_check_job:
+  cron: '30 7 1 * *'
+  class: 'Internal::DatabaseBackupRestoreCheckJob'
+  queue: scheduled_jobs

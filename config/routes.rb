@@ -947,7 +947,10 @@ Rails.application.routes.draw do
       get 'agent_bots(/*path)', to: redirect('/super_admin', status: 302)
       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]
       resources :platform_banners
-      resource :instance_status, only: [:show]
+      resource :instance_status, only: [:show] do
+        post :run_database_backup
+        post :run_database_restore_check
+      end
       resources :webhook_audits, only: [:index, :show]
       resources :email_audits, only: [:index, :show]
 

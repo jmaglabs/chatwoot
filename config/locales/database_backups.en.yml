@@ -1,0 +1,41 @@
+en:
+  database_backups:
+    mailer:
+      subject:
+        backup: '[%{brand_name}] The daily database copy failed'
+        restore_check: '[%{brand_name}] The monthly database copy check failed'
+      title:
+        backup: 'The daily database copy failed'
+        restore_check: 'The monthly database copy check failed'
+      body: 'The off-site database copy did not finish. Check the reason below and the Instance health page in Super Admin. The earlier copies are still kept.'
+      reason: 'Reason'
+      button: 'Open Instance health'
+    super_admin:
+      title: 'Off-site database copy'
+      description: 'One copy a day (07:00 UTC) in external storage, kept for %{days} days, with a monthly check.'
+      states:
+        ok: 'Up to date'
+        failed: 'Failed'
+        stale: 'Late'
+        never: 'No copy yet'
+        disabled: 'Off'
+      restore_states:
+        ok: 'Passed'
+        failed: 'Failed'
+        never: 'Not run yet'
+      labels:
+        last_success: 'Last copy'
+        file: 'File'
+        size: 'Size'
+        tables: 'Tables'
+        last_error: 'Last error'
+        last_failure: 'Last failure'
+        pruned: 'Old copies deleted last time'
+        restore_check: 'Monthly check'
+        restore_checked_at: 'Last check'
+        restore_error: 'Check error'
+        never: 'never'
+      run_now: 'Copy now'
+      run_restore_check: 'Check the copy now'
+      queued: 'Request sent. Reload the page in a few minutes to see the result.'
+      not_configured: 'The off-site copy is off or has no bucket configured.'

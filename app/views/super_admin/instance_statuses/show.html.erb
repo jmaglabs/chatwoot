@@ -31,3 +31,61 @@
     </dl>
   <% end %>
 <% end %>
+
+<%
+  backup = @database_backup
+  status = backup[:status]
+  scope = "database_backups.super_admin"
+  state = backup[:enabled] ? status.state : "disabled"
+  state_tones = { "ok" => :success, "failed" => :danger, "stale" => :warning, "never" => :warning, "disabled" => :neutral }
+  restore_tones = { "ok" => :success, "failed" => :danger, "never" => :neutral }
+  show_time = ->(time) { time ? time.utc.strftime("%d/%m/%Y %H:%M UTC") : t("#{scope}.labels.never") }
+  rows = {
+    t("#{scope}.labels.last_success") => show_time.call(status.last_success_at),
+    t("#{scope}.labels.file") => status.backup["key"],
+    t("#{scope}.labels.size") => (number_to_human_size(status.backup["size"]) if status.backup["size"]),
+    t("#{scope}.labels.tables") => status.backup["tables"],
+    t("#{scope}.labels.pruned") => status.backup["pruned"],
+    t("#{scope}.labels.last_failure") => (show_time.call(status.last_failure_at) if status.last_failure_at),
+    t("#{scope}.labels.last_error") => status.backup["error"],
+    t("#{scope}.labels.restore_checked_at") => show_time.call(status.restore_checked_at),
+    t("#{scope}.labels.restore_error") => status.restore_check["error"]
+  }.compact_blank
+%>
+
+<%= render "section",
+           title: t("#{scope}.title"),
+           description: t("#{scope}.description", days: backup[:retention_days]) do %>
+  <div class="rounded-xl border border-n-weak bg-n-solid-1 divide-y divide-n-weak" data-database-backup="<%= state %>">
+    <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-4">
+      <%= render "icon_tile", icon: "i-lucide-database-backup" %>
+      <h2 class="text-heading-3"><%= t("#{scope}.title") %></h2>
+      <%= render "badge", label: t("#{scope}.states.#{state}"), tone: state_tones.fetch(state) %>
+    </div>
+    <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-4">
+      <%= render "icon_tile", icon: "i-lucide-file-check" %>
+      <h2 class="text-heading-3"><%= t("#{scope}.labels.restore_check") %></h2>
+      <%= render "badge", label: t("#{scope}.restore_states.#{status.restore_state}"), tone: restore_tones.fetch(status.restore_state) %>
+    </div>
+  </div>
+
+  <%= render "card", title: t("super_admin.instance_status.details") do %>
+    <dl class="-mb-px grid grid-cols-1 overflow-hidden rounded-b-xl sm:grid-cols-2">
+      <% rows.each do |key, value| %>
+        <div class="flex min-w-0 items-baseline justify-between gap-4 border-b border-n-weak px-5 py-3 sm:odd:border-e">
+          <dt class="text-body-main text-n-slate-11"><%= key %></dt>
+          <dd class="min-w-0 break-all text-end font-mono text-xs text-n-slate-12"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+
+  <% if backup[:enabled] %>
+    <div class="flex flex-wrap gap-2">
+      <%= render "button", label: t("#{scope}.run_now"), variant: :secondary, icon: "i-lucide-database-backup",
+                           post_to: run_database_backup_super_admin_instance_status_path %>
+      <%= render "button", label: t("#{scope}.run_restore_check"), variant: :secondary, icon: "i-lucide-file-check",
+                           post_to: run_database_restore_check_super_admin_instance_status_path %>
+    </div>
+  <% end %>
+<% end %>
