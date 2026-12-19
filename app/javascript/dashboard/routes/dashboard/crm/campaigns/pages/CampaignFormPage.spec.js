@@ -38,7 +38,7 @@ vi.mock('dashboard/composables/store', async () => {
       { id: 3, name: 'WhatsApp Loja' },
       { id: 4, name: 'Instagram' },
     ],
-    'labels/getLabels': [{ id: 1, title: 'vip' }],
+    'labels/getContactLabels': [{ id: 1, title: 'vip' }],
   };
   return { useMapGetter: name => ref(getters[name] || []) };
 });

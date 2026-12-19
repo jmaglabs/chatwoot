@@ -194,7 +194,7 @@ class Conversations::UnreadCounts::Counter
   def channel_inbox_ids = visible_inbox_ids - email_inbox_ids
 
   def sidebar_label_ids
-    @sidebar_label_ids ||= account.labels.where(show_on_sidebar: true).pluck(:id)
+    @sidebar_label_ids ||= account.labels.for_conversations.where(show_on_sidebar: true).pluck(:id)
   end
 
   def visible_team_ids

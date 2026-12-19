@@ -187,7 +187,7 @@ export default {
   },
   computed: {
     ...mapGetters({
-      labels: 'labels/getLabels',
+      labels: 'labels/getConversationLabels',
       teams: 'teams/getTeams',
       assignableAgentsUiFlags: 'inboxAssignableAgents/getUIFlags',
       currentUser: 'getCurrentUser',

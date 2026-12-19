@@ -62,4 +62,28 @@ RSpec.describe Label do
       label.update(description: 'new-description')
     end
   end
+
+  describe 'applies_to' do
+    let(:account) { create(:account) }
+
+    it 'is both by default, so an existing label keeps working everywhere' do
+      expect(create(:label, account: account).applies_to).to eq('both')
+    end
+
+    it 'refuses an unknown use' do
+      label = build(:label, account: account, applies_to: 'everything')
+
+      expect(label).not_to be_valid
+      expect(label.errors[:applies_to]).to be_present
+    end
+
+    it 'separates the labels for contacts from the labels for conversations' do
+      both = create(:label, account: account, title: 'ambos')
+      contact = create(:label, account: account, title: 'so_contato', applies_to: :contact)
+      conversation = create(:label, account: account, title: 'so_conversa', applies_to: :conversation)
+
+      expect(account.labels.for_contacts).to contain_exactly(both, contact)
+      expect(account.labels.for_conversations).to contain_exactly(both, conversation)
+    end
+  end
 end

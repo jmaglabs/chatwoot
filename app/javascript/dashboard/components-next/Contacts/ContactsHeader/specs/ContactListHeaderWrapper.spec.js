@@ -21,7 +21,7 @@ describe('Contacts import shortcuts', () => {
         getCurrentAccountId: () => 42,
         'contacts/getAppliedContactFiltersV4': () => [],
         'attributes/getContactAttributes': () => [],
-        'labels/getLabels': () => [],
+        'labels/getContactLabels': () => [],
       },
     });
     vi.spyOn(store, 'dispatch');

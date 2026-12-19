@@ -110,8 +110,10 @@ describe('useGoToCommands', () => {
           { id: 7, name: 'Support', channel_type: 'Channel::WebWidget' },
         ],
         'teams/getTeams': [{ id: 3, name: 'Sales' }],
-        'labels/getLabels': [{ id: 9, title: 'billing', color: '#ff0000' }],
-        'labels/getLabelsOnSidebar': [{ id: 9, title: 'billing' }],
+        'labels/getConversationLabels': [
+          { id: 9, title: 'billing', color: '#ff0000' },
+        ],
+        'labels/getContactLabelsOnSidebar': [{ id: 9, title: 'billing' }],
         'customViews/getConversationCustomViews': [{ id: 4, name: 'VIP' }],
         'customViews/getContactCustomViews': [{ id: 5, name: 'Leads' }],
       },

@@ -76,7 +76,7 @@ describe('WhatsAppCampaignFormPage', () => {
           },
         },
       ]),
-      'labels/getLabels': ref([]),
+      'labels/getContactLabels': ref([]),
       'inboxes/getWhatsAppInboxes': ref([{ id: 1 }]),
       'inboxes/getFilteredWhatsAppTemplates': ref(() => [template]),
       'campaigns/getUIFlags': ref({}),

@@ -30,7 +30,7 @@ vi.mock('dashboard/composables/store', async () => {
   const getters = {
     'teams/getTeams': [{ id: 5, name: 'Suporte' }],
     'agents/getAgents': [{ id: 9, name: 'Ana' }],
-    'labels/getLabels': [{ id: 1, title: 'vip' }],
+    'labels/getConversationLabels': [{ id: 1, title: 'vip' }],
   };
   return { useMapGetter: name => vueRef(getters[name]) };
 });

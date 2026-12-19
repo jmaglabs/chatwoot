@@ -43,7 +43,10 @@ describe('useBulkActionCommands', () => {
           },
         ],
         'teams/getTeams': [{ id: 5, name: 'Sales' }],
-        'labels/getLabels': [{ title: 'billing' }, { title: 'bug' }],
+        'labels/getConversationLabels': [
+          { title: 'billing' },
+          { title: 'bug' },
+        ],
       },
     };
     bulkActions = {
