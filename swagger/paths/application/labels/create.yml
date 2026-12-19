@@ -1,6 +1,7 @@
 tags:
   - Labels
 operationId: create-a-label
+x-permission: administrator
 summary: Create a label
 security:
   - userBearerAuth: []

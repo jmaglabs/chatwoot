@@ -1,0 +1,61 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 8
+  flow_id:
+    type: integer
+    description: ID do follow-up
+    example: 12
+  flow_name:
+    type: string
+    description: Nome do follow-up
+    example: Retomar orçamento
+  status:
+    type: string
+    description: Situação
+    example: running
+  start_reason:
+    type: string
+    description: O que iniciou
+    example: manual
+  end_reason:
+    type:
+      - string
+      - 'null'
+    description: Por que terminou
+  current_step_id:
+    type: string
+    description: Etapa atual
+    example: espera_1
+  current_step_type:
+    type: string
+    description: Tipo da etapa atual
+    example: wait
+  wake_at:
+    type:
+      - string
+      - 'null'
+    description: Quando a próxima etapa roda
+  started_by:
+    type: object
+    description: Quem iniciou
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Carlos Lima
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  ended_at:
+    type:
+      - string
+      - 'null'
+    description: Data em que terminou

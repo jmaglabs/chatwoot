@@ -2,6 +2,7 @@ tags:
   - Contacts
   - Conversations
 operationId: dataExportShow
+x-permission: administrator
 summary: View a data export
 description: Retrieve status, record counts, download availability and expiry.
 security:

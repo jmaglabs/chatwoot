@@ -1,0 +1,74 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 12
+  metric:
+    type: string
+    description: O que a meta mede
+    example: won_value
+  month:
+    type: string
+    description: Mês, no formato AAAA-MM
+    example: 2026-01
+  target:
+    type: integer
+    description: Valor da meta
+    example: 5000000
+  funnel_id:
+    type:
+      - integer
+      - 'null'
+    description: ID do funil
+    example: 5
+  user_id:
+    type:
+      - integer
+      - 'null'
+    description: ID da pessoa
+    example: 7
+  funnel:
+    type:
+      - object
+      - 'null'
+    description: Funil
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Vendas
+  user:
+    type:
+      - object
+      - 'null'
+    description: Pessoa
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Carlos Lima
+      available_name:
+        type: string
+        description: Nome mostrado aos clientes
+        example: Carlos Lima
+      thumbnail:
+        type: string
+        description: Endereço da foto
+        example: ''
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  updated_at:
+    type: string
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'

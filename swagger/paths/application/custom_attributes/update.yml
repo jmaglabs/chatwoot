@@ -1,6 +1,7 @@
 tags:
   - Custom Attributes
 operationId: update-custom-attribute-in-account
+x-permission: administrator
 summary: Update custom attribute in Account
 description: Update a custom attribute in account
 security:

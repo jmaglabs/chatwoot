@@ -1,0 +1,682 @@
+crm_campaigns:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Campanhas do CRM
+    operationId: listar-campanhas-do-crm
+    summary: Listar campanhas do CRM
+    description: Lista as 100 campanhas mais recentes, com o andamento.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_campaigns
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 15
+                      name:
+                        type: string
+                        description: Nome
+                        example: Volta de clientes
+                      kind:
+                        type: string
+                        description: Tipo
+                        example: message
+                      status:
+                        type: string
+                        description: Situação
+                        example: draft
+                      content:
+                        type: string
+                        description: Texto
+                        example: Oi {{contact.first_name}}, temos novidades para você
+                      followup_flow:
+                        type:
+                          - object
+                          - 'null'
+                        description: Follow-up que a campanha inicia
+                      audience:
+                        type: object
+                        description: Público da campanha
+                        properties:
+                          label:
+                            type:
+                              - string
+                              - 'null'
+                            description: Etiqueta
+                          funnel_id:
+                            type: integer
+                            description: ID do funil
+                            example: 5
+                          inbox_ids:
+                            type: array
+                            description: IDs das caixas de entrada
+                            items: {}
+                          stage_ids:
+                            type: array
+                            description: IDs das etapas
+                            items: {}
+                      recipients_count:
+                        type: integer
+                        description: Quantidade de pessoas
+                        example: 0
+                      counts:
+                        type: object
+                        description: Quantidades
+                        properties:
+                          pending:
+                            type: integer
+                            description: Ainda não processados
+                            example: 0
+                          queued:
+                            type: integer
+                            description: Na fila de envio
+                            example: 0
+                          sent:
+                            type: integer
+                            description: Enviados
+                            example: 0
+                          enrolled:
+                            type: integer
+                            description: Entraram no follow-up
+                            example: 0
+                          skipped:
+                            type: integer
+                            description: Não receberam, com o motivo em `error_code`
+                            example: 0
+                          failed:
+                            type: integer
+                            description: Falharam
+                            example: 0
+                          cancelled:
+                            type: integer
+                            description: Cancelados
+                            example: 0
+                      editable:
+                        type: boolean
+                        description: Se dá para alterar
+                        example: true
+                      cancellable:
+                        type: boolean
+                        description: Se dá para parar
+                        example: false
+                      deletable:
+                        type: boolean
+                        description: Se dá para excluir
+                        example: true
+                      created_by:
+                        type: object
+                        description: Quem criou
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Carlos Lima
+                      started_by:
+                        type:
+                          - object
+                          - 'null'
+                        description: Quem iniciou
+                      started_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Início
+                      finished_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Fim
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      updated_at:
+                        type: string
+                        description: Data da última alteração
+                        example: '2025-12-19T14:30:00Z'
+                      funnel_name:
+                        type: string
+                        description: Nome do funil
+                        example: Vendas
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Campanhas do CRM
+    operationId: criar-campanha-do-crm
+    summary: Criar campanha do CRM
+    description: Cria um rascunho. Nada é enviado até você iniciar a campanha.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_campaigns
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - kind
+              - audience
+            properties:
+              name:
+                type: string
+                description: Nome, até 120 caracteres. Não pode repetir
+                example: Volta de clientes
+              kind:
+                type: string
+                enum:
+                  - message
+                  - flow
+                description: 'O que a campanha faz: `message` envia uma mensagem, `flow` inicia um follow-up'
+                example: message
+              content:
+                type: string
+                description: Texto da mensagem, até 4.000 caracteres. Obrigatório em `message`. Aceita as mesmas variáveis dos follow-ups
+                example: Oi {{contact.first_name}}, temos novidades para você
+              followup_flow_id:
+                type: integer
+                description: ID do follow-up. Obrigatório em `flow`
+                example: 8
+              audience:
+                type: object
+                description: 'Público: os cartões de um funil. Cada contato recebe uma vez. Até 1.000 contatos.'
+                required:
+                  - funnel_id
+                properties:
+                  funnel_id:
+                    type: integer
+                    description: ID do funil
+                    example: 5
+                  stage_ids:
+                    type: array
+                    items:
+                      type: integer
+                    description: Só estas etapas. Sem valor, entram os cartões que não estão em ganho ou perda
+                    example:
+                      - 34
+                  inbox_ids:
+                    type: array
+                    items:
+                      type: integer
+                    description: Só conversas destas caixas
+                    example:
+                      - 3
+                  label:
+                    type: string
+                    description: Só conversas com esta etiqueta
+                    example: orcamento
+    responses:
+      '201':
+        description: Rascunho criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_campaign'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_campaigns_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da campanha
+      schema:
+        type: integer
+  get:
+    tags:
+      - Campanhas do CRM
+    operationId: ver-campanha-do-crm
+    summary: Ver campanha do CRM
+    description: Mostra a campanha, o andamento e as 50 pessoas alteradas por último.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_campaigns
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_campaign'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Campanhas do CRM
+    operationId: alterar-campanha-do-crm
+    summary: Alterar campanha do CRM
+    description: Altera um rascunho. Mande só os campos que mudam.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_campaigns
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                description: Nome, até 120 caracteres. Não pode repetir
+                example: Volta de clientes
+              kind:
+                type: string
+                enum:
+                  - message
+                  - flow
+                description: 'O que a campanha faz: `message` envia uma mensagem, `flow` inicia um follow-up'
+                example: message
+              content:
+                type: string
+                description: Texto da mensagem, até 4.000 caracteres. Obrigatório em `message`. Aceita as mesmas variáveis dos follow-ups
+                example: Oi {{contact.first_name}}, temos novidades para você
+              followup_flow_id:
+                type: integer
+                description: ID do follow-up. Obrigatório em `flow`
+                example: 8
+              audience:
+                type: object
+                description: 'Público: os cartões de um funil. Cada contato recebe uma vez. Até 1.000 contatos.'
+                required:
+                  - funnel_id
+                properties:
+                  funnel_id:
+                    type: integer
+                    description: ID do funil
+                    example: 5
+                  stage_ids:
+                    type: array
+                    items:
+                      type: integer
+                    description: Só estas etapas. Sem valor, entram os cartões que não estão em ganho ou perda
+                    example:
+                      - 34
+                  inbox_ids:
+                    type: array
+                    items:
+                      type: integer
+                    description: Só conversas destas caixas
+                    example:
+                      - 3
+                  label:
+                    type: string
+                    description: Só conversas com esta etiqueta
+                    example: orcamento
+    responses:
+      '200':
+        description: Campanha alterada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_campaign'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Só uma campanha em rascunho aceita esta ação, ou há dados inválidos. `code` traz o motivo.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Campanhas do CRM
+    operationId: excluir-campanha-do-crm
+    summary: Excluir campanha do CRM
+    description: Exclui uma campanha que não está enviando.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_campaigns
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Campanha excluída
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: A campanha ainda envia. Cancele antes.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+campaigns_preview:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  post:
+    tags:
+      - Campanhas do CRM
+    operationId: ver-publico-da-campanha-do-crm
+    summary: Ver o público antes de enviar
+    description: Conta as pessoas do público e mostra até 20 delas, sem criar nem enviar nada.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_campaigns
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - audience
+            properties:
+              audience:
+                type: object
+                description: 'Público: os cartões de um funil. Cada contato recebe uma vez. Até 1.000 contatos.'
+                required:
+                  - funnel_id
+                properties:
+                  funnel_id:
+                    type: integer
+                    description: ID do funil
+                    example: 5
+                  stage_ids:
+                    type: array
+                    items:
+                      type: integer
+                    description: Só estas etapas. Sem valor, entram os cartões que não estão em ganho ou perda
+                    example:
+                      - 34
+                  inbox_ids:
+                    type: array
+                    items:
+                      type: integer
+                    description: Só conversas destas caixas
+                    example:
+                      - 3
+                  label:
+                    type: string
+                    description: Só conversas com esta etiqueta
+                    example: orcamento
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  description: Quantidade
+                  example: 2
+                max_recipients:
+                  type: integer
+                  description: Máximo de pessoas por campanha
+                  example: 1000
+                over_limit:
+                  type: boolean
+                  description: Se o público passa do máximo
+                  example: false
+                opted_out_count:
+                  type: integer
+                  description: Contatos que pediram para não receber
+                  example: 0
+                account_paused:
+                  type: boolean
+                  description: Se os envios automáticos da conta estão pausados
+                  example: false
+                sample:
+                  type: array
+                  description: Algumas pessoas do público
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      title:
+                        type: string
+                        description: Título
+                        example: Orçamento de 3 camisas
+                      stage_name:
+                        type: string
+                        description: Nome da etapa
+                        example: Proposta enviada
+                      contact_name:
+                        type: string
+                        description: Nome do contato
+                        example: Ana Souza
+                      inbox_name:
+                        type: string
+                        description: Nome da caixa de entrada
+                        example: WhatsApp da loja
+                      conversation_display_id:
+                        type: integer
+                        description: Número da conversa
+                        example: 128
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `message` explica o que corrigir.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+campaigns_start:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da campanha
+      schema:
+        type: integer
+  post:
+    tags:
+      - Campanhas do CRM
+    operationId: iniciar-campanha-do-crm
+    summary: Iniciar campanha do CRM
+    description: 'Começa o envio para as pessoas do público. Use a prévia antes: as mensagens que já saíram não voltam.'
+    x-new: true
+    x-permission: administrator
+    x-module: crm_campaigns
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Campanha iniciada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_campaign'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: 'Não dá para iniciar. `code` traz o motivo: `not_draft`, `flow_inactive`, `account_paused`, `audience_empty`, `audience_too_large` e outros.'
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+campaigns_cancel:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID da campanha
+      schema:
+        type: integer
+  post:
+    tags:
+      - Campanhas do CRM
+    operationId: cancelar-campanha-do-crm
+    summary: Cancelar campanha do CRM
+    description: Para o que ainda não foi enviado.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_campaigns
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Campanha cancelada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_campaign'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Esta campanha não tem mais nada a cancelar.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'

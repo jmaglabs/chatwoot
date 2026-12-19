@@ -1,6 +1,8 @@
 tags:
   - Account AgentBots
 operationId: update-an-account-agent-bot
+x-module: agent_bots
+x-permission: administrator
 summary: Update an agent bot
 description: Update an agent bot's attributes
 security:

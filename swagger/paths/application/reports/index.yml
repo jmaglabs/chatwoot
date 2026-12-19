@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: list-all-conversation-statistics
+x-permission: administrator
 summary: Get Account reports
 security:
   - userBearerAuth: []

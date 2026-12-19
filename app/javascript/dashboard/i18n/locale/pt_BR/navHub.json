@@ -221,6 +221,10 @@
         "TITLE": "Distribuição de atendimento",
         "DESCRIPTION": "Como as conversas novas são divididas entre a equipe."
       },
+      "API_REFERENCE": {
+        "TITLE": "Referência da API",
+        "DESCRIPTION": "Todas as rotas deste sistema, com exemplos e teste na página."
+      },
       "AUTOMATION": {
         "TITLE": "Automações",
         "DESCRIPTION": "Regras que agem sozinhas quando algo acontece."

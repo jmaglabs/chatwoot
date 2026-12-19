@@ -955,3 +955,76 @@
     $ref: ./application/campaigns/update.yml
   delete:
     $ref: ./application/campaigns/delete.yml
+
+## ---------- FORK ---------- ##
+# Routes that only this fork has, one file per subject.
+/api/v1/accounts/{account_id}/crm/funnels:
+  $ref: ./application/fork/funis.yml#/crm_funnels
+/api/v1/accounts/{account_id}/crm/funnels/{id}:
+  $ref: ./application/fork/funis.yml#/crm_funnels_item
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/members:
+  $ref: ./application/fork/funis.yml#/funnels_members
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/inboxes:
+  $ref: ./application/fork/funis.yml#/funnels_inboxes
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/metrics:
+  $ref: ./application/fork/funis.yml#/funnels_metrics
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/stages:
+  $ref: ./application/fork/funis.yml#/funnels_stages
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/stages/{id}:
+  $ref: ./application/fork/funis.yml#/funnels_stages_item
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/stages/reorder:
+  $ref: ./application/fork/funis.yml#/stages_reorder
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/tasks:
+  $ref: ./application/fork/funis.yml#/funnels_tasks
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/tasks/{id}:
+  $ref: ./application/fork/funis.yml#/funnels_tasks_item
+/api/v1/accounts/{account_id}/crm/funnels/{funnel_id}/tasks/{id}/move:
+  $ref: ./application/fork/funis.yml#/tasks_move
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/crm_tasks:
+  $ref: ./application/fork/funis.yml#/conversations_crm_tasks
+/api/v1/accounts/{account_id}/crm/goals:
+  $ref: ./application/fork/funis.yml#/crm_goals
+/api/v1/accounts/{account_id}/crm/goals/progress:
+  $ref: ./application/fork/funis.yml#/goals_progress
+/api/v1/accounts/{account_id}/crm/goals/{id}:
+  $ref: ./application/fork/funis.yml#/crm_goals_item
+/api/v1/accounts/{account_id}/crm/activities:
+  $ref: ./application/fork/funis.yml#/crm_activities
+/api/v1/accounts/{account_id}/support_cases:
+  $ref: ./application/fork/casos.yml#/support_cases
+/api/v1/accounts/{account_id}/support_cases/summary:
+  $ref: ./application/fork/casos.yml#/support_cases_summary
+/api/v1/accounts/{account_id}/support_cases/{id}:
+  $ref: ./application/fork/casos.yml#/support_cases_item
+/api/v1/accounts/{account_id}/support_cases/{id}/acknowledge:
+  $ref: ./application/fork/casos.yml#/support_cases_acknowledge
+/api/v1/accounts/{account_id}/support_cases/{id}/reply:
+  $ref: ./application/fork/casos.yml#/support_cases_reply
+/api/v1/accounts/{account_id}/support_cases/{id}/retry_reply:
+  $ref: ./application/fork/casos.yml#/support_cases_retry_reply
+/api/v1/accounts/{account_id}/support_cases/{id}/stop_waiting:
+  $ref: ./application/fork/casos.yml#/support_cases_stop_waiting
+/api/v1/accounts/{account_id}/support_cases/{id}/resolve:
+  $ref: ./application/fork/casos.yml#/support_cases_resolve
+/api/v1/accounts/{account_id}/crm/followup_flows:
+  $ref: ./application/fork/followups.yml#/crm_followup_flows
+/api/v1/accounts/{account_id}/crm/followup_flows/{id}:
+  $ref: ./application/fork/followups.yml#/crm_followup_flows_item
+/api/v1/accounts/{account_id}/crm/followup_flows/{id}/duplicate:
+  $ref: ./application/fork/followups.yml#/followup_flows_duplicate
+/api/v1/accounts/{account_id}/crm/followup_flows/{id}/runs:
+  $ref: ./application/fork/followups.yml#/followup_flows_runs
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/crm_followup_runs:
+  $ref: ./application/fork/followups.yml#/conversations_crm_followup_runs
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/crm_followup_runs/{id}/cancel:
+  $ref: ./application/fork/followups.yml#/crm_followup_runs_cancel
+/api/v1/accounts/{account_id}/crm/campaigns:
+  $ref: ./application/fork/campanhas_crm.yml#/crm_campaigns
+/api/v1/accounts/{account_id}/crm/campaigns/{id}:
+  $ref: ./application/fork/campanhas_crm.yml#/crm_campaigns_item
+/api/v1/accounts/{account_id}/crm/campaigns/preview:
+  $ref: ./application/fork/campanhas_crm.yml#/campaigns_preview
+/api/v1/accounts/{account_id}/crm/campaigns/{id}/start:
+  $ref: ./application/fork/campanhas_crm.yml#/campaigns_start
+/api/v1/accounts/{account_id}/crm/campaigns/{id}/cancel:
+  $ref: ./application/fork/campanhas_crm.yml#/campaigns_cancel

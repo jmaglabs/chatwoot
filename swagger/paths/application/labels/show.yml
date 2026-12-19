@@ -1,6 +1,7 @@
 tags:
   - Labels
 operationId: get-details-of-a-single-label
+x-permission: administrator
 summary: Get a label
 security:
   - userBearerAuth: []

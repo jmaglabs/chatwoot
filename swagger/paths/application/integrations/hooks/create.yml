@@ -1,6 +1,7 @@
 tags:
   - Integrations
 operationId: create-an-integration-hook
+x-permission: administrator
 summary: Create an integration hook
 description: Create an integration hook
 security:

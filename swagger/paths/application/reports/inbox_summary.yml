@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: get-inbox-summary-report
+x-permission: administrator
 summary: Get conversation statistics grouped by inbox
 security:
   - userBearerAuth: []

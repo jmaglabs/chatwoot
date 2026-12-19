@@ -49,6 +49,9 @@ Rails.application.routes.draw do
   # Servidor MCP dos robôs (Claude, Codex etc.), com o token de acesso do robô
   post '/mcp', to: 'mcp#create', format: false
   match '/mcp', to: 'mcp#method_not_allowed', via: [:get, :delete], format: false
+  # Referência da API (pública): a página e o arquivo OpenAPI
+  get '/api-reference', to: 'api_reference#show', as: :api_reference, format: false
+  get '/api-reference/openapi.json', to: 'api_reference#document', as: :api_reference_document, format: false
   namespace :api, defaults: { format: 'json' } do
     namespace :v1 do
       # ----------------------------------

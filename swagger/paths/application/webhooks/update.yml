@@ -1,6 +1,7 @@
 tags:
   - Webhooks
 operationId: update-a-webhook
+x-permission: administrator
 summary: Update a webhook object
 security:
   - userBearerAuth: []

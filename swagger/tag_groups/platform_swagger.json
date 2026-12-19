@@ -8657,6 +8657,1409 @@
             }
           }
         ]
+      },
+      "api_error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "O que deu errado, em texto que pode ser mostrado para a pessoa",
+            "example": "Dê um nome ao funil."
+          },
+          "error": {
+            "type": "string",
+            "description": "Texto ou código do erro, nas rotas que não usam `message`"
+          },
+          "code": {
+            "type": "string",
+            "description": "Código do erro, quando há. `module_disabled` quer dizer que o módulo está desligado na conta"
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Campos que precisam de correção",
+            "example": [
+              "name"
+            ]
+          }
+        }
+      },
+      "crm_campaign": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 15
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome",
+            "example": "Volta de clientes"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Tipo",
+            "example": "message"
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "draft"
+          },
+          "content": {
+            "type": "string",
+            "description": "Texto",
+            "example": "Oi {{contact.first_name}}, temos novidades para você"
+          },
+          "followup_flow": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Follow-up que a campanha inicia"
+          },
+          "audience": {
+            "type": "object",
+            "description": "Público da campanha",
+            "properties": {
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Etiqueta"
+              },
+              "funnel_id": {
+                "type": "integer",
+                "description": "ID do funil",
+                "example": 5
+              },
+              "inbox_ids": {
+                "type": "array",
+                "description": "IDs das caixas de entrada",
+                "items": {}
+              },
+              "stage_ids": {
+                "type": "array",
+                "description": "IDs das etapas",
+                "items": {
+                  "type": "integer",
+                  "example": 153
+                }
+              }
+            }
+          },
+          "recipients_count": {
+            "type": "integer",
+            "description": "Quantidade de pessoas",
+            "example": 0
+          },
+          "counts": {
+            "type": "object",
+            "description": "Quantidades",
+            "properties": {
+              "pending": {
+                "type": "integer",
+                "description": "Ainda não processados",
+                "example": 0
+              },
+              "queued": {
+                "type": "integer",
+                "description": "Na fila de envio",
+                "example": 0
+              },
+              "sent": {
+                "type": "integer",
+                "description": "Enviados",
+                "example": 0
+              },
+              "enrolled": {
+                "type": "integer",
+                "description": "Entraram no follow-up",
+                "example": 0
+              },
+              "skipped": {
+                "type": "integer",
+                "description": "Não receberam, com o motivo em `error_code`",
+                "example": 1
+              },
+              "failed": {
+                "type": "integer",
+                "description": "Falharam",
+                "example": 0
+              },
+              "cancelled": {
+                "type": "integer",
+                "description": "Cancelados",
+                "example": 0
+              }
+            }
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "Se dá para alterar",
+            "example": true
+          },
+          "cancellable": {
+            "type": "boolean",
+            "description": "Se dá para parar",
+            "example": false
+          },
+          "deletable": {
+            "type": "boolean",
+            "description": "Se dá para excluir",
+            "example": true
+          },
+          "created_by": {
+            "type": "object",
+            "description": "Quem criou",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Carlos Lima"
+              }
+            }
+          },
+          "started_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem iniciou"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Início"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Fim"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "audience_names": {
+            "type": "object",
+            "description": "Nomes do público escolhido",
+            "properties": {
+              "funnel": {
+                "type": "object",
+                "description": "Funil",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "description": "ID do registro",
+                    "example": 12
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Nome",
+                    "example": "Vendas"
+                  }
+                }
+              },
+              "stages": {
+                "type": "array",
+                "description": "Etapas, na ordem do quadro",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "Proposta enviada"
+                    }
+                  }
+                }
+              },
+              "inboxes": {
+                "type": "array",
+                "description": "Nomes das caixas de entrada",
+                "items": {}
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Etiqueta"
+              }
+            }
+          },
+          "recipients": {
+            "type": "array",
+            "description": "Pessoas da campanha",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "ID do registro",
+                  "example": 12
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Situação",
+                  "example": "skipped"
+                },
+                "error_code": {
+                  "type": "string",
+                  "description": "Motivo da falha",
+                  "example": "contact_opted_out"
+                },
+                "card": {
+                  "type": "object",
+                  "description": "Cartão",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "Título",
+                      "example": "Orçamento de 3 camisas"
+                    }
+                  }
+                },
+                "contact": {
+                  "type": "object",
+                  "description": "Contato",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "Ana Souza"
+                    }
+                  }
+                },
+                "conversation": {
+                  "type": "object",
+                  "description": "Conversa",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "display_id": {
+                      "type": "integer",
+                      "description": "Número da conversa",
+                      "example": 128
+                    }
+                  }
+                },
+                "inbox": {
+                  "type": "object",
+                  "description": "Caixa de entrada",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "WhatsApp da loja"
+                    }
+                  }
+                },
+                "followup_run": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "Follow-up iniciado para a pessoa"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "description": "Data da última alteração",
+                  "example": "2025-12-19T14:30:00Z"
+                }
+              }
+            }
+          }
+        }
+      },
+      "crm_followup_flow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 8
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome",
+            "example": "Retomar orçamento"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Descrição"
+          },
+          "trigger_type": {
+            "type": "string",
+            "description": "O que inicia o follow-up",
+            "example": "manual"
+          },
+          "trigger_config": {
+            "type": "object",
+            "description": "Opções do gatilho"
+          },
+          "stop_on_reply": {
+            "type": "boolean",
+            "description": "Se para quando o cliente responde",
+            "example": true
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Se está ligado",
+            "example": false
+          },
+          "activated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data em que foi ligado"
+          },
+          "steps_count": {
+            "type": "integer",
+            "description": "Quantidade de etapas",
+            "example": 2
+          },
+          "legacy_case_step": {
+            "type": "boolean",
+            "description": "Se usa uma etapa antiga que abria casos",
+            "example": false
+          },
+          "runs_count": {
+            "type": "integer",
+            "description": "Quantidade de vezes que rodou",
+            "example": 0
+          },
+          "created_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem criou",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Carlos Lima"
+              }
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "steps": {
+            "type": "array",
+            "description": "Etapas do follow-up",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "ID do registro",
+                  "example": "espera_1"
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Tipo da etapa",
+                  "example": "wait"
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "Unidade do tempo",
+                  "example": "days"
+                },
+                "amount": {
+                  "type": "integer",
+                  "description": "Quantidade de tempo",
+                  "example": 1
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Texto",
+                  "example": "Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?"
+                }
+              }
+            }
+          },
+          "active_runs_count": {
+            "type": "integer",
+            "description": "Quantas conversas estão nele agora",
+            "example": 0
+          }
+        }
+      },
+      "crm_followup_run": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 8
+          },
+          "flow_id": {
+            "type": "integer",
+            "description": "ID do follow-up",
+            "example": 12
+          },
+          "flow_name": {
+            "type": "string",
+            "description": "Nome do follow-up",
+            "example": "Retomar orçamento"
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "running"
+          },
+          "start_reason": {
+            "type": "string",
+            "description": "O que iniciou",
+            "example": "manual"
+          },
+          "end_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Por que terminou"
+          },
+          "current_step_id": {
+            "type": "string",
+            "description": "Etapa atual",
+            "example": "espera_1"
+          },
+          "current_step_type": {
+            "type": "string",
+            "description": "Tipo da etapa atual",
+            "example": "wait"
+          },
+          "wake_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando a próxima etapa roda"
+          },
+          "started_by": {
+            "type": "object",
+            "description": "Quem iniciou",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Carlos Lima"
+              }
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data em que terminou"
+          }
+        }
+      },
+      "crm_funnel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 5
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome",
+            "example": "Vendas"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Descrição"
+          },
+          "template": {
+            "type": "string",
+            "description": "Modelo usado para criar o funil",
+            "example": "sales"
+          },
+          "event_routes": {
+            "type": "object",
+            "description": "Evento que move o cartão, e a etapa para onde ele vai"
+          },
+          "auto_create_tasks": {
+            "type": "boolean",
+            "description": "Cria um cartão para cada conversa nova das caixas ligadas ao funil",
+            "example": false
+          },
+          "auto_assign_task": {
+            "type": "boolean",
+            "description": "Distribui os cartões novos entre as pessoas do funil",
+            "example": false
+          },
+          "auto_assign_conversation": {
+            "type": "boolean",
+            "description": "Passa também a conversa para quem recebeu o cartão",
+            "example": false
+          },
+          "resolve_conversation_on_task_done": {
+            "type": "boolean",
+            "description": "Resolve a conversa quando o cartão chega a uma etapa de ganho ou perda",
+            "example": false
+          },
+          "win_task_on_conversation_resolved": {
+            "type": "boolean",
+            "description": "Move o cartão para a etapa de ganho quando a conversa é resolvida",
+            "example": false
+          },
+          "member_ids": {
+            "type": "array",
+            "description": "Pessoas que podem ver o funil. Administradores sempre veem",
+            "items": {
+              "type": "integer",
+              "example": 962
+            }
+          },
+          "inbox_ids": {
+            "type": "array",
+            "description": "IDs das caixas de entrada",
+            "items": {}
+          },
+          "stages": {
+            "type": "array",
+            "description": "Etapas, na ordem do quadro",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "ID do registro",
+                  "example": 12
+                },
+                "funnel_id": {
+                  "type": "integer",
+                  "description": "ID do funil",
+                  "example": 5
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome",
+                  "example": "Proposta enviada"
+                },
+                "color": {
+                  "type": "string",
+                  "description": "Cor, em hexadecimal",
+                  "example": "#3B82F6"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Tipo da etapa: `open`, `won` ou `lost`",
+                  "example": "open"
+                },
+                "position": {
+                  "type": "integer",
+                  "description": "Posição, a partir de 0",
+                  "example": 0
+                },
+                "meaning": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "O que a etapa significa para o negócio"
+                },
+                "ai_description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Quando a IA deve usar esta etapa"
+                }
+              }
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          }
+        }
+      },
+      "crm_goal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "metric": {
+            "type": "string",
+            "description": "O que a meta mede",
+            "example": "won_value"
+          },
+          "month": {
+            "type": "string",
+            "description": "Mês, no formato AAAA-MM",
+            "example": "2026-01"
+          },
+          "target": {
+            "type": "integer",
+            "description": "Valor da meta",
+            "example": 5000000
+          },
+          "funnel_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID do funil",
+            "example": 5
+          },
+          "user_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID da pessoa",
+            "example": 7
+          },
+          "funnel": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Funil",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Vendas"
+              }
+            }
+          },
+          "user": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Pessoa",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Carlos Lima"
+              },
+              "available_name": {
+                "type": "string",
+                "description": "Nome mostrado aos clientes",
+                "example": "Carlos Lima"
+              },
+              "thumbnail": {
+                "type": "string",
+                "description": "Endereço da foto",
+                "example": ""
+              }
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          }
+        }
+      },
+      "crm_stage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 34
+          },
+          "funnel_id": {
+            "type": "integer",
+            "description": "ID do funil",
+            "example": 5
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome",
+            "example": "Proposta enviada"
+          },
+          "color": {
+            "type": "string",
+            "description": "Cor, em hexadecimal",
+            "example": "#3B82F6"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Tipo",
+            "example": "open"
+          },
+          "position": {
+            "type": "integer",
+            "description": "Posição, a partir de 0",
+            "example": 4
+          },
+          "meaning": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que a etapa significa para o negócio",
+            "example": "proposal"
+          },
+          "ai_description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando a IA deve usar esta etapa"
+          }
+        }
+      },
+      "crm_task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 61
+          },
+          "funnel_id": {
+            "type": "integer",
+            "description": "ID do funil",
+            "example": 5
+          },
+          "stage_id": {
+            "type": "integer",
+            "description": "ID da etapa",
+            "example": 34
+          },
+          "title": {
+            "type": "string",
+            "description": "Título",
+            "example": "Orçamento de 3 camisas"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Descrição",
+            "example": "Pediu entrega até sexta"
+          },
+          "priority": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Prioridade",
+            "example": "high"
+          },
+          "position": {
+            "type": "integer",
+            "description": "Posição, a partir de 0",
+            "example": 0
+          },
+          "value_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Valor em centavos"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Moeda",
+            "example": "BRL"
+          },
+          "due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Prazo",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "stage_entered_at": {
+            "type": "string",
+            "description": "Data em que entrou na etapa",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data em que o cartão foi ganho ou perdido"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Data da última alteração",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "assignee": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Pessoa responsável",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Carlos Lima"
+              },
+              "available_name": {
+                "type": "string",
+                "description": "Nome mostrado aos clientes",
+                "example": "Carlos Lima"
+              },
+              "thumbnail": {
+                "type": "string",
+                "description": "Endereço da foto",
+                "example": ""
+              }
+            }
+          },
+          "created_by": {
+            "type": "object",
+            "description": "Quem criou",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Carlos Lima"
+              },
+              "available_name": {
+                "type": "string",
+                "description": "Nome mostrado aos clientes",
+                "example": "Carlos Lima"
+              },
+              "thumbnail": {
+                "type": "string",
+                "description": "Endereço da foto",
+                "example": ""
+              }
+            }
+          },
+          "conversation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Conversa",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "display_id": {
+                "type": "integer",
+                "description": "Número da conversa",
+                "example": 128
+              },
+              "inbox_id": {
+                "type": "integer",
+                "description": "ID da caixa de entrada",
+                "example": 3
+              },
+              "status": {
+                "type": "string",
+                "description": "Situação",
+                "example": "open"
+              }
+            }
+          },
+          "contact": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Contato",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do registro",
+                "example": 12
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Ana Souza"
+              },
+              "email": {
+                "type": "string",
+                "description": "E-mail",
+                "example": "ana.souza@exemplo.com.br"
+              },
+              "phone_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Telefone"
+              },
+              "thumbnail": {
+                "type": "string",
+                "description": "Endereço da foto",
+                "example": ""
+              }
+            }
+          },
+          "stage_changes": {
+            "type": "array",
+            "description": "Mudanças de etapa",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "ID do registro",
+                  "example": 12
+                },
+                "from_stage": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "Etapa anterior"
+                },
+                "to_stage": {
+                  "type": "object",
+                  "description": "Etapa nova",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "Proposta enviada"
+                    },
+                    "color": {
+                      "type": "string",
+                      "description": "Cor, em hexadecimal",
+                      "example": "#3B82F6"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "description": "Tipo",
+                      "example": "open"
+                    },
+                    "position": {
+                      "type": "integer",
+                      "description": "Posição, a partir de 0",
+                      "example": 0
+                    },
+                    "meaning": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "O que a etapa significa para o negócio"
+                    },
+                    "ai_description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Quando a IA deve usar esta etapa"
+                    }
+                  }
+                },
+                "user": {
+                  "type": "object",
+                  "description": "Pessoa",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "ID do registro",
+                      "example": 12
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome",
+                      "example": "Carlos Lima"
+                    }
+                  }
+                },
+                "changed_at": {
+                  "type": "string",
+                  "description": "Data da mudança",
+                  "example": "2025-12-19T14:30:00Z"
+                }
+              }
+            }
+          }
+        }
+      },
+      "support_case": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 42
+          },
+          "title": {
+            "type": "string",
+            "description": "Título",
+            "example": "Confirmar prazo de entrega"
+          },
+          "details": {
+            "type": "string",
+            "description": "Detalhes do caso",
+            "example": "O cliente quer saber se o pedido chega até sexta."
+          },
+          "resolution": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Como o caso foi resolvido"
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "open"
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que a equipe decidiu"
+          },
+          "waiting_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que o caso espera: `delivery` (a resposta sair) ou `customer` (o cliente)"
+          },
+          "attention": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Aviso que pede atenção: `not_sent` ou `customer_answered`"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00.000Z"
+          },
+          "acknowledged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data em que alguém assumiu"
+          },
+          "resolved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data da solução"
+          },
+          "conversation_id": {
+            "type": "integer",
+            "description": "Número da conversa",
+            "example": 128
+          },
+          "pilot_origin": {
+            "type": "boolean",
+            "description": "Se o caso veio do teste piloto",
+            "example": false
+          },
+          "contact_name": {
+            "type": "string",
+            "description": "Nome do contato",
+            "example": "Ana Souza"
+          },
+          "inbox_name": {
+            "type": "string",
+            "description": "Nome da caixa de entrada",
+            "example": "WhatsApp da loja"
+          },
+          "acknowledged_by_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem assumiu"
+          },
+          "resolved_by_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem resolveu"
+          },
+          "agent_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do agente de IA"
+          },
+          "delivery_block": {
+            "type": "object",
+            "description": "Motivo que impede a IA de responder ao cliente agora, ou nulo",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Código",
+                "example": "ai_turned_off"
+              },
+              "message": {
+                "type": "string",
+                "description": "Mensagem",
+                "example": "Nenhum agente de IA atende esta caixa agora. Responda na conversa."
+              }
+            }
+          },
+          "can_retry": {
+            "type": "boolean",
+            "description": "Se dá para tentar enviar de novo",
+            "example": false
+          },
+          "events": {
+            "type": "array",
+            "description": "Histórico",
+            "items": {}
+          }
+        }
+      },
+      "support_case_item": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 42
+          },
+          "title": {
+            "type": "string",
+            "description": "Título",
+            "example": "Confirmar prazo de entrega"
+          },
+          "details": {
+            "type": "string",
+            "description": "Detalhes do caso",
+            "example": "O cliente quer saber se o pedido chega até sexta."
+          },
+          "resolution": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Como o caso foi resolvido",
+            "example": "Pedido reenviado pela transportadora"
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação",
+            "example": "open"
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que a equipe decidiu"
+          },
+          "waiting_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que o caso espera: `delivery` (a resposta sair) ou `customer` (o cliente)"
+          },
+          "attention": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Aviso que pede atenção: `not_sent` ou `customer_answered`"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00.000Z"
+          },
+          "acknowledged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data em que alguém assumiu",
+            "example": "2025-12-19T14:30:00.000Z"
+          },
+          "resolved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data da solução",
+            "example": "2025-12-19T14:30:00.000Z"
+          },
+          "conversation_id": {
+            "type": "integer",
+            "description": "Número da conversa",
+            "example": 128
+          },
+          "pilot_origin": {
+            "type": "boolean",
+            "description": "Se o caso veio do teste piloto",
+            "example": false
+          },
+          "contact_name": {
+            "type": "string",
+            "description": "Nome do contato",
+            "example": "Ana Souza"
+          },
+          "inbox_name": {
+            "type": "string",
+            "description": "Nome da caixa de entrada",
+            "example": "WhatsApp da loja"
+          },
+          "acknowledged_by_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem assumiu",
+            "example": "Carlos Lima"
+          },
+          "resolved_by_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem resolveu",
+            "example": "Carlos Lima"
+          },
+          "agent_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do agente de IA"
+          }
+        }
       }
     },
     "parameters": {
@@ -8980,7 +10383,14 @@
         "Teams",
         "Webhooks",
         "Automation Rule",
-        "Help Center"
+        "Help Center",
+        "Funis",
+        "Etapas do funil",
+        "Cartões do funil",
+        "Metas",
+        "Casos",
+        "Follow-ups",
+        "Campanhas do CRM"
       ]
     },
     {
@@ -8995,6 +10405,91 @@
       "name": "Others",
       "tags": [
         "CSAT Survey Page"
+      ]
+    }
+  ],
+  "x-menu": [
+    {
+      "name": "Conta e equipe",
+      "tags": [
+        "Account",
+        "Agents",
+        "Teams",
+        "Profile",
+        "Metas",
+        "Audit Logs"
+      ]
+    },
+    {
+      "name": "Conversas",
+      "tags": [
+        "Conversations",
+        "Messages",
+        "Conversation Assignments",
+        "Canned Responses",
+        "Custom Filters",
+        "Casos"
+      ]
+    },
+    {
+      "name": "Contatos",
+      "tags": [
+        "Contacts",
+        "Contact Labels",
+        "Custom Attributes",
+        "Labels"
+      ]
+    },
+    {
+      "name": "CRM",
+      "tags": [
+        "Funis",
+        "Etapas do funil",
+        "Cartões do funil",
+        "Follow-ups",
+        "Campanhas do CRM",
+        "Campaigns"
+      ]
+    },
+    {
+      "name": "Canais e automação",
+      "tags": [
+        "Inboxes",
+        "Account AgentBots",
+        "Automation Rule",
+        "Webhooks",
+        "Integrations"
+      ]
+    },
+    {
+      "name": "Central de ajuda",
+      "tags": [
+        "Help Center"
+      ]
+    },
+    {
+      "name": "Relatórios",
+      "tags": [
+        "Reports"
+      ]
+    },
+    {
+      "name": "Canal API (site ou aplicativo)",
+      "tags": [
+        "Contacts API",
+        "Conversations API",
+        "Messages API",
+        "CSAT Survey Page",
+        "Inbox API"
+      ]
+    },
+    {
+      "name": "Administração da instalação",
+      "tags": [
+        "Accounts",
+        "Account Users",
+        "Users",
+        "AgentBots"
       ]
     }
   ]

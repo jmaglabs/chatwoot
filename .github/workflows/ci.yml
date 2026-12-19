@@ -84,7 +84,7 @@ jobs:
           ruby .github/ci/changed_specs.rb backend < "$changed" > "$RUNNER_TEMP/specs.txt"
           grep -E '\.(rb|rake)$|^Gemfile$' "$changed" \
             | while read -r f; do [ -f "$f" ] && echo "$f"; done > "$RUNNER_TEMP/rubocop.txt" || true
-          backend_files=$(grep -E '^(app/|lib/|config/|db/|spec/|Gemfile|\.rubocop|\.ruby-version|\.github/ci/|\.github/workflows/ci\.yml)' "$changed" \
+          backend_files=$(grep -E '^(app/|lib/|config/|db/|spec/|swagger/|Gemfile|\.rubocop|\.ruby-version|\.github/ci/|\.github/workflows/ci\.yml)' "$changed" \
             | grep -vE '^(app/javascript/|spec/javascript/)' || true)
           relevant=false
           if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || [ -n "$backend_files" ]; then

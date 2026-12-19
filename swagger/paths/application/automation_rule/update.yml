@@ -1,6 +1,7 @@
 tags:
   - Automation Rule
 operationId: update-automation-rule-in-account
+x-permission: administrator
 summary: Update automation rule in Account
 description: Update a automation rule in account
 security:

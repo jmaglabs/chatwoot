@@ -1,0 +1,876 @@
+crm_followup_flows:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+  get:
+    tags:
+      - Follow-ups
+    operationId: listar-follow-ups
+    summary: Listar follow-ups
+    description: Lista os follow-ups da conta.
+    x-new: true
+    x-permission: agent
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 8
+                      name:
+                        type: string
+                        description: Nome
+                        example: Retomar orçamento
+                      description:
+                        type:
+                          - string
+                          - 'null'
+                        description: Descrição
+                      trigger_type:
+                        type: string
+                        description: O que inicia o follow-up
+                        example: manual
+                      trigger_config:
+                        type: object
+                        description: Opções do gatilho
+                      stop_on_reply:
+                        type: boolean
+                        description: Se para quando o cliente responde
+                        example: true
+                      active:
+                        type: boolean
+                        description: Se está ligado
+                        example: true
+                      activated_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Data em que foi ligado
+                      steps_count:
+                        type: integer
+                        description: Quantidade de etapas
+                        example: 2
+                      legacy_case_step:
+                        type: boolean
+                        description: Se usa uma etapa antiga que abria casos
+                        example: false
+                      runs_count:
+                        type: integer
+                        description: Quantidade de vezes que rodou
+                        example: 2
+                      created_by:
+                        type: object
+                        description: Quem criou
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          name:
+                            type: string
+                            description: Nome
+                            example: Carlos Lima
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      updated_at:
+                        type: string
+                        description: Data da última alteração
+                        example: '2025-12-19T14:30:00Z'
+                      active_runs_count:
+                        type: integer
+                        description: Quantas conversas estão nele agora
+                        example: 1
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Follow-ups
+    operationId: criar-follow-up
+    summary: Criar follow-up
+    description: Cria uma sequência de mensagens e ações. Ela só roda depois de ligada, com `active`.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+            properties:
+              name:
+                type: string
+                description: Nome, até 120 caracteres. Não pode repetir
+                example: Retomar orçamento
+              description:
+                type: string
+                description: Descrição, até 1.000 caracteres
+                example: Chama o cliente que não respondeu ao orçamento
+              trigger_type:
+                type: string
+                enum:
+                  - manual
+                  - silence
+                  - stage_entered
+                  - case_opened
+                  - lead_received
+                  - appointment_no_show
+                description: 'O que inicia: `manual` alguém inicia, `silence` cliente sem responder, `stage_entered` cartão entra em uma etapa, `case_opened` caso
+                  aberto, `lead_received` lead recebido, `appointment_no_show` falta em horário marcado'
+                example: silence
+              trigger_config:
+                type: object
+                description: 'Opções do gatilho. Em `silence`: `hours` (1 a 720) e `inbox_ids` (opcional). Em `stage_entered`: `funnel_id` e `stage_id`. Em `lead_received`:
+                  `lead_source_id` (opcional).'
+                additionalProperties: true
+                example:
+                  hours: 24
+              steps:
+                type: array
+                description: |-
+                  Etapas, na ordem. Até 50, com até 5 níveis de ramificação. Toda etapa tem um `id` único e um `type`:
+
+                  - `wait`: espera. `amount` (1 a 999) e `unit` (`minutes`, `hours`, `days`), até 90 dias.
+                  - `send_message`: envia `content`, até 4.000 caracteres. Variáveis: `{{contact.name}}`, `{{contact.first_name}}`, `{{agent.name}}` e `{{inbox.name}}`.
+                  - `condition`: escolhe um caminho. `rule` é `replied`, `has_label` (com `label`), `in_stage` (com `funnel_id` e `stage_id`) ou `conversation_status` (com `status`). Os caminhos são as listas `yes` e `no`.
+                  - `classify_reply`: espera a resposta e escolhe um caminho. `mode` é `keywords` ou `ai`, `wait_up_to` tem `amount` e `unit`, `categories` é uma lista de `key`, `label` e `keywords`, e `branches` liga cada `key` a uma lista de etapas. Há também os caminhos `other` e `no_reply`.
+                  - `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`), `resolve` ou `handoff_alert` (com `title`).
+                  - `repeat`: volta para `target_step_id` até `max_times` vezes (1 a 10).
+                  - `end`: termina o follow-up.
+                items:
+                  type: object
+                  required:
+                    - id
+                    - type
+                  properties:
+                    id:
+                      type: string
+                      description: 'Identificador da etapa: letras, números, `_` e `-`, até 40 caracteres'
+                      example: espera_1
+                    type:
+                      type: string
+                      enum:
+                        - wait
+                        - send_message
+                        - condition
+                        - classify_reply
+                        - action
+                        - repeat
+                        - end
+                      description: Tipo da etapa
+                      example: wait
+                  additionalProperties: true
+              stop_on_reply:
+                type: boolean
+                description: Para quando o cliente responde
+                example: true
+              active:
+                type: boolean
+                description: Liga o follow-up. Ligado, precisa ter pelo menos uma etapa
+                example: false
+          example:
+            name: Retomar orçamento
+            trigger_type: silence
+            trigger_config:
+              hours: 24
+            stop_on_reply: true
+            active: false
+            steps:
+              - id: msg_1
+                type: send_message
+                content: Oi {{contact.first_name}}, ficou alguma dúvida sobre o orçamento?
+              - id: espera_1
+                type: wait
+                amount: 2
+                unit: days
+              - id: msg_2
+                type: send_message
+                content: Posso ajudar a fechar o seu pedido?
+    responses:
+      '201':
+        description: Follow-up criado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_followup_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `field_errors` traz os erros por campo e `step_errors` os erros por etapa.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_followup_flows_item:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do follow-up
+      schema:
+        type: integer
+  get:
+    tags:
+      - Follow-ups
+    operationId: ver-follow-up
+    summary: Ver follow-up
+    description: Mostra um follow-up com as etapas.
+    x-new: true
+    x-permission: agent
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_followup_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  patch:
+    tags:
+      - Follow-ups
+    operationId: alterar-follow-up
+    summary: Alterar follow-up
+    description: Altera um follow-up. Mande só os campos que mudam. `steps` substitui todas as etapas.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                description: Nome, até 120 caracteres. Não pode repetir
+                example: Retomar orçamento
+              description:
+                type: string
+                description: Descrição, até 1.000 caracteres
+                example: Chama o cliente que não respondeu ao orçamento
+              trigger_type:
+                type: string
+                enum:
+                  - manual
+                  - silence
+                  - stage_entered
+                  - case_opened
+                  - lead_received
+                  - appointment_no_show
+                description: 'O que inicia: `manual` alguém inicia, `silence` cliente sem responder, `stage_entered` cartão entra em uma etapa, `case_opened` caso
+                  aberto, `lead_received` lead recebido, `appointment_no_show` falta em horário marcado'
+                example: silence
+              trigger_config:
+                type: object
+                description: 'Opções do gatilho. Em `silence`: `hours` (1 a 720) e `inbox_ids` (opcional). Em `stage_entered`: `funnel_id` e `stage_id`. Em `lead_received`:
+                  `lead_source_id` (opcional).'
+                additionalProperties: true
+                example:
+                  hours: 24
+              steps:
+                type: array
+                description: |-
+                  Etapas, na ordem. Até 50, com até 5 níveis de ramificação. Toda etapa tem um `id` único e um `type`:
+
+                  - `wait`: espera. `amount` (1 a 999) e `unit` (`minutes`, `hours`, `days`), até 90 dias.
+                  - `send_message`: envia `content`, até 4.000 caracteres. Variáveis: `{{contact.name}}`, `{{contact.first_name}}`, `{{agent.name}}` e `{{inbox.name}}`.
+                  - `condition`: escolhe um caminho. `rule` é `replied`, `has_label` (com `label`), `in_stage` (com `funnel_id` e `stage_id`) ou `conversation_status` (com `status`). Os caminhos são as listas `yes` e `no`.
+                  - `classify_reply`: espera a resposta e escolhe um caminho. `mode` é `keywords` ou `ai`, `wait_up_to` tem `amount` e `unit`, `categories` é uma lista de `key`, `label` e `keywords`, e `branches` liga cada `key` a uma lista de etapas. Há também os caminhos `other` e `no_reply`.
+                  - `action`: faz algo. `kind` é `move_stage` (com `funnel_id` e `stage_id`), `add_label` (com `label`), `assign` (com `user_id` ou `team_id`), `resolve` ou `handoff_alert` (com `title`).
+                  - `repeat`: volta para `target_step_id` até `max_times` vezes (1 a 10).
+                  - `end`: termina o follow-up.
+                items:
+                  type: object
+                  required:
+                    - id
+                    - type
+                  properties:
+                    id:
+                      type: string
+                      description: 'Identificador da etapa: letras, números, `_` e `-`, até 40 caracteres'
+                      example: espera_1
+                    type:
+                      type: string
+                      enum:
+                        - wait
+                        - send_message
+                        - condition
+                        - classify_reply
+                        - action
+                        - repeat
+                        - end
+                      description: Tipo da etapa
+                      example: wait
+                  additionalProperties: true
+              stop_on_reply:
+                type: boolean
+                description: Para quando o cliente responde
+                example: true
+              active:
+                type: boolean
+                description: Liga o follow-up. Ligado, precisa ter pelo menos uma etapa
+                example: false
+          example:
+            active: true
+    responses:
+      '200':
+        description: Follow-up alterado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_followup_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Dados inválidos. `field_errors` traz os erros por campo e `step_errors` os erros por etapa.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  delete:
+    tags:
+      - Follow-ups
+    operationId: excluir-follow-up
+    summary: Excluir follow-up
+    description: Exclui o follow-up e para as conversas que estão nele.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Follow-up excluído
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+followup_flows_duplicate:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do follow-up
+      schema:
+        type: integer
+  post:
+    tags:
+      - Follow-ups
+    operationId: duplicar-follow-up
+    summary: Duplicar follow-up
+    description: Cria uma cópia desligada.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '201':
+        description: Cópia criada
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_followup_flow'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+followup_flows_runs:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: id
+      in: path
+      required: true
+      description: ID do follow-up
+      schema:
+        type: integer
+  get:
+    tags:
+      - Follow-ups
+    operationId: listar-conversas-do-follow-up
+    summary: Listar conversas do follow-up
+    description: Mostra as 50 conversas mais recentes que passaram pelo follow-up, com o que aconteceu em cada uma.
+    x-new: true
+    x-permission: administrator
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 8
+                      flow_id:
+                        type: integer
+                        description: ID do follow-up
+                        example: 12
+                      flow_name:
+                        type: string
+                        description: Nome do follow-up
+                        example: Retomar orçamento
+                      status:
+                        type: string
+                        description: Situação
+                        example: running
+                      start_reason:
+                        type: string
+                        description: O que iniciou
+                        example: manual
+                      end_reason:
+                        type:
+                          - string
+                          - 'null'
+                        description: Por que terminou
+                      current_step_id:
+                        type: string
+                        description: Etapa atual
+                        example: espera_1
+                      current_step_type:
+                        type: string
+                        description: Tipo da etapa atual
+                        example: wait
+                      wake_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Quando a próxima etapa roda
+                      started_by:
+                        type:
+                          - object
+                          - 'null'
+                        description: Quem iniciou
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      ended_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Data em que terminou
+                      conversation:
+                        type: object
+                        description: Conversa
+                        properties:
+                          id:
+                            type: integer
+                            description: ID do registro
+                            example: 12
+                          display_id:
+                            type: integer
+                            description: Número da conversa
+                            example: 128
+                          contact_name:
+                            type: string
+                            description: Nome do contato
+                            example: Ana Souza
+                      events:
+                        type: array
+                        description: Histórico
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              description: ID do registro
+                              example: 12
+                            step_id:
+                              type:
+                                - integer
+                                - 'null'
+                              description: Etapa
+                            kind:
+                              type: string
+                              description: O que aconteceu
+                              example: started
+                            detail:
+                              type: object
+                              description: Detalhes
+                              properties:
+                                reason:
+                                  type: string
+                                  description: Motivo
+                                  example: manual
+                            created_at:
+                              type: string
+                              description: Data de criação
+                              example: '2025-12-19T14:30:00Z'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+conversations_crm_followup_runs:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+  get:
+    tags:
+      - Follow-ups
+    operationId: listar-follow-ups-da-conversa
+    summary: Listar follow-ups da conversa
+    description: Mostra os 20 follow-ups mais recentes da conversa e os que dá para iniciar.
+    x-new: true
+    x-permission: agent
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Pedido atendido
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 8
+                      flow_id:
+                        type: integer
+                        description: ID do follow-up
+                        example: 12
+                      flow_name:
+                        type: string
+                        description: Nome do follow-up
+                        example: Retomar orçamento
+                      status:
+                        type: string
+                        description: Situação
+                        example: waiting
+                      start_reason:
+                        type: string
+                        description: O que iniciou
+                        example: manual
+                      end_reason:
+                        type:
+                          - string
+                          - 'null'
+                        description: Por que terminou
+                      current_step_id:
+                        type: string
+                        description: Etapa atual
+                        example: espera_1
+                      current_step_type:
+                        type: string
+                        description: Tipo da etapa atual
+                        example: wait
+                      wake_at:
+                        type: string
+                        description: Quando a próxima etapa roda
+                        example: '2025-12-19T14:30:00Z'
+                      started_by:
+                        type:
+                          - object
+                          - 'null'
+                        description: Quem iniciou
+                      created_at:
+                        type: string
+                        description: Data de criação
+                        example: '2025-12-19T14:30:00Z'
+                      ended_at:
+                        type:
+                          - string
+                          - 'null'
+                        description: Data em que terminou
+                flows:
+                  type: array
+                  description: Follow-ups ligados
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID do registro
+                        example: 12
+                      name:
+                        type: string
+                        description: Nome
+                        example: Retomar contato
+                      trigger_type:
+                        type: string
+                        description: O que inicia o follow-up
+                        example: manual
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+  post:
+    tags:
+      - Follow-ups
+    operationId: iniciar-follow-up-na-conversa
+    summary: Iniciar follow-up na conversa
+    description: Inicia um follow-up ligado nesta conversa.
+    x-new: true
+    x-permission: agent
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - flow_id
+            properties:
+              flow_id:
+                type: integer
+                description: ID do follow-up
+                example: 8
+    responses:
+      '201':
+        description: Follow-up iniciado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_followup_run'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: O follow-up está desligado ou já roda nesta conversa.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+crm_followup_runs_cancel:
+  parameters:
+    - $ref: '#/components/parameters/account_id'
+    - name: conversation_id
+      in: path
+      required: true
+      description: Número da conversa (o `id` que a API mostra)
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      description: ID da execução do follow-up nesta conversa
+      schema:
+        type: integer
+  post:
+    tags:
+      - Follow-ups
+    operationId: parar-follow-up-da-conversa
+    summary: Parar follow-up da conversa
+    description: Para um follow-up que ainda roda na conversa.
+    x-new: true
+    x-permission: agent
+    x-module: crm_followups
+    security:
+      - userBearerAuth: []
+      - userApiKey: []
+    responses:
+      '200':
+        description: Follow-up parado
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/crm_followup_run'
+      '401':
+        description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '403':
+        description: O acesso à API ou este módulo está desligado na conta.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '404':
+        description: Não existe nesta conta, ou a pessoa não pode ver.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
+      '422':
+        description: Este follow-up já terminou.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/api_error'
