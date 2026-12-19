@@ -124,7 +124,7 @@ describe('MessagingWindowNotice', () => {
 
   it('explains a customer who never wrote', () => {
     const wrapper = mountNotice({ status: 'never_opened', expires_at: null });
-    expect(closed(wrapper).text()).toContain('ainda não escreveu');
+    expect(closed(wrapper).text()).toContain('ainda não escreveu nem ligou');
   });
 
   it('hides the countdown but never the block when the Super Admin turns the info off', () => {
