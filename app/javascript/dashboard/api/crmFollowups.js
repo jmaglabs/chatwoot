@@ -21,6 +21,15 @@ class CrmFollowupsAPI extends ApiClient {
     return axios.post(`${this.flowUrl(flowId)}/duplicate`);
   }
 
+  getTemplates() {
+    return axios.get(`${this.url}/templates`);
+  }
+
+  // params: template_id and, when it starts by stage, funnel_id and stage_id.
+  createFromTemplate(params) {
+    return axios.post(`${this.url}/from_template`, params);
+  }
+
   getRuns(flowId) {
     return axios.get(`${this.flowUrl(flowId)}/runs`);
   }

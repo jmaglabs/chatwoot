@@ -215,6 +215,10 @@ Rails.application.routes.draw do
               end
             end
             resources :followup_flows, only: [:index, :show, :create, :update, :destroy] do
+              collection do
+                get :templates
+                post :from_template
+              end
               member do
                 post :duplicate
                 get :runs

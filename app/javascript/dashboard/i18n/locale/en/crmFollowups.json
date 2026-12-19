@@ -365,6 +365,17 @@
       "PAUSED": "Follow-up paused",
       "RESUMED": "Follow-up resumed",
       "CANCELLED": "Follow-up cancelled"
+    },
+    "TEMPLATES": {
+      "OPEN": "Templates",
+      "TITLE": "Templates",
+      "USE": "Use template",
+      "LOAD_ERROR": "Could not load the templates.",
+      "MESSAGES": "1 message | {count} messages",
+      "IN": "{messages} over {duration}",
+      "NO_FUNNELS": "Create a funnel to use this template.",
+      "CREATED": "Follow-up created. It starts turned off.",
+      "WINDOW_HINT": "On the official WhatsApp API, messages more than 24 h after the customer's last reply are not sent."
     }
   }
 }

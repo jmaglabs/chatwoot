@@ -6,7 +6,7 @@ class Api::V1::Accounts::Crm::FollowupFlowsController < Api::V1::Accounts::Crm::
 
   rescue_from ActiveRecord::RecordInvalid, with: :render_flow_invalid
 
-  before_action :fetch_flow, except: [:index, :create]
+  before_action :fetch_flow, except: [:index, :create, :templates, :from_template]
 
   def index
     authorize CrmFollowupFlow
@@ -47,6 +47,23 @@ class Api::V1::Accounts::Crm::FollowupFlowsController < Api::V1::Accounts::Crm::
     render :show, status: :created
   end
 
+  def templates
+    authorize CrmFollowupFlow, :create?
+    @templates = Crm::Followups::FlowTemplates.all
+  end
+
+  # A new flow, switched off, copied from a ready-made one.
+  def from_template
+    authorize CrmFollowupFlow, :create?
+    template = Crm::Followups::FlowTemplates.find(params[:template_id])
+    raise ActiveRecord::RecordNotFound if template.nil?
+
+    @flow = account_flows.create!(
+      template.flow_attributes(template_stage(template)).merge('name' => free_name(template.name), 'created_by' => current_user)
+    )
+    render :show, status: :created
+  end
+
   def runs
     authorize @flow
     @runs = @flow.runs.includes(:events, :started_by, conversation: :contact).order(created_at: :desc, id: :desc).limit(RUNS_LIMIT)
@@ -75,11 +92,30 @@ class Api::V1::Accounts::Crm::FollowupFlowsController < Api::V1::Accounts::Crm::
     value.respond_to?(:as_json) ? value.as_json : value
   end
 
+  # The stage the person picked, for the templates that start by stage.
+  def template_stage(template)
+    return {} unless template.trigger_type == 'stage_entered'
+
+    params.permit(:funnel_id, :stage_id).to_h.transform_values { |id| Crm::Followups::StepsValidator.integer(id) }
+  end
+
+  # "Name", or "Name (2)" when the account already has one.
+  def free_name(name)
+    1.step do |number|
+      candidate = number > 1 ? "#{name} (#{number})" : name
+      return candidate unless name_taken?(candidate)
+    end
+  end
+
+  def name_taken?(name)
+    account_flows.exists?(['lower(name) = ?', name.downcase])
+  end
+
   def copy_name(name)
     1.step do |number|
       suffix = I18n.t('crm_followups.copy_suffix', number: number > 1 ? " #{number}" : '')
       candidate = "#{name.to_s.first(CrmFollowupFlow::NAME_MAX - suffix.length - 1)} #{suffix}"
-      return candidate unless account_flows.exists?(['lower(name) = ?', candidate.downcase])
+      return candidate unless name_taken?(candidate)
     end
   end
 
