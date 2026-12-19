@@ -153,7 +153,7 @@
       "MODE_HELP": "Só consulta: usa quando precisar. Pode executar ação: antes de executar, conta ao cliente o que vai fazer e espera um sim.",
       "LIMIT": "Até {max} ferramentas por agente.",
       "LOAD_ERROR": "Não foi possível carregar as ferramentas.",
-      "MCP": "Servidor MCP · ferramentas liberadas: {count}. O modo vale para todas."
+      "MCP": "Servidor MCP · ferramentas liberadas: {count}. O modo vale para todas. Em Só consulta, ferramenta sem o selo Só leitura pede o sim do cliente antes."
     },
     "RUN": {
       "STEP": "Chamou a ferramenta {tool} ({mode}): {status}.",

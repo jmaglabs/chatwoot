@@ -1,7 +1,8 @@
 # The tools of other systems (CrmAiTool) an AI agent may use in one answer, as
 # chosen in its "Ferramentas" (agent.tool_choices: [{ tool_id, mode }]): an API
 # (Crm::AiTools::HttpTool), or a server MCP, whose allowed tools all take its mode
-# (Crm::AiTools::McpTool). At most MAX_MODEL_TOOLS reach the model.
+# (Crm::AiTools::McpTool); in "read" mode, a server tool not marked read only is an
+# action. At most MAX_MODEL_TOOLS reach the model.
 #
 #   toolbox = Crm::AiTools::Toolbox.new(agent: agent, conversation: conversation, source_id: message.id)
 #   client.chat(tools: [...] + toolbox.tools, system: [... toolbox.prompt_section])
@@ -115,8 +116,14 @@ class Crm::AiTools::Toolbox
 
     names = record.mcp_model_tool_names
     record.mcp_tools.map do |entry|
-      Crm::AiTools::McpTool.new(record: record, entry: entry, model_name: names[entry['name']], mode: mode, toolbox: self)
+      Crm::AiTools::McpTool.new(record: record, entry: entry, model_name: names[entry['name']], mode: mcp_mode(mode, entry), toolbox: self)
     end
+  end
+
+  # "Só consulta" covers only the tools the server marks read only: any other one may change
+  # something, so it asks the customer first, like an action.
+  def mcp_mode(mode, entry)
+    mode == 'read' && entry['read_only'] != true ? 'action' : mode
   end
 
   def mode_of(value)

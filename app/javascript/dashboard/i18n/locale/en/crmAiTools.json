@@ -153,7 +153,7 @@
       "MODE_HELP": "Look up only: uses it when needed. May take action: before running it, tells the customer what it will do and waits for a yes.",
       "LIMIT": "Up to {max} tools per agent.",
       "LOAD_ERROR": "Could not load the tools.",
-      "MCP": "MCP server · allowed tools: {count}. The mode applies to all of them."
+      "MCP": "MCP server · allowed tools: {count}. The mode applies to all of them. In Look up only, a tool the server does not mark Read only still asks the customer for a yes."
     },
     "RUN": {
       "STEP": "Called the tool {tool} ({mode}): {status}.",

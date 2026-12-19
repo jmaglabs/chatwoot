@@ -168,6 +168,20 @@ RSpec.describe Crm::AiTools::Toolbox do
       expect(box.results.first).not_to have_key(:http_status)
     end
 
+    it 'in "Só consulta" asks the customer first for a tool the server does not mark read only' do
+      agent.update!(tool_choices: [{ tool_id: mcp.id, mode: 'read' }])
+      lookup_tool, cancel_tool = toolbox.tools
+
+      expect([lookup_tool.mode, cancel_tool.mode]).to eq(%w[read action])
+      expect(cancel_tool.description).to include(Crm::AiTools::HttpTool::MODE_NOTES['action'])
+      expect(toolbox(source_id: 10).tools.last.execute(order_id: 'A1')).to include(status: 'needs_confirmation')
+      expect(server.calls('tools/call')).to be_empty
+
+      box = toolbox(source_id: 11)
+      expect(box.tools.first.execute(order_id: 'A1')).to include(status: 'ok')
+      expect(box.results).to match([a_hash_including(tool: 'Loja · get_order', mode: 'read', status: 'ok')])
+    end
+
     it 'hands off when the server fails' do
       server.token = 'outro-token'
       agent.update!(tool_choices: [{ tool_id: mcp.id, mode: 'read' }])
