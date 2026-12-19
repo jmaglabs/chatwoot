@@ -58,6 +58,23 @@
       "DUPLICATE": "Duplicar",
       "DELETE_BLOCK": "Excluir bloco"
     },
+    "CANVAS": {
+      "VIEW": {
+        "canvas": "Quadro",
+        "list": "Lista"
+      },
+      "NO_TRIGGER": "Sem gatilho",
+      "REMOVE_LINK": "Remover ligação",
+      "TEST": "Testar",
+      "MINIMAP": "Miniatura do quadro",
+      "ZOOM_IN": "Aproximar",
+      "ZOOM_OUT": "Afastar",
+      "FIT": "Ajustar à tela",
+      "ARRANGE": "Organizar",
+      "HINT_BLOCK": "Enter ou espaço seleciona o bloco. As setas movem, Delete exclui e Esc cancela.",
+      "HINT_LINK": "Enter ou espaço seleciona a ligação. Delete remove e Esc cancela.",
+      "MOVED": "Bloco movido."
+    },
     "PUBLISH_CONFIRM": {
       "TITLE": "Publicar chatbot?",
       "DESCRIPTION": "As próximas conversas usam esta versão. As que já estão no chatbot seguem na versão delas."

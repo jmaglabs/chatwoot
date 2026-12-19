@@ -10,7 +10,15 @@ import {
   problemsByBlock,
   removeBlock,
   replaceBlock,
+  setExit,
 } from '../helpers/flow';
+import {
+  START_NODE,
+  arrangeFlow,
+  ensurePositions,
+  freeSpot,
+  roundPosition,
+} from '../helpers/layout';
 import { CONTACT_FIELDS } from '../helpers/constants';
 
 // State of the flow on the editor: blocks, the selected one, problems and the
@@ -36,7 +44,9 @@ export const useChatbotEditor = () => {
   };
 
   const load = data => {
-    flow.value = normalizeFlow(data);
+    // Old chatbots get their places here, before the screen keeps a copy to
+    // compare: a layout alone is not a change to save.
+    flow.value = ensurePositions(normalizeFlow(data));
     selectedId.value = null;
   };
 
@@ -55,8 +65,14 @@ export const useChatbotEditor = () => {
     return `${position(id)}. ${t(`CRM_CHATBOTS.BLOCKS.${block.type}`)}`;
   };
 
-  const add = (type, afterId = null) => {
-    const block = createBlock(blocks.value, type);
+  // `place` is where it shows on the canvas; without one it goes right of
+  // `afterId` or under the other blocks.
+  const add = (type, afterId = null, place = null) => {
+    const after = blocks.value.find(item => item.id === afterId) || null;
+    const block = {
+      ...createBlock(blocks.value, type),
+      position: place ? roundPosition(place) : freeSpot(blocks.value, after),
+    };
     flow.value = insertBlock(flow.value, block, afterId);
     selectedId.value = block.id;
     return block;
@@ -86,6 +102,27 @@ export const useChatbotEditor = () => {
 
   const setStart = id => {
     flow.value = { ...flow.value, start: id };
+  };
+
+  // A line on the canvas: from an exit of a block (or from the start) to
+  // another block. An empty target removes the line.
+  const connect = (fromId, key, target) => {
+    if (fromId === target) return;
+    if (fromId === START_NODE) {
+      setStart(target || null);
+      return;
+    }
+    const block = blocks.value.find(item => item.id === fromId);
+    if (!block) return;
+    if (target && !blocks.value.some(item => item.id === target)) return;
+    flow.value = replaceBlock(flow.value, setExit(block, key, target || ''));
+  };
+
+  const setPosition = (id, place) =>
+    update(id, { position: roundPosition(place) });
+
+  const arrange = () => {
+    flow.value = arrangeFlow(flow.value);
   };
 
   const setTriggers = triggers => {
@@ -145,6 +182,9 @@ export const useChatbotEditor = () => {
     move,
     setStart,
     setTriggers,
+    connect,
+    setPosition,
+    arrange,
     exitOptions,
   };
 };

@@ -2,6 +2,7 @@
 import { computed, onMounted, provide, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { useLocalStorage } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -21,8 +22,10 @@ import BlockCard from '../components/BlockCard.vue';
 import BlockEditor from '../components/BlockEditor.vue';
 import TestChat from '../components/TestChat.vue';
 import TriggersCard from '../components/TriggersCard.vue';
+import FlowCanvas from '../components/canvas/FlowCanvas.vue';
 import { useChatbotEditor } from '../composables/useChatbotEditor';
 import { cleanFlow } from '../helpers/flow';
+import { START_NODE } from '../helpers/layout';
 import {
   BLOCK_EXITS,
   BLOCK_ICONS,
@@ -33,9 +36,10 @@ import {
 import { formatDateTime } from '../../funnels/helpers/time';
 import { apiErrorMessage } from '../../funnels/composables/useFunnelBoard';
 
-// Editor of one chatbot (administrators). The blocks are a numbered list of
-// cards; each exit says which card comes next. Changes are a draft until
-// "Publish". The test on the right runs the flow on screen and sends nothing.
+// Editor of one chatbot (administrators). The blocks show on a board, linked
+// by lines from each exit to the next block, or as a numbered list (better on
+// a phone). Changes are a draft until "Publish". The test runs the flow on
+// screen and sends nothing.
 const { t, locale } = useI18n();
 const router = useRouter();
 const store = useStore();
@@ -70,6 +74,14 @@ const pendingVersion = ref(null);
 const publishDialog = ref(null);
 const discardDialog = ref(null);
 const restoreDialog = ref(null);
+// "canvas" (board) or "list"; the phone starts on the list.
+const view = useLocalStorage(
+  'crm-chatbot-editor-view',
+  window.innerWidth >= 768 ? 'canvas' : 'list'
+);
+// On the board the form opens docked on the left: a block or the start.
+const dockMode = ref(null);
+const isTesting = ref(false);
 
 const chatbotId = computed(() => Number(route.params.chatbotId) || null);
 editor.chatbotId = chatbotId;
@@ -259,6 +271,49 @@ const editBlock = id => {
   panelRef.value?.open();
 };
 
+// --- board ---
+const openId = computed(() => {
+  if (dockMode.value === 'start') return START_NODE;
+  if (dockMode.value === 'block') return editor.selectedId.value;
+  return null;
+});
+
+const openOnBoard = id => {
+  if (id === START_NODE) {
+    dockMode.value = 'start';
+    return;
+  }
+  editor.selectedId.value = id;
+  dockMode.value = 'block';
+};
+
+const closeDock = () => {
+  dockMode.value = null;
+};
+
+const deleteDocked = () => {
+  const id = editor.selectedId.value;
+  if (id) editor.remove(id);
+  closeDock();
+};
+
+const dockTitle = computed(() =>
+  dockMode.value === 'block'
+    ? editor.blockName(editor.selectedId.value)
+    : t('CRM_CHATBOTS.EDITOR.TITLE')
+);
+
+const setView = value => {
+  view.value = value;
+  closeDock();
+  panelRef.value?.close();
+};
+
+// A block removed on the board closes its form.
+watch(editor.selectedBlock, block => {
+  if (!block && dockMode.value === 'block') closeDock();
+});
+
 const closePanel = () => panelRef.value?.close();
 const onPanelClose = () => {
   panelMode.value = null;
@@ -373,6 +428,32 @@ watch(followupsOn, loadFollowups, { immediate: true });
         <span v-if="hasChanges" class="text-xs text-n-amber-11">
           {{ t('CRM_CHATBOTS.EDITOR.UNSAVED') }}
         </span>
+        <div
+          class="flex p-0.5 rounded-lg bg-n-alpha-2"
+          role="group"
+          data-test="editor-view"
+        >
+          <button
+            v-for="option in [
+              { value: 'canvas', icon: 'i-lucide-workflow' },
+              { value: 'list', icon: 'i-lucide-list' },
+            ]"
+            :key="option.value"
+            type="button"
+            class="flex items-center gap-1 px-2 py-1 text-xs rounded-md"
+            :class="
+              view === option.value
+                ? 'bg-n-solid-1 text-n-slate-12 shadow-sm'
+                : 'text-n-slate-11 hover:text-n-slate-12'
+            "
+            :aria-pressed="view === option.value"
+            :data-test="`view-${option.value}`"
+            @click="setView(option.value)"
+          >
+            <Icon :icon="option.icon" class="size-3.5" />
+            {{ t(`CRM_CHATBOTS.CANVAS.VIEW.${option.value}`) }}
+          </button>
+        </div>
         <Button
           :label="t('CRM_CHATBOTS.VERSIONS.TITLE')"
           icon="i-lucide-history"
@@ -444,6 +525,125 @@ watch(followupsOn, loadFollowups, { immediate: true });
     >
       {{ t('CRM_CHATBOTS.EDITOR.NOT_FOUND') }}
     </p>
+    <div
+      v-else-if="view === 'canvas'"
+      class="flex flex-col flex-1 min-h-0"
+      data-test="canvas-view"
+    >
+      <div
+        v-if="saveError || flowProblems.length"
+        role="alert"
+        class="flex flex-col gap-1 px-4 py-2 text-sm border-b border-n-weak text-n-ruby-11"
+      >
+        <p v-if="saveError" class="mb-0" data-test="save-error">
+          {{ saveError }}
+        </p>
+        <ul
+          v-if="flowProblems.length"
+          class="flex flex-col gap-1 m-0 list-none"
+          data-test="flow-problems"
+        >
+          <li v-for="problem in flowProblems" :key="problem">
+            {{ problem }}
+          </li>
+        </ul>
+      </div>
+      <div class="relative flex flex-1 min-h-0">
+        <aside
+          v-if="dockMode"
+          class="flex flex-col flex-shrink-0 w-[24rem] max-w-[50%] min-h-0 border-e border-n-weak bg-n-solid-1"
+          :aria-label="dockTitle"
+          data-test="canvas-panel"
+        >
+          <header
+            class="flex items-center justify-between gap-2 px-4 py-3 border-b border-n-weak"
+          >
+            <h2 class="mb-0 text-sm font-medium truncate text-n-slate-12">
+              {{ dockTitle }}
+            </h2>
+            <Button
+              icon="i-lucide-x"
+              size="sm"
+              color="slate"
+              variant="ghost"
+              type="button"
+              :aria-label="t('CRM_CHATBOTS.DONE')"
+              @click="closeDock"
+            />
+          </header>
+          <div class="flex flex-col flex-1 min-h-0 gap-4 p-4 overflow-y-auto">
+            <BlockEditor
+              v-if="dockMode === 'block'"
+              :key="editor.selectedId.value"
+            />
+            <template v-else>
+              <Input
+                v-model="form.name"
+                :label="t('CRM_CHATBOTS.NAME')"
+                :placeholder="t('CRM_CHATBOTS.NAME_PLACEHOLDER')"
+                :maxlength="LIMITS.NAME_MAX"
+                data-test="chatbot-name"
+              />
+              <TextArea
+                v-model="form.description"
+                :label="t('CRM_CHATBOTS.DESCRIPTION')"
+                :max-length="LIMITS.DESCRIPTION_MAX"
+                auto-height
+                min-height="2.5rem"
+              />
+              <TriggersCard
+                :triggers="editor.flow.value.triggers"
+                @update:triggers="editor.setTriggers"
+              />
+            </template>
+          </div>
+          <footer
+            class="flex items-center justify-between gap-2 px-4 py-3 border-t border-n-weak"
+          >
+            <Button
+              v-if="dockMode === 'block'"
+              :label="t('CRM_CHATBOTS.EDITOR.DELETE_BLOCK')"
+              icon="i-lucide-trash-2"
+              size="sm"
+              color="slate"
+              variant="ghost"
+              type="button"
+              @click="deleteDocked"
+            />
+            <Button
+              :label="t('CRM_CHATBOTS.DONE')"
+              size="sm"
+              type="button"
+              class="ms-auto"
+              @click="closeDock"
+            />
+          </footer>
+        </aside>
+        <div class="flex-1 min-w-0 bg-n-background">
+          <FlowCanvas
+            :open-id="openId"
+            :current-block-id="currentBlockId"
+            :is-testing="isTesting"
+            @edit="openOnBoard"
+            @toggle-test="isTesting = !isTesting"
+          />
+        </div>
+        <div
+          v-show="isTesting"
+          class="flex flex-shrink-0 w-[22rem] max-w-[50%] min-h-0 p-3 border-s border-n-weak"
+          data-test="canvas-test-chat"
+        >
+          <TestChat
+            v-if="chatbot"
+            class="flex-1 min-w-0"
+            :chatbot-id="chatbot.id"
+            :get-flow="testFlow"
+            @block="currentBlockId = $event"
+            @problems="onTestProblems"
+          />
+        </div>
+      </div>
+    </div>
     <div
       v-else
       class="grid flex-1 min-h-0 gap-4 px-4 py-4 overflow-auto sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
