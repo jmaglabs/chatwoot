@@ -232,7 +232,6 @@ describe('Sidebar sections', () => {
       'CRM AI Routers',
       'CRM Chatbots',
       'CRM AI Knowledge',
-      'CRM AI Memory',
       'CRM AI Runs',
       'CRM AI Usage',
       'CRM Followups',
@@ -261,19 +260,19 @@ describe('Sidebar sections', () => {
       'CRM AI Agents',
       'CRM AI Routers',
       'CRM AI Knowledge',
-      'CRM AI Memory',
       'CRM AI Runs',
       'CRM AI Usage',
     ].map(name => groupNamed(wrapper, name));
     expect(ai.map(item => item.props('activeOn'))).toEqual([
       ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
       ['crm_ai_routers_index', 'crm_ai_routers_new', 'crm_ai_routers_edit'],
-      ['crm_ai_knowledge'],
-      ['crm_ai_memory'],
+      // One item for both tabs: the old memory address lights it up too.
+      ['crm_ai_knowledge', 'crm_ai_memory'],
       ['crm_ai_runs'],
       ['crm_ai_usage'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(6);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(5);
+    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Memory');
     const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
     expect(seeAll).not.toContain('crm_ai_routers_index');
     expect(seeAll).not.toContain('crm_ai_knowledge');

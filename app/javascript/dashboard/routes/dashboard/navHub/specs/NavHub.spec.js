@@ -101,6 +101,8 @@ describe('NavHub', () => {
     const hrefs = wrapper.findAll('a').map(a => a.attributes('href'));
     expect(hrefs).toContain('/app/accounts/7/ai-agents');
     expect(hrefs).toContain('/app/accounts/7/ai-knowledge');
+    // Base and memory are one page now: one card only.
+    expect(hrefs).not.toContain('/app/accounts/7/ai-memory');
     expect(hrefs).toContain('/app/accounts/7/ai-usage');
     expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.ALERTS.DESCRIPTION);
     expect(wrapper.text()).not.toContain('NAV_HUB.ITEMS.CASES');

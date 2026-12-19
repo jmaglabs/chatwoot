@@ -114,12 +114,8 @@
         "DESCRIPTION": "They choose the right agent for each subject."
       },
       "AI_KNOWLEDGE": {
-        "TITLE": "Knowledge base",
-        "DESCRIPTION": "Articles and files with the facts the agents use: prices, delivery, policies and opening hours."
-      },
-      "AI_MEMORY": {
-        "TITLE": "Company memory",
-        "DESCRIPTION": "Short facts every agent knows: opening hours, address, way of speaking."
+        "TITLE": "AI knowledge",
+        "DESCRIPTION": "Knowledge base with articles and files, and Company memory with short facts every agent knows."
       },
       "CHATBOTS": {
         "TITLE": "Chatbots",

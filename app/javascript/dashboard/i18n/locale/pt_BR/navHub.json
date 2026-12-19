@@ -114,12 +114,8 @@
         "DESCRIPTION": "Escolhem o agente certo para cada assunto."
       },
       "AI_KNOWLEDGE": {
-        "TITLE": "Base de conhecimento",
-        "DESCRIPTION": "Artigos e arquivos com os fatos que os agentes usam: preços, entrega, políticas e horários."
-      },
-      "AI_MEMORY": {
-        "TITLE": "Memória da empresa",
-        "DESCRIPTION": "Fatos curtos que todos os agentes sabem: horário, endereço, jeito de falar."
+        "TITLE": "Conhecimento da IA",
+        "DESCRIPTION": "Base de conhecimento com artigos e arquivos, e Memória da empresa com fatos curtos que todos os agentes sabem."
       },
       "CHATBOTS": {
         "TITLE": "Chatbots",
