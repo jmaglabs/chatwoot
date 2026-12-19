@@ -65,6 +65,12 @@ RSpec.describe Crm::Followups::FlowTemplates do
     'quero deixar para depois' => 'cat_2',
     'Ainda não decidi' => 'cat_2',
     'Não quero mais' => 'cat_3',
+    'Não vou seguir' => 'cat_3',
+    'Prefiro não seguir' => 'cat_3',
+    'Quero desistir' => 'cat_3',
+    'Quero cancelar' => 'cat_3',
+    'Não quero decidir agora' => 'cat_2',
+    'Não desisti' => 'cat_1',
     'Nao tenho mais interesse' => 'cat_3',
     'Não' => nil,
     'não vi a proposta' => nil

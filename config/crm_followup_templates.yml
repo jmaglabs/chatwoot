@@ -5,7 +5,7 @@
 # calculated from the steps. `stage_entered` templates ask for the stage.
 - id: quiet_customer
   name: Cliente parou de responder
-  description: Duas mensagens no mesmo dia, para retomar a conversa.
+  description: Duas mensagens, com 15 horas entre elas, para retomar a conversa.
   trigger_type: silence
   trigger_config: { silence_hours: 3 }
   steps:
@@ -51,14 +51,14 @@
       categories:
         - key: cat_1
           label: Quer seguir
-          keywords: [sim, quero, quero seguir, tenho interesse, vamos, pode ser, fechado, seguir]
+          keywords: [sim, quero, quero seguir, tenho interesse, vamos, pode ser, fechado, seguir, não desisti]
         - key: cat_2
           label: Mais tarde
-          keywords: [depois, para depois, deixar para depois, mais tarde, agora não, ainda não, ainda não decidi, não sei, estou pensando, semana que vem, mês que vem]
+          keywords: [depois, para depois, deixar para depois, mais tarde, agora não, não quero agora, não quero decidir agora, ainda não, ainda não decidi, não sei, estou pensando, semana que vem, mês que vem]
         # A bare "não" goes to a person: it may be "não vi" as well as "não quero".
         - key: cat_3
           label: Não quer
-          keywords: [não quero, não quero seguir, não quero mais, não tenho interesse, não tenho mais interesse, sem interesse, desisti]
+          keywords: [não quero, não quero seguir, não quero mais, não tenho interesse, não tenho mais interesse, sem interesse, não vou seguir, não seguir, desisti, quero desistir, quero cancelar]
       branches:
         cat_1:
           - { id: action_1, type: action, kind: handoff_alert, title: Cliente quer seguir com a proposta }

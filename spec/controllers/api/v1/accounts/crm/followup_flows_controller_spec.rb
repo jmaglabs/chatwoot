@@ -174,7 +174,7 @@ RSpec.describe 'CRM follow-up flows API', type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body['payload'].find { |item| item['id'] == 'quiet_customer' }).to eq(
         'id' => 'quiet_customer', 'name' => 'Cliente parou de responder',
-        'description' => 'Duas mensagens no mesmo dia, para retomar a conversa.', 'trigger_type' => 'silence',
+        'description' => 'Duas mensagens, com 15 horas entre elas, para retomar a conversa.', 'trigger_type' => 'silence',
         'messages_count' => 2, 'duration' => 15.hours.to_i, 'beyond_a_day' => false
       )
 
