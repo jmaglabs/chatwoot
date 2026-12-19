@@ -305,6 +305,28 @@ describe ConversationFinder do
       end
     end
 
+    context 'with whatsapp_window' do
+      let(:params) { { status: 'open', assignee_type: 'all', conversation_type: 'whatsapp_window' } }
+
+      def whatsapp_conversation(message_at, members: [user_1])
+        channel = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false, validate_provider_config: false)
+        members.each { |member| create(:inbox_member, user: member, inbox: channel.inbox) }
+        create(:conversation, account: account, inbox: channel.inbox).tap do |conversation|
+          create(:message, account: account, inbox: channel.inbox, conversation: conversation, message_type: :incoming, created_at: message_at)
+        end
+      end
+
+      it 'returns the conversations of the person whose window is about to close' do
+        ending = whatsapp_conversation(23.5.hours.ago)
+        whatsapp_conversation(1.hour.ago)
+        whatsapp_conversation(23.5.hours.ago, members: [])
+
+        result = conversation_finder.perform
+        expect(result[:conversations].map(&:id)).to contain_exactly(ending.id)
+        expect(result[:count][:all_count]).to eq(1)
+      end
+    end
+
     context 'with participating' do
       let(:params) { { status: 'open', assignee_type: 'all', conversation_type: 'participating' } }
 

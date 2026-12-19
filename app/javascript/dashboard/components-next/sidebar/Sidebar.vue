@@ -453,7 +453,12 @@ const sectionEntries = computed(() => ({
             0,
             allUnreadCount.value - webmailUnreadCount.value
           ),
-          activeOn: ['inbox_conversation'],
+          // The list of the WhatsApp window has no item of its own: the overview opens it.
+          activeOn: [
+            'inbox_conversation',
+            'conversation_whatsapp_window',
+            'conversation_through_whatsapp_window',
+          ],
           to: accountScopedRoute('home'),
         },
         {

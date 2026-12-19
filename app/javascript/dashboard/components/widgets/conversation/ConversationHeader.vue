@@ -50,6 +50,7 @@ const backButtonUrl = computed(() => {
     conversation_through_mentions: 'mention',
     conversation_through_participating: 'participating',
     conversation_through_unattended: 'unattended',
+    conversation_through_whatsapp_window: 'whatsapp_window',
   };
   return conversationListPageURL({
     accountId: accountId.value,

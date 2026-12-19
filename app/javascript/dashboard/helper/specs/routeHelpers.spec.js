@@ -193,6 +193,9 @@ describe('isAConversationRoute', () => {
     expect(isAConversationRoute('home', true)).toBe(true);
     expect(isAConversationRoute('conversation_mentions', true)).toBe(true);
     expect(isAConversationRoute('conversation_unattended', true)).toBe(true);
+    expect(isAConversationRoute('conversation_whatsapp_window', true)).toBe(
+      true
+    );
     expect(isAConversationRoute('inbox_dashboard', true)).toBe(true);
     expect(isAConversationRoute('label_conversations', true)).toBe(true);
     expect(isAConversationRoute('team_conversations', true)).toBe(true);
@@ -244,6 +247,9 @@ describe('getConversationDashboardRoute', () => {
     expect(
       getConversationDashboardRoute('conversation_through_unattended')
     ).toEqual('conversation_unattended');
+    expect(
+      getConversationDashboardRoute('conversation_through_whatsapp_window')
+    ).toEqual('conversation_whatsapp_window');
     expect(
       getConversationDashboardRoute('conversations_through_label')
     ).toEqual('label_conversations');
