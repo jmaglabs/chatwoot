@@ -2,6 +2,8 @@ tags:
   - Contacts
   - Conversations
 operationId: conversationExportPreview
+x-new: true
+x-permission: administrator
 summary: Preview conversation export
 description: Read up to five matching conversations with the chosen columns. Full message history affects the file format.
 security:

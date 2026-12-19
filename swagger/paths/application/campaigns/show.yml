@@ -1,6 +1,8 @@
 tags:
   - Campaigns
 operationId: get-campaign
+x-module: campaigns
+x-permission: administrator
 summary: Get a campaign
 security:
   - userBearerAuth: []

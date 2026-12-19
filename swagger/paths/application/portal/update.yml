@@ -1,6 +1,7 @@
 tags:
   - Help Center
 operationId: update-portal-to-account
+x-permission: administrator
 summary: Update a portal
 description: Update a portal to account
 security:

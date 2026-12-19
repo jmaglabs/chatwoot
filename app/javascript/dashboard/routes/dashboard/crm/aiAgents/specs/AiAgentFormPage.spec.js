@@ -123,6 +123,8 @@ const luna = (overrides = {}) => ({
   handoff_team_id: null,
   handoff_assignee_id: null,
   handoff_message: null,
+  hear_audio: false,
+  see_images: false,
   ...overrides,
 });
 
@@ -141,6 +143,8 @@ const lunaConfig = {
   handoff_team_id: null,
   handoff_assignee_id: null,
   handoff_message: '',
+  hear_audio: false,
+  see_images: false,
 };
 
 const openAgent = async (overrides = {}) => {
@@ -249,6 +253,8 @@ describe('AI agent form', () => {
       handoff_team_id: 5,
       handoff_assignee_id: 9,
       handoff_message: 'Um momento.',
+      hear_audio: false,
+      see_images: false,
     });
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.FORM.CREATED');
     expect(mocks.replace).toHaveBeenCalledWith({
@@ -421,6 +427,55 @@ describe('AI agent form', () => {
     expect(CrmAiAgentsAPI.update).not.toHaveBeenCalled();
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.DRAFT.PUBLISHED');
     expect(find(wrapper, 'ai-agent-unsaved').exists()).toBe(false);
+  });
+
+  it('turns on audios and photos, and says when the provider or model refuses them', async () => {
+    withProviders([
+      {
+        ...provider('openai', ['gpt-6-luna', 'gpt-3.5-turbo']),
+        takes_audio: true,
+        models_without_audio: [],
+        models_without_images: ['gpt-3.5-turbo'],
+      },
+      {
+        ...provider('anthropic', ['claude-sonnet-5']),
+        takes_audio: false,
+        models_without_audio: [],
+        models_without_images: [],
+      },
+    ]);
+    const wrapper = await openAgent();
+    const option = field => find(wrapper, `ai-agent-${field}`).get('input');
+    const refused = field => find(wrapper, `ai-agent-${field}-refused`);
+
+    expect(option('hear_audio').element.checked).toBe(false);
+    expect(option('see_images').element.checked).toBe(false);
+    await option('hear_audio').setValue(true);
+    await option('see_images').setValue(true);
+    expect(refused('hear_audio').exists()).toBe(false);
+    expect(refused('see_images').exists()).toBe(false);
+
+    await find(wrapper, 'ai-agent-model').setValue('gpt-3.5-turbo');
+    expect(refused('hear_audio').exists()).toBe(false);
+    expect(refused('see_images').text()).toBe(
+      'CRM_AI_AGENTS.MEDIA.PHOTO_REFUSED'
+    );
+
+    await find(wrapper, 'ai-agent-provider').setValue('anthropic');
+    await find(wrapper, 'ai-agent-model').setValue('claude-sonnet-5');
+    expect(refused('hear_audio').text()).toBe(
+      'CRM_AI_AGENTS.MEDIA.AUDIO_REFUSED'
+    );
+    expect(refused('see_images').exists()).toBe(false);
+
+    CrmAiAgentsAPI.saveDraft.mockResolvedValue({ data: { payload: luna() } });
+    await find(wrapper, 'ai-agent-save-draft').trigger('click');
+    await flushPromises();
+    expect(CrmAiAgentsAPI.saveDraft.mock.lastCall[1]).toMatchObject({
+      provider: 'anthropic',
+      hear_audio: true,
+      see_images: true,
+    });
   });
 
   it('keeps a draft apart from what customers get, and discards it after a confirmation', async () => {

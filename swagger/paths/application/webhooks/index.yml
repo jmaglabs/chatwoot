@@ -1,6 +1,7 @@
 tags:
   - Webhooks
 operationId: list-all-webhooks
+x-permission: administrator
 summary: List all webhooks
 security:
   - userBearerAuth: []

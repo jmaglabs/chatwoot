@@ -1,6 +1,8 @@
 tags:
   - Campaigns
 operationId: create-campaign
+x-module: campaigns
+x-permission: administrator
 summary: Create a campaign
 security:
   - userBearerAuth: []

@@ -58,11 +58,8 @@ const MessageControl = Symbol('MessageControl');
 /**
  * @typedef {Object} ContentAttributes
  * @property {string} externalError - an error message to be shown if the message failed to send
- * @property {Object} [data] - Optional data object containing roomName and messageId
- * @property {string} data.roomName - Name of the room
- * @property {string} data.messageId - ID of the message
  * @property {'story_mention'} [imageType] - Flag to indicate this is a story mention
- * @property {'dyte'} [type] - Flag to indicate this is a dyte call
+ * @property {'dyte'} [type] - Old video call of the removed Cloudflare integration, shown as text
  * @property {EmailContent} [email] - Email content and metadata
  * @property {string|null} [ccEmail] - CC email addresses
  * @property {string|null} [bccEmail] - BCC email addresses

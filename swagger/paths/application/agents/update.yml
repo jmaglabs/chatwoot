@@ -1,6 +1,7 @@
 tags:
   - Agents
 operationId: update-agent-in-account
+x-permission: administrator
 summary: Update Agent in Account
 description: Update an Agent in Account
 security:

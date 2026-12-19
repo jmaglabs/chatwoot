@@ -34,6 +34,7 @@ const buildRouter = () =>
       ...[
         ['crm_ai_agents_index', 'ai-agents', adminOnly],
         ['crm_ai_knowledge', 'ai-knowledge', adminOnly],
+        ['crm_ai_memory', 'ai-memory', adminOnly],
         ['crm_ai_runs', 'ai-runs', adminOnly],
         ['crm_ai_usage', 'ai-usage', adminOnly],
         ['crm_followups', 'followups', adminOnly],
@@ -120,5 +121,13 @@ describe('NavHub', () => {
     expect(off.text()).not.toContain(en.NAV_HUB.ITEMS.COPILOT.TITLE);
     const on = await mountHub({ flags: ['captain_integration'] });
     expect(on.text()).toContain(en.NAV_HUB.ITEMS.COPILOT.TITLE);
+  });
+
+  it('opens a page outside the dashboard in a new tab', async () => {
+    const wrapper = await mountHub({ hub: 'settings', isAdmin: false });
+    const link = wrapper.find('a[href="/api-reference"]');
+    expect(link.text()).toContain(en.NAV_HUB.ITEMS.API_REFERENCE.TITLE);
+    expect(link.attributes('target')).toBe('_blank');
+    expect(link.attributes('rel')).toBe('noopener');
   });
 });

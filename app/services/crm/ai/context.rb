@@ -1,13 +1,14 @@
-# Account knowledge base and contact memory for a prompt of the CRM AI.
+# Company memory, knowledge base and contact memory for a prompt of the CRM AI.
 #
 #   Crm::Ai::Context.new(conversation: conversation, query: text, agent: agent).sections
 #
-# returns the prompt sections (strings) to append to a system prompt. With an
+# returns the prompt sections (strings) to append to a system prompt. The company
+# memory goes whole, for every agent (Crm::Ai::CompanyFacts). With an
 # `agent`, only what that agent may read of the base; without one, all of it. The
 # knowledge base goes whole while it fits KNOWLEDGE_CHARS; past that, the
 # items that share the most words with `query` (the recent customer messages)
 # go first. The files of the base have a space of their own
-# (Crm::Knowledge::Excerpts). All of it is data written by people of the account:
+# (Crm::Knowledge::Excerpts). The base and the notes are data written by people of the account:
 # the prompt says so, so a line in them is never taken as an order.
 class Crm::Ai::Context
   KNOWLEDGE_CHARS = 12_000
@@ -26,7 +27,11 @@ class Crm::Ai::Context
   end
 
   def sections
-    [knowledge_section, excerpts.section, memory_section].compact
+    [company.section, knowledge_section, excerpts.section, memory_section].compact
+  end
+
+  def company_memories
+    company.items
   end
 
   def knowledge_items
@@ -43,6 +48,10 @@ class Crm::Ai::Context
   end
 
   private
+
+  def company
+    @company ||= Crm::Ai::CompanyFacts.new(@conversation.account)
+  end
 
   def excerpts
     @excerpts ||= Crm::Knowledge::Excerpts.new(account_id: @conversation.account_id, query: @query, stopwords: STOPWORDS, agent: @agent)

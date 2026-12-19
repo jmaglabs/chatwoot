@@ -38,6 +38,7 @@ post:
   tags:
     - Inboxes
   operationId: inboxCreation
+  x-permission: administrator
   summary: Create an inbox
   description: You can create more than one website inbox in each account
   security:

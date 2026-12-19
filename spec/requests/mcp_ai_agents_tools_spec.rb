@@ -45,7 +45,8 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       options = data(call_tool('list_options'))
 
       expect(options['providers'].select { |provider| provider['has_key'] }.pluck('provider')).to eq(['openai'])
-      expect(options['providers'].first['models']).to be_present
+      expect(options['providers']).to match([hash_including('takes_audio' => true, 'models' => be_present),
+                                             hash_including('takes_audio' => false), hash_including('takes_audio' => true)])
       expect(options['teams']).to eq([{ 'id' => team.id, 'name' => 'vendas' }])
       expect(options['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'channel_type' => 'Channel::WebWidget', 'ai_reply_limit' => 20,
                                           'ai_agent_ids' => [agent.id] }])

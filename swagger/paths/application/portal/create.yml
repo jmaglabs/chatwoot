@@ -1,6 +1,7 @@
 tags:
   - Help Center
 operationId: add-new-portal-to-account
+x-permission: administrator
 summary: Add a new portal
 description: Add a new portal to account
 security:

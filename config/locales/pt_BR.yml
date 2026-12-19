@@ -283,17 +283,6 @@ pt_BR:
     articles:
       meta:
         noindex_not_boolean: noindex deve ser true ou false
-    dyte:
-      invalid_message_type: 'Tipo de mensagem inválido. Ação não permitida'
-      realtimekit_credentials_required: 'As credenciais do Cloudflare RealtimeKit são obrigatórias. Exclua a integração existente do Dyte e crie-a novamente usando as credenciais do Cloudflare RealtimeKit.'
-    cloudflare:
-      realtimekit:
-        invalid_credentials: 'As credenciais do Cloudflare RealtimeKit são inválidas. Verifique o ID da conta, o ID do aplicativo RealtimeKit e as permissões do token da API.'
-        missing_credentials: 'O ID da conta do Cloudflare, o ID do aplicativo RealtimeKit e o token da API são obrigatórios.'
-        invalid_api_token: 'O token da API do Cloudflare é inválido ou está inativo. Crie um novo token com permissões de Realtime Admin.'
-        invalid_account_or_permissions: 'O ID da conta do Cloudflare é inválido ou o token da API não possui acesso de Realtime Admin a esta conta.'
-        app_not_found: 'O ID do aplicativo RealtimeKit não foi encontrado nesta conta do Cloudflare. Verifique se o aplicativo selecionado está correto.'
-        verification_failed: 'Não foi possível verificar as credenciais do Cloudflare RealtimeKit no momento. Por favor, tente novamente.'
     slack:
       invalid_channel_id: 'Canal de slack inválido. Por favor, tente novamente'
       invalid_oauth_state: 'Não foi possível verificar a tentativa de conexão com o Slack. Clique em Conectar para tentar novamente.'
@@ -345,8 +334,6 @@ pt_BR:
         credentials_in_url: 'Não coloque usuário ou senha na URL. O Chatwoot envia o token de acesso no cabeçalho Authorization.'
         internal_address: 'Este endereço aponta para uma rede local ou interna e foi bloqueado por segurança.'
         port_not_allowed: 'Use a porta padrão do https (443) ou a 8443.'
-    openai:
-      invalid_api_key: 'A chave da API da OpenAI é inválida ou revogada. Por favor, verifique sua chave no seu painel da OpenAI.'
     inboxes:
       bot_provider_conflict: 'Desconecte %{current_provider} antes de conectar %{requested_provider}'
       crm_ai_agents_provider: 'Agentes de IA internos'
@@ -614,11 +601,6 @@ pt_BR:
     dashboard_apps:
       name: 'Painel de Aplicativos'
       description: 'O Painel de Aplicativos permite que você crie e incorpore aplicativos que exibem informações, pedidos ou histórico de pagamento, fornecendo mais contexto aos seus agentes de suporte ao cliente.'
-    dyte:
-      name: 'Cloudflare RealtimeKit'
-      short_description: 'Iniciar chamadas de vídeo/voz com clientes diretamente do Chatwoot.'
-      description: 'O Cloudflare RealtimeKit permite que seus atendentes iniciem chamadas de vídeo e voz com seus clientes diretamente pelo Chatwoot.'
-      meeting_name: '%{agent_name} começou a reunião'
     slack:
       name: 'Slack'
       short_description: 'Receba notificações e responda as conversas diretamente no Slack.'
@@ -634,10 +616,6 @@ pt_BR:
       name: 'Tradutor do Google'
       short_description: 'Traduzir automaticamente mensagens de clientes para agentes.'
       description: "Integre o Google Tradutor para ajudar os agentes a traduzir facilmente as mensagens dos clientes. Esta integração detecta automaticamente o idioma e o converte para o idioma preferido do agente ou do administrador."
-    openai:
-      name: 'OpenAI'
-      short_description: 'Sugestões, resumos e aprimoramento de mensagem e resposta com IA.'
-      description: 'Aproveite o poder dos grandes modelos de linguagem da OpenAI com recursos como sugestões de resposta, resumos, reformulação de mensagens e verificação ortográfica.'
     linear:
       name: 'Linear'
       short_description: 'Crie e vincule issues do Linear diretamente de conversas.'
@@ -943,6 +921,12 @@ pt_BR:
       content_long: 'A nota pode ter até 500 caracteres.'
       contact_invalid: 'Escolha um contato desta conta.'
       too_many: 'Um contato pode ter até %{max} notas.'
+  crm_company_memories:
+    errors:
+      content_blank: 'Escreva a informação.'
+      content_long: 'A informação pode ter até 300 caracteres.'
+      valid_until_invalid: 'Informe uma data válida.'
+      too_many: 'A memória da empresa pode ter até %{max} informações. Exclua uma antes de adicionar outra.'
   crm_contact_owners:
     errors:
       contact_invalid: 'Escolha um contato desta conta.'
@@ -986,6 +970,9 @@ pt_BR:
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
       test_message_blank: 'Escreva a mensagem do cliente para testar.'
+      test_media_off: 'Ligue "Ouve áudios" ou "Vê fotos" para enviar este arquivo.'
+      test_media_unknown: 'Envie um áudio ou uma foto.'
+      test_photo_gone: 'A foto deste teste não está mais disponível. Comece o teste de novo.'
     handoff:
       # Sent to the customer when the agent has no handoff message of its own.
       no_information: 'Não tenho essa informação aqui. Vou chamar uma pessoa do time para ajudar você.'
@@ -999,6 +986,18 @@ pt_BR:
         manual: 'uma pessoa assumiu'
         followup: 'um follow-up pediu uma pessoa'
         case_escalated: 'a equipe passou um caso para atendimento humano'
+        audio_unread: 'a IA não conseguiu ouvir um áudio do cliente'
+        photo_unread: 'a IA não conseguiu ver uma foto do cliente'
+      media:
+        audio_not_accepted: 'Este agente não ouve áudios.'
+        audio_too_big: 'O áudio é grande demais para a IA (até 14 MB).'
+        audio_too_long: 'O áudio é longo demais para a IA (até 10 minutos).'
+        audio_format: 'O formato do áudio não é aceito pela IA.'
+        audio_unreadable: 'Não foi possível abrir o áudio.'
+        photo_not_accepted: 'Este agente não vê fotos.'
+        photo_too_big: 'A foto é grande demais para a IA (até 15 MB).'
+        photo_format: 'O formato da foto não é aceito pela IA.'
+        photo_unreadable: 'Não foi possível abrir a foto.'
     transfer:
       note: 'O agente de IA %{from} passou esta conversa para o agente de IA %{to}. Resumo: %{summary}'
     actions:

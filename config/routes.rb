@@ -49,6 +49,9 @@ Rails.application.routes.draw do
   # Servidor MCP dos robôs (Claude, Codex etc.), com o token de acesso do robô
   post '/mcp', to: 'mcp#create', format: false
   match '/mcp', to: 'mcp#method_not_allowed', via: [:get, :delete], format: false
+  # Referência da API (pública): a página e o arquivo OpenAPI
+  get '/api-reference', to: 'api_reference#show', as: :api_reference, format: false
+  get '/api-reference/openapi.json', to: 'api_reference#document', as: :api_reference_document, format: false
   namespace :api, defaults: { format: 'json' } do
     namespace :v1 do
       # ----------------------------------
@@ -123,6 +126,7 @@ Rails.application.routes.draw do
                 delete :draft, action: :discard_draft
                 post :publish
                 post :test
+                post :test_media
               end
               resources :versions, only: [:index, :show], controller: 'ai_agent_versions' do
                 post :restore, on: :member
@@ -174,6 +178,7 @@ Rails.application.routes.draw do
               get :download, on: :member
             end
             resources :contact_memories, only: [:index, :create, :update, :destroy]
+            resources :company_memories, only: [:index, :create, :update, :destroy]
             resource :contact_owner, only: [:show, :update, :destroy]
             resources :knowledge_suggestions, only: [:index] do
               member do
@@ -584,12 +589,6 @@ Rails.application.routes.draw do
                 post :auth
               end
             end
-            resource :dyte, controller: 'dyte', only: [] do
-              collection do
-                post :create_a_meeting
-                post :add_participant_to_meeting
-              end
-            end
             resource :shopify_storefront_widget, only: [:show, :update]
             resource :shopify_custom_app, controller: 'shopify_custom_apps', only: [:show, :create, :update, :destroy]
             resource :shopify, controller: 'shopify', only: [:destroy] do
@@ -702,13 +701,6 @@ Rails.application.routes.draw do
         end
         resources :inbox_members, only: [:index]
         resources :labels, only: [:create, :destroy]
-        namespace :integrations do
-          resource :dyte, controller: 'dyte', only: [] do
-            collection do
-              post :add_participant_to_meeting
-            end
-          end
-        end
       end
     end
 

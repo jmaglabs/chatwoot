@@ -95,7 +95,8 @@ class Crm::SupportCases::CustomerMessage
              'Use only what the team wrote: never add prices, deadlines, promises or facts. Leave out internal remarks, names of ' \
              'people of the team and words such as case, ticket or internal. Return only the text of the message.']
     parts << "## Instructions\n#{agent.instructions}" if agent.instructions.present?
-    parts.join("\n\n")
+    parts << Crm::Ai::CompanyFacts.new(@conversation.account).section
+    parts.compact.join("\n\n")
   end
 
   # The team text goes in as data of this turn, apart from the customer words.

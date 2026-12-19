@@ -30,6 +30,7 @@ class Integrations::Hook < ApplicationRecord
   validates :account_id, presence: true
   validate :inbox_must_belong_to_account
   validates :app_id, presence: true
+  validate :ensure_app_exists, on: :create
   validates :access_token, length: { maximum: ->(hook) { hook.app_id == 'stripe' ? MAX_TEXT_COLUMN_LENGTH : MAX_STRING_COLUMN_LENGTH } }
   validates :inbox_id, presence: true, if: -> { hook_type == 'inbox' }
   validates :reference_id, presence: true, format: { with: Shopify::ShopDomain::FORMAT }, if: :shopify?
@@ -38,8 +39,6 @@ class Integrations::Hook < ApplicationRecord
   validate :validate_settings_json_schema
   validate :ensure_feature_enabled
   validate :ensure_exclusive_bot_provider, if: -> { dialogflow? && enabled? }
-  validate :validate_openai_api_key, if: :validate_openai_api_key?
-  validate :validate_cloudflare_realtimekit_credentials, if: :validate_cloudflare_realtimekit_credentials?
   validate :validate_google_translate_credentials, if: -> { google_translate? && settings_changed_or_enabling? }
   validate :validate_dialogflow_configuration, if: -> { dialogflow? && settings_changed_or_enabling? }
   validates_with LeadsquaredEndpointValidator, if: -> { app_id == 'leadsquared' }
@@ -90,14 +89,6 @@ class Integrations::Hook < ApplicationRecord
     app_id == 'dialogflow'
   end
 
-  def openai?
-    app_id == 'openai'
-  end
-
-  def dyte?
-    app_id == 'dyte'
-  end
-
   def notion?
     app_id == 'notion'
   end
@@ -119,8 +110,7 @@ class Integrations::Hook < ApplicationRecord
   end
 
   def process_event(_event)
-    # OpenAI integration migrated to Captain::EditorService
-    # Other integrations (slack, dialogflow, etc.) handled via HookJob
+    # Integrations (slack, dialogflow, etc.) are handled via HookJob
     { error: 'No processor found' }
   end
 
@@ -142,6 +132,11 @@ class Integrations::Hook < ApplicationRecord
     return if inbox_belongs_to_account?
 
     errors.add(:inbox_id, 'must belong to the same account as the hook')
+  end
+
+  # Hooks of an app that left the catalogue (OpenAI, Dyte) stay in the database, but no new one is accepted.
+  def ensure_app_exists
+    errors.add(:app_id, :inclusion) if app_id.present? && app.blank?
   end
 
   def ensure_exclusive_bot_provider
@@ -169,50 +164,8 @@ class Integrations::Hook < ApplicationRecord
 
   def validate_settings_json_schema
     return if app.blank? || app.params[:settings_json_schema].blank?
-    return if legacy_dyte_settings_unchanged?
 
     errors.add(:settings, ': Invalid settings data') unless JSONSchemer.schema(app.params[:settings_json_schema]).valid?(settings)
-  end
-
-  def validate_openai_api_key?
-    openai? && enabled? && (new_record? || openai_api_key_changed? || will_save_change_to_status?)
-  end
-
-  def validate_cloudflare_realtimekit_credentials?
-    dyte? && enabled? && !legacy_dyte_settings_unchanged? &&
-      (new_record? || cloudflare_realtimekit_credentials_changed? || will_save_change_to_status?)
-  end
-
-  def openai_api_key_changed?
-    settings_api_key(settings) != settings_api_key(settings_in_database)
-  end
-
-  def cloudflare_realtimekit_credentials_changed?
-    settings_cloudflare_realtimekit_credentials(settings) != settings_cloudflare_realtimekit_credentials(settings_in_database)
-  end
-
-  def legacy_dyte_settings_unchanged?
-    dyte? && persisted? && !will_save_change_to_settings? && legacy_dyte_settings?(settings_in_database)
-  end
-
-  def legacy_dyte_settings?(value)
-    return false if value.blank?
-
-    %w[organization_id api_key].any? { |key| settings_value(value, key).present? } &&
-      %w[account_id app_id api_token].none? { |key| settings_value(value, key).present? }
-  end
-
-  def validate_openai_api_key
-    return if Integrations::Openai::KeyValidator.valid?(settings_api_key(settings))
-
-    errors.add(:base, I18n.t('errors.openai.invalid_api_key'))
-  end
-
-  def validate_cloudflare_realtimekit_credentials
-    result = Integrations::Cloudflare::RealtimeKitCredentialsValidator.validate(*settings_cloudflare_realtimekit_credentials(settings))
-    return if result.success?
-
-    errors.add(:base, I18n.t("errors.cloudflare.realtimekit.#{result.error}"))
   end
 
   def validate_google_translate_credentials
@@ -229,22 +182,6 @@ class Integrations::Hook < ApplicationRecord
     configuration = Integrations::Dialogflow::Configuration.new(settings)
     errors.add(:base, I18n.t('errors.dialogflow.invalid_credentials')) unless configuration.valid_credentials?
     errors.add(:base, I18n.t('errors.dialogflow.invalid_region')) unless configuration.valid_region?
-  end
-
-  def settings_api_key(value)
-    settings_value(value, 'api_key')
-  end
-
-  def settings_cloudflare_realtimekit_credentials(value)
-    [
-      settings_value(value, 'account_id'),
-      settings_value(value, 'app_id'),
-      settings_value(value, 'api_token')
-    ]
-  end
-
-  def settings_value(value, key)
-    value&.dig(key) || value&.dig(key.to_sym)
   end
 
   def trigger_setup_if_crm

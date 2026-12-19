@@ -1,0 +1,19 @@
+type: object
+properties:
+  message:
+    type: string
+    description: O que deu errado, em texto que pode ser mostrado para a pessoa
+    example: Dê um nome ao funil.
+  error:
+    type: string
+    description: Texto ou código do erro, nas rotas que não usam `message`
+  code:
+    type: string
+    description: Código do erro, quando há. `module_disabled` quer dizer que o módulo está desligado na conta
+  attributes:
+    type: array
+    items:
+      type: string
+    description: Campos que precisam de correção
+    example:
+      - name

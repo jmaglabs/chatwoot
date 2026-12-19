@@ -1,0 +1,222 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 61
+  funnel_id:
+    type: integer
+    description: ID do funil
+    example: 5
+  stage_id:
+    type: integer
+    description: ID da etapa
+    example: 34
+  title:
+    type: string
+    description: Título
+    example: Orçamento de 3 camisas
+  description:
+    type:
+      - string
+      - 'null'
+    description: Descrição
+    example: Pediu entrega até sexta
+  priority:
+    type:
+      - string
+      - 'null'
+    description: Prioridade
+    example: high
+  position:
+    type: integer
+    description: Posição, a partir de 0
+    example: 0
+  value_cents:
+    type:
+      - integer
+      - 'null'
+    description: Valor em centavos
+  currency:
+    type: string
+    description: Moeda
+    example: BRL
+  due_at:
+    type:
+      - string
+      - 'null'
+    description: Prazo
+    example: '2025-12-19T14:30:00Z'
+  stage_entered_at:
+    type: string
+    description: Data em que entrou na etapa
+    example: '2025-12-19T14:30:00Z'
+  closed_at:
+    type:
+      - string
+      - 'null'
+    description: Data em que o cartão foi ganho ou perdido
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  updated_at:
+    type: string
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'
+  assignee:
+    type:
+      - object
+      - 'null'
+    description: Pessoa responsável
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Carlos Lima
+      available_name:
+        type: string
+        description: Nome mostrado aos clientes
+        example: Carlos Lima
+      thumbnail:
+        type: string
+        description: Endereço da foto
+        example: ''
+  created_by:
+    type: object
+    description: Quem criou
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Carlos Lima
+      available_name:
+        type: string
+        description: Nome mostrado aos clientes
+        example: Carlos Lima
+      thumbnail:
+        type: string
+        description: Endereço da foto
+        example: ''
+  conversation:
+    type:
+      - object
+      - 'null'
+    description: Conversa
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      display_id:
+        type: integer
+        description: Número da conversa
+        example: 128
+      inbox_id:
+        type: integer
+        description: ID da caixa de entrada
+        example: 3
+      status:
+        type: string
+        description: Situação
+        example: open
+  contact:
+    type:
+      - object
+      - 'null'
+    description: Contato
+    properties:
+      id:
+        type: integer
+        description: ID do registro
+        example: 12
+      name:
+        type: string
+        description: Nome
+        example: Ana Souza
+      email:
+        type: string
+        description: E-mail
+        example: ana.souza@exemplo.com.br
+      phone_number:
+        type:
+          - string
+          - 'null'
+        description: Telefone
+      thumbnail:
+        type: string
+        description: Endereço da foto
+        example: ''
+  stage_changes:
+    type: array
+    description: Mudanças de etapa
+    items:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID do registro
+          example: 12
+        from_stage:
+          type:
+            - object
+            - 'null'
+          description: Etapa anterior
+        to_stage:
+          type: object
+          description: Etapa nova
+          properties:
+            id:
+              type: integer
+              description: ID do registro
+              example: 12
+            name:
+              type: string
+              description: Nome
+              example: Proposta enviada
+            color:
+              type: string
+              description: Cor, em hexadecimal
+              example: '#3B82F6'
+            kind:
+              type: string
+              description: Tipo
+              example: open
+            position:
+              type: integer
+              description: Posição, a partir de 0
+              example: 0
+            meaning:
+              type:
+                - string
+                - 'null'
+              description: O que a etapa significa para o negócio
+            ai_description:
+              type:
+                - string
+                - 'null'
+              description: Quando a IA deve usar esta etapa
+        user:
+          type: object
+          description: Pessoa
+          properties:
+            id:
+              type: integer
+              description: ID do registro
+              example: 12
+            name:
+              type: string
+              description: Nome
+              example: Carlos Lima
+        changed_at:
+          type: string
+          description: Data da mudança
+          example: '2025-12-19T14:30:00Z'

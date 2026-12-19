@@ -1,6 +1,8 @@
 tags:
   - Account AgentBots
 operationId: delete-an-account-agent-bot
+x-module: agent_bots
+x-permission: administrator
 summary: Delete an AgentBot
 description: Delete an AgentBot from the account
 security:

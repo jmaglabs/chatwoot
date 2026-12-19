@@ -1,6 +1,7 @@
 tags:
   - Teams
 operationId: update-a-team
+x-permission: administrator
 summary: Update a team
 security:
   - userBearerAuth: []

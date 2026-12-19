@@ -113,6 +113,10 @@
         "TITLE": "Knowledge base",
         "DESCRIPTION": "Articles and files with the facts the agents use: prices, delivery, policies and opening hours."
       },
+      "AI_MEMORY": {
+        "TITLE": "Company memory",
+        "DESCRIPTION": "Short facts every agent knows: opening hours, address, way of speaking."
+      },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",
         "DESCRIPTION": "How the agent picks up a conversation that went cold, so none dies in silence."
@@ -224,6 +228,10 @@
       "AGENT_ASSIGNMENT": {
         "TITLE": "Assignment",
         "DESCRIPTION": "How new conversations are split among the team."
+      },
+      "API_REFERENCE": {
+        "TITLE": "API reference",
+        "DESCRIPTION": "Every route of this system, with examples and a test call."
       },
       "AUTOMATION": {
         "TITLE": "Automation",

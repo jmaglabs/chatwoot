@@ -1,6 +1,7 @@
 tags:
   - Help Center
 operationId: add-new-article-to-account
+x-permission: administrator
 summary: Add a new article
 description: Add a new article to portal
 security:

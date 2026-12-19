@@ -61,6 +61,31 @@ RSpec.describe CrmKnowledgeSuggestion do
     end
   end
 
+  describe 'company memory suggestions' do
+    let(:fact) { create(:crm_knowledge_suggestion, :company_memory, account: account) }
+
+    it 'becomes a fact of the company, with the edited text, only when approved' do
+      expect { fact }.not_to change(CrmCompanyMemory, :count)
+
+      memory = fact.approve!(user: admin, content: 'Atendemos das 8h às 18h.')
+
+      expect(memory).to have_attributes(account: account, content: 'Atendemos das 8h às 18h.', source: 'ai_suggestion', created_by: admin,
+                                        active: true)
+      expect(fact.reload).to have_attributes(status: 'approved', company_memory: memory, content: 'Atendemos das 8h às 18h.')
+      memory.destroy!
+      expect(fact.reload.company_memory_id).to be_nil
+    end
+
+    it 'has the size of a fact and stays pending when the memory is full' do
+      long = build(:crm_knowledge_suggestion, :company_memory, account: account, content: 'a' * 301)
+      expect(long).not_to be_valid
+
+      stub_const('CrmCompanyMemory::MAX_PER_ACCOUNT', 0)
+      expect { fact.approve!(user: admin) }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(fact.reload).to be_pending
+    end
+  end
+
   describe 'instruction suggestions' do
     let(:ai_agent) { create(:crm_ai_agent, account: account, instructions: 'Seja cordial.') }
     let(:instruction) do

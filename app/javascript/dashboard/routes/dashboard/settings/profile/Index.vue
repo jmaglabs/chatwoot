@@ -368,6 +368,15 @@ export default {
         @on-copy="onCopyToken"
         @on-reset="resetAccessToken"
       />
+      <a
+        href="/api-reference"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-1 mt-2 text-sm font-medium text-n-blue-11 hover:underline"
+      >
+        {{ $t('PROFILE_SETTINGS.FORM.ACCESS_TOKEN.API_REFERENCE') }}
+        <span class="i-lucide-external-link size-3.5" />
+      </a>
     </SectionLayout>
   </div>
 </template>

@@ -6,7 +6,6 @@ import ChatOptions from 'shared/components/ChatOptions.vue';
 import ChatArticle from './template/Article.vue';
 import EmailInput from './template/EmailInput.vue';
 import CustomerSatisfaction from 'shared/components/CustomerSatisfaction.vue';
-import IntegrationCard from './template/IntegrationCard.vue';
 import TranslatingContent from './TranslatingContent.vue';
 
 export default {
@@ -19,7 +18,6 @@ export default {
     ChatOptions,
     EmailInput,
     CustomerSatisfaction,
-    IntegrationCard,
   },
   props: {
     message: { type: String, default: null },
@@ -78,9 +76,6 @@ export default {
     isCSAT() {
       return this.contentType === 'input_csat';
     },
-    isIntegrations() {
-      return this.contentType === 'integrations';
-    },
   },
   methods: {
     async onResponse(messageResponse) {
@@ -138,12 +133,6 @@ export default {
         v-if="isTemplateEmail"
         :message-id="messageId"
         :message-content-attributes="messageContentAttributes"
-      />
-
-      <IntegrationCard
-        v-if="isIntegrations"
-        :message-id="messageId"
-        :meeting-data="messageContentAttributes.data"
       />
     </div>
     <div v-if="isOptions">

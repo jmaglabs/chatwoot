@@ -48,7 +48,7 @@ describe('navigationHubs', () => {
   it('never repeats a card inside the same hub', () => {
     NAV_HUBS.forEach(hub => {
       const ids = NAV_HUB_ITEMS.filter(i => i.hub === hub).map(
-        i => `${i.route}:${JSON.stringify(i.query || {})}`
+        i => `${i.route || i.href}:${JSON.stringify(i.query || {})}`
       );
       expect(new Set(ids).size).toBe(ids.length);
     });

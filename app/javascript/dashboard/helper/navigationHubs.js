@@ -182,6 +182,13 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_BUILD',
+    key: 'AI_MEMORY',
+    icon: 'i-lucide-brain',
+    route: 'crm_ai_memory',
+  },
+  {
+    hub: 'ai',
+    section: 'AI_BUILD',
     key: 'FOLLOWUPS',
     icon: 'i-lucide-workflow',
     route: 'crm_followups',
@@ -521,6 +528,14 @@ export const NAV_HUB_ITEMS = [
     route: 'agent_bots',
   },
   {
+    // Public page of this installation, outside the dashboard: new tab.
+    hub: 'settings',
+    section: 'DATA_ACCESS',
+    key: 'API_REFERENCE',
+    icon: 'i-lucide-braces',
+    href: '/api-reference',
+  },
+  {
     hub: 'settings',
     section: 'DATA_ACCESS',
     key: 'IMPORTS',
@@ -562,11 +577,13 @@ export const hubSections = (hub, canOpen = () => true) => {
 export const hubRouteNames = hub => {
   const owner = new Map();
   NAV_HUBS.forEach(name => {
-    NAV_HUB_ITEMS.filter(item => item.hub === name).forEach(item => {
-      [item.route, ...(item.activeOn || [])].forEach(route => {
-        if (!owner.has(route)) owner.set(route, name);
-      });
-    });
+    NAV_HUB_ITEMS.filter(item => item.hub === name && item.route).forEach(
+      item => {
+        [item.route, ...(item.activeOn || [])].forEach(route => {
+          if (!owner.has(route)) owner.set(route, name);
+        });
+      }
+    );
   });
   return [...owner.entries()]
     .filter(([, name]) => name === hub)

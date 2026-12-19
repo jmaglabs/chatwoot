@@ -1,6 +1,7 @@
 tags:
   - Labels
 operationId: delete-a-label
+x-permission: administrator
 summary: Delete a label
 security:
   - userBearerAuth: []

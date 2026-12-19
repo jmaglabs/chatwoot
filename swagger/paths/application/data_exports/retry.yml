@@ -2,6 +2,8 @@ tags:
   - Contacts
   - Conversations
 operationId: dataExportRetry
+x-new: true
+x-permission: administrator
 summary: Retry a failed or stalled export
 description: Re-evaluate the saved criteria on a new attempt of the same entry.
 security:

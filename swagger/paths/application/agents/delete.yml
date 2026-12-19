@@ -1,6 +1,7 @@
 tags:
   - Agents
 operationId: delete-agent-from-account
+x-permission: administrator
 summary: Remove an Agent from Account
 description: Remove an Agent from Account
 security:

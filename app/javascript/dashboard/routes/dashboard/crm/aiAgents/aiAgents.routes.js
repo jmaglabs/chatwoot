@@ -40,6 +40,12 @@ export const routes = [
     component: () => import('./pages/AiKnowledgePage.vue'),
   },
   {
+    path: 'ai-memory',
+    name: ROUTES.MEMORY,
+    meta: administrators,
+    component: () => import('./pages/AiCompanyMemoryPage.vue'),
+  },
+  {
     path: 'ai-runs',
     name: ROUTES.RUNS,
     meta: administrators,

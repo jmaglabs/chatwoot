@@ -113,6 +113,10 @@
         "TITLE": "Base de conhecimento",
         "DESCRIPTION": "Artigos e arquivos com os fatos que os agentes usam: preços, entrega, políticas e horários."
       },
+      "AI_MEMORY": {
+        "TITLE": "Memória da empresa",
+        "DESCRIPTION": "Fatos curtos que todos os agentes sabem: horário, endereço, jeito de falar."
+      },
       "FOLLOWUPS": {
         "TITLE": "Follow-ups",
         "DESCRIPTION": "Como o agente retoma uma conversa que esfriou, para nenhuma morrer no silêncio."
@@ -224,6 +228,10 @@
       "AGENT_ASSIGNMENT": {
         "TITLE": "Distribuição de atendimento",
         "DESCRIPTION": "Como as conversas novas são divididas entre a equipe."
+      },
+      "API_REFERENCE": {
+        "TITLE": "Referência da API",
+        "DESCRIPTION": "Todas as rotas deste sistema, com exemplos e teste na página."
       },
       "AUTOMATION": {
         "TITLE": "Automações",

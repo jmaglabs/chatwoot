@@ -137,6 +137,13 @@ x-tagGroups:
       - Webhooks
       - Automation Rule
       - Help Center
+      - Funis
+      - Etapas do funil
+      - Cartões do funil
+      - Metas
+      - Casos
+      - Follow-ups
+      - Campanhas do CRM
   - name: Client
     tags:
       - Contacts API
@@ -145,3 +152,61 @@ x-tagGroups:
   - name: Others
     tags:
       - CSAT Survey Page
+# Menu of our API reference (/api-reference), by subject. A tag with no route here is left out.
+x-menu:
+  - name: Conta e equipe
+    tags:
+      - Account
+      - Agents
+      - Teams
+      - Profile
+      - Metas
+      - Audit Logs
+  - name: Conversas
+    tags:
+      - Conversations
+      - Messages
+      - Conversation Assignments
+      - Canned Responses
+      - Custom Filters
+      - Casos
+  - name: Contatos
+    tags:
+      - Contacts
+      - Contact Labels
+      - Custom Attributes
+      - Labels
+  - name: CRM
+    tags:
+      - Funis
+      - Etapas do funil
+      - Cartões do funil
+      - Follow-ups
+      - Campanhas do CRM
+      - Campaigns
+  - name: Canais e automação
+    tags:
+      - Inboxes
+      - Account AgentBots
+      - Automation Rule
+      - Webhooks
+      - Integrations
+  - name: Central de ajuda
+    tags:
+      - Help Center
+  - name: Relatórios
+    tags:
+      - Reports
+  - name: Canal API (site ou aplicativo)
+    tags:
+      - Contacts API
+      - Conversations API
+      - Messages API
+      - CSAT Survey Page
+      - Inbox API
+  - name: Administração da instalação
+    tags:
+      - Accounts
+      - Account Users
+      - Users
+      - AgentBots
