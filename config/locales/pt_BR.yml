@@ -1309,6 +1309,8 @@ pt_BR:
       flow_inactive: 'Este follow-up está desligado.'
       already_running: 'Este follow-up já está em andamento nesta conversa.'
       run_not_active: 'Este follow-up já terminou.'
+      run_not_pausable: 'Este follow-up já está pausado.'
+      run_not_paused: 'Este follow-up não está pausado.'
       steps:
         steps_not_list: 'Os passos do follow-up estão em um formato inválido.'
         too_many_steps: 'Um follow-up pode ter no máximo %{max} passos.'

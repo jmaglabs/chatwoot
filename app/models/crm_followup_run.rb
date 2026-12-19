@@ -6,6 +6,7 @@
 #  cursor          :jsonb            not null
 #  end_reason      :string(60)
 #  ended_at        :datetime
+#  paused_at       :datetime
 #  repeat_counts   :jsonb            not null
 #  start_reason    :string(40)
 #  state           :jsonb            not null
@@ -22,6 +23,10 @@
 # One pass of a follow-up flow over one conversation. `cursor.step_id` is the
 # step to run next (or the step the run is waiting at). Only one running or
 # waiting run per flow and conversation (partial unique index).
+#
+# `paused_at` is set while a person keeps the run on hold: it is still active
+# (cancelling, resolving and customer replies work as always), but nothing is
+# sent and its time does not run until someone resumes it.
 class CrmFollowupRun < ApplicationRecord
   ACTIVE_STATUSES = %w[running waiting].freeze
 
@@ -37,10 +42,14 @@ class CrmFollowupRun < ApplicationRecord
 
   scope :active, -> { where(status: ACTIVE_STATUSES) }
   scope :finished, -> { where.not(status: ACTIVE_STATUSES) }
-  scope :due, ->(now = Time.current) { waiting.where(wake_at: ..now) }
+  scope :due, ->(now = Time.current) { waiting.where(paused_at: nil, wake_at: ..now) }
 
   def active?
     ACTIVE_STATUSES.include?(status)
+  end
+
+  def paused?
+    active? && paused_at.present?
   end
 
   def cursor_step_id

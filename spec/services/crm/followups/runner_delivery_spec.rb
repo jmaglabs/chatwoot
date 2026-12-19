@@ -53,6 +53,25 @@ RSpec.describe Crm::Followups::Runner do
     expect(row.reload).to be_cancelled
   end
 
+  it 'holds the queued bubble while paused, without holding the conversation, and the sweep sends it after resuming' do
+    other = create(:crm_followup_run, flow: create(:crm_followup_flow, :active, account: account, steps: steps), conversation: conversation)
+    described_class.new(run).advance!
+    described_class.new(other).advance!
+    other_row = CrmOutboundMessage.find_by!(source_type: 'followup', source_id: other.id)
+    described_class.new(run).pause!
+
+    expect { deliver }.not_to change(Message.outgoing, :count)
+    expect(row.reload).to be_queued
+    travel 10.minutes
+    expect { Crm::OutboundDeliveryJob.perform_now(other_row.id) }.to change(Message.outgoing, :count).by(1)
+
+    described_class.new(run).resume!
+    perform_enqueued_jobs(only: Crm::OutboundDeliveryJob) { Crm::OutboundSweepJob.perform_now }
+    travel 10.minutes
+    Crm::OutboundDeliveryJob.perform_now(row.id) if row.reload.queued?
+    expect(row.reload).to be_sent
+  end
+
   it 'routes only after actual delivery and never requeues the last step' do
     described_class.new(run).advance!
     travel 1.minute

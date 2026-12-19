@@ -52,10 +52,21 @@ describe('#CrmFollowupsAPI', () => {
     expect(axiosMock.get).toHaveBeenCalledWith(`${base}/4/runs`);
   });
 
-  it('lists, starts and cancels the follow-ups of a conversation', () => {
+  it('lists the queue and changes one of its follow-ups', () => {
+    const queue = '/api/v1/accounts/7/crm/followup_runs';
+    crmFollowupsAPI.getQueue({ page: 2, situation: 'paused' });
+    crmFollowupsAPI.changeQueueRun(9, 'pause');
+
+    expect(axiosMock.get).toHaveBeenCalledWith(queue, {
+      params: { page: 2, situation: 'paused' },
+    });
+    expect(axiosMock.post).toHaveBeenCalledWith(`${queue}/9/pause`);
+  });
+
+  it('lists, starts and changes the follow-ups of a conversation', () => {
     crmFollowupsAPI.getConversationRuns(31);
     crmFollowupsAPI.startConversationRun(31, 4);
-    crmFollowupsAPI.cancelConversationRun(31, 9);
+    crmFollowupsAPI.changeConversationRun(31, 9, 'cancel');
 
     expect(axiosMock.get).toHaveBeenCalledWith(
       `${conversationBase}/crm_followup_runs`

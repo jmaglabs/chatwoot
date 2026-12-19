@@ -249,9 +249,6 @@
       "EMPTY": "No follow-up running in this conversation.",
       "CURRENT_STEP": "Now: {step}",
       "STARTING": "Starting",
-      "NEXT_ACTION": "Next action {time}",
-      "CANCEL_RUN": "Cancel",
-      "CANCELLED": "Follow-up cancelled",
       "NO_FLOWS": "No follow-up is turned on.",
       "FLOW_LABEL": "Start a follow-up",
       "START": "Start follow-up",
@@ -298,6 +295,7 @@
       "cancelled_by_agent": "Cancelled by an agent",
       "cancelled_by_ai": "Stopped by the AI",
       "campaign_cancelled": "The funnel campaign was cancelled",
+      "delivery_stopped": "A message could not be sent",
       "error": "Unexpected error"
     },
     "EVENTS": {
@@ -317,9 +315,56 @@
       "action_failed": "Could not do: {action}",
       "repeat_jump": "Went back (time {count} of {max})",
       "repeat_exhausted": "Repeat limit reached, moving on",
+      "paused": "Paused",
+      "paused_by": "Paused by {name}",
+      "resumed": "Resumed",
+      "resumed_by": "Resumed by {name}",
       "completed": "Finished. {reason}",
       "cancelled": "Cancelled. {reason}",
       "failed": "Failed. {reason}"
+    },
+    "TABS": {
+      "FLOWS": "Flows",
+      "QUEUE": "Queue"
+    },
+    "QUEUE": {
+      "TITLE": "Follow-ups",
+      "DESCRIPTION": "Follow-ups in progress, soonest first.",
+      "SEARCH": "Search contact or conversation number",
+      "FLOW_FILTER": "Filter by flow",
+      "ALL_FLOWS": "All flows",
+      "SITUATION_FILTER": "Filter by situation",
+      "ALL_SITUATIONS": "All situations",
+      "EMPTY": "No follow-ups in progress.",
+      "NO_RESULTS": "Nothing found with these filters.",
+      "CONFIRM_CANCEL": {
+        "TITLE": "Cancel this follow-up?",
+        "DESCRIPTION": "\"{flow}\" stops in the conversation with {contact} and nothing else is sent.",
+        "CONFIRM": "Yes, cancel",
+        "KEEP": "Go back"
+      }
+    },
+    "NEXT_STEP": {
+      "AT": "Next: {step}, on {time}",
+      "NO_REPLY": "If the customer does not reply: {step}, on {time}",
+      "NOW": "Next: {step}, now",
+      "AFTER_RESUME": "When resumed: {step}, after {duration}",
+      "AFTER_RESUME_NOW": "When resumed: {step}",
+      "NONE": "The current step was removed from the flow",
+      "WINDOW_CLOSED": "The WhatsApp 24-hour window will be closed at that time"
+    },
+    "SITUATIONS": {
+      "scheduled": "Scheduled",
+      "awaiting_reply": "Waiting for a reply",
+      "paused": "Paused"
+    },
+    "RUN_ACTIONS": {
+      "PAUSE": "Pause",
+      "RESUME": "Resume",
+      "CANCEL": "Cancel",
+      "PAUSED": "Follow-up paused",
+      "RESUMED": "Follow-up resumed",
+      "CANCELLED": "Follow-up cancelled"
     }
   }
 }

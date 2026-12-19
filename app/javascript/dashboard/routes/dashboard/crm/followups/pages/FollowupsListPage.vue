@@ -13,6 +13,7 @@ import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
 import { formatDateTime } from '../../funnels/helpers/time';
 import { apiErrorMessage } from '../../funnels/composables/useFunnelBoard';
+import FollowupTabs from '../components/FollowupTabs.vue';
 import { ROUTES, TRIGGER_ICONS } from '../helpers/constants';
 
 // List of the follow-ups of the account (administrators): trigger, on/off,
@@ -152,6 +153,9 @@ onMounted(load);
     :title="t('CRM_FOLLOWUPS.LIST.TITLE')"
     :description="t('CRM_FOLLOWUPS.LIST.DESCRIPTION')"
   >
+    <template #tabs>
+      <FollowupTabs :current="ROUTES.INDEX" />
+    </template>
     <template #actions>
       <Button
         :label="t('CRM_FOLLOWUPS.LIST.CREATE')"
@@ -226,7 +230,7 @@ onMounted(load);
       <li
         v-for="flow in flows"
         :key="flow.id"
-        class="flex items-center gap-3 px-4 py-3"
+        class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center"
         data-test="flow-row"
       >
         <RouterLink
@@ -234,13 +238,13 @@ onMounted(load);
           class="flex flex-col flex-1 min-w-0 gap-1 rounded-md group"
         >
           <span
-            class="text-sm font-medium truncate text-n-slate-12 group-hover:underline"
+            class="text-sm font-medium break-words text-n-slate-12 group-hover:underline"
           >
             {{ flow.name }}
           </span>
           <span
             v-if="flow.description"
-            class="text-sm truncate text-n-slate-11"
+            class="text-sm break-words text-n-slate-11"
           >
             {{ flow.description }}
           </span>

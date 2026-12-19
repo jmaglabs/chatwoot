@@ -1,7 +1,41 @@
-import { formatDateTime } from '../../funnels/helpers/time';
+import { durationParts, formatDateTime } from '../../funnels/helpers/time';
 import { ACTIVE_RUN_STATUSES } from './constants';
 
 export const isActiveRun = run => ACTIVE_RUN_STATUSES.includes(run?.status);
+
+// Paused, waiting for the customer's answer or with something scheduled.
+export const runSituation = run => {
+  if (run.paused_at) return 'paused';
+  return run.next_step?.awaiting_reply ? 'awaiting_reply' : 'scheduled';
+};
+
+// What a step does, in a few words ("Enviar mensagem", "Adicionar etiqueta").
+const nextStepName = (step, t) =>
+  step.type === 'action' && step.action
+    ? t(`CRM_FOLLOWUPS.ACTION_KINDS.${step.action}`)
+    : t(`CRM_FOLLOWUPS.STEP_TYPES.${step.type}`);
+
+// One line with what a run does next and when, also while it is paused.
+export const nextStepText = (run, { t, locale, now = Date.now() }) => {
+  const next = run.next_step;
+  const base = 'CRM_FOLLOWUPS.NEXT_STEP';
+  if (!next) return t(`${base}.NONE`);
+  const step = nextStepName(next, t);
+  if (run.paused_at) {
+    const { unit, count } = durationParts(next.remaining);
+    if (unit === 'now') return t(`${base}.AFTER_RESUME_NOW`, { step });
+    return t(`${base}.AFTER_RESUME`, {
+      step,
+      duration: t(`CRM_FOLLOWUPS.UNITS_COUNT.${unit}`, { count }, count),
+    });
+  }
+  const isDue = !next.at || new Date(next.at).getTime() <= now;
+  if (isDue) return t(`${base}.NOW`, { step });
+  return t(`${base}.${next.awaiting_reply ? 'NO_REPLY' : 'AT'}`, {
+    step,
+    time: formatDateTime(locale, next.at),
+  });
+};
 
 // Amber while it runs or waits, red when it failed, green when it finished,
 // neutral when someone (or something) stopped it.
@@ -93,6 +127,11 @@ export const eventText = (event, { t, te, locale }) => {
         count: detail.count,
         max: detail.max_times,
       });
+    case 'paused':
+    case 'resumed':
+      return detail.user
+        ? t(`${base}.${event.kind}_by`, { name: detail.user })
+        : t(`${base}.${event.kind}`);
     case 'completed':
     case 'cancelled':
     case 'failed':

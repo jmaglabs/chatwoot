@@ -12,6 +12,7 @@
 # Messages go out through Crm::Outbound (inbox brakes and bubble size) with no
 # sender, like Chatwoot automations, so the flow works with or without a bot.
 class Crm::Followups::Runner
+  include Crm::Followups::Holding
   include Crm::Followups::StepExecutors
 
   SOURCE_TYPE = 'followup'.freeze
@@ -28,10 +29,11 @@ class Crm::Followups::Runner
   end
 
   # Starts or wakes the run. Does nothing when the run already ended or is
-  # waiting for a later time (so duplicate jobs are harmless).
+  # waiting for a later time (so duplicate jobs are harmless). A paused run
+  # only moves again when someone resumes it.
   def advance!(now: Time.current)
     locked(now) do
-      next unless run.active?
+      next if !run.active? || run.paused?
       next if run.waiting? && run.wake_at.present? && run.wake_at > now
       next unless runnable?
 
@@ -46,6 +48,7 @@ class Crm::Followups::Runner
   # paused: true when the account's Follow-ups module is off. The reply still
   # counts (it stops the run or is classified by keywords, with no AI call), but
   # nothing is sent: the run waits and goes on when the module is back on.
+  # A run paused by a person does the same, but the reply is read as always.
   def handle_reply!(message, now: Time.current, use_ai: true, paused: false)
     ai_reading = reading_for(message, use_ai: use_ai, paused: paused)
     locked(now) do
@@ -54,7 +57,7 @@ class Crm::Followups::Runner
       step = run.current_step
       if awaiting_reply_at?(step, message)
         classify_reply(step, message, ai_reading)
-        paused ? wait_until(@now) : (process if runnable?)
+        go_on_after_reply(paused: paused)
       elsif stop_for_reply?(message)
         finish(:cancelled, 'customer_replied')
       end
@@ -226,7 +229,7 @@ class Crm::Followups::Runner
       return finish(:cancelled, 'delivery_stopped') if rows.where.not(status: :sent).exists?
     end
 
-    run.assign_attributes(status: status, end_reason: reason, ended_at: @now, wake_at: nil,
+    run.assign_attributes(status: status, end_reason: reason, ended_at: @now, wake_at: nil, paused_at: nil,
                           state: run.state.except('pending_step_id', 'awaiting_reply_since'))
     record(nil, status.to_s, reason: reason)
     run.save!
