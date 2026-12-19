@@ -1,6 +1,7 @@
 tags:
   - Teams
 operationId: delete-agent-in-team
+x-permission: administrator
 summary: Remove an Agent from Team
 description: Remove an Agent from Team
 security:

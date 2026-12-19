@@ -1,6 +1,7 @@
 tags:
   - Reports
 operationId: get-first-response-time-distribution
+x-permission: administrator
 summary: Get first response time distribution by channel
 security:
   - userBearerAuth: []

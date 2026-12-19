@@ -1,6 +1,7 @@
 tags:
   - Teams
 operationId: update-agents-in-team
+x-permission: administrator
 summary: Update Agents in Team
 description: All agents except the one passed in params will be removed
 security:

@@ -3,7 +3,7 @@
 // card (title + one line on what it is for), split by sections. Cards the
 // user cannot open are hidden with the same rule the sidebar uses.
 import { computed } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -24,7 +24,13 @@ const hubKey = computed(() => hub.value.toUpperCase());
 
 const targetOf = item => accountScopedRoute(item.route, {}, item.query);
 
+const linkOf = item =>
+  item.href
+    ? { href: item.href, target: '_blank', rel: 'noopener' }
+    : { to: targetOf(item) };
+
 const canOpen = item => {
+  if (item.href) return true;
   if (!router.hasRoute(item.route)) return false;
   const { meta = {} } = router.resolve(targetOf(item));
   return shouldShow(
@@ -41,8 +47,8 @@ const sections = computed(() =>
     label: t(`NAV_HUB.SECTIONS.${section}`),
     items: items.map(item => ({
       ...item,
-      id: `${item.route}-${item.key}`,
-      to: targetOf(item),
+      id: item.key,
+      link: linkOf(item),
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
       title: t(`NAV_HUB.ITEMS.${item.key}.TITLE`),
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -72,8 +78,9 @@ const sections = computed(() =>
       </h2>
       <ul class="grid gap-3 p-0 m-0 list-none sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="item in group.items" :key="item.id" class="flex min-w-0">
-          <RouterLink
-            :to="item.to"
+          <component
+            :is="item.href ? 'a' : RouterLink"
+            v-bind="item.link"
             class="flex flex-1 gap-3 min-w-0 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-container bg-n-card hover:bg-n-alpha-1 focus-visible:outline-n-brand"
           >
             <Icon
@@ -81,14 +88,21 @@ const sections = computed(() =>
               class="flex-shrink-0 mt-0.5 size-4 text-n-slate-11"
             />
             <span class="flex flex-col gap-1 min-w-0">
-              <span class="text-sm font-medium text-n-slate-12">
+              <span
+                class="flex items-center gap-1.5 text-sm font-medium text-n-slate-12"
+              >
                 {{ item.title }}
+                <Icon
+                  v-if="item.href"
+                  icon="i-lucide-external-link"
+                  class="flex-shrink-0 size-3.5 text-n-slate-10"
+                />
               </span>
               <span class="text-sm text-n-slate-11">
                 {{ item.description }}
               </span>
             </span>
-          </RouterLink>
+          </component>
         </li>
       </ul>
     </section>

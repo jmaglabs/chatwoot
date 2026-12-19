@@ -2,6 +2,7 @@ get:
   tags:
     - Inboxes
   operationId: getAccountBrandedEmailLayout
+  x-permission: administrator
   summary: Get account branded email layout
   security:
     - userBearerAuth: []
@@ -26,6 +27,7 @@ patch:
   tags:
     - Inboxes
   operationId: updateAccountBrandedEmailLayout
+  x-permission: administrator
   summary: Update account branded email layout
   security:
     - userBearerAuth: []

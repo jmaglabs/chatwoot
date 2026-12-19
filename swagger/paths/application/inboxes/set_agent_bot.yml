@@ -2,6 +2,7 @@ post:
   tags:
     - Inboxes
   operationId: updateAgentBot
+  x-permission: administrator
   summary: Add or remove agent bot
   security:
     - userBearerAuth: []

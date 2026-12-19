@@ -1,6 +1,8 @@
 tags:
   - Campaigns
 operationId: update-campaign
+x-module: campaigns
+x-permission: administrator
 summary: Update a campaign
 security:
   - userBearerAuth: []

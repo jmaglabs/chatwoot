@@ -23,6 +23,11 @@ backend = lambda do |path|
     Dir.glob('spec/{services,jobs}/crm/{outbound*_spec.rb,{outbound,send_stop,followups,campaigns}/**/*_spec.rb}').each { |spec| add.call(spec) }
   end
 
+  # Toda rota tem de estar na referência da API (/api-reference) ou registrada com o motivo.
+  if path.match?(%r{\A(swagger/|config/routes\.rb|app/controllers/|app/policies/|app/services/api_reference/|lib/tasks/swagger\.rake)})
+    Dir.glob('spec/{swagger/*,controllers/api_reference_controller}_spec.rb').each { |spec| add.call(spec) }
+  end
+
   if path.start_with?('spec/') && path.end_with?('_spec.rb')
     add.call(path)
   elsif path.start_with?('app/') && path.end_with?('.rb') && !path.start_with?('app/javascript/')

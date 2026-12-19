@@ -1,6 +1,7 @@
 tags:
   - Automation Rule
 operationId: get-account-automation-rule
+x-permission: administrator
 summary: List all automation rules in an account
 parameters:
   - $ref: '#/components/parameters/account_id'

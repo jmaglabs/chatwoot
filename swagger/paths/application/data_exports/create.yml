@@ -2,6 +2,7 @@ tags:
   - Contacts
   - Conversations
 operationId: contactExportCreate
+x-permission: administrator
 summary: Create a data export
 description: Queue a private file. Contacts accept the existing flat body or defaults. Conversation exports require an administrator with Reports enabled. Person exports require an administrator and keep the file for 7 days.
 security:

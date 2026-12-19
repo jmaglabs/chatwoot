@@ -1,6 +1,7 @@
 tags:
   - Custom Attributes
 operationId: add-new-custom-attribute-to-account
+x-permission: administrator
 summary: Add a new custom attribute
 description: Add a new custom attribute to account
 security:

@@ -2,6 +2,7 @@ tags:
   - Contacts
   - Conversations
 operationId: dataExportList
+x-permission: administrator
 summary: List data exports
 description: List authorized entries. The active filter also reports account-wide capacity across both types.
 security:

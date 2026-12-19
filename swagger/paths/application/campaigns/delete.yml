@@ -1,6 +1,8 @@
 tags:
   - Campaigns
 operationId: delete-campaign
+x-module: campaigns
+x-permission: administrator
 summary: Delete a campaign
 security:
   - userBearerAuth: []

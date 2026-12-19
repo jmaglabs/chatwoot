@@ -1,6 +1,7 @@
 tags:
   - Account AgentBots
 operationId: list-all-account-agent-bots
+x-module: agent_bots
 summary: List all AgentBots
 description: List all agent bots available for the current account
 security:

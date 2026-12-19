@@ -1,6 +1,7 @@
 tags:
   - Automation Rule
 operationId: get-details-of-a-single-automation-rule
+x-permission: administrator
 summary: Get a automation rule details
 description: Get the details of a automation rule in the account
 security:

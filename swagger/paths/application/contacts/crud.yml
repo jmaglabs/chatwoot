@@ -75,6 +75,7 @@ delete:
   tags:
     - Contacts
   operationId: contactDelete
+  x-permission: administrator
   summary: Delete Contact
   security:
     - userBearerAuth: []
