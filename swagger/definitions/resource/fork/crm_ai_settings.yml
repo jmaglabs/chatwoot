@@ -1,0 +1,219 @@
+type: object
+properties:
+  settings:
+    type: object
+    description: Configuração da IA
+    properties:
+      id:
+        type:
+          - integer
+          - 'null'
+        description: ID do registro
+        example: 12
+      enabled:
+        type: boolean
+        description: Se está ligado
+        example: true
+      monthly_budget_cents:
+        type:
+          - integer
+          - 'null'
+        description: Limite mensal de gasto, em centavos de dólar
+        example: 10000
+      alert_threshold_percent:
+        type: integer
+        description: Porcentagem do limite mensal que gera aviso
+        example: 80
+      self_learning_enabled:
+        type: boolean
+        description: Se a IA sugere melhorias a partir das respostas da equipe
+        example: false
+      agentless_provider:
+        type:
+          - string
+          - 'null'
+        description: Provedor usado nas funções sem agente
+        example: openai
+      agentless_model:
+        type:
+          - string
+          - 'null'
+        description: Modelo usado nas funções sem agente
+        example: gpt-6-luna
+      encryption_available:
+        type: boolean
+        description: Se o servidor consegue guardar as chaves com criptografia
+        example: true
+      updated_at:
+        type:
+          - string
+          - 'null'
+        description: Data da última alteração
+        example: '2025-12-19T14:30:00Z'
+  usage:
+    type: object
+    description: Uso do mês
+    properties:
+      timezone:
+        type: string
+        description: Fuso horário
+        example: America/Sao_Paulo
+      period_start:
+        type: string
+        description: Início do mês
+        example: '2025-12-19T14:30:00Z'
+      period_end:
+        type: string
+        description: Fim do mês
+        example: '2025-12-19T14:30:00Z'
+      budget_cents:
+        type:
+          - integer
+          - 'null'
+        description: Limite mensal, em centavos de dólar
+        example: 10000
+      spent_cents:
+        type: number
+        description: Gasto até agora, em centavos de dólar
+        example: 0.0
+      remaining_cents:
+        type:
+          - number
+          - 'null'
+        description: Quanto sobra do limite, em centavos de dólar
+        example: 7500.0
+      percent_used:
+        type:
+          - number
+          - 'null'
+        description: Porcentagem do limite já usada
+        example: 25.0
+      threshold_reached:
+        type: boolean
+        description: Se o gasto já passou do ponto de aviso
+        example: false
+      calls_total:
+        type: integer
+        description: Pedidos feitos no mês
+        example: 0
+      features:
+        type: array
+        description: Uso por função
+        items:
+          type: object
+          properties:
+            feature:
+              type: string
+              description: Função que usou a IA
+              example: agent
+            calls:
+              type: integer
+              description: Pedidos feitos ao provedor
+              example: 2
+            ok:
+              type: integer
+              description: Vezes em que deu certo
+              example: 1
+            errors:
+              type: integer
+              description: Vezes em que deu erro
+              example: 1
+            blocked:
+              type: integer
+              description: Vezes em que a IA foi impedida de rodar
+              example: 0
+            cost_cents:
+              type: number
+              description: Custo, em centavos de dólar
+              example: 2500.0
+  blocked_reason:
+    type:
+      - string
+      - 'null'
+    description: Motivo do bloqueio, ou nulo quando está liberado
+    example: provider_missing
+  provider_status:
+    type: object
+    description: Situação dos provedores de IA
+    properties:
+      configured:
+        type: boolean
+        description: Se algum provedor já tem chave
+        example: false
+      agentless_ready:
+        type: boolean
+        description: Se as funções sem agente já podem funcionar
+        example: false
+      providers:
+        type: array
+        description: Provedores de IA
+        items:
+          type: object
+          properties:
+            id:
+              type: string
+              description: ID do registro
+              example: openai
+            default_model:
+              type: string
+              description: Modelo sugerido
+              example: gpt-6-luna
+            models:
+              type: array
+              description: Modelos disponíveis
+              items:
+                type: string
+                example: gpt-6-luna
+            takes_audio:
+              type: boolean
+              description: Se o provedor ouve áudio
+              example: true
+            models_without_audio:
+              type: array
+              description: Modelos que não ouvem áudio
+              items:
+                type: string
+                example: modelo-sem-audio
+            models_without_images:
+              type: array
+              description: Modelos que não veem fotos
+              items:
+                type: string
+                example: modelo-sem-fotos
+            key_present:
+              type: boolean
+              description: Se há chave guardada. A chave nunca é devolvida
+              example: false
+            key_hint:
+              type:
+                - string
+                - 'null'
+              description: Fim da chave guardada
+              example: a1B2
+            key_updated_at:
+              type:
+                - string
+                - 'null'
+              description: Quando a chave foi trocada
+              example: '2025-12-19T14:30:00Z'
+            api_base_url:
+              type:
+                - string
+                - 'null'
+              description: Endereço próprio do provedor, ou nulo quando usa o padrão
+            agentless:
+              type: boolean
+              description: Se este provedor é o usado nas funções sem agente, como sugestão e resumo
+              example: false
+            agents:
+              type: array
+              description: Agentes de IA que usam este provedor
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    description: ID
+                  name:
+                    type: string
+                    description: Nome

@@ -53,17 +53,17 @@ class Crm::Attendance
   end
 
   def ready_entry_agent?(inbox_id)
-    provider, model = entry_agents[inbox_id]
-    model.present? && ready_providers.include?(provider)
+    agent = entry_agents[inbox_id]
+    agent.model.present? && ready_providers.include?(agent.provider)
   end
 
-  # inbox id => [provider, model] of the agent that answers first (CrmAiAgent.answering_in order).
+  # inbox id => the agent that answers first there.
   def entry_agents
-    @entry_agents ||= CrmAiAgentInbox.joins(:crm_ai_agent).where(inbox_id: linked_ai_inbox_ids)
-                                     .where(crm_ai_agents: { account_id: @account.id, enabled: true })
-                                     .order(CrmAiAgent::ENTRY_ORDER, 'crm_ai_agents.id')
-                                     .pluck(:inbox_id, 'crm_ai_agents.provider', 'crm_ai_agents.model')
-                                     .each_with_object({}) { |(inbox_id, *choice), entries| entries[inbox_id] ||= choice }
+    @entry_agents ||= begin
+      ids = CrmAiAgentInbox.joins(:crm_ai_agent).where(crm_ai_agents: { account_id: @account.id, enabled: true }).pluck(:inbox_id) |
+            CrmAiRouterInbox.joins(:crm_ai_router).where(crm_ai_routers: { account_id: @account.id, enabled: true }).pluck(:inbox_id)
+      CrmAiAgent.entry_agents(@account.inboxes.where(id: ids).to_a)
+    end
   end
 
   def ready_providers
@@ -71,10 +71,7 @@ class Crm::Attendance
   end
 
   def linked_ai_inbox_ids
-    @linked_ai_inbox_ids ||= begin
-      linked = CrmAiAgentInbox.joins(:crm_ai_agent).where(crm_ai_agents: { account_id: @account.id, enabled: true }).select(:inbox_id)
-      @account.inboxes.where(id: linked).reject(&:external_bot_active?).map(&:id)
-    end
+    entry_agents.keys
   end
 
   # CRM AI inboxes keep new conversations pending for the AI; while it is

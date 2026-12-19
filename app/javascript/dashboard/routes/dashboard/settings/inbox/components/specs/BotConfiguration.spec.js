@@ -235,7 +235,7 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
     }
   );
 
-  it('shows the list to choose from, still on "None" until an agent is linked', async () => {
+  it('shows the list to choose from, still on "None" until an agent or router is chosen', async () => {
     const { wrapper } = await mountTab();
 
     await radio(wrapper, 'crm_ai_agents').setValue(true);
@@ -264,12 +264,12 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
   });
 
   it('asks before turning off and changes nothing when cancelled', async () => {
-    mocks.linked = 2;
+    mocks.linked = 1;
     const { wrapper, actions } = await mountTab();
 
     await radio(wrapper, 'none').setValue(true);
     expect(dialog(wrapper).text()).toContain(
-      'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.AGENTS {"count":2}'
+      'CRM_AI_AGENTS.INBOX.MODE.NONE_CONFIRM.AGENTS'
     );
     expect(checkedModes(wrapper)).toEqual(['none']);
 
@@ -281,7 +281,7 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
   });
 
   it('turns off the internal agents of the inbox once confirmed', async () => {
-    mocks.linked = 2;
+    mocks.linked = 1;
     const { wrapper, actions } = await mountTab();
     mocks.reload.mockImplementation(async () =>
       agentsStub(wrapper).vm.$emit('linkedCount', 0)
@@ -337,7 +337,7 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
   it('asks to remove the internal agents before an external bot can be connected', async () => {
     mocks.unlinkAll.mockResolvedValue(true);
     const { wrapper } = await mountTab();
-    agentsStub(wrapper).vm.$emit('linkedCount', 2);
+    agentsStub(wrapper).vm.$emit('linkedCount', 1);
     await wrapper.vm.$nextTick();
 
     await wrapper
@@ -348,7 +348,7 @@ describe('Inbox automation mode (internal agents, external bot or none)', () => 
     );
     expect(
       wrapper.get('[data-testid="inbox-mode-conflict-agents"]').text()
-    ).toContain('"count":2');
+    ).toContain('CRM_AI_AGENTS.INBOX.MODE.AGENTS_IN_USE');
 
     await wrapper
       .get('[data-testid="inbox-mode-unlink-agents"]')

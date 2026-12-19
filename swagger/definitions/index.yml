@@ -340,8 +340,38 @@ data_export_capacity_conflict:
 ## ---------- FORK ---------- ##
 api_error:
   $ref: ./resource/fork/api_error.yml
+bulk_operation:
+  $ref: ./resource/fork/bulk_operation.yml
+conversation_export:
+  $ref: ./resource/fork/conversation_export.yml
+conversation_reminder:
+  $ref: ./resource/fork/conversation_reminder.yml
+crm_ad_link:
+  $ref: ./resource/fork/crm_ad_link.yml
+crm_ai_agent:
+  $ref: ./resource/fork/crm_ai_agent.yml
+crm_ai_handoff:
+  $ref: ./resource/fork/crm_ai_handoff.yml
+crm_ai_mcp_access:
+  $ref: ./resource/fork/crm_ai_mcp_access.yml
+crm_ai_mcp_access_item:
+  $ref: ./resource/fork/crm_ai_mcp_access_item.yml
+crm_ai_settings:
+  $ref: ./resource/fork/crm_ai_settings.yml
+crm_attendance_item:
+  $ref: ./resource/fork/crm_attendance_item.yml
 crm_campaign:
   $ref: ./resource/fork/crm_campaign.yml
+crm_company_memory:
+  $ref: ./resource/fork/crm_company_memory.yml
+crm_contact_lead:
+  $ref: ./resource/fork/crm_contact_lead.yml
+crm_contact_memory:
+  $ref: ./resource/fork/crm_contact_memory.yml
+crm_contact_opt_out:
+  $ref: ./resource/fork/crm_contact_opt_out.yml
+crm_contact_owner:
+  $ref: ./resource/fork/crm_contact_owner.yml
 crm_followup_flow:
   $ref: ./resource/fork/crm_followup_flow.yml
 crm_followup_run:
@@ -350,11 +380,39 @@ crm_funnel:
   $ref: ./resource/fork/crm_funnel.yml
 crm_goal:
   $ref: ./resource/fork/crm_goal.yml
+crm_google_connection:
+  $ref: ./resource/fork/crm_google_connection.yml
+crm_knowledge_file:
+  $ref: ./resource/fork/crm_knowledge_file.yml
+crm_knowledge_item:
+  $ref: ./resource/fork/crm_knowledge_item.yml
+crm_lead_rule:
+  $ref: ./resource/fork/crm_lead_rule.yml
+crm_lead_source:
+  $ref: ./resource/fork/crm_lead_source.yml
+crm_meta_connection:
+  $ref: ./resource/fork/crm_meta_connection.yml
+crm_send_guard:
+  $ref: ./resource/fork/crm_send_guard.yml
+crm_send_settings:
+  $ref: ./resource/fork/crm_send_settings.yml
 crm_stage:
   $ref: ./resource/fork/crm_stage.yml
 crm_task:
   $ref: ./resource/fork/crm_task.yml
+mailbox_draft:
+  $ref: ./resource/fork/mailbox_draft.yml
 support_case:
   $ref: ./resource/fork/support_case.yml
 support_case_item:
   $ref: ./resource/fork/support_case_item.yml
+twilio_voice_call:
+  $ref: ./resource/fork/twilio_voice_call.yml
+waha_session:
+  $ref: ./resource/fork/waha_session.yml
+whatsapp_flow:
+  $ref: ./resource/fork/whatsapp_flow.yml
+whatsapp_voice_call:
+  $ref: ./resource/fork/whatsapp_voice_call.yml
+whatsapp_voice_call_settings:
+  $ref: ./resource/fork/whatsapp_voice_call_settings.yml

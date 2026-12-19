@@ -17,26 +17,30 @@ vi.mock('dashboard/api/inboxes', () => ({
 }));
 
 const agents = [
-  {
-    id: 3,
-    name: 'Recepção',
-    role: 'triage',
-    routing_description: '',
-    enabled: true,
-    linked: true,
-  },
+  { id: 3, name: 'Recepção', routing_description: '', enabled: true },
   {
     id: 4,
     name: 'Financeiro',
-    role: 'specialist',
     routing_description: 'Boletos e pagamentos',
     enabled: true,
-    linked: false,
   },
 ];
+const routers = [
+  { id: 3, name: 'Entrada', enabled: true, agent_names: ['Recepção', 'Ana'] },
+];
+const byAgent = { type: 'agent', id: 3 };
+const byRouter = { type: 'router', id: 3 };
 
-const answer = (list = agents, limit = 20) => ({
-  data: { payload: { reply_limit: limit, agents: list } },
+const answer = (changes = {}) => ({
+  data: {
+    payload: {
+      reply_limit: 20,
+      answered_by: byAgent,
+      agents,
+      routers,
+      ...changes,
+    },
+  },
 });
 
 const mountPanel = async (props = {}) => {
@@ -48,8 +52,17 @@ const mountPanel = async (props = {}) => {
   return wrapper;
 };
 
-const checkbox = (wrapper, index) =>
-  wrapper.findAll('[data-testid="inbox-ai-agent"]')[index].get('input');
+// Agents first, then routers.
+const radio = (wrapper, index) => wrapper.findAll('input[type="radio"]')[index];
+const choose = async (wrapper, index) => {
+  await radio(wrapper, index).setValue();
+  await flushPromises();
+};
+const chosen = wrapper =>
+  wrapper
+    .findAll('input[type="radio"]')
+    .map(item => item.element.checked)
+    .indexOf(true);
 
 const limit = wrapper => wrapper.get('[data-testid="inbox-ai-reply-limit"]');
 const limitSave = wrapper =>
@@ -68,15 +81,17 @@ describe('AI agents of an inbox', () => {
     InboxesAPI.getAiAgents.mockResolvedValue(answer());
   });
 
-  it('lists every agent of the account, checked where linked to this inbox', async () => {
+  it('lists the agents and the routers of the account, with the one in use', async () => {
     const wrapper = await mountPanel();
-    const rows = wrapper.findAll('[data-testid="inbox-ai-agent"]');
 
+    const rows = wrapper.findAll('[data-testid="inbox-ai-agent"]');
     expect(rows).toHaveLength(2);
-    expect(rows[0].text()).toContain('CRM_AI_AGENTS.ROLES.TRIAGE');
     expect(rows[1].text()).toContain('Boletos e pagamentos');
-    expect(checkbox(wrapper, 0).element.checked).toBe(true);
-    expect(checkbox(wrapper, 1).element.checked).toBe(false);
+    expect(wrapper.get('[data-testid="inbox-ai-router"]').text()).toContain(
+      'CRM_AI_AGENTS.INBOX.ROUTER_AGENTS'
+    );
+    // An agent and a router may have the same id.
+    expect(chosen(wrapper)).toBe(0);
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toEqual({
       name: 'crm_ai_agents_index',
       params: undefined,
@@ -84,57 +99,55 @@ describe('AI agents of an inbox', () => {
     });
   });
 
-  it('marks the agents that are off: linked, but they do not answer', async () => {
+  it('marks what is off, with a link to turn it on', async () => {
     InboxesAPI.getAiAgents.mockResolvedValue(
-      answer([{ ...agents[0], enabled: false }, agents[1]])
+      answer({
+        answered_by: byRouter,
+        agents: [{ ...agents[0], enabled: false }, agents[1]],
+        routers: [{ ...routers[0], enabled: false }],
+      })
     );
     const wrapper = await mountPanel();
-    const rows = wrapper.findAll('[data-testid="inbox-ai-agent"]');
 
-    expect(rows[0].find('[data-testid="inbox-ai-agent-off"]').exists()).toBe(
-      true
-    );
-    expect(rows[1].find('[data-testid="inbox-ai-agent-off"]').exists()).toBe(
-      false
-    );
-    // One link, out of the label, so that it does not tick the agent.
-    const links = wrapper.findAllComponents(
-      '[data-testid="inbox-ai-agent-turn-on"]'
-    );
-    expect(links).toHaveLength(1);
-    expect(links[0].element.closest('label')).toBe(null);
-    expect(links[0].props('to')).toMatchObject({
-      name: 'crm_ai_agents_edit',
-      params: { agentId: 3 },
-    });
+    expect(chosen(wrapper)).toBe(2);
+    expect(wrapper.findAll('[data-testid="inbox-ai-off"]')).toHaveLength(2);
+    const links = wrapper.findAllComponents('[data-testid="inbox-ai-turn-on"]');
+    // Out of the label, so that a click does not choose it.
+    expect(links.map(link => link.element.closest('label'))).toEqual([
+      null,
+      null,
+    ]);
+    expect(links.map(link => link.props('to'))).toMatchObject([
+      { name: 'crm_ai_agents_edit', params: { agentId: 3 } },
+      { name: 'crm_ai_routers_edit', params: { routerId: 3 } },
+    ]);
   });
 
-  it('links and unlinks an agent right away, sending only what changed', async () => {
-    const both = [agents[0], { ...agents[1], linked: true }];
-    InboxesAPI.updateAiAgents.mockResolvedValueOnce(answer(both));
+  it('changes who answers right away, always only one', async () => {
     InboxesAPI.updateAiAgents.mockResolvedValueOnce(
-      answer([{ ...agents[0], linked: false }, both[1]])
+      answer({ answered_by: byRouter })
+    );
+    InboxesAPI.updateAiAgents.mockResolvedValueOnce(
+      answer({ answered_by: { type: 'agent', id: 4 } })
     );
     const wrapper = await mountPanel();
 
-    await checkbox(wrapper, 1).setValue(true);
-    await flushPromises();
+    await choose(wrapper, 2);
     expect(InboxesAPI.updateAiAgents).toHaveBeenCalledWith('7', {
-      add_agent_ids: [4],
+      answered_by: { type: 'router', id: 3 },
     });
-    expect(checkbox(wrapper, 1).element.checked).toBe(true);
+    expect(chosen(wrapper)).toBe(2);
 
-    await checkbox(wrapper, 0).setValue(false);
-    await flushPromises();
+    await choose(wrapper, 1);
     expect(InboxesAPI.updateAiAgents).toHaveBeenLastCalledWith('7', {
-      remove_agent_ids: [3],
+      answered_by: { type: 'agent', id: 4 },
     });
-    expect(checkbox(wrapper, 0).element.checked).toBe(false);
+    expect(chosen(wrapper)).toBe(1);
     expect(mocks.alert).toHaveBeenCalledWith('CRM_AI_AGENTS.INBOX.SAVED');
   });
 
   it('saves the reply limit of the inbox, from 1 to 200', async () => {
-    InboxesAPI.updateAiAgents.mockResolvedValue(answer(agents, 15));
+    InboxesAPI.updateAiAgents.mockResolvedValue(answer({ reply_limit: 15 }));
     const wrapper = await mountPanel();
     expect(limit(wrapper).element.value).toBe('20');
     expect(limitSave(wrapper).attributes('disabled')).toBeDefined();
@@ -159,38 +172,38 @@ describe('AI agents of an inbox', () => {
     );
   });
 
-  it('keeps the limit that was typed when an agent changes', async () => {
+  it('keeps the limit that was typed when the choice changes', async () => {
     InboxesAPI.updateAiAgents.mockResolvedValue(
-      answer([agents[0], { ...agents[1], linked: true }])
+      answer({ answered_by: byRouter })
     );
     const wrapper = await mountPanel();
     await limit(wrapper).setValue('30');
-    await checkbox(wrapper, 1).setValue(true);
-    await flushPromises();
+    await choose(wrapper, 1);
 
     expect(limit(wrapper).element.value).toBe('30');
     expect(limitSave(wrapper).attributes('disabled')).toBeUndefined();
   });
 
-  it('shows the server reason when a link is refused', async () => {
+  it('shows the server reason and keeps the choice when it is refused', async () => {
     InboxesAPI.updateAiAgents.mockRejectedValue({
       response: {
-        data: { message: 'Esta caixa já tem um agente de triagem.' },
+        data: { message: 'Esta caixa usa um robô externo.' },
       },
     });
     const wrapper = await mountPanel();
 
-    await checkbox(wrapper, 1).setValue(true);
-    await flushPromises();
+    await choose(wrapper, 1);
 
     expect(wrapper.get('[data-testid="inbox-ai-agents-error"]').text()).toBe(
-      'Esta caixa já tem um agente de triagem.'
+      'Esta caixa usa um robô externo.'
     );
-    expect(checkbox(wrapper, 1).element.checked).toBe(false);
+    expect(chosen(wrapper)).toBe(0);
   });
 
   it('shows an empty state when the account has no agents', async () => {
-    InboxesAPI.getAiAgents.mockResolvedValue(answer([]));
+    InboxesAPI.getAiAgents.mockResolvedValue(
+      answer({ agents: [], answered_by: null, routers: [] })
+    );
     const wrapper = await mountPanel();
 
     expect(wrapper.find('[data-testid="inbox-ai-agents-empty"]').exists()).toBe(
@@ -201,18 +214,18 @@ describe('AI agents of an inbox', () => {
     );
   });
 
-  it('reports how many agents are linked and locks the list while a bot is in use', async () => {
+  it('reports that someone answers and locks the list while a bot is in use', async () => {
     const wrapper = await mountPanel({ locked: true });
 
     expect(wrapper.emitted('linkedCount').at(-1)).toEqual([1]);
-    expect(checkbox(wrapper, 0).element.disabled).toBe(true);
-    expect(checkbox(wrapper, 1).element.disabled).toBe(true);
+    expect(radio(wrapper, 0).element.disabled).toBe(true);
+    expect(radio(wrapper, 2).element.disabled).toBe(true);
     expect(limit(wrapper).element.disabled).toBe(true);
   });
 
-  it('removes every internal agent from the inbox on request', async () => {
+  it('leaves the inbox with nobody on request', async () => {
     InboxesAPI.updateAiAgents.mockResolvedValueOnce(
-      answer([{ ...agents[0], linked: false }, agents[1]])
+      answer({ answered_by: null })
     );
     const wrapper = await mountPanel();
 
@@ -220,7 +233,7 @@ describe('AI agents of an inbox', () => {
     await flushPromises();
     expect(InboxesAPI.updateAiAgents).toHaveBeenCalledTimes(1);
     expect(InboxesAPI.updateAiAgents).toHaveBeenCalledWith('7', {
-      remove_agent_ids: [3],
+      answered_by: null,
     });
     expect(wrapper.emitted('linkedCount').at(-1)).toEqual([0]);
   });

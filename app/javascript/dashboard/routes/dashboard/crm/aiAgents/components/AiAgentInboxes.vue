@@ -3,11 +3,14 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
+import { ROUTES } from '../helpers';
 
-// Where one AI agent answers, to read only: it is chosen in the settings of
-// each inbox, with the reply limit.
+// Where one AI agent or router answers, to read only: it is chosen in the
+// settings of each inbox, with the reply limit. An agent may also answer by the
+// choice of a router.
 defineProps({
   inboxes: { type: Array, required: true },
+  routers: { type: Array, default: () => [] },
 });
 
 const { t } = useI18n();
@@ -22,7 +25,7 @@ const inboxRoute = inbox =>
 
 <template>
   <section
-    v-if="inboxes.length"
+    v-if="inboxes.length || routers.length"
     data-testid="ai-agent-inboxes"
     class="flex flex-wrap items-center text-sm gap-x-3 gap-y-2 text-n-slate-11"
   >
@@ -36,6 +39,18 @@ const inboxRoute = inbox =>
     >
       <ChannelIcon :inbox="inbox" class="shrink-0 size-4" />
       <span class="min-w-0 break-words">{{ inbox.name }}</span>
+    </router-link>
+    <router-link
+      v-for="router in routers"
+      :key="`router-${router.id}`"
+      data-testid="ai-agent-router"
+      :to="accountScopedRoute(ROUTES.ROUTER_EDIT, { routerId: router.id })"
+      class="inline-flex items-center max-w-full min-w-0 gap-1.5 font-medium underline text-n-slate-12"
+    >
+      <Icon icon="i-lucide-split" class="shrink-0 size-4" />
+      <span class="min-w-0 break-words">
+        {{ t('CRM_AI_AGENTS.FORM.BY_ROUTER', { name: router.name }) }}
+      </span>
     </router-link>
   </section>
   <section

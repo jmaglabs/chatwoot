@@ -1,0 +1,120 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: ID do registro
+    example: 12
+  name:
+    type: string
+    description: Nome
+    example: Entrada
+  active:
+    type: boolean
+    description: Se está ligado
+    example: false
+  incomplete:
+    type: boolean
+    description: Se a regra perdeu a caixa, a etiqueta ou a fonte da condição e precisa ser editada
+    example: false
+  condition_type:
+    type: string
+    description: Condição da regra
+    example: first_message
+  inbox_id:
+    type:
+      - integer
+      - 'null'
+    description: ID da caixa de entrada
+  inbox_name:
+    type:
+      - string
+      - 'null'
+    description: Nome da caixa de entrada
+  label_id:
+    type:
+      - integer
+      - 'null'
+    description: ID da etiqueta
+  label_title:
+    type:
+      - string
+      - 'null'
+    description: Nome da etiqueta
+  lead_source_id:
+    type:
+      - integer
+      - 'null'
+    description: ID da fonte de captação
+  lead_source_name:
+    type:
+      - string
+      - 'null'
+    description: Nome da fonte de captação
+  any_lead_source:
+    type: boolean
+    description: Se a regra vale para qualquer fonte de captação
+    example: false
+  keyword:
+    type:
+      - string
+      - 'null'
+    description: Palavra-chave
+    example: orçamento
+  whatsapp_flow_id:
+    type:
+      - integer
+      - 'null'
+    description: ID do formulário
+  whatsapp_flow_name:
+    type:
+      - string
+      - 'null'
+    description: Nome do formulário
+  funnel_id:
+    type: integer
+    description: ID do funil
+    example: 5
+  funnel_name:
+    type: string
+    description: Nome do funil
+    example: Vendas
+  stage_id:
+    type: integer
+    description: ID da etapa
+    example: 34
+  stage_name:
+    type: string
+    description: Nome da etapa
+    example: Proposta enviada
+  target_inbox_id:
+    type:
+      - integer
+      - 'null'
+    description: ID da caixa em que a conversa é aberta, ou nulo
+    example: 12
+  target_inbox_name:
+    type:
+      - string
+      - 'null'
+    description: Nome da caixa em que a conversa é aberta, ou nulo
+    example: WhatsApp Vendas
+  assignee_id:
+    type:
+      - integer
+      - 'null'
+    description: ID da pessoa responsável
+    example: 7
+  assignee_name:
+    type:
+      - string
+      - 'null'
+    description: Nome da pessoa responsável
+    example: Ana Souza
+  created_at:
+    type: string
+    description: Data de criação
+    example: '2025-12-19T14:30:00Z'
+  updated_at:
+    type: string
+    description: Data da última alteração
+    example: '2025-12-19T14:30:00Z'

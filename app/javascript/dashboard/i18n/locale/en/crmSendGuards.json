@@ -86,6 +86,7 @@
       "SOURCE": {
         "FOLLOWUP": "Follow-up",
         "AI_AGENT": "AI agent",
+        "AI_ROUTER": "Router message when the agent changes",
         "AI_HANDOFF": "AI handoff message",
         "AI_CASE": "Answer of a case",
         "CAMPAIGN": "Campaign",

@@ -35,6 +35,7 @@ const STATUSES = ['queued', 'sent', 'failed', 'cancelled', 'skipped'];
 const SOURCES = [
   'followup',
   'ai_agent',
+  'ai_router',
   'ai_handoff',
   'ai_case',
   'campaign',

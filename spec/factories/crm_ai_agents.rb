@@ -17,9 +17,28 @@ FactoryBot.define do
 
       agent.save!(validate: false)
     end
+  end
 
-    trait :triage do
-      role { 'triage' }
+  # agent: takes care of the only subject. Neither the provider key nor the calls exist here.
+  factory :crm_ai_router do
+    transient { agent { nil } }
+    account { agent&.account || association(:account) }
+    sequence(:name) { |n| "Roteador #{n}" }
+    provider { 'openai' }
+    model { 'gpt-6-luna' }
+
+    after(:build) do |router, context|
+      next if context.agent.nil?
+
+      router.intents.build(crm_ai_agent: context.agent, name: 'Financeiro', description: 'Boletos e pagamentos')
+    end
+
+    to_create do |router|
+      router.valid?
+      errors = router.errors.reject { |error| error.attribute == :provider && error.message == CrmAiRouter.error_text(:provider_without_key) }
+      raise ActiveRecord::RecordInvalid, router if errors.any?
+
+      router.save!(validate: false)
     end
   end
 

@@ -42,6 +42,11 @@ class Crm::Ai::Result
     blocked? && blocked_reason != :provider_missing
   end
 
+  # Why there is no answer, or nil.
+  def problem
+    (blocked_reason || error_code)&.to_s
+  end
+
   def error?
     @status == :error
   end

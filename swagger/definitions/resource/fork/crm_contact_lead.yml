@@ -1,0 +1,10 @@
+type: object
+properties:
+  contact_id:
+    type: integer
+    description: ID do contato
+    example: 90
+  lead:
+    type: boolean
+    description: Se o contato é lead
+    example: false

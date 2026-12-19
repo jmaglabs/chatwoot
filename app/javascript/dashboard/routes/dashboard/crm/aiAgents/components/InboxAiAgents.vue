@@ -5,14 +5,13 @@ import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import InboxesAPI from 'dashboard/api/inboxes';
 import Button from 'dashboard/components-next/button/Button.vue';
-import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import { LIMITS, ROUTES, apiErrorMessage, validReplyLimit } from '../helpers';
 
-// Internal AI agents that answer in one inbox (inbox settings, automation
-// tab). Checking an agent links it right away; an agent that is off stays
-// linked and does not answer. The reply limit is one per inbox, for the whole
-// conversation, even when it goes from one agent to another.
+// Who answers in one inbox (inbox settings, automation tab): one AI agent, or
+// one router that chooses the agent of each subject. The choice is saved right
+// away; one that is off stays chosen and does not answer. The reply limit is one
+// per inbox, for the whole conversation, even when it changes agents.
 // While the inbox uses an external bot the list is locked (one mode per inbox).
 const props = defineProps({
   inboxId: { type: [Number, String], required: true },
@@ -24,30 +23,63 @@ const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 
 const agents = ref([]);
+const routers = ref([]);
+// { type: 'agent' or 'router', id }, or null for nobody.
+const answeredBy = ref(null);
 const isLoading = ref(true);
 const hasError = ref(false);
-const busyId = ref(null);
+const isSaving = ref(false);
 const errorMessage = ref('');
 // What is typed, and what the server has (null until it loads).
 const replyLimit = ref('');
 const savedLimit = ref(null);
 const isSavingLimit = ref(false);
-// Bumped when a change is refused, so the checkbox redraws unchecked.
+// Bumped when a change is refused, so the choice redraws as it was.
 const revision = ref(0);
 
-const linkedCount = computed(
-  () => agents.value.filter(agent => agent.linked).length
-);
-watch(linkedCount, count => emit('linkedCount', count), { immediate: true });
+const isChosen = option =>
+  answeredBy.value?.type === option.type && answeredBy.value.id === option.id;
+
+const options = computed(() => [
+  ...agents.value.map(agent => ({
+    type: 'agent',
+    id: agent.id,
+    name: agent.name,
+    help: agent.routing_description,
+    enabled: agent.enabled,
+    to: accountScopedRoute(ROUTES.EDIT, { agentId: agent.id }),
+    turnOn: t('CRM_AI_AGENTS.INBOX.TURN_ON'),
+  })),
+  ...routers.value.map(router => ({
+    type: 'router',
+    id: router.id,
+    name: router.name,
+    help: router.agent_names.length
+      ? t('CRM_AI_AGENTS.INBOX.ROUTER_AGENTS', {
+          names: router.agent_names.join(', '),
+        })
+      : t('CRM_AI_ROUTERS.LIST.NO_INTENTS'),
+    enabled: router.enabled,
+    to: accountScopedRoute(ROUTES.ROUTER_EDIT, { routerId: router.id }),
+    turnOn: t('CRM_AI_AGENTS.INBOX.TURN_ON_ROUTER'),
+  })),
+]);
+
+watch(answeredBy, value => emit('linkedCount', value ? 1 : 0), {
+  immediate: true,
+});
 
 const limitChanged = computed(
   () => Number(replyLimit.value) !== savedLimit.value
 );
 
-// What was typed in the limit and not saved yet stays when an agent changes.
-const show = ({ agents: list, reply_limit: limit }) => {
+// What was typed in the limit and not saved yet stays when the choice changes.
+const show = payload => {
+  const { reply_limit: limit } = payload;
   const keepTyped = savedLimit.value !== null && limitChanged.value;
-  agents.value = list || [];
+  agents.value = payload.agents || [];
+  routers.value = payload.routers || [];
+  answeredBy.value = payload.answered_by || null;
   savedLimit.value = limit;
   if (!keepTyped) replyLimit.value = limit;
 };
@@ -83,14 +115,14 @@ const save = async changes => {
   }
 };
 
-const toggle = async (agent, checked) => {
-  busyId.value = agent.id;
-  const saved = await save(
-    checked ? { add_agent_ids: [agent.id] } : { remove_agent_ids: [agent.id] }
-  );
-  if (saved) useAlert(t('CRM_AI_AGENTS.INBOX.SAVED'));
-  else revision.value += 1;
-  busyId.value = null;
+const choose = async ({ type, id }) => {
+  isSaving.value = true;
+  if (await save({ answered_by: { type, id } })) {
+    useAlert(t('CRM_AI_AGENTS.INBOX.SAVED'));
+  } else {
+    revision.value += 1;
+  }
+  isSaving.value = false;
 };
 
 const saveLimit = async () => {
@@ -104,20 +136,14 @@ const saveLimit = async () => {
   isSavingLimit.value = false;
 };
 
-// Removes every internal agent from this inbox (before an external bot).
+// Nobody internal answers here any more (before an external bot).
 const unlinkAll = async () => {
-  const ids = agents.value.filter(agent => agent.linked).map(({ id }) => id);
-  if (await save({ remove_agent_ids: ids })) return true;
+  if (await save({ answered_by: null })) return true;
   await load();
   return false;
 };
 
 defineExpose({ unlinkAll, reload: load });
-
-const roleLabel = agent =>
-  agent.role === 'triage'
-    ? t('CRM_AI_AGENTS.ROLES.TRIAGE')
-    : t('CRM_AI_AGENTS.ROLES.SPECIALIST');
 
 onMounted(load);
 </script>
@@ -140,7 +166,7 @@ onMounted(load);
     </p>
     <template v-else>
       <p
-        v-if="!agents.length"
+        v-if="!options.length"
         data-testid="inbox-ai-agents-empty"
         class="mb-0 text-sm text-n-slate-11"
       >
@@ -151,66 +177,65 @@ onMounted(load);
         class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
       >
         <li
-          v-for="agent in agents"
-          :key="`${agent.id}-${revision}`"
+          v-for="option in options"
+          :key="`${option.type}-${option.id}-${revision}`"
           class="flex flex-col"
         >
           <label
-            data-testid="inbox-ai-agent"
+            :data-testid="`inbox-ai-${option.type}`"
             class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer text-n-slate-12"
           >
-            <Checkbox
+            <input
+              type="radio"
+              name="inbox-ai-answered-by"
               class="shrink-0"
-              :model-value="agent.linked"
-              :disabled="locked || busyId === agent.id"
-              @update:model-value="checked => toggle(agent, checked)"
+              :value="`${option.type}-${option.id}`"
+              :checked="isChosen(option)"
+              :disabled="locked || isSaving"
+              @change="choose(option)"
             />
             <span
               class="flex flex-col flex-1 min-w-0 gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
               <span class="flex flex-col min-w-0">
-                <span class="break-words">{{ agent.name }}</span>
+                <span class="break-words">{{ option.name }}</span>
                 <span
-                  v-if="agent.routing_description"
+                  v-if="option.help"
                   class="text-xs break-words text-n-slate-11"
                 >
-                  {{ agent.routing_description }}
+                  {{ option.help }}
                 </span>
               </span>
               <span class="flex flex-wrap gap-1 shrink-0">
                 <span
-                  v-if="!agent.enabled"
-                  data-testid="inbox-ai-agent-off"
+                  v-if="!option.enabled"
+                  data-testid="inbox-ai-off"
                   class="px-2 py-0.5 text-xs rounded-full bg-n-slate-3 text-n-slate-11"
                 >
                   {{ t('CRM_AI_AGENTS.STATUS.OFF') }}
                 </span>
                 <span
-                  class="px-2 py-0.5 text-xs rounded-full"
-                  :class="
-                    agent.role === 'triage'
-                      ? 'bg-n-violet-3 text-n-violet-11'
-                      : 'bg-n-teal-3 text-n-teal-11'
-                  "
+                  v-if="option.type === 'router'"
+                  class="px-2 py-0.5 text-xs rounded-full bg-n-violet-3 text-n-violet-11"
                 >
-                  {{ roleLabel(agent) }}
+                  {{ t('CRM_AI_AGENTS.INBOX.ROUTER') }}
                 </span>
               </span>
             </span>
           </label>
-          <!-- Out of the label: a click here must not tick the agent. -->
+          <!-- Out of the label: a click here must not choose it. -->
           <router-link
-            v-if="!agent.enabled"
-            data-testid="inbox-ai-agent-turn-on"
-            :to="accountScopedRoute(ROUTES.EDIT, { agentId: agent.id })"
+            v-if="!option.enabled"
+            data-testid="inbox-ai-turn-on"
+            :to="option.to"
             class="self-start pb-2 text-xs font-medium underline ps-10 pe-3 text-n-slate-12"
           >
-            {{ t('CRM_AI_AGENTS.INBOX.TURN_ON') }}
+            {{ option.turnOn }}
           </router-link>
         </li>
       </ul>
       <form
-        v-if="agents.length"
+        v-if="options.length"
         data-testid="inbox-ai-reply-limit-form"
         class="flex flex-col gap-1"
         novalidate

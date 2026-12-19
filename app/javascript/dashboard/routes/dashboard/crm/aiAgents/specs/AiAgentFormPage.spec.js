@@ -104,7 +104,6 @@ const knowledgeCheckbox = (wrapper, index) =>
 const luna = (overrides = {}) => ({
   id: 3,
   name: 'Luna',
-  role: 'specialist',
   enabled: true,
   published_version: 2,
   has_draft: false,
@@ -130,7 +129,6 @@ const luna = (overrides = {}) => ({
 
 const lunaConfig = {
   name: 'Luna',
-  role: 'specialist',
   provider: 'openai',
   model: 'gpt-6-luna',
   routing_description: 'Vendas',
@@ -196,7 +194,7 @@ describe('AI agent form', () => {
     });
   });
 
-  it('creates a triage agent with routes, handoff settings and the chosen actions, without inboxes or reply limit', async () => {
+  it('creates an agent with routes, handoff settings and the chosen actions, without inboxes or reply limit', async () => {
     const wrapper = await mountPage();
 
     expect(mocks.dispatch).toHaveBeenCalledWith('teams/get');
@@ -207,7 +205,6 @@ describe('AI agent form', () => {
     expect(wrapper.find('[data-testid="ai-agent-enabled"]').exists()).toBe(
       false
     );
-    await wrapper.get('[data-testid="ai-agent-role-triage"] input').setValue();
     await wrapper
       .get('[data-testid="ai-agent-routing-description"]')
       .setValue(' Recepção ');
@@ -240,7 +237,6 @@ describe('AI agent form', () => {
     expect(CrmAiAgentsAPI.create).toHaveBeenCalledWith({
       enabled: false,
       name: 'Luna',
-      role: 'triage',
       provider: 'openai',
       model: 'gpt-6-sol',
       routing_description: 'Recepção',

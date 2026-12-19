@@ -105,6 +105,52 @@ tags:
     description: Public message APIs
   - name: CSAT Survey Page
     description: Customer satisfaction survey
+  - name: Leads e fontes de captação
+    description: Quem tem interesse em comprar e de onde veio
+  - name: Regras de leads
+    description: Quando marcar um contato como lead sozinho
+  - name: Anúncios
+    description: Anúncios da Meta e do Google que trouxeram conversas
+  - name: Links de anúncio
+    description: Links de WhatsApp que guardam o anúncio de origem
+  - name: Conexão com a Meta
+    description: Envio de eventos e gasto de anúncios da Meta
+  - name: Conexão com o Google Ads
+    description: Envio de conversões e gasto do Google Ads
+  - name: Agentes de IA
+    description: Criar, testar e publicar agentes
+  - name: Passagens para pessoas
+    description: Conversas que a IA passou para a equipe
+  - name: Uso da IA
+    description: Gasto, limite e respostas da IA
+  - name: Base de conhecimento
+    description: Textos e arquivos que a IA lê
+  - name: Memória da empresa
+    description: Fatos que todos os agentes de IA usam
+  - name: Memória do contato
+    description: Anotações da IA sobre cada contato
+  - name: Atendimento
+    description: Filas, responsáveis e desempenho
+  - name: Lembretes
+    description: Lembretes nas conversas
+  - name: Pagamento
+    description: Pedidos de pagamento com PIX, boleto ou link
+  - name: Videochamada
+    description: Salas de vídeo na conversa
+  - name: Exportação de conversa
+    description: Cópia da conversa em arquivo
+  - name: WhatsApp Flows
+    description: Formulários dentro do WhatsApp
+  - name: Ligações
+    description: Ligações por WhatsApp e Twilio
+  - name: Envios automáticos
+    description: Ritmo, pausa e bloqueio dos envios
+  - name: Conexão WAHA
+    description: WhatsApp conectado por QR Code
+  - name: Webmail
+    description: E-mails, pastas e rascunhos
+  - name: Operações em massa
+    description: Mudar várias conversas ou contatos de uma vez
 x-tagGroups:
   - name: Platform
     tags:
@@ -144,6 +190,29 @@ x-tagGroups:
       - Casos
       - Follow-ups
       - Campanhas do CRM
+      - Leads e fontes de captação
+      - Regras de leads
+      - Anúncios
+      - Links de anúncio
+      - Conexão com a Meta
+      - Conexão com o Google Ads
+      - Agentes de IA
+      - Passagens para pessoas
+      - Uso da IA
+      - Base de conhecimento
+      - Memória da empresa
+      - Memória do contato
+      - Atendimento
+      - Lembretes
+      - Pagamento
+      - Videochamada
+      - Exportação de conversa
+      - WhatsApp Flows
+      - Ligações
+      - Envios automáticos
+      - Conexão WAHA
+      - Webmail
+      - Operações em massa
   - name: Client
     tags:
       - Contacts API
@@ -170,12 +239,20 @@ x-menu:
       - Canned Responses
       - Custom Filters
       - Casos
+      - Atendimento
+      - Lembretes
+      - Pagamento
+      - Videochamada
+      - Exportação de conversa
+      - Ligações
+      - Operações em massa
   - name: Contatos
     tags:
       - Contacts
       - Contact Labels
       - Custom Attributes
       - Labels
+      - Memória do contato
   - name: CRM
     tags:
       - Funis
@@ -183,10 +260,29 @@ x-menu:
       - Cartões do funil
       - Follow-ups
       - Campanhas do CRM
+      - Envios automáticos
       - Campaigns
+  - name: Leads e anúncios
+    tags:
+      - Leads e fontes de captação
+      - Regras de leads
+      - Anúncios
+      - Links de anúncio
+      - Conexão com a Meta
+      - Conexão com o Google Ads
+  - name: Inteligência artificial
+    tags:
+      - Agentes de IA
+      - Passagens para pessoas
+      - Uso da IA
+      - Base de conhecimento
+      - Memória da empresa
   - name: Canais e automação
     tags:
       - Inboxes
+      - WhatsApp Flows
+      - Conexão WAHA
+      - Webmail
       - Account AgentBots
       - Automation Rule
       - Webhooks
