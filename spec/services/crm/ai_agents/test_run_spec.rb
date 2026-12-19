@@ -117,14 +117,22 @@ RSpec.describe Crm::AiAgents::TestRun do
     expect(run).to include(error: 'empty_reply', reply: nil)
   end
 
-  it 'stops at the reply limit without calling the provider' do
+  it 'stops at the reply limit of the inbox without calling the provider' do
+    inbox.update!(name: 'WhatsApp Loja', ai_reply_limit: 1)
     allow(client).to receive(:chat)
     messages = [{ role: 'user', content: 'Oi' }, { role: 'assistant', content: 'Olá' }, { role: 'user', content: 'Mais' }]
 
-    result = described_class.new(agent: agent, messages: messages, config: { 'max_replies_per_conversation' => 1 }).perform
+    result = described_class.new(agent: agent, messages: messages).perform
 
-    expect(result[:handoff]).to include(reason: 'reply_limit')
+    expect(result).to include(handoff: include(reason: 'reply_limit'), reply_limit: { value: 1, inbox_name: 'WhatsApp Loja' })
     expect(client).not_to have_received(:chat)
+  end
+
+  it 'uses the usual limit when the agent has no inbox yet' do
+    agent.crm_ai_agent_inboxes.destroy_all
+    answer
+
+    expect(run[:reply_limit]).to eq(value: 20, inbox_name: nil)
   end
 
   it 'needs a customer message at the end' do

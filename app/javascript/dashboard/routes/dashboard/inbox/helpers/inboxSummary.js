@@ -2,8 +2,8 @@
 // number of GET notifications/summary and opens the list with the same
 // filter the server used to count it (NotificationFinder). The cards are the
 // only filter row of the page: no card marked means "Tudo".
-// Cards with `page` count something that lives on another page (alerts, calls,
-// AI runs) and open that page with the same filter instead.
+// Cards with `page` count something that lives on another page (conversations,
+// alerts, calls, AI runs) and open that page with the same filter instead.
 
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
@@ -69,6 +69,13 @@ export const SUMMARY_TILES = [
     color: 'text-n-amber-11',
     view: { tab: 'all', reasons: ['followup_today'] },
     count: summary => summary?.followups_today,
+  },
+  {
+    key: 'whatsapp_window',
+    icon: 'i-lucide-timer',
+    color: 'text-n-amber-11',
+    page: { name: 'conversation_whatsapp_window' },
+    count: summary => summary?.whatsapp_window,
   },
   {
     key: 'ai_alerts',

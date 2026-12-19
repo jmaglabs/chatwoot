@@ -19,6 +19,13 @@ RSpec.describe Inboxes::AutomationOffService do
       expect(other_inbox.reload.automation_mode).to eq('crm_ai_agents')
     end
 
+    it 'leaves in the audit log who stopped answering' do
+      agent
+
+      expect { turn_off }.to change { account.associated_audits.where(auditable_type: 'CrmAiAgentInbox', action: 'destroy').count }.by(1)
+      expect(Audited::Audit.last.audited_changes).to eq('crm_ai_agent_id' => agent.id, 'inbox_id' => inbox.id)
+    end
+
     it 'opens the conversations they were answering, for the team' do
       waiting = create(:conversation, account: account, inbox: inbox)
       elsewhere = create(:conversation, account: account, inbox: other_inbox)

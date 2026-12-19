@@ -73,12 +73,10 @@ export const emptyAgent = () => ({
   knowledge_scope: 'all',
   knowledge_item_ids: [],
   knowledge_file_ids: [],
-  inbox_ids: [],
   capabilities: ['handoff'],
   handoff_team_id: null,
   handoff_assignee_id: null,
   handoff_message: '',
-  max_replies_per_conversation: 20,
 });
 
 export const formFromAgent = agent => ({
@@ -86,7 +84,6 @@ export const formFromAgent = agent => ({
   ...Object.fromEntries(
     Object.keys(emptyAgent()).map(key => [key, agent[key] ?? emptyAgent()[key]])
   ),
-  inbox_ids: [...(agent.inbox_ids || [])],
   route_agent_ids: [...(agent.route_agent_ids || [])],
   knowledge_item_ids: [...(agent.knowledge_item_ids || [])],
   knowledge_file_ids: [...(agent.knowledge_file_ids || [])],
@@ -119,8 +116,8 @@ export const lacksKnowledge = agent =>
   !agent.knowledge_item_ids?.length &&
   !agent.knowledge_file_ids?.length;
 
-// What a draft, a version and a test hold. The inboxes and the on/off switch
-// are not part of it: they change right away.
+// What a draft, a version and a test hold. The on/off switch is not part of it,
+// and the inboxes and the reply limit are in the settings of each inbox.
 export const buildConfig = form => ({
   name: form.name.trim(),
   role: ROLES.includes(form.role) ? form.role : 'specialist',
@@ -136,14 +133,9 @@ export const buildConfig = form => ({
   handoff_team_id: idOrNull(form.handoff_team_id),
   handoff_assignee_id: idOrNull(form.handoff_assignee_id),
   handoff_message: form.handoff_message.trim(),
-  max_replies_per_conversation: Number(form.max_replies_per_conversation),
 });
 
-export const buildPayload = form => ({
-  ...buildConfig(form),
-  inbox_ids: [...form.inbox_ids],
-});
-
+// The limit is of the inbox, for the whole conversation.
 export const validReplyLimit = value => {
   const number = Number(value);
   return (
@@ -179,7 +171,7 @@ export const setupProblem = data => {
   return null;
 };
 
-// Inbox ids of an agent with `inboxId` added or removed.
+// A list of ids with `id` added or removed.
 export const toggledIds = (ids, id, checked) =>
   checked
     ? [...new Set([...(ids || []), id])]

@@ -104,13 +104,13 @@ RSpec.describe 'CRM AI settings API', type: :request do
     end
 
     it 'lets the account set, change and clear its optional budget and alert' do
-      setting = create(:crm_ai_setting, :active, :with_api_key, account: account, threshold_alerted_at: 1.day.ago)
+      setting = create(:crm_ai_setting, :active, :with_api_key, account: account)
 
       patch path, params: { crm_ai_setting: { monthly_budget_cents: 15_000, alert_threshold_percent: 90 } },
                   headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(setting.reload).to have_attributes(monthly_budget_cents: 15_000, alert_threshold_percent: 90, threshold_alerted_at: nil)
+      expect(setting.reload).to have_attributes(monthly_budget_cents: 15_000, alert_threshold_percent: 90)
 
       patch path, params: { crm_ai_setting: { monthly_budget_cents: '' } }, headers: admin.create_new_auth_token, as: :json
 
@@ -158,11 +158,11 @@ RSpec.describe 'CRM AI settings API', type: :request do
 
     it 'ignores attributes outside the form' do
       patch path, params: { crm_ai_setting: { enabled: true, account_id: other_admin.accounts.first.id,
-                                              threshold_alerted_at: Time.current, api_key_hint: 'zzzz' } },
+                                              api_key_hint: 'zzzz' } },
                   headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(CrmAiSetting.sole).to have_attributes(account_id: account.id, threshold_alerted_at: nil, api_key_hint: nil)
+      expect(CrmAiSetting.sole).to have_attributes(account_id: account.id, api_key_hint: nil)
     end
   end
 

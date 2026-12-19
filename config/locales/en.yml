@@ -958,6 +958,7 @@ en:
       team_invalid: 'Choose a team of this account.'
       assignee_invalid: 'Choose an agent of this account.'
       invalid_inbox: 'Choose inboxes of this account.'
+      agent_gone: 'One of the AI agents no longer exists. Refresh the page and choose again.'
       inbox_taken: 'One of the inboxes already has another AI agent.'
       role_invalid: 'Choose the agent role: triage or specialist.'
       model_invalid: 'Enter a valid model identifier without spaces.'
@@ -1294,6 +1295,8 @@ en:
       flow_inactive: 'This follow-up is turned off.'
       already_running: 'This follow-up is already running in this conversation.'
       run_not_active: 'This follow-up has already ended.'
+      run_not_pausable: 'This follow-up is already paused.'
+      run_not_paused: 'This follow-up is not paused.'
       steps:
         steps_not_list: 'The steps of the follow-up are in an invalid format.'
         too_many_steps: 'A follow-up can have up to %{max} steps.'

@@ -36,6 +36,8 @@ export const conversationUrl = ({
     url = `accounts/${accountId}/unattended/conversations/${id}`;
   } else if (conversationType === 'webmail') {
     url = `accounts/${accountId}/webmail/conversations/${id}`;
+  } else if (conversationType === 'whatsapp_window') {
+    url = `accounts/${accountId}/whatsapp-window/conversations/${id}`;
   }
   return url;
 };
@@ -63,6 +65,7 @@ export const conversationListPageURL = ({
       participating: 'participating/conversations',
       unattended: 'unattended/conversations',
       webmail: 'webmail',
+      whatsapp_window: 'whatsapp-window/conversations',
     };
     url = `accounts/${accountId}/${urlMap[conversationType]}`;
   }

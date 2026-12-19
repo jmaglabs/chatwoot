@@ -140,6 +140,7 @@
         "ASSIGNED": "Atribuídas a mim",
         "AI_ALERTS": "Alertas da IA",
         "FOLLOWUPS": "Follow-ups hoje",
+        "WHATSAPP_WINDOW": "Janela do WhatsApp",
         "MISSED_CALLS": "Ligações perdidas",
         "AI_FAILURES": "Falhas da IA"
       },
@@ -154,6 +155,7 @@
         "ASSIGNED": "conversas",
         "AI_ALERTS": "em aberto",
         "FOLLOWUPS": "vencem hoje",
+        "WHATSAPP_WINDOW": "fecham em até 1 h",
         "MISSED_CALLS": "sem retorno, 7 dias",
         "AI_FAILURES": "em respostas, 7 dias"
       },

@@ -47,7 +47,7 @@ RSpec.describe 'MCP tools that configure the AI agents', type: :request do
       expect(options['providers'].select { |provider| provider['has_key'] }.pluck('provider')).to eq(['openai'])
       expect(options['providers'].first['models']).to be_present
       expect(options['teams']).to eq([{ 'id' => team.id, 'name' => 'vendas' }])
-      expect(options['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'channel_type' => 'Channel::WebWidget',
+      expect(options['inboxes']).to eq([{ 'id' => inbox.id, 'name' => 'WhatsApp Loja', 'channel_type' => 'Channel::WebWidget', 'ai_reply_limit' => 20,
                                           'ai_agent_ids' => [agent.id] }])
       expect(options['capabilities'].find { |item| item['capability'] == 'open_case' }['works']).to be(false)
       expect(options['limits']).to include('instructions' => CrmAiAgent::MAX_INSTRUCTIONS, 'article_content' => 4000)

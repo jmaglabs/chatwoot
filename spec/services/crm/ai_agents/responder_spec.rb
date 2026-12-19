@@ -4,11 +4,11 @@ RSpec.describe Crm::AiAgents::Responder do
   include ActiveJob::TestHelper
 
   let(:account) { create(:account) }
-  let(:inbox) { create(:inbox, account: account) }
+  let(:inbox) { create(:inbox, account: account, ai_reply_limit: 3) }
   let(:human) { create(:user, account: account, role: :agent) }
   let(:team) { create(:team, account: account) }
   let!(:agent) do
-    create(:crm_ai_agent, account: account, name: 'Luna', max_replies_per_conversation: 3).tap do |item|
+    create(:crm_ai_agent, account: account, name: 'Luna').tap do |item|
       item.crm_ai_agent_inboxes.create!(inbox: inbox)
     end
   end
@@ -228,6 +228,20 @@ RSpec.describe Crm::AiAgents::Responder do
 
     expect(client).to have_received(:chat).exactly(3).times
     expect(CrmAiHandoff.last).to have_attributes(reason: 'reply_limit', status: 'open')
+  end
+
+  it 'counts the whole conversation, also after it goes to another agent' do
+    specialist = create(:crm_ai_agent, account: account, name: 'Caixa')
+    specialist.crm_ai_agent_inboxes.create!(inbox: inbox)
+    allow(client).to receive(:chat).and_return(success('Ok.'))
+    2.times { |index| respond(customer_says("Pergunta #{index}")) }
+    CrmAiConversationAgent.assign!(conversation, specialist)
+    respond(customer_says('Boleto'))
+
+    respond(customer_says('Mais uma'))
+
+    expect(client).to have_received(:chat).exactly(3).times
+    expect(CrmAiHandoff.last).to have_attributes(reason: 'reply_limit', crm_ai_agent_id: specialist.id)
   end
 
   it 'counts the limit again after the conversation is given back to the AI' do

@@ -18,6 +18,8 @@ const translationKeys = {
   'webhook:destroy': `AUDIT_LOGS.WEBHOOK.DELETE`,
   'inbox:create': `AUDIT_LOGS.INBOX.ADD`,
   'inbox:update': `AUDIT_LOGS.INBOX.EDIT`,
+  // Reply limit of the AI agents, on the bot tab of the inbox.
+  'inbox:update:ai_reply_limit': `AUDIT_LOGS.INBOX.AI_REPLY_LIMIT`,
   'inbox:destroy': `AUDIT_LOGS.INBOX.DELETE`,
   // WhatsApp secret revealed (eye or Copy) on the inbox Configuration tab: only which one, never the value.
   'inbox:secret_revealed:webhook_verify_token': `AUDIT_LOGS.INBOX.SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN`,
@@ -40,6 +42,9 @@ const translationKeys = {
   'accountuser:update:deleted': `AUDIT_LOGS.ACCOUNT_USER.EDIT.DELETED`,
   'inboxmember:create': `AUDIT_LOGS.INBOX_MEMBER.ADD`,
   'inboxmember:destroy': `AUDIT_LOGS.INBOX_MEMBER.REMOVE`,
+  // AI agents that answer in an inbox.
+  'crmaiagentinbox:create': `AUDIT_LOGS.CRM_AI_AGENT_INBOX.ADD`,
+  'crmaiagentinbox:destroy': `AUDIT_LOGS.CRM_AI_AGENT_INBOX.REMOVE`,
   'teammember:create': `AUDIT_LOGS.TEAM_MEMBER.ADD`,
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
@@ -235,6 +240,12 @@ const mcpAccessSuffix = (action, changes) => {
   return `${target}${changes.ok === false ? ':failed' : ''}`;
 };
 
+// Only the reply limit of the AI agents changed: { ai_reply_limit: [20, 15] }.
+const isReplyLimitChange = (auditableType, action, changes) =>
+  auditableType === 'inbox' &&
+  action === 'update' &&
+  Array.isArray(changes?.ai_reply_limit);
+
 export function generateTranslationPayload(
   auditLogItem,
   agentList,
@@ -287,6 +298,15 @@ export function generateTranslationPayload(
     const names = list => (list || []).map(moduleName).join(', ');
     translationPayload.enabled = names(changes.enabled);
     translationPayload.disabled = names(changes.disabled);
+  }
+
+  if (isReplyLimitChange(auditableType, action, changes)) {
+    [translationPayload.from, translationPayload.to] = changes.ai_reply_limit;
+  }
+
+  if (auditableType === 'crmaiagentinbox') {
+    translationPayload.aiAgentId = changes?.crm_ai_agent_id;
+    translationPayload.inboxId = changes?.inbox_id;
   }
 
   if (auditableType === 'accountuser') {
@@ -358,6 +378,10 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
     logActionKey += modulesSuffix(auditLogItem.audited_changes);
   }
 
+  if (isReplyLimitChange(auditableType, action, auditLogItem.audited_changes)) {
+    logActionKey += ':ai_reply_limit';
+  }
+
   if (auditableType === 'inbox' && action === 'secret_revealed') {
     logActionKey += `:${auditLogItem.audited_changes?.field}`;
   }
@@ -395,6 +419,7 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'AutomationRule', key: 'AUTOMATION_RULES' },
       { value: 'Macro', key: 'MACROS' },
       { value: 'AgentBot', key: 'MCP_CALLS' },
+      { value: 'CrmAiAgentInbox', key: 'AI_AGENT_INBOXES' },
       { value: 'CrmAiSetting', key: 'AI_BUDGET' },
       { value: 'CrmAiProviderKey', key: 'AI_KEYS' },
       { value: 'CrmAiMcpAccess', key: 'EXTERNAL_AI' },

@@ -57,7 +57,7 @@ const columns = computed(() => [
   {
     key: 'captures',
     label: t('CALL_LOG.COLUMNS.CAPTURES'),
-    width: 'w-56',
+    width: 'w-48',
     isEmpty: ({ recording, transcript }) => !recording && !transcript,
   },
 ]);

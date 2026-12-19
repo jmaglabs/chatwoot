@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "Agentes de IA",
     "TITLE": "Agentes de IA",
-    "DESCRIPTION": "Os agentes respondem os clientes nas caixas de entrada que você escolher. Cada caixa usa estes agentes ou um robô externo, cadastrado em Configurações › Robôs (API e MCP), nunca os dois.",
+    "DESCRIPTION": "Os agentes respondem os clientes nas caixas de entrada. Quem atende em cada uma você escolhe nas configurações da caixa, na aba Agentes de IA e robôs. Cada caixa usa estes agentes ou um robô externo, cadastrado em Configurações › Robôs (API e MCP), nunca os dois.",
     "LOAD_ERROR": "Não foi possível carregar os agentes de IA.",
     "RETRY": "Tentar de novo",
     "CANCEL": "Cancelar",
@@ -69,9 +69,10 @@
       "INSTRUCTIONS_PLACEHOLDER": "Como o agente deve falar e o que não deve fazer.",
       "KNOWLEDGE": "Conhecimento",
       "KNOWLEDGE_HELP": "O agente só responde com fatos da Base de conhecimento. Se não encontrar a resposta, diz que não sabe e chama uma pessoa.",
-      "INBOXES": "Caixas de entrada",
-      "INBOXES_HELP": "O agente ligado atende mensagens novas nessas caixas (inclusive e-mail) enquanto nenhuma pessoa estiver atribuída. Marcar ou desmarcar vale na hora.",
-      "NO_INBOXES": "Nenhuma caixa de entrada nesta conta.",
+      "ANSWERS_IN": "Atende em:",
+      "CHOOSE_INBOX": "Escolha a caixa onde ele vai atender",
+      "CHOOSE_INBOX_HELP": "Abra a caixa de entrada, vá na aba Agentes de IA e robôs e marque este agente. O limite de respostas por conversa fica no mesmo lugar.",
+      "OPEN_INBOXES": "Abrir Caixas de entrada",
       "ROUTES": "Pode passar a conversa para",
       "ROUTES_HELP": "Este agente escolhe um destes quando o assunto for dele. O agente escolhido continua a conversa, mesmo sem estar vinculado à caixa.",
       "NO_ROUTES": "Crie outros agentes de IA para poder passar conversas entre eles.",
@@ -85,13 +86,9 @@
       "HANDOFF_MESSAGE": "Mensagem ao cliente (opcional)",
       "HANDOFF_MESSAGE_PLACEHOLDER": "ex.: Vou chamar uma pessoa do nosso time.",
       "HANDOFF_MESSAGE_HELP": "Em branco, o agente só avisa o cliente quando não encontra a resposta; nos outros casos passa a conversa sem mensagem.",
-      "REPLY_LIMIT": "Limite de respostas por conversa",
-      "REPLY_LIMIT_HELP": "Depois desse número de respostas o agente passa a conversa para uma pessoa.",
-      "REPLY_LIMIT_INVALID": "O limite de respostas precisa ser um número inteiro de 1 a 200.",
-      "INBOXES_SAVED": "Caixas de entrada do agente atualizadas.",
       "CREATE": "Criar agente",
-      "CREATE_HELP": "O agente começa desligado: depois de criar, teste e ligue.",
-      "CREATED": "Agente criado, ainda desligado. Teste e ligue quando estiver pronto.",
+      "CREATE_HELP": "O agente começa desligado. Depois de criar, escolha a caixa onde ele vai atender, teste e ligue.",
+      "CREATED": "Agente criado, ainda desligado. Próximo passo: escolha a caixa onde ele vai atender.",
       "ROUTE_OFF": "(desligado: não recebe conversas)"
     },
     "KNOWLEDGE": {
@@ -124,6 +121,12 @@
       "EMPTY": "Nenhum agente de IA nesta conta ainda.",
       "MANAGE": "Gerenciar agentes de IA",
       "SAVED": "Agentes de IA da caixa atualizados.",
+      "TURN_ON": "Ligar este agente",
+      "REPLY_LIMIT": "Limite de respostas por conversa",
+      "REPLY_LIMIT_HELP": "Depois desse número de respostas, a conversa vai para uma pessoa. Vale para a conversa inteira nesta caixa, mesmo que ela passe de um agente para outro.",
+      "REPLY_LIMIT_INVALID": "O limite de respostas precisa ser um número inteiro de 1 a 200.",
+      "REPLY_LIMIT_SAVE": "Salvar limite",
+      "REPLY_LIMIT_SAVED": "Limite de respostas da caixa atualizado.",
       "UNLINKED": "Agentes internos removidos desta caixa.",
       "EXTERNAL_TITLE": "Robô externo",
       "EXTERNAL_DESC": "Um robô seu (webhook, API ou MCP: Claude, Codex e outros) que atende as conversas desta caixa. Cadastre e veja como conectar em Configurações › Robôs (API e MCP).",
@@ -161,7 +164,7 @@
       "ON": "Ligado",
       "OFF": "Desligado",
       "SWITCH": "Ligar ou desligar {name}",
-      "ON_HELP": "Responde os clientes nas caixas de entrada marcadas, com a última versão publicada.",
+      "ON_HELP": "Responde os clientes nas caixas de entrada dele, com a última versão publicada.",
       "OFF_HELP": "Não responde ninguém. Teste na aba Testar e ligue quando estiver pronto.",
       "TURNED_ON": "Agente ligado.",
       "TURNED_OFF": "Agente desligado. As conversas que esperavam por ele passam para outro agente ligado da caixa ou para a sua equipe.",
@@ -205,10 +208,12 @@
       "TOTAL": "Custo estimado deste teste: {cost}",
       "OVER": "O teste acabou aqui: numa conversa real, agora é com a equipe e a IA fica em silêncio.",
       "ERROR_EMPTY": "A IA não devolveu nenhum texto.",
-      "ERROR_TRANSFER": "A IA tentou passar a conversa para um agente que não existe."
+      "ERROR_TRANSFER": "A IA tentou passar a conversa para um agente que não existe.",
+      "LIMIT_INBOX": "Limite de respostas usado neste teste: {count}, o da caixa {name}.",
+      "LIMIT_DEFAULT": "Limite de respostas usado neste teste: {count}, o padrão, porque o agente ainda não atende nenhuma caixa."
     },
     "VERSIONS": {
-      "DESCRIPTION": "Cada mudança publicada fica guardada aqui. Caixas de entrada e ligar ou desligar não fazem parte das versões.",
+      "DESCRIPTION": "Cada mudança publicada fica guardada aqui. Caixas de entrada, limite de respostas e ligar ou desligar não fazem parte das versões.",
       "LOAD_ERROR": "Não foi possível carregar as versões.",
       "EMPTY": "O histórico começa na primeira mudança publicada.",
       "CURRENT": "Em uso",
@@ -302,7 +307,7 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alertas",
     "TITLE": "Central de alertas",
-    "DESCRIPTION": "Tudo o que a IA passou para a equipe: conversas transferidas para uma pessoa e casos que a IA abriu. Assuma para responder; numa conversa transferida a IA fica em silêncio até alguém devolvê-la.",
+    "DESCRIPTION": "Tudo o que a IA passou para a equipe: conversas transferidas para uma pessoa e casos que a IA abriu. Assuma para responder; numa conversa transferida a IA fica em silêncio até alguém devolvê-la. Os administradores também veem aqui quando o gasto de IA chega perto do limite do mês.",
     "TABS": {
       "OPEN": "Novos",
       "ACKNOWLEDGED": "Atendendo",
@@ -327,13 +332,15 @@
     "TOAST_ACTION": "Ver alertas",
     "TYPES": {
       "HANDOFF": "Passou para a equipe",
-      "CASE": "Caso aberto pela IA"
+      "CASE": "Caso aberto pela IA",
+      "BUDGET": "Gasto de IA"
     },
     "FILTER": {
       "LABEL": "Filtrar por tipo",
       "ALL": "Todos",
       "HANDOFF": "Passou para a equipe",
       "CASE": "Caso aberto pela IA",
+      "BUDGET": "Gasto de IA",
       "CONVERSATION": "Conversa #{id}"
     },
     "CASE_NOT_TAKEN": "Caso ainda não assumido",
@@ -351,6 +358,17 @@
       "CUSTOMER": "Esperando o cliente responder"
     },
     "TOAST_CASE_NOT_SENT": "A resposta do caso não chegou ao cliente na conversa #{id}: {title}",
-    "TOAST_CASE_ANSWERED": "O cliente respondeu ao caso da conversa #{id}: {title}"
+    "TOAST_CASE_ANSWERED": "O cliente respondeu ao caso da conversa #{id}: {title}",
+    "BUDGET": {
+      "NEAR_LIMIT": "O gasto de IA chegou a {percent}% do limite do mês",
+      "LIMIT_REACHED": "O limite do mês acabou: a IA parou de responder",
+      "SPENT": "{spent} de {limit} em {month}",
+      "NOT_SEEN": "Ninguém viu ainda",
+      "SEEN_BY": "Visto por {name} em {date}",
+      "CLOSED": "Encerrado: o mês acabou ou o limite mudou",
+      "ACKNOWLEDGE": "Ciente",
+      "ACKNOWLEDGED": "Alerta movido para o histórico.",
+      "SEE_COSTS": "Ver custos"
+    }
   }
 }

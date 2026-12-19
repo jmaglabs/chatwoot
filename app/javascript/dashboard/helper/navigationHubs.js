@@ -208,6 +208,14 @@ export const NAV_HUB_ITEMS = [
     route: 'copilot_settings_index',
   },
   {
+    // Agents open it too: only the conversations of their inboxes.
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'FOLLOWUP_QUEUE',
+    icon: 'i-lucide-list-ordered',
+    route: 'crm_followup_queue',
+  },
+  {
     hub: 'ai',
     section: 'AI_WATCH',
     key: 'ALERTS',

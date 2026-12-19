@@ -5,6 +5,7 @@
 #             agents the ones in inboxes they belong to
 #   cases     cases the AI opened: the conversations the person can open
 #             (Conversations::PermissionFilterService)
+#   budget    the limit of AI spending is near or was reached: administrators only
 class Crm::AiAlertScope
   def initialize(account, user)
     @account = account
@@ -20,6 +21,13 @@ class Crm::AiAlertScope
 
   def cases
     SupportCase.where(conversation_id: conversations.select(:id))
+  end
+
+  # Only the ones still to be seen.
+  def budget
+    return CrmAiBudgetAlert.none unless administrator?
+
+    CrmAiBudgetAlert.where(account_id: @account.id).alerts(Crm::Ai::Budget.current_month(@account))
   end
 
   def conversations

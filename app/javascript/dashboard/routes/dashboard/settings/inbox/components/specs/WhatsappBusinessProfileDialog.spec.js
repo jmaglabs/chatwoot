@@ -86,6 +86,19 @@ describe('WhatsappBusinessProfileDialog', () => {
     expect(InboxHealthAPI.updateBusinessProfile).not.toHaveBeenCalled();
   });
 
+  it('shows its own warning for an invalid email, not the one of the browser', async () => {
+    await field('email').setValue('hello');
+    const invalid = new Event('invalid', { cancelable: true });
+    field('email').element.dispatchEvent(invalid);
+    await wrapper.vm.$nextTick();
+
+    expect(invalid.defaultPrevented).toBe(true);
+    expect(wrapper.text()).toContain(`${KEY}.EMAIL_ERROR`);
+
+    await field('email').setValue('hello@example.com');
+    expect(wrapper.text()).not.toContain(`${KEY}.EMAIL_ERROR`);
+  });
+
   it('sends only the changed fields and gives back the profile Meta returned', async () => {
     const profile = { ...PROFILE, about: 'New' };
     InboxHealthAPI.updateBusinessProfile.mockResolvedValue(

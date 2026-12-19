@@ -108,16 +108,6 @@ RSpec.describe CrmAiSetting do
     expect(setting.assign_budget(2_500, 90).budget_currency).to eq('USD')
   end
 
-  it 'lets the alert fire again this month only when the budget or the alert changes' do
-    setting = create(:crm_ai_setting, :active, account: account, threshold_alerted_at: 1.day.ago)
-
-    setting.assign_budget(10_000, 80)
-    expect(setting.threshold_alerted_at).to be_present
-
-    setting.assign_budget(20_000, 80)
-    expect(setting.threshold_alerted_at).to be_nil
-  end
-
   it 'audits the budget, the alert and the key changes, never the key itself' do
     setting = create(:crm_ai_setting, account: account)
     expect(setting.audits).to be_empty

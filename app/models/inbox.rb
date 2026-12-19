@@ -5,6 +5,7 @@
 # Table name: inboxes
 #
 #  id                            :integer          not null, primary key
+#  ai_reply_limit                :integer          default(20), not null
 #  allow_messages_after_resolved :boolean          default(TRUE)
 #  auto_assignment_config        :jsonb
 #  business_name                 :string
@@ -51,12 +52,13 @@ class Inbox < ApplicationRecord
   include InboxCsat
 
   # Not allowing characters:
-  validates :name, presence: true
-  validates :account_id, presence: true
+  validates :name, :account_id, presence: true
   validates :timezone, inclusion: { in: TZInfo::Timezone.all_identifiers }
   validates :out_of_office_message, length: { maximum: Limits::OUT_OF_OFFICE_MESSAGE_MAX_LENGTH }
   validates :greeting_message, length: { maximum: Limits::GREETING_MESSAGE_MAX_LENGTH }
   validate :ensure_valid_max_assignment_limit
+  # Answers of the AI agents in a conversation before it goes to a person (Crm::AiAgents::Responder).
+  validates :ai_reply_limit, numericality: { only_integer: true, in: 1..200, message: ->(*) { CrmAiAgent.error_text(:reply_limit_invalid) } }
   validate -> { errors.add(:portal_id, :invalid) if portal_id.present? && portal&.account_id != account_id }, if: :will_save_change_to_portal_id?
 
   belongs_to :account

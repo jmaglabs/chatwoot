@@ -8,7 +8,7 @@ class Crm::OutboundSweepJob < ApplicationJob
   BATCH_LIMIT = 500
 
   def perform
-    CrmOutboundMessage.queued
+    CrmOutboundMessage.queued.not_held
                       .where(scheduled_at: ..OVERDUE_AFTER.ago)
                       .order(:scheduled_at, :id)
                       .limit(BATCH_LIMIT)

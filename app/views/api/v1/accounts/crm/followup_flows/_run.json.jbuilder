@@ -8,6 +8,7 @@ json.end_reason run.end_reason
 json.current_step_id run.active? ? run.cursor_step_id : nil
 json.current_step_type current_step.is_a?(Hash) ? current_step['type'] : nil
 json.wake_at run.wake_at&.iso8601
+json.paused_at run.paused_at&.iso8601
 json.started_by do
   if run.started_by
     json.id run.started_by.id

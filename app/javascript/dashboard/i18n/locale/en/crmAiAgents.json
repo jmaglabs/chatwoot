@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "AI Agents",
     "TITLE": "AI Agents",
-    "DESCRIPTION": "Agents answer customers in the inboxes you choose. Each inbox uses these agents or an external bot, added in Settings › Bots (API and MCP), never both.",
+    "DESCRIPTION": "Agents answer customers in your inboxes. Choose who answers in each one in the inbox settings, on the AI agents and bots tab. Each inbox uses these agents or an external bot, added in Settings › Bots (API and MCP), never both.",
     "LOAD_ERROR": "Could not load the AI agents.",
     "RETRY": "Try again",
     "CANCEL": "Cancel",
@@ -69,9 +69,10 @@
       "INSTRUCTIONS_PLACEHOLDER": "How the agent should talk and what it should not do.",
       "KNOWLEDGE": "Knowledge",
       "KNOWLEDGE_HELP": "The agent only answers with facts from the knowledge base. When it does not find the answer, it says so and calls a person.",
-      "INBOXES": "Inboxes",
-      "INBOXES_HELP": "When on, the agent answers new messages in these inboxes (email too) while no person is assigned. Checking or unchecking acts right away.",
-      "NO_INBOXES": "No inboxes in this account.",
+      "ANSWERS_IN": "Answers in:",
+      "CHOOSE_INBOX": "Choose the inbox where it will answer",
+      "CHOOSE_INBOX_HELP": "Open the inbox, go to the AI agents and bots tab and check this agent. The reply limit per conversation is in the same place.",
+      "OPEN_INBOXES": "Open Inboxes",
       "ROUTES": "Can pass the conversation to",
       "ROUTES_HELP": "This agent picks one of these when the subject is theirs. The chosen agent continues the conversation, even when it is not linked to the inbox.",
       "NO_ROUTES": "Create other AI agents to pass conversations between them.",
@@ -85,13 +86,9 @@
       "HANDOFF_MESSAGE": "Message to the customer (optional)",
       "HANDOFF_MESSAGE_PLACEHOLDER": "e.g. I will call a person from our team.",
       "HANDOFF_MESSAGE_HELP": "When blank, the agent only tells the customer when it does not find the answer; otherwise it hands off without a message.",
-      "REPLY_LIMIT": "Reply limit per conversation",
-      "REPLY_LIMIT_HELP": "After this many replies the agent passes the conversation to a person.",
-      "REPLY_LIMIT_INVALID": "The reply limit must be a whole number from 1 to 200.",
-      "INBOXES_SAVED": "Agent inboxes updated.",
       "CREATE": "Create agent",
-      "CREATE_HELP": "The agent starts off: after creating it, test it and turn it on.",
-      "CREATED": "Agent created, still off. Test it and turn it on when it is ready.",
+      "CREATE_HELP": "The agent starts off. After creating it, choose the inbox where it will answer, test it and turn it on.",
+      "CREATED": "Agent created, still off. Next step: choose the inbox where it will answer.",
       "ROUTE_OFF": "(off: does not receive conversations)"
     },
     "KNOWLEDGE": {
@@ -124,6 +121,12 @@
       "EMPTY": "No AI agents in this account yet.",
       "MANAGE": "Manage AI agents",
       "SAVED": "Inbox AI agents updated.",
+      "TURN_ON": "Turn this agent on",
+      "REPLY_LIMIT": "Reply limit per conversation",
+      "REPLY_LIMIT_HELP": "After this many replies, the conversation goes to a person. It counts the whole conversation in this inbox, even when it goes from one agent to another.",
+      "REPLY_LIMIT_INVALID": "The reply limit must be a whole number from 1 to 200.",
+      "REPLY_LIMIT_SAVE": "Save limit",
+      "REPLY_LIMIT_SAVED": "Reply limit of the inbox updated.",
       "UNLINKED": "Internal agents removed from this inbox.",
       "EXTERNAL_TITLE": "External bot",
       "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in Settings › Bots (API and MCP).",
@@ -161,7 +164,7 @@
       "ON": "On",
       "OFF": "Off",
       "SWITCH": "Turn {name} on or off",
-      "ON_HELP": "Answers customers in the checked inboxes, with the last published version.",
+      "ON_HELP": "Answers customers in its inboxes, with the last published version.",
       "OFF_HELP": "Answers nobody. Try it in the Test tab and turn it on when it is ready.",
       "TURNED_ON": "Agent turned on.",
       "TURNED_OFF": "Agent turned off. The conversations waiting for it go to another agent that is on in the inbox or to your team.",
@@ -205,10 +208,12 @@
       "TOTAL": "Estimated cost of this test: {cost}",
       "OVER": "The test ends here: in a real conversation it is now with the team and the AI stays quiet.",
       "ERROR_EMPTY": "The AI returned no text.",
-      "ERROR_TRANSFER": "The AI tried to pass the conversation to an agent that does not exist."
+      "ERROR_TRANSFER": "The AI tried to pass the conversation to an agent that does not exist.",
+      "LIMIT_INBOX": "Reply limit used in this test: {count}, the one of the inbox {name}.",
+      "LIMIT_DEFAULT": "Reply limit used in this test: {count}, the default, because the agent does not answer in any inbox yet."
     },
     "VERSIONS": {
-      "DESCRIPTION": "Every published change is kept here. The inboxes and the on/off switch are not part of the versions.",
+      "DESCRIPTION": "Every published change is kept here. The inboxes, the reply limit and the on/off switch are not part of the versions.",
       "LOAD_ERROR": "Could not load the versions.",
       "EMPTY": "The history starts with the first published change.",
       "CURRENT": "In use",
@@ -302,7 +307,7 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alerts",
     "TITLE": "Alerts center",
-    "DESCRIPTION": "Everything the AI handed to the team: conversations passed to a person and cases the AI opened. Take one to answer; in a passed conversation the AI stays quiet until someone gives it back.",
+    "DESCRIPTION": "Everything the AI handed to the team: conversations passed to a person and cases the AI opened. Take one to answer; in a passed conversation the AI stays quiet until someone gives it back. Administrators also see here when AI spending gets close to the monthly limit.",
     "TABS": {
       "OPEN": "New",
       "ACKNOWLEDGED": "Being handled",
@@ -327,13 +332,15 @@
     "TOAST_ACTION": "See alerts",
     "TYPES": {
       "HANDOFF": "Passed to the team",
-      "CASE": "Case opened by the AI"
+      "CASE": "Case opened by the AI",
+      "BUDGET": "AI spending"
     },
     "FILTER": {
       "LABEL": "Filter by type",
       "ALL": "All",
       "HANDOFF": "Passed to the team",
       "CASE": "Case opened by the AI",
+      "BUDGET": "AI spending",
       "CONVERSATION": "Conversation #{id}"
     },
     "CASE_NOT_TAKEN": "Case not taken yet",
@@ -351,6 +358,17 @@
       "CUSTOMER": "Waiting for the customer"
     },
     "TOAST_CASE_NOT_SENT": "The answer of the case did not reach the customer in conversation #{id}: {title}",
-    "TOAST_CASE_ANSWERED": "The customer answered the case of conversation #{id}: {title}"
+    "TOAST_CASE_ANSWERED": "The customer answered the case of conversation #{id}: {title}",
+    "BUDGET": {
+      "NEAR_LIMIT": "AI spending reached {percent}% of the monthly limit",
+      "LIMIT_REACHED": "The monthly limit is over: the AI stopped answering",
+      "SPENT": "{spent} of {limit} in {month}",
+      "NOT_SEEN": "Nobody has seen it yet",
+      "SEEN_BY": "Seen by {name} on {date}",
+      "CLOSED": "Closed: the month ended or the limit changed",
+      "ACKNOWLEDGE": "Got it",
+      "ACKNOWLEDGED": "Alert moved to the history.",
+      "SEE_COSTS": "See costs"
+    }
   }
 }

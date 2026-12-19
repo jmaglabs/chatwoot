@@ -34,6 +34,16 @@ class Inboxes extends CacheEnabledApiClient {
     return axios.delete(`${this.url}/${inboxId}/automation`);
   }
 
+  // AI agents that answer in the inbox and its reply limit: administrators only.
+  getAiAgents(inboxId) {
+    return axios.get(`${this.url}/${inboxId}/ai_agents`);
+  }
+
+  // add_agent_ids, remove_agent_ids and reply_limit: only what changes.
+  updateAiAgents(inboxId, changes) {
+    return axios.patch(`${this.url}/${inboxId}/ai_agents`, changes);
+  }
+
   // One WhatsApp secret (webhook_verify_token, api_key or app_secret), fetched on demand: administrators only.
   getWhatsappSecret(inboxId, field) {
     return axios.get(`${this.url}/${inboxId}/whatsapp_secret`, {

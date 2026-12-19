@@ -978,6 +978,7 @@ pt_BR:
       team_invalid: 'Escolha um time desta conta.'
       assignee_invalid: 'Escolha um agente desta conta.'
       invalid_inbox: 'Escolha caixas de entrada desta conta.'
+      agent_gone: 'Um dos agentes de IA não existe mais. Atualize a página e escolha de novo.'
       inbox_taken: 'Uma das caixas de entrada já tem outro agente de IA.'
       role_invalid: 'Escolha o papel do agente: triagem ou especialista.'
       model_invalid: 'Informe o identificador do modelo sem espaços.'
@@ -1314,6 +1315,8 @@ pt_BR:
       flow_inactive: 'Este follow-up está desligado.'
       already_running: 'Este follow-up já está em andamento nesta conversa.'
       run_not_active: 'Este follow-up já terminou.'
+      run_not_pausable: 'Este follow-up já está pausado.'
+      run_not_paused: 'Este follow-up não está pausado.'
       steps:
         steps_not_list: 'Os passos do follow-up estão em um formato inválido.'
         too_many_steps: 'Um follow-up pode ter no máximo %{max} passos.'

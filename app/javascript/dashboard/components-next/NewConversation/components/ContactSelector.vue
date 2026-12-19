@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { INPUT_TYPES } from 'dashboard/components-next/taginput/helper/tagInputHelper.js';
 import {
+  countryName,
   findContactByPhone,
   formatPhone,
   parsePhoneInput,
@@ -58,7 +59,7 @@ const emit = defineEmits([
 ]);
 
 const i18nPrefix = 'COMPOSE_NEW_CONVERSATION.FORM.CONTACT_SELECTOR';
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const typedText = ref('');
 const typedPhone = computed(() => parsePhoneInput(typedText.value));
@@ -90,30 +91,49 @@ const contactWithTypedPhone = computed(
     findContactByPhone(contactsList.value, typedPhone.value.e164)
 );
 
+// Without the "+", the country of a number may be a guess: the option says it.
+const buildPhoneItem = phoneNumber => ({
+  label: typedPhone.value.foreignE164
+    ? t(`${i18nPrefix}.SEND_TO_NEW_NUMBER_OF_COUNTRY`, {
+        phoneNumber: formatPhone(phoneNumber),
+        country: countryName(phoneNumber, locale?.value),
+      })
+    : t(`${i18nPrefix}.SEND_TO_NEW_NUMBER`, {
+        phoneNumber: formatPhone(phoneNumber),
+      }),
+  value: phoneNumber,
+  icon: 'i-lucide-user-plus',
+  action: 'create',
+});
+
 const newPhoneItem = computed(() => {
   const phoneNumber = typedPhone.value?.e164;
-  if (!phoneNumber || contactWithTypedPhone.value) return null;
+  return phoneNumber && !contactWithTypedPhone.value
+    ? buildPhoneItem(phoneNumber)
+    : null;
+});
 
-  return {
-    label: t(`${i18nPrefix}.SEND_TO_NEW_NUMBER`, {
-      phoneNumber: formatPhone(phoneNumber),
-    }),
-    value: phoneNumber,
-    icon: 'i-lucide-user-plus',
-    action: 'create',
-  };
+const foreignPhoneItem = computed(() => {
+  const phoneNumber = typedPhone.value?.foreignE164;
+  return phoneNumber && !findContactByPhone(contactsList.value, phoneNumber)
+    ? buildPhoneItem(phoneNumber)
+    : null;
 });
 
 const menuItems = computed(() =>
-  newPhoneItem.value && !props.isLoading
-    ? [...contactsList.value, newPhoneItem.value]
-    : contactsList.value
+  props.isLoading
+    ? contactsList.value
+    : [
+        ...contactsList.value,
+        ...[newPhoneItem.value, foreignPhoneItem.value].filter(Boolean),
+      ]
 );
 
 const isPhoneIncomplete = computed(
   () =>
     Boolean(typedPhone.value) &&
     !typedPhone.value.e164 &&
+    !typedPhone.value.foreignE164 &&
     typedPhone.value.digits.length > 1 &&
     !props.isLoading &&
     !contactsList.value.length
@@ -140,11 +160,28 @@ const setSelectedContact = item => {
   // The menu leaves the e-mail or the phone out of the contact it gives back
   const contact = contactsList.value.find(({ id }) => id === item.id);
   emit('setSelectedContact', contact || item);
-  typedText.value = '';
 };
 
+// What was typed goes away only when there is a contact: if creating it fails, the text comes back
+// with its options, to correct it or try again.
+watch(
+  () => props.selectedContact,
+  contact => {
+    if (contact) typedText.value = '';
+  }
+);
+watch(
+  () => props.isCreatingContact,
+  isCreating => {
+    if (!isCreating && !props.selectedContact && typedText.value) {
+      handleInput(typedText.value);
+    }
+  }
+);
+
 // A phone has its own Enter: the server gives back the contact when the number is already saved,
-// so there is no need to wait for the search.
+// so there is no need to wait for the search. A number of another country without the "+" is only
+// created from the menu.
 const handlePhoneKeydown = event => {
   if (!typedPhone.value || !['Enter', ','].includes(event.key)) return;
 
@@ -195,6 +232,7 @@ const handlePhoneKeydown = event => {
       </div>
       <TagInput
         v-else
+        :initial-text="typedText"
         :placeholder="t(`${i18nPrefix}.TAG_INPUT_PLACEHOLDER`)"
         mode="single"
         :menu-items="menuItems"

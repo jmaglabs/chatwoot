@@ -15,6 +15,9 @@
 # and the account's own key), with the provider and model of the agent. There is
 # no default: when the account has no key of that provider, the agent is blocked
 # and the conversation goes to a person.
+#
+# How many answers it gives in a conversation is a setting of the inbox
+# (inboxes.ai_reply_limit); the column max_replies_per_conversation is not used.
 class CrmAiAgent < ApplicationRecord
   ROLES = %w[triage specialist].freeze
   MAX_ROUTING_DESCRIPTION = 500
@@ -56,8 +59,6 @@ class CrmAiAgent < ApplicationRecord
   validates :handoff_message, length: { maximum: MAX_HANDOFF_MESSAGE, message: ->(*) { error_text(:handoff_message_long) } }
   validates :role, inclusion: { in: ROLES, message: ->(*) { error_text(:role_invalid) } }
   validates :routing_description, length: { maximum: MAX_ROUTING_DESCRIPTION, message: ->(*) { error_text(:routing_description_long) } }
-  validates :max_replies_per_conversation,
-            numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 200, message: ->(*) { error_text(:reply_limit_invalid) } }
   # Only checked when chosen: an agent whose key was removed can still be edited.
   validate :provider_choice_usable, if: -> { new_record? || will_save_change_to_provider? || will_save_change_to_model? }
   validate :capabilities_known

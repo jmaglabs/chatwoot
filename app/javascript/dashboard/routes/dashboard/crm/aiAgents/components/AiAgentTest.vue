@@ -37,6 +37,18 @@ const isOver = computed(() =>
 const totalCost = computed(() =>
   entries.value.reduce((sum, entry) => sum + (entry.result?.cost_cents || 0), 0)
 );
+// The limit of the test is the one of the inbox the server used, said after it.
+const limitText = computed(() => {
+  const limit = entries.value.findLast(entry => entry.result?.reply_limit)
+    ?.result.reply_limit;
+  if (!limit) return '';
+  return limit.inbox_name
+    ? t('CRM_AI_AGENTS.TEST.LIMIT_INBOX', {
+        count: limit.value,
+        name: limit.inbox_name,
+      })
+    : t('CRM_AI_AGENTS.TEST.LIMIT_DEFAULT', { count: limit.value });
+});
 const money = cents => formatUsd(cents, locale.value);
 
 const restart = () => {
@@ -268,6 +280,13 @@ const usageText = result =>
       class="mb-0 text-sm text-n-slate-11"
     >
       {{ t('CRM_AI_AGENTS.TEST.OVER') }}
+    </p>
+    <p
+      v-if="limitText"
+      data-testid="ai-agent-test-limit"
+      class="mb-0 text-xs break-words text-n-slate-11"
+    >
+      {{ limitText }}
     </p>
     <p
       v-if="errorMessage"

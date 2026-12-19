@@ -93,10 +93,39 @@ describe('InboxSummaryPanel', () => {
     expect(wrapper.emitted('select')).toBeUndefined();
   });
 
+  it('opens the conversations whose WhatsApp window is about to close', async () => {
+    NotificationsAPI.getSummary.mockResolvedValue({
+      data: { ...SUMMARY, whatsapp_window: 2 },
+    });
+    const wrapper = await mountPanel();
+    const card = tile(wrapper, 'whatsapp_window');
+
+    expect(card.attributes('aria-label')).toBe(
+      'Janela do WhatsApp: 2, fecham em até 1 h. Abrir a página'
+    );
+    expect(wrapper.findAllComponents(RouterLinkStub)[0].props('to')).toEqual({
+      name: 'conversation_whatsapp_window',
+    });
+  });
+
+  it('fills the last row with all the cards', async () => {
+    NotificationsAPI.getSummary.mockResolvedValue({
+      data: { ...SUMMARY, whatsapp_window: 2, missed_calls: 3, ai_failures: 0 },
+    });
+    const wrapper = await mountPanel();
+
+    expect(wrapper.findAll('[data-summary-tile]')).toHaveLength(11);
+    expect(tile(wrapper, 'ai_failures').classes()).toContain('last:col-span-2');
+    expect(
+      tile(wrapper, 'ai_failures').element.parentElement.className
+    ).toContain('lg:grid-cols-6');
+  });
+
   it('leaves out the cards without a number', async () => {
     NotificationsAPI.getSummary.mockResolvedValue({
       data: {
         ...SUMMARY,
+        whatsapp_window: null,
         ai_alerts: null,
         missed_calls: null,
         ai_failures: null,
@@ -104,8 +133,11 @@ describe('InboxSummaryPanel', () => {
     });
     const wrapper = await mountPanel();
 
-    ['ai_alerts', 'missed_calls', 'ai_failures'].forEach(key =>
-      expect(wrapper.find(`[data-summary-tile="${key}"]`).exists()).toBe(false)
+    ['whatsapp_window', 'ai_alerts', 'missed_calls', 'ai_failures'].forEach(
+      key =>
+        expect(wrapper.find(`[data-summary-tile="${key}"]`).exists()).toBe(
+          false
+        )
     );
   });
 

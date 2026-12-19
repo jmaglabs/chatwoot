@@ -1,0 +1,130 @@
+# Ready-made follow-ups ("Modelos prontos"), read by Crm::Followups::FlowTemplates.
+# Creating from one copies it, switched off, into a normal flow the account edits.
+# The texts are content for Brazilian customers, not interface labels, so they
+# live here in Portuguese. How many messages and how long a template takes are
+# calculated from the steps. `stage_entered` templates ask for the stage.
+- id: quiet_customer
+  name: Cliente parou de responder
+  description: Duas mensagens, com 15 horas entre elas, para retomar a conversa.
+  trigger_type: silence
+  trigger_config: { silence_hours: 3 }
+  steps:
+    - id: message_1
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Conseguiu ver minha última mensagem? Se ficou alguma dúvida, é só responder por aqui.'
+    - { id: wait_1, type: wait, amount: 15, unit: hours }
+    - id: message_2
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Passando para saber se ainda posso ajudar. Quer continuar de onde paramos?'
+
+- id: quote_sent
+  name: Orçamento enviado
+  description: Três lembretes para quem recebeu o orçamento e não respondeu.
+  trigger_type: stage_entered
+  steps:
+    - { id: wait_1, type: wait, amount: 20, unit: hours }
+    - id: message_1
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Conseguiu olhar o orçamento? Se quiser, explico qualquer ponto por aqui.'
+    - { id: wait_2, type: wait, amount: 2, unit: days }
+    - id: message_2
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Ficou alguma dúvida sobre o orçamento? Podemos ajustar o que for preciso.'
+    - { id: wait_3, type: wait, amount: 4, unit: days }
+    - id: message_3
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Vou deixar seu orçamento guardado aqui. Quando quiser retomar, é só me chamar.'
+
+- id: decision_pending
+  name: Cliente decidindo
+  description: Pergunta se a pessoa quer seguir e trata cada resposta de um jeito.
+  trigger_type: stage_entered
+  steps:
+    - { id: wait_1, type: wait, amount: 20, unit: hours }
+    - id: message_1
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Conseguiu pensar na proposta? Quer seguir, prefere deixar para depois ou não tem mais interesse?'
+    - id: reply_1
+      type: classify_reply
+      mode: keywords
+      wait_up_to: { amount: 2, unit: days }
+      categories:
+        - key: cat_1
+          label: Quer seguir
+          keywords: [sim, quero, quero seguir, tenho interesse, vamos, pode ser, fechado, seguir, não desisti]
+        - key: cat_2
+          label: Mais tarde
+          keywords: [depois, para depois, deixar para depois, mais tarde, agora não, não quero agora, não quero decidir agora, ainda não, ainda não decidi, não sei, estou pensando, semana que vem, mês que vem]
+        # A bare "não" goes to a person: it may be "não vi" as well as "não quero".
+        - key: cat_3
+          label: Não quer
+          keywords: [não quero, não quero seguir, não quero mais, não tenho interesse, não tenho mais interesse, sem interesse, não vou seguir, não seguir, desisti, quero desistir, quero cancelar]
+      branches:
+        cat_1:
+          - { id: action_1, type: action, kind: handoff_alert, title: Cliente quer seguir com a proposta }
+        cat_2:
+          - id: message_2
+            type: send_message
+            content: 'Sem problema, {{contact.first_name}}! Volto a falar com você em alguns dias.'
+          - { id: wait_2, type: wait, amount: 5, unit: days }
+          - id: message_3
+            type: send_message
+            content: 'Oi, {{contact.first_name}}! Conforme combinado, passando para saber se podemos retomar a proposta.'
+        cat_3:
+          - id: message_4
+            type: send_message
+            content: 'Tudo bem, {{contact.first_name}}! Obrigado por avisar. Se mudar de ideia, é só chamar.'
+        other:
+          - { id: action_2, type: action, kind: handoff_alert, title: Cliente respondeu sobre a proposta }
+        no_reply:
+          - id: message_5
+            type: send_message
+            content: 'Oi, {{contact.first_name}}! Sua proposta continua disponível. Quando quiser retomar, é só responder por aqui.'
+
+- id: new_lead
+  name: Boas-vindas ao lead
+  description: Responde na hora e insiste duas vezes se a pessoa não responder.
+  trigger_type: lead_received
+  steps:
+    - id: message_1
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Recebemos seu contato. Como podemos ajudar?'
+    - { id: wait_1, type: wait, amount: 3, unit: hours }
+    - id: message_2
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Me conta o que você procura e eu já adianto as informações.'
+    - { id: wait_2, type: wait, amount: 18, unit: hours }
+    - id: message_3
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Ainda quer conversar? Se agora não for um bom momento, me diga um horário melhor.'
+
+- id: missed_appointment
+  name: Faltou ao compromisso
+  description: Convida a remarcar. O atendente inicia pela conversa.
+  trigger_type: manual
+  steps:
+    - id: message_1
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Sentimos sua falta no horário marcado. Quer escolher outro dia?'
+    - { id: wait_1, type: wait, amount: 1, unit: days }
+    - id: message_2
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Ainda dá tempo de remarcar. Qual dia e período ficam melhores para você?'
+    - { id: wait_2, type: wait, amount: 3, unit: days }
+    - id: message_3
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Quando quiser remarcar, é só responder por aqui.'
+
+- id: win_back
+  name: Cliente sumido há 30 dias
+  description: Chama de volta quem não escreve há um mês.
+  trigger_type: silence
+  trigger_config: { silence_hours: 720 }
+  steps:
+    - id: message_1
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Faz um tempo que não conversamos. Posso ajudar com alguma coisa?'
+    - { id: wait_1, type: wait, amount: 7, unit: days }
+    - id: message_2
+      type: send_message
+      content: 'Oi, {{contact.first_name}}! Se precisar de algo, é só responder por aqui.'

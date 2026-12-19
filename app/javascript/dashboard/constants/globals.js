@@ -17,6 +17,7 @@ export default {
     PARTICIPATING: 'participating',
     UNATTENDED: 'unattended',
     WEBMAIL: 'webmail',
+    WHATSAPP_WINDOW: 'whatsapp_window',
   },
   SORT_BY_TYPE: {
     LAST_ACTIVITY_AT_ASC: 'last_activity_at_asc',
