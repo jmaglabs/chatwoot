@@ -6,6 +6,9 @@ pt_BR:
     ai_agents:
       name: 'Agentes de IA'
       description: 'Agentes de IA do CRM, configurações e consumo de IA, sugestões de resposta, base de conhecimento, alertas e evolução da IA.'
+    chatbots:
+      name: 'Chatbot'
+      description: 'Chatbots com fluxo de perguntas, menus e ações.'
     crm_funnels:
       name: 'Funis'
       description: 'Funis de vendas, etapas, tarefas, atividades e automações do funil.'

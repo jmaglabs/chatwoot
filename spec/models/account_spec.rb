@@ -214,7 +214,8 @@ RSpec.describe Account do
         feature_whatsapp_outbound_calls: 1 << 39,
         feature_crm_campaigns: 1 << 40,
         feature_inbox_hub: 1 << 41,
-        feature_external_contact_lookup: 1 << 42
+        feature_external_contact_lookup: 1 << 42,
+        feature_chatbots: 1 << 43
       )
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_whatsapp_manual_transfer]).to eq(1)
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_data_import]).to eq(2)

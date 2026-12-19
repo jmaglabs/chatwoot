@@ -317,6 +317,7 @@ en:
     inboxes:
       bot_provider_conflict: 'Disconnect %{current_provider} before connecting %{requested_provider}'
       crm_ai_agents_provider: 'internal AI agents'
+      chatbot_provider: 'Chatbot'
       internal_bot_not_allowed: 'The internal bot of an AI agent cannot be connected as an external bot.'
       imap:
         socket_error: Please check the network connection, IMAP address and try again.
@@ -968,6 +969,7 @@ en:
         case_escalated: 'the team passed a case to a person'
         audio_unread: 'the AI could not hear an audio from the customer'
         photo_unread: 'the AI could not see a photo from the customer'
+        chatbot: 'the chatbot passed the conversation to a person'
       media:
         audio_not_accepted: 'This agent does not hear audios.'
         audio_too_big: 'The audio is too big for the AI (up to 14 MB).'

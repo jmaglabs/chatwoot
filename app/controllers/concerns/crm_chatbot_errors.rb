@@ -1,0 +1,22 @@
+# Error answers of the chatbot screens: `message` to show and, when the flow is
+# not ready, `problems` with the block of each one.
+module CrmChatbotErrors
+  extend ActiveSupport::Concern
+
+  included do
+    rescue_from ActiveRecord::RecordInvalid, with: :render_chatbot_invalid
+    rescue_from Crm::Chatbots::Versions::Invalid, with: :render_flow_invalid
+  end
+
+  private
+
+  def render_chatbot_invalid(error)
+    errors = error.record.errors
+    render json: { message: errors.map(&:message).uniq.join(' '), attributes: errors.attribute_names,
+                   field_errors: errors.to_hash.transform_values(&:uniq) }, status: :unprocessable_entity
+  end
+
+  def render_flow_invalid(error)
+    render json: { message: error.message, problems: error.problems }, status: :unprocessable_entity
+  end
+end
