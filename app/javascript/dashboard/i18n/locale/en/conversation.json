@@ -88,7 +88,7 @@
       "EXPIRED": "Service window closed on {date}",
       "EXPIRED_HINT": "To reach the customer now, send a template approved by Meta. Free messages work again when the customer replies.",
       "NEVER_OPENED": "Service window not open yet",
-      "NEVER_OPENED_HINT": "The customer has not written to this number yet. To start the contact, send a template approved by Meta.",
+      "NEVER_OPENED_HINT": "The customer has not written to or called this number yet. To start the contact, send a template approved by Meta.",
       "PICK_TEMPLATE": "Choose template",
       "POLICY_LINK": "See Meta's rule",
       "AD": {
@@ -381,7 +381,7 @@
       "MSG_INPUT": "Shift + enter for new line. Start with '/' to select a Canned Response.",
       "PRIVATE_MSG_INPUT": "Shift + enter for new line. This will be visible only to Agents",
       "MESSAGING_RESTRICTED": "You cannot reply to this conversation",
-      "MESSAGING_RESTRICTED_WHATSAPP": "You can only reply using a template message due to 24-hour message window restriction",
+      "MESSAGING_RESTRICTED_WHATSAPP": "Choose a template to reply",
       "MESSAGING_RESTRICTED_API": "You can only reply using a template message due to message window restriction",
       "MESSAGE_SIGNATURE_NOT_CONFIGURED": "Message signature is not configured, please configure it in profile settings.",
       "COPILOT_MSG_INPUT": "Give copilot additional prompts, or ask anything else... Press enter to send follow-up",
