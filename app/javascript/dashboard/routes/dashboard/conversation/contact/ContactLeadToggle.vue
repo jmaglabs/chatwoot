@@ -94,24 +94,27 @@ watch(() => props.contactId, load, { immediate: true });
   >
     <div class="flex items-center justify-between gap-3">
       <span
-        class="flex items-center gap-2 text-sm font-medium text-n-slate-12"
+        class="flex items-start min-w-0 gap-2 text-sm font-medium text-n-slate-12"
         :title="helpText || undefined"
       >
-        <span class="i-lucide-user-star size-4 flex-shrink-0" />
-        {{ t('CRM_LEADS.CONTACT.LABEL') }}
-        <button
-          v-if="helpText"
-          type="button"
-          class="flex items-center justify-center flex-shrink-0 p-0 rounded-full size-5 text-n-slate-10 hover:text-n-slate-12"
-          :aria-label="t('CONTACT_PANEL.MARK_HELP')"
-          :aria-expanded="showHelp"
-          data-testid="contact-lead-help-toggle"
-          @click="showHelp = !showHelp"
-        >
-          <span class="i-lucide-info size-3.5 flex-shrink-0" />
-        </button>
+        <span class="i-lucide-user-star size-4 flex-shrink-0 mt-0.5" />
+        <span class="min-w-0 break-words">
+          {{ t('CRM_LEADS.CONTACT.LABEL') }}
+          <button
+            v-if="helpText"
+            type="button"
+            class="inline-flex items-center justify-center p-0 align-middle rounded-full size-5 text-n-slate-10 hover:text-n-slate-12"
+            :aria-label="t('CONTACT_PANEL.MARK_HELP')"
+            :aria-expanded="showHelp"
+            data-testid="contact-lead-help-toggle"
+            @click="showHelp = !showHelp"
+          >
+            <span class="i-lucide-info size-3.5 flex-shrink-0" />
+          </button>
+        </span>
       </span>
       <Switch
+        class="flex-shrink-0"
         :model-value="isLead"
         :disabled="isLocked"
         :aria-label="t('CRM_LEADS.CONTACT.LABEL')"

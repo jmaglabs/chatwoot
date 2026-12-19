@@ -17,6 +17,9 @@ import ContactConversations from './ContactConversations.vue';
 import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
+import ContactLeadToggle from './contact/ContactLeadToggle.vue';
+import ContactOptOutToggle from './contact/ContactOptOutToggle.vue';
+import ContactMarksSummary from './contact/ContactMarksSummary.vue';
 import ExternalLookupBadge from './contact/externalLookup/ExternalLookupBadge.vue';
 import ExternalLookupSection from './contact/externalLookup/ExternalLookupSection.vue';
 import UnverifiedVisitorBadge from 'dashboard/components-next/Conversation/UnverifiedVisitorBadge.vue';
@@ -312,7 +315,39 @@ onMounted(() => {
       >
         <template #item="{ element }">
           <div
-            v-if="element.name === 'conversation_actions'"
+            v-if="element.name === 'contact_marks' && contact.id"
+            data-testid="contact-marks-section"
+          >
+            <AccordionItem
+              :title="$t('CONTACT_PANEL.MARKS')"
+              :is-open="isContactSidebarItemOpen('is_contact_marks_open')"
+              compact
+              @toggle="
+                value => toggleSidebarUIState('is_contact_marks_open', value)
+              "
+            >
+              <template
+                v-if="!isContactSidebarItemOpen('is_contact_marks_open')"
+                #button
+              >
+                <ContactMarksSummary
+                  :contact-id="contact.id"
+                  :show-lead="isModuleOn(FEATURE_FLAGS.CRM_LEADS)"
+                />
+              </template>
+              <div
+                class="flex flex-col overflow-hidden divide-y rounded-b-lg divide-n-weak"
+              >
+                <ContactLeadToggle
+                  v-if="isModuleOn(FEATURE_FLAGS.CRM_LEADS)"
+                  :contact-id="contact.id"
+                />
+                <ContactOptOutToggle :contact-id="contact.id" />
+              </div>
+            </AccordionItem>
+          </div>
+          <div
+            v-else-if="element.name === 'conversation_actions'"
             class="conversation--actions"
           >
             <AccordionItem
