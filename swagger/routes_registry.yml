@@ -300,8 +300,6 @@ original:
       - GET /api/v1/accounts/:account_id/integrations/apps/:id
       - GET /api/v1/accounts/:account_id/integrations/hooks/:id
       - DELETE /api/v1/accounts/:account_id/integrations/slack
-      - POST /api/v1/accounts/:account_id/integrations/dyte/create_a_meeting
-      - POST /api/v1/accounts/:account_id/integrations/dyte/add_participant_to_meeting
       - GET /api/v1/accounts/:account_id/integrations/shopify/orders
       - DELETE /api/v1/accounts/:account_id/integrations/shopify
       - DELETE /api/v1/accounts/:account_id/integrations/linear
