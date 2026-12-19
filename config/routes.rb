@@ -138,6 +138,7 @@ Rails.application.routes.draw do
             resources :ai_mcp_accesses, only: [:index, :create, :update, :destroy]
             resources :ai_tools, only: [:index, :show, :create, :update, :destroy] do
               post :test, on: :collection
+              post :discover, on: :collection
             end
             resources :ai_handoffs, only: [:index] do
               get :summary, on: :collection

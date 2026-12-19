@@ -2,7 +2,7 @@
   "CRM_AI_TOOLS": {
     "SIDEBAR": "Ferramentas",
     "TITLE": "Ferramentas",
-    "DESCRIPTION": "Ligue os agentes de IA a outros sistemas: cadastre um endereço de API, diga o que ele faz e escolha no agente quais ferramentas ele pode usar.",
+    "DESCRIPTION": "Ligue os agentes de IA a outros sistemas: cadastre um endereço de API ou um servidor MCP, diga o que ele faz e escolha no agente quais ferramentas ele pode usar.",
     "LOAD_ERROR": "Não foi possível carregar as ferramentas.",
     "ENCRYPTION_OFF": "A criptografia não está configurada neste servidor. Dá para cadastrar ferramentas sem autenticação, mas não dá para guardar tokens. Fale com o administrador.",
     "LIST": {
@@ -17,7 +17,9 @@
       "DELETE": "Apagar",
       "DELETED": "Ferramenta apagada.",
       "OFF": "Desligada",
-      "SWITCH": "Ligar ou desligar {name}"
+      "SWITCH": "Ligar ou desligar {name}",
+      "MCP_BADGE": "Servidor MCP",
+      "MCP_ADDRESS": "{url} · ferramentas liberadas: {count}"
     },
     "STATUS": {
       "TURNED_ON": "Ferramenta ligada.",
@@ -27,6 +29,12 @@
       "NONE": "Sem autenticação",
       "BEARER": "Token Bearer",
       "HEADER": "Chave de API num cabeçalho"
+    },
+    "KINDS": {
+      "HTTP": "API de outro sistema",
+      "HTTP_HELP": "Um endereço com token Bearer ou chave. Você diz o que ele faz e quais dados a IA preenche.",
+      "MCP": "Servidor MCP",
+      "MCP_HELP": "Um servidor MCP remoto (HTTP). Ele informa as ferramentas que tem e você escolhe quais a IA pode usar."
     },
     "FORM": {
       "NEW_TITLE": "Nova ferramenta",
@@ -60,6 +68,11 @@
       "CREATED": "Ferramenta criada. Agora escolha no agente quem pode usar.",
       "SAVED": "Ferramenta salva.",
       "CREATE_HELP": "Depois de criar, escolha no formulário de cada agente, em Ferramentas, quem pode usar.",
+      "KIND": "Tipo",
+      "SERVER": "Como conectar ao servidor",
+      "MCP_URL": "Endereço do servidor MCP",
+      "MCP_URL_PLACEHOLDER": "https://mcp.exemplo.com/mcp",
+      "MCP_URL_HELP": "O endereço do servidor MCP remoto, por HTTP. Só endereços https e de fora da rede interna.",
       "ERRORS": {
         "NAME": "Dê um nome para a ferramenta.",
         "DESCRIPTION": "Explique quando a IA deve usar a ferramenta.",
@@ -69,7 +82,10 @@
         "BODY": "O corpo precisa ser um JSON válido.",
         "PLACEHOLDER": "O endereço ou o corpo usa um parâmetro que não foi criado.",
         "HEADER": "Informe o nome do cabeçalho da chave.",
-        "SECRET": "Informe o token ou a chave."
+        "SECRET": "Informe o token ou a chave.",
+        "MCP_URL": "O endereço do servidor MCP não pode ter parâmetros entre chaves.",
+        "MCP_TOOLS": "Liste as ferramentas do servidor e escolha pelo menos uma.",
+        "MCP_TOOLS_MANY": "Escolha no máximo 15 ferramentas do servidor."
       }
     },
     "PARAMETERS": {
@@ -118,6 +134,7 @@
       "UNAUTHORIZED": "O sistema recusou o token ou a chave",
       "RATE_LIMITED": "O sistema recusou por excesso de chamadas",
       "SERVER_ERROR": "O sistema deu erro do lado dele",
+      "PROTOCOL": "O servidor não respondeu como um servidor MCP",
       "INTERNAL": "Erro no nosso sistema ao chamar",
       "LIMIT": "Passou do limite de chamadas por resposta",
       "SIMULATED": "Só simulada, porque é um teste",
@@ -135,12 +152,27 @@
       "MODE": "Como pode usar {name}",
       "MODE_HELP": "Só consulta: usa quando precisar. Pode executar ação: antes de executar, conta ao cliente o que vai fazer e espera um sim.",
       "LIMIT": "Até {max} ferramentas por agente.",
-      "LOAD_ERROR": "Não foi possível carregar as ferramentas."
+      "LOAD_ERROR": "Não foi possível carregar as ferramentas.",
+      "MCP": "Servidor MCP · ferramentas liberadas: {count}. O modo vale para todas. Em Só consulta, ferramenta sem o selo Só leitura pede o sim do cliente antes."
     },
     "RUN": {
       "STEP": "Chamou a ferramenta {tool} ({mode}): {status}.",
       "STEP_BY": "{agent} chamou a ferramenta {tool} ({mode}): {status}.",
       "FAILED": "Uma ferramenta de outro sistema falhou. Na conversa real, o agente avisaria o cliente e chamaria uma pessoa."
+    },
+    "MCP": {
+      "TITLE": "Ferramentas do servidor",
+      "HELP": "Clique em Listar para ver o que o servidor oferece, com o endereço e o token do formulário. Não salva nada e não executa nenhuma ferramenta. Marque só as que a IA pode usar.",
+      "LIST": "Listar ferramentas",
+      "RELIST": "Listar de novo",
+      "COUNT": "Escolhidas: {count} de {max}",
+      "FOUND": "Ferramentas encontradas: {count}",
+      "EMPTY": "Nenhuma ferramenta escolhida ainda.",
+      "READ_ONLY": "Só leitura",
+      "PARAMS": "Dados que a IA preenche: {names}",
+      "REQUIRED_HINT": "(* obrigatório)",
+      "TOO_LARGE": "A descrição desta ferramenta é grande demais para a IA. Não dá para escolher.",
+      "GONE": "O servidor não tem mais esta ferramenta. Desmarque e salve."
     }
   }
 }

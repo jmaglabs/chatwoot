@@ -28,5 +28,22 @@ FactoryBot.define do
       auth_type { 'none' }
       secret { nil }
     end
+
+    # A remote MCP server with two allowed tools (spec/support/crm_ai_mcp_server.rb plays it).
+    trait :mcp do
+      kind { 'mcp' }
+      sequence(:name) { |n| "Servidor de pedidos #{n}" }
+      description { 'Sistema de pedidos da loja.' }
+      url { 'https://mcp.example.com/mcp' }
+      parameters { [] }
+      mcp_tools do
+        [{ 'name' => 'get_order', 'description' => 'Consulta um pedido pelo número.', 'read_only' => true,
+           'input_schema' => { 'type' => 'object', 'properties' => { 'order_id' => { 'type' => 'string' } }, 'required' => ['order_id'] } },
+         { 'name' => 'cancel_order', 'description' => 'Cancela um pedido.',
+           'input_schema' => { 'type' => 'object',
+                               'properties' => { 'order_id' => { 'type' => 'string' }, 'reason' => { 'type' => 'string' } },
+                               'required' => ['order_id'] } }]
+      end
+    end
   end
 end

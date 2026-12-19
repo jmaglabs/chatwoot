@@ -1,4 +1,7 @@
 // Tools of other systems (CrmAiTool): the form of Agente de IA > Ferramentas.
+// kind "http": one API address; kind "mcp": a remote MCP server, with the tools of
+// the server the administrator allowed (mcp_tools).
+import { schemaParams } from 'dashboard/components-next/captain/pageComponents/mcpServer/mcpTools';
 
 // The same limits of the server.
 export const TOOL_LIMITS = {
@@ -10,7 +13,10 @@ export const TOOL_LIMITS = {
   BODY_TEMPLATE: 4000,
   SECRET: 2000,
   HEADER_NAME: 80,
+  MCP_TOOLS: 15,
 };
+
+export const KINDS = ['http', 'mcp'];
 
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 export const BODY_METHODS = ['POST', 'PUT', 'PATCH'];
@@ -38,7 +44,8 @@ export const emptyParameter = () => ({
   description: '',
 });
 
-export const emptyTool = () => ({
+export const emptyTool = (kind = 'http') => ({
+  kind,
   name: '',
   description: '',
   http_method: 'GET',
@@ -48,11 +55,12 @@ export const emptyTool = () => ({
   secret: '',
   parameters: [],
   body_template: '',
+  mcp_tools: [],
 });
 
 // The secret never comes back: the field starts blank and blank keeps it.
 export const formFromTool = tool => ({
-  ...emptyTool(),
+  ...emptyTool(tool.kind || 'http'),
   name: tool.name || '',
   description: tool.description || '',
   http_method: tool.http_method || 'GET',
@@ -67,20 +75,52 @@ export const formFromTool = tool => ({
     description: item.description || '',
   })),
   body_template: tool.body_template || '',
+  mcp_tools: (tool.mcp_tools || []).map(item => ({ ...item })),
 });
 
 export const hasBody = method => BODY_METHODS.includes(method);
 
+// A tool of a server MCP as it is saved: what the server said when it was chosen.
+export const mcpEntry = item => ({
+  name: item.name,
+  description: item.description || '',
+  input_schema: item.input_schema || {},
+  read_only: Boolean(item.read_only),
+});
+
+// The parameters of a tool of a server MCP, for the screen.
+export const mcpParams = item => schemaParams(item?.input_schema);
+
+const authOf = form => ({
+  auth_type: form.auth_type,
+  auth_header_name:
+    form.auth_type === 'header' ? form.auth_header_name.trim() : null,
+});
+
+const withSecret = (form, tool) => {
+  const secret = form.auth_type === 'none' ? '' : form.secret.trim();
+  return secret ? { ...tool, secret } : tool;
+};
+
 // What is sent to the server. The secret only when it was typed.
 export const buildTool = form => {
+  if (form.kind === 'mcp') {
+    return withSecret(form, {
+      kind: 'mcp',
+      name: form.name.trim(),
+      description: form.description.trim(),
+      url: form.url.trim(),
+      ...authOf(form),
+      mcp_tools: form.mcp_tools.map(mcpEntry),
+    });
+  }
   const tool = {
+    kind: 'http',
     name: form.name.trim(),
     description: form.description.trim(),
     http_method: form.http_method,
     url: form.url.trim(),
-    auth_type: form.auth_type,
-    auth_header_name:
-      form.auth_type === 'header' ? form.auth_header_name.trim() : null,
+    ...authOf(form),
     parameters: form.parameters
       .filter(item => item.name.trim())
       .map(item => ({
@@ -91,8 +131,7 @@ export const buildTool = form => {
       })),
     body_template: hasBody(form.http_method) ? form.body_template.trim() : '',
   };
-  const secret = form.auth_type === 'none' ? '' : form.secret.trim();
-  return secret ? { ...tool, secret } : tool;
+  return withSecret(form, tool);
 };
 
 // Names used by {{name}} in a text.
@@ -110,12 +149,32 @@ const isJson = text => {
   }
 };
 
+const authProblem = (form, hasSavedSecret) => {
+  if (form.auth_type === 'header' && !form.auth_header_name.trim()) {
+    return 'HEADER';
+  }
+  if (form.auth_type !== 'none' && !form.secret.trim() && !hasSavedSecret) {
+    return 'SECRET';
+  }
+  return '';
+};
+
+const mcpProblem = (form, hasSavedSecret) => {
+  if (form.url.includes('{{')) return 'MCP_URL';
+  const auth = authProblem(form, hasSavedSecret);
+  if (auth) return auth;
+  if (!form.mcp_tools.length) return 'MCP_TOOLS';
+  if (form.mcp_tools.length > TOOL_LIMITS.MCP_TOOLS) return 'MCP_TOOLS_MANY';
+  return '';
+};
+
 // Key of CRM_AI_TOOLS.FORM.ERRORS for the first problem the screen can see,
 // or ''. The server checks everything again (and the address in more depth).
 export const toolProblem = (form, { hasSavedSecret = false } = {}) => {
   if (!form.name.trim()) return 'NAME';
   if (!form.description.trim()) return 'DESCRIPTION';
   if (!/^https?:\/\/\S+$/i.test(form.url.trim())) return 'URL';
+  if (form.kind === 'mcp') return mcpProblem(form, hasSavedSecret);
   if (form.parameters.some(item => !isParameterNameValid(item.name))) {
     return 'PARAMETER_NAME';
   }
@@ -125,13 +184,7 @@ export const toolProblem = (form, { hasSavedSecret = false } = {}) => {
   if (body && !isJson(body)) return 'BODY';
   const used = [...placeholdersIn(form.url), ...placeholdersIn(body)];
   if (used.some(name => !names.includes(name))) return 'PLACEHOLDER';
-  if (form.auth_type === 'header' && !form.auth_header_name.trim()) {
-    return 'HEADER';
-  }
-  if (form.auth_type !== 'none' && !form.secret.trim() && !hasSavedSecret) {
-    return 'SECRET';
-  }
-  return '';
+  return authProblem(form, hasSavedSecret);
 };
 
 // Example values of the test: one per parameter, kept when the list changes.
@@ -156,6 +209,7 @@ export const TOOL_STATUSES = [
   'unauthorized',
   'rate_limited',
   'server_error',
+  'protocol',
   'internal',
   'limit',
   'simulated',

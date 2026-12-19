@@ -51,16 +51,12 @@ class Crm::AiTools::HttpRequest
   def headers
     list = { 'Accept' => 'application/json, text/plain;q=0.9, */*;q=0.1' }
     list['Content-Type'] = 'application/json' if @tool.body?
-    case @tool.auth_type
-    when 'bearer' then list['Authorization'] = "Bearer #{@tool.secret}"
-    when 'header' then list[@tool.auth_header_name] = @tool.secret.to_s
-    end
-    list
+    list.merge(@tool.auth_headers)
   end
 
   # Headers that must not follow a redirect to another server.
   def sensitive
-    @tool.auth_type == 'header' ? [@tool.auth_header_name] : []
+    @tool.sensitive_headers
   end
 
   private
