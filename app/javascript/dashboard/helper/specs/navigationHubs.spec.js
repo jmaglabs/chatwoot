@@ -78,6 +78,21 @@ describe('navigationHubs', () => {
     expect(hubRouteNames('settings')).toContain('google_ads_settings');
   });
 
+  it('lists the follow-ups in the CRM hub, next to the reminders', () => {
+    const [day, prep] = hubSections('crm');
+    const dayKeys = day.items.map(i => i.key);
+    expect(dayKeys.indexOf('FOLLOWUP_QUEUE')).toBe(
+      dayKeys.indexOf('REMINDERS') + 1
+    );
+    expect(prep.items.map(i => i.key)).toContain('FOLLOWUPS');
+    const aiKeys = NAV_HUB_ITEMS.filter(i => i.hub === 'ai').map(i => i.key);
+    expect(aiKeys).not.toContain('FOLLOWUPS');
+    expect(aiKeys).not.toContain('FOLLOWUP_QUEUE');
+    expect(hubRouteNames('crm')).toContain('crm_followups');
+    expect(hubRouteNames('crm')).toContain('crm_followup_queue');
+    expect(hubRouteNames('ai')).not.toContain('crm_followup_queue');
+  });
+
   it('gives a screen listed in two hubs to the first hub only', () => {
     expect(hubRouteNames('crm')).toContain('labels_list');
     expect(hubRouteNames('settings')).not.toContain('labels_list');
