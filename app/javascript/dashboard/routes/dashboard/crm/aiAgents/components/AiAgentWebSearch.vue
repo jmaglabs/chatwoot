@@ -37,9 +37,7 @@ const choiceLabel = choice =>
 
 const state = computed(() => webSearchState(form.value, props.aiSettings));
 
-const services = computed(
-  () => props.aiSettings?.web_search?.providers || []
-);
+const services = computed(() => props.aiSettings?.web_search?.providers || []);
 const usableServices = computed(() =>
   services.value.filter(item => item.key_present && item.enabled)
 );

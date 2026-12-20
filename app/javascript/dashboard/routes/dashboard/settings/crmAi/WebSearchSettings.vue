@@ -56,7 +56,9 @@ watch(
 );
 
 const providers = computed(() => props.webSearch.providers || []);
-const maxLimit = computed(() => props.webSearch.max_per_conversation_limit || 50);
+const maxLimit = computed(
+  () => props.webSearch.max_per_conversation_limit || 50
+);
 const usable = computed(() =>
   providers.value.filter(item => item.key_present && item.enabled)
 );
@@ -259,9 +261,7 @@ const save = async () => {
               </option>
             </select>
           </label>
-          <p
-            class="mb-0 text-xs break-words sm:col-span-2 text-n-slate-11"
-          >
+          <p class="mb-0 text-xs break-words sm:col-span-2 text-n-slate-11">
             {{ t('CRM_AI.WEB_SEARCH.ORDER_HELP') }}
           </p>
           <label class="flex flex-col min-w-0 gap-1 text-sm text-n-slate-12">
