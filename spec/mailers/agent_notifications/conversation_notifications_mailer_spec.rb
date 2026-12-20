@@ -240,7 +240,7 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
 
       expect(mail.subject).to eq("New case in conversation ##{conversation.display_id}: <b>Preço</b> do atacado")
       expect(mail.to).to eq([agent.email])
-      expect(body).to include("/app/accounts/#{account.id}/crm/alerts/cases/#{support_case.id}")
+      expect(body).to include("/app/accounts/#{account.id}/crm/attendance/cases/#{support_case.id}")
       expect(body).to include('&lt;b&gt;Preço&lt;/b&gt; do atacado', 'Confirmar &lt;i&gt;o&lt;/i&gt; preço')
       expect(body).not_to include('<b>Preço</b>')
     end

@@ -34,7 +34,6 @@ const ROUTES = {
   campaigns_whatsapp_index: ADMIN,
   campaigns_livechat_index: ADMIN,
   campaigns_sms_index: ADMIN,
-  crm_alerts: EVERYONE,
   crm_attendance: EVERYONE,
   twilio_dialer: EVERYONE,
   call_log: EVERYONE,
@@ -232,7 +231,6 @@ describe('Sidebar sections', () => {
       'Portals',
     ]);
     expect(itemsOf(wrapper, 'ai')).toEqual([
-      'CRM Alerts',
       'CRM AI Agents',
       'CRM AI Routers',
       'CRM AI Tools',
@@ -257,6 +255,19 @@ describe('Sidebar sections', () => {
       'Call Reports',
       'See all analysis',
     ]);
+  });
+
+  it('shows the AI alerts nobody took on Atendimento, the one page for them', async () => {
+    const wrapper = await mountSidebar({ role: 'agent' });
+    const attendance = groupNamed(wrapper, 'CRM Attendance');
+    expect(attendance.props('getterKeys')).toEqual({
+      count: 'crmAlerts/getOpenCount',
+    });
+    expect(attendance.props('activeOn')).toEqual([
+      'crm_attendance',
+      'crm_attendance_case',
+    ]);
+    expect(groupNamed(wrapper, 'CRM Alerts')).toBeUndefined();
   });
 
   it('lights up the right AI item on each AI screen', async () => {
@@ -294,7 +305,6 @@ describe('Sidebar sections', () => {
   it('hides the AI items when the AI agents resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
     expect(itemsOf(wrapper, 'ai')).toEqual([
-      'CRM Alerts',
       'CRM Chatbots',
       'CRM Followups',
       'See all ai',
@@ -350,11 +360,7 @@ describe('Sidebar sections', () => {
   it('hides a section with no screen the user may open', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
     expect(sectionNames(wrapper)).toEqual(['service', 'crm', 'ai']);
-    expect(itemsOf(wrapper, 'ai')).toEqual([
-      'CRM Alerts',
-      'CRM Followups',
-      'See all ai',
-    ]);
+    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Followups', 'See all ai']);
     // Agents go straight to the queue: the flows are for administrators.
     expect(groupNamed(wrapper, 'CRM Followups').props('to')).toMatchObject({
       name: 'crm_followup_queue',

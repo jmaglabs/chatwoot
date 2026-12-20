@@ -13,7 +13,7 @@ import { apiErrorMessage } from '../aiAgents/helpers';
 import { ACTION_CLASS, LABEL_CLASS } from './alertActions';
 
 // Inside a conversation where the AI is quiet (it passed the conversation to
-// people, or a person answered): as in the Central de alertas, "Assumir" while
+// people, or a person answered): as in Atendimento, "Assumir" while
 // nobody has it, and "Devolver à IA com orientação" (always with a text, there
 // is no giving back without guidance). Nothing shows when the
 // account has no AI agents or the person cannot see the alerts of the inbox.

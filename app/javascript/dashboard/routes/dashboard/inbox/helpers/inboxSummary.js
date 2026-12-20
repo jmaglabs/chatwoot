@@ -6,7 +6,7 @@
 // alerts, calls, AI runs) and open that page with the same filter instead.
 
 import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
-import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
+import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import { ROUTES as AI_ROUTES } from 'dashboard/routes/dashboard/crm/aiAgents/helpers';
 import { WEBMAIL_ROUTES } from 'dashboard/routes/dashboard/webmail/helpers/folders';
 import { DEFAULT_INBOX_TAB } from './inboxFilters';
@@ -81,7 +81,7 @@ export const SUMMARY_TILES = [
     key: 'ai_alerts',
     icon: 'i-lucide-bot',
     color: 'text-n-ruby-11',
-    page: { name: ALERTS_ROUTE },
+    page: { name: ATTENDANCE_ROUTE },
     count: summary => summary?.ai_alerts,
   },
   {

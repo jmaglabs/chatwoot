@@ -211,8 +211,8 @@
       "EMPTY": "Nenhum agente de IA ainda",
       "EMPTY_HINT": "Crie um agente de IA para responder clientes e veja aqui o que ele fez.",
       "OPEN_AGENTS": "Abrir Agentes de IA",
-      "OPEN_ALERTS": "Abrir Central de alertas",
-      "OPEN_CASES": "Ver casos na Central de alertas"
+      "OPEN_ALERTS": "Abrir o Atendimento",
+      "OPEN_CASES": "Ver casos no Atendimento"
     },
     "CALLS": {
       "TITLE": "Ligações",

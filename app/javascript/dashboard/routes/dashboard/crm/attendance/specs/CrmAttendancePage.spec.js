@@ -1,29 +1,53 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { ref } from 'vue';
 import CrmAttendanceAPI from 'dashboard/api/crmAttendance';
+import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import CrmRadarAPI from 'dashboard/api/crmRadar';
+import SupportCasesAPI from 'dashboard/api/supportCases';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAttendancePage from '../CrmAttendancePage.vue';
 import CrmTransferDialog from '../CrmTransferDialog.vue';
 
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   push: vi.fn(),
-  isAdmin: { value: false },
-  query: {},
+  replace: vi.fn(),
+  dispatch: vi.fn(),
+  route: null,
+  isAdmin: null,
   userId: 7,
   openReminder: vi.fn(),
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
-vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mocks.push }),
-  useRoute: () => ({ query: mocks.query }),
-}));
+vi.mock('vue-router', async () => {
+  const { reactive } = await vi.importActual('vue');
+  mocks.route = reactive({ query: {} });
+  return {
+    useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
+    useRoute: () => mocks.route,
+  };
+});
 vi.mock('dashboard/composables/store', async () => {
   const { computed } = await import('vue');
-  return { useMapGetter: () => computed(() => mocks.userId) };
+  return {
+    useStore: () => ({ dispatch: mocks.dispatch }),
+    useMapGetter: () => computed(() => mocks.userId),
+  };
 });
 vi.mock('dashboard/api/crmRadar', () => ({ default: { list: vi.fn() } }));
+vi.mock('dashboard/api/crmAiAgents', () => ({
+  default: {
+    getHandoffs: vi.fn(),
+    acknowledgeHandoff: vi.fn(),
+    getBudgetAlerts: vi.fn(),
+    acknowledgeBudgetAlert: vi.fn(),
+  },
+}));
+vi.mock('dashboard/api/supportCases', () => ({
+  default: { list: vi.fn(), acknowledge: vi.fn() },
+}));
 vi.mock(
   'dashboard/components-next/ConversationReminders/ReminderDialog.vue',
   () => ({
@@ -35,9 +59,11 @@ vi.mock(
     },
   })
 );
-vi.mock('dashboard/composables/useAdmin', () => ({
-  useAdmin: () => ({ isAdmin: mocks.isAdmin }),
-}));
+vi.mock('dashboard/composables/useAdmin', async () => {
+  const { ref: vueRef } = await vi.importActual('vue');
+  mocks.isAdmin = vueRef(false);
+  return { useAdmin: () => ({ isAdmin: mocks.isAdmin }) };
+});
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountId: ref(1),
@@ -52,11 +78,28 @@ vi.mock('dashboard/api/crmAttendance', () => ({
     transfer: vi.fn(),
   },
 }));
+vi.mock('../../alerts/CaseReminderSettings.vue', () => ({
+  default: { template: '<div data-testid="case-reminders" />' },
+}));
+vi.mock('../../alerts/GiveBackGuidanceDialog.vue', () => ({
+  default: {
+    emits: ['done', 'failed'],
+    data: () => ({ target: null }),
+    methods: {
+      open(target) {
+        this.target = target;
+      },
+    },
+    template:
+      '<div v-if="target" data-testid="fake-guidance" :data-kind="target.kind" :data-id="target.id" :data-conversation="target.conversationId" :data-question="target.question" :data-summary="target.summary"><button data-testid="fake-guidance-done" @click="$emit(\'done\', target)" /></div>',
+  },
+}));
 
 vi.mock('../../components/CrmPageLayout.vue', () => ({
   default: {
     props: ['title', 'description'],
-    template: '<main><h1>{{ title }}</h1><slot name="tabs" /><slot /></main>',
+    template:
+      '<main><h1>{{ title }}</h1><slot name="actions" /><slot name="tabs" /><slot /></main>',
   },
 }));
 vi.mock('dashboard/components-next/tabbar/TabBar.vue', () => ({
@@ -111,6 +154,48 @@ const listResponse = (
   data: { meta: { counts, per_page: 25, page: 1 }, payload },
 });
 
+const handoff = (overrides = {}) => ({
+  id: 11,
+  reason: 'customer_asked',
+  status: 'open',
+  summary: 'Quer falar com vendas',
+  pending_question: 'Tem o tamanho G?',
+  agent_name: 'Luna',
+  acknowledged_by_name: null,
+  acknowledged_at: null,
+  created_at: '2026-12-17T10:00:00Z',
+  ...overrides,
+});
+
+const supportCase = (overrides = {}) => ({
+  id: 7,
+  title: 'Trocar o tamanho do pedido',
+  details: 'Pediu M, quer G',
+  status: 'open',
+  waiting_on: null,
+  attention: null,
+  pending_question: 'Dá para trocar o tamanho?',
+  pilot_origin: false,
+  agent_name: 'Luna',
+  acknowledged_by_name: null,
+  acknowledged_at: null,
+  created_at: '2026-12-17T11:00:00Z',
+  ...overrides,
+});
+
+const budgetRow = (overrides = {}) => ({
+  id: 3,
+  status: 'open',
+  percent: 80,
+  month: '2026-12-01',
+  budget_cents: 2500,
+  spent_cents: 2000.5,
+  acknowledged_by_name: null,
+  acknowledged_at: null,
+  created_at: '2026-12-17T12:00:00Z',
+  ...overrides,
+});
+
 const mounted = [];
 
 const mountPage = async () => {
@@ -126,11 +211,16 @@ const mountPage = async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.isAdmin.value = false;
-  mocks.query = {};
+  mocks.route.query = {};
+  mocks.replace.mockImplementation(({ query }) => {
+    mocks.route.query = query;
+  });
   CrmAttendanceAPI.list.mockResolvedValue(listResponse([row()]));
+  CrmAiAgentsAPI.getBudgetAlerts.mockResolvedValue({ data: { payload: [] } });
 });
 
 afterEach(() => {
+  // Unmounting removes the bus listeners, so tests do not leak into others.
   mounted.splice(0).forEach(wrapper => wrapper.unmount());
   vi.useRealTimers();
 });
@@ -367,7 +457,7 @@ describe('CrmAttendancePage', () => {
     });
 
     it('opens on Atrasadas from the old radar link, with 24 h', async () => {
-      mocks.query = { tab: 'late' };
+      mocks.route.query = { tab: 'late' };
       const wrapper = await mountPage();
 
       expect(CrmAttendanceAPI.list).not.toHaveBeenCalled();
@@ -408,7 +498,7 @@ describe('CrmAttendancePage', () => {
     });
 
     it('offers Lembrar on every row, Assumir when nobody has it and Transferir on mine', async () => {
-      mocks.query = { tab: 'late' };
+      mocks.route.query = { tab: 'late' };
       const wrapper = await mountPage();
       const rows = wrapper.findAll('[data-testid="attendance-row"]');
       const has = (rowWrapper, id) =>
@@ -433,24 +523,566 @@ describe('CrmAttendancePage', () => {
 
     it('lets administrators transfer any late conversation', async () => {
       mocks.isAdmin.value = true;
-      mocks.query = { tab: 'late' };
+      mocks.route.query = { tab: 'late' };
       const wrapper = await mountPage();
 
+      // The first one also has Lembrar and Assumir: Transferir is in its "…".
       expect(
         wrapper.findAll('[data-testid="attendance-transfer"]')
-      ).toHaveLength(3);
+      ).toHaveLength(2);
+      expect(wrapper.findAll('[data-testid="attendance-more"]')).toHaveLength(
+        1
+      );
     });
 
     it('shows the radar empty state with a hint', async () => {
       CrmRadarAPI.list.mockResolvedValue({
         data: { payload: [], next_page: null },
       });
-      mocks.query = { tab: 'late' };
+      mocks.route.query = { tab: 'late' };
       const wrapper = await mountPage();
 
       expect(wrapper.find('[data-testid="attendance-empty"]').exists()).toBe(
         true
       );
     });
+  });
+});
+
+describe('Atendimento with the AI alerts merged in', () => {
+  const alertCard = (overrides = {}) =>
+    row({
+      ai_paused_reason: 'customer_asked',
+      handoff: handoff(),
+      cases: [supportCase(), supportCase({ id: 8, title: 'Nota fiscal' })],
+      ...overrides,
+    });
+
+  const actionIds = card =>
+    card
+      .findAll('[data-testid="attendance-actions"] button')
+      .map(button => button.attributes('data-testid'));
+
+  it('shows the conversation once, with its handoff and cases on the card', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
+    const wrapper = await mountPage();
+
+    const cards = wrapper.findAll('[data-testid="attendance-row"]');
+    expect(cards).toHaveLength(1);
+    const card = cards[0];
+    expect(card.attributes('data-alert')).toBe('true');
+    expect(card.find('[data-testid="attendance-type-handoff"]').exists()).toBe(
+      true
+    );
+    expect(card.find('[data-testid="attendance-type-case"]').text()).toContain(
+      '2'
+    );
+    const questions = card.findAll('[data-testid="attendance-question"]');
+    expect(questions.map(item => item.text())).toEqual([
+      expect.stringContaining('Tem o tamanho G?'),
+      expect.stringContaining('Dá para trocar o tamanho?'),
+      expect.stringContaining('Dá para trocar o tamanho?'),
+    ]);
+    expect(card.find('[data-testid="attendance-handoff-summary"]').text()).toBe(
+      'Quer falar com vendas'
+    );
+    expect(card.find('[data-testid="attendance-ai-passed"]').text()).toContain(
+      'Luna'
+    );
+    const titles = card
+      .findAllComponents(RouterLinkStub)
+      .filter(link =>
+        link.attributes('data-testid')?.startsWith('attendance-case-title')
+      );
+    expect(titles.map(link => link.props('to'))).toEqual([
+      { name: 'crm_attendance_case', params: { caseId: 7 } },
+      { name: 'crm_attendance_case', params: { caseId: 8 } },
+    ]);
+  });
+
+  it('offers Assumir and Devolver com orientação side by side, never giving back without it', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+
+    expect(actionIds(card)).toEqual(['attendance-take', 'attendance-guide']);
+    expect(
+      card.get('[data-testid="attendance-take"]').attributes('data-kind')
+    ).toBe('handoff');
+    expect(
+      card.get('[data-testid="attendance-guide"]').attributes('data-kind')
+    ).toBe('handoff');
+    expect(card.text()).not.toContain('CRM_ALERTS.GIVE_BACK');
+  });
+
+  it('takes the handoff and opens the conversation', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
+    CrmAiAgentsAPI.acknowledgeHandoff.mockResolvedValue({});
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="attendance-take"]').trigger('click');
+    await flushPromises();
+
+    expect(CrmAiAgentsAPI.acknowledgeHandoff).toHaveBeenCalledWith(11);
+    expect(CrmAttendanceAPI.take).not.toHaveBeenCalled();
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_ALERTS.ATTENDED');
+    expect(mocks.push).toHaveBeenCalledWith({
+      name: 'inbox_conversation',
+      params: { conversation_id: 42 },
+    });
+  });
+
+  it('takes the open case when there is no handoff, and opens the case', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard({ handoff: null, ai_paused_reason: null })])
+    );
+    SupportCasesAPI.acknowledge.mockResolvedValue({});
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+
+    expect(
+      card.get('[data-testid="attendance-guide"]').attributes('data-kind')
+    ).toBe('case');
+    await card.get('[data-testid="attendance-take"]').trigger('click');
+    await flushPromises();
+
+    expect(SupportCasesAPI.acknowledge).toHaveBeenCalledWith(7);
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_ALERTS.CASE_TAKEN');
+    expect(mocks.push).toHaveBeenCalledWith({
+      name: 'crm_attendance_case',
+      params: { caseId: 7 },
+    });
+  });
+
+  it('warns and refreshes when the alert was taken meanwhile', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
+    CrmAiAgentsAPI.acknowledgeHandoff.mockRejectedValue({
+      response: { data: { message: 'Já foi assumido.' } },
+    });
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="attendance-take"]').trigger('click');
+    await flushPromises();
+
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.alert).toHaveBeenCalledWith('Já foi assumido.');
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the guidance with what the AI could not answer, and refreshes when done', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="attendance-guide"]').trigger('click');
+    const dialog = wrapper.get('[data-testid="fake-guidance"]');
+    expect(dialog.attributes()).toMatchObject({
+      'data-kind': 'handoff',
+      'data-id': '11',
+      'data-conversation': '42',
+      'data-question': 'Tem o tamanho G?',
+      'data-summary': 'Quer falar com vendas',
+    });
+
+    await dialog.get('[data-testid="fake-guidance-done"]').trigger('click');
+    await flushPromises();
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers a case with its details, and skips cases that cannot take an answer now', async () => {
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({
+          handoff: null,
+          cases: [
+            supportCase({ waiting_on: 'customer' }),
+            supportCase({ id: 8, status: 'acknowledged' }),
+          ],
+        }),
+        alertCard({
+          id: 43,
+          handoff: null,
+          cases: [supportCase({ id: 9, pilot_origin: true })],
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const [first, second] = wrapper.findAll('[data-testid="attendance-row"]');
+
+    expect(second.find('[data-testid="attendance-guide"]').exists()).toBe(
+      false
+    );
+    await first.get('[data-testid="attendance-guide"]').trigger('click');
+    expect(
+      wrapper.get('[data-testid="fake-guidance"]').attributes()
+    ).toMatchObject({
+      'data-kind': 'case',
+      'data-id': '8',
+      'data-summary': 'Pediu M, quer G',
+    });
+  });
+
+  it('puts Transferir in the "…" menu when the card has two actions', async () => {
+    mocks.isAdmin.value = true;
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard(), row({ id: 43 })])
+    );
+    CrmAttendanceAPI.targets.mockResolvedValue({
+      data: { agents: [{ id: 8, name: 'Ana' }], teams: [] },
+    });
+    const wrapper = await mountPage();
+    const [merged, plain] = wrapper.findAll('[data-testid="attendance-row"]');
+
+    expect(plain.find('[data-testid="attendance-transfer"]').exists()).toBe(
+      true
+    );
+    expect(plain.find('[data-testid="attendance-more"]').exists()).toBe(false);
+    expect(merged.find('[data-testid="attendance-transfer"]').exists()).toBe(
+      false
+    );
+    const more = merged.get('[data-testid="attendance-more"]');
+    expect(more.attributes('aria-label')).toBe('CRM_ATTENDANCE.MORE');
+    expect(more.attributes('aria-expanded')).toBe('false');
+
+    await more.trigger('click');
+    expect(more.attributes('aria-expanded')).toBe('true');
+    await merged
+      .get(
+        '[data-testid="attendance-menu"] [data-testid="attendance-transfer"]'
+      )
+      .trigger('click');
+    await flushPromises();
+
+    expect(CrmAttendanceAPI.targets).toHaveBeenCalledWith(42);
+    expect(merged.find('[data-testid="attendance-menu"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="dialog"]').exists()).toBe(true);
+  });
+
+  it('shows who attended the handoff on Minhas, with only the guidance', async () => {
+    mocks.route.query = { tab: 'mine' };
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({
+          assignee_id: 7,
+          assignee_name: 'Eu',
+          cases: [],
+          handoff: handoff({
+            status: 'acknowledged',
+            acknowledged_by_name: 'Eu',
+            acknowledged_at: '2026-12-17T10:30:00Z',
+          }),
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledWith({
+      tab: 'mine',
+      page: 1,
+    });
+    expect(card.get('[data-testid="attendance-handoff-status"]').text()).toBe(
+      'CRM_ALERTS.ATTENDED_BY'
+    );
+    expect(actionIds(card)).toEqual([
+      'attendance-guide',
+      'attendance-transfer',
+    ]);
+  });
+});
+
+describe('Atendimento filters', () => {
+  const typeValues = wrapper =>
+    wrapper
+      .findAll('[data-testid="attendance-type-filter"] option')
+      .map(option => option.element.value);
+
+  it('filters the queue by type through the address', async () => {
+    const wrapper = await mountPage();
+    expect(typeValues(wrapper)).toEqual(['all', 'handoff', 'case', 'waiting']);
+
+    await wrapper
+      .get('[data-testid="attendance-type-filter"]')
+      .setValue('case');
+    await flushPromises();
+
+    expect(mocks.replace).toHaveBeenLastCalledWith({ query: { type: 'case' } });
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'queue',
+      page: 1,
+      type: 'case',
+    });
+
+    await wrapper.get('[data-testid="tab-automatic"]').trigger('click');
+    await flushPromises();
+    expect(mocks.route.query).toEqual({ tab: 'automatic' });
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'automatic',
+      page: 1,
+    });
+    expect(
+      wrapper.find('[data-testid="attendance-type-filter"]').exists()
+    ).toBe(false);
+  });
+
+  it('opens on the cases of one conversation, until the chip is cleared', async () => {
+    mocks.route.query = { type: 'case', conversation: '50' };
+    const wrapper = await mountPage();
+
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledWith({
+      tab: 'queue',
+      page: 1,
+      type: 'case',
+      conversationId: '50',
+    });
+    const chip = wrapper.get('[data-testid="attendance-conversation-filter"]');
+    expect(chip.text()).toBe('CRM_ALERTS.FILTER.CONVERSATION');
+
+    await chip.trigger('click');
+    await flushPromises();
+    expect(mocks.route.query).toEqual({ type: 'case' });
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'queue',
+      page: 1,
+      type: 'case',
+    });
+    expect(
+      wrapper.find('[data-testid="attendance-conversation-filter"]').exists()
+    ).toBe(false);
+  });
+
+  it('follows a link to another tab while the page is open', async () => {
+    const wrapper = await mountPage();
+
+    mocks.route.query = { tab: 'mine' };
+    await flushPromises();
+
+    expect(CrmAttendanceAPI.list).toHaveBeenLastCalledWith({
+      tab: 'mine',
+      page: 1,
+    });
+    expect(
+      wrapper.find('[data-testid="attendance-type-filter"]').exists()
+    ).toBe(false);
+  });
+
+  it('reloads when the AI opens a case or someone updates a handoff', async () => {
+    await mountPage();
+
+    emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, { created: true });
+    await flushPromises();
+    emitter.emit(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, { created: false });
+    await flushPromises();
+
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('AI spending alerts in Atendimento', () => {
+  beforeEach(() => {
+    mocks.isAdmin.value = true;
+    CrmAiAgentsAPI.getBudgetAlerts.mockResolvedValue({
+      data: { payload: [budgetRow()] },
+    });
+  });
+
+  it('shows administrators the alert on top of the queue, closed without leaving', async () => {
+    CrmAiAgentsAPI.acknowledgeBudgetAlert.mockResolvedValue({});
+    const wrapper = await mountPage();
+
+    expect(CrmAiAgentsAPI.getBudgetAlerts).toHaveBeenCalledWith({
+      status: 'open',
+    });
+    expect(wrapper.find('[data-testid="case-reminders"]').exists()).toBe(true);
+    expect(
+      wrapper
+        .findAll('[data-testid="attendance-type-filter"] option')
+        .map(option => option.element.value)
+    ).toEqual(['all', 'handoff', 'case', 'waiting', 'budget']);
+    const budget = wrapper.get('[data-testid="attendance-budget-row"]');
+    expect(budget.text()).toContain('CRM_ALERTS.BUDGET.NEAR_LIMIT');
+
+    await budget.get('[data-testid="crm-alert-budget-seen"]').trigger('click');
+    await flushPromises();
+
+    expect(CrmAiAgentsAPI.acknowledgeBudgetAlert).toHaveBeenCalledWith(3);
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_ALERTS.BUDGET.ACKNOWLEDGED');
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="attendance-budget-row"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="attendance-row"]').exists()).toBe(true);
+  });
+
+  it('shows only the spending alerts with the budget type', async () => {
+    mocks.route.query = { type: 'budget' };
+    const wrapper = await mountPage();
+
+    expect(CrmAttendanceAPI.list).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="attendance-budget-row"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.find('[data-testid="attendance-row"]').exists()).toBe(false);
+  });
+
+  it('asks for them neither for agents, nor for one conversation, nor on other tabs', async () => {
+    mocks.route.query = { conversation: '42' };
+    await mountPage();
+    mocks.route.query = { tab: 'mine' };
+    await mountPage();
+    mocks.route.query = {};
+    mocks.isAdmin.value = false;
+    const wrapper = await mountPage();
+
+    expect(CrmAiAgentsAPI.getBudgetAlerts).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="case-reminders"]').exists()).toBe(false);
+    expect(
+      wrapper
+        .find('[data-testid="attendance-type-filter"] option[value="budget"]')
+        .exists()
+    ).toBe(false);
+  });
+});
+
+describe('Histórico', () => {
+  const released = (overrides = {}) =>
+    handoff({
+      status: 'released',
+      conversation_id: 42,
+      contact_name: 'Maria',
+      released_by_name: 'Ana',
+      released_at: '2026-12-17T12:00:00Z',
+      ...overrides,
+    });
+
+  beforeEach(() => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: {
+        payload: [
+          released(),
+          released({
+            id: 12,
+            conversation_id: 60,
+            released_by_name: null,
+            created_at: '2026-12-15T10:00:00Z',
+          }),
+        ],
+      },
+    });
+    SupportCasesAPI.list.mockResolvedValue({
+      data: {
+        payload: [
+          supportCase({
+            status: 'resolved',
+            conversation_id: 50,
+            resolved_at: '2026-12-17T13:00:00Z',
+          }),
+        ],
+        next_page: 2,
+      },
+    });
+  });
+
+  it('lists what was given back and the resolved cases, newest first, without actions', async () => {
+    mocks.route.query = { tab: 'history' };
+    const wrapper = await mountPage();
+
+    expect(CrmAttendanceAPI.list).not.toHaveBeenCalled();
+    expect(CrmAiAgentsAPI.getHandoffs).toHaveBeenCalledWith({
+      status: ['released'],
+    });
+    expect(SupportCasesAPI.list).toHaveBeenCalledWith({
+      status: ['resolved'],
+      page: 1,
+    });
+    const rows = wrapper.findAll('[data-testid="attendance-history-row"]');
+    expect(rows.map(item => item.attributes('data-kind'))).toEqual([
+      'case',
+      'handoff',
+      'handoff',
+    ]);
+    expect(
+      rows.map(item =>
+        item.get('[data-testid="attendance-history-status"]').text()
+      )
+    ).toEqual([
+      'CRM_ALERTS.CASE_RESOLVED',
+      'CRM_ALERTS.GIVEN_BACK_BY',
+      'CRM_ALERTS.GIVEN_BACK_ON_RESOLVE',
+    ]);
+    expect(wrapper.find('[data-testid="attendance-take"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="attendance-guide"]').exists()).toBe(
+      false
+    );
+    expect(
+      wrapper
+        .findAll('[data-testid="attendance-type-filter"] option')
+        .map(option => option.element.value)
+    ).toEqual(['all', 'handoff', 'case']);
+  });
+
+  it('loads more cases and keeps only one conversation when asked', async () => {
+    mocks.route.query = { tab: 'history', conversation: '42' };
+    SupportCasesAPI.list
+      .mockResolvedValueOnce({ data: { payload: [], next_page: 2 } })
+      .mockResolvedValueOnce({
+        data: {
+          payload: [supportCase({ id: 20, status: 'resolved' })],
+          next_page: null,
+        },
+      });
+    const wrapper = await mountPage();
+
+    expect(SupportCasesAPI.list).toHaveBeenCalledWith({
+      status: ['resolved'],
+      page: 1,
+      conversation_id: '42',
+    });
+    expect(
+      wrapper.findAll('[data-testid="attendance-history-row"]')
+    ).toHaveLength(1);
+
+    await wrapper.get('[data-testid="attendance-more-cases"]').trigger('click');
+    await flushPromises();
+    expect(SupportCasesAPI.list).toHaveBeenLastCalledWith({
+      status: ['resolved'],
+      page: 2,
+      conversation_id: '42',
+    });
+    expect(
+      wrapper.findAll('[data-testid="attendance-history-row"]')
+    ).toHaveLength(2);
+    expect(wrapper.find('[data-testid="attendance-more-cases"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('still shows the handoffs when cases are off for the account', async () => {
+    mocks.route.query = { tab: 'history' };
+    SupportCasesAPI.list.mockRejectedValue({ response: { status: 403 } });
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(
+      wrapper.findAll('[data-testid="attendance-history-row"]')
+    ).toHaveLength(2);
+  });
+
+  it('shows the empty state when nothing is over yet', async () => {
+    mocks.route.query = { tab: 'history' };
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+    SupportCasesAPI.list.mockResolvedValue({
+      data: { payload: [], next_page: null },
+    });
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="attendance-empty"]').exists()).toBe(
+      true
+    );
   });
 });

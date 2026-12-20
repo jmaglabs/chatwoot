@@ -74,7 +74,6 @@ describe('accountModules', () => {
 
   it.each([
     ['AI agents', aiAgentRoutes, FEATURE_FLAGS.AI_AGENTS],
-    ['alerts', alertRoutes, FEATURE_FLAGS.AI_AGENTS],
     ['AI evolution', aiEvolutionRoutes, FEATURE_FLAGS.AI_AGENTS],
     ['activity', activityRoutes, FEATURE_FLAGS.CRM_FUNNELS],
     ['follow-ups', followupRoutes, FEATURE_FLAGS.CRM_FOLLOWUPS],
@@ -84,6 +83,11 @@ describe('accountModules', () => {
     const pages = routes.filter(route => !route.redirect);
     expect(pages.length).toBeGreaterThan(0);
     pages.forEach(route => expect(route.meta.featureFlag).toBe(flag));
+  });
+
+  it('keeps the old alerts address only as a redirect to Atendimento', () => {
+    expect(alertRoutes.length).toBeGreaterThan(0);
+    alertRoutes.forEach(route => expect(route.redirect).toBeDefined());
   });
 
   it('gates lead sources and rules with Leads and the rest of funnels with Funnels', () => {

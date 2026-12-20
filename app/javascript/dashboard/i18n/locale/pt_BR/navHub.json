@@ -141,10 +141,6 @@
         "TITLE": "Copiloto",
         "DESCRIPTION": "O assistente que ajuda a sua equipe dentro da conversa."
       },
-      "ALERTS": {
-        "TITLE": "Central de alertas",
-        "DESCRIPTION": "Conversas que a IA passou para a equipe e casos que ela abriu: assuma, devolva à IA ou resolva."
-      },
       "AUTOMATED_SENDS": {
         "TITLE": "Envios automáticos",
         "DESCRIPTION": "Pare follow-ups, campanhas e agentes de IA de mandar mensagens aos clientes."

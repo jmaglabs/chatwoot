@@ -52,7 +52,7 @@ const mountDetails = async () => {
   return wrapper;
 };
 
-describe('Case details in the alerts center', () => {
+describe('Case details in Atendimento', () => {
   afterEach(() => vi.clearAllMocks());
 
   it('lets a person take a new case, with no way to open one by hand', async () => {
@@ -85,7 +85,7 @@ describe('Case details in the alerts center', () => {
     wrapper.unmount();
   });
 
-  it('goes back to the alerts filtered by cases', async () => {
+  it('goes back to Atendimento filtered by cases', async () => {
     SupportCasesAPI.show.mockResolvedValue({
       data: { id: 23, title: 'X', conversation_id: 54, status: 'open' },
     });
@@ -95,7 +95,7 @@ describe('Case details in the alerts center', () => {
       .findAllComponents(RouterLinkStub)
       .map(link => link.props('to'));
     expect(targets).toContainEqual({
-      name: 'crm_alerts',
+      name: 'crm_attendance',
       params: {},
       query: { type: 'case' },
     });

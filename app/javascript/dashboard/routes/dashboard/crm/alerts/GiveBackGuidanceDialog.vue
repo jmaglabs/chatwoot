@@ -16,7 +16,7 @@ import PendingQuestion from './PendingQuestion.vue';
 // - handoff: the alert is given back to the AI, which answers following it;
 // - case: the text is the answer of the case (done), which the AI passes on.
 // "Guardar também na Base de conhecimento" sends it for an administrator to
-// approve. Used by the Central de alertas and by the conversation notice.
+// approve. Used by Atendimento and by the conversation notice.
 // The text is required (MIN characters at least): there is no giving back to
 // the AI without telling it what to do.
 // On top, "O que a IA não conseguiu responder" (question) and, on request, the

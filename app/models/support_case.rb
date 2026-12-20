@@ -1,6 +1,6 @@
 # A request the team must answer, opened in a conversation by the internal AI
 # agent (or the support triage pilot), never by a person. Cases show up in the
-# Central de alertas next to the AI handoffs: "Novos" until someone takes the
+# Atendimento next to the AI handoffs: "Novos" until someone takes the
 # case (acknowledge!), "Atendendo" while it is taken, "Histórico" once resolved.
 #
 # The team answers through Crm::SupportCases::Reply and the AI tells the

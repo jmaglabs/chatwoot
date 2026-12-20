@@ -16,7 +16,7 @@
       "BUDGET_PLACEHOLDER": "Sem limite",
       "BUDGET_HELP": "Vazio: a IA não tem limite de gasto. Com limite, a IA para quando o gasto estimado chega a ele e volta no mês seguinte.",
       "THRESHOLD": "Alertar em (% do limite)",
-      "THRESHOLD_HELP": "Os administradores são avisados na Central de alertas uma vez por mês quando o gasto chega a essa parte do limite, e de novo quando o limite acaba."
+      "THRESHOLD_HELP": "Os administradores são avisados no Atendimento (aba Fila) uma vez por mês quando o gasto chega a essa parte do limite, e de novo quando o limite acaba."
     },
     "USAGE_CARD": {
       "TITLE": "Gasto neste mês",

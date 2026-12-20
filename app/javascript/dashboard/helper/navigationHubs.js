@@ -232,15 +232,6 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_WATCH',
-    key: 'ALERTS',
-    icon: 'i-lucide-bell-ring',
-    route: 'crm_alerts',
-    // Cases the AI opened live in the alerts too; their page is under it.
-    activeOn: ['crm_alert_case'],
-  },
-  {
-    hub: 'ai',
-    section: 'AI_WATCH',
     key: 'AUTOMATED_SENDS',
     icon: 'i-lucide-octagon-pause',
     route: 'crm_send_stop_settings',

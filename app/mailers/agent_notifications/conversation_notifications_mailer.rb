@@ -86,7 +86,7 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
     @support_case = support_case
     @case_kind = kind
     subject = I18n.t("mailers.#{kind}.subject", display_id: @conversation.display_id, title: support_case.title.truncate(80))
-    @action_url = "#{app_account_url(@conversation.account_id)}/crm/alerts/cases/#{support_case.id}"
+    @action_url = "#{app_account_url(@conversation.account_id)}/crm/attendance/cases/#{support_case.id}"
     send_mail_with_liquid(to: @agent.email, subject: subject) and return
   end
 

@@ -117,7 +117,7 @@
       "NEXT_TEST": "Open the agent and use the Test tab: nothing is sent to customers.",
       "NEXT_INBOX": "In the inbox, AI agents and bots tab, choose Internal AI agents and the agent.",
       "NEXT_ON": "Turn the agent on. From then on it answers real customers.",
-      "NEXT_WATCH": "Follow it in the Alerts center and in AI usage.",
+      "NEXT_WATCH": "Follow it in Attendance and in AI usage.",
       "OPEN_AGENTS": "Open AI agents"
     },
     "GUIDE": {
@@ -177,8 +177,8 @@
         },
         "WATCH": {
           "TITLE": "Follow up and adjust",
-          "WHERE": "AI agent › Alerts (Alerts center) and AI agent › AI usage",
-          "TEXT": "In the Alerts center, answer the conversations the AI passed to the team. In AI usage, see what it did (Runs) and how much it spent (Costs and usage). What the AI did not know, add to the AI knowledge. To change the agent: Save draft, Test and Publish; customers only see the published version."
+          "WHERE": "Attendance (Queue tab) and AI agent › AI usage",
+          "TEXT": "In Attendance, Queue tab, answer the conversations the AI passed to the team and the cases it opened. In AI usage, see what it did (Runs) and how much it spent (Costs and usage). What the AI did not know, add to the AI knowledge. To change the agent: Save draft, Test and Publish; customers only see the published version."
         }
       }
     }

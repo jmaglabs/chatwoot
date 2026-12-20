@@ -1,6 +1,12 @@
-# Atendimento: tabs Fila (waiting for a person), Automático (an AI answers)
-# and Minhas (assigned to me), with "Assumir" and "Transferir". Conversations
-# are addressed by their display id, as in the rest of the dashboard.
+# Atendimento: tabs Fila (waiting for a person, with the AI alerts nobody took),
+# Com a IA (an AI answers) and Minhas (assigned to me, with the alerts I took),
+# with "Assumir" and "Transferir". Each conversation comes once, with its AI
+# alerts (handoff and cases) on it. Conversations are addressed by their display
+# id, as in the rest of the dashboard.
+#
+# index params: tab; type (queue only: handoff, case or waiting); conversation_id
+# (display id): that conversation alone, whatever its tab, for links from a
+# conversation or an old Central de alertas address.
 class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::BaseController
   PER_PAGE = 25
   PREVIEW_CHARS = 140
@@ -10,12 +16,14 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
   def index
     authorize Conversation, :index?, policy_class: CrmAttendancePolicy
     @tab = Crm::Attendance::TABS.include?(params[:tab]) ? params[:tab] : 'queue'
+    @type = queue_type
     @counts = attendance.counts
     @page = [params[:page].to_i, 1].max
-    @conversations = page_of(attendance.conversations(@tab))
+    @conversations = page_of(listed)
     @previews = previews
     @owners = owners
-    @paused_reasons = CrmAiHandoff.paused.where(conversation_id: @conversations.map(&:id)).pluck(:conversation_id, :reason).to_h
+    @paused_reasons = paused_reasons
+    @alerts = attendance.alerts_for(@conversations.map(&:id))
   end
 
   def take
@@ -42,6 +50,21 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
 
   def attendance
     @attendance ||= Crm::Attendance.new(account: Current.account, user: current_user, administrator: Current.account_user.administrator?)
+  end
+
+  # The type filter only narrows the queue.
+  def queue_type
+    @tab == 'queue' && Crm::Attendance::QUEUE_TYPES.include?(params[:type]) ? params[:type] : nil
+  end
+
+  def paused_reasons
+    CrmAiHandoff.paused.where(conversation_id: @conversations.map(&:id)).pluck(:conversation_id, :reason).to_h
+  end
+
+  def listed
+    return attendance.visible.where(display_id: params[:conversation_id]) if params[:conversation_id].present?
+
+    attendance.conversations(@tab, type: @type)
   end
 
   def fetch_conversation

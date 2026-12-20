@@ -117,7 +117,7 @@
       "NEXT_TEST": "Abra o agente e use a aba Testar: nada é enviado a cliente.",
       "NEXT_INBOX": "Na caixa de entrada, aba Agentes de IA e robôs, escolha Agentes de IA internos e o agente.",
       "NEXT_ON": "Ligue o agente. A partir daí ele responde clientes de verdade.",
-      "NEXT_WATCH": "Acompanhe na Central de alertas e em Uso da IA.",
+      "NEXT_WATCH": "Acompanhe no Atendimento e em Uso da IA.",
       "OPEN_AGENTS": "Abrir Agentes de IA"
     },
     "GUIDE": {
@@ -177,8 +177,8 @@
         },
         "WATCH": {
           "TITLE": "Acompanhe e ajuste",
-          "WHERE": "Agente de IA › Alertas (Central de alertas) e Agente de IA › Uso da IA",
-          "TEXT": "Na Central de alertas, responda as conversas que a IA passou para a equipe. Em Uso da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
+          "WHERE": "Atendimento (aba Fila) e Agente de IA › Uso da IA",
+          "TEXT": "No Atendimento, aba Fila, responda as conversas que a IA passou para a equipe e os casos que ela abriu. Em Uso da IA, veja o que ela fez (Execuções) e quanto gastou (Custos e uso). O que a IA não soube, acrescente no Conhecimento da IA. Para mudar o agente: Salvar rascunho, Testar e Publicar; os clientes só veem a versão publicada."
         }
       }
     }

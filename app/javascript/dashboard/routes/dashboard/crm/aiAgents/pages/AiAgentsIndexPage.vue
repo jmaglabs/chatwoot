@@ -16,7 +16,7 @@ import { MCP_ROUTE, ROUTES, apiErrorMessage, channelName } from '../helpers';
 // Internal AI agents. The routers that choose between them, the knowledge base
 // they all read and the costs are pages of their own, the keys of the AI
 // providers are in Settings > Inteligência artificial and the conversations they
-// passed to people are in the Central de alertas. External bots (webhook, API or
+// passed to people are in Atendimento. External bots (webhook, API or
 // MCP) stay in Settings > Bots; each inbox uses one or the other. The access
 // for an external AI to configure these agents is in Settings > Integrations >
 // API e MCP; this page only points there.

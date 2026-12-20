@@ -1,7 +1,7 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// Cases of the Central de alertas. Only the AI agent opens a case (the API
+// Cases of Atendimento. Only the AI agent opens a case (the API
 // refuses people), so there is no create here.
 class SupportCasesAPI extends ApiClient {
   constructor() {

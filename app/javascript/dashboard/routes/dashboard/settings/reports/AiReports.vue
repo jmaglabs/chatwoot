@@ -262,7 +262,7 @@ watch([accountId, days], load, { immediate: true });
           </h2>
           <RouterLink
             data-testid="ai-open-alerts"
-            :to="accountScopedRoute('crm_alerts', {}, { type: 'handoff' })"
+            :to="accountScopedRoute('crm_attendance', {}, { type: 'handoff' })"
             :class="linkClass"
           >
             {{ t('REPORT_SECTIONS.AI.OPEN_ALERTS') }}
@@ -283,7 +283,7 @@ watch([accountId, days], load, { immediate: true });
           </h2>
           <RouterLink
             data-testid="ai-open-cases"
-            :to="accountScopedRoute('crm_alerts', {}, { type: 'case' })"
+            :to="accountScopedRoute('crm_attendance', {}, { type: 'case' })"
             :class="linkClass"
           >
             {{ t('REPORT_SECTIONS.AI.OPEN_CASES') }}
