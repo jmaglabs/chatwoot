@@ -53,8 +53,9 @@ class AccountUser < ApplicationRecord
   def create_notification_setting
     # Removing someone clears their setting in a job, so it can still be there when they are added back.
     setting = user.notification_settings.find_or_initialize_by(account_id: account.id)
-    setting.selected_email_flags = [:email_conversation_assignment]
-    setting.selected_push_flags = [:push_conversation_assignment]
+    # Cases the AI opens for the team ring by default (Crm::SupportCases::NotifyTeamJob).
+    setting.selected_email_flags = %i[email_conversation_assignment email_support_case_opened email_support_case_stale]
+    setting.selected_push_flags = %i[push_conversation_assignment push_support_case_opened push_support_case_stale]
     setting.save!
   end
 

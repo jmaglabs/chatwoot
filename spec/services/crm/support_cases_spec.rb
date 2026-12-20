@@ -295,4 +295,52 @@ RSpec.describe Crm::SupportCases do
     missing = %i[en pt_BR].product(keys).reject { |locale, key| I18n.exists?("crm_support_cases.#{key}", locale) }
     expect(missing).to be_empty
   end
+
+  describe '.customer_added!' do
+    it 'writes the new request in the case and puts it back in Novos' do
+      support_case.acknowledge!(person)
+
+      expect(described_class.customer_added!(support_case, 'Quero também a nota de março')).to be(true)
+      expect(support_case.reload).to have_attributes(attention: SupportCase::CUSTOMER_ADDED, status: 'open')
+      expect(support_case.events.last).to have_attributes(kind: 'customer_added', content: 'Quero também a nota de março')
+    end
+
+    it 'keeps an attention that is already there' do
+      support_case.update!(attention: SupportCase::NOT_SENT)
+
+      described_class.customer_added!(support_case, 'Mais uma coisa')
+      expect(support_case.reload.attention).to eq(SupportCase::NOT_SENT)
+    end
+
+    it 'takes nothing when the case is closed, the answer is on its way or the case is full' do
+      support_case.update!(waiting_on: SupportCase::WAITING_DELIVERY)
+      expect(described_class.customer_added!(support_case, 'Oi')).to be(false)
+
+      support_case.update!(waiting_on: nil)
+      stub_const("#{described_class}::MAX_CUSTOMER_ADDED", 1)
+      described_class.customer_added!(support_case, 'Primeiro')
+      expect(described_class.customer_added!(support_case, 'Segundo')).to be(false)
+
+      support_case.resolve!(resolution: 'Feito', user: person)
+      expect(described_class.customer_added!(support_case, 'Depois')).to be(false)
+      expect(support_case.events.where(kind: 'customer_added').pluck(:content)).to eq(['Primeiro'])
+    end
+  end
+
+  describe '.reminder_settings' do
+    it 'is on, every 24 hours, 3 times, unless the account says otherwise' do
+      expect(described_class.reminder_settings(account)).to eq(enabled: true, interval_hours: 24, max: 3)
+
+      account.update!(settings: account.settings.merge('case_reminder_enabled' => false, 'case_reminder_interval_hours' => 4,
+                                                       'case_reminder_max' => 5))
+      expect(described_class.reminder_settings(account)).to eq(enabled: false, interval_hours: 4, max: 5)
+    end
+
+    it 'refuses values out of range' do
+      account.settings = account.settings.merge('case_reminder_interval_hours' => 0, 'case_reminder_max' => 11)
+
+      expect(account).not_to be_valid
+      expect(described_class.reminder_settings(account)).to include(interval_hours: 24, max: 3)
+    end
+  end
 end

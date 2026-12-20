@@ -448,10 +448,12 @@
       "NOT_SENT": "A resposta não chegou ao cliente",
       "CUSTOMER_ANSWERED": "O cliente respondeu à equipe",
       "DELIVERY": "A IA está avisando o cliente",
-      "CUSTOMER": "Esperando o cliente responder"
+      "CUSTOMER": "Esperando o cliente responder",
+      "CUSTOMER_ADDED": "O cliente pediu algo novo"
     },
     "TOAST_CASE_NOT_SENT": "A resposta do caso não chegou ao cliente na conversa #{id}: {title}",
     "TOAST_CASE_ANSWERED": "O cliente respondeu ao caso da conversa #{id}: {title}",
+    "TOAST_CASE_ADDED": "O cliente pediu algo novo no caso da conversa #{id}: {title}",
     "BUDGET": {
       "NEAR_LIMIT": "O gasto de IA chegou a {percent}% do limite do mês",
       "LIMIT_REACHED": "O limite do mês acabou: a IA parou de responder",
@@ -462,6 +464,20 @@
       "ACKNOWLEDGE": "Ciente",
       "ACKNOWLEDGED": "Alerta movido para o histórico.",
       "SEE_COSTS": "Ver custos"
+    },
+    "CASE_REMINDERS": {
+      "BUTTON": "Lembretes de casos",
+      "TITLE": "Lembretes de casos sem resposta",
+      "DESCRIPTION": "Quando um caso aberto pela IA fica sem resposta da equipe, a equipe recebe um lembrete no sino e por e-mail.",
+      "ENABLED": "Lembrar a equipe dos casos sem resposta",
+      "INTERVAL": "Lembrar a cada (horas)",
+      "INTERVAL_ERROR": "Use um número inteiro de 1 a 168.",
+      "MAX": "Quantas vezes no máximo",
+      "MAX_ERROR": "Use um número inteiro de 1 a 10.",
+      "HINT": "A contagem recomeça quando alguém mexe no caso. Casos esperando o cliente não geram lembrete.",
+      "SAVE": "Salvar",
+      "SAVED": "Lembretes de casos salvos.",
+      "ERROR": "Não foi possível salvar os lembretes. Tente de novo."
     }
   }
 }

@@ -39,7 +39,9 @@
       "SLA_MISSED_NEXT_RESPONSE": "Próxima resposta da meta de SLA perdida na conversa",
       "SLA_MISSED_RESOLUTION": "A resolução da meta de SLA foi perdida na conversa",
       "VOICE_CALL_MISSED": "Chamada perdida",
-      "CONVERSATION_REMINDER": "Você tem um lembrete em uma conversa"
+      "CONVERSATION_REMINDER": "Você tem um lembrete em uma conversa",
+      "SUPPORT_CASE_OPENED": "A IA abriu um caso para a equipe",
+      "SUPPORT_CASE_STALE": "Um caso espera a equipe sem resposta"
     },
     "TYPES_NEXT": {
       "CONVERSATION_MENTION": "Mencionado",
@@ -52,6 +54,8 @@
       "ASSIGNED_CONVERSATION_NEW_MESSAGE": "Nova Mensagem",
       "VOICE_CALL_MISSED": "Chamada perdida",
       "CONVERSATION_REMINDER": "Lembrete",
+      "SUPPORT_CASE_OPENED": "Novo caso",
+      "SUPPORT_CASE_STALE": "Caso sem resposta",
       "SNOOZED_UNTIL": "Adiado para {time}",
       "SNOOZED_ENDS": "Adiamento encerrado"
     },
@@ -290,7 +294,9 @@
       "NEW_CONVERSATION": "Nova conversa",
       "SLA": "SLA estourado",
       "CALL": "Chamada perdida",
-      "REMINDER": "Lembrete"
+      "REMINDER": "Lembrete",
+      "CASE": "Caso da IA",
+      "CASE_STALE": "Caso sem resposta"
     },
     "BULK": {
       "SELECTED": "{count} selecionadas",

@@ -244,6 +244,26 @@ describe('Answering a case', () => {
     wrapper.unmount();
   });
 
+  it('shows the new request the customer made while the case was open', async () => {
+    const wrapper = await show({
+      status: 'open',
+      attention: 'customer_added',
+      events: [
+        event({
+          kind: 'customer_added',
+          content: 'Also the shipping to Recife',
+          user_name: null,
+        }),
+      ],
+    });
+    const notice = wrapper.get('[data-testid="case-notice"]').text();
+
+    expect(notice).toContain('The customer asked for something new');
+    expect(notice).toContain('Also the shipping to Recife');
+    expect(notice).not.toContain('The customer answered');
+    wrapper.unmount();
+  });
+
   it('waits for the customer until the team gives up', async () => {
     const wrapper = await show({
       waiting_on: 'customer',

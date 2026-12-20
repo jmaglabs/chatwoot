@@ -228,4 +228,29 @@ RSpec.describe AgentNotifications::ConversationNotificationsMailer do
       expect(mail.body.decoded).to include('Há um lembrete para você na conversa')
     end
   end
+
+  describe 'support cases' do
+    let(:support_case) do
+      SupportCase.create!(conversation: conversation, title: '<b>Preço</b> do atacado', details: 'Confirmar <i>o</i> preço')
+    end
+
+    it 'tells about a new case, with its link and escaped text' do
+      mail = described_class.with(account: account).support_case_opened(conversation, agent, support_case).deliver_now
+      body = mail.body.decoded
+
+      expect(mail.subject).to eq("New case in conversation ##{conversation.display_id}: <b>Preço</b> do atacado")
+      expect(mail.to).to eq([agent.email])
+      expect(body).to include("/app/accounts/#{account.id}/crm/alerts/cases/#{support_case.id}")
+      expect(body).to include('&lt;b&gt;Preço&lt;/b&gt; do atacado', 'Confirmar &lt;i&gt;o&lt;/i&gt; preço')
+      expect(body).not_to include('<b>Preço</b>')
+    end
+
+    it 'reminds about a case without news, in the account locale' do
+      account.update!(locale: 'pt_BR')
+      mail = described_class.with(account: account).support_case_stale(conversation, agent, support_case).deliver_now
+
+      expect(mail.subject).to start_with("Caso sem resposta na conversa ##{conversation.display_id}")
+      expect(mail.body.decoded).to include('ainda espera a equipe')
+    end
+  end
 end

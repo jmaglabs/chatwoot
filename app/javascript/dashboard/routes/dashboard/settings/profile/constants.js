@@ -38,6 +38,14 @@ export const NOTIFICATION_TYPES = [
     label: 'PROFILE_SETTINGS.FORM.NOTIFICATIONS.TYPES.CONVERSATION_REMINDER',
     value: 'conversation_reminder',
   },
+  {
+    label: 'PROFILE_SETTINGS.FORM.NOTIFICATIONS.TYPES.SUPPORT_CASE_OPENED',
+    value: 'support_case_opened',
+  },
+  {
+    label: 'PROFILE_SETTINGS.FORM.NOTIFICATIONS.TYPES.SUPPORT_CASE_STALE',
+    value: 'support_case_stale',
+  },
 ];
 
 export const EVENT_TYPES = {

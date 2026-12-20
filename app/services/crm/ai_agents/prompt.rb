@@ -40,9 +40,7 @@ class Crm::AiAgents::Prompt
       "You are #{@agent.name}, a customer service assistant. Answer in the customer's language, briefly and politely.",
       'Facts about the company (prices, policies, deadlines, stock, opening hours, how things work) come only from the instructions, ' \
       'the company memory, the knowledge base and the files below. Never invent them, guess them or take them from your general knowledge.',
-      'When what the customer asks is not there, do not answer it: call the handoff tool with the reason no_information. ' \
-      'The customer is told that you do not have the information and a person takes over.',
-      'Also call the handoff tool when the customer asks for a person or when you cannot help.',
+      *missing_information_rules,
       now_section,
       came_from_section,
       routes_section,
@@ -52,6 +50,21 @@ class Crm::AiAgents::Prompt
       section('Instructions', @agent.instructions),
       *@context.sections
     ].compact.join("\n\n")
+  end
+
+  # With cases, what the AI does not know goes to the team in a case and the AI
+  # keeps the conversation (Crm::AiAgents::Actions#open_case_section).
+  def missing_information_rules
+    if @actions.case_tool?
+      return ['When what the customer asks is not there, or you must confirm it with the team, do not answer it and do not ' \
+              'guess: send it to the team in a support case (open_case, or add_to_case when a case is open) and tell the ' \
+              'customer that you are checking with the team. Do not use the handoff tool for that.',
+              'Call the handoff tool only when the customer asks for a person or when a person must take over the conversation.']
+    end
+
+    ['When what the customer asks is not there, do not answer it: call the handoff tool with the reason no_information. ' \
+     'The customer is told that you do not have the information and a person takes over.',
+     'Also call the handoff tool when the customer asks for a person or when you cannot help.']
   end
 
   # The date and time of the account, for "tomorrow", "this afternoon" and the reminders.

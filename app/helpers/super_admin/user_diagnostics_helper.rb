@@ -11,6 +11,8 @@ module SuperAdmin::UserDiagnosticsHelper
     sla_missed_next_response
     sla_missed_resolution
     conversation_reminder
+    support_case_opened
+    support_case_stale
   ].freeze
   # Enum values kept only so old rows stay readable; nothing produces them anymore.
   RETIRED_PUSH_TYPES = %i[voice_call_missed].freeze

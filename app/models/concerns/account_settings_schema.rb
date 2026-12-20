@@ -20,6 +20,10 @@ module AccountSettingsSchema
         # Robôs externos (MCP e webhook de robô) podem ler notas privadas. nil = sim.
         'bots_read_private_notes': { 'type': %w[boolean null] },
         'copilot_classic_layout': { 'type': %w[boolean null] },
+        # Reminders of a stalled support case (Crm::SupportCases.reminder_settings). nil = on, 24 hours, 3 times.
+        'case_reminder_enabled': { 'type': %w[boolean null] },
+        'case_reminder_interval_hours': { 'type': %w[integer null], 'minimum': 1, 'maximum': 168 },
+        'case_reminder_max': { 'type': %w[integer null], 'minimum': 1, 'maximum': 10 },
         'captain_auto_resolve_mode': { 'type': %w[string null], 'enum': ['evaluated', 'legacy', 'disabled', nil] },
         'conversation_required_attributes': {
           'type': %w[array null],

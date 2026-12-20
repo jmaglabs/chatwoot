@@ -207,6 +207,9 @@ const stopWaiting = () =>
                   : t('CRM_CASES.NOTICE.NOT_SENT')
               }}
             </template>
+            <template v-else-if="attention === 'customer_added'">
+              {{ t('CRM_CASES.NOTICE.CUSTOMER_ADDED') }}
+            </template>
             <template v-else-if="attention">
               {{ t('CRM_CASES.NOTICE.CUSTOMER_ANSWERED') }}
             </template>

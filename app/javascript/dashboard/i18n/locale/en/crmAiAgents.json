@@ -448,10 +448,12 @@
       "NOT_SENT": "The answer did not reach the customer",
       "CUSTOMER_ANSWERED": "The customer answered the team",
       "DELIVERY": "The AI is telling the customer",
-      "CUSTOMER": "Waiting for the customer"
+      "CUSTOMER": "Waiting for the customer",
+      "CUSTOMER_ADDED": "The customer asked for something new"
     },
     "TOAST_CASE_NOT_SENT": "The answer of the case did not reach the customer in conversation #{id}: {title}",
     "TOAST_CASE_ANSWERED": "The customer answered the case of conversation #{id}: {title}",
+    "TOAST_CASE_ADDED": "The customer asked for something new in the case of conversation #{id}: {title}",
     "BUDGET": {
       "NEAR_LIMIT": "AI spending reached {percent}% of the monthly limit",
       "LIMIT_REACHED": "The monthly limit is over: the AI stopped answering",
@@ -462,6 +464,20 @@
       "ACKNOWLEDGE": "Got it",
       "ACKNOWLEDGED": "Alert moved to the history.",
       "SEE_COSTS": "See costs"
+    },
+    "CASE_REMINDERS": {
+      "BUTTON": "Case reminders",
+      "TITLE": "Reminders for unanswered cases",
+      "DESCRIPTION": "When a support case opened by the AI gets no answer from the team, the team is reminded by the bell and by email.",
+      "ENABLED": "Remind the team about unanswered cases",
+      "INTERVAL": "Remind every (hours)",
+      "INTERVAL_ERROR": "Use a whole number from 1 to 168.",
+      "MAX": "How many times at most",
+      "MAX_ERROR": "Use a whole number from 1 to 10.",
+      "HINT": "The count starts again when someone acts on the case. Cases waiting for the customer are not reminded.",
+      "SAVE": "Save",
+      "SAVED": "Case reminders saved.",
+      "ERROR": "Could not save the case reminders. Try again."
     }
   }
 }

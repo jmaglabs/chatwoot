@@ -11,8 +11,8 @@ class Crm::AiAgents::HandoffTool < RubyLLM::Tool
   OWN_TEXTS = [NO_INFORMATION, TOOL_FAILED].freeze
 
   description 'Pass this conversation to a human agent. Use it when the customer asks for a person, ' \
-              'when the information is not in what you were given, or when the matter needs a human decision. ' \
-              'After calling it, stop answering.'
+              'when the information is not in what you were given and you cannot open a support case, or when the matter ' \
+              'needs a person to take over. After calling it, stop answering.'
   parameter :reason, description: 'customer_asked when the customer asked for a person; no_information when the answer is not in ' \
                                   'what you were given; otherwise requested_by_ai'
   parameter :summary, description: 'Short summary for the human agent: who the customer is, what they need, what was tried'

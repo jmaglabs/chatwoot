@@ -66,10 +66,46 @@ class AgentNotifications::ConversationNotificationsMailer < ApplicationMailer
     send_mail_with_liquid(to: @agent.email, subject: subject) and return
   end
 
+  # A case the AI opened for the team (Crm::SupportCases::NotifyTeamJob).
+  def support_case_opened(conversation, agent, support_case)
+    support_case_mail(conversation, agent, support_case, 'support_case_opened')
+  end
+
+  # A case that waits for the team without news (Crm::SupportCases::RemindStaleJob).
+  def support_case_stale(conversation, agent, support_case)
+    support_case_mail(conversation, agent, support_case, 'support_case_stale')
+  end
+
   private
+
+  def support_case_mail(conversation, agent, support_case, kind)
+    return unless smtp_config_set_or_development? && support_case.is_a?(SupportCase)
+
+    @agent = agent
+    @conversation = conversation
+    @support_case = support_case
+    @case_kind = kind
+    subject = I18n.t("mailers.#{kind}.subject", display_id: @conversation.display_id, title: support_case.title.truncate(80))
+    @action_url = "#{app_account_url(@conversation.account_id)}/crm/alerts/cases/#{support_case.id}"
+    send_mail_with_liquid(to: @agent.email, subject: subject) and return
+  end
+
+  def support_case_locals
+    kind = @case_kind
+    {
+      case_greeting: I18n.t('mailers.support_case.greeting', agent: @agent.available_name),
+      case_intro: I18n.t("mailers.#{kind}.intro", display_id: @conversation.display_id, inbox_name: @conversation.inbox&.sanitized_name),
+      case_title_label: I18n.t('mailers.support_case.title_label'),
+      case_title: @support_case.title.to_s,
+      case_details_label: I18n.t('mailers.support_case.details_label'),
+      case_details: @support_case.details.to_s.truncate(1000),
+      case_action: I18n.t('mailers.support_case.action')
+    }
+  end
 
   def liquid_locals
     locals = super.merge({ notification_settings_url: "#{app_account_url(@conversation.account_id)}/profile/settings" })
+    return locals.merge(support_case_locals) if @support_case
     return locals unless @reminder
 
     locals.merge(
