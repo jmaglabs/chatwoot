@@ -47,6 +47,12 @@
       "QUEUE_FULL": "A fila de sugestões está cheia: a orientação não foi para a Base de conhecimento.",
       "ERROR": "Não foi possível devolver à IA. Tente de novo."
     },
+    "PENDING_QUESTION": {
+      "TITLE": "O que a IA não conseguiu responder",
+      "SHOW_SUMMARY": "Ver resumo completo",
+      "HIDE_SUMMARY": "Ocultar resumo completo",
+      "SUMMARY": "Resumo completo"
+    },
     "SILENCE": {
       "TITLE": "A IA está em silêncio nesta conversa",
       "OPEN": "Ela passou a conversa para a equipe. Assuma para responder ou devolva à IA com orientação.",

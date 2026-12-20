@@ -264,6 +264,7 @@ RSpec.describe Crm::SupportCases do
       handoff = CrmAiHandoff.find_by!(conversation: conversation)
       expect(handoff).to have_attributes(reason: 'case_escalated', status: 'open')
       expect(handoff.summary).to include('Precisa de aprovação')
+      expect(handoff.pending_question).to eq('Nota fiscal')
 
       conversation.update!(assignee: person)
       deliver

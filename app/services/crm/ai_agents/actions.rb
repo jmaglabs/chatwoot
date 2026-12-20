@@ -68,6 +68,15 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     tools.map(&:tool_name)
   end
 
+  # The tool that takes a question to the team now (Crm::AiAgents::HandoffChoice):
+  # add_to_case while a case takes notes, open_case when none is open, else nil.
+  def case_tool_for_question
+    names = tool_names
+    return Crm::AiAgents::CaseNoteTool.tool_name if names.include?(Crm::AiAgents::CaseNoteTool.tool_name)
+
+    Crm::AiAgents::OpenCaseTool.tool_name if names.include?(Crm::AiAgents::OpenCaseTool.tool_name) && open_case_record.nil?
+  end
+
   # Prompt text with the ids the model may use, or nil without action tools.
   def prompt_section
     parts = [move_card_section, open_case_section, waiting_case_section, followups_section, reminder_section, label_section].compact
@@ -191,7 +200,8 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     return line(:case_blank) if title.blank? || details.blank?
     return line(:case_already_open) if open_case_record
 
-    SupportCase.create!(conversation: @conversation, crm_ai_agent: @agent, title: title, details: details)
+    SupportCase.create!(conversation: @conversation, crm_ai_agent: @agent, title: title, details: details,
+                        pending_question: Crm::AiAgents::PendingQuestion.clean(arguments['question']))
     track('open_case')
     line(:case_opened, title: title)
   end
@@ -207,20 +217,22 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     if existing.nil?
       return "### Support case (open_case)\nNo case is open for this conversation. Whenever the team must answer or act, or you " \
              'would say that you will check, confirm or ask the team and come back, call open_case in this same turn: never ' \
-             'promise to check without it. Then tell the customer that you asked the team and will come back here with the ' \
-             'answer. Never promise a deadline and never guess the answer.'
+             'promise to check without it. Then tell the customer, in one short sentence, that you will confirm it and get back ' \
+             'soon, without mentioning a person, an attendant, the team or a specialist. Never promise a deadline and never ' \
+             'guess the answer.'
     end
     return case_on_its_way_section(existing) if existing.waiting_on == SupportCase::WAITING_DELIVERY
 
     "### Support case (open_case, add_to_case)\nA case is already open (\"#{existing.title}\"): do not call open_case. When the " \
       'customer asks for something new or gives new facts the team must know (anything you would check with the team), ' \
-      'call add_to_case with it and tell the customer that you passed it to the team, without a deadline. If the customer ' \
-      'only asks how the case is going, say the team is still looking into it. Never answer for the team.'
+      'call add_to_case with it and tell the customer that you will confirm that too and get back, without a deadline and ' \
+      'without mentioning the team. If the customer only asks how it is going, say you are still confirming it. Never ' \
+      'answer for the team.'
   end
 
   def case_on_its_way_section(existing)
     "### Support case (open_case)\nA case is open (\"#{existing.title}\") and the team answer is on its way to the customer: " \
-      'do not call open_case. If the customer asks about it, say the team is looking into it.'
+      'do not call open_case. If the customer asks about it, say you are still confirming it and will get back soon.'
   end
 
   # --- add_to_case ---

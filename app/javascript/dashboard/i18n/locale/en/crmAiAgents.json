@@ -47,6 +47,12 @@
       "QUEUE_FULL": "The suggestion queue is full: the guidance did not go to the knowledge base.",
       "ERROR": "Could not give it back to the AI. Try again."
     },
+    "PENDING_QUESTION": {
+      "TITLE": "What the AI could not answer",
+      "SHOW_SUMMARY": "See full summary",
+      "HIDE_SUMMARY": "Hide full summary",
+      "SUMMARY": "Full summary"
+    },
     "SILENCE": {
       "TITLE": "The AI is quiet in this conversation",
       "OPEN": "It passed the conversation to the team. Take it over to answer, or give it back to the AI with guidance.",

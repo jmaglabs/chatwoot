@@ -25,7 +25,8 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
     get path, headers: admin.create_new_auth_token
     expect(response.parsed_body['payload'].pluck('id')).to eq([handoff.id])
     expect(response.parsed_body['payload'].first).to include('reason' => 'customer_asked', 'conversation_id' => conversation.display_id,
-                                                             'agent_name' => agent.name, 'summary' => 'Quer humano')
+                                                             'agent_name' => agent.name, 'summary' => 'Quer humano',
+                                                             'pending_question' => 'Quer humano')
 
     get path, headers: member.create_new_auth_token
     expect(response.parsed_body['payload'].pluck('id')).to eq([handoff.id])

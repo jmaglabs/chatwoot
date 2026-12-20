@@ -18,6 +18,7 @@ import CrmEmptyState from '../components/CrmEmptyState.vue';
 import CrmBudgetAlert from './CrmBudgetAlert.vue';
 import CaseReminderSettings from './CaseReminderSettings.vue';
 import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
+import PendingQuestion from './PendingQuestion.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 import { ACTION_CLASS, LABEL_CLASS } from './alertActions';
@@ -333,11 +334,20 @@ const actionColumns = alert => {
   return take && guide ? 'grid-cols-2' : 'grid-cols-1';
 };
 
+// The short line of what the AI could not answer. A case without its own
+// line falls back to its title, which the card already shows.
+const pendingQuestion = alert => {
+  const line = alert.pending_question || '';
+  return alert.kind === CASE && line === alert.title ? '' : line;
+};
+
 const openGuidance = alert =>
   guidanceDialog.value.open({
     kind: alert.kind,
     id: alert.id,
     conversationId: alert.conversation_id,
+    question: alert.pending_question || '',
+    summary: alert.kind === CASE ? alert.details : alert.summary,
   });
 
 // A handoff leaves the list; a case stays, now waiting for its message.
@@ -539,6 +549,12 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
                 </template>
                 {{ formatDate(alert.created_at) }}
               </span>
+              <PendingQuestion
+                v-if="pendingQuestion(alert)"
+                :question="pendingQuestion(alert)"
+                compact
+                data-testid="crm-alert-question"
+              />
               <router-link
                 v-if="alert.kind === 'case'"
                 :to="caseRoute(alert)"

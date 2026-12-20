@@ -53,7 +53,17 @@ RSpec.describe Crm::AiAgents::TestRun do
     agent.update!(handoff_message: nil)
     answer(tool_calls: [{ id: '1', name: 'handoff', arguments: { 'reason' => 'no_information', 'summary' => 'Preço' } }])
 
-    expect(run[:handoff]).to include(reason: 'requested_by_ai', message: a_string_including("don't have that information"))
+    expect(run[:handoff]).to include(reason: 'requested_by_ai', message: "I'll confirm this information and get back to you shortly.")
+  end
+
+  it 'shows a case and the confirm text when the agent with cases calls a handoff because it does not know' do
+    answer(tool_calls: [{ id: '1', name: 'handoff', arguments: { 'reason' => 'no_information', 'summary' => 'Preço do plano',
+                                                                 'question' => 'Quanto custa o plano?' } }])
+
+    result = run(config: { 'capabilities' => %w[handoff open_case] })
+
+    expect(result).to include(handoff: nil, reply: "I'll confirm this information and get back to you shortly.",
+                              actions: [{ action: 'open_case', detail: 'Quanto custa o plano?: Preço do plano', valid: true }])
   end
 
   it 'describes the actions without doing them' do
