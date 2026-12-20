@@ -31,6 +31,24 @@ RSpec.describe Crm::Ai::SelfLearningJob do
     expect(coach).to have_received(:perform).once
   end
 
+  it 'records each part as a background run with what it read and suggested' do
+    account = create(:account)
+    learning = Crm::Ai::SelfLearning.new(account)
+    coach = Crm::Ai::InstructionCoach.new(account)
+    allow(Crm::Ai::SelfLearning).to receive(:new).with(account).and_return(learning)
+    allow(Crm::Ai::InstructionCoach).to receive(:new).with(account).and_return(coach)
+    allow(learning).to receive(:perform) do |run:|
+      run.assign_attributes(items_processed: 42, items_created: 3)
+      3
+    end
+    allow(coach).to receive(:perform) { |run:| run.skip!('off') && 0 }
+
+    Crm::Ai::SelfLearningAccountJob.perform_now(account.id)
+
+    expect(CrmAiBackgroundRun.where(account: account).order(:id).pluck(:kind, :status, :items_processed, :items_created, :skip_reason))
+      .to eq([['self_learning', 'ok', 42, 3, nil], ['instruction_coach', 'skipped', 0, 0, 'off']])
+  end
+
   it 'skips the account when the AI agents module is off' do
     account = create(:account)
     account.disable_features!('ai_agents')

@@ -191,6 +191,18 @@ RSpec.describe Crm::Ai::Client do
       expect(CrmAiUsage.column_names).not_to include('prompt', 'response', 'content')
     end
 
+    it 'links the call to the background run that makes it, and only to it' do
+      stub_llm_reply
+      outside = client.chat(prompt: 'Qual o horário?')
+      inside = nil
+      CrmAiBackgroundRun.track(account: account, kind: 'self_learning') { inside = client.chat(prompt: 'Qual o horário?') }
+
+      run = CrmAiBackgroundRun.last
+      expect(inside.usage.background_run_id).to eq(run.id)
+      expect(outside.usage.background_run_id).to be_nil
+      expect(run).to have_attributes(status: 'ok', calls: 1, input_tokens: 1_200, output_tokens: 300, cost_cents: BigDecimal('0.027'))
+    end
+
     it 'sends the system prompt, temperature and output limit to the provider' do
       stub_llm_reply
       client.chat(prompt: 'Qual o horário?', system: 'Você é um assistente.', temperature: 0.2, max_tokens: 400)

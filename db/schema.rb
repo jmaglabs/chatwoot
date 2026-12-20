@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_26_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_26_190000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1491,6 +1491,28 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_26_100000) do
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
+  create_table "crm_ai_background_runs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "kind", limit: 40, null: false
+    t.string "status", limit: 20, default: "running", null: false
+    t.datetime "started_at", null: false
+    t.datetime "finished_at"
+    t.integer "items_processed", default: 0, null: false
+    t.integer "items_created", default: 0, null: false
+    t.integer "calls", default: 0, null: false
+    t.integer "failed_calls", default: 0, null: false
+    t.integer "input_tokens", default: 0, null: false
+    t.integer "output_tokens", default: 0, null: false
+    t.decimal "cost_cents", precision: 14, scale: 6, default: "0.0", null: false
+    t.string "error_code", limit: 60
+    t.string "skip_reason", limit: 60
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "kind", "started_at"], name: "index_crm_ai_background_runs_on_account_kind_started"
+    t.index ["account_id", "started_at"], name: "index_crm_ai_background_runs_on_account_started"
+  end
+
   create_table "crm_ai_budget_alerts", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "acknowledged_by_id"
@@ -1699,8 +1721,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_26_100000) do
     t.integer "latency_ms"
     t.datetime "created_at", null: false
     t.string "cost_currency", limit: 3, default: "BRL", null: false
+    t.bigint "background_run_id"
     t.index ["account_id", "created_at"], name: "index_crm_ai_usages_on_account_id_and_created_at"
     t.index ["account_id", "feature", "created_at"], name: "index_crm_ai_usages_on_account_id_and_feature_and_created_at"
+    t.index ["background_run_id"], name: "index_crm_ai_usages_on_background_run_id", where: "(background_run_id IS NOT NULL)"
     t.index ["source_type", "source_id"], name: "index_crm_ai_usages_on_source_type_and_source_id"
   end
 
@@ -3438,6 +3462,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_26_100000) do
   add_foreign_key "crm_ai_agent_versions", "crm_ai_agents", on_delete: :cascade
   add_foreign_key "crm_ai_agent_versions", "crm_ai_mcp_accesses", column: "mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agent_versions", "users", on_delete: :nullify
+  add_foreign_key "crm_ai_background_runs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_budget_alerts", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_budget_alerts", "users", column: "acknowledged_by_id", on_delete: :nullify
   add_foreign_key "crm_ai_conversation_agents", "accounts", on_delete: :cascade

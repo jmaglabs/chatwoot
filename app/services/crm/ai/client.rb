@@ -202,7 +202,8 @@ class Crm::Ai::Client
   def usage_identity
     configured = provider.configured?
     { account: account, feature: feature, source_type: source_type, source_id: source_id, conversation_id: @conversation&.id,
-      provider: (provider.provider if configured), model: (provider.model if configured) }
+      provider: (provider.provider if configured), model: (provider.model if configured),
+      background_run_id: CrmAiBackgroundRun.current_id }
   end
 
   def normalize_messages(messages)

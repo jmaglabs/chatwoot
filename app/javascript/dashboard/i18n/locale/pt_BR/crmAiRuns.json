@@ -4,10 +4,12 @@
     "INTRO": "O que a IA fez nas conversas e quanto isso custou.",
     "TABS": {
       "RUNS": "Execuções",
+      "BACKGROUND": "Em segundo plano",
       "COSTS": "Custos e uso"
     },
     "HELP": {
       "RUNS": "O que a IA fez com cada mensagem de cliente, por que falhou e o que fazer. Conversas que já estavam com uma pessoa não aparecem.",
+      "BACKGROUND": "Trabalho da IA que não é resposta a cliente: leitura diária das conversas para aprendizados, revisões, classificações e sugestões. Com início, fim, itens, tokens e custo.",
       "COSTS": "Quanto a IA gastou neste mês, as últimas chamadas e um limite mensal opcional."
     }
   },
@@ -339,6 +341,82 @@
         "WHAT": "Uma ferramenta de outro sistema falhou ou não respondeu a tempo. O agente avisou o cliente e chamou uma pessoa.",
         "DO": "Responda esta conversa. Depois, abra a ferramenta e use Testar para ver o que houve."
       }
+    }
+  },
+  "CRM_AI_BACKGROUND": {
+    "LOAD_ERROR": "Não foi possível carregar as execuções em segundo plano.",
+    "REFRESH": "Atualizar",
+    "EMPTY": "Nenhuma execução em segundo plano neste período.",
+    "EMPTY_HINT": "Aparecem aqui a leitura diária das conversas para aprendizados, a revisão do que a IA não resolveu, as classificações e as sugestões de resposta para a equipe.",
+    "FILTER": {
+      "KIND": "Tipo",
+      "ALL_KINDS": "Todos os tipos",
+      "DAY": "Dia",
+      "PERIOD": "Período",
+      "CLEAR_DAY": "Ver todos os dias"
+    },
+    "KINDS": {
+      "SELF_LEARNING": "Leitura das conversas para aprendizados",
+      "INSTRUCTION_COACH": "Revisão do que a IA não resolveu",
+      "DAILY_AUDIT": "Auditoria dos atendimentos",
+      "WEB_SEARCH": "Buscas na web",
+      "CONVERSATION_CLASSIFIER": "Etiqueta e prioridade das conversas",
+      "CLASSIFY_REPLY": "Respostas de follow-up",
+      "REPLY_SUGGESTION": "Sugestões de resposta para a equipe",
+      "SETUP_ASSISTANT": "Configuração inicial",
+      "TEST": "Testes de agentes",
+      "OTHER": "Outro trabalho da IA ({kind})"
+    },
+    "SUMMARY": {
+      "READ": "Leu {n} conversas | Leu {n} conversa | Leu {n} conversas",
+      "SUGGESTED": "e não sugeriu aprendizados | e sugeriu {n} aprendizado | e sugeriu {n} aprendizados",
+      "REVIEWED": "Revisou {n} conversas que a IA não resolveu | Revisou {n} conversa que a IA não resolveu | Revisou {n} conversas que a IA não resolveu",
+      "INSTRUCTIONS": "e não sugeriu instruções | e sugeriu {n} instrução | e sugeriu {n} instruções",
+      "AUDITED": "Avaliou {n} atendimentos | Avaliou {n} atendimento | Avaliou {n} atendimentos",
+      "SEARCHED": "Fez {n} buscas na web | Fez {n} busca na web | Fez {n} buscas na web",
+      "ITEMS": "{n} itens | {n} item | {n} itens"
+    },
+    "GROUPED": {
+      "CONVERSATION_CLASSIFIER": "Sugeriu etiqueta e prioridade para {n} conversas | Sugeriu etiqueta e prioridade para {n} conversa | Sugeriu etiqueta e prioridade para {n} conversas",
+      "CLASSIFY_REPLY": "Classificou {n} respostas de follow-up | Classificou {n} resposta de follow-up | Classificou {n} respostas de follow-up",
+      "REPLY_SUGGESTION": "Sugeriu {n} respostas para a equipe | Sugeriu {n} resposta para a equipe | Sugeriu {n} respostas para a equipe",
+      "SETUP_ASSISTANT": "Ajudou na configuração inicial ({n} chamadas) | Ajudou na configuração inicial ({n} chamada) | Ajudou na configuração inicial ({n} chamadas)",
+      "TEST": "Testes de agentes: {n} chamadas | Testes de agentes: {n} chamada | Testes de agentes: {n} chamadas",
+      "SELF_LEARNING": "Leu {n} conversas para aprendizados | Leu {n} conversa para aprendizados | Leu {n} conversas para aprendizados",
+      "INSTRUCTION_COACH": "Revisou {n} conversas que a IA não resolveu | Revisou {n} conversa que a IA não resolveu | Revisou {n} conversas que a IA não resolveu",
+      "OTHER": "{n} chamadas | {n} chamada | {n} chamadas",
+      "WHEN": "{day}, das {first} às {last}",
+      "NOTE": "Soma das chamadas do dia, feitas uma a uma."
+    },
+    "STATUS": {
+      "OK": "Ok",
+      "ERROR": "Erro",
+      "SKIPPED": "Pulado",
+      "RUNNING": "Trabalhando"
+    },
+    "SKIP": {
+      "OFF": "O aprendizado diário está desligado.",
+      "NOTHING_NEW": "Não havia nada novo para ler.",
+      "QUEUE_FULL": "Já há 50 sugestões esperando revisão. Aprove ou descarte algumas em Conhecimento da IA.",
+      "OVER_BUDGET": "O limite mensal da IA foi atingido.",
+      "DISABLED": "A IA está desligada nesta conta.",
+      "PROVIDER_MISSING": "Falta a key da IA.",
+      "LIMIT_REACHED": "O limite de itens por dia foi atingido.",
+      "OTHER": "Motivo: {reason}"
+    },
+    "FAILED_CALLS": "{n} chamadas com erro | {n} chamada com erro | {n} chamadas com erro",
+    "WHEN": "{start} até {end}",
+    "STARTED": "Começou {start}",
+    "DURATION": {
+      "SECONDS": "{seconds} s",
+      "MINUTES": "{minutes} min {seconds} s",
+      "HOURS": "{hours} h {minutes} min"
+    },
+    "NUMBERS": "{items} · {tokens} tokens · {cost}",
+    "ITEMS": "{n} itens processados | {n} item processado | {n} itens processados",
+    "LINKS": {
+      "SUGGESTIONS": "Ver sugestões para aprovar",
+      "COSTS": "Ver custos e limite"
     }
   }
 }

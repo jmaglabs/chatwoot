@@ -126,6 +126,7 @@ Rails.application.routes.draw do
               post :test_connection, on: :member
             end
             resources :ai_usages, only: [:index]
+            resources :ai_background_runs, only: [:index]
             resources :ai_runs, only: [:index, :show]
             resource :ai_reply_suggestion, only: [:show, :create]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy] do

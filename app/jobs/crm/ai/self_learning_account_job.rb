@@ -8,7 +8,10 @@ class Crm::Ai::SelfLearningAccountJob < ApplicationJob
     account = Account.find_by(id: account_id)
     return unless account && AccountModules.enabled?(account, 'ai_agents')
 
-    Crm::Ai::SelfLearning.new(account).perform
-    Crm::Ai::InstructionCoach.new(account).perform
+    # Each part is one row in Uso da IA > Em segundo plano, with its AI calls.
+    CrmAiBackgroundRun.track(account: account, kind: 'self_learning') { |run| Crm::Ai::SelfLearning.new(account).perform(run: run) }
+    CrmAiBackgroundRun.track(account: account, kind: 'instruction_coach') do |run|
+      Crm::Ai::InstructionCoach.new(account).perform(run: run)
+    end
   end
 end
