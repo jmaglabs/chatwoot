@@ -16,9 +16,12 @@ import { apiErrorMessage } from '../aiAgents/helpers';
 // - case: the text is the answer of the case (done), which the AI passes on.
 // "Guardar também na Base de conhecimento" sends it for an administrator to
 // approve. Used by the Central de alertas and by the conversation notice.
+// The text is required (MIN characters at least): there is no giving back to
+// the AI without telling it what to do.
 const emit = defineEmits(['done', 'failed']);
 
 const MAX = 2000;
+const MIN = 5;
 const { t } = useI18n();
 const dialog = useTemplateRef('dialog');
 const target = ref(null);
@@ -28,9 +31,8 @@ const isSaving = ref(false);
 const token = ref('');
 
 const isCase = computed(() => target.value?.kind === 'case');
-const canSubmit = computed(
-  () => !!text.value.trim() && text.value.trim().length <= MAX
-);
+const length = computed(() => text.value.trim().length);
+const canSubmit = computed(() => length.value >= MIN && length.value <= MAX);
 
 // kind: 'handoff' or 'case'; id; conversationId: the number shown to people.
 const open = chosen => {
@@ -142,8 +144,22 @@ defineExpose({ open });
           autofocus
           :disabled="isSaving"
         />
-        <p class="mb-0 text-xs break-words text-n-slate-11">
-          {{ t('CRM_AI_AGENTS.GUIDANCE.HINT') }}
+        <p
+          v-if="length < MIN"
+          data-testid="guidance-min-hint"
+          class="mb-0 text-xs font-medium break-words text-n-amber-11"
+        >
+          {{ t('CRM_AI_AGENTS.GUIDANCE.MIN_HINT', { min: MIN }) }}
+        </p>
+        <p
+          data-testid="guidance-hint"
+          class="mb-0 text-xs break-words text-n-slate-11"
+        >
+          {{
+            isCase
+              ? t('CRM_AI_AGENTS.GUIDANCE.HINT_CASE')
+              : t('CRM_AI_AGENTS.GUIDANCE.HINT')
+          }}
         </p>
       </div>
       <label

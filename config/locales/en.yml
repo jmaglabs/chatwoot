@@ -1012,6 +1012,7 @@ en:
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       handoff_released: 'This conversation was already given back to the AI.'
       guidance_blank: 'Write what the AI should know or do.'
+      guidance_short: 'Write at least %{min} characters so the AI knows what to do.'
       guidance_long: 'The guidance can have up to %{max} characters.'
       test_message_blank: 'Write the customer message to test.'
       test_media_off: 'Turn on "Hears audios" or "Sees photos" to send this file.'
@@ -1358,6 +1359,7 @@ en:
     refused:
       outcome_invalid: 'Choose what to do with the case.'
       content_blank: 'Write the answer of the team.'
+      content_short: 'Write at least %{min} characters so the AI knows what to tell the customer.'
       content_long: 'The text can have up to 4,000 characters.'
       resolved: 'This case is already closed.'
       pilot: 'This case belongs to the triage pilot. Use the button that replies to the test contact.'

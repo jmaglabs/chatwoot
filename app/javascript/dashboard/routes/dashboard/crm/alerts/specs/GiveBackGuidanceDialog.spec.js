@@ -49,7 +49,7 @@ const confirm = async wrapper => {
 describe('Devolver à IA com orientação', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('needs a text before giving back', async () => {
+  it('needs at least 5 characters before giving back, with a short hint', async () => {
     const wrapper = await mountDialog({
       kind: 'handoff',
       id: 11,
@@ -59,8 +59,19 @@ describe('Devolver à IA com orientação', () => {
     const submit = () =>
       wrapper.get('[data-testid="guidance-submit"]').attributes('disabled');
     expect(submit()).toBeDefined();
+    const minHint = () => wrapper.find('[data-testid="guidance-min-hint"]');
+    expect(minHint().text()).toBe('CRM_AI_AGENTS.GUIDANCE.MIN_HINT');
     await write(wrapper, '   ');
     expect(submit()).toBeDefined();
+    await write(wrapper, '  ok  ');
+    expect(submit()).toBeDefined();
+    expect(
+      wrapper.get('[data-testid="dialog-confirm"]').attributes('disabled')
+    ).toBeDefined();
+    expect(minHint().exists()).toBe(true);
+    await write(wrapper, ' Certo ');
+    expect(submit()).toBeUndefined();
+    expect(minHint().exists()).toBe(false);
     await write(wrapper, 'Pode oferecer o plano anual.');
     expect(submit()).toBeUndefined();
     expect(
@@ -79,6 +90,9 @@ describe('Devolver à IA com orientação', () => {
       conversationId: 42,
     });
 
+    expect(wrapper.get('[data-testid="guidance-hint"]').text()).toBe(
+      'CRM_AI_AGENTS.GUIDANCE.HINT'
+    );
     await write(wrapper, '  O plano anual custa R$ 120.  ');
     await confirm(wrapper);
 
@@ -152,6 +166,9 @@ describe('Devolver à IA com orientação', () => {
       conversationId: 50,
     });
 
+    expect(wrapper.get('[data-testid="guidance-hint"]').text()).toBe(
+      'CRM_AI_AGENTS.GUIDANCE.HINT_CASE'
+    );
     await write(wrapper, 'A troca foi aprovada, envio em 2 dias úteis.');
     await wrapper
       .get('[data-testid="guidance-save-knowledge"] input')

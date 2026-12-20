@@ -62,5 +62,8 @@ RSpec.describe Crm::AiAgents::Guidance do
     expect(described_class.problem(' ')).to eq('guidance_blank')
     expect(described_class.problem('a' * 2001)).to eq('guidance_long')
     expect(described_class.problem('a' * 2000)).to be_nil
+    expect(described_class.problem(' ok ', minimum: described_class::MIN_TEXT)).to eq('guidance_short')
+    expect(described_class.problem(' Certo ', minimum: described_class::MIN_TEXT)).to be_nil
+    expect(described_class.problem('ok')).to be_nil
   end
 end

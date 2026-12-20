@@ -14,6 +14,7 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
     create(:crm_ai_handoff, account: account, conversation: conversation, crm_ai_agent: agent, reason: 'customer_asked', summary: 'Quer humano')
   end
   let(:path) { "/api/v1/accounts/#{account.id}/crm/ai_handoffs" }
+  let(:guidance) { { guidance: 'Pode oferecer o plano anual.' } }
 
   before { create(:inbox_member, inbox: inbox, user: member) }
 
@@ -34,7 +35,7 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
   end
 
   it 'gives the conversation back to the AI' do
-    post "#{path}/#{handoff.id}/resolve", headers: member.create_new_auth_token
+    post "#{path}/#{handoff.id}/resolve", params: guidance, headers: member.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['payload']).to include('status' => 'released', 'ai_active' => true)
@@ -46,19 +47,20 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
     conversation.open!
     agent.crm_ai_agent_inboxes.destroy_all
 
-    post "#{path}/#{handoff.id}/resolve", headers: member.create_new_auth_token
+    post "#{path}/#{handoff.id}/resolve", params: guidance, headers: member.create_new_auth_token, as: :json
 
     expect(response.parsed_body['payload']).to include('status' => 'released', 'ai_active' => false)
     expect(conversation.reload).to have_attributes(status: 'open', assignee_id: member.id)
   end
 
   it 'does not let other people or accounts release it' do
-    post "#{path}/#{handoff.id}/resolve", headers: outsider.create_new_auth_token
+    post "#{path}/#{handoff.id}/resolve", params: guidance, headers: outsider.create_new_auth_token, as: :json
     expect(response).to have_http_status(:not_found)
 
     other_account = create(:account)
     other_admin = create(:user, account: other_account, role: :administrator)
-    post "/api/v1/accounts/#{other_account.id}/crm/ai_handoffs/#{handoff.id}/resolve", headers: other_admin.create_new_auth_token
+    other_path = "/api/v1/accounts/#{other_account.id}/crm/ai_handoffs/#{handoff.id}/resolve"
+    post other_path, params: guidance, headers: other_admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:not_found)
     expect(handoff.reload.status).to eq('open')
   end
@@ -166,9 +168,23 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
       expect(CrmKnowledgeSuggestion.last).to have_attributes(status: 'pending', content: 'Filiação: R$ 49,90 por mês.')
     end
 
-    it 'refuses a blank or too long text and keeps the alert' do
+    it 'refuses from the screen a give back without guidance and keeps the alert with the person' do
+      expect do
+        post "#{path}/#{handoff.id}/resolve", headers: member.create_new_auth_token, as: :json
+      end.not_to(change { conversation.reload.attributes.slice('status', 'assignee_id') })
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.guidance_blank'))
+      expect(handoff.reload.status).to eq('open')
+    end
+
+    it 'refuses a blank, short or too long text and keeps the alert' do
       post "#{path}/#{handoff.id}/resolve", params: { guidance: '  ' }, headers: member.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_content)
+
+      post "#{path}/#{handoff.id}/resolve", params: { guidance: ' ok  ' }, headers: member.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to include('5')
 
       post "#{path}/#{handoff.id}/resolve", params: { guidance: 'a' * 2001 }, headers: member.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_content)
@@ -176,6 +192,36 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
 
       expect(handoff.reload.status).to eq('open')
       expect(Crm::AiAgents::Guidance.notes(conversation)).to be_empty
+    end
+
+    it 'takes 5 characters from the screen' do
+      post "#{path}/#{handoff.id}/resolve", params: { guidance: ' Certo ' }, headers: member.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(handoff.reload.status).to eq('released')
+    end
+  end
+
+  describe 'with an API access token' do
+    let(:api_headers) { { api_access_token: member.access_token.token } }
+
+    it 'still gives back without guidance, as before' do
+      expect do
+        post "#{path}/#{handoff.id}/resolve", headers: api_headers, as: :json
+      end.not_to have_enqueued_job(Crm::AiAgents::GuidanceJob)
+
+      expect(response).to have_http_status(:ok)
+      expect(handoff.reload).to have_attributes(status: 'released', released_by: member)
+      expect(Crm::AiAgents::Guidance.notes(conversation)).to be_empty
+    end
+
+    it 'takes a short guidance and still refuses a blank one' do
+      post "#{path}/#{handoff.id}/resolve", params: { guidance: ' ' }, headers: api_headers, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+
+      post "#{path}/#{handoff.id}/resolve", params: { guidance: 'Sim' }, headers: api_headers, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(Crm::AiAgents::Guidance.texts(conversation)).to eq(['Sim'])
     end
   end
 

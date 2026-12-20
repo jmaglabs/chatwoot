@@ -1032,6 +1032,7 @@ pt_BR:
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
       guidance_blank: 'Escreva o que a IA deve saber ou fazer.'
+      guidance_short: 'Escreva pelo menos %{min} caracteres para a IA saber o que fazer.'
       guidance_long: 'A orientação pode ter até %{max} caracteres.'
       test_message_blank: 'Escreva a mensagem do cliente para testar.'
       test_media_off: 'Ligue "Ouve áudios" ou "Vê fotos" para enviar este arquivo.'
@@ -1378,6 +1379,7 @@ pt_BR:
     refused:
       outcome_invalid: 'Escolha o que fazer com o caso.'
       content_blank: 'Escreva a resposta da equipe.'
+      content_short: 'Escreva pelo menos %{min} caracteres para a IA saber o que dizer ao cliente.'
       content_long: 'O texto pode ter até 4.000 caracteres.'
       resolved: 'Este caso já foi concluído.'
       pilot: 'Este caso é do piloto de triagem. Use o botão de responder ao contato de teste.'
