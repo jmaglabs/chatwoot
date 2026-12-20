@@ -41,8 +41,9 @@ class AccountUser < ApplicationRecord
   accepts_nested_attributes_for :account
 
   after_create_commit :notify_creation, :create_notification_setting
-  after_destroy :notify_deletion, :remove_user_from_account, :remove_personal_canned_responses
-  after_destroy_commit :close_account_streams
+  after_destroy :notify_deletion, :remove_personal_canned_responses
+  # After commit, so the cleanup job sees the membership already gone (see Agents::DestroyJob).
+  after_destroy_commit :close_account_streams, :remove_user_from_account
   after_save :update_presence_in_redis, if: :saved_change_to_availability?
   after_commit :invalidate_filtered_unread_count_visibility, on: [:create, :destroy]
   after_update_commit :invalidate_filtered_unread_count_visibility_update, if: :filtered_unread_count_visibility_changed?
@@ -52,10 +53,9 @@ class AccountUser < ApplicationRecord
 
   def create_notification_setting
     # Removing someone clears their setting in a job, so it can still be there when they are added back.
+    # Agents::DestroyJob keeps it when the user is back by the time it runs.
     setting = user.notification_settings.find_or_initialize_by(account_id: account.id)
-    # Cases the AI opens for the team ring by default (Crm::SupportCases::NotifyTeamJob).
-    setting.selected_email_flags = %i[email_conversation_assignment email_support_case_opened email_support_case_stale]
-    setting.selected_push_flags = %i[push_conversation_assignment push_support_case_opened push_support_case_stale]
+    setting.apply_defaults
     setting.save!
   end
 
