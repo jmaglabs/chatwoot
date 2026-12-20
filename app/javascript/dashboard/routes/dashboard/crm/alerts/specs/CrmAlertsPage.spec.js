@@ -312,7 +312,7 @@ describe('Central de alertas', () => {
     ).toEqual(['handoff']);
   });
 
-  it('offers to resolve a case someone is attending', async () => {
+  it('offers the guidance on a case someone is attending, and opens it from the title', async () => {
     const wrapper = await mountPage();
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
     SupportCasesAPI.list.mockResolvedValue({
@@ -334,9 +334,19 @@ describe('Central de alertas', () => {
     expect(wrapper.get('[data-testid="crm-alert-status"]').text()).toBe(
       'CRM_ALERTS.CASE_TAKEN_BY'
     );
-    expect(wrapper.get('[data-testid="crm-alert-case-details"]').text()).toBe(
-      'CRM_ALERTS.CASE_RESOLVE'
+    expect(wrapper.find('[data-testid="crm-alert-take-case"]').exists()).toBe(
+      false
     );
+    expect(
+      wrapper.find('[data-testid="crm-alert-case-details"]').exists()
+    ).toBe(false);
+    expect(wrapper.get('[data-testid="crm-alert-guide"]').exists()).toBe(true);
+    expect(
+      wrapper.get('[data-testid="crm-alert-actions"]').classes()
+    ).toContain('grid-cols-1');
+    expect(
+      wrapper.getComponent('[data-testid="crm-alert-summary"]').props('to')
+    ).toEqual({ name: 'crm_alert_case', params: { caseId: 7 } });
   });
 
   it('loads more cases when there is another page', async () => {
@@ -428,32 +438,21 @@ describe('Central de alertas', () => {
     );
   });
 
-  it('gives a conversation back to the AI', async () => {
-    CrmAiAgentsAPI.resolveHandoff.mockResolvedValue({});
+  it('offers only "Assumir" and the guidance, side by side, never giving back without it', async () => {
     const wrapper = await mountPage();
 
-    await wrapper.get('[data-testid="crm-alert-give-back"]').trigger('click');
-    await flushPromises();
-
-    expect(CrmAiAgentsAPI.resolveHandoff).toHaveBeenCalledWith(11);
-    expect(mocks.alert).toHaveBeenCalledWith(
-      'CRM_AI_AGENTS.HANDOFFS.GIVEN_BACK'
+    const actions = wrapper.get('[data-testid="crm-alert-actions"]');
+    expect(actions.classes()).toEqual(
+      expect.arrayContaining(['grid', 'grid-cols-2', 'w-full'])
     );
-    expect(mocks.push).not.toHaveBeenCalled();
-  });
-
-  it('says the team keeps the conversation when the inbox has no AI', async () => {
-    CrmAiAgentsAPI.resolveHandoff.mockResolvedValue({
-      data: { payload: { id: 11, ai_active: false } },
-    });
-    const wrapper = await mountPage();
-
-    await wrapper.get('[data-testid="crm-alert-give-back"]').trigger('click');
-    await flushPromises();
-
-    expect(mocks.alert).toHaveBeenCalledWith(
-      'CRM_AI_AGENTS.HANDOFFS.NO_AI_IN_INBOX'
+    expect(
+      actions.findAll('button').map(button => button.attributes('data-testid'))
+    ).toEqual(['crm-alert-attend', 'crm-alert-guide']);
+    expect(actions.text()).toContain('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT');
+    expect(wrapper.find('[data-testid="crm-alert-give-back"]').exists()).toBe(
+      false
     );
+    expect(CrmAiAgentsAPI.resolveHandoff).not.toHaveBeenCalled();
   });
 
   it('keeps the alert and warns when attending fails', async () => {
@@ -574,8 +573,12 @@ describe('Central de alertas', () => {
       false
     );
     expect(wrapper.find('[data-testid="crm-alert-give-back"]').exists()).toBe(
-      true
+      false
     );
+    expect(wrapper.find('[data-testid="crm-alert-guide"]').exists()).toBe(true);
+    expect(
+      wrapper.get('[data-testid="crm-alert-actions"]').classes()
+    ).toContain('grid-cols-1');
 
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [alertRow({ status: 'released', released_at: null })] },
@@ -904,6 +907,18 @@ describe('Devolver à IA com orientação na Central', () => {
       row.find('[data-testid="crm-alert-guide"]').exists()
     );
     expect(guides.filter(Boolean)).toHaveLength(1);
+    expect(
+      rows[0].findAll('button').map(button => button.attributes('data-testid'))
+    ).toEqual(['crm-alert-take-case', 'crm-alert-guide']);
+    expect(
+      rows[0].get('[data-testid="crm-alert-actions"]').classes()
+    ).toContain('grid-cols-2');
+    expect(rows[1].get('[data-testid="crm-alert-case-details"]').text()).toBe(
+      'CRM_ALERTS.CASE_DETAILS'
+    );
+    expect(
+      rows[2].find('[data-testid="crm-alert-case-details"]').exists()
+    ).toBe(true);
 
     await wrapper.get('[data-testid="crm-alert-guide"]').trigger('click');
     const dialog = wrapper.get('[data-testid="fake-guidance"]');

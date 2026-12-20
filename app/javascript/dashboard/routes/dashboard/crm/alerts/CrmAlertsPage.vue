@@ -20,6 +20,7 @@ import CaseReminderSettings from './CaseReminderSettings.vue';
 import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
+import { ACTION_CLASS, LABEL_CLASS } from './alertActions';
 
 // Central de alertas: everything the AI handed to people, in one list.
 // - "Passou para a equipe" (handoff): the AI passed the conversation to people
@@ -29,8 +30,10 @@ import { CASE_ROUTE } from '../supportCaseRoutes';
 //   the monthly limit, or the limit ended and the AI stopped.
 // "New" waits for someone; "Attending" has a person on it; "History" lists
 // handoffs given back to the AI and resolved cases. Only the AI opens cases.
-// "Devolver com orientação" gives a handoff back, or answers a case, with what
-// the AI should know or do; the AI goes on with the customer right away.
+// Each alert has two actions, side by side: "Assumir" and "Devolver com
+// orientação", which gives a handoff back, or answers a case, with what the AI
+// should know or do; the AI goes on with the customer right away. There is no
+// giving back to the AI without guidance.
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -319,20 +322,16 @@ const takeCase = async alert => {
   if (done) router.push(caseRoute(alert));
 };
 
-// An inbox set to "None" has no AI to give the conversation back to.
-const giveBack = alert =>
-  runAction(
-    alert,
-    id => CrmAiAgentsAPI.resolveHandoff(id),
-    response =>
-      response?.data?.payload?.ai_active === false
-        ? t('CRM_AI_AGENTS.HANDOFFS.NO_AI_IN_INBOX')
-        : t('CRM_AI_AGENTS.HANDOFFS.GIVEN_BACK')
-  );
-
 // A case waiting for its message or for the customer takes no answer now.
 const canGuideCase = alert =>
   alert.status !== 'resolved' && !alert.waiting_on && !alert.pilot_origin;
+
+// Two actions share the line in halves; one alone takes the whole line.
+const actionColumns = alert => {
+  const take = alert.status === 'open';
+  const guide = alert.kind === CASE ? canGuideCase(alert) : true;
+  return take && guide ? 'grid-cols-2' : 'grid-cols-1';
+};
 
 const openGuidance = alert =>
   guidanceDialog.value.open({
@@ -540,13 +539,14 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
                 </template>
                 {{ formatDate(alert.created_at) }}
               </span>
-              <p
+              <router-link
                 v-if="alert.kind === 'case'"
+                :to="caseRoute(alert)"
                 data-testid="crm-alert-summary"
-                class="mb-0 text-sm font-medium break-words text-n-slate-12"
+                class="text-sm font-medium break-words text-n-slate-12 hover:underline"
               >
                 {{ alert.title }}
-              </p>
+              </router-link>
               <p
                 v-else-if="alert.summary"
                 data-testid="crm-alert-summary"
@@ -563,77 +563,78 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
             </div>
             <div
               v-if="alert.kind === 'case'"
-              class="flex flex-wrap items-center gap-2 ms-11 sm:ms-0"
+              data-testid="crm-alert-actions"
+              class="grid w-full gap-2 sm:w-auto"
+              :class="actionColumns(alert)"
             >
               <Button
                 v-if="alert.status === 'open'"
                 data-testid="crm-alert-take-case"
-                :label="t('CRM_ALERTS.ATTEND')"
                 size="sm"
                 type="button"
+                :class="ACTION_CLASS"
                 :is-loading="busyKey === rowKey(alert)"
                 :disabled="busyKey !== null"
                 @click="takeCase(alert)"
-              />
-              <router-link
-                data-testid="crm-alert-case-details"
-                :to="caseRoute(alert)"
-                class="inline-flex items-center h-8 px-3 text-sm font-medium rounded-lg bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3"
               >
-                {{
-                  alert.status === 'acknowledged' && !alert.waiting_on
-                    ? t('CRM_ALERTS.CASE_RESOLVE')
-                    : t('CRM_ALERTS.CASE_DETAILS')
-                }}
-              </router-link>
+                <span :class="LABEL_CLASS">{{ t('CRM_ALERTS.ATTEND') }}</span>
+              </Button>
               <Button
                 v-if="canGuideCase(alert)"
                 data-testid="crm-alert-guide"
-                :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN')"
-                icon="i-lucide-message-square-text"
-                variant="faded"
-                color="slate"
+                :variant="alert.status === 'open' ? 'faded' : 'solid'"
+                :color="alert.status === 'open' ? 'slate' : 'blue'"
                 size="sm"
                 type="button"
+                :class="ACTION_CLASS"
                 :disabled="busyKey !== null"
                 @click="openGuidance(alert)"
-              />
+              >
+                <span :class="LABEL_CLASS">
+                  {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
+                </span>
+              </Button>
+              <router-link
+                v-else-if="alert.status !== 'open'"
+                data-testid="crm-alert-case-details"
+                :to="caseRoute(alert)"
+                class="inline-flex items-center justify-center w-full h-8 px-3 text-sm font-medium rounded-lg bg-n-alpha-2 text-n-slate-12 hover:bg-n-alpha-3"
+              >
+                {{ t('CRM_ALERTS.CASE_DETAILS') }}
+              </router-link>
             </div>
             <div
               v-else-if="alert.status !== 'released'"
-              class="flex flex-wrap items-center gap-2 ms-11 sm:ms-0"
+              data-testid="crm-alert-actions"
+              class="grid w-full gap-2 sm:w-auto"
+              :class="actionColumns(alert)"
             >
               <Button
                 v-if="alert.status === 'open'"
                 data-testid="crm-alert-attend"
-                :label="t('CRM_ALERTS.ATTEND')"
                 size="sm"
                 type="button"
+                :class="ACTION_CLASS"
                 :is-loading="busyKey === rowKey(alert)"
                 :disabled="busyKey !== null"
                 @click="attend(alert)"
-              />
-              <Button
-                data-testid="crm-alert-give-back"
-                :label="t('CRM_AI_AGENTS.HANDOFFS.GIVE_BACK')"
-                variant="faded"
-                color="slate"
-                size="sm"
-                type="button"
-                :disabled="busyKey !== null"
-                @click="giveBack(alert)"
-              />
+              >
+                <span :class="LABEL_CLASS">{{ t('CRM_ALERTS.ATTEND') }}</span>
+              </Button>
               <Button
                 data-testid="crm-alert-guide"
-                :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN')"
-                icon="i-lucide-message-square-text"
-                variant="faded"
-                color="slate"
+                :variant="alert.status === 'open' ? 'faded' : 'solid'"
+                :color="alert.status === 'open' ? 'slate' : 'blue'"
                 size="sm"
                 type="button"
+                :class="ACTION_CLASS"
                 :disabled="busyKey !== null"
                 @click="openGuidance(alert)"
-              />
+              >
+                <span :class="LABEL_CLASS">
+                  {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
+                </span>
+              </Button>
             </div>
           </template>
         </li>

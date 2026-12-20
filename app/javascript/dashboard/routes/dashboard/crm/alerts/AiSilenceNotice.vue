@@ -9,10 +9,12 @@ import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
+import { ACTION_CLASS, LABEL_CLASS } from './alertActions';
 
 // Inside a conversation where the AI is quiet (it passed the conversation to
-// people, or a person answered): gives it back to the AI from here, with or
-// without guidance, as in the Central de alertas. Nothing shows when the
+// people, or a person answered): as in the Central de alertas, "Assumir" while
+// nobody has it, and "Devolver à IA com orientação" (always with a text, there
+// is no giving back without guidance). Nothing shows when the
 // account has no AI agents or the person cannot see the alerts of the inbox.
 const props = defineProps({
   // The number of the conversation shown to people.
@@ -52,16 +54,13 @@ const done = () => {
   load();
 };
 
-const giveBack = async () => {
+const attend = async () => {
   isBusy.value = true;
   try {
-    const { data } = await CrmAiAgentsAPI.resolveHandoff(handoff.value.id);
-    useAlert(
-      data?.payload?.ai_active === false
-        ? t('CRM_AI_AGENTS.HANDOFFS.NO_AI_IN_INBOX')
-        : t('CRM_AI_AGENTS.HANDOFFS.GIVEN_BACK')
-    );
-    done();
+    await CrmAiAgentsAPI.acknowledgeHandoff(handoff.value.id);
+    useAlert(t('CRM_ALERTS.ATTENDED'));
+    store.dispatch('crmAlerts/fetchSummary');
+    load();
   } catch (error) {
     useAlert(apiErrorMessage(error, t('CRM_ALERTS.ERROR')));
     load();
@@ -111,27 +110,37 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
           }}
         </span>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div
+        data-testid="ai-silence-actions"
+        class="grid w-full gap-2 sm:w-auto"
+        :class="isOpen ? 'grid-cols-2' : 'grid-cols-1'"
+      >
         <Button
-          data-testid="ai-silence-give-back"
-          :label="t('CRM_AI_AGENTS.HANDOFFS.GIVE_BACK')"
-          variant="faded"
-          color="slate"
+          v-if="isOpen"
+          data-testid="ai-silence-attend"
           size="sm"
           type="button"
+          :class="ACTION_CLASS"
           :is-loading="isBusy"
           :disabled="isBusy"
-          @click="giveBack"
-        />
+          @click="attend"
+        >
+          <span :class="LABEL_CLASS">{{ t('CRM_ALERTS.ATTEND') }}</span>
+        </Button>
         <Button
           data-testid="ai-silence-guide"
-          :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN')"
-          icon="i-lucide-message-square-text"
+          :variant="isOpen ? 'faded' : 'solid'"
+          :color="isOpen ? 'slate' : 'blue'"
           size="sm"
           type="button"
+          :class="ACTION_CLASS"
           :disabled="isBusy"
           @click="openGuidance"
-        />
+        >
+          <span :class="LABEL_CLASS">
+            {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
+          </span>
+        </Button>
       </div>
     </div>
     <GiveBackGuidanceDialog ref="guidanceDialog" @done="done" @failed="load" />

@@ -16,6 +16,8 @@ class Crm::AiAgents::Guidance
   NOTE_SOURCE_PREFIX = 'crm-ai-guidance-'.freeze
   ATTRIBUTE = 'crm_ai_guidance'.freeze
   MAX_TEXT = 2_000
+  # Fewest characters from the screen ("Devolver e continuar"): an "ok" tells the AI nothing.
+  MIN_TEXT = 5
   # How many of the last ones the AI still reads in the conversation.
   RECENT = 5
   TITLE_CHARS = 100
@@ -33,11 +35,14 @@ class Crm::AiAgents::Guidance
     conversation.messages.where(private: true).where('messages.source_id LIKE ?', "#{NOTE_SOURCE_PREFIX}%")
   end
 
-  # nil when the text fits, else the error code.
-  def self.problem(text)
-    return 'guidance_blank' if text.to_s.strip.blank?
+  # nil when the text fits, else the error code. minimum: MIN_TEXT from the screen;
+  # the API keeps any text that is not blank.
+  def self.problem(text, minimum: 1)
+    length = text.to_s.strip.length
+    return 'guidance_blank' if length.zero?
+    return 'guidance_short' if length < minimum
 
-    'guidance_long' if text.to_s.strip.length > MAX_TEXT
+    'guidance_long' if length > MAX_TEXT
   end
 
   def initialize(conversation:, user:, text:, save_to_knowledge: false)

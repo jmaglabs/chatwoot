@@ -25,19 +25,17 @@
       "PROVIDER_WITHOUT_KEY": "Provedor sem key",
       "WITHOUT_PROVIDER": "Sem provedor"
     },
-    "HANDOFFS": {
-      "GIVE_BACK": "Devolver à IA",
-      "GIVEN_BACK": "A IA volta a responder esta conversa.",
-      "NO_AI_IN_INBOX": "Esta caixa está sem IA. O alerta foi encerrado e a conversa continua com a equipe."
-    },
     "GUIDANCE": {
       "OPEN": "Devolver à IA com orientação",
+      "OPEN_SHORT": "Devolver com orientação",
       "TITLE": "Devolver à IA com orientação",
       "DESCRIPTION": "A IA retoma a conversa #{id} e responde ao cliente agora, seguindo a sua orientação.",
       "DESCRIPTION_CASE": "A IA passa a sua orientação ao cliente da conversa #{id} agora e o caso é concluído.",
       "LABEL": "O que a IA deve saber ou fazer",
       "PLACEHOLDER": "Ex.: explique os benefícios da filiação e diga que a mensalidade é R$ 49,90.",
       "HINT": "O cliente não vê este texto. Preços, prazos e dados chegam ao cliente sem mudar o sentido. Fica uma nota privada na conversa com o seu nome.",
+      "HINT_CASE": "A IA usa este texto para escrever a resposta do caso ao cliente. Preços, prazos e dados chegam sem mudar o sentido. Fica uma nota privada na conversa com o seu nome.",
+      "MIN_HINT": "Escreva pelo menos {min} caracteres para liberar o botão.",
       "SAVE_KNOWLEDGE": "Guardar também na Base de conhecimento",
       "SAVE_KNOWLEDGE_HINT": "Vai como sugestão para um administrador aprovar em \"Aprender com as conversas\". Não inclua dados pessoais do cliente.",
       "SUBMIT": "Devolver e continuar",
@@ -51,8 +49,8 @@
     },
     "SILENCE": {
       "TITLE": "A IA está em silêncio nesta conversa",
-      "OPEN": "Ela passou a conversa para a equipe e só volta a responder quando alguém devolver.",
-      "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver."
+      "OPEN": "Ela passou a conversa para a equipe. Assuma para responder ou devolva à IA com orientação.",
+      "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver com orientação."
     },
     "REASONS": {
       "REQUESTED_BY_AI": "A IA não conseguiu ajudar",
@@ -428,7 +426,7 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alertas",
     "TITLE": "Central de alertas",
-    "DESCRIPTION": "Conversas e casos que a IA passou para a equipe. Assuma para responder; a IA fica em silêncio até alguém devolver.",
+    "DESCRIPTION": "Conversas e casos que a IA passou para a equipe. Assuma para responder ou devolva à IA com orientação para ela continuar o atendimento.",
     "TABS": {
       "OPEN": "Novos",
       "ACKNOWLEDGED": "Atendendo",
@@ -470,7 +468,6 @@
     "CASE_RESOLVED": "Caso resolvido em {date}",
     "CASE_TAKEN": "Caso assumido. Responda quando a equipe souber a solução.",
     "CASE_DETAILS": "Ver detalhes",
-    "CASE_RESOLVE": "Responder",
     "MORE_CASES": "Carregar mais casos",
     "TOAST_CASE": "A IA abriu um caso na conversa #{id}: {title}",
     "CASE_STATE": {
