@@ -131,6 +131,8 @@ class Crm::AiAgents::TestRun
     return details.merge(handoff: handoff('ai_unavailable', nil, nil)) unless result.ok?
     return details.merge(error: 'tool_failed', handoff: tool_failed) if toolbox.failed?
 
+    result = Crm::AiAgents::HandoffChoice.new(agent: @answering, actions: actions,
+                                              customer_text: Crm::AiAgents::Prompt.recent_customer_text(@messages)).apply(result)
     details.merge(answer(result)).merge(actions: actions.proposals(result.tool_calls))
   end
 

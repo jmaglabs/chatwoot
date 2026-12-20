@@ -71,6 +71,14 @@ describe('Aviso de IA em silêncio na conversa', () => {
     expect(notice.text()).toContain('CRM_AI_AGENTS.SILENCE.OPEN');
   });
 
+  it('keeps its buttons out of the corner of the floating contact button', async () => {
+    const wrapper = await mountNotice();
+
+    const notice = wrapper.get('[data-testid="ai-silence-notice"]');
+    expect(notice.classes()).toContain('pe-14');
+    expect(notice.classes()).not.toContain('px-3');
+  });
+
   it('shows what the AI could not answer and passes it, with the summary, to the guidance', async () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: {

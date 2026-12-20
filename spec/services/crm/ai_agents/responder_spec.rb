@@ -118,7 +118,8 @@ RSpec.describe Crm::AiAgents::Responder do
     expect(prompts.second).not_to include('Frete grátis.')
   end
 
-  it 'says it does not know and calls a person when the answer is not in the base' do
+  it 'says it will confirm, naming nobody, and passes to the team when the answer is not in the base and there are no cases' do
+    agent.update!(handoff_message: 'Vou conectá-lo com um de nossos atendentes.')
     message = customer_says('Vocês consertam relógio?')
     call = { id: 'c1', name: 'handoff', arguments: { 'reason' => 'no_information', 'summary' => 'Quer conserto',
                                                      'question' => 'Vocês consertam relógio?' } }
@@ -128,7 +129,7 @@ RSpec.describe Crm::AiAgents::Responder do
     respond(message)
 
     expect(client).to have_received(:chat).with(hash_including(system: a_string_including('do not answer it', 'reason no_information')))
-    expect(bot_replies.pluck(:content)).to eq(['Não tenho essa informação aqui. Vou chamar uma pessoa do time para ajudar você.'])
+    expect(bot_replies.pluck(:content)).to eq(['Vou confirmar essa informação e já te retorno.'])
     expect(CrmAiHandoff.last).to have_attributes(reason: 'requested_by_ai', summary: 'Quer conserto',
                                                  pending_question: 'Vocês consertam relógio?')
   end
@@ -508,6 +509,79 @@ RSpec.describe Crm::AiAgents::Responder do
       expect(client).to have_received(:chat).exactly(described_class::MAX_TRANSFERS + 1).times
       expect(conversation.messages.outgoing.where(private: false).pluck(:content)).to eq(['Posso ajudar?'])
       expect(conversation.messages.where(private: true).count).to eq(described_class::MAX_TRANSFERS)
+    end
+  end
+
+  context 'when the AI does not know the answer and has the case tool' do
+    let(:benefits) { 'Quais são os benefícios da filiação?' }
+
+    before do
+      account.update!(locale: 'pt_BR')
+      agent.update!(capabilities: %w[handoff open_case], handoff_message: 'Vou conectá-lo com um de nossos atendentes especialistas.')
+    end
+
+    def handoff_call(reason)
+      { id: 'c1', name: 'handoff', arguments: { 'reason' => reason, 'summary' => 'Cliente quer saber os benefícios; não há na base.',
+                                                'question' => benefits } }
+    end
+
+    it 'opens a case instead of a handoff, says it will confirm and keeps answering' do
+      message = customer_says('Gostaria de informações sobre os benefícios da filiação')
+      allow(client).to receive(:chat).and_return(success('Vou conectar você com um atendente.', tool_calls: [handoff_call('requested_by_ai')]))
+
+      respond(message)
+
+      expect(CrmAiHandoff.where(conversation: conversation)).to be_empty
+      expect(SupportCase.find_by!(conversation: conversation)).to have_attributes(
+        title: benefits, pending_question: benefits, details: 'Cliente quer saber os benefícios; não há na base.', crm_ai_agent: agent
+      )
+      expect(bot_replies.pluck(:content)).to eq(['Vou confirmar essa informação e já te retorno.'])
+      expect(CrmAiRun.last.outcome).to eq('replied')
+
+      respond(customer_says('Obrigado'))
+      expect(client).to have_received(:chat).twice
+    end
+
+    it 'does the same for the reason no_information and writes in the case already open' do
+      open_case = SupportCase.create!(conversation: conversation, crm_ai_agent: agent, title: 'Filiação', details: 'Benefícios')
+      message = customer_says('E qual é o valor?')
+      allow(client).to receive(:chat).and_return(success('Um momento.', tool_calls: [handoff_call('no_information')]))
+
+      respond(message)
+
+      expect(CrmAiHandoff.where(conversation: conversation)).to be_empty
+      expect(open_case.events.where(kind: SupportCaseEvent::CUSTOMER_ADDED).pick(:content)).to include(benefits)
+      expect(bot_replies.pluck(:content)).to eq(['Vou confirmar essa informação e já te retorno.'])
+    end
+
+    it 'keeps the handoff when the customer asked for a person or the matter needs one' do
+      message = customer_says('Quero falar com um atendente, por favor')
+      allow(client).to receive(:chat).and_return(success('', tool_calls: [handoff_call('requested_by_ai')]))
+      respond(message)
+      expect(CrmAiHandoff.find_by!(conversation: conversation).reason).to eq('requested_by_ai')
+      expect(SupportCase.where(conversation: conversation)).to be_empty
+      expect(bot_replies.pluck(:content)).to eq(['Vou conectá-lo com um de nossos atendentes especialistas.'])
+
+      other = create(:conversation, account: account, inbox: inbox)
+      complaint = create(:message, account: account, inbox: inbox, conversation: other, message_type: :incoming,
+                                   sender: other.contact, content: 'Fui muito mal tratado na loja')
+      allow(client).to receive(:chat).and_return(success('', tool_calls: [handoff_call('needs_person')]))
+      respond(complaint)
+      expect(CrmAiHandoff.find_by!(conversation: other).reason).to eq('requested_by_ai')
+      expect(SupportCase.where(conversation: other)).to be_empty
+    end
+
+    it 'tells the model to open a case and to name nobody when it does not know' do
+      message = customer_says('Oi')
+      allow(client).to receive(:chat).and_return(success('Olá!'))
+
+      respond(message)
+
+      expect(client).to have_received(:chat).with(hash_including(
+                                                    system: a_string_including('you will confirm this information and get back soon',
+                                                                               'Do not mention a person, an attendant, the team',
+                                                                               'Call the handoff tool only when the customer asks for a person')
+                                                  ))
     end
   end
 

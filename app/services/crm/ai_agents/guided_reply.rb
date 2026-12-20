@@ -42,6 +42,7 @@ class Crm::AiAgents::GuidedReply
       reason = why_not(agent)
       next @run.not_used(reason) if reason
 
+      result = Crm::AiAgents::HandoffChoice.new(agent: agent, actions: @actions, customer_text: @customer_text).apply(result)
       calls = result.tool_calls if result.ok?
       handle(agent, result)
     end
@@ -50,7 +51,8 @@ class Crm::AiAgents::GuidedReply
 
   def ask(agent)
     history = Crm::AiAgents::Transcript.call(@conversation)
-    context = Crm::Ai::Context.new(conversation: @conversation, agent: agent, query: Crm::AiAgents::Prompt.recent_customer_text(history))
+    @customer_text = Crm::AiAgents::Prompt.recent_customer_text(history)
+    context = Crm::Ai::Context.new(conversation: @conversation, agent: agent, query: @customer_text)
     @actions = Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation)
     request = Crm::AiAgents::Prompt.new(agent: agent, context: context, actions: @actions,
                                         guidance: Crm::AiAgents::Guidance.texts(@conversation)).request(history)

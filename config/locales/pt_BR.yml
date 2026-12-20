@@ -1043,8 +1043,9 @@ pt_BR:
       tool_mode_invalid: 'Escolha "Só consulta" ou "Pode executar ação" para cada ferramenta.'
       tool_invalid: 'Uma das ferramentas escolhidas não existe mais. Atualize a página e escolha de novo.'
     handoff:
-      # Sent to the customer when the agent has no handoff message of its own.
-      no_information: 'Não tenho essa informação aqui. Vou chamar uma pessoa do time para ajudar você.'
+      # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
+      no_information: 'Vou confirmar essa informação e já te retorno.'
+      # Sent when a tool failed and the agent has no handoff message of its own.
       tool_failed: 'Não consegui consultar isso agora. Vou chamar uma pessoa do time para ajudar você.'
       tool_failed_summary: 'A ferramenta "%{tool}" de outro sistema não respondeu, então a IA parou.'
       promised_summary: 'A IA disse ao cliente que uma pessoa ia continuar (ou pediu para aguardar), sem passar a conversa. Ela foi passada agora: responda ao cliente.'
