@@ -360,6 +360,15 @@
       "DESCRIPTION": "Are you sure you want to delete this conversation?",
       "CONFIRM": "Delete"
     },
+    "SWIPE_ACTIONS": {
+      "LABEL": "Swipe actions",
+      "MORE": "More",
+      "DELETE": "Delete",
+      "RESOLVE": "Resolve",
+      "REOPEN": "Reopen",
+      "MARK_AS_READ": "Read",
+      "MARK_AS_UNREAD": "Unread"
+    },
     "CARD_CONTEXT_MENU": {
       "PENDING": "Mark as pending",
       "RESOLVED": "Mark as resolved",

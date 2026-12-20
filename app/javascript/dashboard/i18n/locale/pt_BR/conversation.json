@@ -361,6 +361,15 @@
       "DESCRIPTION": "Tem certeza que deseja excluir esta conversa?",
       "CONFIRM": "Excluir"
     },
+    "SWIPE_ACTIONS": {
+      "LABEL": "Ações ao arrastar",
+      "MORE": "Mais",
+      "DELETE": "Excluir",
+      "RESOLVE": "Resolver",
+      "REOPEN": "Reabrir",
+      "MARK_AS_READ": "Lida",
+      "MARK_AS_UNREAD": "Não lida"
+    },
     "CARD_CONTEXT_MENU": {
       "PENDING": "Deixar pendente",
       "RESOLVED": "Marcar como resolvida",
