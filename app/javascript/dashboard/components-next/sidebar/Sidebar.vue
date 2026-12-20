@@ -745,6 +745,17 @@ const sectionEntries = computed(() => ({
         activeOn: ['crm_reminders'],
       },
       {
+        // Next to the reminders: both chase the customer who went quiet.
+        // Administrators set up the flows; agents only follow the queue.
+        name: 'CRM Followups',
+        label: t('CRM_FOLLOWUPS.SIDEBAR'),
+        icon: 'i-lucide-workflow',
+        to: accountScopedRoute(
+          isAdmin.value ? FOLLOWUP_ROUTES.INDEX : FOLLOWUP_ROUTES.QUEUE
+        ),
+        activeOn: FOLLOWUP_ROUTE_NAMES,
+      },
+      {
         name: 'CRM Goals',
         label: t('NAV_HUB.ITEMS.GOALS.TITLE'),
         icon: 'i-lucide-target',
@@ -885,18 +896,6 @@ const sectionEntries = computed(() => ({
         icon: 'i-lucide-gauge',
         to: accountScopedRoute(AI_ROUTES.ACTIVITY),
         activeOn: [AI_ROUTES.ACTIVITY, AI_ROUTES.RUNS, AI_ROUTES.USAGE],
-      },
-    ]),
-    // Administrators set up the flows; agents only follow the queue.
-    ...onlyIf(isAdminOrAgent.value, [
-      {
-        name: 'CRM Followups',
-        label: t('CRM_FOLLOWUPS.SIDEBAR'),
-        icon: 'i-lucide-workflow',
-        to: accountScopedRoute(
-          isAdmin.value ? FOLLOWUP_ROUTES.INDEX : FOLLOWUP_ROUTES.QUEUE
-        ),
-        activeOn: FOLLOWUP_ROUTE_NAMES,
       },
     ]),
   ],
