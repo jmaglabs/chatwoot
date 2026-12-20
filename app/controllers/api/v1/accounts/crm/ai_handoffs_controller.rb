@@ -6,6 +6,10 @@
 # back to pending. When nothing answers on its own in the inbox any more, the
 # alert is closed and the conversation stays open with whoever has it.
 #
+# From the screen, resolve always comes with guidance (at least
+# Guidance::MIN_TEXT characters): there is no "give back" without telling the AI
+# what to do. With an API access token, guidance stays optional, as before.
+#
 # resolve with guidance ("Devolver à IA com orientação"): the person also tells
 # the AI what to know or do; a private note keeps it and the AI answers the
 # customer right away following it (Crm::AiAgents::Guidance). Only once: an alert
@@ -45,7 +49,7 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   def resolve
     @handoff = visible_handoffs.find(params[:id])
     authorize @handoff, :resolve?
-    return render_guidance_problem if guidance? && Crm::AiAgents::Guidance.problem(params[:guidance])
+    return render_guidance_problem if guidance_problem
     return render_already_released unless give_back_to_ai
 
     render :show
@@ -79,9 +83,21 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     params.key?(:guidance)
   end
 
+  # The screen (signed-in session) must send guidance; an API access token may leave it out.
+  def guidance_problem
+    return if !guidance? && authenticate_by_access_token?
+
+    @guidance_problem ||= Crm::AiAgents::Guidance.problem(params[:guidance], minimum: guidance_minimum)
+  end
+
+  def guidance_minimum
+    authenticate_by_access_token? ? 1 : Crm::AiAgents::Guidance::MIN_TEXT
+  end
+
   def render_guidance_problem
-    code = Crm::AiAgents::Guidance.problem(params[:guidance])
-    render json: { message: I18n.t("crm_ai_agents.errors.#{code}", max: Crm::AiAgents::Guidance::MAX_TEXT) }, status: :unprocessable_content
+    render json: { message: I18n.t("crm_ai_agents.errors.#{guidance_problem}", max: Crm::AiAgents::Guidance::MAX_TEXT,
+                                                                               min: Crm::AiAgents::Guidance::MIN_TEXT) },
+           status: :unprocessable_content
   end
 
   def render_already_released

@@ -25,19 +25,17 @@
       "PROVIDER_WITHOUT_KEY": "Provider without a key",
       "WITHOUT_PROVIDER": "No provider"
     },
-    "HANDOFFS": {
-      "GIVE_BACK": "Give back to AI",
-      "GIVEN_BACK": "The AI answers this conversation again.",
-      "NO_AI_IN_INBOX": "This inbox has no AI. The alert was closed and the conversation stays with the team."
-    },
     "GUIDANCE": {
       "OPEN": "Give back to the AI with guidance",
+      "OPEN_SHORT": "Give back with guidance",
       "TITLE": "Give back to the AI with guidance",
       "DESCRIPTION": "The AI takes conversation #{id} back and answers the customer now, following your guidance.",
       "DESCRIPTION_CASE": "The AI passes your guidance on to the customer of conversation #{id} now and the case is closed.",
       "LABEL": "What the AI should know or do",
       "PLACEHOLDER": "E.g.: explain the membership benefits and say the monthly fee is $49.90.",
       "HINT": "The customer does not see this text. Prices, deadlines and data reach the customer without changing their meaning. A private note with your name stays in the conversation.",
+      "HINT_CASE": "The AI uses this text to write the answer of the case to the customer. Prices, deadlines and data reach them without changing their meaning. A private note with your name stays in the conversation.",
+      "MIN_HINT": "Write at least {min} characters to enable the button.",
       "SAVE_KNOWLEDGE": "Also save in the knowledge base",
       "SAVE_KNOWLEDGE_HINT": "It goes as a suggestion for an administrator to approve in \"Learn from conversations\". Do not include personal data of the customer.",
       "SUBMIT": "Give back and continue",
@@ -51,8 +49,8 @@
     },
     "SILENCE": {
       "TITLE": "The AI is quiet in this conversation",
-      "OPEN": "It passed the conversation to the team and only answers again when someone gives it back.",
-      "ATTENDING": "A person is attending. The AI only answers again when someone gives it back."
+      "OPEN": "It passed the conversation to the team. Take it over to answer, or give it back to the AI with guidance.",
+      "ATTENDING": "A person is attending. The AI only answers again when someone gives it back with guidance."
     },
     "REASONS": {
       "REQUESTED_BY_AI": "The AI could not help",
@@ -428,7 +426,7 @@
   "CRM_ALERTS": {
     "SIDEBAR": "Alerts",
     "TITLE": "Alerts center",
-    "DESCRIPTION": "Conversations and cases the AI handed to the team. Take one to answer; the AI stays quiet until someone gives it back.",
+    "DESCRIPTION": "Conversations and cases the AI handed to the team. Take one over to answer, or give it back to the AI with guidance so it goes on with the customer.",
     "TABS": {
       "OPEN": "New",
       "ACKNOWLEDGED": "Being handled",
@@ -470,7 +468,6 @@
     "CASE_RESOLVED": "Case resolved on {date}",
     "CASE_TAKEN": "Case taken. Answer it once the team knows the solution.",
     "CASE_DETAILS": "See details",
-    "CASE_RESOLVE": "Answer",
     "MORE_CASES": "Load more cases",
     "TOAST_CASE": "The AI opened a case in conversation #{id}: {title}",
     "CASE_STATE": {

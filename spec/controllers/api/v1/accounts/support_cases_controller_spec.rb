@@ -80,6 +80,16 @@ RSpec.describe 'Support cases API', type: :request do
       expect(response.parsed_body['events'].pluck('kind', 'delivery_status')).to eq([%w[done pending]])
     end
 
+    it 'refuses a guidance shorter than 5 characters and keeps the case open' do
+      post "#{path}/#{item.id}/reply", params: { outcome: 'done', content: ' ok ', request_token: 'g-2', guidance: true },
+                                       headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body).to include('code' => 'content_short', 'message' => include('5'))
+      expect(item.reload.resolved_at).to be_nil
+      expect(Crm::AiAgents::Guidance.notes(conversation)).to be_empty
+    end
+
     it 'does not keep guidance for an answer that is not done, nor without asking' do
       post "#{path}/#{item.id}/reply", params: { outcome: 'done', content: 'Sai hoje' }, headers: agent.create_new_auth_token, as: :json
       expect(response.parsed_body).not_to have_key('guidance')

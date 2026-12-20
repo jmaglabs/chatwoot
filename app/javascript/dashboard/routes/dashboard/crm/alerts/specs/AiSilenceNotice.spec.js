@@ -15,7 +15,11 @@ vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
 }));
 vi.mock('dashboard/api/crmAiAgents', () => ({
-  default: { getHandoffs: vi.fn(), resolveHandoff: vi.fn() },
+  default: {
+    getHandoffs: vi.fn(),
+    acknowledgeHandoff: vi.fn(),
+    resolveHandoff: vi.fn(),
+  },
 }));
 vi.mock('../GiveBackGuidanceDialog.vue', () => ({
   default: {
@@ -92,23 +96,41 @@ describe('Aviso de IA em silêncio na conversa', () => {
     );
   });
 
-  it('gives the conversation back to the AI without guidance', async () => {
-    CrmAiAgentsAPI.resolveHandoff.mockResolvedValue({
-      data: { payload: { id: 11, ai_active: true } },
-    });
+  it('offers only "Assumir" and the guidance, never giving back without it', async () => {
     const wrapper = await mountNotice();
-    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
 
-    await wrapper.get('[data-testid="ai-silence-give-back"]').trigger('click');
+    const actions = wrapper.get('[data-testid="ai-silence-actions"]');
+    expect(actions.classes()).toContain('grid-cols-2');
+    expect(
+      actions.findAll('button').map(b => b.attributes('data-testid'))
+    ).toEqual(['ai-silence-attend', 'ai-silence-guide']);
+    expect(wrapper.text()).toContain('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT');
+    expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('takes the conversation over and keeps the guidance for later', async () => {
+    CrmAiAgentsAPI.acknowledgeHandoff.mockResolvedValue({});
+    const wrapper = await mountNotice();
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: { payload: [handoff({ status: 'acknowledged' })] },
+    });
+
+    await wrapper.get('[data-testid="ai-silence-attend"]').trigger('click');
     await flushPromises();
 
-    expect(CrmAiAgentsAPI.resolveHandoff).toHaveBeenCalledWith(11);
-    expect(mocks.alert).toHaveBeenCalledWith(
-      'CRM_AI_AGENTS.HANDOFFS.GIVEN_BACK'
-    );
+    expect(CrmAiAgentsAPI.acknowledgeHandoff).toHaveBeenCalledWith(11);
+    expect(CrmAiAgentsAPI.resolveHandoff).not.toHaveBeenCalled();
+    expect(mocks.alert).toHaveBeenCalledWith('CRM_ALERTS.ATTENDED');
     expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
-    expect(wrapper.find('[data-testid="ai-silence-notice"]').exists()).toBe(
+    expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
       false
+    );
+    const actions = wrapper.get('[data-testid="ai-silence-actions"]');
+    expect(actions.classes()).toContain('grid-cols-1');
+    expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
+      true
     );
   });
 

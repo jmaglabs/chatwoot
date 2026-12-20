@@ -17,7 +17,8 @@ class Crm::SupportCases::Reply
 
     def initialize(code)
       @code = code
-      super(I18n.t("crm_support_cases.refused.#{code}", default: nil) || Crm::SupportCases.reason_text(code))
+      text = I18n.t("crm_support_cases.refused.#{code}", default: nil, min: Crm::AiAgents::Guidance::MIN_TEXT)
+      super(text || Crm::SupportCases.reason_text(code))
     end
   end
 
@@ -70,6 +71,7 @@ class Crm::SupportCases::Reply
   def answer_problem
     return 'outcome_invalid' unless SupportCaseEvent::OUTCOMES.include?(@outcome)
     return 'content_blank' if @content.blank?
+    return 'content_short' if @guidance && @content.length < Crm::AiAgents::Guidance::MIN_TEXT
 
     'content_long' if @content.length > 4000
   end
