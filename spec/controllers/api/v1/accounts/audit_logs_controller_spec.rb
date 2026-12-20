@@ -88,6 +88,47 @@ RSpec.describe 'Audit Logs API', type: :request do
       expect(logs.first['audited_changes']).not_to have_key('api_key')
     end
 
+    # Eventos vistos em produção sem rótulo nem filtro (20/12/2026).
+    context 'with events that had no filter of their own' do
+      let(:headers) { administrator.create_new_auth_token }
+      let(:super_admin) { create(:super_admin) }
+
+      before do
+        headers
+        Audited::Audit.delete_all
+        create(:team, account: account)
+        create(:crm_chatbot, account: account)
+        [['SuperAdmin', super_admin], ['User', administrator]].each do |type, user|
+          Audited::Audit.create!(auditable_type: type, auditable_id: user.id, associated: account, user: user, action: 'sign_in')
+        end
+        Audited::Audit.create!(auditable_type: 'Portal', auditable_id: 1, associated: account, action: 'create')
+      end
+
+      it 'lists the old super admin sign ins under sign in and out' do
+        get path, headers: headers, params: { types: ['User'] }
+
+        expect(logs.pluck('auditable_type')).to contain_exactly('User', 'SuperAdmin')
+      end
+
+      it 'tells the panel who is a super admin, and leaves the system blank' do
+        get path, headers: headers, as: :json
+
+        kinds = logs.to_h { |log| [log['auditable_type'], log['user_kind']] }
+        expect(kinds).to include('SuperAdmin' => 'super_admin', 'User' => nil, 'Portal' => nil)
+      end
+
+      it 'filters the chatbots, and puts the types with no filter under Other' do
+        get path, headers: headers, params: { types: ['CrmChatbot'] }
+        expect(logs.pluck('auditable_type')).to eq(['CrmChatbot'])
+
+        get path, headers: headers, params: { types: ['Other'] }
+        expect(logs.pluck('auditable_type')).to eq(['Portal'])
+
+        get path, headers: headers, params: { types: %w[Other Team] }
+        expect(logs.pluck('auditable_type')).to contain_exactly('Portal', 'Team')
+      end
+    end
+
     it 'shows the account user link so the panel can name the agent' do
       account_user = agent.account_users.first
       account_user.update!(role: :administrator)

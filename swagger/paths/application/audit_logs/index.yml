@@ -23,7 +23,10 @@ parameters:
       type: string
   - name: types
     in: query
-    description: Filter entries by the type of the audited record
+    description: >-
+      Filter entries by the type of the audited record. User also lists the
+      older super admin sign ins; Other lists every type without a filter of
+      its own.
     required: false
     schema:
       type: array

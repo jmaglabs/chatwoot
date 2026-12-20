@@ -82,11 +82,15 @@ const clearFilters = () => {
   router.push({ name: 'auditlogs_list', query: {} });
 };
 
+const actorLabel = (kind, userId) =>
+  t(`AUDIT_LOGS.ACTOR.${kind.toUpperCase()}`, { id: userId });
+
 const generateLogText = auditLogItem => {
   const payload = generateTranslationPayload(
     auditLogItem,
     agentList.value,
-    name => t(`ACCOUNT_MODULES.NAMES.${name}`)
+    name => t(`ACCOUNT_MODULES.NAMES.${name}`),
+    actorLabel
   );
   const translationKey = generateLogActionKey(auditLogItem, agentList.value);
 
@@ -94,7 +98,10 @@ const generateLogText = auditLogItem => {
     return Array.isArray(value) ? value.join(', ') : value;
   };
 
+  // type and action: for the generic line of an event with no text of its own.
   const mergedPayload = {
+    type: auditLogItem.auditable_type,
+    action: auditLogItem.action,
     ...payload,
     attributes: joinIfArray(payload.attributes),
     values: joinIfArray(payload.values),
@@ -208,16 +215,14 @@ onMounted(() => {
             >
               <template #default>
                 <BaseTableCell>
-                  <span
-                    class="text-body-main text-n-slate-12 whitespace-nowrap"
-                  >
+                  <span class="text-body-main text-n-slate-12 break-words">
                     {{ generateLogText(auditLogItem) }}
                   </span>
                 </BaseTableCell>
 
                 <BaseTableCell>
                   <span
-                    class="text-body-main text-n-slate-11 whitespace-nowrap"
+                    class="text-body-main text-n-slate-11 sm:whitespace-nowrap"
                   >
                     {{
                       messageTimestamp(
@@ -228,8 +233,8 @@ onMounted(() => {
                   </span>
                 </BaseTableCell>
 
-                <BaseTableCell class="w-36">
-                  <span class="text-body-main text-n-slate-11">
+                <BaseTableCell class="w-24 sm:w-36">
+                  <span class="text-body-main text-n-slate-11 break-words">
                     {{ auditLogItem.location || auditLogItem.remote_address }}
                   </span>
                 </BaseTableCell>
