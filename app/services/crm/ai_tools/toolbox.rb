@@ -51,8 +51,10 @@ class Crm::AiTools::Toolbox
 
   attr_reader :results
 
-  def initialize(agent:, conversation: nil, source_id: nil, test: false)
+  # activity: Crm::AiAgents::Activity, so the team sees which tool the AI is using.
+  def initialize(agent:, conversation: nil, source_id: nil, test: false, activity: nil)
     @agent = agent
+    @activity = activity
     @conversation = conversation
     @source_id = source_id
     @test = test
@@ -103,7 +105,8 @@ class Crm::AiTools::Toolbox
 
   # Called by Crm::AiTools::HttpTool#execute while the model writes. Returns what the model reads.
   def run(tool, arguments)
-    @lock.synchronize { attempt(tool, arguments) }
+    @activity&.tool!(tool.label)
+    @lock.synchronize { attempt(tool, arguments) }.tap { @activity&.typing! }
   rescue StandardError => e
     Rails.logger.warn("[CRM AI tools] tool #{tool.record.id} failed: #{e.class}")
     fail_with(tool, 'internal')

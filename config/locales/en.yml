@@ -1001,6 +1001,7 @@ en:
       assignee_invalid: 'Choose an agent of this account.'
       invalid_inbox: 'Choose inboxes of this account.'
       agent_gone: 'This AI agent or router no longer exists. Refresh the page and choose again.'
+      typing_indicator_unsupported: 'This inbox cannot show "typing…" to the customer. Only WhatsApp Cloud API and WAHA inboxes can.'
       inbox_taken: 'One of the inboxes already has another AI agent.'
       model_invalid: 'Enter a valid model identifier without spaces.'
       model_of_other_provider: 'This model belongs to another AI provider. Choose a model of the agent''s provider.'

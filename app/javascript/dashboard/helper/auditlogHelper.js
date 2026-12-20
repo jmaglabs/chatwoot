@@ -20,6 +20,9 @@ const translationKeys = {
   'inbox:update': `AUDIT_LOGS.INBOX.EDIT`,
   // Reply limit of the AI agents, on the bot tab of the inbox.
   'inbox:update:ai_reply_limit': `AUDIT_LOGS.INBOX.AI_REPLY_LIMIT`,
+  // "Digitando…" shown to the customer while the AI answers (same tab).
+  'inbox:update:ai_typing_indicator:on': `AUDIT_LOGS.INBOX.AI_TYPING_INDICATOR_ON`,
+  'inbox:update:ai_typing_indicator:off': `AUDIT_LOGS.INBOX.AI_TYPING_INDICATOR_OFF`,
   'inbox:destroy': `AUDIT_LOGS.INBOX.DELETE`,
   // WhatsApp secret revealed (eye or Copy) on the inbox Configuration tab: only which one, never the value.
   'inbox:secret_revealed:webhook_verify_token': `AUDIT_LOGS.INBOX.SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN`,
@@ -332,6 +335,12 @@ const isReplyLimitChange = (auditableType, action, changes) =>
   action === 'update' &&
   Array.isArray(changes?.ai_reply_limit);
 
+// Option "Mostrar \"digitando…\" ao cliente": { ai_typing_indicator: [false, true] }.
+const isTypingIndicatorChange = (auditableType, action, changes) =>
+  auditableType === 'inbox' &&
+  action === 'update' &&
+  Array.isArray(changes?.ai_typing_indicator);
+
 // actorLabel(kind, userId): the name shown for 'system', 'super_admin' or a
 // 'removed' user; the page passes the translated labels.
 export function generateTranslationPayload(
@@ -492,6 +501,11 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
 
   if (isReplyLimitChange(auditableType, action, auditLogItem.audited_changes)) {
     logActionKey += ':ai_reply_limit';
+  } else if (
+    isTypingIndicatorChange(auditableType, action, auditLogItem.audited_changes)
+  ) {
+    const enabled = auditLogItem.audited_changes.ai_typing_indicator[1];
+    logActionKey += `:ai_typing_indicator:${enabled ? 'on' : 'off'}`;
   }
 
   if (auditableType === 'inbox' && action === 'secret_revealed') {

@@ -12,6 +12,8 @@ import { LIMITS, ROUTES, apiErrorMessage, validReplyLimit } from '../helpers';
 // one router that chooses the agent of each subject. The choice is saved right
 // away; one that is off stays chosen and does not answer. The reply limit is one
 // per inbox, for the whole conversation, even when it changes agents.
+// WhatsApp Cloud API and WAHA inboxes can also show "typing…" to the customer
+// while the AI prepares the answer (off by default).
 // While the inbox uses an external bot the list is locked (one mode per inbox).
 const props = defineProps({
   inboxId: { type: [Number, String], required: true },
@@ -34,6 +36,11 @@ const errorMessage = ref('');
 const replyLimit = ref('');
 const savedLimit = ref(null);
 const isSavingLimit = ref(false);
+// "typing…" for the customer: only where the provider has it.
+const typingIndicator = ref(false);
+const typingSupported = ref(false);
+const typingMarksRead = ref(false);
+const isSavingTyping = ref(false);
 // Bumped when a change is refused, so the choice redraws as it was.
 const revision = ref(0);
 
@@ -80,6 +87,9 @@ const show = payload => {
   agents.value = payload.agents || [];
   routers.value = payload.routers || [];
   answeredBy.value = payload.answered_by || null;
+  typingIndicator.value = !!payload.typing_indicator;
+  typingSupported.value = !!payload.typing_indicator_supported;
+  typingMarksRead.value = !!payload.typing_indicator_marks_read;
   savedLimit.value = limit;
   if (!keepTyped) replyLimit.value = limit;
 };
@@ -134,6 +144,23 @@ const saveLimit = async () => {
   const saved = await save({ reply_limit: Number(replyLimit.value) });
   if (saved) useAlert(t('CRM_AI_AGENTS.INBOX.REPLY_LIMIT_SAVED'));
   isSavingLimit.value = false;
+};
+
+const saveTyping = async event => {
+  const on = event.target.checked;
+  isSavingTyping.value = true;
+  if (await save({ typing_indicator: on })) {
+    useAlert(
+      t(
+        on
+          ? 'CRM_AI_AGENTS.INBOX.TYPING_INDICATOR_ON'
+          : 'CRM_AI_AGENTS.INBOX.TYPING_INDICATOR_OFF'
+      )
+    );
+  } else {
+    event.target.checked = typingIndicator.value;
+  }
+  isSavingTyping.value = false;
 };
 
 // Nobody internal answers here any more (before an external bot).
@@ -273,6 +300,35 @@ onMounted(load);
           {{ t('CRM_AI_AGENTS.INBOX.REPLY_LIMIT_HELP') }}
         </p>
       </form>
+      <label
+        v-if="options.length && typingSupported"
+        data-testid="inbox-ai-typing-indicator"
+        class="flex items-start gap-3 mb-0 text-sm cursor-pointer text-n-slate-12"
+      >
+        <input
+          type="checkbox"
+          class="mt-0.5 shrink-0"
+          data-testid="inbox-ai-typing-indicator-input"
+          :checked="typingIndicator"
+          :disabled="locked || isSavingTyping"
+          aria-describedby="inbox-ai-typing-indicator-help"
+          @change="saveTyping"
+        />
+        <span class="flex flex-col min-w-0 gap-1">
+          <span class="font-medium break-words">
+            {{ t('CRM_AI_AGENTS.INBOX.TYPING_INDICATOR') }}
+          </span>
+          <span
+            id="inbox-ai-typing-indicator-help"
+            class="text-xs break-words text-n-slate-11"
+          >
+            {{ t('CRM_AI_AGENTS.INBOX.TYPING_INDICATOR_HELP') }}
+            <template v-if="typingMarksRead">
+              {{ t('CRM_AI_AGENTS.INBOX.TYPING_INDICATOR_MARKS_READ') }}
+            </template>
+          </span>
+        </span>
+      </label>
       <p
         v-if="errorMessage"
         role="alert"

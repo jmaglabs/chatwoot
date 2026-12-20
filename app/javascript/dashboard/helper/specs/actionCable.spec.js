@@ -8,6 +8,7 @@ import DashboardAudioNotificationHelper from '../AudioAlerts/DashboardAudioNotif
 vi.mock('shared/helpers/mitt', () => ({
   emitter: {
     emit: vi.fn(),
+    on: vi.fn(),
   },
 }));
 
@@ -659,6 +660,136 @@ describe('ActionCableConnector - Copilot Tests', () => {
 
       vi.advanceTimersByTime(4000);
       expect(mockDispatch).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('live status of a conversation', () => {
+    const NOW = 1766188800;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(NOW * 1000));
+      actionCable.subscription = { perform: vi.fn() };
+    });
+
+    it('listens for the open conversation on the bus', () => {
+      expect(emitter.on).toHaveBeenCalledWith(
+        BUS_EVENTS.CONVERSATION_VIEWING,
+        expect.any(Function)
+      );
+    });
+
+    it('tells the backend which conversation is open, then keeps a beat', () => {
+      actionCable.onViewingChanged({ conversationId: 4 });
+      expect(actionCable.subscription.perform).toHaveBeenCalledWith('viewing', {
+        conversation_id: 4,
+        initial: true,
+      });
+
+      vi.advanceTimersByTime(20000);
+      expect(actionCable.subscription.perform).toHaveBeenLastCalledWith(
+        'viewing',
+        { conversation_id: 4, initial: false }
+      );
+
+      actionCable.onViewingChanged({ conversationId: null });
+      expect(actionCable.subscription.perform).toHaveBeenLastCalledWith(
+        'viewing',
+        { conversation_id: null, initial: true }
+      );
+      const calls = actionCable.subscription.perform.mock.calls.length;
+      vi.advanceTimersByTime(60000);
+      expect(actionCable.subscription.perform).toHaveBeenCalledTimes(calls);
+    });
+
+    it('sends the open conversation again after reconnecting', () => {
+      actionCable.onViewingChanged({ conversationId: 4 });
+      actionCable.subscription.perform.mockClear();
+      actionCable.onReconnect();
+      expect(actionCable.subscription.perform).toHaveBeenCalledWith('viewing', {
+        conversation_id: 4,
+        initial: true,
+      });
+    });
+
+    it('stores the viewers and the AI activity they come with', () => {
+      const activity = { state: 'typing', expires_at: NOW + 30 };
+      actionCable.onReceived({
+        event: 'conversation.viewers',
+        data: {
+          account_id: 1,
+          conversation_id: 4,
+          viewers: [{ id: 8, name: 'Ana' }],
+          ai_activity: activity,
+        },
+      });
+      expect(mockDispatch).toHaveBeenCalledWith(
+        'conversationLiveStatus/setViewers',
+        { conversationId: 4, viewers: [{ id: 8, name: 'Ana' }] }
+      );
+      expect(mockDispatch).toHaveBeenCalledWith(
+        'conversationLiveStatus/setAiActivity',
+        { conversationId: 4, activity }
+      );
+    });
+
+    it('drops the AI activity at expires_at even without an "off"', () => {
+      actionCable.onReceived({
+        event: 'conversation.ai_activity',
+        data: {
+          account_id: 1,
+          conversation_id: 4,
+          activity: { state: 'reading', expires_at: NOW + 60 },
+        },
+      });
+      mockDispatch.mockClear();
+
+      vi.advanceTimersByTime(59000);
+      expect(mockDispatch).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1000);
+      expect(mockDispatch).toHaveBeenCalledWith(
+        'conversationLiveStatus/setAiActivity',
+        { conversationId: 4, activity: null }
+      );
+    });
+
+    it('clears the AI activity when a person replies to the customer', () => {
+      vi.spyOn(
+        DashboardAudioNotificationHelper,
+        'onNewMessage'
+      ).mockReturnValue(undefined);
+      actionCable.onMessageCreated({
+        account_id: 1,
+        conversation_id: 4,
+        message_type: 1,
+        private: false,
+        sender: { id: 8, type: 'user' },
+        conversation: { last_activity_at: NOW },
+      });
+      expect(mockDispatch).toHaveBeenCalledWith(
+        'conversationLiveStatus/setAiActivity',
+        { conversationId: 4, activity: null }
+      );
+    });
+
+    it('keeps one typing timer per person', () => {
+      const conversation = { id: 4 };
+      const ana = { id: 8, type: 'user', name: 'Ana' };
+      const bruno = { id: 9, type: 'user', name: 'Bruno' };
+      actionCable.onTypingOn({ conversation, user: ana });
+      vi.advanceTimersByTime(20000);
+      actionCable.onTypingOn({ conversation, user: bruno });
+      mockDispatch.mockClear();
+
+      vi.advanceTimersByTime(10000);
+      expect(mockDispatch).toHaveBeenCalledWith(
+        'conversationTypingStatus/destroy',
+        { conversationId: 4, user: ana }
+      );
+      expect(mockDispatch).not.toHaveBeenCalledWith(
+        'conversationTypingStatus/destroy',
+        { conversationId: 4, user: bruno }
+      );
     });
   });
 });

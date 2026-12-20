@@ -1021,6 +1021,7 @@ pt_BR:
       assignee_invalid: 'Escolha um agente desta conta.'
       invalid_inbox: 'Escolha caixas de entrada desta conta.'
       agent_gone: 'Este agente de IA ou roteador não existe mais. Atualize a página e escolha de novo.'
+      typing_indicator_unsupported: 'Esta caixa de entrada não consegue mostrar "digitando…" ao cliente. Só caixas do WhatsApp Oficial (Cloud API) e WAHA conseguem.'
       inbox_taken: 'Uma das caixas de entrada já tem outro agente de IA.'
       model_invalid: 'Informe o identificador do modelo sem espaços.'
       model_of_other_provider: 'Este modelo é de outro provedor de IA. Escolha um modelo do provedor do agente.'

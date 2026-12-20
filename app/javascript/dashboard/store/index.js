@@ -19,6 +19,7 @@ import contactLabels from './modules/contactLabels';
 import contactNotes from './modules/contactNotes';
 import contacts from './modules/contacts';
 import conversationLabels from './modules/conversationLabels';
+import conversationLiveStatus from './modules/conversationLiveStatus';
 import conversationMetadata from './modules/conversationMetadata';
 import conversationPage from './modules/conversationPage';
 import conversations from './modules/conversations';
@@ -94,6 +95,7 @@ export default createStore({
     conversationSearch,
     conversationStats,
     conversationTypingStatus,
+    conversationLiveStatus,
     conversationUnreadCounts,
     conversationWatchers,
     crmAlerts,

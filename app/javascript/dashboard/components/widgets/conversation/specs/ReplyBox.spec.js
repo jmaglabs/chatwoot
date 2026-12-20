@@ -46,6 +46,8 @@ const buildStore = ({
   uiSettings = {},
   signature = '',
   lastEmail = null,
+  typingUsers = [],
+  aiActivity = null,
 }) =>
   createStore({
     state: {
@@ -91,6 +93,8 @@ const buildStore = ({
       'accounts/getAccount': () => () => ({}),
       'portals/allPortals': () => [],
       'integrations/getUIFlags': () => ({ isFetching: false }),
+      'conversationTypingStatus/getUserList': () => () => typingUsers,
+      'conversationLiveStatus/getAiActivity': () => () => aiActivity,
     },
   });
 
@@ -695,6 +699,153 @@ describe('ReplyBox', () => {
         'signed-pdf',
       ]);
       wrapper.unmount();
+    });
+  });
+
+  describe('someone else answering at the same time', () => {
+    const NOW = 1766188800;
+    const showConfirmation = vi.fn();
+
+    const mountForSend = ({ typingUsers, aiActivity } = {}) => {
+      const store = buildStore({
+        inbox: { channel_type: 'Channel::WebWidget' },
+        // Own list: a test below adds a message to it.
+        chat: { messages: [] },
+        templates: [],
+        typingUsers,
+        aiActivity,
+      });
+      const wrapper = shallowMount(ReplyBox, {
+        global: {
+          plugins: [store],
+          mocks: { $t: (key, params) => `${key}${JSON.stringify(params)}` },
+          stubs: {
+            transition: false,
+            'woot-confirm-modal': {
+              name: 'WootConfirmModal',
+              props: ['title', 'description', 'confirmLabel', 'cancelLabel'],
+              methods: { showConfirmation },
+              template: '<div />',
+            },
+          },
+        },
+      });
+      const confirmOnSendReply = vi
+        .spyOn(wrapper.vm, 'confirmOnSendReply')
+        .mockImplementation(() => {});
+      return { wrapper, confirmOnSendReply };
+    };
+
+    const dialog = wrapper =>
+      wrapper
+        .findAllComponents({ name: 'WootConfirmModal' })
+        .find(modal =>
+          modal.props('title').startsWith('CONVERSATION.LIVE_STATUS')
+        );
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(NOW * 1000));
+      showConfirmation.mockReset();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const aiTyping = () => ({
+      state: 'typing',
+      agent_name: 'Assistente Demo',
+      expires_at: NOW + 30,
+    });
+
+    it('asks before sending while the AI is answering, and stops on Revisar', async () => {
+      const { wrapper, confirmOnSendReply } = mountForSend({
+        aiActivity: aiTyping(),
+      });
+      await flushPromises();
+      wrapper.vm.message = 'Olá, tudo bem?';
+      await nextTick();
+      showConfirmation.mockResolvedValue(false);
+
+      await wrapper.vm.onSendReply();
+
+      expect(showConfirmation).toHaveBeenCalledTimes(1);
+      expect(dialog(wrapper).props('description')).toContain(
+        'CONVERSATION.LIVE_STATUS.CONFIRM.AI_WORKING'
+      );
+      expect(dialog(wrapper).props('confirmLabel')).toContain(
+        'CONVERSATION.LIVE_STATUS.CONFIRM.CONFIRM_LABEL'
+      );
+      expect(confirmOnSendReply).not.toHaveBeenCalled();
+    });
+
+    it('sends when the person chooses to send anyway', async () => {
+      const { wrapper, confirmOnSendReply } = mountForSend({
+        typingUsers: [{ id: 9, type: 'user', name: 'Ana Teste' }],
+      });
+      await flushPromises();
+      wrapper.vm.message = 'Olá';
+      await nextTick();
+      showConfirmation.mockResolvedValue(true);
+
+      await wrapper.vm.onSendReply();
+
+      expect(dialog(wrapper).props('description')).toBe(
+        'CONVERSATION.LIVE_STATUS.CONFIRM.TYPING{"user":"Ana Teste"}'
+      );
+      expect(confirmOnSendReply).toHaveBeenCalledTimes(1);
+    });
+
+    it('warns when another agent replied after this person started writing', async () => {
+      const { wrapper, confirmOnSendReply } = mountForSend();
+      await flushPromises();
+      wrapper.vm.message = 'Vou verificar';
+      await nextTick();
+      wrapper.vm.$store.state.chat.messages.push({
+        id: 50,
+        message_type: 1,
+        private: false,
+        created_at: NOW + 5,
+        sender: { id: 9, type: 'user', name: 'Ana Teste' },
+      });
+      showConfirmation.mockResolvedValue(false);
+
+      await wrapper.vm.onSendReply();
+
+      expect(dialog(wrapper).props('description')).toBe(
+        'CONVERSATION.LIVE_STATUS.CONFIRM.REPLIED{"user":"Ana Teste"}'
+      );
+      expect(confirmOnSendReply).not.toHaveBeenCalled();
+    });
+
+    it('does not ask for a private note', async () => {
+      const { wrapper, confirmOnSendReply } = mountForSend({
+        aiActivity: aiTyping(),
+      });
+      await flushPromises();
+      wrapper.vm.replyType = REPLY_EDITOR_MODES.NOTE;
+      wrapper.vm.message = 'Nota interna';
+      await nextTick();
+
+      await wrapper.vm.onSendReply();
+
+      expect(showConfirmation).not.toHaveBeenCalled();
+      expect(confirmOnSendReply).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends straight away when nobody else is answering', async () => {
+      const { wrapper, confirmOnSendReply } = mountForSend({
+        aiActivity: { ...aiTyping(), expires_at: NOW - 1 },
+      });
+      await flushPromises();
+      wrapper.vm.message = 'Olá';
+      await nextTick();
+
+      await wrapper.vm.onSendReply();
+
+      expect(showConfirmation).not.toHaveBeenCalled();
+      expect(confirmOnSendReply).toHaveBeenCalledTimes(1);
     });
   });
 });

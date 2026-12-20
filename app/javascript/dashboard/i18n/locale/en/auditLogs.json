@@ -88,7 +88,9 @@
       "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revealed the webhook verify token in an inbox (#{id})",
       "SECRET_REVEALED_API_KEY": "{agentName} revealed the API key of an inbox (#{id})",
       "SECRET_REVEALED_APP_SECRET": "{agentName} revealed the app secret of an inbox (#{id})",
-      "AI_REPLY_LIMIT": "{agentName} changed the AI reply limit of an inbox (#{id}) from {from} to {to}"
+      "AI_REPLY_LIMIT": "{agentName} changed the AI reply limit of an inbox (#{id}) from {from} to {to}",
+      "AI_TYPING_INDICATOR_ON": "{agentName} turned on \"typing…\" for the customer in an inbox (#{id})",
+      "AI_TYPING_INDICATOR_OFF": "{agentName} turned off \"typing…\" for the customer in an inbox (#{id})"
     },
     "WEBHOOK": {
       "ADD": "{agentName} created a new webhook (#{id})",

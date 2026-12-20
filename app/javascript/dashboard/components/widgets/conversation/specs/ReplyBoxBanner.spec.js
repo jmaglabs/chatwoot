@@ -87,4 +87,46 @@ describe('ReplyBoxBanner', () => {
       });
     }
   );
+
+  describe('AI working hint', () => {
+    const buildStore = aiActivity =>
+      createStore({
+        state: { chat: { id: 1, status: 'open', meta: {} } },
+        getters: {
+          getSelectedChat: state => state.chat,
+          getCurrentUser: () => currentUser,
+          'conversationLiveStatus/getAiActivity': () => () => aiActivity,
+        },
+      });
+    const mountWith = (aiActivity, props) =>
+      shallowMount(ReplyBoxBanner, {
+        props,
+        global: {
+          plugins: [buildStore(aiActivity)],
+          mocks: { $t: key => key },
+        },
+      });
+    const typing = () => ({
+      state: 'typing',
+      expires_at: Math.floor(Date.now() / 1000) + 30,
+    });
+    const hint = wrapper => wrapper.find('[role="status"]');
+
+    it('says the AI is answering while a person writes a reply', () => {
+      const wrapper = mountWith(typing(), { message: 'Olá' });
+      expect(hint(wrapper).text()).toBe(
+        'CONVERSATION.LIVE_STATUS.COMPOSING_HINT'
+      );
+    });
+
+    it('stays hidden with an empty box, a private note or no AI work', () => {
+      expect(hint(mountWith(typing(), { message: '' })).exists()).toBe(false);
+      expect(
+        hint(
+          mountWith(typing(), { message: 'Olá', isOnPrivateNote: true })
+        ).exists()
+      ).toBe(false);
+      expect(hint(mountWith(null, { message: 'Olá' })).exists()).toBe(false);
+    });
+  });
 });

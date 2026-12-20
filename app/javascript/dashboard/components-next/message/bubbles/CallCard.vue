@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
+import { useMessageTimestamp } from 'shared/composables/useMessageTimestamp';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CallCaptures from './CallCaptures.vue';
 import { callSummary } from '../helpers/callSummary';
@@ -12,6 +12,8 @@ import { useMessageContext } from '../provider.js';
 const props = defineProps({
   call: { type: Object, required: true }, // from callOfMessage
 });
+
+const messageTime = useMessageTimestamp();
 
 const { t } = useI18n();
 const { content, createdAt } = useMessageContext();
@@ -33,9 +35,7 @@ const title = computed(() =>
     : t('WHATSAPP_VOICE_CALL.CAPTURES.CARD_TITLE_PLAIN')
 );
 const summary = computed(() => callSummary(content.value));
-const readableTime = computed(() =>
-  messageTimestamp(createdAt.value, 'LLL d, h:mm a')
-);
+const readableTime = computed(() => messageTime(createdAt.value));
 </script>
 
 <template>

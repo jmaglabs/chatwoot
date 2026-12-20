@@ -20,6 +20,7 @@ class Whatsapp::Waha::Client
   OPEN_TIMEOUT = 5
   READ_TIMEOUT = 30
   SEND_TIMEOUT = 90
+  TYPING_TIMEOUT = 5
 
   attr_reader :base_url
 
@@ -78,6 +79,15 @@ class Whatsapp::Waha::Client
   # kind: :text, :image, :file, :voice or :video (POST /api/sendText, /api/sendImage...)
   def send_message(kind, payload)
     post("/api/send#{kind.to_s.camelize}", payload, timeout: SEND_TIMEOUT)
+  end
+
+  # "typing…" in the customer's chat (POST /api/startTyping and /api/stopTyping).
+  def start_typing(session, chat_id)
+    post('/api/startTyping', { session: session, chatId: chat_id }, timeout: TYPING_TIMEOUT)
+  end
+
+  def stop_typing(session, chat_id)
+    post('/api/stopTyping', { session: session, chatId: chat_id }, timeout: TYPING_TIMEOUT)
   end
 
   # Media links that WAHA puts in webhooks may carry its internal host name. Only the

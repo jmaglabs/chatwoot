@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
+import { useMessageTimestamp } from 'shared/composables/useMessageTimestamp';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
 import MessageStatus from './MessageStatus.vue';
@@ -10,6 +10,8 @@ import { useInbox } from 'dashboard/composables/useInbox';
 import { useMessageContext } from './provider.js';
 
 import { MESSAGE_STATUS, MESSAGE_TYPES } from './constants';
+
+const messageTime = useMessageTimestamp();
 
 const exactTimestamp = useExactTimestamp({ showSeconds: true });
 const { t } = useI18n();
@@ -37,9 +39,7 @@ const {
   contentAttributes,
 } = useMessageContext();
 
-const readableTime = computed(() =>
-  messageTimestamp(createdAt.value, 'LLL d, h:mm a')
-);
+const readableTime = computed(() => messageTime(createdAt.value));
 
 const exactTime = computed(() => exactTimestamp(createdAt.value));
 

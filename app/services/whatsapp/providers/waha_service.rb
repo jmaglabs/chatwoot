@@ -37,6 +37,16 @@ class Whatsapp::Providers::WahaService < Whatsapp::Providers::BaseService
     {}
   end
 
+  def send_typing_indicator(source_id, _last_incoming_source_id)
+    client.start_typing(session_name, Whatsapp::Waha::ChatId.for_source_id(source_id))
+    true
+  end
+
+  def stop_typing_indicator(source_id)
+    client.stop_typing(session_name, Whatsapp::Waha::ChatId.for_source_id(source_id))
+    true
+  end
+
   private
 
   # Chatwoot sends one attachment per message for WhatsApp; the caption goes with the first file.

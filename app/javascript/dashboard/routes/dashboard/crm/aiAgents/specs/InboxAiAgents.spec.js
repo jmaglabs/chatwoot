@@ -246,4 +246,66 @@ describe('AI agents of an inbox', () => {
     await wrapper.vm.reload();
     expect(wrapper.emitted('loaded').at(-1)).toEqual([false]);
   });
+  describe('"typing…" for the customer', () => {
+    const typing = wrapper =>
+      wrapper.find('[data-testid="inbox-ai-typing-indicator-input"]');
+
+    it('is not offered where the provider cannot show it', async () => {
+      const wrapper = await mountPanel();
+
+      expect(typing(wrapper).exists()).toBe(false);
+    });
+
+    it('turns on and off right away, and says WhatsApp Cloud API marks as read', async () => {
+      InboxesAPI.getAiAgents.mockResolvedValue(
+        answer({
+          typing_indicator: false,
+          typing_indicator_supported: true,
+          typing_indicator_marks_read: true,
+        })
+      );
+      InboxesAPI.updateAiAgents.mockResolvedValueOnce(
+        answer({ typing_indicator: true, typing_indicator_supported: true })
+      );
+      const wrapper = await mountPanel();
+      const row = wrapper.get('[data-testid="inbox-ai-typing-indicator"]');
+
+      expect(typing(wrapper).element.checked).toBe(false);
+      expect(row.text()).toContain(
+        'CRM_AI_AGENTS.INBOX.TYPING_INDICATOR_MARKS_READ'
+      );
+
+      await typing(wrapper).setValue(true);
+      await flushPromises();
+
+      expect(InboxesAPI.updateAiAgents).toHaveBeenCalledWith('7', {
+        typing_indicator: true,
+      });
+      expect(mocks.alert).toHaveBeenCalledWith(
+        'CRM_AI_AGENTS.INBOX.TYPING_INDICATOR_ON'
+      );
+      expect(typing(wrapper).element.checked).toBe(true);
+      expect(
+        wrapper.get('[data-testid="inbox-ai-typing-indicator"]').text()
+      ).not.toContain('CRM_AI_AGENTS.INBOX.TYPING_INDICATOR_MARKS_READ');
+    });
+
+    it('goes back as it was when the server refuses', async () => {
+      InboxesAPI.getAiAgents.mockResolvedValue(
+        answer({ typing_indicator: false, typing_indicator_supported: true })
+      );
+      InboxesAPI.updateAiAgents.mockRejectedValueOnce({
+        response: { data: { message: 'Esta caixa não consegue.' } },
+      });
+      const wrapper = await mountPanel();
+
+      await typing(wrapper).setValue(true);
+      await flushPromises();
+
+      expect(typing(wrapper).element.checked).toBe(false);
+      expect(
+        wrapper.find('[data-testid="inbox-ai-agents-error"]').exists()
+      ).toBe(true);
+    });
+  });
 });

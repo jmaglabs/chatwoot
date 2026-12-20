@@ -11,6 +11,8 @@ import CardPriorityIcon from 'dashboard/components-next/Conversation/Conversatio
 import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard/UnreadBadge.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
+import { useMapGetter } from 'dashboard/composables/store';
+import { aiActivityText } from 'dashboard/helper/conversationLiveStatus';
 
 const props = defineProps({
   chat: { type: Object, required: true },
@@ -33,6 +35,12 @@ const emit = defineEmits([
 ]);
 
 const hovered = ref(false);
+
+// While the AI answers, the preview line says so (the store drops it at expires_at).
+const aiActivityOf = useMapGetter('conversationLiveStatus/getAiActivity');
+const aiActivityLine = computed(() =>
+  aiActivityText(aiActivityOf.value?.(props.chat.id), { list: true })
+);
 
 const unreadCount = computed(() => props.chat.unread_count);
 const hasUnread = computed(() => unreadCount.value > 0);
@@ -172,8 +180,19 @@ watch(
       >
         {{ currentContact.name }}
       </h4>
+      <p
+        v-if="aiActivityLine"
+        key="ai-activity"
+        class="my-0 mx-2 leading-6 h-6 flex-1 min-w-0 text-sm text-n-teal-11 font-medium flex items-center gap-1 overflow-hidden ltr:pr-4 rtl:pl-4"
+        data-test-id="conversation-card-ai-activity"
+      >
+        <Icon icon="i-lucide-bot" class="size-3.5 flex-shrink-0" />
+        <span class="truncate">{{
+          $t(aiActivityLine[0], aiActivityLine[1])
+        }}</span>
+      </p>
       <MessagePreview
-        v-if="lastMessageInChat"
+        v-else-if="lastMessageInChat"
         key="message-preview"
         :message="lastMessageInChat"
         class="my-0 mx-2 leading-6 h-6 flex-1 min-w-0 text-sm"

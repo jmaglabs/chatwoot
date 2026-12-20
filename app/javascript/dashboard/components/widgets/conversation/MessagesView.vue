@@ -33,6 +33,7 @@ import MessagingWindowNotice from './MessagingWindowNotice.vue';
 import CollapsedReplyBar from './CollapsedReplyBar.vue';
 import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 import ReferralBubble from 'dashboard/components-next/Conversation/ReferralBubble.vue';
+import ConversationLiveStatus from './ConversationLiveStatus.vue';
 
 // stores and apis
 import { mapGetters } from 'vuex';
@@ -42,7 +43,6 @@ import inboxMixin, { INBOX_FEATURES } from 'shared/mixins/inboxMixin';
 
 // utils
 import { emitter } from 'shared/helpers/mitt';
-import { getTypingUsersText } from '../../../helper/commons';
 import {
   captureTimelineAnchor,
   getTimelineEntries,
@@ -89,6 +89,7 @@ export default {
     CollapsedReplyBar,
     ResizableEditorWrapper,
     ReferralBubble,
+    ConversationLiveStatus,
   },
   mixins: [inboxMixin],
   setup() {
@@ -225,25 +226,6 @@ export default {
     },
     inbox() {
       return this.$store.getters['inboxes/getInbox'](this.inboxId);
-    },
-    typingUsersList() {
-      const userList = this.$store.getters[
-        'conversationTypingStatus/getUserList'
-      ](this.currentChat.id);
-      return userList;
-    },
-    isAnyoneTyping() {
-      const userList = this.typingUsersList;
-      return userList.length !== 0;
-    },
-    typingUserNames() {
-      const userList = this.typingUsersList;
-      if (this.isAnyoneTyping) {
-        const [i18nKey, params] = getTypingUsersText(userList);
-        return this.$t(i18nKey, params);
-      }
-
-      return '';
     },
     getMessages() {
       const messages = this.currentChat.messages || [];
@@ -398,6 +380,7 @@ export default {
       if (newChat.id === oldChat.id) {
         return;
       }
+      this.announceViewing();
       this.fetchAllAttachmentsFromCurrentChat();
       this.resetReplyEditorHeight();
     },
@@ -423,14 +406,22 @@ export default {
   mounted() {
     this.addScrollListener();
     this.fetchAllAttachmentsFromCurrentChat();
+    this.announceViewing();
   },
 
   unmounted() {
+    emitter.emit(BUS_EVENTS.CONVERSATION_VIEWING, { conversationId: null });
     this.removeBusListeners();
     this.removeScrollListener();
   },
 
   methods: {
+    // The team sees who else has this conversation open.
+    announceViewing() {
+      emitter.emit(BUS_EVENTS.CONVERSATION_VIEWING, {
+        conversationId: this.currentChat?.id || null,
+      });
+    },
     fetchAllAttachmentsFromCurrentChat() {
       this.$store.dispatch('fetchAllAttachments', this.currentChat.id);
     },
@@ -664,22 +655,10 @@ export default {
       </template>
     </MessageList>
     <div class="flex relative flex-col bg-n-surface-1">
-      <div
-        v-if="isAnyoneTyping"
-        class="absolute flex items-center w-full h-0"
-        :class="isReplyFolded ? '-top-[5.5rem]' : '-top-7'"
-      >
-        <div
-          class="flex py-2 pr-4 pl-5 shadow-md rounded-full bg-white dark:bg-n-solid-3 text-n-slate-11 text-xs font-semibold my-2.5 mx-auto"
-        >
-          {{ typingUserNames }}
-          <img
-            class="w-6 ltr:ml-2 rtl:mr-2"
-            src="assets/images/typing.gif"
-            alt="Someone is typing"
-          />
-        </div>
-      </div>
+      <ConversationLiveStatus
+        :conversation-id="currentChat.id"
+        :folded="isReplyFolded"
+      />
       <Transition v-bind="foldTransition">
         <div
           v-if="isReplyFolded"

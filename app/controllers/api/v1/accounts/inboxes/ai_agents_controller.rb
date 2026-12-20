@@ -5,6 +5,8 @@
 #   PATCH answered_by: { type: 'agent' or 'router', id: } or null for nobody; it
 #         takes the place of who answered before
 #         reply_limit: 1 to 200, for the whole conversation in this inbox
+#         typing_indicator: true or false, the customer sees "typing…" while
+#         the AI prepares its answer (WhatsApp Cloud API and WAHA only)
 #   Only what comes in the request changes.
 class Api::V1::Accounts::Inboxes::AiAgentsController < Api::V1::Accounts::BaseController
   include CrmAiAgentErrors
@@ -20,6 +22,7 @@ class Api::V1::Accounts::Inboxes::AiAgentsController < Api::V1::Accounts::BaseCo
     @inbox.with_lock do
       choose_who_answers if params.key?(:answered_by)
       @inbox.update!(ai_reply_limit: params[:reply_limit]) if params.key?(:reply_limit)
+      save_typing_indicator if params.key?(:typing_indicator)
     end
     render_inbox
   end
@@ -29,6 +32,17 @@ class Api::V1::Accounts::Inboxes::AiAgentsController < Api::V1::Accounts::BaseCo
   def fetch_inbox
     @inbox = Current.account.inboxes.find(params[:inbox_id])
     authorize @inbox, :set_agent_bot?
+  end
+
+  def save_typing_indicator
+    on = ActiveModel::Type::Boolean.new.cast(params[:typing_indicator]) || false
+    raise_typing_unsupported if on && !Crm::AiAgents::CustomerTyping.supported?(@inbox)
+    @inbox.update!(ai_typing_indicator: on)
+  end
+
+  def raise_typing_unsupported
+    @inbox.errors.add(:base, CrmAiAgent.error_text(:typing_indicator_unsupported))
+    raise ActiveRecord::RecordInvalid, @inbox
   end
 
   def choose_who_answers
@@ -83,6 +97,8 @@ class Api::V1::Accounts::Inboxes::AiAgentsController < Api::V1::Accounts::BaseCo
   def render_inbox
     render json: { payload: {
       reply_limit: @inbox.ai_reply_limit, answered_by: answered_by,
+      typing_indicator: @inbox.ai_typing_indicator, typing_indicator_supported: Crm::AiAgents::CustomerTyping.supported?(@inbox),
+      typing_indicator_marks_read: @inbox.channel.try(:provider) == 'whatsapp_cloud',
       agents: agents.map { |agent| agent.slice(:id, :name, :routing_description, :enabled) },
       routers: routers.includes(intents: :crm_ai_agent).map do |router|
         router.slice(:id, :name, :enabled).merge(agent_names: router.intents.map { |intent| intent.crm_ai_agent.name }.uniq)

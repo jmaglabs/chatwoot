@@ -67,6 +67,7 @@ import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import { emitter } from 'shared/helpers/mitt';
+import { concurrentReplyWarning } from 'dashboard/helper/conversationLiveStatus';
 const EmojiIconPicker = defineAsyncComponent(
   () =>
     import('dashboard/components-next/emoji-icon-picker/EmojiIconPicker.vue')
@@ -190,6 +191,8 @@ export default {
       showContentTemplatesModal: false,
       updateEditorSelectionWith: '',
       undefinedVariableMessage: '',
+      concurrentReplyMessage: '',
+      composeStartedAt: null,
       showMentions: false,
       showUserMentions: false,
       showCannedMenu: false,
@@ -605,11 +608,24 @@ export default {
         this.switchDraftContext(conversationId, this.effectiveReplyMode);
         this.resetRecorderAndClearAttachments();
         this.isQuoteRemoved = false;
+        this.composeStartedAt = null;
       }
     },
     message() {
       // Autosave the current message draft.
       this.doAutoSaveDraft();
+    },
+    // When this person started writing (the signature alone does not count):
+    // a reply sent by someone else after that moment means two answers cross.
+    hasMeaningfulEditorContent: {
+      handler(hasContent) {
+        if (!hasContent) {
+          this.composeStartedAt = null;
+        } else if (!this.composeStartedAt) {
+          this.composeStartedAt = Math.floor(Date.now() / 1000);
+        }
+      },
+      immediate: true,
     },
     showWhatsappTemplates(isAvailable) {
       if (!isAvailable) this.hideWhatsappTemplatesModal();
@@ -1018,7 +1034,33 @@ export default {
             hasReplyTo: !!this.inReplyTo?.id,
           });
     },
+    // Another person or the AI is answering right now (or just did): ask before
+    // sending, never block. Private notes are not checked.
+    async confirmConcurrentReply() {
+      const { getters } = this.$store;
+      const conversationId = this.currentChat?.id;
+      const warning = concurrentReplyWarning({
+        messages: this.currentChat?.messages || [],
+        currentUserId: this.currentUser?.id,
+        composeStartedAt: this.composeStartedAt,
+        typingUsers:
+          getters['conversationTypingStatus/getUserList']?.(conversationId) ||
+          [],
+        aiActivity:
+          getters['conversationLiveStatus/getAiActivity']?.(conversationId) ||
+          null,
+        isPrivate: this.isPrivate,
+      });
+      if (!warning) return true;
+      const [key, params] = warning;
+      this.concurrentReplyMessage = this.$t(key, params);
+      const ok = await this.$refs.concurrentReplyDialog.showConfirmation();
+      // Sending anyway counts as a fresh look at the conversation.
+      if (ok) this.composeStartedAt = Math.floor(Date.now() / 1000);
+      return ok;
+    },
     async onSendReply() {
+      if (!(await this.confirmConcurrentReply())) return;
       const undefinedVariables = getUndefinedVariablesInMessage({
         message: this.message,
         variables: this.messageVariables,
@@ -1702,6 +1744,13 @@ export default {
       ref="confirmDialog"
       :title="$t('CONVERSATION.REPLYBOX.UNDEFINED_VARIABLES.TITLE')"
       :description="undefinedVariableMessage"
+    />
+    <woot-confirm-modal
+      ref="concurrentReplyDialog"
+      :title="$t('CONVERSATION.LIVE_STATUS.CONFIRM.TITLE')"
+      :description="concurrentReplyMessage"
+      :confirm-label="$t('CONVERSATION.LIVE_STATUS.CONFIRM.CONFIRM_LABEL')"
+      :cancel-label="$t('CONVERSATION.LIVE_STATUS.CONFIRM.CANCEL_LABEL')"
     />
   </div>
 </template>
