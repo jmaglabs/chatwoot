@@ -1011,6 +1011,8 @@ en:
       routing_description_long: 'The "when to call this agent" text can have up to 500 characters.'
       route_invalid: 'Choose other AI agents of this account to receive the conversation.'
       handoff_released: 'This conversation was already given back to the AI.'
+      guidance_blank: 'Write what the AI should know or do.'
+      guidance_long: 'The guidance can have up to %{max} characters.'
       test_message_blank: 'Write the customer message to test.'
       test_media_off: 'Turn on "Hears audios" or "Sees photos" to send this file.'
       test_media_unknown: 'Send an audio or a photo.'
@@ -1023,6 +1025,7 @@ en:
       no_information: "I don't have that information here. I'll call someone from the team to help you."
       tool_failed: "I couldn't check that right now. I'll call someone from the team to help you."
       tool_failed_summary: 'The tool "%{tool}" of another system did not answer, so the AI stopped.'
+      promised_summary: 'The AI told the customer that a person would continue (or asked them to wait), without passing the conversation on. It was passed now: answer the customer.'
       note: 'The AI agent %{agent} passed this conversation to a person. Reason: %{reason}.'
       summary: 'Summary'
       reasons:
@@ -1047,6 +1050,9 @@ en:
         photo_too_big: 'The photo is too big for the AI (up to 15 MB).'
         photo_format: 'The format of the photo is not accepted by the AI.'
         photo_unreadable: 'The photo could not be opened.'
+    guidance:
+      note: "Guidance for the AI, by %{name}:\n\n%{text}"
+      knowledge_title: 'Team guidance: %{text}'
     transfer:
       note: 'The AI agent %{from} passed this conversation to the AI agent %{to}. Summary: %{summary}'
     actions:

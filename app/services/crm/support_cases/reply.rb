@@ -5,6 +5,12 @@
 # Raises Refused, with a code and a text for the person, when the case cannot
 # take this answer now (already closed, message on its way, a person has the
 # conversation, WhatsApp window closed...). Nothing is saved then.
+#
+# guidance: true ("Devolver à IA com orientação" in the Central de alertas): the
+# answer done is also kept as guidance for the AI in the conversation (private
+# note, later answers read it) and, with save_to_knowledge, suggested for the
+# knowledge base (Crm::AiAgents::Guidance). The AI message itself is the one of
+# the case (Crm::SupportCases::CustomerMessage). guidance_result: what it did.
 class Crm::SupportCases::Reply
   class Refused < StandardError
     attr_reader :code
@@ -17,29 +23,35 @@ class Crm::SupportCases::Reply
 
   TELLS_CUSTOMER = [SupportCaseEvent::DONE, SupportCaseEvent::ASK_CUSTOMER].freeze
 
-  def initialize(support_case:, user:, outcome:, content:, request_token: nil)
+  attr_reader :guidance_result
+
+  # options: request_token:, guidance:, save_to_knowledge:
+  def initialize(support_case:, user:, outcome:, content:, **options)
     @case = support_case
     @user = user
     @outcome = outcome.to_s
     @content = content.to_s.strip
-    @request_token = request_token.to_s.strip.first(64).presence
+    @request_token = options[:request_token].to_s.strip.first(64).presence
+    @guidance = ActiveModel::Type::Boolean.new.cast(options[:guidance]) && @outcome == SupportCaseEvent::DONE
+    @save_to_knowledge = options[:save_to_knowledge]
   end
 
   def perform
-    @case.with_lock do
-      next if repeated?
-
-      check!
-      @event = @case.events.create!(kind: @outcome, content: @content, user: @user, request_token: @request_token,
-                                    delivery_status: ('pending' if tells_customer?))
-      tells_customer? ? wait_delivery : finish
-      hand_over if @event.escalation?
-    end
+    @case.with_lock { decide unless repeated? }
     Crm::SupportCases::ReplyJob.perform_later(@event.id) if @event&.pending?
     @case
   end
 
   private
+
+  def decide
+    check!
+    @event = @case.events.create!(kind: @outcome, content: @content, user: @user, request_token: @request_token,
+                                  delivery_status: ('pending' if tells_customer?))
+    tells_customer? ? wait_delivery : finish
+    hand_over if @event.escalation?
+    keep_guidance if @guidance
+  end
 
   def tells_customer?
     TELLS_CUSTOMER.include?(@outcome)
@@ -68,6 +80,11 @@ class Crm::SupportCases::Reply
     return 'waiting_delivery' if @case.waiting_on == SupportCase::WAITING_DELIVERY
 
     'waiting_customer' if tells_customer? && @case.waiting_on == SupportCase::WAITING_CUSTOMER
+  end
+
+  def keep_guidance
+    @guidance_result = Crm::AiAgents::Guidance.new(conversation: @case.conversation, user: @user, text: @content,
+                                                   save_to_knowledge: @save_to_knowledge).perform(answer: false)
   end
 
   # Who answers a case nobody took becomes the person on it.

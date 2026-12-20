@@ -30,6 +30,30 @@
       "GIVEN_BACK": "A IA volta a responder esta conversa.",
       "NO_AI_IN_INBOX": "Esta caixa está sem IA. O alerta foi encerrado e a conversa continua com a equipe."
     },
+    "GUIDANCE": {
+      "OPEN": "Devolver à IA com orientação",
+      "TITLE": "Devolver à IA com orientação",
+      "DESCRIPTION": "A IA retoma a conversa #{id} e responde ao cliente agora, seguindo a sua orientação.",
+      "DESCRIPTION_CASE": "A IA passa a sua orientação ao cliente da conversa #{id} agora e o caso é concluído.",
+      "LABEL": "O que a IA deve saber ou fazer",
+      "PLACEHOLDER": "Ex.: explique os benefícios da filiação e diga que a mensalidade é R$ 49,90.",
+      "HINT": "O cliente não vê este texto. Preços, prazos e dados chegam ao cliente sem mudar o sentido. Fica uma nota privada na conversa com o seu nome.",
+      "SAVE_KNOWLEDGE": "Guardar também na Base de conhecimento",
+      "SAVE_KNOWLEDGE_HINT": "Vai como sugestão para um administrador aprovar em \"Aprender com as conversas\". Não inclua dados pessoais do cliente.",
+      "SUBMIT": "Devolver e continuar",
+      "CANCEL": "Cancelar",
+      "DONE": "A IA vai continuar o atendimento com a sua orientação.",
+      "DONE_CASE": "A IA vai passar a sua orientação ao cliente.",
+      "DONE_NO_AI": "Orientação guardada na conversa. Esta caixa está sem IA, então a conversa continua com a equipe.",
+      "SUGGESTED": "A orientação foi para aprovação em \"Aprender com as conversas\".",
+      "QUEUE_FULL": "A fila de sugestões está cheia: a orientação não foi para a Base de conhecimento.",
+      "ERROR": "Não foi possível devolver à IA. Tente de novo."
+    },
+    "SILENCE": {
+      "TITLE": "A IA está em silêncio nesta conversa",
+      "OPEN": "Ela passou a conversa para a equipe e só volta a responder quando alguém devolver.",
+      "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver."
+    },
     "REASONS": {
       "REQUESTED_BY_AI": "A IA não conseguiu ajudar",
       "CUSTOMER_ASKED": "Cliente pediu uma pessoa",

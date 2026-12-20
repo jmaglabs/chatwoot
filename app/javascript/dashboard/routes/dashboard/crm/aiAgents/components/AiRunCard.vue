@@ -209,6 +209,12 @@ const toggle = async () => {
       >
         {{ t('CRM_AI_RUNS.CASE_REPLY') }}
       </span>
+      <span
+        v-else-if="run.kind === 'guidance'"
+        class="max-w-full px-2 py-0.5 text-xs font-medium break-words rounded-md bg-n-slate-3 text-n-slate-11"
+      >
+        {{ t('CRM_AI_RUNS.GUIDANCE') }}
+      </span>
     </div>
     <div class="flex flex-col min-w-0">
       <h3 class="mb-0 text-sm font-medium break-words text-n-slate-12">

@@ -39,10 +39,14 @@ class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseControl
   end
 
   # outcome: done, ask_customer, escalate or close; request_token: the same for
-  # every try of one click, so it counts once.
+  # every try of one click, so it counts once. guidance (with done): also kept
+  # as guidance for the AI; save_to_knowledge: and suggested for the knowledge base.
   def reply
-    Crm::SupportCases::Reply.new(support_case: @support_case, user: current_user, outcome: params[:outcome],
-                                 content: params[:content], request_token: params[:request_token]).perform
+    reply = Crm::SupportCases::Reply.new(support_case: @support_case, user: current_user, outcome: params[:outcome],
+                                         content: params[:content], request_token: params[:request_token],
+                                         guidance: params[:guidance], save_to_knowledge: params[:save_to_knowledge])
+    reply.perform
+    @guidance = reply.guidance_result
     render_current
   end
 
