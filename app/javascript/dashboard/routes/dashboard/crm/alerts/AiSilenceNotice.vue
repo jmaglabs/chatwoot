@@ -134,10 +134,6 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
         />
       </div>
     </div>
-    <GiveBackGuidanceDialog
-      ref="guidanceDialog"
-      @done="done"
-      @failed="load"
-    />
+    <GiveBackGuidanceDialog ref="guidanceDialog" @done="done" @failed="load" />
   </div>
 </template>
