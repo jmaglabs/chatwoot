@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
+import { useMessageTimestamp } from 'shared/composables/useMessageTimestamp';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 import { useCampaignAnalytics } from 'dashboard/composables/useCampaignAnalytics';
 import { useAdmin } from 'dashboard/composables/useAdmin';
@@ -12,14 +12,15 @@ import MessageStatus from './MessageStatus.vue';
 const props = defineProps({
   recipient: { type: Object, required: true },
 });
+
+const messageTime = useMessageTimestamp();
+
 const { t } = useI18n();
 const { isAdmin } = useAdmin();
 const { canViewAnalytics } = useCampaignAnalytics();
 const { accountScopedRoute } = useAccount();
 const exactTimestamp = useExactTimestamp();
-const sentAt = computed(() =>
-  messageTimestamp(props.recipient.sent_at, 'LLL d, h:mm a')
-);
+const sentAt = computed(() => messageTime(props.recipient.sent_at));
 const statusLabel = computed(
   () =>
     ({

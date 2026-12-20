@@ -1,5 +1,7 @@
 import { shallowMount } from '@vue/test-utils';
+import { createStore } from 'vuex';
 import ConversationCard from '../ConversationCard.vue';
+import conversationLiveStatus from 'dashboard/store/modules/conversationLiveStatus';
 
 const defaultChat = {
   id: 1,
@@ -10,6 +12,18 @@ const defaultChat = {
   timestamp: 1700000000,
   created_at: 1700000000,
 };
+
+const buildStore = () =>
+  createStore({
+    modules: {
+      conversationLiveStatus: {
+        ...conversationLiveStatus,
+        state: { viewers: {}, aiActivity: {} },
+      },
+    },
+  });
+
+let store;
 
 const mountComponent = (chat, currentContact = {}, props = {}) =>
   shallowMount(ConversationCard, {
@@ -25,6 +39,8 @@ const mountComponent = (chat, currentContact = {}, props = {}) =>
       ...props,
     },
     global: {
+      plugins: [store],
+      mocks: { $t: (key, params) => `${key}${JSON.stringify(params || {})}` },
       stubs: {
         'fluent-icon': true,
       },
@@ -32,6 +48,10 @@ const mountComponent = (chat, currentContact = {}, props = {}) =>
   });
 
 describe('ConversationCard', () => {
+  beforeEach(() => {
+    store = buildStore();
+  });
+
   it('does not reserve the labels row when only a persisted SLA policy id is present', () => {
     const wrapper = mountComponent({ sla_policy_id: 1, applied_sla: null });
 
@@ -69,5 +89,68 @@ describe('ConversationCard', () => {
     expect(wrapper.findComponent({ name: 'Icon' }).props('icon')).toBe(
       'i-lucide-bot'
     );
+  });
+
+  describe('AI activity in the list', () => {
+    const activity = state => ({
+      state,
+      tool: 'Consultar pedido',
+      agent_name: 'Assistente Demo',
+      expires_at: Math.floor(Date.now() / 1000) + 60,
+    });
+
+    it.each([
+      ['reading', 'CONVERSATION.LIVE_STATUS.LIST.READING'],
+      ['tool', 'CONVERSATION.LIVE_STATUS.LIST.TOOL'],
+      ['typing', 'CONVERSATION.LIVE_STATUS.LIST.TYPING'],
+    ])('shows "%s" instead of the last message', async (state, key) => {
+      store.dispatch('conversationLiveStatus/setAiActivity', {
+        conversationId: 1,
+        activity: activity(state),
+      });
+      const wrapper = mountComponent({
+        messages: [{ id: 1, content: 'Oi', message_type: 0 }],
+      });
+
+      const line = wrapper.find(
+        '[data-test-id="conversation-card-ai-activity"]'
+      );
+      expect(line.exists()).toBe(true);
+      expect(line.text()).toContain(key);
+      expect(wrapper.findComponent({ name: 'MessagePreview' }).exists()).toBe(
+        false
+      );
+    });
+
+    it('goes back to the last message when the AI is done', async () => {
+      store.dispatch('conversationLiveStatus/setAiActivity', {
+        conversationId: 1,
+        activity: activity('typing'),
+      });
+      const wrapper = mountComponent({
+        messages: [{ id: 1, content: 'Oi', message_type: 0 }],
+      });
+      store.dispatch('conversationLiveStatus/setAiActivity', {
+        conversationId: 1,
+        activity: null,
+      });
+      await wrapper.vm.$nextTick();
+
+      expect(
+        wrapper.find('[data-test-id="conversation-card-ai-activity"]').exists()
+      ).toBe(false);
+    });
+
+    it('ignores the AI activity of another conversation', () => {
+      store.dispatch('conversationLiveStatus/setAiActivity', {
+        conversationId: 2,
+        activity: activity('typing'),
+      });
+      const wrapper = mountComponent({});
+
+      expect(
+        wrapper.find('[data-test-id="conversation-card-ai-activity"]').exists()
+      ).toBe(false);
+    });
   });
 });

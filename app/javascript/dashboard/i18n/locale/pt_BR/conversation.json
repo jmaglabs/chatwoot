@@ -1,5 +1,33 @@
 {
   "CONVERSATION": {
+    "LIVE_STATUS": {
+      "AI": {
+        "READING": "IA lendo a conversa…",
+        "TOOL": "IA consultando {tool}…",
+        "TYPING": "IA digitando…"
+      },
+      "LIST": {
+        "READING": "IA lendo…",
+        "TOOL": "IA consultando…",
+        "TYPING": "IA digitando…"
+      },
+      "VIEWERS": {
+        "ONE": "{user} também está vendo",
+        "TWO": "{user} e {secondUser} também estão vendo",
+        "MULTIPLE": "{user} e mais {count} também estão vendo"
+      },
+      "COMPOSING_HINT": "A IA está respondendo esta conversa agora. Você pode continuar escrevendo.",
+      "CONFIRM": {
+        "TITLE": "Outra pessoa está respondendo",
+        "REPLIED": "{user} respondeu agora. Enviar mesmo assim?",
+        "AI_REPLIED": "A IA respondeu agora. Enviar mesmo assim?",
+        "OTHER_REPLIED": "Uma nova resposta acabou de ser enviada. Enviar mesmo assim?",
+        "TYPING": "{user} está digitando uma resposta. Enviar mesmo assim?",
+        "AI_WORKING": "A IA está respondendo esta conversa agora. Enviar mesmo assim?",
+        "CONFIRM_LABEL": "Enviar mesmo assim",
+        "CANCEL_LABEL": "Revisar"
+      }
+    },
     "REFERRAL": {
       "AD_LABEL": "Anúncio",
       "POST_LABEL": "Postagem",

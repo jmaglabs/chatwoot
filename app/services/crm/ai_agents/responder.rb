@@ -33,7 +33,9 @@
 # (Crm::AiAgents::EntryFilter) and only in its hours: out of them the message is
 # answered at the next opening (Crm::AiAgents::OutOfHours).
 #
-# Each turn leaves its trail in a CrmAiRun (Crm::AiAgents::RunRecorder).
+# Each turn leaves its trail in a CrmAiRun (Crm::AiAgents::RunRecorder), and the
+# people with the conversation open see live what the agent is doing
+# (Crm::AiAgents::Activity: reading, using a tool, typing).
 class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
   MAX_TRANSFERS = 2
 
@@ -54,12 +56,15 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
       next reply_limit_handoff(agent) if @guard.reply_limit_reached?
       next @run.not_used('filtered') unless Crm::AiAgents::EntryFilter.new(agent, @conversation, @message).pass?
 
+      activity(agent).reading!
       agent = routed(agent)
       next if agent.nil?
       next Crm::AiAgents::OutOfHours.new(agent: agent, conversation: @conversation, message: @message, run: @run).perform unless agent.hours.open?
 
       answer(agent, 0)
     end
+  ensure
+    finish_activity
   end
 
   private
@@ -123,7 +128,13 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     # Card, case and follow-up writes run outside the conversation lock, only
     # when this answer was the one accounted.
     apply_actions(agent, action_calls) if action_calls.any?
-    answer(next_agent, transfers + 1) if next_agent
+    answer_next(next_agent, transfers) if next_agent
+  end
+
+  # Another agent takes the turn: it reads the conversation again first.
+  def answer_next(agent, transfers)
+    activity(agent).reading!
+    answer(agent, transfers + 1)
   end
 
   # nil when the customer wrote again while an audio was transcribed: that message gets the answer.
@@ -143,9 +154,10 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
 
   def ask(agent, transfers)
     history = reading.history(agent)
-    @toolbox = Crm::AiTools::Toolbox.new(agent: agent, conversation: @conversation, source_id: @message.id)
+    @toolbox = Crm::AiTools::Toolbox.new(agent: agent, conversation: @conversation, source_id: @message.id, activity: activity(agent))
     request = prompt(agent, transfers).request(history)
     @run.context(agent, history, reading.context(agent))
+    activity(agent).typing!
     result = @toolbox.recording(@run) { client(agent).chat(**request).tap { |answer| @run.model_call(agent, answer) } }
     @toolbox.failure_of(result)
   end
@@ -255,8 +267,19 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
   end
 
   def deliver(agent, content)
-    Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
+    rows = Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
     @run.replied(agent)
+    activity(agent).typing_until!(Array(rows).select(&:queued?).filter_map(&:scheduled_at).max)
+  end
+
+  def activity(agent)
+    @activity ||= Crm::AiAgents::Activity.new(@conversation, agent)
+    @activity.agent = agent
+    @activity
+  end
+
+  def finish_activity
+    @activity&.done!
   end
 
   def client(agent)

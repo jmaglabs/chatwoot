@@ -18,7 +18,25 @@ class RoomChannel < ApplicationCable::Channel
     broadcast_presence
   end
 
+  # The dashboard tells which conversation is open (or none), so the team sees
+  # who else is looking at it (Conversations::ViewerTracker).
+  def viewing(data)
+    viewer_tracker&.view(data['conversation_id'], initial: data['initial'] == true)
+  end
+
+  def unsubscribed
+    viewer_tracker&.leave
+  rescue StandardError => e
+    Rails.logger.warn("[RoomChannel] viewer not cleared: #{e.class}")
+  end
+
   private
+
+  def viewer_tracker
+    return unless @current_user.is_a?(User) && @current_account.present?
+
+    ::Conversations::ViewerTracker.new(@current_account, @current_user, pubsub_token: pubsub_token)
+  end
 
   def broadcast_presence
     return if @current_account.blank?

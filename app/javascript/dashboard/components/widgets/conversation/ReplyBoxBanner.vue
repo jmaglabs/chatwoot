@@ -5,6 +5,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { isAIAssigneeType } from 'dashboard/helper/agentHelper';
+import { isAiActivityActive } from 'dashboard/helper/conversationLiveStatus';
 import ConversationApi from 'dashboard/api/inbox/conversation';
 import wootConstants from 'dashboard/constants/globals';
 
@@ -40,6 +41,16 @@ const showBotHandoffBanner = computed(
   () =>
     currentChat.value?.status === wootConstants.STATUS_TYPE.PENDING &&
     isAIAssigneeType(currentChat.value?.meta?.assignee_type)
+);
+
+// A person started writing while the AI works on this conversation: say so,
+// without blocking (the send button still asks before a clash).
+const aiActivity = useMapGetter('conversationLiveStatus/getAiActivity');
+const showAiWorkingHint = computed(
+  () =>
+    props.message.trim() !== '' &&
+    !props.isOnPrivateNote &&
+    isAiActivityActive(aiActivity.value(currentChat.value?.id))
 );
 
 const botAssigneeName = computed(
@@ -86,6 +97,19 @@ const onClickBotHandoff = async () => {
 </script>
 
 <template>
+  <p
+    v-if="showAiWorkingHint"
+    role="status"
+    class="flex items-start gap-1.5 mx-2 mb-2 px-3 py-2 rounded-lg bg-n-teal-3 text-n-teal-11 text-xs break-words min-w-0"
+  >
+    <span
+      class="i-lucide-bot size-3.5 flex-shrink-0 mt-px"
+      aria-hidden="true"
+    />
+    <span class="min-w-0">{{
+      $t('CONVERSATION.LIVE_STATUS.COMPOSING_HINT')
+    }}</span>
+  </p>
   <Banner
     v-if="showSelfAssignBanner && !showBotHandoffBanner"
     action-button-variant="ghost"

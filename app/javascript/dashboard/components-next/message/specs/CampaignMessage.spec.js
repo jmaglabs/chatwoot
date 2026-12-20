@@ -12,6 +12,9 @@ vi.mock('dashboard/composables/useAccount', () => ({
 vi.mock('shared/composables/useExactTimestamp', () => ({
   useExactTimestamp: () => () => 'timestamp',
 }));
+vi.mock('shared/composables/useMessageTimestamp', () => ({
+  useMessageTimestamp: () => () => 'sent time',
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 describe('campaign title navigation', () => {

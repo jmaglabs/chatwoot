@@ -10,6 +10,8 @@ import { WHATSAPP_VOICE_CALL_EVENTS } from 'dashboard/composables/useWhatsappVoi
 import { TWILIO_VOICE_CALL_EVENTS } from 'dashboard/composables/useTwilioVoiceCall';
 
 const { isImpersonating } = useImpersonation();
+// Same beat as the presence: the backend forgets a viewer after 60 s without it.
+const VIEWING_INTERVAL_MS = 20000;
 const UNREAD_COUNTS_REFETCH_THROTTLE_MS = 5000;
 const HANDOFF_ALERT_WINDOW_MS = 2500;
 const FILTERED_UNREAD_COUNTS_REFRESH_RETRY_MS = 30000;
@@ -24,7 +26,11 @@ class ActionCableConnector extends BaseActionCableConnector {
   constructor(app, pubsubToken) {
     const { websocketURL = '' } = window.chatwootConfig || {};
     super(app, pubsubToken, websocketURL);
-    this.CancelTyping = [];
+    this.CancelTyping = {};
+    this.aiActivityTimers = {};
+    this.viewingConversationId = null;
+    this.viewingTimer = null;
+    emitter.on(BUS_EVENTS.CONVERSATION_VIEWING, this.onViewingChanged);
     this.pendingHandoffAlerts = new Map();
     this.lastUnreadCountsFetchAt = null;
     this.unreadCountsFetchTimer = null;
@@ -44,6 +50,8 @@ class ActionCableConnector extends BaseActionCableConnector {
       'assignee.changed': this.onAssigneeChanged,
       'conversation.typing_on': this.onTypingOn,
       'conversation.typing_off': this.onTypingOff,
+      'conversation.viewers': this.onConversationViewers,
+      'conversation.ai_activity': this.onConversationAiActivity,
       'conversation.contact_changed': this.onConversationContactChange,
       'presence.update': this.onPresenceUpdate,
       'contact.deleted': this.onContactDelete,
@@ -82,6 +90,59 @@ class ActionCableConnector extends BaseActionCableConnector {
   // eslint-disable-next-line class-methods-use-this
   onReconnect = () => {
     emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
+    this.sendViewing(true);
+  };
+
+  // The open conversation (or null), so the team sees who else is looking at it.
+  onViewingChanged = ({ conversationId } = {}) => {
+    const id = conversationId ? Number(conversationId) : null;
+    if (id === this.viewingConversationId) return;
+    this.viewingConversationId = id;
+    this.sendViewing(true);
+    // Beat only while a conversation is open.
+    clearInterval(this.viewingTimer);
+    this.viewingTimer = id
+      ? setInterval(() => this.sendViewing(false), VIEWING_INTERVAL_MS)
+      : null;
+  };
+
+  sendViewing = initial => {
+    if (!initial && !this.viewingConversationId) return;
+    try {
+      this.subscription.perform('viewing', {
+        conversation_id: this.viewingConversationId,
+        initial,
+      });
+    } catch (error) {
+      // The cable is reconnecting: the next beat sends it again.
+    }
+  };
+
+  onConversationViewers = data => {
+    this.app.$store.dispatch('conversationLiveStatus/setViewers', {
+      conversationId: data.conversation_id,
+      viewers: data.viewers,
+    });
+    this.applyAiActivity(data.conversation_id, data.ai_activity);
+  };
+
+  onConversationAiActivity = data => {
+    this.applyAiActivity(data.conversation_id, data.activity);
+  };
+
+  // The notice goes away at expires_at even when "off" never comes (job died).
+  applyAiActivity = (conversationId, activity) => {
+    clearTimeout(this.aiActivityTimers[conversationId]);
+    this.app.$store.dispatch('conversationLiveStatus/setAiActivity', {
+      conversationId,
+      activity: activity || null,
+    });
+    if (!activity) return;
+    const wait = Number(activity.expires_at) * 1000 - Date.now();
+    this.aiActivityTimers[conversationId] = setTimeout(
+      () => this.applyAiActivity(conversationId, null),
+      Math.max(wait, 0)
+    );
   };
 
   // eslint-disable-next-line class-methods-use-this
@@ -318,6 +379,13 @@ class ActionCableConnector extends BaseActionCableConnector {
     } = data;
     DashboardAudioNotificationHelper.onNewMessage(data);
     this.app.$store.dispatch('addMessage', data);
+    if (
+      data.message_type === 1 &&
+      !data.private &&
+      data.sender?.type === 'user'
+    ) {
+      this.applyAiActivity(conversationId, null);
+    }
     this.app.$store.dispatch('updateConversationLastActivity', {
       lastActivityAt,
       conversationId,
@@ -454,7 +522,7 @@ class ActionCableConnector extends BaseActionCableConnector {
   onTypingOn = ({ conversation, user }) => {
     const conversationId = conversation.id;
 
-    this.clearTimer(conversationId);
+    this.clearTimer(conversationId, user);
     this.app.$store.dispatch('conversationTypingStatus/create', {
       conversationId,
       user,
@@ -465,7 +533,7 @@ class ActionCableConnector extends BaseActionCableConnector {
   onTypingOff = ({ conversation, user }) => {
     const conversationId = conversation.id;
 
-    this.clearTimer(conversationId);
+    this.clearTimer(conversationId, user);
     this.app.$store.dispatch('conversationTypingStatus/destroy', {
       conversationId,
       user,
@@ -477,21 +545,31 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.scheduleMentionUnreadCountsFetch();
   };
 
-  clearTimer = conversationId => {
-    const timerEvent = this.CancelTyping[conversationId];
+  // One timer per person typing: two people typing in the same conversation
+  // must not cancel each other's timer.
+  // eslint-disable-next-line class-methods-use-this
+  typingTimerKey = (conversationId, user) =>
+    `${conversationId}:${user?.type}:${user?.id}`;
+
+  clearTimer = (conversationId, user) => {
+    const key = this.typingTimerKey(conversationId, user);
+    const timerEvent = this.CancelTyping[key];
 
     if (timerEvent) {
       clearTimeout(timerEvent);
-      this.CancelTyping[conversationId] = null;
+      this.CancelTyping[key] = null;
     }
   };
 
   initTimer = ({ conversation, user }) => {
     const conversationId = conversation.id;
     // Turn off typing automatically after 30 seconds
-    this.CancelTyping[conversationId] = setTimeout(() => {
-      this.onTypingOff({ conversation, user });
-    }, 30000);
+    this.CancelTyping[this.typingTimerKey(conversationId, user)] = setTimeout(
+      () => {
+        this.onTypingOff({ conversation, user });
+      },
+      30000
+    );
   };
 
   // eslint-disable-next-line class-methods-use-this
