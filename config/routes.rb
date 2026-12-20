@@ -127,6 +127,12 @@ Rails.application.routes.draw do
             end
             resources :ai_usages, only: [:index]
             resources :ai_background_runs, only: [:index]
+            resource :ai_audit, only: [:show, :update] do
+              get :report
+              get :evolution
+              get :my_summary
+            end
+            resources :ai_audit_criteria, only: [:create, :update, :destroy]
             resources :ai_runs, only: [:index, :show]
             resource :ai_reply_suggestion, only: [:show, :create]
             resources :ai_agents, only: [:index, :show, :create, :update, :destroy] do

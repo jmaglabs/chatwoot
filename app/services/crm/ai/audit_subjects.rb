@@ -1,0 +1,136 @@
+# What the daily audit (Crm::Ai::DailyAudit) rates on one day of an account:
+#   - conversations with a public reply on that day, in the chosen inboxes.
+#     Handled by 'human' when a person replied that day (the last one who did is
+#     the agent), else by 'ai' when one of the account's AI agents replied;
+#     replies only from other bots are not rated;
+#   - calls of that day (WhatsApp and Twilio), handled by people. A WhatsApp
+#     call with a transcript is read like a conversation; any other call only
+#     gives its data: direction, status, duration, missed and called back.
+# Skips what already has a review that day, so a second run never repeats work.
+class Crm::Ai::AuditSubjects
+  Subject = Struct.new(:record, :channel, :handled_by, :agent_id, :crm_ai_agent, :conversation, :lines, :call_data,
+                       keyword_init: true)
+  CALL_MODELS = [WhatsappVoiceCall, TwilioVoiceCall].freeze
+  CALL_SPEAKERS = { 'agent' => 'Human agent', 'contact' => 'Customer' }.freeze
+  MISSED_STATUSES = %w[missed rejected].freeze
+  HISTORY_LIMIT = 40
+  MESSAGE_CHARS = 600
+  MAX_CONVERSATIONS = 500
+  MAX_CALLS = 200
+
+  def initialize(account, setting, date)
+    @account = account
+    @setting = setting
+    @date = date
+  end
+
+  def range
+    @range ||= ActiveSupport::TimeZone[Crm::Ai::Budget.timezone_for(@account)].local(@date.year, @date.month, @date.day).all_day
+  end
+
+  # Lazy: the audit stops reading at its daily limit.
+  def conversations
+    scope = @account.conversations.where(id: day_replies.select(:conversation_id))
+                    .where.not(id: reviewed_ids(Conversation.name))
+    scope = scope.where(inbox_id: @setting.inbox_ids) if @setting.inbox_ids.present?
+    scope.reorder(:id).limit(MAX_CONVERSATIONS).each.lazy.filter_map { |conversation| conversation_subject(conversation) }
+  end
+
+  def calls
+    return [] unless @setting.include_calls? && @setting.rates_humans?
+
+    CALL_MODELS.flat_map { |model| day_calls(model).to_a }.first(MAX_CALLS).map { |call| call_subject(call) }
+  end
+
+  private
+
+  def day_replies
+    Message.where(account_id: @account.id, message_type: :outgoing, private: false, created_at: range,
+                  sender_type: %w[User AgentBot])
+  end
+
+  def reviewed_ids(type)
+    CrmAiAuditReview.where(account_id: @account.id, report_date: @date, subject_type: type).select(:subject_id)
+  end
+
+  def conversation_subject(conversation)
+    messages = day_messages(conversation)
+    replies = messages.select(&:outgoing?).reverse
+    human = replies.find { |message| message.sender_type == 'User' }
+    return human_subject(conversation, messages, human) if human
+
+    ai_subject(conversation, messages, replies)
+  end
+
+  def human_subject(conversation, messages, human)
+    return unless @setting.rates_humans?
+
+    Subject.new(record: conversation, channel: 'conversation', handled_by: 'human', agent_id: human.sender_id,
+                conversation: conversation, lines: lines(messages))
+  end
+
+  def ai_subject(conversation, messages, replies)
+    return unless @setting.rates_ai?
+
+    bot = replies.find { |message| message.sender_type == 'AgentBot' }
+    agent = bot && CrmAiAgent.find_by(account_id: @account.id, agent_bot_id: bot.sender_id)
+    return if agent.nil?
+
+    Subject.new(record: conversation, channel: 'conversation', handled_by: 'ai', crm_ai_agent: agent,
+                conversation: conversation, lines: lines(messages))
+  end
+
+  def day_messages(conversation)
+    conversation.messages.where(created_at: range, private: false, message_type: %i[incoming outgoing])
+                .where.not(content: [nil, ''])
+                .reorder(id: :desc).limit(HISTORY_LIMIT).to_a.reverse
+  end
+
+  def lines(messages)
+    messages.map { |message| "#{speaker(message)}: #{message.content.to_s.squish.truncate(MESSAGE_CHARS)}" }
+  end
+
+  def speaker(message)
+    return 'Customer' if message.incoming?
+
+    message.sender_type == 'User' ? 'Human agent' : 'AI agent'
+  end
+
+  def day_calls(model)
+    scope = model.where(account_id: @account.id, created_at: range).where.not(status: model::LIVE_STATUSES)
+                 .where.not(id: reviewed_ids(model.name))
+    scope = scope.where(inbox_id: @setting.inbox_ids) if @setting.inbox_ids.present?
+    scope.order(:id).limit(MAX_CALLS)
+  end
+
+  def call_subject(call)
+    Subject.new(record: call, channel: 'call', handled_by: 'human', agent_id: call.agent_id, conversation: call.conversation,
+                lines: call_lines(call), call_data: call_data(call))
+  end
+
+  # Only WhatsApp keeps a transcript (made by Meta when the inbox asks for it).
+  def call_lines(call)
+    return [] unless call.is_a?(WhatsappVoiceCall) && call.capture_ready?('transcript')
+
+    text = Whatsapp::VoiceCalls::Transcript.new(call).to_text(CALL_SPEAKERS)
+    text.split("\n").last(HISTORY_LIMIT).map { |line| line.squish.truncate(MESSAGE_CHARS) }
+  rescue StandardError
+    []
+  end
+
+  def call_data(call)
+    missed = call.direction == 'inbound' && MISSED_STATUSES.include?(call.status)
+    { 'direction' => call.direction, 'status' => call.status, 'duration_seconds' => call.duration_seconds.to_i,
+      'missed' => missed, 'callback' => missed && called_back?(call) }
+  end
+
+  # A later outbound call to the same contact, on any phone channel.
+  def called_back?(call)
+    return false if call.contact_id.nil?
+
+    CALL_MODELS.any? do |model|
+      model.where(account_id: @account.id, contact_id: call.contact_id, direction: 'outbound')
+           .where(model.arel_table[:created_at].gt(call.created_at)).exists?
+    end
+  end
+end

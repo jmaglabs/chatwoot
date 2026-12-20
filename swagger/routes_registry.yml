@@ -27,6 +27,16 @@ internal:
   - reason: 'Execuções da IA em segundo plano: usadas só pela tela Agente de IA > Custos e execuções, só por administradores; só contagens e códigos.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/ai_background_runs
+  - reason: 'Auditoria da IA: usada só pela tela Agente de IA > Auditoria da IA; só administradores, menos o resumo do próprio atendente.'
+    routes:
+      - GET /api/v1/accounts/:account_id/crm/ai_audit
+      - PATCH /api/v1/accounts/:account_id/crm/ai_audit
+      - GET /api/v1/accounts/:account_id/crm/ai_audit/report
+      - GET /api/v1/accounts/:account_id/crm/ai_audit/evolution
+      - GET /api/v1/accounts/:account_id/crm/ai_audit/my_summary
+      - POST /api/v1/accounts/:account_id/crm/ai_audit_criteria
+      - PATCH /api/v1/accounts/:account_id/crm/ai_audit_criteria/:id
+      - DELETE /api/v1/accounts/:account_id/crm/ai_audit_criteria/:id
   - reason: 'Configuração inicial da conta: usada só pela tela Configuração inicial, só por administradores; nenhuma key volta na resposta.'
     routes:
       - GET /api/v1/accounts/:account_id/crm/setup

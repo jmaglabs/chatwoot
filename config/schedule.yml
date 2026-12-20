@@ -120,6 +120,13 @@ crm_ai_self_learning_job:
   class: 'Crm::Ai::SelfLearningJob'
   queue: scheduled_jobs
 
+# executed every 15 minutes
+# CRM AI daily audit: rates the day's conversations and calls at the time each account chose
+crm_ai_daily_audit_job:
+  cron: '*/15 * * * *'
+  class: 'Crm::Ai::DailyAuditJob'
+  queue: scheduled_jobs
+
 # Custos da IA em dólar: converte o que a imagem antiga gravou em real durante uma publicação.
 crm_ai_dollar_conversion_job:
   cron: '17 * * * *'
