@@ -78,13 +78,19 @@ const toggleInbox = (id, checked) => {
 
 const estimate = computed(() => props.data.estimate || {});
 const money = cents => formatUsd(cents, locale.value);
-const estimateText = computed(() =>
-  t('CRM_AI_AUDIT.SETTINGS.ESTIMATE', {
-    n: estimate.value.reviews_per_day || 0,
-    daily: money(estimate.value.daily_cents),
-    monthly: money(estimate.value.monthly_cents),
-  })
-);
+const estimateText = computed(() => {
+  const n = estimate.value.reviews_per_day || 0;
+  // Plural by n: "cerca de 1 atendimento", "cerca de 2 atendimentos".
+  return t(
+    'CRM_AI_AUDIT.SETTINGS.ESTIMATE',
+    {
+      n,
+      daily: money(estimate.value.daily_cents),
+      monthly: money(estimate.value.monthly_cents),
+    },
+    n
+  );
+});
 const estimateBasis = computed(() =>
   estimate.value.basis === 'history'
     ? t('CRM_AI_AUDIT.SETTINGS.ESTIMATE_HISTORY', {

@@ -7,7 +7,12 @@ import {
   useTemplateRef,
   inject,
 } from 'vue';
-import { useWindowSize, useElementBounding, useScrollLock } from '@vueuse/core';
+import {
+  useWindowSize,
+  useElementBounding,
+  useScrollLock,
+  useEventListener,
+} from '@vueuse/core';
 
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
@@ -78,6 +83,17 @@ const handleClose = () => {
   emit('close');
 };
 
+// Esc closes the menu, like a click outside. Inside the menu the key stops
+// here, so it does not also reach the shortcuts of the page; the listener on
+// the document covers a menu that does not hold the focus.
+const handleEscape = event => {
+  if (event.key !== 'Escape') return;
+  event.stopPropagation();
+  event.preventDefault();
+  handleClose();
+};
+useEventListener(document, 'keydown', handleEscape);
+
 const handleFocusOut = event => {
   // Keep the menu open while focus stays inside it (e.g. the label search
   // input); close it once focus leaves the menu entirely.
@@ -100,6 +116,7 @@ onUnmounted(() => {
       :style="position"
       tabindex="0"
       @focusout="handleFocusOut"
+      @keydown="handleEscape"
     >
       <slot />
     </div>

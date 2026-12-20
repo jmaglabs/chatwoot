@@ -601,3 +601,48 @@ export const buildAuditLogRouteQuery = (query = {}) =>
       ([, value]) => value !== undefined && value !== ''
     )
   );
+
+// Role, availability and attribute names of an agent change, said in the
+// language of the page ("administrator" was shown in English in pt-BR).
+// translate(key) returns the text of AUDIT_LOGS.ACCOUNT_USER_VALUES.<key>.
+const ACCOUNT_USER_WORDS = [
+  'agent',
+  'administrator',
+  'online',
+  'offline',
+  'busy',
+  'role',
+  'availability',
+  'unknown',
+];
+
+export const localizeAccountUserPayload = (payload, translate) => {
+  const word = value =>
+    ACCOUNT_USER_WORDS.includes(value) ? translate(value) : value;
+  const words = value => (Array.isArray(value) ? value.map(word) : value);
+  const result = { ...payload };
+  if (result.role !== undefined) result.role = word(result.role);
+  if (result.attributes !== undefined) {
+    result.attributes = words(result.attributes);
+  }
+  if (result.values !== undefined) result.values = words(result.values);
+  return result;
+};
+
+const AUDIT_TIME_FORMAT = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+// When an event happened, as dd/mm/aaaa hh:mm in Brasília time (the header
+// says so), whatever the language or the zone of the browser.
+export const formatAuditLogTime = unixSeconds =>
+  AUDIT_TIME_FORMAT.format(new Date(Number(unixSeconds) * 1000)).replace(
+    ',',
+    ''
+  );

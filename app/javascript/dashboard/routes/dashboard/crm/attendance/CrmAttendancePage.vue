@@ -23,6 +23,7 @@ import SupportCasesAPI from 'dashboard/api/supportCases';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
+import AttendanceTabsScroller from './AttendanceTabsScroller.vue';
 import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import CrmBudgetAlert from '../alerts/CrmBudgetAlert.vue';
@@ -394,15 +395,13 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAlerts);
     </template>
     <template #tabs>
       <div class="flex flex-col min-w-0 gap-2">
-        <div
-          class="max-w-full overflow-x-auto [&_button]:px-2.5 sm:[&_button]:px-4"
-        >
+        <AttendanceTabsScroller :active-index="activeIndex">
           <TabBar
             :tabs="tabs"
             :initial-active-tab="activeIndex"
             @tab-changed="selectTab"
           />
-        </div>
+        </AttendanceTabsScroller>
         <div
           v-if="typeOptions.length || conversationFilter"
           class="flex flex-wrap items-center min-w-0 gap-2"

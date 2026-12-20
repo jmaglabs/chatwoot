@@ -17,7 +17,7 @@ import {
 } from '../audit';
 
 // Real messages: also proves every text of the audit exists.
-withFullI18n();
+const i18n = withFullI18n();
 enableAutoUnmount(afterEach);
 
 const mocks = vi.hoisted(() => ({ alert: vi.fn(), getters: {} }));
@@ -336,6 +336,25 @@ describe('daily report', () => {
 });
 
 describe('audit settings', () => {
+  it('says the estimate in singular for one service and plural for more', async () => {
+    const textFor = async n => {
+      const data = setup();
+      data.estimate = { ...data.estimate, reviews_per_day: n };
+      const wrapper = await mountIt(AiAuditSettings, { data });
+      return wrapper.get('[data-testid="audit-estimate"]').text();
+    };
+    expect(await textFor(1)).toContain('about 1 service a day');
+    expect(await textFor(2)).toContain('about 2 services a day');
+    i18n.global.locale.value = 'pt_BR';
+    try {
+      expect(await textFor(1)).toContain('cerca de 1 atendimento por dia');
+      expect(await textFor(2)).toContain('cerca de 2 atendimentos por dia');
+      expect(await textFor(0)).toContain('cerca de 0 atendimentos por dia');
+    } finally {
+      i18n.global.locale.value = 'en';
+    }
+  });
+
   it('shows the estimate and saves what was chosen', async () => {
     const saved = setup({ setting: { ...setup().setting, enabled: true } });
     CrmAiAuditAPI.update.mockResolvedValue({ data: saved });

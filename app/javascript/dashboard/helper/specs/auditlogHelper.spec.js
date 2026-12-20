@@ -5,6 +5,8 @@ import {
   auditLogFiltersFromQuery,
   buildAuditLogRouteQuery,
   EVENT_TYPE_GROUPS,
+  localizeAccountUserPayload,
+  formatAuditLogTime,
 } from '../auditlogHelper'; // import the functions
 import en from '../../i18n/locale/en/auditLogs.json';
 import ptBR from '../../i18n/locale/pt_BR/auditLogs.json';
@@ -868,12 +870,69 @@ describe('Helper functions', () => {
     it('names the table columns for what they hold', () => {
       expect(ptBR.AUDIT_LOGS.LIST.TABLE_HEADER).toMatchObject({
         ACTIVITY: 'Atividade',
-        TIME: 'Quando',
+        TIME: 'Quando (horário de Brasília)',
       });
       expect(en.AUDIT_LOGS.LIST.TABLE_HEADER).toMatchObject({
         ACTIVITY: 'Activity',
-        TIME: 'Time',
+        TIME: 'Time (Brasília)',
       });
     });
+  });
+});
+
+describe('agent changes and times in the language of the page', () => {
+  const ptWords = word => ptBR.AUDIT_LOGS.ACCOUNT_USER_VALUES[word];
+  const fill = (text, values) =>
+    text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
+
+  it('says the invite in pt-BR, lowercase, with the role translated', () => {
+    const payload = generateTranslationPayload(
+      {
+        auditable_type: 'AccountUser',
+        action: 'create',
+        user_id: 1,
+        audited_changes: { user_id: 2, role: 1 },
+      },
+      [
+        { id: 1, name: 'Ana' },
+        { id: 2, name: 'Beto' },
+      ]
+    );
+    const text = fill(
+      ptBR.AUDIT_LOGS.ACCOUNT_USER.ADD,
+      localizeAccountUserPayload(payload, ptWords)
+    );
+    expect(text).toBe('Ana convidou Beto para a conta como administrador');
+    expect(localizeAccountUserPayload({ role: 'agent' }, ptWords).role).toBe(
+      'agente'
+    );
+  });
+
+  it('translates attributes and values of an agent change, keeping other text', () => {
+    expect(
+      localizeAccountUserPayload(
+        { attributes: ['role', 'availability'], values: ['agent', 'busy'] },
+        ptWords
+      )
+    ).toEqual({
+      attributes: ['a função', 'a disponibilidade'],
+      values: ['agente', 'ocupado'],
+    });
+    expect(
+      localizeAccountUserPayload({ values: ['Equipe A'] }, ptWords).values
+    ).toEqual(['Equipe A']);
+    ['ADD', 'REMOVE'].forEach(key =>
+      expect(ptBR.AUDIT_LOGS.ACCOUNT_USER[key]).not.toMatch(/\} [A-Z]/)
+    );
+  });
+
+  it('shows the time as dd/mm/aaaa hh:mm in Brasília time', () => {
+    // 2026-12-19 18:23 UTC is 15:23 in Brasília.
+    const unix = Date.UTC(2026, 11, 19, 18, 23) / 1000;
+    expect(formatAuditLogTime(unix)).toBe('19/12/2026 15:23');
+    // Just after midnight UTC is still the day before in Brasília.
+    expect(formatAuditLogTime(Date.UTC(2027, 0, 1, 1, 5) / 1000)).toBe(
+      '31/12/2026 22:05'
+    );
   });
 });

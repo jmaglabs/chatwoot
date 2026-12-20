@@ -56,8 +56,11 @@ const startEditing = () => {
   isEditing.value = true;
 };
 
+// Cancel closes the form with what it showed: no red "A conexão falhou…" left behind.
 const stopEditing = () => {
   form.apiKey = '';
+  saveError.value = '';
+  testResult.value = null;
   isEditing.value = false;
 };
 

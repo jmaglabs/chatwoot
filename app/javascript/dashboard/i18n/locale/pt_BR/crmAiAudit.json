@@ -134,7 +134,7 @@
       "CALLS_HELP": "Com transcrição, a IA avalia a conversa da ligação. Sem transcrição, só os dados (atendida, duração, retorno) e aparece “sem transcrição”.",
       "SHARE": "Cada atendente vê o próprio resumo",
       "SHARE_HELP": "Desligado, só administradores veem a auditoria. Ligado, cada atendente vê só a própria nota e as próprias dicas.",
-      "ESTIMATE": "Estimativa: cerca de {n} atendimentos por dia, {daily} por dia, {monthly} por mês.",
+      "ESTIMATE": "Estimativa: cerca de {n} atendimento por dia, {daily} por dia, {monthly} por mês. | Estimativa: cerca de {n} atendimentos por dia, {daily} por dia, {monthly} por mês.",
       "ESTIMATE_HISTORY": "Calculado pelo gasto real das últimas avaliações ({each} cada).",
       "ESTIMATE_PRICE": "Calculado pelo preço do modelo ({each} cada), antes da primeira avaliação.",
       "ESTIMATE_MAX": "No máximo {max} por dia, pelo limite.",

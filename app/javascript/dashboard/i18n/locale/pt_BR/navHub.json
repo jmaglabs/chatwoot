@@ -294,6 +294,10 @@
       "CAMPAIGNS": "Campanhas",
       "REPORTS": "Relatórios",
       "SERVICE_REPORTS": "Atendimento"
+    },
+    "EMPTY": {
+      "TEXT": "Seu acesso não inclui nenhuma tela deste grupo. Se precisar de alguma, peça a um administrador da conta.",
+      "BACK": "Ir para as conversas"
     }
   }
 }

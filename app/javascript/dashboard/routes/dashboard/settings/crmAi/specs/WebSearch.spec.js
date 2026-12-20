@@ -247,6 +247,19 @@ describe('key card of one web search service', () => {
     );
   });
 
+  it('clears the failed test when the form is cancelled', async () => {
+    CrmAiAPI.testWebSearchConnection.mockResolvedValue({
+      data: { ok: false, error_code: 'no_key' },
+    });
+    const wrapper = mountCard(service('tavily'));
+    await click(wrapper, 'ai-web-search-add');
+    await click(wrapper, 'ai-web-search-test');
+    expect(has(wrapper, 'ai-web-search-test-result')).toBe(true);
+
+    await click(wrapper, 'ai-web-search-cancel');
+    expect(has(wrapper, 'ai-web-search-test-result')).toBe(false);
+  });
+
   it('asks for the key before saving, then saves it and forgets what was typed', async () => {
     CrmAiAPI.saveWebSearchKey.mockResolvedValue({ data: { ok: 1 } });
     const wrapper = mountCard(service('firecrawl'));
