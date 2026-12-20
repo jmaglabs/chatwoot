@@ -77,7 +77,7 @@ RSpec.describe Crm::AiAgents::Responder do
   end
 
   it 'keeps typing until the queued answer goes out (send delays), at most 60 s' do
-    allow(client).to receive(:chat).and_return(success('Já te respondo.'))
+    allow(client).to receive(:chat).and_return(success('Abrimos às 9h.'))
     later = 20.seconds.from_now
     allow(Crm::AiAgents).to receive(:send_to_customer).and_return([instance_double(CrmOutboundMessage, queued?: true, scheduled_at: later)])
 
