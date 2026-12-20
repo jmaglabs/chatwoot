@@ -33,6 +33,10 @@
       "UNKNOWN": "Sem identificação",
       "AGENT": "Atendente: {name}"
     },
+    "DAYS": {
+      "TODAY": "Hoje",
+      "YESTERDAY": "Ontem"
+    },
     "KINDS": {
       "INBOUND": "Ligação recebida",
       "OUTBOUND": "Ligação feita",

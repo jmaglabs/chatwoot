@@ -32,7 +32,7 @@ const items = computed(() => {
 
 <template>
   <dl
-    class="grid grid-cols-2 m-0 sm:flex sm:flex-wrap gap-x-6 gap-y-1"
+    class="flex flex-wrap m-0 gap-x-4 sm:gap-x-6 gap-y-1"
     data-testid="call-log-totals"
   >
     <div
@@ -42,7 +42,9 @@ const items = computed(() => {
       :data-testid="`call-log-total-${item.key.toLowerCase()}`"
     >
       <dt class="text-sm text-n-slate-11">{{ item.label }}</dt>
-      <dd class="m-0 text-base font-medium tabular-nums text-n-slate-12">
+      <dd
+        class="m-0 text-sm font-medium sm:text-base tabular-nums text-n-slate-12"
+      >
         {{ item.value }}
       </dd>
     </div>

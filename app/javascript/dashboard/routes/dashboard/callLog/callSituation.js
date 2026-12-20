@@ -15,20 +15,37 @@ export const CALL_SITUATION_FILTERS = CALL_SITUATIONS.flatMap(situation =>
   situation === 'missed' ? [situation, 'unreturned'] : [situation]
 );
 
+// `badge` is the pill of the table; `text` is the same color without the pill, for the
+// cards of the phone.
 export const CALL_SITUATION_STYLES = {
-  live: { badge: 'bg-n-blue-3 text-n-blue-11', icon: 'i-lucide-radio' },
-  answered: { badge: 'bg-n-teal-3 text-n-teal-11', icon: 'i-lucide-check' },
+  live: {
+    badge: 'bg-n-blue-3 text-n-blue-11',
+    text: 'text-n-blue-11',
+    icon: 'i-lucide-radio',
+  },
+  answered: {
+    badge: 'bg-n-teal-3 text-n-teal-11',
+    text: 'text-n-teal-11',
+    icon: 'i-lucide-check',
+  },
   missed: {
     badge: 'bg-n-amber-3 text-n-amber-11',
+    text: 'text-n-amber-11',
     icon: 'i-lucide-phone-missed',
   },
   no_answer: {
     badge: 'bg-n-slate-3 text-n-slate-11',
+    text: 'text-n-slate-11',
     icon: 'i-lucide-phone-off',
   },
-  rejected: { badge: 'bg-n-slate-3 text-n-slate-11', icon: 'i-lucide-ban' },
+  rejected: {
+    badge: 'bg-n-slate-3 text-n-slate-11',
+    text: 'text-n-slate-11',
+    icon: 'i-lucide-ban',
+  },
   failed: {
     badge: 'bg-n-ruby-3 text-n-ruby-11',
+    text: 'text-n-ruby-11',
     icon: 'i-lucide-triangle-alert',
   },
 };
