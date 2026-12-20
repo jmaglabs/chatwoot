@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { I18nT } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
+import { useMessageTimestamp } from 'shared/composables/useMessageTimestamp';
 import Label from 'dashboard/components-next/label/Label.vue';
 
 const props = defineProps({
@@ -11,6 +11,8 @@ const props = defineProps({
   emphasis: { type: Boolean, default: false },
 });
 
+const messageTime = useMessageTimestamp();
+
 const accountLabels = useMapGetter('labels/getLabels');
 
 // A time is shown in the agent's own time zone.
@@ -18,7 +20,7 @@ const values = computed(() => {
   const { values: cardValues = {}, count } = props.approval;
   const params = { ...cardValues, count };
   if (cardValues.time) {
-    params.time = messageTimestamp(cardValues.time, 'LLL d, h:mm a');
+    params.time = messageTime(cardValues.time);
   }
   return params;
 });

@@ -59,4 +59,28 @@ RSpec.describe RoomChannel do
     expect { subscribe(pubsub_token: contact_inbox.pubsub_token) }
       .to have_broadcasted_to(contact_inbox.pubsub_token).with(hash_including(data: hash_excluding(:work_preferences)))
   end
+
+  describe '#viewing' do
+    let(:inbox) { create(:inbox, account: account) }
+    let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+
+    before { create(:inbox_member, inbox: inbox, user: user) }
+
+    it 'marks the agent as viewing the conversation and clears it when the cable closes' do
+      subscribe(user_id: user.id, pubsub_token: user.pubsub_token, account_id: account.id)
+
+      perform :viewing, conversation_id: conversation.display_id, initial: true
+      expect(Conversations::ViewerTracker.viewer_ids(conversation)).to eq([user.id])
+
+      unsubscribe
+      expect(Conversations::ViewerTracker.viewer_ids(conversation)).to be_empty
+    end
+
+    it 'ignores a contact' do
+      subscribe(pubsub_token: contact_inbox.pubsub_token)
+
+      perform :viewing, conversation_id: contact_inbox.contact.conversations.first&.display_id
+      expect(subscription).to be_confirmed
+    end
+  end
 end

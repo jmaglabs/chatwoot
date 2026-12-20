@@ -1,14 +1,14 @@
 <script setup>
 import { computed } from 'vue';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
+import { useMessageTimestamp } from 'shared/composables/useMessageTimestamp';
 import BaseBubble from './Base.vue';
 import { useMessageContext } from '../provider.js';
 
+const messageTime = useMessageTimestamp();
+
 const { content, createdAt } = useMessageContext();
 
-const readableTime = computed(() =>
-  messageTimestamp(createdAt.value, 'LLL d, h:mm a')
-);
+const readableTime = computed(() => messageTime(createdAt.value));
 </script>
 
 <template>

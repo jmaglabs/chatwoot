@@ -1,4 +1,6 @@
 export const BUS_EVENTS = {
+  // The conversation open in this tab (or null), for "Ana também está vendo".
+  CONVERSATION_VIEWING: 'conversation:viewing',
   MONITOR_UPDATED: 'MONITOR_UPDATED',
   SHOW_ALERT: 'SHOW_ALERT',
   START_NEW_CONVERSATION: 'START_NEW_CONVERSATION',

@@ -6,7 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { useStoreGetters } from 'dashboard/composables/store';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useImageZoom } from 'dashboard/composables/useImageZoom';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
+import { useMessageTimestamp } from 'shared/composables/useMessageTimestamp';
 import { downloadFile } from '@chatwoot/utils';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -29,6 +29,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
+
+const messageTime = useMessageTimestamp({ alwaysYear: true });
+
 const show = defineModel('show', { type: Boolean, default: false });
 
 const { t } = useI18n();
@@ -73,7 +76,7 @@ const hasMoreThanOneAttachment = computed(
 const readableTime = computed(() => {
   const { created_at: createdAt } = activeAttachment.value;
   if (!createdAt) return '';
-  return messageTimestamp(createdAt, 'LLL d yyyy, h:mm a') || '';
+  return messageTime(createdAt);
 });
 
 const isImage = computed(

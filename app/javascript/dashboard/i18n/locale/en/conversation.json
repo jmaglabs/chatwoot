@@ -1,5 +1,33 @@
 {
   "CONVERSATION": {
+    "LIVE_STATUS": {
+      "AI": {
+        "READING": "AI reading the conversation…",
+        "TOOL": "AI checking {tool}…",
+        "TYPING": "AI typing…"
+      },
+      "LIST": {
+        "READING": "AI reading…",
+        "TOOL": "AI checking…",
+        "TYPING": "AI typing…"
+      },
+      "VIEWERS": {
+        "ONE": "{user} is also viewing",
+        "TWO": "{user} and {secondUser} are also viewing",
+        "MULTIPLE": "{user} and {count} others are also viewing"
+      },
+      "COMPOSING_HINT": "The AI is replying to this conversation right now. You can keep writing.",
+      "CONFIRM": {
+        "TITLE": "Someone else is replying",
+        "REPLIED": "{user} just replied. Send anyway?",
+        "AI_REPLIED": "The AI just replied. Send anyway?",
+        "OTHER_REPLIED": "A new reply was just sent. Send anyway?",
+        "TYPING": "{user} is typing a reply. Send anyway?",
+        "AI_WORKING": "The AI is replying to this conversation right now. Send anyway?",
+        "CONFIRM_LABEL": "Send anyway",
+        "CANCEL_LABEL": "Review"
+      }
+    },
     "REFERRAL": {
       "AD_LABEL": "Ad",
       "POST_LABEL": "Post",
