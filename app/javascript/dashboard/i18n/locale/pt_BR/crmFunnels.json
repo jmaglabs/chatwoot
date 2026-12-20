@@ -161,7 +161,8 @@
       "DUE_TODAY": "Vence hoje: {date}",
       "PRIORITY": "Prioridade: {priority}",
       "ASSIGNEE": "Responsável: {name}",
-      "CONVERSATION": "Conversa #{id}"
+      "CONVERSATION": "Conversa #{id}",
+      "MOVE_MENU": "Mover para etapa…"
     },
     "TASK": {
       "NEW_TITLE": "Nova tarefa",

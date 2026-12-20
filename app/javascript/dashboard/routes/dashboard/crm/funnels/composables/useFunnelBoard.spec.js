@@ -109,6 +109,33 @@ describe('useFunnelBoard', () => {
     expect(useAlert).not.toHaveBeenCalled();
   });
 
+  it('moves a card to the top of another stage without a drag', async () => {
+    const { board, columns } = await mountBoard();
+    CrmFunnelsAPI.moveTask.mockResolvedValue({
+      data: card(12, 2, 0, { updated_at: '2026-12-15T10:05:00Z' }),
+    });
+
+    await board.moveTaskToStage(columns[1].tasks[1], 2);
+
+    expect(CrmFunnelsAPI.moveTask).toHaveBeenCalledWith(3, 12, {
+      stageId: 2,
+      position: 0,
+    });
+    expect(ids(columns[1])).toEqual([11]);
+    expect(ids(columns[2])).toEqual([12, 21]);
+    expect(positions(columns[2])).toEqual([0, 1]);
+    expect(columns[1].total).toBe(1);
+    expect(columns[2].total).toBe(2);
+  });
+
+  it('does nothing when the card is already in that stage', async () => {
+    const { board, columns } = await mountBoard();
+
+    expect(board.moveTaskToStage(columns[1].tasks[0], 1)).toBeNull();
+    expect(CrmFunnelsAPI.moveTask).not.toHaveBeenCalled();
+    expect(ids(columns[1])).toEqual([11, 12]);
+  });
+
   it('puts the card back and warns when the move fails', async () => {
     const { board, columns } = await mountBoard();
     const task = drag(columns, 1, 1, 2, 1);

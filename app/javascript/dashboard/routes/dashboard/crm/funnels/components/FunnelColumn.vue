@@ -13,9 +13,11 @@ const props = defineProps({
   stageMetrics: { type: Object, default: null },
   isLoadingMore: { type: Boolean, default: false },
   isFiltered: { type: Boolean, default: false },
+  // All stages of the funnel, for "Move to stage…" on the cards.
+  stages: { type: Array, default: () => [] },
 });
 
-const emit = defineEmits(['move', 'open', 'add', 'loadMore']);
+const emit = defineEmits(['move', 'moveTo', 'open', 'add', 'loadMore']);
 
 const { t } = useI18n();
 const { duration, meaningLabel } = useFunnelFormat();
@@ -141,11 +143,21 @@ const onChange = event => {
         group="crm-funnel-tasks"
         ghost-class="opacity-40"
         :animation="150"
+        :delay="250"
+        delay-on-touch-only
+        :touch-start-threshold="5"
+        filter="[data-no-drag]"
+        :prevent-on-filter="false"
         class="flex flex-col flex-grow flex-shrink-0 gap-2 px-2 pb-2 min-h-24"
         @change="onChange"
       >
         <template #item="{ element }">
-          <TaskCard :task="element" @open="task => emit('open', task)" />
+          <TaskCard
+            :task="element"
+            :stages="stages"
+            @open="task => emit('open', task)"
+            @move-to="payload => emit('moveTo', payload)"
+          />
         </template>
       </Draggable>
       <p
@@ -171,6 +183,9 @@ const onChange = event => {
           @click="emit('loadMore', stage)"
         />
       </div>
+      <!-- On phones the menu button floats over the bottom of the screen; this
+      space lets the last card scroll above it. -->
+      <div class="flex-shrink-0 h-16 md:hidden" aria-hidden="true" />
     </div>
   </section>
 </template>

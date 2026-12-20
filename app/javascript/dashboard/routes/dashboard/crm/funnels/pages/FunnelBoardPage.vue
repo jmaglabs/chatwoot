@@ -73,6 +73,7 @@ const {
   reloadTasks,
   loadMore,
   moveTask,
+  moveTaskToStage,
 } = useFunnelBoard({
   funnelId,
   filters,
@@ -282,7 +283,9 @@ onMounted(() => {
           :stage-metrics="stageMetrics[stage.id] || null"
           :is-loading-more="!!loadingMore[stage.id]"
           :is-filtered="isFiltered"
+          :stages="stages"
           @move="moveTask"
+          @move-to="({ task, stageId }) => moveTaskToStage(task, stageId)"
           @open="openTask"
           @add="newTask"
           @load-more="item => loadMore(item.id)"
