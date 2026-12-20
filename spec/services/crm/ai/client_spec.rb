@@ -259,6 +259,16 @@ RSpec.describe Crm::Ai::Client do
       expect(result.usage).to have_attributes(provider: 'anthropic', model: 'claude-haiku-4-5', cost_cents: BigDecimal('0.6'))
     end
 
+    it 'leaves a thinking Gemini room to answer a call with a low limit' do
+      register_provider_key(provider: 'gemini', model: 'gemini-2.5-flash')
+      stub_llm_reply(content: '7', input: 500, output: 40)
+
+      result = client.chat(prompt: 'Qual artigo?', max_tokens: 20)
+
+      expect(result).to have_attributes(ok?: true, content: '7')
+      expect(llm).to have_received(:with_max_output_tokens).with(20 + Crm::Ai::ModelOptions::REASONING_TOKENS)
+    end
+
     it 'alerts once when the spending crosses the threshold' do
       create(:crm_ai_usage, account: account, cost_cents: 7_999.99)
       stub_llm_reply
