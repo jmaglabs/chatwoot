@@ -18,6 +18,7 @@ module CrmAiSettingsSummary
     @blocked_reason = Crm::Ai::Client.account_blocked_reason(Current.account)
     load_usage
     load_providers
+    load_web_search
   end
 
   def load_usage
@@ -31,5 +32,9 @@ module CrmAiSettingsSummary
     @provider_keys = CrmAiProviderKey.where(account_id: Current.account.id).index_by(&:provider)
     @agents_by_provider = CrmAiAgent.where(account_id: Current.account.id).where.not(provider: nil)
                                     .order(:name, :id).select(:id, :name, :provider).group_by(&:provider)
+  end
+
+  def load_web_search
+    @web_search_keys = CrmAiWebSearchKey.where(account_id: Current.account.id).index_by(&:provider)
   end
 end

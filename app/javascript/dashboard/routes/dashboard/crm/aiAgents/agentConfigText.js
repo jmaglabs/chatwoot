@@ -55,6 +55,8 @@ export const useAgentConfigText = agents => {
     route_agent_ids: () => t('CRM_AI_AGENTS.FORM.ROUTES'),
     capabilities: () => t('CRM_AI_AGENTS.FORM.CAPABILITIES'),
     tool_choices: () => t('CRM_AI_TOOLS.AGENT.TITLE'),
+    web_search: () => t('CRM_AI_AGENTS.WEB_SEARCH.TITLE'),
+    web_search_provider: () => t('CRM_AI_AGENTS.WEB_SEARCH.SERVICE'),
     handoff_team_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_TEAM'),
     handoff_assignee_id: () => t('CRM_AI_AGENTS.FORM.HANDOFF_ASSIGNEE'),
     handoff_message: () => t('CRM_AI_AGENTS.FORM.HANDOFF_MESSAGE'),
@@ -135,6 +137,12 @@ export const useAgentConfigText = agents => {
       })
       .join('\n');
 
+  const WEB_SEARCH_TEXT = {
+    account: () => t('CRM_AI_AGENTS.WEB_SEARCH.CHOICES.ACCOUNT'),
+    on: () => t('CRM_AI_AGENTS.WEB_SEARCH.CHOICES.ON'),
+    off: () => t('CRM_AI_AGENTS.WEB_SEARCH.CHOICES.OFF'),
+  };
+
   const VALUES = {
     schedule: scheduleText,
     closed_on_holidays: yesOrNo,
@@ -152,6 +160,11 @@ export const useAgentConfigText = agents => {
     capabilities: items =>
       items?.map(item => CAPABILITY_LABELS[item]?.() || item).join(', '),
     tool_choices: toolsText,
+    web_search: value => WEB_SEARCH_TEXT[value || 'account']?.() || value,
+    web_search_provider: value =>
+      value
+        ? providerName(value)
+        : t('CRM_AI_AGENTS.WEB_SEARCH.SERVICE_ACCOUNT'),
     handoff_team_id: id => id && nameIn(teams.value, id),
     handoff_assignee_id: id => id && nameIn(people.value, id),
   };
@@ -159,6 +172,7 @@ export const useAgentConfigText = agents => {
   // old text only when the version still has one.
   const isShown = (field, config) => {
     if (field === 'knowledge') return Boolean(config.knowledge);
+    if (field === 'web_search_provider') return config.web_search !== 'off';
     // Only with a schedule: an agent that always answers is never closed.
     if (field === 'closed_on_holidays' || field === 'out_of_hours_message') {
       return Array.isArray(config.schedule);

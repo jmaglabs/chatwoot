@@ -5,11 +5,13 @@ import CrmAiAPI from 'dashboard/api/crmAi';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import AgentlessAi from './AgentlessAi.vue';
+import AgentDefaults from './AgentDefaults.vue';
 import ProviderKeyCard from './ProviderKeyCard.vue';
+import WebSearchSettings from './WebSearchSettings.vue';
 
-// Settings > Inteligência artificial: the account's keys, one per provider, and
-// the AI that runs without an agent. There is no default provider: each AI
-// agent chooses its own among the providers with a key here.
+// Configurações da IA: the account's keys, one per provider, the AI that runs
+// without an agent, what new agents start with (they can change it), the
+// language and tone of every agent and the web search with its services.
 const props = defineProps({
   // The initial setup shows only the keys.
   showAgentless: { type: Boolean, default: true },
@@ -21,6 +23,7 @@ const isLoading = ref(true);
 const loadFailed = ref(false);
 const settings = ref({});
 const providerStatus = ref({ configured: false, providers: [] });
+const webSearch = ref({ providers: [] });
 
 const encryptionMissing = computed(
   () => settings.value.encryption_available === false
@@ -34,6 +37,7 @@ const applySettings = data => {
     providers: [],
     ...data?.provider_status,
   };
+  webSearch.value = { providers: [], ...data?.web_search };
   emit('updated', data);
 };
 
@@ -122,12 +126,24 @@ onMounted(load);
           />
         </ul>
       </section>
-      <AgentlessAi
-        v-if="props.showAgentless"
-        :settings="settings"
-        :providers="providerStatus.providers"
-        @updated="applySettings"
-      />
+      <template v-if="props.showAgentless">
+        <AgentDefaults
+          :settings="settings"
+          :providers="providerStatus.providers"
+          @updated="applySettings"
+        />
+        <WebSearchSettings
+          :settings="settings"
+          :web-search="webSearch"
+          :encryption-missing="encryptionMissing"
+          @updated="applySettings"
+        />
+        <AgentlessAi
+          :settings="settings"
+          :providers="providerStatus.providers"
+          @updated="applySettings"
+        />
+      </template>
     </template>
   </div>
 </template>

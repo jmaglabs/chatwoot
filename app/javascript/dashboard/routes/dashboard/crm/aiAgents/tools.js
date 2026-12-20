@@ -2,6 +2,10 @@
 // kind "http": one API address; kind "mcp": a remote MCP server, with the tools of
 // the server the administrator allowed (mcp_tools).
 import { schemaParams } from 'dashboard/components-next/captain/pageComponents/mcpServer/mcpTools';
+import {
+  providerName,
+  webSearchErrorLabel,
+} from 'dashboard/routes/dashboard/settings/crmAi/helpers';
 
 // The same limits of the server.
 export const TOOL_LIMITS = {
@@ -224,7 +228,31 @@ export const toolStatusText = (t, status) =>
 
 // One call of a tool in "Execuções da IA" and in the test of the agent: its
 // name, how it may be used, the status and the time; never the data.
+// A web search or a page read: the service, the short query (already masked
+// by the server) or the site, the result and the time.
+const webStepText = (t, step) => {
+  const values = {
+    agent: step.agent,
+    provider: providerName(step.provider),
+    query: step.query || '',
+  };
+  if (step.status === 'limit') return t('CRM_AI_TOOLS.RUN.WEB_LIMIT');
+  const kind = step.tool === 'read_web_page' ? 'WEB_READ' : 'WEB_SEARCH';
+  // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+  let text = t(`CRM_AI_TOOLS.RUN.${kind}${step.agent ? '_BY' : ''}`, values);
+  if (step.status !== 'ok') {
+    text = t('CRM_AI_TOOLS.RUN.WEB_FAILED', {
+      text,
+      reason: webSearchErrorLabel(t, step.error_code),
+    });
+  }
+  return Number.isFinite(step.latency_ms)
+    ? `${text} (${step.latency_ms} ms)`
+    : text;
+};
+
 export const toolStepText = (t, step) => {
+  if (step.web) return webStepText(t, step);
   const values = {
     agent: step.agent,
     tool: step.tool,

@@ -109,7 +109,9 @@ describe('AI settings keys', () => {
         3
       );
       expect(has(wrapper, 'ai-provider-form')).toBe(false);
-      expect(wrapper.find('select').exists()).toBe(false);
+      expect(wrapper.find('[data-testid="ai-agentless"] select').exists()).toBe(
+        false
+      );
     });
 
     it('saves the key of one provider and then shows only its masked end', async () => {

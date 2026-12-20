@@ -430,6 +430,25 @@
       "DESCRIPTION": "Only the fields that differ are here, with the lines that change marked.",
       "PUBLISHED": "Published",
       "DRAFT": "Draft"
+    },
+    "WEB_SEARCH": {
+      "TITLE": "Web search",
+      "HELP": "The agent searches the internet only when the answer is not in the instructions or knowledge, and cites the source. It never sends personal customer data in a search.",
+      "CHOICES": {
+        "ACCOUNT": "Use account default",
+        "ACCOUNT_NOW": "Use account default (now: {state})",
+        "ON": "Yes, may search the web",
+        "OFF": "Does not search the web"
+      },
+      "DEFAULT_ON": "search on",
+      "DEFAULT_OFF": "search off",
+      "SERVICE": "Search service",
+      "SERVICE_ACCOUNT": "The account's",
+      "SERVICE_ACCOUNT_NAMED": "The account's ({provider})",
+      "SERVICE_OFF": "{provider} (no key on)",
+      "ACCOUNT_OFF": "Web search is off for the whole account. This agent will not search until it is turned on.",
+      "NO_SERVICE": "No search service is on in this account. Add the key of Tavily, Firecrawl or another service.",
+      "LINK": "Open AI settings"
     }
   },
   "CRM_ALERTS": {

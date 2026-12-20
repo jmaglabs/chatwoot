@@ -1,7 +1,8 @@
 # AI settings of the account (Configurações > Inteligência artificial) plus this
 # month's usage summary: the optional monthly budget, self-learning and the
-# provider and model of AI that runs without an agent (agentless_*). The keys
-# have their own endpoint (AiProviderKeysController). Administrators only.
+# provider and model of AI that runs without an agent (agentless_*), what new agents
+# start with and the web search of the agents. The keys have their own endpoints
+# (AiProviderKeysController, AiWebSearchKeysController). Administrators only.
 class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::BaseController
   include CrmAiSettingsSummary
 
@@ -37,6 +38,7 @@ class Api::V1::Accounts::Crm::AiSettingsController < Api::V1::Accounts::Crm::Bas
 
   def setting_params
     @setting_params ||= params.require(:crm_ai_setting).permit(:enabled, :self_learning_enabled, :agentless_provider, :agentless_model,
-                                                               :monthly_budget_cents, :alert_threshold_percent)
+                                                               :monthly_budget_cents, :alert_threshold_percent,
+                                                               *CrmAiSetting::AGENT_DEFAULT_ATTRIBUTES, *CrmAiSetting::WEB_SEARCH_ATTRIBUTES)
   end
 end

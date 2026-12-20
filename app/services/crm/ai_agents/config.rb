@@ -5,16 +5,16 @@
 module Crm::AiAgents::Config
   COLUMNS = %w[name provider model routing_description instructions knowledge_scope knowledge_item_ids knowledge_file_ids
                capabilities handoff_team_id handoff_assignee_id handoff_message
-               hear_audio see_images schedule closed_on_holidays out_of_hours_message filters tool_choices].freeze
+               hear_audio see_images schedule closed_on_holidays out_of_hours_message filters tool_choices web_search web_search_provider].freeze
   ROUTES = 'route_agent_ids'.freeze
   FIELDS = (COLUMNS + [ROUTES]).freeze
   # Drafts and versions from before the choice: the agent read the whole base,
   # plus a text of its own (OLD_TEXT) that is only shown now.
   WHOLE_BASE = { 'knowledge_scope' => 'all', 'knowledge_item_ids' => [], 'knowledge_file_ids' => [] }.freeze
   # What a draft or version from before a field means: the whole base, neither
-  # audios nor photos, always open, no filter and no tool of other systems.
-  DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false, 'schedule' => nil,
-                              'closed_on_holidays' => false, 'out_of_hours_message' => nil, 'filters' => {}, 'tool_choices' => []).freeze
+  # audios nor photos, always open, no filter, no tool of other systems and the web search of the account.
+  DEFAULTS = WHOLE_BASE.merge('hear_audio' => false, 'see_images' => false, 'schedule' => nil, 'closed_on_holidays' => false, 'filters' => {},
+                              'out_of_hours_message' => nil, 'tool_choices' => [], 'web_search' => 'account', 'web_search_provider' => nil).freeze
   OLD_TEXT = 'knowledge'.freeze
 
   def self.of(agent)

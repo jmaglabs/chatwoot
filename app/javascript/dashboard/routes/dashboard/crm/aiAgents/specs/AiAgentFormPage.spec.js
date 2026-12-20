@@ -145,6 +145,8 @@ const ALWAYS = {
     exclude_funnel_ids: [],
   },
   tool_choices: [],
+  web_search: 'account',
+  web_search_provider: null,
 };
 
 const lunaConfig = {

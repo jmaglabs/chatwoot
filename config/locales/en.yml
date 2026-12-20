@@ -1022,6 +1022,8 @@ en:
       tools_too_many: 'An agent can use up to 10 tools.'
       tool_mode_invalid: 'Choose "Only looks up" or "Can take actions" for each tool.'
       tool_invalid: 'One of the chosen tools no longer exists. Refresh the page and choose again.'
+      web_search_invalid: 'Choose Yes, No or "Use the account default" for the web search.'
+      web_search_provider_invalid: 'Choose Tavily, Firecrawl, Brave Search, Exa or SerpAPI.'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: "I'll confirm this information and get back to you shortly."
@@ -1129,6 +1131,15 @@ en:
       api_base_url_credentials_in_url: 'Remove the user and password from the address. Use the API key field.'
       api_base_url_internal_address: 'This address points to an internal network and is not allowed.'
       api_base_url_port_not_allowed: 'Use the standard HTTPS port (443) or 8443.'
+      web_search_provider_invalid: 'Choose Tavily, Firecrawl, Brave Search, Exa or SerpAPI.'
+      web_search_api_key_invalid: 'Paste the whole API key, with no spaces (8 to 500 characters).'
+      web_search_provider_without_key: 'Add the key of this service and turn it on before choosing it.'
+      web_search_max_invalid: 'The limit of web searches per conversation must be between 1 and 50.'
+      language_invalid: 'Choose one of the languages on the list.'
+      tone_invalid: 'Choose one of the tones on the list.'
+      default_provider_without_model: 'Choose the model of new agents, or leave the provider empty.'
+    web_search:
+      activity: 'Web search'
   crm_send_stop:
     errors:
       too_many_keywords: 'Use at most %{count} exit keywords.'

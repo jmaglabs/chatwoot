@@ -22,6 +22,7 @@ import {
   buildConfig,
   emptyAgent,
   formFromAgent,
+  withAgentDefaults,
   formToEdit,
   formatDate,
   lacksKnowledge,
@@ -66,6 +67,12 @@ const draftInfo = computed(() => {
     ? t('CRM_AI_AGENTS.DRAFT.INFO_BY', { name: person, date })
     : t('CRM_AI_AGENTS.DRAFT.INFO', { date });
 });
+
+// A new agent starts with the provider and model the account chose.
+const onSettingsLoaded = data => {
+  aiSettings.value = data;
+  if (!isEditing.value) form.value = withAgentDefaults(form.value, data);
+};
 
 const tabs = computed(() => [
   { label: t('CRM_AI_AGENTS.TABS.CONFIG') },
@@ -201,7 +208,9 @@ watch(
   agentId,
   () => {
     agent.value = null;
-    form.value = formFromAgent({});
+    form.value = isEditing.value
+      ? formFromAgent({})
+      : withAgentDefaults(formFromAgent({}), aiSettings.value);
     errorMessage.value = '';
     isDiscarding.value = false;
     activeTab.value = 0;
@@ -221,7 +230,7 @@ watch(
     :back-url="accountScopedRoute(ROUTES.INDEX)"
     :back-label="t('CRM_AI_AGENTS.TITLE')"
   >
-    <AiSetupWarning skip-no-key @loaded="aiSettings = $event" />
+    <AiSetupWarning skip-no-key @loaded="onSettingsLoaded" />
 
     <div v-if="isLoading" class="flex justify-center py-10">
       <Spinner />

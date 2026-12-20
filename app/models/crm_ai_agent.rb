@@ -76,6 +76,7 @@ class CrmAiAgent < ApplicationRecord
   # After the checks above, so they keep their order.
   include CrmAiAgentHours
   include CrmAiAgentTools
+  include CrmAiAgentWebSearch
 
   before_save :sync_agent_bot
   before_destroy :release_own_knowledge_items

@@ -158,7 +158,13 @@
     "RUN": {
       "STEP": "Chamou a ferramenta {tool} ({mode}): {status}.",
       "STEP_BY": "{agent} chamou a ferramenta {tool} ({mode}): {status}.",
-      "FAILED": "Uma ferramenta de outro sistema falhou. Na conversa real, o agente avisaria o cliente e chamaria uma pessoa."
+      "FAILED": "Uma ferramenta de outro sistema falhou. Na conversa real, o agente avisaria o cliente e chamaria uma pessoa.",
+      "WEB_SEARCH": "Pesquisou na web com {provider}: “{query}”",
+      "WEB_SEARCH_BY": "{agent} pesquisou na web com {provider}: “{query}”",
+      "WEB_READ": "Leu a página {query} com {provider}",
+      "WEB_READ_BY": "{agent} leu a página {query} com {provider}",
+      "WEB_FAILED": "{text}, sem sucesso: {reason}",
+      "WEB_LIMIT": "Pesquisa na web não feita: a conversa chegou ao limite de pesquisas."
     },
     "MCP": {
       "TITLE": "Ferramentas do servidor",

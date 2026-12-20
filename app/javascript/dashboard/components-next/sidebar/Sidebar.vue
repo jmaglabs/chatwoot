@@ -897,6 +897,14 @@ const sectionEntries = computed(() => ({
         to: accountScopedRoute(AI_ROUTES.ACTIVITY),
         activeOn: [AI_ROUTES.ACTIVITY, AI_ROUTES.RUNS, AI_ROUTES.USAGE],
       },
+      {
+        // Account-wide AI rules: keys, agent defaults and web search.
+        name: 'CRM AI Settings',
+        label: t('CRM_AI.SETTINGS_PAGE.SIDEBAR'),
+        icon: 'i-lucide-sliders-horizontal',
+        to: accountScopedRoute('settings_ai'),
+        activeOn: ['settings_ai'],
+      },
     ]),
   ],
   channels: [

@@ -214,8 +214,8 @@
         "DESCRIPTION": "Company name, language and general rules of this account."
       },
       "AI_SETTINGS": {
-        "TITLE": "Artificial intelligence",
-        "DESCRIPTION": "This account's AI provider, key and model."
+        "TITLE": "AI settings",
+        "DESCRIPTION": "AI keys, agent defaults and web search."
       },
       "AGENTS": {
         "TITLE": "Team members",

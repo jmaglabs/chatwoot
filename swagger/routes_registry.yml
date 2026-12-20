@@ -145,6 +145,9 @@ internal:
       - POST /api/v1/accounts/:account_id/crm/ai_provider_keys/:provider/test_connection
       - PATCH /api/v1/accounts/:account_id/crm/ai_provider_keys/:provider
       - DELETE /api/v1/accounts/:account_id/crm/ai_provider_keys/:provider
+      - POST /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider/test_connection
+      - PATCH /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider
+      - DELETE /api/v1/accounts/:account_id/crm/ai_web_search_keys/:provider
       - POST /api/v1/accounts/:account_id/crm/lead_sources/:id/regenerate_token
       - GET /api/v1/accounts/:account_id/twilio_voice_calls/token
       - PUT /api/v1/accounts/:account_id/inboxes/:id/whatsapp_business_management_token
