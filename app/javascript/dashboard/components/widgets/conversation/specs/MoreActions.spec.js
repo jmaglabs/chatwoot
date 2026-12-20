@@ -54,9 +54,17 @@ const ConversationExportsDialogStub = {
   methods: { open: exportsHistoryOpen },
 };
 
-const mountMoreActions = ({ autoTranslate, setAutoTranslate = vi.fn() }) => {
+const mountMoreActions = ({
+  autoTranslate,
+  setAutoTranslate = vi.fn(),
+  updateUISettings = vi.fn(),
+  props = {},
+}) => {
   const store = createStore({
     getters: {
+      getUISettings: () => ({ is_contact_sidebar_open: false }),
+      getCurrentAccountId: () => 1,
+      'accounts/isFeatureEnabledonAccount': () => () => false,
       getSelectedChat: () => ({ id: 1, status: 'open', muted: false }),
       getAutoTranslate: () => ({
         enabled: true,
@@ -65,10 +73,14 @@ const mountMoreActions = ({ autoTranslate, setAutoTranslate = vi.fn() }) => {
         ...autoTranslate,
       }),
     },
-    actions: { setConversationAutoTranslate: setAutoTranslate },
+    actions: {
+      setConversationAutoTranslate: setAutoTranslate,
+      updateUISettings,
+    },
   });
 
   return mount(MoreActions, {
+    props,
     global: {
       plugins: [store],
       mocks: { $t: key => key },
@@ -199,5 +211,38 @@ describe('MoreActions conversation PDF export', () => {
     await wrapper.find('[data-action="view_exports"]').trigger('click');
 
     expect(exportsHistoryOpen).toHaveBeenCalled();
+  });
+});
+
+describe('MoreActions on a phone', () => {
+  it('puts the contact panel in the menu and opens it', async () => {
+    const updateUISettings = vi.fn();
+    const wrapper = mountMoreActions({
+      updateUISettings,
+      props: { compact: true },
+    });
+    await openMenu(wrapper);
+
+    const item = wrapper.find('[data-action="contact_panel"]');
+    expect(item.text()).toBe('CONVERSATION.SIDEBAR.CONTACT');
+    await item.trigger('click');
+    await flushPromises();
+
+    expect(updateUISettings).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        uiSettings: expect.objectContaining({
+          is_contact_sidebar_open: true,
+          is_copilot_panel_open: false,
+        }),
+      })
+    );
+  });
+
+  it('keeps the desktop menu without the panel items', async () => {
+    const wrapper = mountMoreActions({});
+    await openMenu(wrapper);
+
+    expect(wrapper.find('[data-action="contact_panel"]').exists()).toBe(false);
   });
 });

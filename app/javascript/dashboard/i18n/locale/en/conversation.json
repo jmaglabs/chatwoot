@@ -113,6 +113,7 @@
     "MESSAGING_WINDOW": {
       "OPEN": "Window open",
       "OPEN_UNTIL": "Ends in {time} ({date})",
+      "OPEN_UNTIL_SHORT": "· ends in {time}",
       "EXPIRED": "Service window closed on {date}",
       "EXPIRED_HINT": "To reach the customer now, send a template approved by Meta. Free messages work again when the customer replies.",
       "NEVER_OPENED": "Service window not open yet",
@@ -416,6 +417,8 @@
       "DISABLE_SIGN_TOOLTIP": "Disable signature",
       "MSG_INPUT": "Shift + enter for new line. Start with '/' to select a Canned Response.",
       "PRIVATE_MSG_INPUT": "Shift + enter for new line. This will be visible only to Agents",
+      "MSG_INPUT_SHORT": "Message",
+      "PRIVATE_MSG_INPUT_SHORT": "Private note",
       "MESSAGING_RESTRICTED": "You cannot reply to this conversation",
       "MESSAGING_RESTRICTED_WHATSAPP": "Choose a template to reply",
       "MESSAGING_RESTRICTED_API": "You can only reply using a template message due to message window restriction",
@@ -425,6 +428,12 @@
       "WHATSAPP_TEMPLATES": "Whatsapp Templates"
     },
     "REPLYBOX": {
+      "MORE_TOOLS": {
+        "BUTTON": "More options",
+        "EMOJI": "Emoji",
+        "QUICK_REPLIES": "Quick replies",
+        "CONTENT_TEMPLATES": "Content templates"
+      },
       "REPLY": "Reply",
       "PRIVATE_NOTE": "Private Note",
       "SEND": "Send",

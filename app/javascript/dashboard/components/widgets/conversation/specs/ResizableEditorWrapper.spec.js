@@ -1,11 +1,20 @@
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 import ResizableEditorWrapper from '../ResizableEditorWrapper.vue';
 
 vi.mock('@vueuse/core', () => ({
   useEventListener: (target, event, handler, options) =>
     target.addEventListener(event, handler, options),
 }));
+
+vi.mock('dashboard/composables/useNarrowTouchScreen', async () => {
+  const { ref } = await import('vue');
+  const narrow = ref(false);
+  return { useNarrowTouchScreen: () => narrow };
+});
+
+const narrowTouch = useNarrowTouchScreen();
 
 const CONTAINER_HEIGHT = 800;
 const DEFAULT_HEIGHT = 120;
@@ -120,5 +129,41 @@ describe('ResizableEditorWrapper', () => {
 
     expect(wrapper.emitted('collapse')).toHaveLength(1);
     expect(editorHeight(wrapper)).toBe(DEFAULT_HEIGHT);
+  });
+});
+
+describe('ResizableEditorWrapper on a phone', () => {
+  afterEach(() => {
+    narrowTouch.value = false;
+  });
+
+  it('lets the field grow with the text while it is not expanded', async () => {
+    narrowTouch.value = true;
+    const wrapper = mountWrapper();
+    await nextTick();
+
+    expect(wrapper.classes()).toContain('is-compact');
+    expect(wrapper.classes()).toContain('is-compact-auto');
+    wrapper.unmount();
+  });
+
+  it('keeps the fixed height while dragging', async () => {
+    narrowTouch.value = true;
+    const wrapper = mountWrapper();
+    await wrapper
+      .find('.cursor-row-resize')
+      .trigger('mousedown', { clientY: START_Y });
+
+    expect(wrapper.classes()).not.toContain('is-compact-auto');
+    await releaseDrag();
+    wrapper.unmount();
+  });
+
+  it('keeps the desktop layout on a wide screen', () => {
+    const wrapper = mountWrapper();
+
+    expect(wrapper.classes()).not.toContain('is-compact');
+    expect(wrapper.classes()).not.toContain('is-compact-auto');
+    wrapper.unmount();
   });
 });

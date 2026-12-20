@@ -10,6 +10,7 @@ import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useTrack } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 
 import ReplyToMessage from './ReplyToMessage.vue';
 import AttachmentPreview from 'dashboard/components/widgets/AttachmentsPreview.vue';
@@ -111,6 +112,8 @@ export default {
     const copilot = useCopilotReply();
     const macroExecution = useMacroExecution();
     const shortcutKey = useKbd(['$mod', '+', 'enter']);
+    // Phone: messaging app reply box ("+" menu, one line field, arrow to send).
+    const isCompact = useNarrowTouchScreen();
 
     // Options API state and methods live on the instance proxy
     const { proxy } = getCurrentInstance();
@@ -165,6 +168,7 @@ export default {
       copilot,
       shortcutKey,
       macroExecution,
+      isCompact,
     };
   },
   data() {
@@ -330,6 +334,12 @@ export default {
         }
         return this.$t('CONVERSATION.FOOTER.MESSAGING_RESTRICTED');
       }
+      // No keyboard tips on a phone: a short word fits the one line field.
+      if (this.isCompact) {
+        return this.isPrivate
+          ? this.$t('CONVERSATION.FOOTER.PRIVATE_MSG_INPUT_SHORT')
+          : this.$t('CONVERSATION.FOOTER.MSG_INPUT_SHORT');
+      }
       return this.isPrivate
         ? this.$t('CONVERSATION.FOOTER.PRIVATE_MSG_INPUT')
         : this.$t('CONVERSATION.FOOTER.MSG_INPUT');
@@ -434,6 +444,7 @@ export default {
       if (this.isPrivate) {
         sendMessageText = this.$t('CONVERSATION.REPLYBOX.CREATE');
       }
+      if (this.isCompact) return sendMessageText;
       const keyLabel = this.isEditorHotKeyEnabled('cmd_enter')
         ? `(${this.shortcutKey})`
         : '(↵)';
@@ -443,6 +454,7 @@ export default {
       return {
         'is-private': this.isPrivate,
         'is-focused': this.isFocused || this.hasAttachments,
+        'is-compact': this.isCompact,
       };
     },
     hasAttachments() {
@@ -1139,6 +1151,11 @@ export default {
       this.updateEditorSelectionWith = content;
       this.onFocus();
     },
+    // "Respostas rápidas" of the phone "+" menu: types the "/" that opens the
+    // quick reply list, as on a keyboard.
+    openQuickReplies() {
+      this.addIntoEditor('/');
+    },
     executeCopilotAction(action, data) {
       this.copilot.execute(action, data, {
         isPrivateNote: this.isOnPrivateNote,
@@ -1517,6 +1534,7 @@ export default {
       :characters-remaining="charactersRemaining"
       :editor-content="message"
       :has-content="hasMeaningfulEditorContent"
+      :compact="isCompact"
       @set-reply-mode="setReplyMode"
       @toggle-editor-size="toggleEditorSize"
       @toggle-copilot="copilot.toggleEditor"
@@ -1549,7 +1567,8 @@ export default {
           mode="emoji"
           class="emoji-dialog"
           :class="{
-            'emoji-dialog--expanded': isOnExpandedLayout,
+            'emoji-dialog--expanded': isOnExpandedLayout && !isCompact,
+            'emoji-dialog--compact': isCompact,
           }"
           @select="addIntoEditor($event.value)"
         />
@@ -1693,6 +1712,8 @@ export default {
         :message="message"
         :portal-slug="connectedPortalSlug"
         :new-conversation-modal-active="newConversationModalActive"
+        :compact="isCompact"
+        @insert-quick-reply="openQuickReplies"
         @select-whatsapp-template="openWhatsappTemplateModal"
         @select-content-template="openContentTemplateModal"
         @toggle-insert-article="toggleInsertArticle"
@@ -1774,6 +1795,61 @@ export default {
 
 .reply-box__top {
   @apply relative py-0 px-3 -mt-px;
+}
+
+// Phone: the mode switch on a low first row, then "+", the text field that
+// grows while typing, and the send arrow on one line (messaging app style).
+.reply-box.is-compact {
+  @apply mx-1.5 mb-1.5 pb-1.5 px-1.5 rounded-2xl;
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'top top top'
+    'start editor end';
+  align-items: end;
+  column-gap: 0.25rem;
+
+  > * {
+    grid-column: 1 / -1;
+  }
+
+  > .reply-top-panel {
+    grid-area: top;
+  }
+
+  // Static, so the emoji picker sits on the whole reply box, not on the
+  // narrow middle column.
+  > .reply-box__top {
+    @apply static px-1 min-w-0;
+
+    grid-area: editor;
+  }
+
+  > .reply-bottom-panel--compact {
+    display: contents;
+  }
+
+  :deep(.compact-start) {
+    @apply pb-0.5;
+
+    grid-area: start;
+  }
+
+  :deep(.compact-end) {
+    @apply pb-0.5;
+
+    grid-area: end;
+  }
+}
+
+// Above the reply box and inside the screen, not to the left of it.
+.emoji-dialog.emoji-dialog--compact {
+  @apply absolute z-[100] bottom-full top-auto mb-2 ltr:left-0 ltr:right-auto rtl:right-0 rtl:left-auto max-w-[calc(100vw-1rem)];
+
+  &::before {
+    @apply hidden;
+  }
 }
 
 .emoji-dialog {

@@ -27,6 +27,7 @@ import {
 } from './helper/pushHelper';
 import ReconnectService from 'dashboard/helper/ReconnectService';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useVisualViewportHeight } from 'dashboard/composables/useVisualViewportHeight';
 
 export default {
   name: 'App',
@@ -54,6 +55,9 @@ export default {
     // Use the font size composable (it automatically sets up the watcher)
     const { currentFontSize } = useFontSize();
     const { uiSettings } = useUISettings();
+    // Phones: height of the visible area, so the keyboard does not cover
+    // the reply box (see .app-root below).
+    useVisualViewportHeight();
 
     return {
       router,
@@ -149,7 +153,7 @@ export default {
   <div
     v-if="!authUIFlags.isFetching"
     id="app"
-    class="flex flex-col w-full h-screen min-h-0 bg-n-background"
+    class="app-root flex flex-col w-full h-screen min-h-0 bg-n-background"
     :dir="isRTL ? 'rtl' : 'ltr'"
   >
     <ImpersonationBanner />
@@ -197,5 +201,19 @@ export default {
 
 .v-popper--theme-tooltip .v-popper__arrow-container {
   display: none;
+}
+
+// Phones (same query as useNarrowTouchScreen): the visible height instead of
+// 100vh, which on iOS reaches under Safari's bars and the keyboard. Safe areas
+// (notch, home bar) stay out of the app.
+@media (pointer: coarse) and (max-width: 767px),
+  (pointer: coarse) and (max-height: 500px) {
+  #app.app-root {
+    height: 100vh;
+    height: var(--app-viewport-height, 100dvh);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
 }
 </style>

@@ -9,6 +9,7 @@ import {
 } from 'dashboard/composables/useMessagingWindow';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 
 const props = defineProps({
   conversation: { type: Object, required: true },
@@ -19,6 +20,9 @@ const props = defineProps({
 const emit = defineEmits(['pickTemplate']);
 
 const { t, locale } = useI18n();
+// Phone: the open window is one short line, without the date (it stays in
+// the tooltip), and there is no room kept for the floating contact button.
+const isCompact = useNarrowTouchScreen();
 const store = useStore();
 const { messagingWindow, status, secondsLeft, adStatus, adSecondsLeft } =
   useMessagingWindow(() => props.conversation);
@@ -65,6 +69,12 @@ const openText = computed(() =>
   })
 );
 
+const openShortText = computed(() =>
+  t('CONVERSATION.MESSAGING_WINDOW.OPEN_UNTIL_SHORT', {
+    time: formatDuration(secondsLeft.value),
+  })
+);
+
 const closedTitle = computed(() =>
   status.value === 'never_opened'
     ? t('CONVERSATION.MESSAGING_WINDOW.NEVER_OPENED')
@@ -96,16 +106,41 @@ const adText = computed(() => {
 </script>
 
 <template>
-  <!-- The wide end padding is the place of the contact button (SidepanelSwitch), which floats over this corner -->
+  <!-- The wide end padding is the place of the contact button (SidepanelSwitch), which floats over this corner; on a phone that button is hidden -->
   <div
     v-if="!isOpen || showInfo"
-    class="flex flex-col gap-1.5 mx-2 mt-2 ps-3 pe-14 py-2 text-xs rounded-lg"
-    :class="
-      isOpen ? 'bg-n-slate-3 text-n-slate-12' : 'bg-n-amber-3 text-n-amber-12'
-    "
+    data-test-id="window-notice"
+    class="flex flex-col text-xs rounded-lg"
+    :class="[
+      isOpen ? 'bg-n-slate-3 text-n-slate-12' : 'bg-n-amber-3 text-n-amber-12',
+      isCompact
+        ? 'gap-1 mx-2 mt-1.5 px-2.5 py-1'
+        : 'gap-1.5 mx-2 mt-2 ps-3 pe-14 py-2',
+    ]"
   >
     <div
-      v-if="isOpen"
+      v-if="isOpen && isCompact"
+      data-test-id="window-open"
+      :title="openText"
+      class="flex items-center min-w-0 gap-1.5"
+    >
+      <Icon
+        icon="i-lucide-clock"
+        class="flex-shrink-0 size-3.5"
+        :class="isEndingSoon ? 'text-n-amber-11' : 'text-n-teal-11'"
+      />
+      <span class="font-medium shrink-0">
+        {{ $t('CONVERSATION.MESSAGING_WINDOW.OPEN') }}
+      </span>
+      <span
+        class="min-w-0 break-words"
+        :class="isEndingSoon ? 'text-n-amber-11' : 'text-n-slate-11'"
+      >
+        {{ openShortText }}
+      </span>
+    </div>
+    <div
+      v-else-if="isOpen"
       data-test-id="window-open"
       class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
     >
