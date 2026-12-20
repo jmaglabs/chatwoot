@@ -17,7 +17,8 @@
         "ACCESS": "Acesso",
         "AGENTS_TEAMS": "Agentes e times",
         "CONFIGURATION": "Configuração",
-        "CONVERSATIONS": "Conversas"
+        "CONVERSATIONS": "Conversas",
+        "OTHER": "Outros"
       },
       "EVENT_TYPES": {
         "SIGN_IN_OUT": "Entrar / sair",
@@ -39,7 +40,11 @@
         "PERSON_EXPORTS": "Dados da pessoa (exportações)",
         "EXTERNAL_AI": "IA externa (agentes de IA)",
         "AI_AGENT_INBOXES": "Agentes de IA das caixas",
-        "AI_ROUTER_INBOXES": "Roteadores de IA das caixas"
+        "AI_ROUTER_INBOXES": "Roteadores de IA das caixas",
+        "CHATBOTS": "Chatbots",
+        "CHATBOT_INBOXES": "Chatbots das caixas",
+        "AI_TOOLS": "Ferramentas de IA",
+        "OTHER": "Outros eventos"
       },
       "SORT": {
         "NEWEST": "Mais recentes primeiro",
@@ -51,8 +56,8 @@
       "TITLE": "Gerenciar Logs de Auditoria",
       "DESC": "Logs de auditoria são rastros para eventos e ações em um Sistema de Chatwoot.",
       "TABLE_HEADER": {
-        "ACTIVITY": "Usuário",
-        "TIME": "Ação",
+        "ACTIVITY": "Atividade",
+        "TIME": "Quando",
         "IP_ADDRESS": "Endereço IP",
         "LOCATION": "Localização"
       }
@@ -73,7 +78,8 @@
         "SELF": "{agentName} Alterou seu {attributes} para {values}",
         "OTHER": "{agentName} Alterou {attributes} de {user} para {values}",
         "DELETED": "{agentName} alterou {attributes} de um usuário excluído para {values}"
-      }
+      },
+      "REMOVE": "{agentName} removeu {user} da conta"
     },
     "INBOX": {
       "ADD": "{agentName} criou uma caixa de entrada (#{id})",
@@ -90,8 +96,8 @@
       "DELETE": "{agentName} excluiu um webhook (#{id})"
     },
     "USER_ACTION": {
-      "SIGN_IN": "{agentName} Se conectou",
-      "SIGN_OUT": "{agentName} Se desconectou"
+      "SIGN_IN": "{agentName} entrou no painel",
+      "SIGN_OUT": "{agentName} saiu do painel"
     },
     "TEAM": {
       "ADD": "{agentName} criou um time (#{id})",
@@ -120,6 +126,7 @@
       "REMOVE": "{agentName} removeu {user} do time (#{team_id})"
     },
     "ACCOUNT": {
+      "ADD": "{agentName} criou a conta (#{id})",
       "EDIT": "O {agentName} atualizou a configuração da conta (#{id})",
       "BOTS_PRIVATE_NOTES_ON": "O {agentName} permitiu que robôs externos leiam notas privadas",
       "BOTS_PRIVATE_NOTES_OFF": "O {agentName} impediu que robôs externos leiam notas privadas",
@@ -171,6 +178,32 @@
       "CALL_ARTICLE_FAILED": "A IA externa {accessName} tentou {tool} pelo MCP no artigo #{articleId} (recusado)",
       "CALL_INBOX": "A IA externa {accessName} mudou pelo MCP o limite de respostas da IA na caixa de entrada {inboxName} de {from} para {to}",
       "CALL_INBOX_FAILED": "A IA externa {accessName} tentou mudar pelo MCP o limite de respostas da IA na caixa de entrada {inboxName} (recusado)"
+    },
+    "ACTOR": {
+      "SYSTEM": "Sistema",
+      "SUPER_ADMIN": "Super Admin",
+      "REMOVED": "Usuário #{id} (removido)"
+    },
+    "CRM_CHATBOT": {
+      "ADD": "{agentName} criou o chatbot {name}",
+      "EDIT": "{agentName} alterou o chatbot {name}",
+      "DELETE": "{agentName} excluiu o chatbot {name}"
+    },
+    "CRM_CHATBOT_INBOX": {
+      "ADD": "{agentName} ligou o chatbot (#{chatbotId}) à caixa de entrada (#{inboxId})",
+      "EDIT": "{agentName} alterou o chatbot de uma caixa de entrada (#{id})",
+      "REMOVE": "{agentName} desligou o chatbot (#{chatbotId}) da caixa de entrada (#{inboxId})"
+    },
+    "CRM_AI_TOOL": {
+      "ADD": "{agentName} criou a ferramenta de IA {name}",
+      "EDIT": "{agentName} alterou a ferramenta de IA {name}",
+      "DELETE": "{agentName} excluiu a ferramenta de IA {name}"
+    },
+    "GENERIC": {
+      "ADD": "{agentName} criou um registro {type} (#{id})",
+      "EDIT": "{agentName} alterou um registro {type} (#{id})",
+      "DELETE": "{agentName} excluiu um registro {type} (#{id})",
+      "OTHER": "{agentName} fez \"{action}\" em um registro {type} (#{id})"
     }
   }
 }

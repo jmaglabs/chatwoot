@@ -28,6 +28,15 @@ properties:
   user_type:
     type: string
     description: The type of user who performed the action
+  user_kind:
+    type:
+      - string
+      - 'null'
+    enum: ['super_admin', null]
+    description: >-
+      super_admin when the author is a platform administrator, so the panel can
+      name them when they are not an agent of the account. Null otherwise; a
+      null user_id means the system made the change.
   username:
     type: string
     description: The email/username of the user who performed the action
