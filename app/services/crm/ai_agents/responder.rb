@@ -18,7 +18,8 @@
 # the customer.
 #
 # Agents with action capabilities may also move the card, open a case or start
-# and stop a follow-up in the same answer (Crm::AiAgents::Actions).
+# and stop a follow-up in the same answer (Crm::AiAgents::Actions). A handoff for
+# what the AI does not know becomes a case (Crm::AiAgents::HandoffChoice).
 #
 # An agent may also call the tools of other systems chosen in its "Ferramentas"
 # (Crm::AiTools::Toolbox) while it writes. When one of them fails, a person takes over.
@@ -123,6 +124,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
         next
       end
 
+      result = handoff_choice(agent).apply(result)
       action_calls = result.tool_calls if result.ok?
       next_agent = handle_result(agent, result, transfers)
     end
@@ -162,6 +164,12 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     customer_typing.start
     result = @toolbox.recording(@run) { client(agent).chat(**request).tap { |answer| @run.model_call(agent, answer) } }
     @toolbox.failure_of(result)
+  end
+
+  # A handoff for what the AI does not know becomes a case, unless the customer asked for a person.
+  def handoff_choice(agent)
+    Crm::AiAgents::HandoffChoice.new(agent: agent, actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation),
+                                     customer_text: Crm::AiAgents::Prompt.recent_customer_text(reading.history(agent)))
   end
 
   def apply_actions(agent, calls)

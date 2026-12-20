@@ -65,16 +65,18 @@ class Crm::AiAgents::Prompt
   # With cases, what the AI does not know goes to the team in a case and the AI
   # keeps the conversation (Crm::AiAgents::Actions#open_case_section).
   def missing_information_rules
+    person = 'Call the handoff tool only when the customer asks for a person (an attendant, a human), for a serious complaint, ' \
+             'for a request outside what you can do, or when your instructions say to pass the conversation to a person.'
     if @actions.case_tool?
-      return ['When what the customer asks is not there, or you must confirm it with the team, do not answer it and do not ' \
-              'guess: send it to the team in a support case (open_case, or add_to_case when a case is open) and tell the ' \
-              'customer that you are checking with the team. Do not use the handoff tool for that.',
-              'Call the handoff tool only when the customer asks for a person or when a person must take over the conversation.']
+      return ['When what the customer asks is not there, or you are not sure of it, do not answer it and do not guess: send it ' \
+              'to the team in a support case (open_case, or add_to_case when a case is open) and tell the customer, in one ' \
+              'short and natural sentence, that you will confirm this information and get back soon (for example "Vou ' \
+              'confirmar essa informação e já te retorno."). Do not mention a person, an attendant, the team or a specialist, ' \
+              'and do not use the handoff tool for that.', person]
     end
 
-    ['When what the customer asks is not there, do not answer it: call the handoff tool with the reason no_information. ' \
-     'The customer is told that you do not have the information and a person takes over.',
-     'Also call the handoff tool when the customer asks for a person or when you cannot help.']
+    ['When what the customer asks is not there, or you are not sure of it, do not answer it: call the handoff tool with the ' \
+     'reason no_information. The customer is told that you will confirm the information and get back.', person]
   end
 
   # The date and time of the account, for "tomorrow", "this afternoon" and the reminders.

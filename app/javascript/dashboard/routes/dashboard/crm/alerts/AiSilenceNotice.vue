@@ -91,11 +91,12 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
 
 <template>
   <div>
+    <!-- The wide end padding is the place of the contact button (SidepanelSwitch), which floats over this corner -->
     <div
       v-if="handoff"
       data-testid="ai-silence-notice"
       role="status"
-      class="flex flex-wrap items-center min-w-0 gap-x-3 gap-y-2 px-3 py-2 mx-2 mt-2 rounded-lg outline outline-1 -outline-offset-1 outline-n-amber-6 bg-n-amber-2"
+      class="flex flex-wrap items-center min-w-0 gap-x-3 gap-y-2 ps-3 pe-14 py-2 mx-2 mt-2 rounded-lg outline outline-1 -outline-offset-1 outline-n-amber-6 bg-n-amber-2"
     >
       <span
         aria-hidden="true"

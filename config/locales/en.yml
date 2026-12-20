@@ -1023,8 +1023,9 @@ en:
       tool_mode_invalid: 'Choose "Only looks up" or "Can take actions" for each tool.'
       tool_invalid: 'One of the chosen tools no longer exists. Refresh the page and choose again.'
     handoff:
-      # Sent to the customer when the agent has no handoff message of its own.
-      no_information: "I don't have that information here. I'll call someone from the team to help you."
+      # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
+      no_information: "I'll confirm this information and get back to you shortly."
+      # Sent when a tool failed and the agent has no handoff message of its own.
       tool_failed: "I couldn't check that right now. I'll call someone from the team to help you."
       tool_failed_summary: 'The tool "%{tool}" of another system did not answer, so the AI stopped.'
       promised_summary: 'The AI told the customer that a person would continue (or asked them to wait), without passing the conversation on. It was passed now: answer the customer.'
