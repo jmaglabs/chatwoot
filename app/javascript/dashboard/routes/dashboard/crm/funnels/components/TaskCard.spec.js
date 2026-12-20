@@ -23,9 +23,15 @@ const buildTask = (attributes = {}) => ({
   ...attributes,
 });
 
-const mountCard = task =>
+const STAGES = [
+  { id: 5, name: 'Novo lead', color: '#2781F6' },
+  { id: 6, name: 'Proposta enviada', color: '#F59E0B' },
+  { id: 7, name: 'Ganho', color: '#10B981' },
+];
+
+const mountCard = (task, props = {}) =>
   mount(TaskCard, {
-    props: { task },
+    props: { task, ...props },
     global: { plugins: [store] },
   });
 
@@ -92,10 +98,42 @@ describe('TaskCard', () => {
     const wrapper = mountCard(task);
 
     expect(wrapper.text()).toContain('Maria Souza');
-    await wrapper.trigger('click');
-    await wrapper.trigger('keydown', { key: 'Enter' });
+    const opener = wrapper.find('[data-test="task-open"]');
+    await opener.trigger('click');
+    await opener.trigger('keydown', { key: 'Enter' });
 
     expect(wrapper.emitted('open')).toEqual([[task], [task]]);
+  });
+
+  it('has no move menu when it does not know the other stages', () => {
+    const wrapper = mountCard(buildTask());
+
+    expect(wrapper.find('[data-test="task-move-toggle"]').exists()).toBe(false);
+  });
+
+  it('moves the card to another stage from its menu without opening it', async () => {
+    const task = buildTask();
+    const wrapper = mountCard(task, { stages: STAGES });
+    const toggle = wrapper.find('[data-test="task-move-toggle"]');
+
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(wrapper.find('[data-test="task-move-menu"]').exists()).toBe(false);
+
+    await toggle.trigger('click');
+
+    const menu = wrapper.find('[data-test="task-move-menu"]');
+    const options = menu.findAll('button[data-stage-id]');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    expect(options.map(option => option.text())).toEqual([
+      'Proposta enviada',
+      'Ganho',
+    ]);
+
+    await options[1].trigger('click');
+
+    expect(wrapper.emitted('moveTo')).toEqual([[{ task, stageId: 7 }]]);
+    expect(wrapper.emitted('open')).toBeUndefined();
+    expect(wrapper.find('[data-test="task-move-menu"]').exists()).toBe(false);
   });
 
   it('falls back to the conversation number when there is no contact', () => {
