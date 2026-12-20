@@ -1,0 +1,32 @@
+# One rating of the daily audit (Crm::Ai::DailyAudit): a conversation or a call
+# of report_date, who handled it ('human', with agent_id, or 'ai', with
+# crm_ai_agent_id), the weighted score 0-10 and the points of each criterion
+# (scores: { criterion_id => 0..10 }), a one-line summary, an improvement tip
+# and a short excerpt. Texts come from the AI with e-mails, documents and
+# phone numbers masked. Status:
+#   rated          the AI rated it;
+#   no_transcript  a call without a transcript: only its data (call_data:
+#                  direction, status, duration, missed, callback), no score;
+#   error          the AI call failed; nothing else is saved.
+class CrmAiAuditReview < ApplicationRecord
+  STATUSES = %w[rated no_transcript error].freeze
+  HANDLERS = %w[human ai].freeze
+  CHANNELS = %w[conversation call].freeze
+  SUBJECT_TYPES = %w[Conversation WhatsappVoiceCall TwilioVoiceCall].freeze
+  LOW_SCORE = 6
+
+  belongs_to :account
+  belongs_to :subject, polymorphic: true, optional: true
+  belongs_to :conversation, optional: true
+  belongs_to :agent, class_name: 'User', optional: true
+  belongs_to :crm_ai_agent, optional: true
+
+  validates :status, inclusion: { in: STATUSES }
+  validates :handled_by, inclusion: { in: HANDLERS }
+  validates :channel, inclusion: { in: CHANNELS }
+  validates :subject_type, inclusion: { in: SUBJECT_TYPES }
+  validates :score, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 10 }, allow_nil: true
+
+  scope :rated, -> { where(status: 'rated') }
+  scope :on_day, ->(date) { where(report_date: date) }
+end

@@ -1,0 +1,161 @@
+{
+  "CRM_AI_AUDIT": {
+    "SIDEBAR": "AI audit",
+    "PAGE_TITLE": "AI audit",
+    "INTRO": "Every day the AI reads the conversations and calls of the day, scores each one by the criteria you write and suggests how each attendant can improve.",
+    "TABS": {
+      "REPORT": "Daily report",
+      "CRITERIA": "Criteria",
+      "EVOLUTION": "Evolution"
+    },
+    "HELP": {
+      "REPORT": "Overall score of the day, the score of each criterion, each attendant with tips to improve and the conversations with a low score.",
+      "CRITERIA": "What the AI rates, in which inboxes, whose service and at what time. The audit starts off: write the criteria and turn it on when you want.",
+      "EVOLUTION": "The score of each day, overall and split between people and AI, to see if the service is getting better."
+    },
+    "OFF_NOTICE": "The daily audit is off.",
+    "OPEN_SETUP": "Write criteria and turn it on",
+    "LOAD_ERROR": "Could not load the audit.",
+    "RETRY": "Try again",
+    "REFRESH": "Refresh",
+    "CANCEL": "Cancel",
+    "OPEN_CONVERSATION": "Open conversation #{id}",
+    "SCORE": {
+      "NONE": "No score",
+      "LABEL": "Score {score}"
+    },
+    "AGENT": {
+      "TYPE_AI": "AI",
+      "TYPE_HUMAN": "Attendant",
+      "NO_NAME": "No attendant",
+      "REVIEWS": "no service rated | 1 service rated | {n} services rated",
+      "CALLS": "no calls | 1 call | {n} calls",
+      "WEAKEST": "Weakest point: {name} (score {score})",
+      "MISSED": "No missed calls without a callback | 1 missed call without a callback | {n} missed calls without a callback",
+      "TIPS": "Points to improve",
+      "EXCERPT": "Excerpt: “{text}”",
+      "CALL_TIP": "Call (no conversation to open)"
+    },
+    "REPORT": {
+      "DAY": "Day",
+      "EMPTY": "No service rated on this day",
+      "EMPTY_HINT": "The AI rates the service once a day, at the time chosen in Criteria. Write the criteria and turn the audit on to see the first report.",
+      "OPEN_CRITERIA": "Go to Criteria",
+      "OVERALL": "Overall score of the day",
+      "OVERALL_HINT": "Average of every rated service, from 0 to 10, with the weight of each criterion.",
+      "CONVERSATIONS": "Rated conversations",
+      "CALLS": "Calls",
+      "CALLS_HINT": "{rated} by the transcript, {none} without a transcript (call data only)",
+      "MISSED": "Missed calls",
+      "MISSED_HINT": "{n} called back",
+      "ERRORS": "Not rated",
+      "ERRORS_HINT": "The AI could not rate them. See why in AI usage › Background.",
+      "BY_CRITERION": "Score by criterion",
+      "BY_AGENT": "By attendant",
+      "BY_AGENT_HINT": "Weakest first. Mistakes of the AI become learning suggestions that wait for your approval in AI knowledge.",
+      "LOW": "Conversations with a low score"
+    },
+    "EVOLUTION": {
+      "PERIOD": "{n} days",
+      "CHART": "Score by day",
+      "DAY": "Day",
+      "OVERALL": "Overall",
+      "HUMAN": "People",
+      "AI": "AI",
+      "EMPTY": "No scores in this period yet",
+      "EMPTY_HINT": "Each audited day shows up here."
+    },
+    "CRITERIA": {
+      "TITLE": "Criteria",
+      "HELP": "What the AI rates in each service. Up to {max} criteria; the weight says how much each one counts.",
+      "ADD": "New criterion",
+      "EMPTY": "No criteria yet. Start from the examples and adjust them, or create your own.",
+      "USE_EXAMPLES": "Use examples",
+      "EXAMPLES_ADDED": "Examples added. Adjust them your way.",
+      "NAME": "Name",
+      "NAME_PLACEHOLDER": "E.g. Solved the question",
+      "DESCRIPTION": "How to rate",
+      "DESCRIPTION_PLACEHOLDER": "E.g. High score when the answer solved the question without the customer asking again.",
+      "WEIGHT": "Weight",
+      "SCALE": "Kind of score",
+      "SCALE_SCORE": "From 0 to 10",
+      "SCALE_YES_NO": "Yes or no",
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "META": "Weight {weight} · {scale}",
+      "SAVE": "Save criterion",
+      "SAVE_ERROR": "Could not save the criterion.",
+      "EDIT": "Edit",
+      "DELETE": "Delete",
+      "DELETE_CONFIRM": "Delete it",
+      "DELETE_HINT": "Scores already given stay in the reports.",
+      "DELETED": "Criterion deleted.",
+      "FULL": "Limit of {max} criteria reached. Delete or pause one to create another."
+    },
+    "EXAMPLES": {
+      "GREETING": {
+        "NAME": "Greeted the customer",
+        "DESCRIPTION": "Yes when the service started with a friendly greeting."
+      },
+      "ANSWER": {
+        "NAME": "Solved the question",
+        "DESCRIPTION": "High score when the answer solved the question without the customer asking again."
+      },
+      "TONE": {
+        "NAME": "Polite and clear",
+        "DESCRIPTION": "High score for simple, polite sentences without mistakes."
+      },
+      "NEXT_STEP": {
+        "NAME": "Agreed on the next step",
+        "DESCRIPTION": "Yes when the customer ended knowing what happens next."
+      },
+      "RIGHT_INFO": {
+        "NAME": "Right information",
+        "DESCRIPTION": "Low score when a wrong price, deadline or rule was given."
+      }
+    },
+    "SETTINGS": {
+      "TITLE": "When and how to rate",
+      "HELP": "The audit runs once a day and spends AI only when it is on.",
+      "ON": "On",
+      "OFF": "Off",
+      "NEEDS_CRITERIA": "Create at least one active criterion before turning the audit on.",
+      "RUN_AT": "Time",
+      "RUN_AT_HELP": "Account time zone: {zone}. Rates the service of the day.",
+      "DAILY_LIMIT": "Daily limit",
+      "DAILY_LIMIT_HELP": "From 1 to {max} services a day. Past that, the AI stops until the next day.",
+      "AUDIENCE": "Whose service",
+      "AUDIENCE_BOTH": "People and AI",
+      "AUDIENCE_HUMANS": "People only",
+      "AUDIENCE_AI": "AI only",
+      "INBOXES": "Inboxes",
+      "INBOXES_HELP": "None checked = every inbox.",
+      "CALLS": "Rate calls",
+      "CALLS_HELP": "With a transcript, the AI rates what was said. Without one, only the call data (answered, length, callback), shown as “no transcript”.",
+      "SHARE": "Each attendant sees their own summary",
+      "SHARE_HELP": "Off, only administrators see the audit. On, each attendant sees only their own score and tips.",
+      "ESTIMATE": "Estimate: about {n} services a day, {daily} a day, {monthly} a month.",
+      "ESTIMATE_HISTORY": "Based on the real cost of the last reviews ({each} each).",
+      "ESTIMATE_PRICE": "Based on the model price ({each} each), before the first review.",
+      "ESTIMATE_MAX": "At most {max} a day, by the limit.",
+      "NEVER_RAN": "Has not run yet.",
+      "LAST_OK": "Last round {when}: no service rated. | Last round {when}: 1 service rated. | Last round {when}: {n} services rated.",
+      "LAST_SKIPPED": "Last round {when} rated nothing: {reason}",
+      "LAST_ERROR": "Last round {when} failed.",
+      "LAST_RUNNING": "Running since {when}.",
+      "SEE_RUNS": "See rounds in AI usage",
+      "SAVE": "Save",
+      "SAVED": "Audit saved.",
+      "SAVE_ERROR": "Could not save the audit."
+    },
+    "MINE": {
+      "SIDEBAR": "My audit summary",
+      "TITLE": "My audit summary",
+      "INTRO": "Your score and points to improve, rated by the AI every day.",
+      "NOT_SHARED": "The audit summary is not available",
+      "NOT_SHARED_HINT": "An administrator needs to turn on “Each attendant sees their own summary”.",
+      "EMPTY": "None of your services rated on this day",
+      "EMPTY_HINT": "Pick another day above."
+    }
+  }
+}

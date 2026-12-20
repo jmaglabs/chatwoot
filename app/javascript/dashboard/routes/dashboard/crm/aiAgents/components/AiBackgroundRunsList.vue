@@ -9,6 +9,7 @@ import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CrmEmptyState from '../../components/CrmEmptyState.vue';
 import { aiErrorLabel, formatUsd } from '../../../settings/crmAi/helpers';
 import { ACTIVITY_TABS, ROUTES, formatDate } from '../helpers';
+import { AUDIT_TABS } from '../audit';
 import {
   KNOWLEDGE_KINDS,
   durationText,
@@ -171,8 +172,15 @@ const noteText = row => {
   return row.grouped ? t('CRM_AI_BACKGROUND.GROUPED.NOTE') : '';
 };
 
-// Where the result is: the suggestions waiting for an administrator.
+// Where the result is: the report of the audit, or the suggestions waiting
+// for an administrator.
 const linkOf = row => {
+  if (row.kind === 'daily_audit' && row.status === 'ok' && !row.grouped) {
+    return {
+      to: accountScopedRoute(ROUTES.AUDIT, {}, { aba: AUDIT_TABS.REPORT }),
+      label: t('CRM_AI_BACKGROUND.LINKS.AUDIT'),
+    };
+  }
   if (row.grouped || row.items_created <= 0) return null;
   if (!KNOWLEDGE_KINDS.includes(row.kind)) return null;
   return {

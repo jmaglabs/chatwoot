@@ -26,6 +26,7 @@ import {
 } from 'dashboard/routes/dashboard/webmail/helpers/folders';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarSection from './SidebarSection.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
@@ -424,6 +425,25 @@ const isAdminOrAgent = computed(() =>
   ['administrator', 'agent'].includes(currentRole.value)
 );
 const onlyIf = (condition, entries) => (condition ? entries : []);
+
+// "Meu resumo da auditoria" for attendants: only when the administrator
+// shares it. Asked once per account; a failure just hides the item.
+const auditShared = ref(false);
+watch(
+  [accountId, currentRole],
+  async ([currentAccountId, role]) => {
+    auditShared.value = false;
+    if (!currentAccountId || role !== 'agent') return;
+    if (!isModuleOn(FEATURE_FLAGS.AI_AGENTS)) return;
+    try {
+      const { data } = await CrmAiAuditAPI.mySummary({ check: true });
+      auditShared.value = Boolean(data?.shared);
+    } catch (error) {
+      auditShared.value = false;
+    }
+  },
+  { immediate: true }
+);
 
 // Last entry of a section: opens the hub page that lists every screen of
 // the group. It lights up on the hub-only screens of the group (Leads,
@@ -898,12 +918,31 @@ const sectionEntries = computed(() => ({
         activeOn: [AI_ROUTES.ACTIVITY, AI_ROUTES.RUNS, AI_ROUTES.USAGE],
       },
       {
+        // Daily audit of the service: criteria, report and evolution.
+        name: 'CRM AI Audit',
+        label: t('CRM_AI_AUDIT.SIDEBAR'),
+        icon: 'i-lucide-clipboard-check',
+        to: accountScopedRoute(AI_ROUTES.AUDIT),
+        activeOn: [AI_ROUTES.AUDIT],
+      },
+      {
         // Account-wide AI rules: keys, agent defaults and web search.
         name: 'CRM AI Settings',
         label: t('CRM_AI.SETTINGS_PAGE.SIDEBAR'),
         icon: 'i-lucide-sliders-horizontal',
         to: accountScopedRoute('settings_ai'),
         activeOn: ['settings_ai'],
+      },
+    ]),
+    // An attendant sees their own audit summary when the administrator
+    // shares it.
+    ...onlyIf(!isAdmin.value && isAdminOrAgent.value && auditShared.value, [
+      {
+        name: 'CRM AI Audit',
+        label: t('CRM_AI_AUDIT.MINE.SIDEBAR'),
+        icon: 'i-lucide-clipboard-check',
+        to: accountScopedRoute(AI_ROUTES.AUDIT),
+        activeOn: [AI_ROUTES.AUDIT],
       },
     ]),
   ],

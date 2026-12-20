@@ -39,7 +39,8 @@
       "CONVERSATION_CLASSIFIER": "Sugestão de etiqueta e prioridade",
       "TEST": "Teste de agente",
       "SETUP_ASSISTANT": "Configuração inicial",
-      "WEB_SEARCH": "Pesquisa na web"
+      "WEB_SEARCH": "Pesquisa na web",
+      "DAILY_AUDIT": "Auditoria dos atendimentos"
     },
     "USAGE": {
       "TITLE": "Uso recente",

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_26_190000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_26_200000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1489,6 +1489,57 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_26_190000) do
     t.string "web_search", limit: 10, default: "account", null: false
     t.string "web_search_provider", limit: 20
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
+  end
+
+  create_table "crm_ai_audit_criteria", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", limit: 80, null: false
+    t.string "description", limit: 300
+    t.integer "weight", default: 1, null: false
+    t.string "scale", limit: 10, default: "score", null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "position"], name: "index_crm_ai_audit_criteria_on_account_position"
+  end
+
+  create_table "crm_ai_audit_reviews", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.date "report_date", null: false
+    t.string "subject_type", limit: 40, null: false
+    t.bigint "subject_id", null: false
+    t.bigint "conversation_id"
+    t.bigint "agent_id"
+    t.bigint "crm_ai_agent_id"
+    t.string "handled_by", limit: 10, null: false
+    t.string "channel", limit: 15, null: false
+    t.string "status", limit: 20, null: false
+    t.decimal "score", precision: 4, scale: 1
+    t.jsonb "scores", default: {}, null: false
+    t.jsonb "call_data", default: {}, null: false
+    t.string "summary", limit: 500
+    t.string "improvement", limit: 500
+    t.string "excerpt", limit: 300
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "agent_id", "report_date"], name: "index_crm_ai_audit_reviews_on_agent_day"
+    t.index ["account_id", "report_date", "subject_type", "subject_id"], name: "index_crm_ai_audit_reviews_on_subject_day", unique: true
+  end
+
+  create_table "crm_ai_audit_settings", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.bigint "inbox_ids", default: [], null: false, array: true
+    t.string "audience", limit: 10, default: "both", null: false
+    t.string "run_at", limit: 5, default: "23:00", null: false
+    t.integer "daily_limit", default: 30, null: false
+    t.boolean "include_calls", default: true, null: false
+    t.boolean "share_with_agents", default: false, null: false
+    t.date "last_run_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_crm_ai_audit_settings_on_account_id", unique: true
   end
 
   create_table "crm_ai_background_runs", force: :cascade do |t|
@@ -3471,6 +3522,9 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_26_190000) do
   add_foreign_key "crm_ai_agents", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_agents", "crm_ai_mcp_accesses", column: "draft_mcp_access_id", on_delete: :nullify
   add_foreign_key "crm_ai_agents", "users", column: "draft_saved_by_id", on_delete: :nullify
+  add_foreign_key "crm_ai_audit_criteria", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_audit_reviews", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_audit_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_conversation_agents", "crm_ai_router_intents", on_delete: :nullify
   add_foreign_key "crm_ai_handoffs", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_handoffs", "conversations", on_delete: :cascade
