@@ -1,0 +1,140 @@
+require 'rails_helper'
+
+# Every AI call is a stub: no provider is called.
+RSpec.describe Crm::Ai::DailyAudit do
+  include_context 'with Twilio voice encryption'
+
+  let(:account) { create(:account, locale: 'pt_BR') }
+  let(:date) { Date.new(2026, 12, 19) }
+  let(:day) { Time.find_zone('America/Sao_Paulo').local(2026, 12, 19, 14) }
+  let(:client) { instance_double(Crm::Ai::Client) }
+  let(:attendant) { create(:user, account: account, role: :agent) }
+  let!(:setting) { CrmAiAuditSetting.for!(account).tap { |row| row.update!(enabled: true) } }
+  let(:criteria) { CrmAiAuditCriterion.where(account_id: account.id).ordered.to_a }
+
+  before do
+    create(:crm_ai_setting, :active, account: account)
+    allow(Crm::Ai::Client).to receive_messages(new: client, account_blocked_reason: nil)
+  end
+
+  # Courtesy 8 (weight 2), response time 6 (2), solved yes (3), script n/a, next step no (1).
+  def answer(rule: nil, summary: 'Atendimento educado, mas sem próximo passo.')
+    scores = { criteria[0].id.to_s => 8, criteria[1].id.to_s => 6, criteria[2].id.to_s => true, criteria[3].id.to_s => nil,
+               criteria[4].id.to_s => false }
+    Crm::Ai::Result.success(content: { scores: scores, summary: summary, improvement: 'Diga o que acontece depois.',
+                                       excerpt: 'Pode ligar no (11) 98765-4321 ou escrever para ana@exemplo.com', rule: rule }.to_json,
+                            usage: nil)
+  end
+
+  def conversation_with(sender:, at: day)
+    conversation = create(:conversation, account: account)
+    create(:message, conversation: conversation, account: account, inbox: conversation.inbox, content: 'Meu pedido atrasou',
+                     created_at: at)
+    create(:message, conversation: conversation, account: account, inbox: conversation.inbox, message_type: :outgoing,
+                     sender: sender, content: 'Vou verificar para você.', created_at: at + 1.minute)
+    conversation
+  end
+
+  it 'rates the day of each attendant with the weighted criteria and masks personal data' do
+    conversation = conversation_with(sender: attendant)
+    conversation_with(sender: attendant, at: day - 1.day)
+    allow(client).to receive(:chat).and_return(answer)
+    run = CrmAiBackgroundRun.new(account: account, kind: 'daily_audit', started_at: Time.current)
+
+    expect(described_class.new(account, date: date).perform(run: run)).to eq(1)
+
+    review = CrmAiAuditReview.sole
+    # (8*2 + 6*2 + 10*3 + 0*1) / 8 = 7.25
+    expect(review).to have_attributes(subject: conversation, handled_by: 'human', agent_id: attendant.id, channel: 'conversation',
+                                      status: 'rated', score: 7.3, report_date: date)
+    expect(review.scores.keys).not_to include(criteria[3].id.to_s)
+    expect(review.excerpt).to eq('Pode ligar no *** ou escrever para ***')
+    expect(run).to have_attributes(items_processed: 1, items_created: 0, details: { 'conversations' => 1 })
+    expect(Crm::Ai::Client).to have_received(:new).with(account: account, feature: 'daily_audit', source: conversation,
+                                                        conversation: conversation, agent: nil)
+    expect(client).to have_received(:chat).with(hash_including(prompt: include('Human agent: Vou verificar para você.')))
+  end
+
+  it 'turns a mistake of an AI agent into an instruction that waits for approval' do
+    ai_agent = create(:crm_ai_agent, account: account)
+    conversation = conversation_with(sender: ai_agent.agent_bot)
+    allow(client).to receive(:chat).and_return(answer(rule: { title: 'Prazo de entrega', content: 'Sempre informe o prazo de entrega.' }))
+
+    described_class.new(account, date: date).perform
+
+    expect(CrmAiAuditReview.sole).to have_attributes(handled_by: 'ai', crm_ai_agent_id: ai_agent.id, agent_id: nil)
+    expect(CrmKnowledgeSuggestion.sole).to have_attributes(kind: 'instruction', status: 'pending', crm_ai_agent: ai_agent,
+                                                           source_conversation: conversation, content: 'Sempre informe o prazo de entrega.')
+    expect(ai_agent.reload.instructions).to eq('Seja cordial.')
+  end
+
+  it 'rates only people or only the AI when the administrator chose so' do
+    ai_agent = create(:crm_ai_agent, account: account)
+    conversation_with(sender: ai_agent.agent_bot)
+    human = conversation_with(sender: attendant)
+    setting.update!(audience: 'humans')
+    allow(client).to receive(:chat).and_return(answer)
+
+    described_class.new(account, date: date).perform
+
+    expect(CrmAiAuditReview.pluck(:subject_id)).to eq([human.id])
+  end
+
+  it 'saves the data of a call without a transcript, with no AI call' do
+    contact = create(:contact, account: account)
+    inbox = create(:channel_twilio_voice, account: account).inbox
+    create(:twilio_voice_call, inbox: inbox, contact: contact, status: 'missed', created_at: day)
+    create(:twilio_voice_call, inbox: inbox, contact: contact, direction: 'outbound', status: 'completed',
+                               duration_seconds: 90, agent: attendant, created_at: day + 10.minutes)
+    allow(client).to receive(:chat)
+
+    expect(described_class.new(account, date: date).perform).to eq(2)
+
+    expect(client).not_to have_received(:chat)
+    reviews = CrmAiAuditReview.order(:subject_id)
+    expect(reviews.map(&:status)).to eq(%w[no_transcript no_transcript])
+    expect(reviews.first.call_data).to include('missed' => true, 'callback' => true)
+    expect(reviews.second).to have_attributes(agent_id: attendant.id, score: nil)
+    expect(reviews.second.call_data).to include('direction' => 'outbound', 'duration_seconds' => 90, 'missed' => false)
+  end
+
+  it 'stops at the daily limit and continues the same day on the next run' do
+    3.times { conversation_with(sender: attendant) }
+    setting.update!(daily_limit: 2)
+    allow(client).to receive(:chat).and_return(answer)
+
+    expect(described_class.new(account, date: date).perform).to eq(2)
+    expect(described_class.new(account, date: date).perform).to eq(1)
+    expect(described_class.new(account, date: date).perform).to eq(0)
+  end
+
+  it 'saves an error when the answer cannot be read and stops when the account is blocked' do
+    conversation_with(sender: attendant)
+    conversation_with(sender: attendant)
+    blocked = Crm::Ai::Result.blocked(:budget_exceeded, usage: nil)
+    allow(blocked).to receive(:account_blocked?).and_return(true)
+    allow(client).to receive(:chat).and_return(Crm::Ai::Result.success(content: 'sem json', usage: nil), blocked)
+
+    expect(described_class.new(account, date: date).perform).to eq(1)
+    expect(CrmAiAuditReview.pluck(:status)).to eq(['error'])
+  end
+
+  it 'does not start when it is off, has no criteria or the AI is blocked' do
+    conversation_with(sender: attendant)
+    run = CrmAiBackgroundRun.new(account: account, kind: 'daily_audit', started_at: Time.current)
+    setting.update!(enabled: false)
+    described_class.new(account, date: date).perform(run: run)
+    expect(run.skip_reason).to eq('audit_off')
+
+    setting.update!(enabled: true)
+    CrmAiAuditCriterion.where(account_id: account.id).update_all(active: false) # rubocop:disable Rails/SkipsModelValidations
+    described_class.new(account, date: date).perform(run: run.tap { |row| row.skip_reason = nil })
+    expect(run.skip_reason).to eq('no_criteria')
+
+    CrmAiAuditCriterion.where(account_id: account.id).update_all(active: true) # rubocop:disable Rails/SkipsModelValidations
+    allow(Crm::Ai::Client).to receive(:account_blocked_reason).and_return(:blocked_budget)
+    described_class.new(account, date: date).perform(run: run.tap { |row| row.skip_reason = nil })
+    expect(run.skip_reason).to eq('blocked_budget')
+    expect(CrmAiAuditReview.count).to eq(0)
+  end
+end

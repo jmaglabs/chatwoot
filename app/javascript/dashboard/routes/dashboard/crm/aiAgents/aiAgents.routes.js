@@ -9,6 +9,7 @@ import {
   activityTab,
   knowledgeTab,
 } from './helpers';
+import { auditTab } from './audit';
 
 const administrators = {
   permissions: ['administrator'],
@@ -46,6 +47,7 @@ const keepTab = tabOf => to => {
 };
 export const keepKnowledgeTab = keepTab(knowledgeTab);
 export const keepActivityTab = keepTab(activityTab);
+export const keepAuditTab = keepTab(auditTab);
 
 // An old page that became a tab: its address opens the tab, with its filters.
 const toTab = (name, aba) => to => ({
@@ -151,6 +153,18 @@ export const routes = [
     meta: administrators,
     beforeEnter: keepActivityTab,
     component: () => import('./pages/AiActivityPage.vue'),
+  },
+  {
+    // Auditoria da IA: administrators set it up and read the reports; an
+    // attendant sees only their own summary, when the administrator shares it.
+    path: 'ai-audit',
+    name: ROUTES.AUDIT,
+    meta: {
+      permissions: ['administrator', 'agent'],
+      featureFlag: FEATURE_FLAGS.AI_AGENTS,
+    },
+    beforeEnter: keepAuditTab,
+    component: () => import('./pages/AiAuditPage.vue'),
   },
   {
     // Runs and costs had a page each: they are tabs of Uso da IA now. Links

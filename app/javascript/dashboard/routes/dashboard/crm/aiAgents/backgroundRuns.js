@@ -71,6 +71,8 @@ const SKIP_REASONS = {
   provider_missing: t => t('CRM_AI_BACKGROUND.SKIP.PROVIDER_MISSING'),
   blocked_provider: t => t('CRM_AI_BACKGROUND.SKIP.PROVIDER_MISSING'),
   limit_reached: t => t('CRM_AI_BACKGROUND.SKIP.LIMIT_REACHED'),
+  audit_off: t => t('CRM_AI_BACKGROUND.SKIP.AUDIT_OFF'),
+  no_criteria: t => t('CRM_AI_BACKGROUND.SKIP.NO_CRITERIA'),
 };
 
 export const skipText = (t, reason) =>

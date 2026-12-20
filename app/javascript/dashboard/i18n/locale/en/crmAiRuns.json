@@ -402,6 +402,8 @@
       "DISABLED": "The AI is off in this account.",
       "PROVIDER_MISSING": "The AI key is missing.",
       "LIMIT_REACHED": "The daily item limit was reached.",
+      "AUDIT_OFF": "The daily audit is off.",
+      "NO_CRITERIA": "The audit has no active criteria yet.",
       "OTHER": "Reason: {reason}"
     },
     "FAILED_CALLS": "{n} calls failed | {n} call failed | {n} calls failed",
@@ -416,7 +418,8 @@
     "ITEMS": "{n} items processed | {n} item processed | {n} items processed",
     "LINKS": {
       "SUGGESTIONS": "See suggestions to approve",
-      "COSTS": "See costs and limit"
+      "COSTS": "See costs and limit",
+      "AUDIT": "See the report"
     }
   }
 }
