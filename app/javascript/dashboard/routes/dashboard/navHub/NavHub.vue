@@ -2,11 +2,13 @@
 // "See all in ..." page of a sidebar group: every screen of the group as a
 // card (title + one line on what it is for), split by sections. Cards the
 // user cannot open are hidden with the same rule the sidebar uses.
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useMapGetter } from 'dashboard/composables/store';
+import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Icon from 'next/icon/Icon.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import { hubSections, isNavHub } from 'dashboard/helper/navigationHubs';
@@ -16,6 +18,7 @@ const router = useRouter();
 const { t } = useI18n();
 const { shouldShow } = usePolicy();
 const { accountScopedRoute } = useAccount();
+const currentRole = useMapGetter('getCurrentRole');
 
 const hub = computed(() =>
   isNavHub(route.params.hub) ? route.params.hub : 'crm'
@@ -29,8 +32,34 @@ const linkOf = item =>
     ? { href: item.href, target: '_blank', rel: 'noopener' }
     : { to: targetOf(item) };
 
+// Same rule as the sidebar: an attendant gets the audit card only when the
+// administrator shares the summary. Asked only on the AI group; a failure
+// just hides the card.
+const auditShared = ref(false);
+watch(
+  [hub, currentRole],
+  async ([name, role]) => {
+    auditShared.value = false;
+    if (name !== 'ai' || role !== 'agent') return;
+    try {
+      const { data } = await CrmAiAuditAPI.mySummary({ check: true });
+      auditShared.value = Boolean(data?.shared);
+    } catch (error) {
+      auditShared.value = false;
+    }
+  },
+  { immediate: true }
+);
+
 const canOpen = item => {
   if (item.href) return true;
+  if (
+    item.agentsWhenShared &&
+    currentRole.value !== 'administrator' &&
+    !(currentRole.value === 'agent' && auditShared.value)
+  ) {
+    return false;
+  }
   if (!router.hasRoute(item.route)) return false;
   const { meta = {} } = router.resolve(targetOf(item));
   return shouldShow(

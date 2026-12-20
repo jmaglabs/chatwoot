@@ -9,6 +9,17 @@ import en from '../../../../i18n/locale/en/navHub.json';
 withFullI18n();
 
 vi.mock('dashboard/composables/usePolicy');
+
+const { role, mySummary } = vi.hoisted(() => ({
+  role: { value: 'administrator' },
+  mySummary: vi.fn(),
+}));
+// The role of the mount: a real ref, read when the hub is created.
+vi.mock('dashboard/composables/store', async () => {
+  const { ref } = await import('vue');
+  return { useMapGetter: () => ref(role.value) };
+});
+vi.mock('dashboard/api/crmAiAudit', () => ({ default: { mySummary } }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
     accountScopedRoute: (name, params, query) => ({
@@ -51,6 +62,11 @@ const buildRouter = () =>
           { permissions: ['administrator', 'agent'] },
         ],
         ['crm_alerts', 'alerts', { permissions: ['administrator', 'agent'] }],
+        [
+          'crm_ai_audit',
+          'ai-audit',
+          { permissions: ['administrator', 'agent'] },
+        ],
         ['crm_send_stop_settings', 'send-stop', adminOnly],
         ['bot_reports', 'bot-reports', adminOnly],
         [
@@ -67,7 +83,17 @@ const buildRouter = () =>
     ],
   });
 
-const mountHub = async ({ hub = 'ai', isAdmin = true, flags = [] } = {}) => {
+const mountHub = async ({
+  hub = 'ai',
+  isAdmin = true,
+  flags = [],
+  shared = false,
+  summaryFails = false,
+} = {}) => {
+  role.value = isAdmin ? 'administrator' : 'agent';
+  mySummary.mockReset();
+  if (summaryFails) mySummary.mockRejectedValue(new Error('offline'));
+  else mySummary.mockResolvedValue({ data: { shared } });
   usePolicy.mockReturnValue({
     shouldShow: (flag, permissions) =>
       (!flag || flags.includes(flag)) &&
@@ -139,6 +165,25 @@ describe('NavHub', () => {
     expect(empty.find('a').text()).toBe(en.NAV_HUB.EMPTY.BACK);
     const admin = await mountHub();
     expect(admin.find('[data-hub-empty]').exists()).toBe(false);
+  });
+
+  it('shows the audit card to an attendant only when the summary is shared', async () => {
+    const auditHref = w =>
+      w
+        .findAll('a')
+        .some(a => a.attributes('href') === '/app/accounts/7/ai-audit');
+    const admin = await mountHub();
+    expect(auditHref(admin)).toBe(true);
+    expect(mySummary).not.toHaveBeenCalled();
+    const notShared = await mountHub({ isAdmin: false });
+    expect(mySummary).toHaveBeenCalledWith({ check: true });
+    expect(auditHref(notShared)).toBe(false);
+    expect(notShared.find('[data-hub-empty]').exists()).toBe(true);
+    const shared = await mountHub({ isAdmin: false, shared: true });
+    expect(auditHref(shared)).toBe(true);
+    expect(shared.find('[data-hub-empty]').exists()).toBe(false);
+    const failed = await mountHub({ isAdmin: false, summaryFails: true });
+    expect(auditHref(failed)).toBe(false);
   });
 
   it('lists the follow-ups in the CRM hub, out of the AI hub', async () => {

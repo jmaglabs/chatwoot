@@ -57,7 +57,7 @@
       "DESC": "Logs de auditoria são rastros para eventos e ações em um Sistema de Chatwoot.",
       "TABLE_HEADER": {
         "ACTIVITY": "Atividade",
-        "TIME": "Quando (horário de Brasília)",
+        "TIME": "Quando (Brasília)",
         "IP_ADDRESS": "Endereço IP",
         "LOCATION": "Localização"
       }
