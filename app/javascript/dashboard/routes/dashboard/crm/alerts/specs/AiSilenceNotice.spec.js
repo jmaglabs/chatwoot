@@ -71,6 +71,41 @@ describe('Aviso de IA em silêncio na conversa', () => {
     expect(notice.text()).toContain('CRM_AI_AGENTS.SILENCE.OPEN');
   });
 
+  it('shows what the AI could not answer and passes it, with the summary, to the guidance', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: {
+        payload: [
+          handoff({
+            pending_question: 'Tem desconto para aposentado?',
+            summary: 'Perguntou por desconto. Tem desconto para aposentado?',
+          }),
+        ],
+      },
+    });
+    const wrapper = await mountNotice();
+
+    const question = wrapper.get('[data-testid="ai-silence-question"]');
+    expect(question.text()).toContain('CRM_AI_AGENTS.PENDING_QUESTION.TITLE');
+    expect(question.text()).toContain('Tem desconto para aposentado?');
+
+    await wrapper.get('[data-testid="ai-silence-guide"]').trigger('click');
+    expect(mocks.openDialog).toHaveBeenCalledWith({
+      kind: 'handoff',
+      id: 11,
+      conversationId: 42,
+      question: 'Tem desconto para aposentado?',
+      summary: 'Perguntou por desconto. Tem desconto para aposentado?',
+    });
+  });
+
+  it('shows no question line when the alert has none', async () => {
+    const wrapper = await mountNotice();
+
+    expect(wrapper.find('[data-testid="ai-silence-question"]').exists()).toBe(
+      false
+    );
+  });
+
   it('says when a person already attends it', async () => {
     CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
       data: { payload: [handoff({ status: 'acknowledged' })] },
@@ -143,6 +178,8 @@ describe('Aviso de IA em silêncio na conversa', () => {
       kind: 'handoff',
       id: 11,
       conversationId: 42,
+      question: '',
+      summary: '',
     });
 
     await wrapper.get('[data-testid="fake-guidance-done"]').trigger('click');

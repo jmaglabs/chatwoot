@@ -135,6 +135,7 @@ RSpec.describe 'Support cases API', type: :request do
 
     get path, params: { status: ['open'] }, headers: headers
     expect(response.parsed_body.fetch('payload').pluck('id', 'status')).to eq([[item.id, 'open']])
+    expect(response.parsed_body.fetch('payload').first['pending_question']).to eq('Verify delivery')
 
     post "#{path}/#{item.id}/acknowledge", headers: headers, as: :json
     expect(response).to have_http_status(:ok)

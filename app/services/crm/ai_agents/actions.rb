@@ -191,7 +191,8 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     return line(:case_blank) if title.blank? || details.blank?
     return line(:case_already_open) if open_case_record
 
-    SupportCase.create!(conversation: @conversation, crm_ai_agent: @agent, title: title, details: details)
+    SupportCase.create!(conversation: @conversation, crm_ai_agent: @agent, title: title, details: details,
+                        pending_question: Crm::AiAgents::PendingQuestion.clean(arguments['question']))
     track('open_case')
     line(:case_opened, title: title)
   end

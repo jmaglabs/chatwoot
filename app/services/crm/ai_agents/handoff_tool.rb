@@ -16,6 +16,9 @@ class Crm::AiAgents::HandoffTool < RubyLLM::Tool
   parameter :reason, description: 'customer_asked when the customer asked for a person; no_information when the answer is not in ' \
                                   'what you were given; otherwise requested_by_ai'
   parameter :summary, description: 'Short summary for the human agent: who the customer is, what they need, what was tried'
+  parameter :question, description: 'The customer question or need that you could not answer, in one short sentence of up to ' \
+                                    '140 characters, in the language of the conversation (e.g. "What are the benefits of membership?"). ' \
+                                    'No names, phones, e-mails or other personal data'
 
   def self.tool_name
     'handoff'
@@ -34,7 +37,8 @@ class Crm::AiAgents::HandoffTool < RubyLLM::Tool
     I18n.with_locale(I18n.locale_available?(locale) ? locale : I18n.default_locale) { I18n.t("crm_ai_agents.handoff.#{reason}") }
   end
 
-  def execute(reason:, summary:)
-    { status: 'handed_off', reason: self.class.normalize_reason(reason), summary_received: summary.to_s.present? }
+  def execute(reason:, summary:, question: nil)
+    { status: 'handed_off', reason: self.class.normalize_reason(reason), summary_received: summary.to_s.present?,
+      question_received: question.to_s.present? }
   end
 end

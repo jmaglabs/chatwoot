@@ -109,7 +109,8 @@ class Crm::SupportCases::Reply
     conversation = @case.conversation
     agent = CrmAiAgent.for_conversation(conversation)
     handoff = Crm::AiAgents::Handoff.new(agent: agent, conversation: conversation, reason: 'case_escalated',
-                                         summary: "#{@case.title}\n\n#{@content}").perform
+                                         summary: "#{@case.title}\n\n#{@content}",
+                                         pending_question: Crm::AiAgents::PendingQuestion.for_case(@case)).perform
     return if handoff.nil? || agent&.handoff_message.blank?
 
     @event.update!(customer_text: agent.handoff_message, delivery_status: 'pending')

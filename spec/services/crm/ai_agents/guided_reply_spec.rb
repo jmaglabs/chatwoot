@@ -102,6 +102,16 @@ RSpec.describe Crm::AiAgents::GuidedReply do
     expect(bot_replies.pluck(:content)).to eq(['Vou te transferir para um atendente. Um momento.'])
   end
 
+  it 'keeps the short question the AI wrote when it passes to the team' do
+    call = { id: 'c1', name: 'handoff', arguments: { 'reason' => 'requested_by_ai', 'summary' => 'Ainda sem resposta.',
+                                                     'question' => 'Tem desconto para aposentado?' } }
+    allow(client).to receive(:chat).and_return(success('', tool_calls: [call]))
+
+    run_it
+
+    expect(CrmAiHandoff.last).to have_attributes(reason: 'requested_by_ai', pending_question: 'Tem desconto para aposentado?')
+  end
+
   it 'passes to the team when the provider fails' do
     allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('timeout', usage: nil))
 

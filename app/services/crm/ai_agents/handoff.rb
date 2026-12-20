@@ -5,12 +5,14 @@
 class Crm::AiAgents::Handoff
   attr_reader :handoff
 
-  # details: summary:, customer_message: (sent once per source_message:)
+  # details: summary:, pending_question: (Crm::AiAgents::PendingQuestion),
+  # customer_message: (sent once per source_message:)
   def initialize(agent:, conversation:, reason:, **details)
     @agent = agent
     @conversation = conversation
     @reason = reason
     @summary = details[:summary]
+    @pending_question = Crm::AiAgents::PendingQuestion.clean(details[:pending_question])
     @customer_message = details[:customer_message]
     @source_message = details[:source_message]
   end
@@ -19,7 +21,8 @@ class Crm::AiAgents::Handoff
     return if CrmAiHandoff.paused_for?(@conversation)
 
     @handoff = CrmAiHandoff.create!(account_id: @conversation.account_id, conversation: @conversation, crm_ai_agent: @agent,
-                                    reason: @reason, summary: @summary, status: 'open')
+                                    reason: @reason, summary: @summary, pending_question: @pending_question,
+                                    status: 'open')
     Crm::AiAgents.cancel_queued(@conversation)
     send_customer_message
     add_private_note

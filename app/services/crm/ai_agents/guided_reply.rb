@@ -81,7 +81,7 @@ class Crm::AiAgents::GuidedReply
     if call
       arguments = call[:arguments].to_h.stringify_keys
       return handoff(agent, Crm::AiAgents::HandoffTool.normalize_reason(arguments['reason']), arguments['summary'],
-                     Crm::AiAgents::HandoffTool.customer_message(agent, arguments['reason']))
+                     Crm::AiAgents::HandoffTool.customer_message(agent, arguments['reason']), question: arguments['question'])
     end
 
     reply(agent, result.content.to_s.strip, result.tool_calls)
@@ -99,8 +99,8 @@ class Crm::AiAgents::GuidedReply
     end
   end
 
-  def handoff(agent, reason, summary, customer_message)
-    Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary,
+  def handoff(agent, reason, summary, customer_message, question: nil)
+    Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary, pending_question: question,
                                customer_message: customer_message, source_message: @note).perform
     @run.handoff(agent, reason)
   end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_24_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_25_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1529,6 +1529,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_24_100000) do
     t.datetime "released_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "pending_question", limit: 160
     t.index ["account_id", "status", "created_at"], name: "index_crm_ai_handoffs_on_account_id_and_status_and_created_at"
     t.index ["conversation_id"], name: "index_crm_ai_handoffs_on_conversation_id"
     t.index ["crm_ai_agent_id"], name: "index_crm_ai_handoffs_on_crm_ai_agent_id"
@@ -3050,6 +3051,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_24_100000) do
     t.string "attention", limit: 20
     t.integer "reminders_sent", default: 0, null: false
     t.datetime "last_reminded_at"
+    t.string "pending_question", limit: 160
     t.index ["acknowledged_by_id"], name: "index_support_cases_on_acknowledged_by_id"
     t.index ["conversation_id", "resolved_at", "created_at"], name: "idx_on_conversation_id_resolved_at_created_at_afef7e6004"
     t.index ["crm_ai_agent_id"], name: "index_support_cases_on_crm_ai_agent_id"

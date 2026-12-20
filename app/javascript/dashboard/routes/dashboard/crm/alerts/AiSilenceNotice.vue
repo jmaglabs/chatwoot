@@ -8,6 +8,7 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
 import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
+import PendingQuestion from './PendingQuestion.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { ACTION_CLASS, LABEL_CLASS } from './alertActions';
 
@@ -74,6 +75,8 @@ const openGuidance = () =>
     kind: 'handoff',
     id: handoff.value.id,
     conversationId: handoff.value.conversation_id,
+    question: handoff.value.pending_question || '',
+    summary: handoff.value.summary || '',
   });
 
 const onHandoffUpdated = data => {
@@ -109,6 +112,13 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
               : t('CRM_AI_AGENTS.SILENCE.ATTENDING')
           }}
         </span>
+        <PendingQuestion
+          v-if="handoff.pending_question"
+          :question="handoff.pending_question"
+          compact
+          class="mt-1"
+          data-testid="ai-silence-question"
+        />
       </div>
       <div
         data-testid="ai-silence-actions"
