@@ -16,6 +16,8 @@ const props = defineProps({
   conversation: { type: Object, required: true },
   inbox: { type: Object, default: () => ({}) },
   contact: { type: Object, default: () => ({}) },
+  // Phone header: only the phone icon, the label is the accessible name.
+  compact: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
@@ -101,6 +103,20 @@ const startCall = ({ action }) => {
     @keydown.esc="closeWithKeyboard"
   >
     <NextButton
+      v-if="compact"
+      ref="menuButton"
+      icon="i-ph-phone"
+      color="slate"
+      size="sm"
+      variant="ghost"
+      aria-haspopup="menu"
+      :aria-label="t('CONVERSATION.HEADER.CALL_MENU.BUTTON')"
+      :aria-expanded="isOpen"
+      data-test-id="call-menu-button"
+      @click="isOpen = !isOpen"
+    />
+    <NextButton
+      v-else
       ref="menuButton"
       icon="i-ph-phone"
       color="slate"
@@ -117,7 +133,12 @@ const startCall = ({ action }) => {
     <DropdownMenu
       v-if="isOpen"
       :menu-items="menuItems"
-      class="mt-1 top-full w-max ltr:left-0 rtl:right-0 xl:ltr:left-auto xl:rtl:right-auto xl:ltr:right-0 xl:rtl:left-0"
+      class="mt-1 top-full w-max"
+      :class="
+        compact
+          ? 'ltr:right-0 rtl:left-0'
+          : 'ltr:left-0 rtl:right-0 xl:ltr:left-auto xl:rtl:right-auto xl:ltr:right-0 xl:rtl:left-0'
+      "
       data-test-id="call-menu"
       @action="startCall"
     />

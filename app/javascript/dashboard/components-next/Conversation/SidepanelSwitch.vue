@@ -11,8 +11,12 @@ import { computed, watch } from 'vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 
 const { updateUISettings } = useUISettings();
+// On a phone it floated over the notices and the messages: the header opens
+// the contact panel (photo or name) and the "⋮" menu has Contact and Copilot.
+const isNarrowTouchScreen = useNarrowTouchScreen();
 
 const currentAccountId = useMapGetter('getCurrentAccountId');
 const isFeatureEnabledonAccount = useMapGetter(
@@ -72,6 +76,7 @@ useKeyboardEvents(keyboardEvents);
 
 <template>
   <ButtonGroup
+    v-if="!isNarrowTouchScreen"
     class="flex flex-col justify-center items-center absolute top-36 xl:top-24 ltr:right-2 rtl:left-2 bg-n-solid-2/90 backdrop-blur-lg border border-n-weak/50 rounded-full gap-1.5 p-1.5 shadow-sm transition-shadow duration-200 hover:shadow !z-20"
   >
     <Button

@@ -118,8 +118,15 @@ export default {
       type: Boolean,
       default: false,
     },
+    // Phone reply box: the tools go into a "+" menu and the send button is
+    // only an arrow, so the box is one line beside the text field.
+    compact: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: [
+    'insertQuickReply',
     'toggleInsertArticle',
     'selectWhatsappTemplate',
     'selectContentTemplate',
@@ -133,6 +140,7 @@ export default {
     const { isModuleOn } = useAccountModules();
 
     const uploadRef = ref(false);
+    const isToolsMenuOpen = ref(false);
 
     const keyboardEvents = {
       '$mod+Alt+KeyA': {
@@ -159,6 +167,7 @@ export default {
       setSignatureFlagForInbox,
       fetchSignatureFlagFromUISettings,
       uploadRef,
+      isToolsMenuOpen,
       isModuleOn,
       FEATURE_FLAGS,
     };
@@ -260,13 +269,224 @@ export default {
     toggleInsertArticle() {
       this.$emit('toggleInsertArticle');
     },
+    closeToolsMenu() {
+      this.isToolsMenuOpen = false;
+    },
+    // A row of the "+" menu runs its action and closes the menu.
+    runTool(action) {
+      this.closeToolsMenu();
+      action();
+    },
+    onAttachRowClick() {
+      // The label of the upload opens the file picker by itself; the menu
+      // only closes after the click reached it.
+      this.$nextTick(this.closeToolsMenu);
+    },
   },
 };
 </script>
 
 <template>
-  <div class="flex items-end justify-between gap-2 p-3" :class="wrapClass">
-    <div class="left-wrap">
+  <div
+    class="flex items-end justify-between"
+    :class="[
+      wrapClass,
+      compact ? 'reply-bottom-panel--compact gap-1' : 'gap-2 p-3',
+    ]"
+  >
+    <div
+      v-if="compact"
+      v-on-clickaway="closeToolsMenu"
+      class="compact-start relative flex items-center gap-1"
+    >
+      <NextButton
+        icon="i-lucide-plus"
+        slate
+        faded
+        sm
+        class="!rounded-full transition-transform"
+        :class="{ 'rotate-45': isToolsMenuOpen }"
+        :aria-label="$t('CONVERSATION.REPLYBOX.MORE_TOOLS.BUTTON')"
+        :aria-expanded="isToolsMenuOpen"
+        aria-haspopup="menu"
+        data-testid="reply-tools-button"
+        @click="isToolsMenuOpen = !isToolsMenuOpen"
+      />
+      <NextButton
+        v-if="showAudioPlayStopButton"
+        :icon="audioRecorderPlayStopIcon"
+        slate
+        faded
+        sm
+        :label="recordingAudioDurationText"
+        @click="toggleAudioRecorderPlayPause"
+      />
+      <NextButton
+        v-if="showAudioRecorderButton && isRecordingAudio"
+        v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
+        icon="i-ph-microphone-slash"
+        slate
+        faded
+        sm
+        :aria-label="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
+        @click="toggleAudioRecorder"
+      />
+      <!-- v-show: the upload stays mounted for drag and drop and the
+      attachment shortcut while the menu is closed. -->
+      <div
+        v-show="isToolsMenuOpen"
+        role="menu"
+        data-testid="reply-tools-menu"
+        class="absolute bottom-full mb-2 ltr:left-0 rtl:right-0 z-50 flex flex-col w-max min-w-[13rem] max-w-[calc(100vw-2rem)] max-h-[min(60vh,24rem)] overflow-y-auto p-1 rounded-xl border border-n-weak bg-n-alpha-3 backdrop-blur-[100px] shadow-lg"
+      >
+        <button
+          v-if="!isEditorDisabled"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          @click="runTool(toggleEmojiPicker)"
+        >
+          <span
+            class="i-ph-smiley-sticker size-4 shrink-0"
+            aria-hidden="true"
+          />
+          {{ $t('CONVERSATION.REPLYBOX.MORE_TOOLS.EMOJI') }}
+        </button>
+        <FileUpload
+          v-if="showAttachButton"
+          ref="uploadRef"
+          input-id="conversationAttachment"
+          class="reply-tools-menu-item"
+          :size="4096 * 4096"
+          :accept="allowedFileTypes"
+          :multiple="enableMultipleFileUpload"
+          :drop="enableDragAndDrop"
+          :drop-directory="false"
+          :data="{
+            direct_upload_url: '/rails/active_storage/direct_uploads',
+            direct_upload: true,
+          }"
+          @input-file="onFileUpload"
+          @click="onAttachRowClick"
+        >
+          <span class="i-ph-paperclip size-4 shrink-0" aria-hidden="true" />
+          {{ $t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON') }}
+        </FileUpload>
+        <button
+          v-if="showAudioRecorderButton && !isRecordingAudio"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          @click="runTool(toggleAudioRecorder)"
+        >
+          <span class="i-ph-microphone size-4 shrink-0" aria-hidden="true" />
+          {{ $t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON') }}
+        </button>
+        <button
+          v-if="!isEditorDisabled"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          data-testid="reply-tools-quick-replies"
+          @click="runTool(() => $emit('insertQuickReply'))"
+        >
+          <span
+            class="i-lucide-message-square-text size-4 shrink-0"
+            aria-hidden="true"
+          />
+          {{ $t('CONVERSATION.REPLYBOX.MORE_TOOLS.QUICK_REPLIES') }}
+        </button>
+        <button
+          v-if="showMessageSignatureButton"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          @click="runTool(toggleMessageSignature)"
+        >
+          <span class="i-ph-signature size-4 shrink-0" aria-hidden="true" />
+          {{ signatureToggleTooltip }}
+        </button>
+        <button
+          v-if="enableWhatsAppTemplates"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          @click="runTool(() => $emit('selectWhatsappTemplate'))"
+        >
+          <span class="i-ph-whatsapp-logo size-4 shrink-0" aria-hidden="true" />
+          {{ $t('CONVERSATION.FOOTER.WHATSAPP_TEMPLATES') }}
+        </button>
+        <RequestContactInfoButton
+          v-if="!isOnPrivateNote"
+          as-menu-item
+          @request-template="runTool(() => $emit('requestContactInfoTemplate'))"
+        />
+        <button
+          v-if="
+            isAWhatsAppCloudChannel &&
+            !isOnPrivateNote &&
+            isModuleOn(FEATURE_FLAGS.WHATSAPP_FLOWS)
+          "
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          data-test-id="send-whatsapp-flow"
+          @click="runTool(() => $emit('selectWhatsappFlow'))"
+        >
+          <span
+            class="i-lucide-clipboard-list size-4 shrink-0"
+            aria-hidden="true"
+          />
+          {{ $t('WHATSAPP_FLOWS.SEND.BUTTON') }}
+        </button>
+        <button
+          v-if="!isOnPrivateNote && !isEditorDisabled"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          data-test-id="request-payment"
+          @click="runTool(() => $emit('requestPayment'))"
+        >
+          <span class="i-lucide-receipt size-4 shrink-0" aria-hidden="true" />
+          {{ $t('PAYMENT_REQUEST.BUTTON') }}
+        </button>
+        <button
+          v-if="enableContentTemplates"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          @click="runTool(() => $emit('selectContentTemplate'))"
+        >
+          <span class="i-ph-whatsapp-logo size-4 shrink-0" aria-hidden="true" />
+          {{ $t('CONVERSATION.REPLYBOX.MORE_TOOLS.CONTENT_TEMPLATES') }}
+        </button>
+        <button
+          v-if="enableInsertArticleInReply"
+          type="button"
+          role="menuitem"
+          class="reply-tools-menu-item"
+          @click="runTool(toggleInsertArticle)"
+        >
+          <span
+            class="i-ph-article-ny-times size-4 shrink-0"
+            aria-hidden="true"
+          />
+          {{ $t('HELP_CENTER.ARTICLE_SEARCH.OPEN_ARTICLE_SEARCH') }}
+        </button>
+      </div>
+      <transition name="modal-fade">
+        <div
+          v-show="uploadRef && uploadRef.dropActive"
+          class="flex fixed top-0 right-0 bottom-0 left-0 z-20 flex-col gap-2 justify-center items-center w-full h-full text-n-slate-12 bg-modal-backdrop-light dark:bg-modal-backdrop-dark"
+        >
+          <fluent-icon icon="cloud-backup" size="40" />
+          <h4 class="text-2xl break-words text-n-slate-12">
+            {{ $t('CONVERSATION.REPLYBOX.DRAG_DROP') }}
+          </h4>
+        </div>
+      </transition>
+    </div>
+    <div v-else class="left-wrap">
       <NextButton
         v-if="!isEditorDisabled"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_EMOJI_ICON')"
@@ -395,8 +615,21 @@ export default {
         @click="toggleInsertArticle"
       />
     </div>
-    <div class="right-wrap">
+    <div class="right-wrap" :class="{ 'compact-end': compact }">
       <NextButton
+        v-if="compact"
+        icon="i-lucide-send-horizontal"
+        type="submit"
+        sm
+        :color="isNote ? 'amber' : 'blue'"
+        :disabled="isSendDisabled"
+        :aria-label="sendButtonText"
+        class="flex-shrink-0 !rounded-full rtl:[&_span]:rotate-180"
+        data-testid="reply-send-compact"
+        @click="onSend"
+      />
+      <NextButton
+        v-else
         :label="sendButtonText"
         type="submit"
         sm
@@ -418,6 +651,25 @@ export default {
 
 .right-wrap {
   @apply flex flex-shrink-0;
+}
+
+// Rows of the "+" menu of the phone reply box (also used by
+// RequestContactInfoButton as-menu-item).
+:deep(.reply-tools-menu-item) {
+  @apply flex items-center gap-3 w-full min-h-10 px-3 py-2 rounded-lg text-sm text-start text-n-slate-12 cursor-pointer select-none;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    @apply bg-n-alpha-2;
+  }
+
+  &:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+}
+
+:deep(.file-uploads.reply-tools-menu-item) {
+  @apply overflow-visible;
 }
 
 :deep(.file-uploads) {

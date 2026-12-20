@@ -62,6 +62,11 @@ export default {
       type: Boolean,
       default: false,
     },
+    // Phone reply box: a low row with the small mode switch and the AI icons.
+    compact: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['setReplyMode', 'toggleEditorSize', 'executeCopilotAction'],
   setup(props, { emit }) {
@@ -91,11 +96,15 @@ export default {
     // second line (pt-BR needs 239 px for the mode toggle).
     const panelRef = ref(null);
     const { width: panelWidth } = useElementSize(panelRef);
+    // On a phone the switch is smaller, so the icon always has room.
     const crmSuggestionFits = computed(
-      () => panelWidth.value >= (captainTasksEnabled.value ? 400 : 300)
+      () =>
+        props.compact ||
+        panelWidth.value >= (captainTasksEnabled.value ? 400 : 300)
     );
     const crmSuggestionCompact = computed(
       () =>
+        props.compact ||
         props.isMessageLengthReachingThreshold ||
         panelWidth.value < (captainTasksEnabled.value ? 560 : 480)
     );
@@ -185,19 +194,28 @@ export default {
 <template>
   <div
     ref="panelRef"
-    class="flex justify-between gap-2 h-[3.25rem] items-center ltr:pl-3 ltr:pr-2 rtl:pr-3 rtl:pl-2"
+    class="reply-top-panel flex justify-between items-center"
+    :class="
+      compact
+        ? 'gap-1 h-9 ltr:pl-2 ltr:pr-1 rtl:pr-2 rtl:pl-1'
+        : 'gap-2 h-[3.25rem] ltr:pl-3 ltr:pr-2 rtl:pr-3 rtl:pl-2'
+    "
   >
     <EditorModeToggle
       :mode="mode"
       :disabled="disabled"
       :is-reply-restricted="isReplyRestricted"
+      :compact="compact"
       @toggle-mode="handleModeToggle"
     />
     <!-- Margins only with the warning: an empty spacer must not take the
     room "Mensagem Privada" needs on 320 px screens. -->
     <div
-      class="flex items-center my-0"
-      :class="{ 'mx-4': isMessageLengthReachingThreshold }"
+      class="flex items-center my-0 min-w-0"
+      :class="{
+        'mx-4': isMessageLengthReachingThreshold && !compact,
+        'mx-1': isMessageLengthReachingThreshold && compact,
+      }"
     >
       <div v-if="isMessageLengthReachingThreshold" class="text-xs">
         <span :class="charLengthClass">
@@ -207,7 +225,8 @@ export default {
     </div>
     <div
       v-if="showCrmReplySuggestion || captainTasksEnabled"
-      class="flex items-center gap-2"
+      class="flex items-center shrink-0"
+      :class="compact ? 'gap-0.5' : 'gap-2'"
     >
       <CrmReplySuggestionButton
         v-if="showCrmReplySuggestion"

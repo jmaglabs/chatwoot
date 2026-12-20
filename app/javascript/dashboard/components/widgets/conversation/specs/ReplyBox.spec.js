@@ -2,11 +2,18 @@ import { flushPromises, shallowMount } from '@vue/test-utils';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 import { nextTick } from 'vue';
 import { createStore } from 'vuex';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 import ReplyBox from '../ReplyBox.vue';
 import WhatsappTemplates from '../WhatsappTemplates/Modal.vue';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { appendSignature } from 'dashboard/helper/editorHelper';
+
+vi.mock('dashboard/composables/useNarrowTouchScreen', async () => {
+  const { ref } = await import('vue');
+  const narrow = ref(false);
+  return { useNarrowTouchScreen: () => narrow };
+});
 
 const CHANNELS = [
   { name: 'WhatsApp Cloud', inbox: { channel_type: 'Channel::Whatsapp' } },
@@ -847,6 +854,76 @@ describe('ReplyBox', () => {
       expect(showConfirmation).not.toHaveBeenCalled();
       expect(confirmOnSendReply).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('ReplyBox on a phone', () => {
+  const narrowTouch = useNarrowTouchScreen();
+
+  beforeEach(() => {
+    narrowTouch.value = true;
+  });
+
+  afterEach(() => {
+    narrowTouch.value = false;
+  });
+
+  it('uses the messaging app layout with a short placeholder', async () => {
+    const { wrapper } = mountWith({
+      inbox: { channel_type: 'Channel::Whatsapp' },
+    });
+    await flushPromises();
+
+    expect(wrapper.get('.reply-box').classes()).toContain('is-compact');
+    expect(topPanel(wrapper).compact).toBe(true);
+    expect(bottomPanel(wrapper).compact).toBe(true);
+    expect(editor(wrapper).placeholder).toBe(
+      'CONVERSATION.FOOTER.MSG_INPUT_SHORT'
+    );
+    wrapper.unmount();
+  });
+
+  it('shows no keyboard shortcut on the send button', async () => {
+    const { wrapper } = mountWith({
+      inbox: { channel_type: 'Channel::Whatsapp' },
+    });
+    await flushPromises();
+
+    expect(bottomPanel(wrapper).sendButtonText).not.toMatch(/\+|↵/);
+    wrapper.unmount();
+  });
+
+  it('says "Nota privada" in the private note mode', async () => {
+    const { wrapper } = mountWith({
+      inbox: { channel_type: 'Channel::Whatsapp' },
+    });
+    await flushPromises();
+    wrapper
+      .findComponent({ name: 'ReplyTopPanel' })
+      .vm.$emit('setReplyMode', REPLY_EDITOR_MODES.NOTE);
+    await flushPromises();
+
+    expect(editor(wrapper).placeholder).toBe(
+      'CONVERSATION.FOOTER.PRIVATE_MSG_INPUT_SHORT'
+    );
+    wrapper.unmount();
+  });
+
+  it('opens the quick replies from the "+" menu by typing "/"', async () => {
+    const { wrapper } = mountWith({
+      inbox: { channel_type: 'Channel::Whatsapp' },
+    });
+    await flushPromises();
+    const addIntoEditor = vi
+      .spyOn(wrapper.vm, 'addIntoEditor')
+      .mockImplementation(() => {});
+
+    wrapper
+      .findComponent({ name: 'ReplyBottomPanel' })
+      .vm.$emit('insertQuickReply');
+
+    expect(addIntoEditor).toHaveBeenCalledWith('/');
+    wrapper.unmount();
   });
 });
 

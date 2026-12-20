@@ -114,6 +114,7 @@
     "MESSAGING_WINDOW": {
       "OPEN": "Janela aberta",
       "OPEN_UNTIL": "Termina em {time} ({date})",
+      "OPEN_UNTIL_SHORT": "· termina em {time}",
       "EXPIRED": "Janela de atendimento encerrada em {date}",
       "EXPIRED_HINT": "Para falar com o cliente agora, envie um modelo aprovado pela Meta. Mensagem livre volta a funcionar quando o cliente responder.",
       "NEVER_OPENED": "Janela de atendimento ainda não aberta",
@@ -417,6 +418,8 @@
       "DISABLE_SIGN_TOOLTIP": "Desativar assinatura",
       "MSG_INPUT": "Shift + enter para nova linha. Digite '/' para selecionar uma resposta rápida.",
       "PRIVATE_MSG_INPUT": "A mensagem será visível apenas para agentes",
+      "MSG_INPUT_SHORT": "Mensagem",
+      "PRIVATE_MSG_INPUT_SHORT": "Nota privada",
       "MESSAGING_RESTRICTED": "Você não pode responder esta conversa",
       "MESSAGING_RESTRICTED_WHATSAPP": "Escolha um modelo para responder",
       "MESSAGING_RESTRICTED_API": "Você só pode responder usando uma mensagem de template devido à restrição da janela de mensagens",
@@ -426,6 +429,12 @@
       "WHATSAPP_TEMPLATES": "Modelos do Whatsapp"
     },
     "REPLYBOX": {
+      "MORE_TOOLS": {
+        "BUTTON": "Mais opções",
+        "EMOJI": "Emoji",
+        "QUICK_REPLIES": "Respostas rápidas",
+        "CONTENT_TEMPLATES": "Modelos de conteúdo"
+      },
       "REPLY": "Responder",
       "PRIVATE_NOTE": "Mensagem Privada",
       "SEND": "Enviar",

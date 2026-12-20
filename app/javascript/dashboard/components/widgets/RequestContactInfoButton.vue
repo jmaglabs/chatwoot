@@ -7,6 +7,11 @@ import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
+// Phone reply box: a row of the "+" menu, with the name written out.
+defineProps({
+  asMenuItem: { type: Boolean, default: false },
+});
+
 const emit = defineEmits(['requestTemplate']);
 
 const store = useStore();
@@ -126,8 +131,19 @@ const requestContactInfo = async () => {
 </script>
 
 <template>
+  <button
+    v-if="showButton && asMenuItem"
+    type="button"
+    role="menuitem"
+    class="reply-tools-menu-item"
+    :disabled="isDisabled"
+    @click="requestContactInfo"
+  >
+    <span class="i-ph-address-book size-4 shrink-0" aria-hidden="true" />
+    <span class="min-w-0 break-words">{{ tooltip }}</span>
+  </button>
   <NextButton
-    v-if="showButton"
+    v-else-if="showButton"
     v-tooltip.top-end="tooltip"
     icon="i-ph-address-book"
     slate

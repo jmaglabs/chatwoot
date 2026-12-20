@@ -22,6 +22,12 @@ import ConversationResolveAttributesModal from 'dashboard/components-next/Conver
 import { useCommandBar } from '@chatwoot/jumpbar';
 import { SNOOZE_CONVERSATION_PAGE } from 'dashboard/modules/command-bar/commands';
 
+// Phone header: one icon button (resolve, reopen or open). Snooze and "mark as
+// pending" move to the "⋮" menu, which calls them through defineExpose.
+defineProps({
+  compact: { type: Boolean, default: false },
+});
+
 const store = useStore();
 const getters = useStoreGetters();
 const { t } = useI18n();
@@ -174,11 +180,54 @@ useKeyboardEvents(keyboardEvents);
 
 useEmitter(CMD_REOPEN_CONVERSATION, onCmdOpenConversation);
 useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
+
+const markPending = () => toggleStatus(wootConstants.STATUS_TYPE.PENDING);
+
+defineExpose({ showAdditionalActions, openSnoozeModal, markPending });
 </script>
 
 <template>
   <div class="flex relative justify-end items-center resolve-actions">
+    <template v-if="compact">
+      <Button
+        v-if="isOpen"
+        v-tooltip.bottom="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
+        :aria-label="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
+        icon="i-lucide-check-check"
+        size="sm"
+        color="slate"
+        variant="ghost"
+        data-testid="resolve-action-compact"
+        :is-loading="isLoading"
+        @click="onCmdResolveConversation"
+      />
+      <Button
+        v-else-if="isResolved"
+        v-tooltip.bottom="t('CONVERSATION.HEADER.REOPEN_ACTION')"
+        :aria-label="t('CONVERSATION.HEADER.REOPEN_ACTION')"
+        icon="i-lucide-rotate-ccw"
+        size="sm"
+        color="slate"
+        variant="ghost"
+        data-testid="resolve-action-compact"
+        :is-loading="isLoading"
+        @click="onCmdOpenConversation"
+      />
+      <Button
+        v-else-if="showOpenButton"
+        v-tooltip.bottom="t('CONVERSATION.HEADER.OPEN_ACTION')"
+        :aria-label="t('CONVERSATION.HEADER.OPEN_ACTION')"
+        icon="i-lucide-inbox"
+        size="sm"
+        color="slate"
+        variant="ghost"
+        data-testid="resolve-action-compact"
+        :is-loading="isLoading"
+        @click="onCmdOpenConversation"
+      />
+    </template>
     <ButtonGroup
+      v-else
       class="flex-shrink-0 rounded-lg shadow outline-1 outline"
       :class="!showOpenButton ? 'outline-n-container' : 'outline-transparent'"
     >

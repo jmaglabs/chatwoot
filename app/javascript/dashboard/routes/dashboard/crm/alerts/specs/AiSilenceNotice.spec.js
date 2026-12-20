@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 import AiSilenceNotice from '../AiSilenceNotice.vue';
 
 const mocks = vi.hoisted(() => ({
@@ -14,6 +15,11 @@ vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
 }));
+vi.mock('dashboard/composables/useNarrowTouchScreen', async () => {
+  const { ref } = await import('vue');
+  const narrow = ref(false);
+  return { useNarrowTouchScreen: () => narrow };
+});
 vi.mock('dashboard/api/crmAiAgents', () => ({
   default: {
     getHandoffs: vi.fn(),
@@ -220,5 +226,74 @@ describe('Aviso de IA em silêncio na conversa', () => {
     expect(CrmAiAgentsAPI.getHandoffs).toHaveBeenCalledWith({
       conversation_id: 43,
     });
+  });
+});
+
+describe('Aviso de IA em silêncio no celular', () => {
+  const narrowTouch = useNarrowTouchScreen();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    narrowTouch.value = true;
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: {
+        payload: [handoff({ pending_question: 'Pergunta fictícia de teste' })],
+      },
+    });
+  });
+
+  afterEach(() => {
+    narrowTouch.value = false;
+  });
+
+  it('shows a one line strip with the question and the two buttons', async () => {
+    const wrapper = await mountNotice();
+
+    const summary = wrapper.get('[data-testid="ai-silence-summary"]');
+    expect(summary.text()).toContain('CRM_AI_AGENTS.SILENCE.SHORT_TITLE');
+    expect(summary.text()).toContain('Pergunta fictícia de teste');
+    expect(summary.classes()).toContain('line-clamp-1');
+    expect(wrapper.find('[data-testid="ai-silence-details"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="ai-silence-attend"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.find('[data-testid="ai-silence-guide"]').exists()).toBe(
+      true
+    );
+    const notice = wrapper.get('[data-testid="ai-silence-notice"]');
+    expect(notice.classes()).not.toContain('pe-14');
+  });
+
+  it('opens the full text on tap and closes it again', async () => {
+    const wrapper = await mountNotice();
+    const toggle = wrapper.get('[data-testid="ai-silence-toggle"]');
+
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.get('[data-testid="ai-silence-details"]').text()).toContain(
+      'CRM_AI_AGENTS.SILENCE.OPEN'
+    );
+    expect(
+      wrapper.get('[data-testid="ai-silence-summary"]').classes()
+    ).not.toContain('line-clamp-1');
+
+    await toggle.trigger('click');
+    expect(wrapper.find('[data-testid="ai-silence-details"]').exists()).toBe(
+      false
+    );
+  });
+
+  it('closes the full text when another conversation opens', async () => {
+    const wrapper = await mountNotice();
+    await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
+
+    await wrapper.setProps({ conversationId: 43 });
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="ai-silence-details"]').exists()).toBe(
+      false
+    );
   });
 });
