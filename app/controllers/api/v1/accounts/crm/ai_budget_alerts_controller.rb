@@ -1,4 +1,4 @@
-# Central de alertas: the monthly limit of AI spending is near or was reached.
+# Atendimento: the monthly limit of AI spending is near or was reached.
 # Only administrators, who can change the limit. Acknowledge ("Ciente") closes it.
 class Api::V1::Accounts::Crm::AiBudgetAlertsController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents

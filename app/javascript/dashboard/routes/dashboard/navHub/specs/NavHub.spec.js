@@ -108,14 +108,15 @@ describe('NavHub', () => {
     expect(hrefs).toContain('/app/accounts/7/ai-activity');
     expect(hrefs).not.toContain('/app/accounts/7/ai-runs');
     expect(hrefs).not.toContain('/app/accounts/7/ai-usage');
-    expect(wrapper.text()).toContain(en.NAV_HUB.ITEMS.ALERTS.DESCRIPTION);
     expect(wrapper.text()).not.toContain('NAV_HUB.ITEMS.CASES');
+    // The alerts are part of Atendimento now: no card of their own.
+    expect(wrapper.text()).not.toContain('NAV_HUB.ITEMS.ALERTS');
+    expect(hrefs).not.toContain('/app/accounts/7/crm/alerts');
   });
 
   it('hides cards of routes that are missing or not allowed', async () => {
     const wrapper = await mountHub({ isAdmin: false });
     const titles = wrapper.findAll('a').map(a => a.text());
-    expect(titles.join(' ')).toContain(en.NAV_HUB.ITEMS.ALERTS.TITLE);
     expect(titles.join(' ')).toContain(en.NAV_HUB.ITEMS.FOLLOWUP_QUEUE.TITLE);
     expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.AI_AGENTS.TITLE);
     // agent_bots is not registered in this router: never a dead link.

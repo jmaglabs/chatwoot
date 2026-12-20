@@ -6,7 +6,7 @@
 # take this answer now (already closed, message on its way, a person has the
 # conversation, WhatsApp window closed...). Nothing is saved then.
 #
-# guidance: true ("Devolver à IA com orientação" in the Central de alertas): the
+# guidance: true ("Devolver à IA com orientação" in Atendimento): the
 # answer done is also kept as guidance for the AI in the conversation (private
 # note, later answers read it) and, with save_to_knowledge, suggested for the
 # knowledge base (Crm::AiAgents::Guidance). The AI message itself is the one of
@@ -104,7 +104,7 @@ class Crm::SupportCases::Reply
   end
 
   # People take the conversation: the AI stops there, the handoff shows up in
-  # the Central de alertas and the agent handoff message goes to the customer.
+  # Atendimento and the agent handoff message goes to the customer.
   def hand_over
     conversation = @case.conversation
     agent = CrmAiAgent.for_conversation(conversation)

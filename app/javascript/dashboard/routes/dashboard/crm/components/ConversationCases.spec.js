@@ -65,10 +65,10 @@ describe('ConversationCases', () => {
     expect(wrapper.findAll('[data-route="crm_case_new"]')).toHaveLength(0);
     expect(
       wrapper.find('[data-test="case-link"]').attributes('data-route')
-    ).toBe('crm_alert_case');
+    ).toBe('crm_attendance_case');
     expect(
       wrapper.find('[data-test="cases-title"]').attributes('data-route')
-    ).toBe('crm_alerts');
+    ).toBe('crm_attendance');
   });
 
   it('lists up to three open cases and links to the rest', async () => {

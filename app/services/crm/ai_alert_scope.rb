@@ -1,4 +1,4 @@
-# What a person can see in the Central de alertas, in one place for the page,
+# What a person can see in Atendimento, in one place for the page,
 # the sidebar badge and the Visão geral card.
 #
 #   handoffs  conversations the AI passed to people: administrators see all,

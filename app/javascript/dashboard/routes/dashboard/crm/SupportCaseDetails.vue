@@ -16,7 +16,7 @@ import CaseReplyForm from './components/CaseReplyForm.vue';
 import CaseHistory from './components/CaseHistory.vue';
 import { apiErrorMessage } from './aiAgents/helpers';
 
-// A case the AI agent opened, inside the Central de alertas: what the team
+// A case the AI agent opened, inside Atendimento: what the team
 // must do, "Assumir" while nobody took it, the answer the AI takes to the
 // customer and its history. While that message is on its way, or the customer
 // has to answer, the case waits and there is nothing to fill in. The support
@@ -146,7 +146,7 @@ const stopWaiting = () =>
 <template>
   <CrmPageLayout
     :title="item ? item.title : ''"
-    :back-url="accountScopedRoute('crm_alerts', {}, { type: 'case' })"
+    :back-url="accountScopedRoute('crm_attendance', {}, { type: 'case' })"
     :back-label="t('CRM_CASES.BACK')"
   >
     <template v-if="item" #meta>

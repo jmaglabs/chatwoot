@@ -1,4 +1,4 @@
-# Cases of the Central de alertas. Only the internal AI agent (and the support
+# Cases of Atendimento. Only the internal AI agent (and the support
 # triage pilot) opens a case, through Crm::AiAgents::Actions; people take it
 # ("Assumir"), answer it (reply: the AI tells the customer, see
 # Crm::SupportCases), close it (resolve) and read it here. Creating one through
@@ -17,7 +17,7 @@ class Api::V1::Accounts::SupportCasesController < Api::V1::Accounts::BaseControl
                      .order(created_at: :desc, id: :desc).page(params[:page]).per(25)
   end
 
-  # Counts for the sidebar badge and the tabs of the Central de alertas.
+  # Counts for the sidebar badge and the tabs of Atendimento.
   def summary
     render json: { open: support_cases.unacknowledged.count, acknowledged: support_cases.acknowledged.count }
   end

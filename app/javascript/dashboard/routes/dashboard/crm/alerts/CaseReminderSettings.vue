@@ -1,5 +1,5 @@
 <script setup>
-// Admin control of the Central de alertas: how the team is reminded of a
+// Admin control of Atendimento: how the team is reminded of a
 // support case that nobody answered (every N hours, at most X times).
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';

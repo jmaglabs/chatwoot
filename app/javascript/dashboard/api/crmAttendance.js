@@ -1,15 +1,24 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// Atendimento: conversations waiting for a person, answered by an AI or
-// assigned to me, with "Assumir" and "Transferir".
+// Atendimento: conversations waiting for a person (with what the AI passed on),
+// answered by an AI or assigned to me, with "Assumir" and "Transferir".
+// type narrows the queue (handoff, case, waiting); conversationId shows that
+// conversation alone, whatever the tab.
 class CrmAttendanceAPI extends ApiClient {
   constructor() {
     super('crm/attendance', { accountScoped: true });
   }
 
-  list({ tab, page = 1 }) {
-    return axios.get(this.url, { params: { tab, page } });
+  list({ tab, page = 1, type, conversationId }) {
+    return axios.get(this.url, {
+      params: {
+        tab,
+        page,
+        type: type || undefined,
+        conversation_id: conversationId || undefined,
+      },
+    });
   }
 
   take(id) {

@@ -166,7 +166,7 @@
       "RESOLVE_HINT": "The conversation is marked as resolved. Other follow-ups of this conversation stop.",
       "ALERT_TITLE": "Alert text",
       "ALERT_TITLE_PLACEHOLDER": "Example: Customer did not reply",
-      "ALERT_HINT": "Shows in Alerts so someone on the team takes the conversation. While the alert is open, the AI does not reply in this conversation.",
+      "ALERT_HINT": "Shows in the Attendance queue so someone on the team takes the conversation. While the alert is open, the AI does not reply in this conversation.",
       "REPEAT_HINT": "Goes back to an earlier step of this path and runs it again.",
       "REPEAT_TARGET": "Go back to",
       "REPEAT_NO_TARGETS": "Add a step before this one to be able to go back to it.",
@@ -239,7 +239,7 @@
       "DELETE": "Delete",
       "LEGACY_CASE": {
         "TITLE": "\"Open a case\" now creates an alert",
-        "DESCRIPTION": "Only the AI agent opens cases now. In these follow-ups, the \"Open a case\" step now creates an alert in Alerts so someone on the team takes the conversation, and the AI stays quiet there until the alert is resolved. The rule keeps working; when you open and save the follow-up, the step shows as \"Create an alert for the team\"."
+        "DESCRIPTION": "Only the AI agent opens cases now. In these follow-ups, the \"Open a case\" step now creates an alert in the Attendance queue so someone on the team takes the conversation, and the AI stays quiet there until the alert is resolved. The rule keeps working; when you open and save the follow-up, the step shows as \"Create an alert for the team\"."
       }
     },
     "PANEL": {

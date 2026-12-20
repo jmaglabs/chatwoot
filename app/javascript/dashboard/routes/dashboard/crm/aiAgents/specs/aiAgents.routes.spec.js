@@ -18,7 +18,11 @@ const buildRouter = () =>
         path: `/app/accounts/:accountId/${route.path}`,
         component: page,
       })),
-      { path: `${base}/alerts`, name: 'crm_alerts', component: page },
+      {
+        path: `${base}/crm/attendance`,
+        name: 'crm_attendance',
+        component: page,
+      },
       { path: `${base}/settings/ai`, name: 'settings_ai', component: page },
       {
         path: `${base}/settings/integrations/api-mcp`,
@@ -77,7 +81,7 @@ describe('AI agent routes', () => {
     ],
     ['ai-usage', 'crm_ai_activity', '/ai-activity?aba=custos'],
     ['ai-agents?tab=costs', 'crm_ai_activity', '/ai-activity?aba=custos'],
-    ['ai-agents?tab=handoffs', 'crm_alerts', '/alerts'],
+    ['ai-agents?tab=handoffs', 'crm_attendance', '/crm/attendance'],
     ['ai-agents?tab=provider', 'settings_ai', '/settings/ai'],
     [
       'ai-agents#external-ai',

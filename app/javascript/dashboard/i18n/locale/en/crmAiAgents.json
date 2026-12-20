@@ -55,7 +55,7 @@
     },
     "SILENCE": {
       "TITLE": "The AI is quiet in this conversation",
-      "OPEN": "It passed the conversation to the team. Take it over to answer, or give it back to the AI with guidance.",
+      "OPEN": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI with guidance.",
       "ATTENDING": "A person is attending. The AI only answers again when someone gives it back with guidance."
     },
     "REASONS": {
@@ -430,19 +430,6 @@
     }
   },
   "CRM_ALERTS": {
-    "SIDEBAR": "Alerts",
-    "TITLE": "Alerts center",
-    "DESCRIPTION": "Conversations and cases the AI handed to the team. Take one over to answer, or give it back to the AI with guidance so it goes on with the customer.",
-    "TABS": {
-      "OPEN": "New",
-      "ACKNOWLEDGED": "Being handled",
-      "RELEASED": "History"
-    },
-    "EMPTY": {
-      "OPEN": "No alert waiting for the team.",
-      "ACKNOWLEDGED": "Nobody is attending an alert right now.",
-      "RELEASED": "No alert closed yet."
-    },
     "NO_CONTACT": "No name",
     "ATTEND": "Take over",
     "ATTENDED": "Conversation taken over. The AI stays quiet in it.",
@@ -454,7 +441,7 @@
     "LOAD_ERROR": "Could not load the alerts.",
     "ERROR": "Could not update this alert. Try again.",
     "TOAST": "The AI passed the conversation with {name} to the team.",
-    "TOAST_ACTION": "See alerts",
+    "TOAST_ACTION": "See in Attendance",
     "TYPES": {
       "HANDOFF": "Passed to the team",
       "CASE": "Case opened by the AI",
@@ -467,7 +454,8 @@
       "HANDOFF": "Passed to the team",
       "CASE": "Case opened by the AI",
       "BUDGET": "AI spending",
-      "CONVERSATION": "Conversation #{id}"
+      "CONVERSATION": "Conversation #{id}",
+      "WAITING": "Waiting for a person"
     },
     "CASE_NOT_TAKEN": "Case not taken yet",
     "CASE_TAKEN_BY": "Case taken by {name} on {date}",

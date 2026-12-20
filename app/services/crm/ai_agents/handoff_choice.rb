@@ -27,7 +27,12 @@ class Crm::AiAgents::HandoffChoice
   ASKED_FOR_PERSON = [
     /\b(#{(PERSON_WORDS + PERSON_PHRASES).join('|')})\b/o,
     /\b(falar|conversar|tratar)\s+com\s+(alguem|uma pessoa|outra pessoa|o responsavel|a responsavel|um especialista|uma especialista)\b/,
+    # "pode chamar alguém?", "me passa para uma pessoa"
+    /\b(chamar|chama|chame|chamem|passar|passa|passe|transferir|transfere|transfira)\s+(me\s+)?(para\s+|pra\s+)?(alguem|uma pessoa|outra pessoa)\b/,
+    # someone by name ("falar com a Maria"); the AI itself is not a person
+    /\b(falar|conversar|tratar)\s+com\s+(o|a)\s+(?!(ia|bot|robo|robozinho|assistente|inteligencia)\b)[a-z]{3,}/,
     /\b(talk|speak|chat)\s+(to|with)\s+(someone|somebody|a person|an agent|a specialist)\b/,
+    /\b(get|call|bring)\s+(me\s+)?(someone|somebody|a person)\b/,
     /\bhablar\s+con\s+(alguien|una persona|un agente)\b/
   ].freeze
 
