@@ -45,9 +45,14 @@ export const knowledgeTab = query =>
     ? query.aba
     : KNOWLEDGE_TABS.BASE;
 
-// Uso da IA: one page, two tabs (what the AI did, and what it cost). The old
-// addresses /ai-runs and /ai-usage open the right tab.
-export const ACTIVITY_TABS = { RUNS: 'execucoes', COSTS: 'custos' };
+// Uso da IA: one page, three tabs (what the AI did with customer messages,
+// what it did in the background, and what it cost). The old addresses
+// /ai-runs and /ai-usage open the right tab.
+export const ACTIVITY_TABS = {
+  RUNS: 'execucoes',
+  BACKGROUND: 'segundo-plano',
+  COSTS: 'custos',
+};
 export const activityTab = query =>
   Object.values(ACTIVITY_TABS).includes(query?.aba)
     ? query.aba

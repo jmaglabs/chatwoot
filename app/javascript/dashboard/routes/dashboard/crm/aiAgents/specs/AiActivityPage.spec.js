@@ -28,6 +28,9 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
 vi.mock('../components/AiRunsList.vue', () => ({
   default: { template: '<section data-testid="runs-stub" />' },
 }));
+vi.mock('../components/AiBackgroundRunsList.vue', () => ({
+  default: { template: '<section data-testid="background-stub" />' },
+}));
 vi.mock('../../../settings/crmAi/Index.vue', () => ({
   default: { template: '<section data-testid="costs-stub" />' },
 }));
@@ -60,15 +63,16 @@ describe('AI usage page', () => {
     });
   });
 
-  it('shows both tabs and opens the runs by default', async () => {
+  it('shows the three tabs and opens the runs by default', async () => {
     const wrapper = await mountPage();
 
     expect(wrapper.get('h1').text()).toBe('AI usage');
     expect(tabButtons(wrapper).map(button => button.text())).toEqual([
       'Runs',
+      'Background',
       'Costs and usage',
     ]);
-    expect(selected(wrapper)).toEqual(['true', 'false']);
+    expect(selected(wrapper)).toEqual(['true', 'false', 'false']);
     // A link to this same page skips the route guard: the page fills ?aba=.
     expect(router.replace).toHaveBeenCalledWith({
       query: { aba: 'execucoes' },
@@ -84,7 +88,7 @@ describe('AI usage page', () => {
     route.query = { aba: 'custos' };
     const wrapper = await mountPage();
 
-    expect(selected(wrapper)).toEqual(['false', 'true']);
+    expect(selected(wrapper)).toEqual(['false', 'false', 'true']);
     expect(router.replace).not.toHaveBeenCalled();
     expect(shows(wrapper, 'costs-stub')).toBe(true);
     expect(shows(wrapper, 'runs-stub')).toBe(false);
@@ -93,11 +97,24 @@ describe('AI usage page', () => {
     );
   });
 
+  it('opens the background work from the address', async () => {
+    route.query = { aba: 'segundo-plano' };
+    const wrapper = await mountPage();
+
+    expect(selected(wrapper)).toEqual(['false', 'true', 'false']);
+    expect(shows(wrapper, 'background-stub')).toBe(true);
+    expect(shows(wrapper, 'runs-stub')).toBe(false);
+    expect(shows(wrapper, 'costs-stub')).toBe(false);
+    expect(wrapper.get('[data-testid="activity-tab-help"]').text()).toContain(
+      'daily reading of conversations'
+    );
+  });
+
   it('keeps the chosen tab and the run filters in the address', async () => {
     route.query = { aba: 'execucoes', failures: '1' };
     const wrapper = await mountPage();
 
-    await tabButtons(wrapper)[1].trigger('click');
+    await tabButtons(wrapper)[2].trigger('click');
     // A new history step: Back returns to the other tab.
     expect(router.push).toHaveBeenCalledWith({
       query: { aba: 'custos', failures: '1' },
@@ -109,7 +126,7 @@ describe('AI usage page', () => {
     expect(shows(wrapper, 'costs-stub')).toBe(true);
 
     router.push.mockClear();
-    await tabButtons(wrapper)[1].trigger('click');
+    await tabButtons(wrapper)[2].trigger('click');
     expect(router.push).not.toHaveBeenCalled();
   });
 

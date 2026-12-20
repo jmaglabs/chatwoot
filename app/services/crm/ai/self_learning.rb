@@ -43,21 +43,16 @@ class Crm::Ai::SelfLearning
     @now = now
   end
 
-  def perform
-    return 0 unless enabled?
+  # run (CrmAiBackgroundRun, optional) gets the counts shown in Uso da IA >
+  # Em segundo plano: conversations read and suggestions of each kind.
+  def perform(run: nil)
+    @run = run
+    reason = skip_reason
+    return 0.tap { @run&.skip!(reason) } if reason
 
-    created = 0
-    cursor = @now
-    candidates.each do |conversation|
-      # A full queue or a blocked account stops here; the next run resumes from this conversation.
-      result = CrmKnowledgeSuggestion.queue_full?(@account) ? nil : analyze(conversation)
-      if result.nil? || result.account_blocked?
-        cursor = conversation.updated_at - 1.second
-        break
-      end
-      created += store(conversation, result.content) if result.ok?
-    end
+    read, created, cursor = read_candidates
     settings.update!(self_learning_checked_until: next_cursor(cursor))
+    @run&.assign_attributes(items_processed: read, items_created: created)
     created
   end
 
@@ -67,9 +62,35 @@ class Crm::Ai::SelfLearning
     @settings ||= CrmAiSetting.for(@account)
   end
 
-  def enabled?
-    settings.persisted? && settings.self_learning_enabled? &&
-      Crm::Ai::Client.account_blocked_reason(@account).nil?
+  # [conversations read, suggestions created, where the next run starts].
+  def read_candidates
+    read = created = 0
+    candidates.each do |conversation|
+      result = next_result(conversation, read)
+      return [read, created, conversation.updated_at - 1.second] if result.nil?
+
+      read += 1
+      created += store(conversation, result.content) if result.ok?
+    end
+    [read, created, @now]
+  end
+
+  # nil stops the run (a full queue or a blocked account); the next run
+  # resumes from this conversation.
+  def next_result(conversation, read)
+    if CrmKnowledgeSuggestion.queue_full?(@account)
+      @run&.skip!('queue_full') if read.zero?
+      return
+    end
+    result = analyze(conversation)
+    result unless result.account_blocked?
+  end
+
+  # Why the run cannot start (nil: it can): learning off, or the AI cannot be called.
+  def skip_reason
+    return 'off' unless settings.persisted? && settings.self_learning_enabled?
+
+    Crm::Ai::Client.account_blocked_reason(@account)&.to_s
   end
 
   # Resolved conversations with at least one public reply written by a
@@ -171,6 +192,7 @@ class Crm::Ai::SelfLearning
       next false if title_taken?(item[:title])
 
       known_titles << item[:title]
+      @run&.add_detail(:knowledge)
       CrmKnowledgeSuggestion.create!(account: @account, source_conversation: conversation, **item)
     end
   end
@@ -180,6 +202,7 @@ class Crm::Ai::SelfLearning
       next false if known_facts.size >= CrmCompanyMemory::MAX_PER_ACCOUNT || known_facts.any? { |known| known.casecmp?(fact) }
 
       known_facts << fact
+      @run&.add_detail(:company_memory)
       CrmKnowledgeSuggestion.create!(account: @account, kind: 'company_memory', source_conversation: conversation, content: fact)
     end
   end
@@ -191,6 +214,7 @@ class Crm::Ai::SelfLearning
       next false if @known_memories.any? { |known| known.casecmp?(memory) }
 
       @known_memories << memory
+      @run&.add_detail(:contact_memory)
       CrmKnowledgeSuggestion.create!(account: @account, kind: 'contact_memory', contact: conversation.contact,
                                      source_conversation: conversation, content: memory)
     end

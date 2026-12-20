@@ -54,6 +54,16 @@ FactoryBot.define do
     latency_ms { 500 }
   end
 
+  factory :crm_ai_background_run do
+    account
+    kind { 'self_learning' }
+    status { 'ok' }
+    started_at { 10.minutes.ago }
+    finished_at { 9.minutes.ago }
+    items_processed { 4 }
+    items_created { 1 }
+  end
+
   factory :crm_ai_run do
     conversation
     account { conversation.account }

@@ -4,10 +4,12 @@
     "INTRO": "What the AI did in conversations and what it cost.",
     "TABS": {
       "RUNS": "Runs",
+      "BACKGROUND": "Background",
       "COSTS": "Costs and usage"
     },
     "HELP": {
       "RUNS": "What the AI did with each customer message, why it failed and what to do. Conversations a person already had are not here.",
+      "BACKGROUND": "AI work that is not a customer reply: the daily reading of conversations for learnings, reviews, classifications and suggestions. With start, end, items, tokens and cost.",
       "COSTS": "How much the AI spent this month, the latest calls and an optional monthly limit."
     }
   },
@@ -339,6 +341,82 @@
         "WHAT": "A tool of another system failed or did not answer in time. The agent told the customer and called a person.",
         "DO": "Answer this conversation. Then open the tool and use Test to see what happened."
       }
+    }
+  },
+  "CRM_AI_BACKGROUND": {
+    "LOAD_ERROR": "Could not load the background runs.",
+    "REFRESH": "Refresh",
+    "EMPTY": "No background runs in this period.",
+    "EMPTY_HINT": "The daily reading of conversations for learnings, the review of what the AI could not solve, classifications and reply suggestions for the team show up here.",
+    "FILTER": {
+      "KIND": "Type",
+      "ALL_KINDS": "All types",
+      "DAY": "Day",
+      "PERIOD": "Period",
+      "CLEAR_DAY": "See all days"
+    },
+    "KINDS": {
+      "SELF_LEARNING": "Reading conversations for learnings",
+      "INSTRUCTION_COACH": "Review of what the AI could not solve",
+      "DAILY_AUDIT": "Service audit",
+      "WEB_SEARCH": "Web searches",
+      "CONVERSATION_CLASSIFIER": "Conversation label and priority",
+      "CLASSIFY_REPLY": "Follow-up replies",
+      "REPLY_SUGGESTION": "Reply suggestions for the team",
+      "SETUP_ASSISTANT": "Initial setup",
+      "TEST": "Agent tests",
+      "OTHER": "Other AI work ({kind})"
+    },
+    "SUMMARY": {
+      "READ": "Read {n} conversations | Read {n} conversation | Read {n} conversations",
+      "SUGGESTED": "and suggested no learnings | and suggested {n} learning | and suggested {n} learnings",
+      "REVIEWED": "Reviewed {n} conversations the AI could not solve | Reviewed {n} conversation the AI could not solve | Reviewed {n} conversations the AI could not solve",
+      "INSTRUCTIONS": "and suggested no instructions | and suggested {n} instruction | and suggested {n} instructions",
+      "AUDITED": "Rated {n} conversations | Rated {n} conversation | Rated {n} conversations",
+      "SEARCHED": "Made {n} web searches | Made {n} web search | Made {n} web searches",
+      "ITEMS": "{n} items | {n} item | {n} items"
+    },
+    "GROUPED": {
+      "CONVERSATION_CLASSIFIER": "Suggested label and priority for {n} conversations | Suggested label and priority for {n} conversation | Suggested label and priority for {n} conversations",
+      "CLASSIFY_REPLY": "Classified {n} follow-up replies | Classified {n} follow-up reply | Classified {n} follow-up replies",
+      "REPLY_SUGGESTION": "Suggested {n} replies for the team | Suggested {n} reply for the team | Suggested {n} replies for the team",
+      "SETUP_ASSISTANT": "Helped with the initial setup ({n} calls) | Helped with the initial setup ({n} call) | Helped with the initial setup ({n} calls)",
+      "TEST": "Agent tests: {n} calls | Agent tests: {n} call | Agent tests: {n} calls",
+      "SELF_LEARNING": "Read {n} conversations for learnings | Read {n} conversation for learnings | Read {n} conversations for learnings",
+      "INSTRUCTION_COACH": "Reviewed {n} conversations the AI could not solve | Reviewed {n} conversation the AI could not solve | Reviewed {n} conversations the AI could not solve",
+      "OTHER": "{n} calls | {n} call | {n} calls",
+      "WHEN": "{day}, from {first} to {last}",
+      "NOTE": "Sum of the day's calls, made one at a time."
+    },
+    "STATUS": {
+      "OK": "Ok",
+      "ERROR": "Error",
+      "SKIPPED": "Skipped",
+      "RUNNING": "Working"
+    },
+    "SKIP": {
+      "OFF": "The daily learning is off.",
+      "NOTHING_NEW": "There was nothing new to read.",
+      "QUEUE_FULL": "50 suggestions are already waiting for review. Approve or discard some in AI knowledge.",
+      "OVER_BUDGET": "The monthly AI limit was reached.",
+      "DISABLED": "The AI is off in this account.",
+      "PROVIDER_MISSING": "The AI key is missing.",
+      "LIMIT_REACHED": "The daily item limit was reached.",
+      "OTHER": "Reason: {reason}"
+    },
+    "FAILED_CALLS": "{n} calls failed | {n} call failed | {n} calls failed",
+    "WHEN": "{start} to {end}",
+    "STARTED": "Started {start}",
+    "DURATION": {
+      "SECONDS": "{seconds} s",
+      "MINUTES": "{minutes} min {seconds} s",
+      "HOURS": "{hours} h {minutes} min"
+    },
+    "NUMBERS": "{items} · {tokens} tokens · {cost}",
+    "ITEMS": "{n} items processed | {n} item processed | {n} items processed",
+    "LINKS": {
+      "SUGGESTIONS": "See suggestions to approve",
+      "COSTS": "See costs and limit"
     }
   }
 }

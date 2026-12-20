@@ -36,12 +36,18 @@ class Crm::Ai::InstructionCoach
     @now = now
   end
 
-  def perform
-    return 0 unless enabled?
+  # run (CrmAiBackgroundRun, optional) gets the counts shown in Uso da IA >
+  # Em segundo plano: conversations reviewed and instructions suggested.
+  def perform(run: nil)
+    unless enabled?
+      run&.skip!(settings.persisted? && settings.self_learning_enabled? ? Crm::Ai::Client.account_blocked_reason(@account).to_s : 'off')
+      return 0
+    end
 
     @created = 0
     @calls = 0
     candidates.each { |handoff| break unless review(handoff) }
+    run&.assign_attributes(items_processed: @calls, items_created: @created)
     @created
   end
 

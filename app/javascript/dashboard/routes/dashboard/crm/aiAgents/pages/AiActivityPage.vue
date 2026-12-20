@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import AiBackgroundRunsList from '../components/AiBackgroundRunsList.vue';
 import AiPageTabs from '../components/AiPageTabs.vue';
 import AiRunsList from '../components/AiRunsList.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
@@ -11,6 +12,8 @@ import { ACTIVITY_TABS, ROUTES, activityTab } from '../helpers';
 
 // Agente de IA > Uso da IA. Two views of the same work, one page:
 // - Execuções: what the AI did with each customer message and why it failed.
+// - Em segundo plano: AI work that is not a customer reply (daily learning,
+//   reviews, classifications), with start, end, items, tokens and cost.
 // - Custos e uso: what the AI spent and the optional monthly limit.
 // Both tabs are for administrators, like the whole page (route meta).
 const { t } = useI18n();
@@ -22,6 +25,11 @@ const tabs = computed(() => [
     key: ACTIVITY_TABS.RUNS,
     label: t('CRM_AI_ACTIVITY.TABS.RUNS'),
     help: t('CRM_AI_ACTIVITY.HELP.RUNS'),
+  },
+  {
+    key: ACTIVITY_TABS.BACKGROUND,
+    label: t('CRM_AI_ACTIVITY.TABS.BACKGROUND'),
+    help: t('CRM_AI_ACTIVITY.HELP.BACKGROUND'),
   },
   {
     key: ACTIVITY_TABS.COSTS,
@@ -76,6 +84,7 @@ watch(
       {{ activeTab.help }}
     </p>
     <AiRunsList v-if="activeKey === ACTIVITY_TABS.RUNS" />
+    <AiBackgroundRunsList v-else-if="activeKey === ACTIVITY_TABS.BACKGROUND" />
     <CrmAiCosts v-else />
   </CrmPageLayout>
 </template>

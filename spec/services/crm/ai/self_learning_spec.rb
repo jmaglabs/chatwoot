@@ -38,6 +38,28 @@ RSpec.describe Crm::Ai::SelfLearning do
     expect(setting.reload.self_learning_checked_until).to eq(now)
   end
 
+  it 'gives its background run the conversations read and the suggestions of each kind' do
+    resolved_conversation
+    resolved_conversation(at: now - 1.hour)
+    allow(client).to receive(:chat).and_return(
+      answer({ title: 'Trocas', content: 'Até 30 dias com a nota fiscal.' }, company: ['Abrimos às 9h.']),
+      answer
+    )
+    run = CrmAiBackgroundRun.new(account: account, kind: 'self_learning', started_at: now)
+
+    expect(described_class.new(account, now: now).perform(run: run)).to eq(2)
+    expect(run).to have_attributes(items_processed: 2, items_created: 2, details: { 'knowledge' => 1, 'company_memory' => 1 })
+  end
+
+  it 'tells its background run why it did not start' do
+    setting.update!(self_learning_enabled: false)
+    run = CrmAiBackgroundRun.new(account: account, kind: 'self_learning', started_at: now)
+
+    described_class.new(account, now: now).perform(run: run)
+
+    expect(run.skip_reason).to eq('off')
+  end
+
   it 'does nothing while self-learning is off' do
     setting.update!(self_learning_enabled: false)
     resolved_conversation
