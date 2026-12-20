@@ -19,12 +19,12 @@ import CallLogCards from './CallLogCards.vue';
 
 // Rows of the "Ligações" page: the table where it fits, short cards in days on a
 // phone. Order and loading are attributes of ListingTable and go straight to it.
-defineOptions({ inheritAttrs: false });
 const props = defineProps({
   calls: { type: Array, required: true },
   activeSort: { type: String, default: '' },
   isLoading: { type: Boolean, default: false },
 });
+defineOptions({ inheritAttrs: false });
 
 // The same width as the compact list of ListingTable.
 const CARDS_BELOW = 880;

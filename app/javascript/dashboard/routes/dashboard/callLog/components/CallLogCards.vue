@@ -50,7 +50,8 @@ const dayInYearOf = computed(() =>
 
 const dayLabel = date => {
   const relative = relativeDay(date);
-  if (relative) return t(`CALL_LOG.DAYS.${relative}`);
+  if (relative === 'TODAY') return t('CALL_LOG.DAYS.TODAY');
+  if (relative === 'YESTERDAY') return t('CALL_LOG.DAYS.YESTERDAY');
   const sameYear = date.getFullYear() === new Date().getFullYear();
   return sameYear ? dayOf.value(date) : dayInYearOf.value(date);
 };
