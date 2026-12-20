@@ -71,6 +71,13 @@ const submenuBackground = computed(() =>
     : 'bg-n-alpha-3 backdrop-blur-[100px]'
 );
 
+// Each menu row has a blur, so later rows paint over a submenu that opens
+// under its item. Lift the open item above its siblings.
+const itemLayer = computed(() => {
+  if (!opensBelowItem.value) return '';
+  return isOpenByTap.value ? 'z-20' : 'hover:z-20';
+});
+
 const submenuPosition = computed(() => [
   verticalPosition.value,
   horizontalPosition.value,
@@ -83,7 +90,10 @@ const submenuPosition = computed(() => [
   <div
     ref="menuRef"
     class="text-n-slate-12 menu-with-submenu min-width-calc w-full p-1 flex items-center h-7 rounded-md relative bg-n-alpha-3/50 backdrop-blur-[100px] justify-between hover:bg-n-brand/10 cursor-pointer dark:hover:bg-n-solid-3"
-    :class="!subMenuAvailable ? 'opacity-50 cursor-not-allowed' : ''"
+    :class="[
+      !subMenuAvailable ? 'opacity-50 cursor-not-allowed' : '',
+      itemLayer,
+    ]"
     @click="toggleByTap"
   >
     <div class="flex items-center h-4">
