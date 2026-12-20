@@ -294,6 +294,10 @@
       "CAMPAIGNS": "Campaigns",
       "REPORTS": "Reports",
       "SERVICE_REPORTS": "Service"
+    },
+    "EMPTY": {
+      "TEXT": "Your access does not include any screen of this group. If you need one, ask an administrator of the account.",
+      "BACK": "Go to conversations"
     }
   }
 }

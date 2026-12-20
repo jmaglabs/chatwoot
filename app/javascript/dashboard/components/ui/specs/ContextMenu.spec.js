@@ -40,4 +40,37 @@ describe('ContextMenu', () => {
 
     expect(wrapper.emitted('close')).toBeUndefined();
   });
+
+  it('closes on Escape inside the menu, without passing the key on', async () => {
+    const wrapper = mountMenu();
+    const onDocument = vi.fn();
+    document.addEventListener('keydown', onDocument);
+
+    await wrapper.find('.inside').trigger('keydown', { key: 'Escape' });
+
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    expect(onDocument).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', onDocument);
+    wrapper.unmount();
+  });
+
+  it('closes on Escape when the focus is outside the menu', async () => {
+    const wrapper = mountMenu({ closeOnFocusOut: false });
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('ignores other keys', async () => {
+    const wrapper = mountMenu();
+
+    await wrapper.find('.inside').trigger('keydown', { key: 'Enter' });
+
+    expect(wrapper.emitted('close')).toBeUndefined();
+    wrapper.unmount();
+  });
 });

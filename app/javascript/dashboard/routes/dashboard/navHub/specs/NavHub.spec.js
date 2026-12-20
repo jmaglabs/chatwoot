@@ -27,6 +27,11 @@ const buildRouter = () =>
     history: createMemoryHistory(),
     routes: [
       {
+        path: '/app/accounts/:accountId/dashboard',
+        name: 'home',
+        component: page,
+      },
+      {
         path: '/app/accounts/:accountId/hub/:hub',
         name: 'nav_hub',
         component: page,
@@ -121,6 +126,19 @@ describe('NavHub', () => {
     // agent_bots is not registered in this router: never a dead link.
     expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.BOTS.TITLE);
     expect(wrapper.find('[data-hub-section="AI_BUILD"]').exists()).toBe(false);
+  });
+
+  it('tells who can open no screen of the group why, with a way back', async () => {
+    const agent = await mountHub({ isAdmin: false });
+    const empty = agent.find('[data-hub-empty]');
+    expect(empty.exists()).toBe(true);
+    expect(empty.text()).toContain(en.NAV_HUB.EMPTY.TEXT);
+    expect(empty.find('a').attributes('href')).toBe(
+      '/app/accounts/7/dashboard'
+    );
+    expect(empty.find('a').text()).toBe(en.NAV_HUB.EMPTY.BACK);
+    const admin = await mountHub();
+    expect(admin.find('[data-hub-empty]').exists()).toBe(false);
   });
 
   it('lists the follow-ups in the CRM hub, out of the AI hub', async () => {

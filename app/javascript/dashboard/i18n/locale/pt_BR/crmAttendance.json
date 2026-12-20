@@ -10,6 +10,10 @@
       "LATE": "Atrasadas",
       "HISTORY": "Histórico"
     },
+    "TABS_SCROLL": {
+      "BEFORE": "Abas anteriores",
+      "AFTER": "Mais abas"
+    },
     "EMPTY": {
       "QUEUE": "Ninguém está esperando uma pessoa e a IA não passou nada para a equipe.",
       "AUTOMATIC": "Nenhuma conversa está sendo respondida por uma IA agora.",

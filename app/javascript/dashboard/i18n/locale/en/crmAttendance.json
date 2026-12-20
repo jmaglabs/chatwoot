@@ -10,6 +10,10 @@
       "LATE": "Late",
       "HISTORY": "History"
     },
+    "TABS_SCROLL": {
+      "BEFORE": "Previous tabs",
+      "AFTER": "More tabs"
+    },
     "EMPTY": {
       "QUEUE": "Nobody is waiting for a person and the AI passed nothing to the team.",
       "AUTOMATIC": "No conversation is being answered by an AI right now.",
