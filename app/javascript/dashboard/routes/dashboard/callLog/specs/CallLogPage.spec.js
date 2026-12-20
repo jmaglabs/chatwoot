@@ -194,17 +194,103 @@ describe('CallLogPage', () => {
     expect(cells.flatMap(([, ...others]) => others).join()).not.toContain('#');
   });
 
-  it('shows the number once, on top of the call, where there are no columns', async () => {
-    listWidth.value = 340;
-    await visit('/calls');
-    const items = byTestId('listing-compact').findAll('li');
-    expect(items.map(item => item.text().match(/#\d+/g))).toEqual([
-      ['#12'],
-      ['#11'],
-      ['#10'],
-    ]);
-    expect(items[0].text()).toMatch(/^#12/);
-    expect(items[0].text()).not.toContain('Nº');
+  describe('on a phone', () => {
+    const cards = () => byTestId('call-log-cards').findAll('li');
+    const daysShown = () =>
+      wrapper.findAll('[data-testid="call-log-day"]').map(day => day.text());
+    // 2026-12-18 15:00 UTC is "today" of these tests.
+    const at = text => new Date(text).getTime() / 1000;
+
+    beforeEach(() => {
+      listWidth.value = 340;
+    });
+
+    it('shows each call in a short card, with one number only', async () => {
+      CallLogsAPI.get.mockResolvedValue(
+        answer([
+          call({ created_at: at('2026-12-18T14:05:00') }),
+          { ...missed, created_at: at('2026-12-18T09:30:00') },
+        ])
+      );
+      await visit('/calls');
+      expect(wrapper.find('table').exists()).toBe(false);
+      const [answered, lost] = cards().map(card => card.text());
+
+      expect(answered).toMatch(
+        /^MSLigação recebida\s*Maria Souza\s*14:05\s*#12/
+      );
+      expect(answered).toContain('Atendida');
+      expect(answered).toContain('1:15');
+      expect(answered).toContain('WhatsApp Vendas');
+      expect(answered).toContain('Atendente: Ana Lima');
+      expect(answered).toContain('Ouvir');
+      // The number of the contact is in the contact, not in the card.
+      expect(answered).not.toContain('+5511900001111');
+      expect(answered).not.toContain('2026');
+      // Without a contact the number is the name, once.
+      expect(lost.split('+5521900002222')).toHaveLength(2);
+      expect(lost).toContain('Perdida');
+      expect(lost).not.toContain('Atendente');
+      expect(lost).not.toContain('Ouvir');
+    });
+
+    it('puts the calls in days instead of the date in each card', async () => {
+      CallLogsAPI.get.mockResolvedValue(
+        answer([
+          call({ id: 'a', created_at: at('2026-12-18T14:05:00') }),
+          call({ id: 'b', created_at: at('2026-12-18T08:00:00') }),
+          call({ id: 'c', created_at: at('2026-12-17T20:10:00') }),
+          call({ id: 'd', created_at: at('2026-12-02T10:00:00') }),
+          call({ id: 'e', created_at: at('2025-11-30T10:00:00') }),
+        ])
+      );
+      await visit('/calls');
+      expect(daysShown()).toEqual([
+        'Hoje',
+        'Ontem',
+        '2 de dez.',
+        '30 de nov. de 2025',
+      ]);
+      expect(cards()).toHaveLength(5);
+      expect(cards()[2].text()).toContain('20:10');
+    });
+
+    it('shows the day in each card when the order is not by time', async () => {
+      CallLogsAPI.get.mockResolvedValue(
+        answer([call({ created_at: at('2026-12-17T20:10:00') })])
+      );
+      await visit('/calls');
+      expect(daysShown()).toEqual(['Ontem']);
+      await byTestId('call-log-sort').get('select').setValue('-duration');
+      await flushPromises();
+      expect(lastRequest()).toMatchObject({ sort: '-duration' });
+      expect(daysShown()).toEqual([]);
+      expect(cards()[0].text()).toMatch(/17 de dez\.,? 20:10/);
+    });
+
+    it('opens the conversation from the card and the audio inside it', async () => {
+      URL.createObjectURL = vi.fn(() => 'blob:call');
+      URL.revokeObjectURL = vi.fn();
+      vi.spyOn(WhatsappVoiceCallsAPI, 'recording').mockResolvedValue({
+        data: new Blob(),
+      });
+      CallLogsAPI.get.mockResolvedValue(answer([call(), missed]));
+      await visit('/calls');
+      const push = vi.spyOn(router, 'push');
+
+      await cards()[1].trigger('click');
+      expect(push).not.toHaveBeenCalled();
+      await byTestId('call-log-open-recording').trigger('click');
+      await flushPromises();
+      expect(push).not.toHaveBeenCalled();
+      expect(cards()[0].find('audio').exists()).toBe(true);
+
+      await cards()[0].trigger('click');
+      expect(push.mock.calls[0][0]).toMatchObject({
+        name: 'inbox_conversation',
+        params: { conversation_id: 42 },
+      });
+    });
   });
 
   it('opens the audio and the text below the call, one call at a time', async () => {

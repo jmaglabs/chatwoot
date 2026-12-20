@@ -33,6 +33,10 @@
       "UNKNOWN": "Unknown caller",
       "AGENT": "Agent: {name}"
     },
+    "DAYS": {
+      "TODAY": "Today",
+      "YESTERDAY": "Yesterday"
+    },
     "KINDS": {
       "INBOUND": "Call received",
       "OUTBOUND": "Call made",

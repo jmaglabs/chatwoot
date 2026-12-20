@@ -8,6 +8,8 @@ import SituationTabs from './SituationTabs.vue';
 
 // Frame of a list page: header, quick filter, marked rows, the rows with their own scroll
 // and the pages. Slots: header, filters, bulk-actions, empty and default (the table).
+// With `scrollsAsPageOnPhone`, a phone scrolls the whole page instead, so the pages come
+// after the last row and nothing is cut by a small box.
 defineProps({
   type: { type: String, default: 'CONTACT' }, // CONTACT or COMPANY
   situations: { type: Array, default: () => [] }, // none: the page has its own filter
@@ -21,6 +23,7 @@ defineProps({
   canRetry: { type: Boolean, default: true },
   emptyMessage: { type: String, default: '' },
   canClear: { type: Boolean, default: false },
+  scrollsAsPageOnPhone: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['retry', 'clear']);
@@ -32,7 +35,10 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <section class="flex flex-col w-full h-full min-w-0 bg-n-surface-1">
+  <section
+    class="flex flex-col w-full h-full min-w-0 bg-n-surface-1"
+    :class="{ 'max-md:overflow-y-auto': scrollsAsPageOnPhone }"
+  >
     <div class="relative z-20 shrink-0">
       <slot name="header" />
     </div>
@@ -56,7 +62,12 @@ const { t } = useI18n();
         <slot name="bulk-actions" />
       </ListingBulkBar>
     </div>
-    <main class="flex-1 min-h-0 px-4 overflow-auto sm:px-6">
+    <main
+      class="flex-1 min-h-0 px-4 overflow-auto sm:px-6"
+      :class="{
+        'max-md:flex-none max-md:overflow-visible': scrollsAsPageOnPhone,
+      }"
+    >
       <ListingState
         v-if="isFirstLoad || error"
         :is-loading="isFirstLoad"

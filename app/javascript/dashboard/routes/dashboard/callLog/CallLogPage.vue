@@ -111,6 +111,7 @@ useEmitter(TWILIO_VOICE_CALL_EVENTS.UPDATED, refresh);
     :error="error"
     :empty-message="emptyMessage"
     :can-clear="canClear"
+    scrolls-as-page-on-phone
     @retry="reload"
     @clear="clearEverything"
   >
