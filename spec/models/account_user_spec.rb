@@ -18,6 +18,21 @@ RSpec.describe AccountUser do
         email_support_case_opened?: true, email_support_case_stale?: true, push_support_case_opened?: true, push_support_case_stale?: true
       )
     end
+
+    it 'keeps the setting when the user is removed and added back before the cleanup job runs' do
+      user = account_user.user
+      account = account_user.account
+      account_user.destroy!
+      create(:account_user, account: account, user: user)
+
+      perform_enqueued_jobs(only: Agents::DestroyJob)
+
+      expect(user.notification_settings.find_by(account_id: account.id)).to have_attributes(email_conversation_assignment?: true)
+    end
+
+    it 'enqueues the cleanup only after the removal is committed' do
+      expect { account_user.destroy! }.to have_enqueued_job(Agents::DestroyJob).with(account_user.account, account_user.user)
+    end
   end
 
   describe 'work preferences' do

@@ -23,6 +23,7 @@ RSpec.describe Agents::DestroyJob do
 
   describe '#perform' do
     it 'remove inboxes, teams, and conversations when removed from account' do
+      user.account_users.find_by(account: account).destroy!
       described_class.perform_now(account, user)
 
       user.reload
@@ -30,6 +31,15 @@ RSpec.describe Agents::DestroyJob do
       expect(user.inboxes.length).to eq 0
       expect(user.notification_settings.length).to eq 0
       expect(user.assigned_conversations.where(account: account).length).to eq 0
+    end
+
+    it 'keeps the notification setting when the user was added back before the job ran' do
+      setting = user.notification_settings.find_by(account_id: account.id)
+
+      described_class.perform_now(account, user)
+
+      expect(setting.reload).to be_persisted
+      expect(user.notification_settings.where(account_id: account.id).count).to eq 1
     end
 
     it 'removes the agent from CRM funnels and frees their cards' do

@@ -32,4 +32,32 @@ class NotificationSetting < ApplicationRecord
 
   has_flags EMAIL_NOTIFICATION_FLAGS.merge(column: 'email_flags').merge(DEFAULT_QUERY_SETTING)
   has_flags PUSH_NOTIFICATION_FLAGS.merge(column: 'push_flags').merge(DEFAULT_QUERY_SETTING)
+
+  # What a new member gets: assignment, plus the cases the AI opens for the team (Crm::SupportCases::NotifyTeamJob).
+  DEFAULT_EMAIL_FLAGS = %i[email_conversation_assignment email_support_case_opened email_support_case_stale].freeze
+  DEFAULT_PUSH_FLAGS = %i[push_conversation_assignment push_support_case_opened push_support_case_stale].freeze
+
+  # The member's setting in the account, created with the defaults when it is missing (old data, or a removal job
+  # that ran after the user was added back). Nil when the user does not belong to the account any more.
+  def self.for_member(user, account)
+    user.notification_settings.find_by(account_id: account.id) || create_default_for(user, account)
+  end
+
+  def self.create_default_for(user, account)
+    return unless AccountUser.exists?(account_id: account.id, user_id: user.id)
+
+    transaction(requires_new: true) do
+      setting = new(user: user, account: account)
+      setting.apply_defaults
+      setting.save!
+      setting
+    end
+  rescue ActiveRecord::RecordNotUnique
+    user.notification_settings.find_by(account_id: account.id)
+  end
+
+  def apply_defaults
+    self.selected_email_flags = DEFAULT_EMAIL_FLAGS
+    self.selected_push_flags = DEFAULT_PUSH_FLAGS
+  end
 end

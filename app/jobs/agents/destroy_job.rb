@@ -26,6 +26,9 @@ class Agents::DestroyJob < ApplicationJob
   end
 
   def destroy_notification_setting(account, user)
+    # Removed and added back before this job ran: the new membership owns the setting.
+    return if AccountUser.exists?(account_id: account.id, user_id: user.id)
+
     setting = user.notification_settings.find_by(account_id: account.id)
     setting&.destroy!
   end
