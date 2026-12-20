@@ -203,7 +203,7 @@
           {
             "name": "types",
             "in": "query",
-            "description": "Filter entries by the type of the audited record",
+            "description": "Filter entries by the type of the audited record. User also lists the older super admin sign ins; Other lists every type without a filter of its own.",
             "required": false,
             "schema": {
               "type": "array",
@@ -46866,6 +46866,17 @@
           "user_type": {
             "type": "string",
             "description": "The type of user who performed the action"
+          },
+          "user_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "super_admin",
+              null
+            ],
+            "description": "super_admin when the author is a platform administrator, so the panel can name them when they are not an agent of the account. Null otherwise; a null user_id means the system made the change."
           },
           "username": {
             "type": "string",
