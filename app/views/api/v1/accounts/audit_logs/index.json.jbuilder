@@ -8,6 +8,8 @@ json.audit_logs @audit_logs do |audit|
   json.associated_type audit.associated_type
   json.user_id audit.user_id
   json.user_type audit.user_type
+  # Quem fez, quando não é um agente da conta: o painel mostra "Super Admin" (sem o nome) ou "Sistema" (sem autor).
+  json.user_kind audit.user.is_a?(SuperAdmin) ? 'super_admin' : nil
   json.action audit.action
   json.audited_changes audit.audited_changes
   json.remote_address audit.remote_address

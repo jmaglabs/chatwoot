@@ -40,6 +40,7 @@ const translationKeys = {
   'accountuser:update:self': `AUDIT_LOGS.ACCOUNT_USER.EDIT.SELF`,
   'accountuser:update:other': `AUDIT_LOGS.ACCOUNT_USER.EDIT.OTHER`,
   'accountuser:update:deleted': `AUDIT_LOGS.ACCOUNT_USER.EDIT.DELETED`,
+  'accountuser:destroy': `AUDIT_LOGS.ACCOUNT_USER.REMOVE`,
   'inboxmember:create': `AUDIT_LOGS.INBOX_MEMBER.ADD`,
   'inboxmember:destroy': `AUDIT_LOGS.INBOX_MEMBER.REMOVE`,
   // AI agents that answer in an inbox.
@@ -49,6 +50,7 @@ const translationKeys = {
   'crmairouterinbox:destroy': `AUDIT_LOGS.CRM_AI_ROUTER_INBOX.REMOVE`,
   'teammember:create': `AUDIT_LOGS.TEAM_MEMBER.ADD`,
   'teammember:destroy': `AUDIT_LOGS.TEAM_MEMBER.REMOVE`,
+  'account:create': `AUDIT_LOGS.ACCOUNT.ADD`,
   'account:update': `AUDIT_LOGS.ACCOUNT.EDIT`,
   'account:update:bots_private_notes:on': `AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_ON`,
   'account:update:bots_private_notes:off': `AUDIT_LOGS.ACCOUNT.BOTS_PRIVATE_NOTES_OFF`,
@@ -90,7 +92,26 @@ const translationKeys = {
   'crmgoal:create': `AUDIT_LOGS.CRM_GOAL.ADD`,
   'crmgoal:update': `AUDIT_LOGS.CRM_GOAL.EDIT`,
   'crmgoal:destroy': `AUDIT_LOGS.CRM_GOAL.DELETE`,
+  // Chatbots (flows) and the inboxes they answer in.
+  'crmchatbot:create': `AUDIT_LOGS.CRM_CHATBOT.ADD`,
+  'crmchatbot:update': `AUDIT_LOGS.CRM_CHATBOT.EDIT`,
+  'crmchatbot:destroy': `AUDIT_LOGS.CRM_CHATBOT.DELETE`,
+  'crmchatbotinbox:create': `AUDIT_LOGS.CRM_CHATBOT_INBOX.ADD`,
+  'crmchatbotinbox:update': `AUDIT_LOGS.CRM_CHATBOT_INBOX.EDIT`,
+  'crmchatbotinbox:destroy': `AUDIT_LOGS.CRM_CHATBOT_INBOX.REMOVE`,
+  // Tools the AI agents can call (never the URL or the secret on screen).
+  'crmaitool:create': `AUDIT_LOGS.CRM_AI_TOOL.ADD`,
+  'crmaitool:update': `AUDIT_LOGS.CRM_AI_TOOL.EDIT`,
+  'crmaitool:destroy': `AUDIT_LOGS.CRM_AI_TOOL.DELETE`,
 };
+
+// Any other event still says who did what, so no line is ever blank.
+const GENERIC_KEYS = {
+  create: `AUDIT_LOGS.GENERIC.ADD`,
+  update: `AUDIT_LOGS.GENERIC.EDIT`,
+  destroy: `AUDIT_LOGS.GENERIC.DELETE`,
+};
+const GENERIC_OTHER_KEY = `AUDIT_LOGS.GENERIC.OTHER`;
 
 function extractAttrChange(attrChange) {
   if (Array.isArray(attrChange)) {
@@ -120,21 +141,40 @@ export function extractChangedAccountUserValues(auditedChanges) {
   return { changes, values };
 }
 
-function getAgentName(userId, agentList) {
-  if (userId === null) {
-    return 'System';
+// Who made a change that is not an agent of the account: kind is 'system'
+// (no author), 'super_admin' or 'removed' (a user no longer in the account).
+const defaultActorLabel = (kind, userId) =>
+  ({ system: 'System', super_admin: 'Super Admin' })[kind] ?? userId;
+
+function getAgentName(
+  userId,
+  agentList,
+  actorLabel = defaultActorLabel,
+  userKind = null
+) {
+  if (userId === null || userId === undefined) {
+    return actorLabel('system', userId);
   }
 
-  const agentName = agentList.find(agent => agent.id === userId)?.name;
+  const agentName = (agentList || []).find(agent => agent.id === userId)?.name;
+  if (agentName) return agentName;
 
-  // If agent does not exist(removed/deleted), return userId
-  return agentName || userId;
+  return actorLabel(
+    userKind === 'super_admin' ? 'super_admin' : 'removed',
+    userId
+  );
 }
 
-function handleAccountUserCreate(auditLogItem, translationPayload, agentList) {
+function handleAccountUserCreate(
+  auditLogItem,
+  translationPayload,
+  agentList,
+  actorLabel
+) {
   translationPayload.invitee = getAgentName(
     auditLogItem.audited_changes.user_id,
-    agentList
+    agentList,
+    actorLabel
   );
 
   const roleKey = auditLogItem.audited_changes.role;
@@ -143,11 +183,17 @@ function handleAccountUserCreate(auditLogItem, translationPayload, agentList) {
   return translationPayload;
 }
 
-function handleAccountUserUpdate(auditLogItem, translationPayload, agentList) {
+function handleAccountUserUpdate(
+  auditLogItem,
+  translationPayload,
+  agentList,
+  actorLabel
+) {
   if (auditLogItem.user_id !== auditLogItem.auditable?.user_id) {
     translationPayload.user = getAgentName(
       auditLogItem.auditable?.user_id,
-      agentList
+      agentList,
+      actorLabel
     );
   }
 
@@ -161,10 +207,15 @@ function handleAccountUserUpdate(auditLogItem, translationPayload, agentList) {
   return translationPayload;
 }
 
-function setUserInPayload(auditLogItem, translationPayload, agentList) {
-  const userIdChange = auditLogItem.audited_changes.user_id;
-  if (userIdChange && userIdChange !== undefined) {
-    translationPayload.user = getAgentName(userIdChange, agentList);
+function setUserInPayload(
+  auditLogItem,
+  translationPayload,
+  agentList,
+  actorLabel
+) {
+  const userIdChange = extractAttrChange(auditLogItem.audited_changes.user_id);
+  if (userIdChange) {
+    translationPayload.user = getAgentName(userIdChange, agentList, actorLabel);
   }
   return translationPayload;
 }
@@ -183,12 +234,18 @@ function setInboxIdInPayload(auditLogItem, translationPayload) {
   return translationPayload;
 }
 
-function handleInboxTeamMember(auditLogItem, translationPayload, agentList) {
+function handleInboxTeamMember(
+  auditLogItem,
+  translationPayload,
+  agentList,
+  actorLabel
+) {
   if (auditLogItem.audited_changes) {
     translationPayload = setUserInPayload(
       auditLogItem,
       translationPayload,
-      agentList
+      agentList,
+      actorLabel
     );
     translationPayload = setTeamIdInPayload(auditLogItem, translationPayload);
     translationPayload = setInboxIdInPayload(auditLogItem, translationPayload);
@@ -200,14 +257,35 @@ function handleAccountUser(
   auditLogItem,
   translationPayload,
   agentList,
-  action
+  action,
+  actorLabel
 ) {
   if (action === 'create') {
-    return handleAccountUserCreate(auditLogItem, translationPayload, agentList);
+    return handleAccountUserCreate(
+      auditLogItem,
+      translationPayload,
+      agentList,
+      actorLabel
+    );
   }
 
   if (action === 'update') {
-    return handleAccountUserUpdate(auditLogItem, translationPayload, agentList);
+    return handleAccountUserUpdate(
+      auditLogItem,
+      translationPayload,
+      agentList,
+      actorLabel
+    );
+  }
+
+  // Agent removed from the account: the record is gone, its user_id stays in the changes.
+  if (action === 'destroy' && auditLogItem.audited_changes) {
+    return setUserInPayload(
+      auditLogItem,
+      translationPayload,
+      agentList,
+      actorLabel
+    );
   }
 
   return translationPayload;
@@ -254,13 +332,21 @@ const isReplyLimitChange = (auditableType, action, changes) =>
   action === 'update' &&
   Array.isArray(changes?.ai_reply_limit);
 
+// actorLabel(kind, userId): the name shown for 'system', 'super_admin' or a
+// 'removed' user; the page passes the translated labels.
 export function generateTranslationPayload(
   auditLogItem,
   agentList,
-  moduleName = name => name
+  moduleName = name => name,
+  actorLabel = defaultActorLabel
 ) {
   let translationPayload = {
-    agentName: getAgentName(auditLogItem.user_id, agentList),
+    agentName: getAgentName(
+      auditLogItem.user_id,
+      agentList,
+      actorLabel,
+      auditLogItem.user_kind
+    ),
     id: auditLogItem.auditable_id,
   };
 
@@ -322,12 +408,24 @@ export function generateTranslationPayload(
     translationPayload.inboxId = changes?.inbox_id;
   }
 
+  // Chatbots and AI tools: the name, never the URL or the secret of a tool.
+  if (auditableType === 'crmchatbot' || auditableType === 'crmaitool') {
+    translationPayload.name =
+      extractAttrChange(changes?.name) || `#${auditLogItem.auditable_id}`;
+  }
+
+  if (auditableType === 'crmchatbotinbox') {
+    translationPayload.chatbotId = extractAttrChange(changes?.chatbot_id);
+    translationPayload.inboxId = extractAttrChange(changes?.inbox_id);
+  }
+
   if (auditableType === 'accountuser') {
     translationPayload = handleAccountUser(
       auditLogItem,
       translationPayload,
       agentList,
-      action
+      action,
+      actorLabel
     );
   }
 
@@ -335,7 +433,8 @@ export function generateTranslationPayload(
     translationPayload = handleInboxTeamMember(
       auditLogItem,
       translationPayload,
-      agentList
+      agentList,
+      actorLabel
     );
   }
 
@@ -409,7 +508,12 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
     logActionKey += mcpAccessSuffix(action, auditLogItem.audited_changes || {});
   }
 
-  return translationKeys[logActionKey] || '';
+  return (
+    translationKeys[logActionKey] ||
+    translationKeys[`${auditableType}:${action}`] ||
+    GENERIC_KEYS[action] ||
+    GENERIC_OTHER_KEY
+  );
 };
 
 export const EVENT_TYPE_GROUPS = [
@@ -438,6 +542,9 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'CrmAiProviderKey', key: 'AI_KEYS' },
       { value: 'CrmAiMcpAccess', key: 'EXTERNAL_AI' },
       { value: 'CrmGoal', key: 'CRM_GOALS' },
+      { value: 'CrmChatbot', key: 'CHATBOTS' },
+      { value: 'CrmChatbotInbox', key: 'CHATBOT_INBOXES' },
+      { value: 'CrmAiTool', key: 'AI_TOOLS' },
     ],
   },
   {
@@ -448,6 +555,8 @@ export const EVENT_TYPE_GROUPS = [
       { value: 'Contact', key: 'PERSON_EXPORTS' },
     ],
   },
+  // Every event type without a filter of its own (the API sends them for Other).
+  { key: 'OTHER', types: [{ value: 'Other', key: 'OTHER' }] },
 ];
 
 const SUPPORTED_TYPES = EVENT_TYPE_GROUPS.flatMap(({ types }) =>
