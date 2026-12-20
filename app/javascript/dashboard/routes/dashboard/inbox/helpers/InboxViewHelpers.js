@@ -15,4 +15,6 @@ export const NOTIFICATION_TYPES_MAPPING = {
   SLA_MISSED_RESOLUTION: ['i-lucide-heart-crack', 'text-n-ruby-11'],
   VOICE_CALL_MISSED: ['i-lucide-phone-missed', 'text-n-ruby-11'],
   CONVERSATION_REMINDER: ['i-lucide-alarm-clock', 'text-n-slate-11'],
+  SUPPORT_CASE_OPENED: ['i-lucide-life-buoy', 'text-n-amber-11'],
+  SUPPORT_CASE_STALE: ['i-lucide-hourglass', 'text-n-amber-11'],
 };

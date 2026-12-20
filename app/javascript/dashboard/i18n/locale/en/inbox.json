@@ -39,7 +39,9 @@
       "SLA_MISSED_NEXT_RESPONSE": "SLA target next response missed for conversation",
       "SLA_MISSED_RESOLUTION": "SLA target resolution missed for conversation",
       "VOICE_CALL_MISSED": "Missed call",
-      "CONVERSATION_REMINDER": "You have a reminder for a conversation"
+      "CONVERSATION_REMINDER": "You have a reminder for a conversation",
+      "SUPPORT_CASE_OPENED": "The AI opened a case for the team",
+      "SUPPORT_CASE_STALE": "A case waits for the team without news"
     },
     "TYPES_NEXT": {
       "CONVERSATION_MENTION": "Mentioned",
@@ -52,6 +54,8 @@
       "ASSIGNED_CONVERSATION_NEW_MESSAGE": "New message",
       "VOICE_CALL_MISSED": "Missed call",
       "CONVERSATION_REMINDER": "Reminder",
+      "SUPPORT_CASE_OPENED": "New case",
+      "SUPPORT_CASE_STALE": "Case without news",
       "SNOOZED_UNTIL": "Snoozed for {time}",
       "SNOOZED_ENDS": "Snooze ended"
     },
@@ -290,7 +294,9 @@
       "NEW_CONVERSATION": "New conversation",
       "SLA": "SLA missed",
       "CALL": "Missed call",
-      "REMINDER": "Reminder"
+      "REMINDER": "Reminder",
+      "CASE": "Case from the AI",
+      "CASE_STALE": "Case without news"
     },
     "BULK": {
       "SELECTED": "{count} selected",

@@ -24,6 +24,7 @@
       "NOT_SENT": "The customer has not received the answer yet",
       "PARTIAL": "The customer received only part of the answer",
       "CUSTOMER_ANSWERED": "The customer answered",
+      "CUSTOMER_ADDED": "The customer asked for something new",
       "WAITING_DELIVERY": "The AI is telling the customer",
       "WAITING_DELIVERY_HELP": "The case moves on when the message goes out. If it does not, the case comes back here with the reason.",
       "WAITING_CUSTOMER": "Waiting for the customer",
@@ -74,7 +75,8 @@
         "ESCALATE": "Passed to a person",
         "CLOSE": "Closed without telling the customer",
         "CUSTOMER_ANSWERED": "Customer answer",
-        "STOPPED_WAITING": "The team stopped waiting for the customer"
+        "STOPPED_WAITING": "The team stopped waiting for the customer",
+        "CUSTOMER_ADDED": "New request from the customer"
       },
       "DELIVERY": {
         "PENDING": "The AI is writing",

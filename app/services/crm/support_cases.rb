@@ -11,8 +11,19 @@
 #   close         closes without telling the customer
 #
 # Every step is a SupportCaseEvent; the outbound rows of a step use its id.
+#
+# The team hears about a new case and, when it stays without news, about it
+# again every few hours, a few times (reminder_settings, per account).
 module Crm::SupportCases
   OUTBOUND_SOURCE = 'ai_case'.freeze
+  NOTIFY_OPENED = 'support_case_opened'.freeze
+  NOTIFY_STALE = 'support_case_stale'.freeze
+  # Reminders of a stalled case: on, every 24 hours, at most 3 times (Configurações da conta).
+  REMINDER_DEFAULTS = { enabled: true, interval_hours: 24, max: 3 }.freeze
+  REMINDER_INTERVAL_RANGE = (1..168)
+  REMINDER_MAX_RANGE = (1..10)
+  # The AI writes down at most this many new requests in one case.
+  MAX_CUSTOMER_ADDED = 20
   AI_UNAVAILABLE = 'ai_unavailable'.freeze
   CHANNEL_REJECTED = 'channel_rejected'.freeze
   REASONS = %w[
@@ -82,6 +93,33 @@ module Crm::SupportCases
       support_case.events.create!(kind: SupportCaseEvent::CUSTOMER_ANSWERED, content: answer.to_s.strip.truncate(4000))
       support_case.update!(waiting_on: nil, attention: SupportCase::CUSTOMER_ANSWERED)
     end
+  end
+
+  # The customer asked or told something new while the case was open: the AI
+  # writes it in the case and the case goes back to "Novos". A case whose answer
+  # is on its way to the customer takes nothing: it may close in a moment.
+  def customer_added!(support_case, text)
+    support_case.with_lock do
+      next false if support_case.resolved_at? || support_case.waiting_on == SupportCase::WAITING_DELIVERY
+      next false if support_case.events.where(kind: SupportCaseEvent::CUSTOMER_ADDED).count >= MAX_CUSTOMER_ADDED
+
+      support_case.events.create!(kind: SupportCaseEvent::CUSTOMER_ADDED, content: text.to_s.strip.truncate(4000))
+      support_case.update!(attention: support_case.attention || SupportCase::CUSTOMER_ADDED)
+    end
+  end
+
+  # { enabled:, interval_hours:, max: } of the reminders of stalled cases of the account.
+  def reminder_settings(account)
+    settings = account.settings || {}
+    {
+      enabled: settings['case_reminder_enabled'] != false,
+      interval_hours: setting_in(settings['case_reminder_interval_hours'], REMINDER_INTERVAL_RANGE, :interval_hours),
+      max: setting_in(settings['case_reminder_max'], REMINDER_MAX_RANGE, :max)
+    }
+  end
+
+  def setting_in(value, range, name)
+    range.cover?(value) ? value : REMINDER_DEFAULTS[name]
   end
 
   # The team goes on without the answer of the customer.

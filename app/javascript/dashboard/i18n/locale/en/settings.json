@@ -160,7 +160,9 @@
         "SLA_MISSED_NEXT_RESPONSE": "Send email notifications when a conversation misses next response SLA",
         "SLA_MISSED_RESOLUTION": "Send email notifications when a conversation misses resolution SLA",
         "VOICE_CALL_MISSED": "Send email notifications when you miss a call",
-        "CONVERSATION_REMINDER": "Send email notifications when a reminder is due"
+        "CONVERSATION_REMINDER": "Send email notifications when a reminder is due",
+        "SUPPORT_CASE_OPENED": "Send email notifications when the AI opens a case for the team",
+        "SUPPORT_CASE_STALE": "Send email notifications when a case waits for the team without news"
       },
       "NOTIFICATIONS": {
         "TITLE": "Notification preferences",
@@ -177,7 +179,9 @@
           "SLA_MISSED_NEXT_RESPONSE": "A conversation misses next response SLA",
           "SLA_MISSED_RESOLUTION": "A conversation misses resolution SLA",
           "VOICE_CALL_MISSED": "You miss a call",
-          "CONVERSATION_REMINDER": "You have a reminder for a conversation"
+          "CONVERSATION_REMINDER": "You have a reminder for a conversation",
+          "SUPPORT_CASE_OPENED": "The AI opened a case for the team",
+          "SUPPORT_CASE_STALE": "A case waits for the team without news"
         },
         "BROWSER_PERMISSION": "Enable push notifications for your browser so you’re able to receive them"
       },
@@ -199,7 +203,9 @@
         "SLA_MISSED_NEXT_RESPONSE": "Send push notifications when a conversation misses next response SLA",
         "SLA_MISSED_RESOLUTION": "Send push notifications when a conversation misses resolution SLA",
         "VOICE_CALL_MISSED": "Send push notifications when you miss a call",
-        "CONVERSATION_REMINDER": "Send push notifications when a reminder is due"
+        "CONVERSATION_REMINDER": "Send push notifications when a reminder is due",
+        "SUPPORT_CASE_OPENED": "Send push notifications when the AI opens a case for the team",
+        "SUPPORT_CASE_STALE": "Send push notifications when a case waits for the team without news"
       },
       "PROFILE_IMAGE": {
         "LABEL": "Profile Image"

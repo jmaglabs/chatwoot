@@ -7,7 +7,8 @@ RSpec.describe Mcp::AiAgents::WritingGuide do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
   let(:target) { create(:crm_ai_agent, account: account, name: 'Vendas', routing_description: 'Preços e pedidos', enabled: true) }
-  let(:agent) { create(:crm_ai_agent, account: account, name: 'Luna', capabilities: CrmAiAgent::CAPABILITIES) }
+  # Without open_case: the example shows the default rule about missing information (handoff).
+  let(:agent) { create(:crm_ai_agent, account: account, name: 'Luna', capabilities: CrmAiAgent::CAPABILITIES - ['open_case']) }
   let(:request) do
     context = Struct.new(:sections).new([])
     actions = Crm::AiAgents::TestActions.new(agent: agent, inbox_ids: [inbox.id])
@@ -25,6 +26,14 @@ RSpec.describe Mcp::AiAgents::WritingGuide do
     expect(filled.squish).to eq(real.squish)
   end
 
+  it 'tells how the rule about missing information changes with open_case' do
+    agent.update!(capabilities: CrmAiAgent::CAPABILITIES)
+
+    expect(request[:system]).to include('send it to the team in a support case (open_case, or add_to_case')
+    expect(request[:system]).not_to include('call the handoff tool with the reason no_information')
+    expect(guide[:sections_added_when_there_is_something].join).to include('With open_case, the two lines above')
+  end
+
   it 'names every section the system adds, the company memory included' do
     create(:crm_company_memory, account: account)
     titles = Crm::Ai::Context.new(conversation: create(:conversation, account: account)).sections.map { |section| section[/\A## (.+)/, 1] }
@@ -34,10 +43,12 @@ RSpec.describe Mcp::AiAgents::WritingGuide do
   end
 
   it 'describes every tool the agent can get, and every capability' do
+    agent.update!(capabilities: CrmAiAgent::CAPABILITIES)
     described = guide[:agent_tools].pluck(:tool)
 
     expect(described).to include(*request[:tools].map { |tool| tool.is_a?(Class) ? tool.tool_name : tool.name })
     expect(guide[:agent_tools]).to all(include(description: be_present))
     expect(described_class::CAPABILITIES.keys).to match_array(CrmAiAgent::CAPABILITIES)
+    expect(described).to include('add_to_case')
   end
 end

@@ -255,4 +255,26 @@ has been assigned to you"
       expect { notification.reload }.to raise_error(ActiveRecord::RecordNotFound)
     end
   end
+
+  context 'when notification type is a support case' do
+    let(:conversation) { create(:conversation) }
+    let(:user) { create(:user, account: conversation.account, role: :administrator) }
+    let(:support_case) { SupportCase.create!(conversation: conversation, title: 'Confirmar o prazo de entrega', details: 'Prazo') }
+
+    it 'shows the conversation in the title and the case in the body' do
+      notification = create(:notification, notification_type: 'support_case_opened', primary_actor: conversation,
+                                           secondary_actor: support_case, user: user, account: conversation.account)
+
+      expect(notification.push_message_title).to eq("New case in conversation ##{conversation.display_id}")
+      expect(notification.push_message_body).to eq('Confirmar o prazo de entrega')
+      expect(notification.push_event_data[:secondary_actor]).to include(title: 'Confirmar o prazo de entrega')
+    end
+
+    it 'has its own title when the case waits' do
+      notification = create(:notification, notification_type: 'support_case_stale', primary_actor: conversation,
+                                           secondary_actor: support_case, user: user, account: conversation.account)
+
+      expect(notification.push_message_title).to eq("Case without news in conversation ##{conversation.display_id}")
+    end
+  end
 end

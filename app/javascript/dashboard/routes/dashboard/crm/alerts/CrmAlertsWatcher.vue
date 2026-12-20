@@ -51,6 +51,7 @@ const onCaseUpdated = data => {
   const message = {
     not_sent: () => t('CRM_ALERTS.TOAST_CASE_NOT_SENT', { id, title }),
     customer_answered: () => t('CRM_ALERTS.TOAST_CASE_ANSWERED', { id, title }),
+    customer_added: () => t('CRM_ALERTS.TOAST_CASE_ADDED', { id, title }),
   }[attention];
   toast(message ? message() : t('CRM_ALERTS.TOAST_CASE', { id, title }), {
     type: 'case',

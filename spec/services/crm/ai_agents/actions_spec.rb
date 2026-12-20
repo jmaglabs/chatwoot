@@ -192,4 +192,52 @@ RSpec.describe Crm::AiAgents::Actions do
     expect { actions.apply(calls) }.to raise_error(ActiveRecord::ConnectionTimeoutError)
     expect(notes.last.content).to include('Vendas > Novo')
   end
+
+  describe 'add_to_case' do
+    let(:support_case) { SupportCase.create!(conversation: conversation, title: 'Preço do atacado', details: 'Confirmar o preço') }
+
+    it 'is offered only while a case is open and takes notes' do
+      expect(actions.tool_names).not_to include('add_to_case')
+
+      support_case
+      fresh = described_class.new(agent: agent, conversation: conversation)
+      expect(fresh.tool_names).to include('add_to_case')
+      expect(fresh.prompt_section).to include('call add_to_case')
+
+      lines = fresh.apply([call('add_to_case', { 'note' => 'Quer saber também o frete para Recife' })])
+      expect(lines).to eq(['Wrote the new request of the customer in the case "Preço do atacado".'])
+      expect(support_case.reload.attention).to eq(SupportCase::CUSTOMER_ADDED)
+      expect(support_case.events.last.content).to eq('Quer saber também o frete para Recife')
+    end
+
+    it 'refuses a blank note and leaves a case whose answer is on its way' do
+      support_case
+      fresh = described_class.new(agent: agent, conversation: conversation)
+      expect(fresh.apply([call('add_to_case', { 'note' => ' ' })])).to eq(['Did not write in the case: the request of the customer is missing.'])
+
+      support_case.update!(waiting_on: SupportCase::WAITING_DELIVERY)
+      fresh = described_class.new(agent: agent, conversation: conversation)
+      expect(fresh.tool_names).not_to include('add_to_case')
+      expect(fresh.prompt_section).to include('the team answer is on its way')
+      expect(fresh.apply([call('add_to_case', { 'note' => 'Oi' })])).to eq([])
+      expect(support_case.events.where(kind: 'customer_added')).to be_empty
+    end
+
+    it 'is not offered without the open_case capability' do
+      agent.update!(capabilities: ['handoff'])
+      support_case
+
+      expect(described_class.new(agent: agent, conversation: conversation).tool_names).not_to include('add_to_case')
+    end
+  end
+
+  describe 'case_tool?' do
+    it 'tells the prompt to send to the team what it must confirm' do
+      expect(actions.case_tool?).to be(true)
+      expect(actions.prompt_section).to include('would say that you will check, confirm or ask the team')
+
+      agent.update!(capabilities: ['handoff'])
+      expect(described_class.new(agent: agent, conversation: conversation).case_tool?).to be(false)
+    end
+  end
 end

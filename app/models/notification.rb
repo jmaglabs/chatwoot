@@ -45,8 +45,11 @@ class Notification < ApplicationRecord
     sla_missed_next_response: 7,
     sla_missed_resolution: 8,
     voice_call_missed: 9,
-    conversation_reminder: 10
+    conversation_reminder: 10,
+    support_case_opened: 11,
+    support_case_stale: 12
   }.freeze
+  CASE_TYPES = %w[support_case_opened support_case_stale].freeze
 
   enum :notification_type, NOTIFICATION_TYPES
 
@@ -101,7 +104,9 @@ class Notification < ApplicationRecord
       'sla_missed_first_response' => 'notifications.notification_title.sla_missed_first_response',
       'sla_missed_next_response' => 'notifications.notification_title.sla_missed_next_response',
       'sla_missed_resolution' => 'notifications.notification_title.sla_missed_resolution',
-      'conversation_reminder' => 'notifications.notification_title.conversation_reminder'
+      'conversation_reminder' => 'notifications.notification_title.conversation_reminder',
+      'support_case_opened' => 'notifications.notification_title.support_case_opened',
+      'support_case_stale' => 'notifications.notification_title.support_case_stale'
     }
 
     i18n_key = notification_title_map[notification_type]
@@ -111,7 +116,7 @@ class Notification < ApplicationRecord
     if notification_type == 'conversation_creation'
       I18n.t(i18n_key, display_id: conversation.display_id, inbox_name: primary_actor.inbox.name)
     elsif %w[conversation_assignment assigned_conversation_new_message participating_conversation_new_message
-             conversation_mention conversation_reminder].include?(notification_type)
+             conversation_mention conversation_reminder support_case_opened support_case_stale].include?(notification_type)
       I18n.t(i18n_key, display_id: conversation.display_id)
     else
       I18n.t(i18n_key, display_id: primary_actor.display_id)
@@ -129,6 +134,8 @@ class Notification < ApplicationRecord
       message_body((conversation.messages.incoming.last || conversation.messages.outgoing.last))
     when 'conversation_reminder'
       reminder_body(secondary_actor)
+    when *CASE_TYPES
+      secondary_actor.try(:title).to_s.truncate_words(10)
     else
       ''
     end

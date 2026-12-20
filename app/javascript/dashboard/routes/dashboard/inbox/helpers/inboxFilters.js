@@ -139,6 +139,9 @@ const REASON_BADGES = {
     'i-lucide-alarm-clock',
     'text-n-slate-11',
   ],
+  // While nobody took the case the card shows "Passada pela IA" (aiHandoff).
+  support_case_opened: ['case', 'i-lucide-life-buoy', 'text-n-amber-11'],
+  support_case_stale: ['case_stale', 'i-lucide-hourglass', 'text-n-amber-11'],
 };
 
 export const reasonBadgeOf = notification => {
