@@ -17,7 +17,8 @@
         "ACCESS": "Access",
         "AGENTS_TEAMS": "Agents & teams",
         "CONFIGURATION": "Configuration",
-        "CONVERSATIONS": "Conversations"
+        "CONVERSATIONS": "Conversations",
+        "OTHER": "Other"
       },
       "EVENT_TYPES": {
         "SIGN_IN_OUT": "Sign in / sign out",
@@ -39,7 +40,11 @@
         "PERSON_EXPORTS": "Personal data exports",
         "EXTERNAL_AI": "External AI (AI agents)",
         "AI_AGENT_INBOXES": "AI agents of the inboxes",
-        "AI_ROUTER_INBOXES": "AI routers of the inboxes"
+        "AI_ROUTER_INBOXES": "AI routers of the inboxes",
+        "CHATBOTS": "Chatbots",
+        "CHATBOT_INBOXES": "Chatbots of the inboxes",
+        "AI_TOOLS": "AI tools",
+        "OTHER": "Other events"
       },
       "SORT": {
         "NEWEST": "Newest first",
@@ -73,7 +78,8 @@
         "SELF": "{agentName} changed their {attributes} to {values}",
         "OTHER": "{agentName} changed {attributes} of {user} to {values}",
         "DELETED": "{agentName} changed {attributes} of a deleted user to {values}"
-      }
+      },
+      "REMOVE": "{agentName} removed {user} from the account"
     },
     "INBOX": {
       "ADD": "{agentName} created a new inbox (#{id})",
@@ -120,6 +126,7 @@
       "REMOVE": "{agentName} removed {user} from the team(#{team_id})"
     },
     "ACCOUNT": {
+      "ADD": "{agentName} created the account (#{id})",
       "EDIT": "{agentName} updated the account configuration (#{id})",
       "BOTS_PRIVATE_NOTES_ON": "{agentName} let external bots read private notes",
       "BOTS_PRIVATE_NOTES_OFF": "{agentName} stopped external bots from reading private notes",
@@ -171,6 +178,32 @@
       "CALL_ARTICLE_FAILED": "The external AI {accessName} tried {tool} by MCP on the article #{articleId} (refused)",
       "CALL_INBOX": "The external AI {accessName} changed by MCP the AI reply limit of the inbox {inboxName} from {from} to {to}",
       "CALL_INBOX_FAILED": "The external AI {accessName} tried to change by MCP the AI reply limit of the inbox {inboxName} (refused)"
+    },
+    "ACTOR": {
+      "SYSTEM": "System",
+      "SUPER_ADMIN": "Super Admin",
+      "REMOVED": "User #{id} (removed)"
+    },
+    "CRM_CHATBOT": {
+      "ADD": "{agentName} created the chatbot {name}",
+      "EDIT": "{agentName} changed the chatbot {name}",
+      "DELETE": "{agentName} deleted the chatbot {name}"
+    },
+    "CRM_CHATBOT_INBOX": {
+      "ADD": "{agentName} linked the chatbot (#{chatbotId}) to the inbox (#{inboxId})",
+      "EDIT": "{agentName} changed the chatbot link of an inbox (#{id})",
+      "REMOVE": "{agentName} unlinked the chatbot (#{chatbotId}) from the inbox (#{inboxId})"
+    },
+    "CRM_AI_TOOL": {
+      "ADD": "{agentName} created the AI tool {name}",
+      "EDIT": "{agentName} changed the AI tool {name}",
+      "DELETE": "{agentName} deleted the AI tool {name}"
+    },
+    "GENERIC": {
+      "ADD": "{agentName} created a {type} record (#{id})",
+      "EDIT": "{agentName} changed a {type} record (#{id})",
+      "DELETE": "{agentName} deleted a {type} record (#{id})",
+      "OTHER": "{agentName} did \"{action}\" on a {type} record (#{id})"
     }
   }
 }

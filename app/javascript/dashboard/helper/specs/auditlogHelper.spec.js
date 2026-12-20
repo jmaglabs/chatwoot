@@ -4,7 +4,10 @@ import {
   generateLogActionKey,
   auditLogFiltersFromQuery,
   buildAuditLogRouteQuery,
+  EVENT_TYPE_GROUPS,
 } from '../auditlogHelper'; // import the functions
+import en from '../../i18n/locale/en/auditLogs.json';
+import ptBR from '../../i18n/locale/pt_BR/auditLogs.json';
 
 describe('Helper functions', () => {
   const agentList = [
@@ -653,6 +656,201 @@ describe('Helper functions', () => {
           page: undefined,
         })
       ).toEqual({ type: 'Inbox', range: 'last7days' });
+    });
+  });
+  // Events seen in production with a blank line and no filter (20/12/2026).
+  describe('events without a text of their own', () => {
+    const lookup = (dict, key) =>
+      key.split('.').reduce((node, part) => node?.[part], dict);
+    const labels = { system: 'Sistema', super_admin: 'Super Admin' };
+    const actorLabel = (kind, id) => labels[kind] ?? `Removido #${id}`;
+
+    it.each([
+      ['Account', 'create', {}, 'AUDIT_LOGS.ACCOUNT.ADD'],
+      [
+        'AccountUser',
+        'destroy',
+        { user_id: 2 },
+        'AUDIT_LOGS.ACCOUNT_USER.REMOVE',
+      ],
+      [
+        'CrmChatbot',
+        'create',
+        { name: 'Boas-vindas' },
+        'AUDIT_LOGS.CRM_CHATBOT.ADD',
+      ],
+      [
+        'CrmChatbot',
+        'update',
+        { enabled: [false, true] },
+        'AUDIT_LOGS.CRM_CHATBOT.EDIT',
+      ],
+      [
+        'CrmChatbot',
+        'destroy',
+        { name: 'Boas-vindas' },
+        'AUDIT_LOGS.CRM_CHATBOT.DELETE',
+      ],
+      [
+        'CrmChatbotInbox',
+        'create',
+        { chatbot_id: 5, inbox_id: 6 },
+        'AUDIT_LOGS.CRM_CHATBOT_INBOX.ADD',
+      ],
+      [
+        'CrmChatbotInbox',
+        'destroy',
+        { chatbot_id: 5, inbox_id: 6 },
+        'AUDIT_LOGS.CRM_CHATBOT_INBOX.REMOVE',
+      ],
+      [
+        'CrmAiTool',
+        'create',
+        { name: 'Consulta' },
+        'AUDIT_LOGS.CRM_AI_TOOL.ADD',
+      ],
+      [
+        'CrmAiTool',
+        'destroy',
+        { name: 'Consulta' },
+        'AUDIT_LOGS.CRM_AI_TOOL.DELETE',
+      ],
+      ['Portal', 'create', {}, 'AUDIT_LOGS.GENERIC.ADD'],
+      ['Portal', 'update', {}, 'AUDIT_LOGS.GENERIC.EDIT'],
+      ['Portal', 'destroy', {}, 'AUDIT_LOGS.GENERIC.DELETE'],
+      ['Portal', 'archive', {}, 'AUDIT_LOGS.GENERIC.OTHER'],
+      [
+        'Inbox',
+        'secret_revealed',
+        { field: 'novo' },
+        'AUDIT_LOGS.GENERIC.OTHER',
+      ],
+    ])(
+      'labels %s %s in English and Portuguese',
+      (type, action, changes, key) => {
+        const item = {
+          auditable_type: type,
+          action,
+          auditable_id: 9,
+          user_id: 1,
+          audited_changes: changes,
+        };
+        expect(generateLogActionKey(item, agentList)).toBe(key);
+        expect(lookup(en, key)).toEqual(expect.any(String));
+        expect(lookup(ptBR, key)).toEqual(expect.any(String));
+      }
+    );
+
+    it('never gives a blank key, whatever the event', () => {
+      expect(
+        generateLogActionKey({ auditable_type: 'Novo', action: 'x' })
+      ).toBe('AUDIT_LOGS.GENERIC.OTHER');
+    });
+
+    it('names the chatbot, the AI tool and the removed agent', () => {
+      const payload = (type, action, changes) =>
+        generateTranslationPayload(
+          {
+            auditable_type: type,
+            action,
+            auditable_id: 9,
+            user_id: 1,
+            audited_changes: changes,
+          },
+          agentList,
+          undefined,
+          actorLabel
+        );
+      expect(
+        payload('CrmChatbot', 'create', { name: 'Boas-vindas' }).name
+      ).toBe('Boas-vindas');
+      expect(
+        payload('CrmChatbot', 'update', { enabled: [false, true] }).name
+      ).toBe('#9');
+      expect(payload('CrmAiTool', 'update', { name: ['A', 'B'] }).name).toBe(
+        'B'
+      );
+      expect(
+        payload('CrmChatbotInbox', 'create', { chatbot_id: 5, inbox_id: 6 })
+      ).toMatchObject({ chatbotId: 5, inboxId: 6 });
+      expect(
+        payload('AccountUser', 'destroy', { user_id: 2, role: 0 }).user
+      ).toBe('Agent 2');
+      expect(payload('AccountUser', 'destroy', { user_id: 77 }).user).toBe(
+        'Removido #77'
+      );
+      expect(
+        payload('InboxMember', 'create', { user_id: 77, inbox_id: 6 }).user
+      ).toBe('Removido #77');
+    });
+
+    it('says System, Super Admin or removed user for an author who is not an agent', () => {
+      const author = (userId, userKind) =>
+        generateTranslationPayload(
+          {
+            auditable_type: 'Account',
+            action: 'create',
+            auditable_id: 2,
+            user_id: userId,
+            user_kind: userKind,
+          },
+          agentList,
+          undefined,
+          actorLabel
+        ).agentName;
+      expect(author(null)).toBe('Sistema');
+      expect(author(99, 'super_admin')).toBe('Super Admin');
+      expect(author(98)).toBe('Removido #98');
+      expect(author(1, 'super_admin')).toBe('Agent 1');
+    });
+
+    it('keeps the old fallbacks when no labels are given', () => {
+      const author = userId =>
+        generateTranslationPayload(
+          {
+            auditable_type: 'Team',
+            action: 'create',
+            auditable_id: 2,
+            user_id: userId,
+          },
+          agentList
+        ).agentName;
+      expect(author(null)).toBe('System');
+      expect(author(98)).toBe(98);
+    });
+
+    it('offers a filter for every event type, plus Other for the rest', () => {
+      const types = EVENT_TYPE_GROUPS.flatMap(group => group.types);
+      ['CrmChatbot', 'CrmChatbotInbox', 'CrmAiTool', 'Other'].forEach(value =>
+        expect(types.map(type => type.value)).toContain(value)
+      );
+      types.forEach(({ key }) => {
+        expect(en.AUDIT_LOGS.FILTERS.EVENT_TYPES[key]).toEqual(
+          expect.any(String)
+        );
+        expect(ptBR.AUDIT_LOGS.FILTERS.EVENT_TYPES[key]).toEqual(
+          expect.any(String)
+        );
+      });
+      EVENT_TYPE_GROUPS.forEach(({ key }) =>
+        expect(ptBR.AUDIT_LOGS.FILTERS.EVENT_TYPE_GROUPS[key]).toEqual(
+          expect.any(String)
+        )
+      );
+      expect(auditLogFiltersFromQuery({ type: 'Other' }).types).toEqual([
+        'Other',
+      ]);
+    });
+
+    it('names the table columns for what they hold', () => {
+      expect(ptBR.AUDIT_LOGS.LIST.TABLE_HEADER).toMatchObject({
+        ACTIVITY: 'Atividade',
+        TIME: 'Quando',
+      });
+      expect(en.AUDIT_LOGS.LIST.TABLE_HEADER).toMatchObject({
+        ACTIVITY: 'Activity',
+        TIME: 'Time',
+      });
     });
   });
 });
