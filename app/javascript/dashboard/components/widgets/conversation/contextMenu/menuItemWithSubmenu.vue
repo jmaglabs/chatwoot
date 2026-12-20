@@ -64,9 +64,17 @@ onBeforeUnmount(() => {
   if (openTouchSubmenu.value === props.option) openTouchSubmenu.value = null;
 });
 
+// Opaque when it opens over the menu: the blur cannot hide the items behind.
+const submenuBackground = computed(() =>
+  opensBelowItem.value
+    ? 'bg-n-solid-2 outline outline-1 outline-n-weak'
+    : 'bg-n-alpha-3 backdrop-blur-[100px]'
+);
+
 const submenuPosition = computed(() => [
   verticalPosition.value,
   horizontalPosition.value,
+  submenuBackground.value,
   { '!block': isOpenByTap.value },
 ]);
 </script>
@@ -85,7 +93,7 @@ const submenuPosition = computed(() => [
     <fluent-icon icon="chevron-right" size="12" />
     <div
       v-if="subMenuAvailable"
-      class="submenu bg-n-alpha-3 backdrop-blur-[100px] p-1 shadow-lg rounded-md absolute hidden max-h-[15rem] overflow-y-auto overflow-x-hidden cursor-pointer"
+      class="submenu p-1 shadow-lg rounded-md absolute hidden max-h-[15rem] overflow-y-auto overflow-x-hidden cursor-pointer"
       :class="submenuPosition"
       @click.stop
     >
