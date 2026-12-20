@@ -110,6 +110,29 @@ describe('Helper functions', () => {
         })
       ).toBe('AUDIT_LOGS.INBOX.EDIT');
     });
+
+    it('tells when "digitando…" for the customer was turned on or off', () => {
+      const item = {
+        auditable_type: 'Inbox',
+        action: 'update',
+        user_id: 1,
+        auditable_id: 7,
+        audited_changes: { ai_typing_indicator: [false, true] },
+      };
+      expect(generateLogActionKey(item)).toBe(
+        'AUDIT_LOGS.INBOX.AI_TYPING_INDICATOR_ON'
+      );
+      expect(
+        generateLogActionKey({
+          ...item,
+          audited_changes: { ai_typing_indicator: [true, false] },
+        })
+      ).toBe('AUDIT_LOGS.INBOX.AI_TYPING_INDICATOR_OFF');
+      expect(generateTranslationPayload(item, agentList)).toMatchObject({
+        agentName: 'Agent 1',
+        id: 7,
+      });
+    });
   });
 
   describe('generateTranslationPayload', () => {
