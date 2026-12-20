@@ -40,7 +40,7 @@ class Inboxes extends CacheEnabledApiClient {
   }
 
   // answered_by ({ type: "agent" or "router", id }, null for nobody) and
-  // reply_limit: only what changes.
+  // reply_limit and typing_indicator (true or false): only what changes.
   updateAiAgents(inboxId, changes) {
     return axios.patch(`${this.url}/${inboxId}/ai_agents`, changes);
   }

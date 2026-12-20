@@ -6,6 +6,7 @@
 #
 #  id                            :integer          not null, primary key
 #  ai_reply_limit                :integer          default(20), not null
+#  ai_typing_indicator           :boolean          default(FALSE), not null
 #  allow_messages_after_resolved :boolean          default(TRUE)
 #  auto_assignment_config        :jsonb
 #  business_name                 :string
