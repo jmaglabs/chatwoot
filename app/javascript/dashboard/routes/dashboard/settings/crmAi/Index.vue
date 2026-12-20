@@ -34,6 +34,7 @@ const FEATURE_LABELS = {
   faq_answer: () => t('CRM_AI.FEATURES.FAQ_ANSWER'),
   setup_assistant: () => t('CRM_AI.FEATURES.SETUP_ASSISTANT'),
   web_search: () => t('CRM_AI.FEATURES.WEB_SEARCH'),
+  daily_audit: () => t('CRM_AI.FEATURES.DAILY_AUDIT'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),

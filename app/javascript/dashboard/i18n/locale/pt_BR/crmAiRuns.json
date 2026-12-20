@@ -402,6 +402,8 @@
       "DISABLED": "A IA está desligada nesta conta.",
       "PROVIDER_MISSING": "Falta a key da IA.",
       "LIMIT_REACHED": "O limite de itens por dia foi atingido.",
+      "AUDIT_OFF": "A auditoria diária está desligada.",
+      "NO_CRITERIA": "A auditoria ainda não tem critérios ativos.",
       "OTHER": "Motivo: {reason}"
     },
     "FAILED_CALLS": "{n} chamadas com erro | {n} chamada com erro | {n} chamadas com erro",
@@ -416,7 +418,8 @@
     "ITEMS": "{n} itens processados | {n} item processado | {n} itens processados",
     "LINKS": {
       "SUGGESTIONS": "Ver sugestões para aprovar",
-      "COSTS": "Ver custos e limite"
+      "COSTS": "Ver custos e limite",
+      "AUDIT": "Ver o relatório"
     }
   }
 }

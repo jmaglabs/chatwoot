@@ -4,10 +4,14 @@ import { createStore } from 'vuex';
 import { ref } from 'vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Sidebar from '../Sidebar.vue';
 
 vi.mock('dashboard/composables/usePolicy');
 vi.mock('dashboard/composables/useUISettings');
+vi.mock('dashboard/api/crmAiAudit', () => ({
+  default: { mySummary: vi.fn() },
+}));
 
 const ADMIN = ['administrator'];
 const REPORTS = ['administrator', 'report_manage'];
@@ -43,6 +47,7 @@ const ROUTES = {
   crm_ai_knowledge: ADMIN,
   crm_ai_memory: ADMIN,
   crm_ai_activity: ADMIN,
+  crm_ai_audit: EVERYONE,
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
   settings_ai: ADMIN,
@@ -81,6 +86,7 @@ const FLAGS = {
   crm_ai_knowledge: 'ai_agents',
   crm_ai_memory: 'ai_agents',
   crm_ai_activity: 'ai_agents',
+  crm_ai_audit: 'ai_agents',
   crm_ai_runs: 'ai_agents',
   crm_ai_usage: 'ai_agents',
   crm_chatbots: 'chatbots',
@@ -159,7 +165,12 @@ const mountSidebar = async ({
   folded = [],
   offFlags = [],
   inboxes = [],
+  auditShared = false,
 } = {}) => {
+  CrmAiAuditAPI.mySummary.mockReset();
+  CrmAiAuditAPI.mySummary.mockResolvedValue({
+    data: { shared: auditShared },
+  });
   usePolicy.mockReturnValue({
     shouldShow: (flag, permissions) =>
       !offFlags.includes(flag) &&
@@ -239,6 +250,7 @@ describe('Sidebar sections', () => {
       'CRM Chatbots',
       'CRM AI Knowledge',
       'CRM AI Activity',
+      'CRM AI Audit',
       'CRM AI Settings',
       'See all ai',
     ]);
@@ -280,6 +292,7 @@ describe('Sidebar sections', () => {
       'CRM AI Tools',
       'CRM AI Knowledge',
       'CRM AI Activity',
+      'CRM AI Audit',
       'CRM AI Settings',
     ].map(name => groupNamed(wrapper, name));
     expect(ai.map(item => item.props('activeOn'))).toEqual([
@@ -290,10 +303,12 @@ describe('Sidebar sections', () => {
       ['crm_ai_knowledge', 'crm_ai_memory'],
       // Runs and costs are tabs of one page; the old addresses light it up.
       ['crm_ai_activity', 'crm_ai_runs', 'crm_ai_usage'],
+      // Daily audit: criteria, report and evolution are tabs of one page.
+      ['crm_ai_audit'],
       // Account-wide AI rules, also reachable from Settings.
       ['settings_ai'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(6);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(7);
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Memory');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Runs');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Usage');
@@ -305,6 +320,7 @@ describe('Sidebar sections', () => {
     expect(seeAll).not.toContain('crm_ai_runs');
     expect(seeAll).not.toContain('crm_ai_usage');
     expect(seeAll).not.toContain('crm_ai_activity');
+    expect(seeAll).not.toContain('crm_ai_audit');
   });
 
   it('hides the AI items when the AI agents resource is off', async () => {
@@ -415,7 +431,7 @@ describe('Sidebar sections', () => {
       .findAll('[data-section] [data-item]')
       .map(i => i.attributes('data-item'));
     ['CRM AI Agents', 'Connections', 'Webhooks', 'Portals']
-      .concat(['CRM AI Knowledge', 'CRM AI Activity'])
+      .concat(['CRM AI Knowledge', 'CRM AI Activity', 'CRM AI Audit'])
       .concat(['CRM Ads', 'Campaigns', 'WhatsApp Templates'])
       .concat(['Overview Reports', 'Service Reports', 'Email Reports'])
       .concat(['Sales Reports', 'AI Reports', 'Call Reports'])
@@ -423,6 +439,24 @@ describe('Sidebar sections', () => {
       .forEach(name => expect(items).not.toContain(name));
     // The settings hub opens for agents (profile and the cards they may use).
     expect(groupNamed(wrapper, 'Settings')).toBeTruthy();
+  });
+
+  it('gives an agent their audit summary only when the administrator shares it', async () => {
+    const hidden = await mountSidebar({ role: 'agent' });
+    expect(CrmAiAuditAPI.mySummary).toHaveBeenCalledWith({ check: true });
+    expect(groupNamed(hidden, 'CRM AI Audit')).toBeUndefined();
+
+    const shared = await mountSidebar({ role: 'agent', auditShared: true });
+    expect(itemsOf(shared, 'ai')).toContain('CRM AI Audit');
+    expect(groupNamed(shared, 'CRM AI Audit').props('to')).toMatchObject({
+      name: 'crm_ai_audit',
+    });
+  });
+
+  it('never asks for the shared summary for an administrator', async () => {
+    const wrapper = await mountSidebar();
+    expect(CrmAiAuditAPI.mySummary).not.toHaveBeenCalled();
+    expect(itemsOf(wrapper, 'ai')).toContain('CRM AI Audit');
   });
 
   it('shows the Discador only when the account has a Twilio voice inbox', async () => {

@@ -149,6 +149,10 @@
         "TITLE": "Uso da IA",
         "DESCRIPTION": "O que a IA fez com cada mensagem, por que falhou, quanto gastou e o teto do mês."
       },
+      "AI_AUDIT": {
+        "TITLE": "Auditoria da IA",
+        "DESCRIPTION": "Todo dia a IA avalia as conversas e ligações pelos seus critérios e sugere pontos de melhoria para cada atendente."
+      },
       "AI_EVOLUTION": {
         "TITLE": "Evolução da IA",
         "DESCRIPTION": "Onde os agentes de IA erraram e como estão evoluindo, período a período."

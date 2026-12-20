@@ -124,7 +124,7 @@ RSpec.describe Crm::Ai::DailyAudit do
     run = CrmAiBackgroundRun.new(account: account, kind: 'daily_audit', started_at: Time.current)
     setting.update!(enabled: false)
     described_class.new(account, date: date).perform(run: run)
-    expect(run.skip_reason).to eq('off')
+    expect(run.skip_reason).to eq('audit_off')
 
     setting.update!(enabled: true)
     CrmAiAuditCriterion.where(account_id: account.id).update_all(active: false) # rubocop:disable Rails/SkipsModelValidations

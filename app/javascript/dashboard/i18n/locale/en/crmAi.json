@@ -39,7 +39,8 @@
       "CONVERSATION_CLASSIFIER": "Label and priority suggestion",
       "TEST": "Agent test",
       "SETUP_ASSISTANT": "Initial setup",
-      "WEB_SEARCH": "Web search"
+      "WEB_SEARCH": "Web search",
+      "DAILY_AUDIT": "Service audit"
     },
     "USAGE": {
       "TITLE": "Recent usage",

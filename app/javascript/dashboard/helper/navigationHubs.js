@@ -246,6 +246,15 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_ai_activity',
   },
   {
+    // Daily audit of the service by the AI (the route lets attendants in
+    // for their own summary).
+    hub: 'ai',
+    section: 'AI_WATCH',
+    key: 'AI_AUDIT',
+    icon: 'i-lucide-clipboard-check',
+    route: 'crm_ai_audit',
+  },
+  {
     // Administrators only (the route says so): where the agents failed.
     hub: 'ai',
     section: 'AI_WATCH',

@@ -6,7 +6,8 @@
 #   GET   /crm/ai_audit/report      ?date=YYYY-MM-DD (else the latest day with reviews)
 #   GET   /crm/ai_audit/evolution   ?days=7|30|90 (30 by default)
 #   GET   /crm/ai_audit/my_summary  the attendant's own reviews, only when the
-#                                   administrator shares them ({ shared: false } otherwise)
+#                                   administrator shares them ({ shared: false } otherwise);
+#                                   ?check=1 answers only { shared } (the menu uses it)
 class Api::V1::Accounts::Crm::AiAuditsController < Api::V1::Accounts::Crm::BaseController
   DATE_FORMAT = /\A\d{4}-\d{2}-\d{2}\z/
 
@@ -34,6 +35,7 @@ class Api::V1::Accounts::Crm::AiAuditsController < Api::V1::Accounts::Crm::BaseC
 
   def my_summary
     return render json: { shared: false } unless CrmAiAuditSetting.for(Current.account).share_with_agents?
+    return render json: { shared: true } if params[:check].present?
 
     payload = Crm::Ai::AuditReport.new(Current.account, date: report_date(agent_id: Current.user.id), agent_id: Current.user.id).payload
     render json: payload.except(:low).merge(shared: true)

@@ -59,7 +59,7 @@ class Crm::Ai::DailyAudit
   end
 
   def skip_reason
-    return 'off' unless setting.persisted? && setting.enabled?
+    return 'audit_off' unless setting.persisted? && setting.enabled?
     return 'no_criteria' if criteria.empty?
 
     Crm::Ai::Client.account_blocked_reason(@account)&.to_s

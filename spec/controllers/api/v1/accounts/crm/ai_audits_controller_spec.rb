@@ -54,6 +54,9 @@ RSpec.describe 'CRM AI audit API', type: :request do
     expect(response.parsed_body).to eq('shared' => false)
 
     CrmAiAuditSetting.for(account).update!(share_with_agents: true)
+    get "#{path}/my_summary", params: { check: 1 }, headers: agent.create_new_auth_token
+    expect(response.parsed_body).to eq('shared' => true)
+
     get "#{path}/my_summary", headers: agent.create_new_auth_token
     body = response.parsed_body
     expect(body).to include('shared' => true, 'overall' => 6.0)

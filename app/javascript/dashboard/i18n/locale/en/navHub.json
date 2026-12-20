@@ -149,6 +149,10 @@
         "TITLE": "AI usage",
         "DESCRIPTION": "What the AI did with each message, why it failed, what it spent and the monthly cap."
       },
+      "AI_AUDIT": {
+        "TITLE": "AI audit",
+        "DESCRIPTION": "Every day the AI rates conversations and calls by your criteria and suggests how each attendant can improve."
+      },
       "AI_EVOLUTION": {
         "TITLE": "AI evolution",
         "DESCRIPTION": "Where the AI agents failed and how they are doing, period by period."
