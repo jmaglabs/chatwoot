@@ -17,6 +17,7 @@
 #  status          :string(20)       not null
 #  created_at      :datetime         not null
 #  account_id      :bigint           not null
+#  background_run_id :bigint
 #  source_id       :bigint
 #
 # One row per CRM AI call attempt: tokens, estimated cost (US dollar
@@ -36,6 +37,8 @@ class CrmAiUsage < ApplicationRecord
   belongs_to :account
   # No foreign key: usage history outlives deleted conversations.
   belongs_to :conversation, optional: true
+  # Set while a background run (CrmAiBackgroundRun.track) makes the call.
+  belongs_to :background_run, class_name: 'CrmAiBackgroundRun', optional: true
 
   validates :feature, format: { with: FEATURE_FORMAT }
   validates :status, inclusion: { in: STATUSES }
