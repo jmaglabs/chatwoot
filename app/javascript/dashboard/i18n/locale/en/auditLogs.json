@@ -57,7 +57,7 @@
       "DESC": "Audit Logs are trails for events and actions in a Chatwoot System.",
       "TABLE_HEADER": {
         "ACTIVITY": "Activity",
-        "TIME": "Time",
+        "TIME": "Time (Brasília)",
         "IP_ADDRESS": "IP Address",
         "LOCATION": "Location"
       }
@@ -206,6 +206,16 @@
       "EDIT": "{agentName} changed a {type} record (#{id})",
       "DELETE": "{agentName} deleted a {type} record (#{id})",
       "OTHER": "{agentName} did \"{action}\" on a {type} record (#{id})"
+    },
+    "ACCOUNT_USER_VALUES": {
+      "agent": "agent",
+      "administrator": "administrator",
+      "online": "online",
+      "offline": "offline",
+      "busy": "busy",
+      "role": "role",
+      "availability": "availability",
+      "unknown": "unknown role"
     }
   }
 }

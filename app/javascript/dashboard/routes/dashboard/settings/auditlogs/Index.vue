@@ -5,7 +5,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
 import { useStoreGetters, useStore } from 'dashboard/composables/store';
-import { messageTimestamp } from 'shared/helpers/timeHelper';
 import {
   BaseTable,
   BaseTableRow,
@@ -21,6 +20,8 @@ import {
   generateLogActionKey,
   auditLogFiltersFromQuery,
   buildAuditLogRouteQuery,
+  localizeAccountUserPayload,
+  formatAuditLogTime,
 } from 'dashboard/helper/auditlogHelper';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
@@ -86,12 +87,18 @@ const actorLabel = (kind, userId) =>
   t(`AUDIT_LOGS.ACTOR.${kind.toUpperCase()}`, { id: userId });
 
 const generateLogText = auditLogItem => {
-  const payload = generateTranslationPayload(
+  const raw = generateTranslationPayload(
     auditLogItem,
     agentList.value,
     name => t(`ACCOUNT_MODULES.NAMES.${name}`),
     actorLabel
   );
+  const payload =
+    auditLogItem.auditable_type === 'AccountUser'
+      ? localizeAccountUserPayload(raw, word =>
+          t(`AUDIT_LOGS.ACCOUNT_USER_VALUES.${word}`)
+        )
+      : raw;
   const translationKey = generateLogActionKey(auditLogItem, agentList.value);
 
   const joinIfArray = value => {
@@ -224,12 +231,7 @@ onMounted(() => {
                   <span
                     class="text-body-main text-n-slate-11 sm:whitespace-nowrap"
                   >
-                    {{
-                      messageTimestamp(
-                        auditLogItem.created_at,
-                        'MMM dd, yyyy hh:mm a'
-                      )
-                    }}
+                    {{ formatAuditLogTime(auditLogItem.created_at) }}
                   </span>
                 </BaseTableCell>
 
@@ -248,6 +250,13 @@ onMounted(() => {
           :items-per-page="meta.perPage"
           class="!px-0"
           @update:current-page="onPageChange"
+        />
+        <!-- On phones the menu button floats over the bottom left corner; this
+        space lets the pagination scroll above it. -->
+        <div
+          class="flex-shrink-0 h-16 md:hidden"
+          aria-hidden="true"
+          data-fab-space
         />
       </div>
     </template>

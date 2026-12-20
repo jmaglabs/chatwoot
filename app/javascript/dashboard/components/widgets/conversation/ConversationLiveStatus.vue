@@ -2,7 +2,8 @@
 // Above the reply box: what the AI is doing now, who is typing and who else
 // has the conversation open. Live over ActionCable (conversationLiveStatus and
 // conversationTypingStatus stores); nothing here blocks the reply.
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useResizeObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -17,6 +18,11 @@ const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   folded: { type: Boolean, default: false },
 });
+
+// The height of what floats over the end of the list (0 when nothing shows),
+// so the list can leave that space and the time of the last message stays
+// visible under "está digitando".
+const emit = defineEmits(['height']);
 
 const { t } = useI18n();
 const currentUserId = useMapGetter('getCurrentUserID');
@@ -44,11 +50,20 @@ const viewersLine = computed(() => translate(viewersText(viewers.value)));
 const hasAny = computed(
   () => !!(aiText.value || typingText.value || viewersLine.value)
 );
+
+const root = ref(null);
+useResizeObserver(root, ([entry]) => {
+  if (root.value) emit('height', Math.ceil(entry.contentRect.height));
+});
+watch(hasAny, shown => {
+  if (!shown) emit('height', 0);
+});
 </script>
 
 <template>
   <div
     v-if="hasAny"
+    ref="root"
     class="absolute inset-x-0 bottom-full z-10 flex flex-col items-center gap-1.5 px-2 pointer-events-none"
     :class="folded ? 'mb-[4.25rem]' : 'mb-2.5'"
     data-test-id="conversation-live-status"

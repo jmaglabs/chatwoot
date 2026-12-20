@@ -57,7 +57,7 @@
       "DESC": "Logs de auditoria são rastros para eventos e ações em um Sistema de Chatwoot.",
       "TABLE_HEADER": {
         "ACTIVITY": "Atividade",
-        "TIME": "Quando",
+        "TIME": "Quando (horário de Brasília)",
         "IP_ADDRESS": "Endereço IP",
         "LOCATION": "Localização"
       }
@@ -73,10 +73,10 @@
       "DELETE": "{agentName} excluiu uma regra de automação (#{id})"
     },
     "ACCOUNT_USER": {
-      "ADD": "{agentName} Convidou {invitee} para sua conta como {role}",
+      "ADD": "{agentName} convidou {invitee} para a conta como {role}",
       "EDIT": {
-        "SELF": "{agentName} Alterou seu {attributes} para {values}",
-        "OTHER": "{agentName} Alterou {attributes} de {user} para {values}",
+        "SELF": "{agentName} alterou {attributes} do próprio perfil para {values}",
+        "OTHER": "{agentName} alterou {attributes} de {user} para {values}",
         "DELETED": "{agentName} alterou {attributes} de um usuário excluído para {values}"
       },
       "REMOVE": "{agentName} removeu {user} da conta"
@@ -206,6 +206,16 @@
       "EDIT": "{agentName} alterou um registro {type} (#{id})",
       "DELETE": "{agentName} excluiu um registro {type} (#{id})",
       "OTHER": "{agentName} fez \"{action}\" em um registro {type} (#{id})"
+    },
+    "ACCOUNT_USER_VALUES": {
+      "agent": "agente",
+      "administrator": "administrador",
+      "online": "disponível",
+      "offline": "offline",
+      "busy": "ocupado",
+      "role": "a função",
+      "availability": "a disponibilidade",
+      "unknown": "função desconhecida"
     }
   }
 }

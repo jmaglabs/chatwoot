@@ -56,6 +56,10 @@ const sections = computed(() =>
     })),
   }))
 );
+
+// Someone who opens the address of a group with no screen for them (e.g. an
+// agent on /hub/ai) reads why, with a way back, instead of a bare title.
+const homeRoute = computed(() => accountScopedRoute('home'));
 </script>
 
 <template>
@@ -65,6 +69,21 @@ const sections = computed(() =>
     :description="t(`NAV_HUB.${hubKey}.DESCRIPTION`)"
   >
     <!-- eslint-enable @intlify/vue-i18n/no-dynamic-keys -->
+    <div
+      v-if="!sections.length"
+      class="flex flex-col items-start gap-3 p-4 rounded-xl outline outline-1 -outline-offset-1 outline-n-container bg-n-card"
+      data-hub-empty
+    >
+      <p class="m-0 text-sm text-n-slate-12">
+        {{ t('NAV_HUB.EMPTY.TEXT') }}
+      </p>
+      <RouterLink
+        :to="homeRoute"
+        class="text-sm font-medium text-n-brand hover:underline"
+      >
+        {{ t('NAV_HUB.EMPTY.BACK') }}
+      </RouterLink>
+    </div>
     <section
       v-for="group in sections"
       :key="group.section"

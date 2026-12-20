@@ -78,7 +78,8 @@ onMounted(() => {
       <div
         class="relative max-h-full overflow-auto bg-n-alpha-3 shadow-md modal-container rtl:text-right skip-context-menu"
         :class="{
-          'rounded-xl w-[37.5rem]': !fullWidth,
+          // A margin on narrow phones: the box never touches the screen edges.
+          'rounded-xl w-[37.5rem] max-w-[calc(100vw-2rem)]': !fullWidth,
           'items-center rounded-none flex h-full justify-center w-full':
             fullWidth,
           [size]: true,

@@ -211,10 +211,15 @@ export default {
       conversationPanel: null,
       hasUserScrolled: false,
       isProgrammaticScroll: false,
+      liveStatusHeight: 0,
     };
   },
 
   computed: {
+    liveStatusSpace() {
+      if (!this.liveStatusHeight) return 0;
+      return this.liveStatusHeight + (this.isReplyFolded ? 12 : 4);
+    },
     ...mapGetters({
       currentChat: 'getSelectedChat',
       currentUserId: 'getCurrentUserID',
@@ -454,6 +459,21 @@ export default {
     removeScrollListener() {
       this.conversationPanel.removeEventListener('scroll', this.handleScroll);
     },
+    // The live status floats 10px above the reply box, or above the folded
+    // bar; the list already keeps pb-4 (or pb-16 when folded) at its end.
+    onLiveStatusHeight(height) {
+      const panel = this.conversationPanel;
+      const wasAtEnd =
+        panel && panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 2;
+      this.liveStatusHeight = height;
+      this.$nextTick(() => {
+        if (!wasAtEnd || !this.conversationPanel) return;
+        this.isProgrammaticScroll = true;
+        this.conversationPanel.scrollTop =
+          this.conversationPanel.scrollHeight -
+          this.conversationPanel.clientHeight;
+      });
+    },
     scrollToBottom() {
       this.isProgrammaticScroll = true;
 
@@ -641,6 +661,14 @@ export default {
         </li>
       </template>
       <template #after>
+        <!-- Room for the live status that floats over the end of the list. -->
+        <li
+          v-if="liveStatusSpace"
+          class="flex-shrink-0 list-none"
+          :style="{ height: `${liveStatusSpace}px` }"
+          aria-hidden="true"
+          data-test-id="live-status-space"
+        />
         <ContactConversationLink
           v-if="newerConversation"
           direction="newer"
@@ -658,6 +686,7 @@ export default {
       <ConversationLiveStatus
         :conversation-id="currentChat.id"
         :folded="isReplyFolded"
+        @height="onLiveStatusHeight"
       />
       <Transition v-bind="foldTransition">
         <div

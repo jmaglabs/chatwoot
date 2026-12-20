@@ -32,6 +32,13 @@ RSpec.describe Crm::AiAgents::HandoffChoice do
         expect(described_class.asked_for_person?(text)).to be(false), text
       end
     end
+
+    it 'does not take someone of the customer for a person of the team' do
+      ['Quero falar com a minha esposa', 'Vou falar com a minha esposa e volto', 'Preciso conversar com o meu marido antes',
+       'Vou falar com o meu sócio e te retorno', 'Tenho que falar com a mãe dele', 'vou conversar com o MEU CONTADOR'].each do |text|
+        expect(described_class.asked_for_person?(text)).to be(false), text
+      end
+    end
   end
 
   it 'turns a doubt into a case with the confirm text' do
