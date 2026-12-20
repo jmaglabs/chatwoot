@@ -20,13 +20,15 @@ RSpec.describe Crm::AiAgents::HandoffChoice do
   describe '.asked_for_person?' do
     it 'finds a request for a person, without accents or case' do
       ['Quero falar com um ATENDENTE', 'tem algum humano aí?', 'Posso falar com alguém?', 'quero uma pessoa de verdade',
-       'Can I talk to someone?', 'I want a human', 'Quiero hablar con una persona'].each do |text|
+       'Can I talk to someone?', 'I want a human', 'Quiero hablar con una persona', 'Pode chamar alguém?',
+       'me passa pra uma pessoa', 'Quero falar com a Joana', 'Can you get someone?'].each do |text|
         expect(described_class.asked_for_person?(text)).to be(true), text
       end
     end
 
     it 'does not take a question about a subject for a request for a person' do
-      ['Quais os benefícios dos advogados?', 'Qual o horário?', 'Direitos humanos', 'Pessoa jurídica paga quanto?'].each do |text|
+      ['Quais os benefícios dos advogados?', 'Qual o horário?', 'Direitos humanos', 'Pessoa jurídica paga quanto?',
+       'Alguém sabe se abrem sábado?', 'Quero falar com a IA mesmo', 'Vou passar o endereço'].each do |text|
         expect(described_class.asked_for_person?(text)).to be(false), text
       end
     end

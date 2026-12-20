@@ -71,7 +71,7 @@ describe('cards of other pages', () => {
   it('open the page with the filter the server counted', () => {
     expect(others.map(key => tile(key).page)).toEqual([
       { name: 'conversation_whatsapp_window' },
-      { name: 'crm_alerts' },
+      { name: 'crm_attendance' },
       { name: 'call_log', query: { situation: 'unreturned', period: 'week' } },
       { name: 'crm_ai_runs', query: { failures: '1' } },
     ]);

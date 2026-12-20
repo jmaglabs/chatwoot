@@ -141,10 +141,6 @@
         "TITLE": "Copilot",
         "DESCRIPTION": "The assistant that helps your team inside the conversation."
       },
-      "ALERTS": {
-        "TITLE": "Alerts center",
-        "DESCRIPTION": "Conversations the AI passed to people and cases it opened: take them over, give them back or resolve them."
-      },
       "AUTOMATED_SENDS": {
         "TITLE": "Automated sends",
         "DESCRIPTION": "Stop follow-ups, campaigns and AI agents from messaging customers."

@@ -5,12 +5,12 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import { ALERTS_ROUTE } from '../alerts/alerts.routes';
+import { ATTENDANCE_ROUTE } from '../attendance/attendance.routes';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 
 // "Cases" block of the conversation sidebar: how many cases the AI opened in
 // this conversation are still open, the latest ones, and a link to them in the
-// Central de alertas. Only the AI agent opens cases, so there is no "new".
+// Atendimento. Only the AI agent opens cases, so there is no "new".
 const props = defineProps({
   // Display id of the conversation, as in the address of the page.
   conversationId: { type: [Number, String], required: true },
@@ -34,7 +34,7 @@ const countLabel = computed(() =>
 const listedCases = computed(() => cases.value.slice(0, MAX_LISTED));
 const listRoute = computed(() =>
   accountScopedRoute(
-    ALERTS_ROUTE,
+    ATTENDANCE_ROUTE,
     {},
     { type: 'case', conversation: props.conversationId }
   )

@@ -1,5 +1,5 @@
 # What the AI could not answer, in one short line for people ("O que a IA não
-# conseguiu responder"): shown in the Central de alertas, in the notice of a
+# conseguiu responder"): shown in Atendimento, in the notice of a
 # quiet conversation and in "Devolver à IA com orientação".
 #
 # The AI writes it in the handoff and open_case tools (question:). An older

@@ -1,13 +1,24 @@
 # Atendimento: who is handling each active (open or pending) conversation.
 #   queue     - waiting for a person: nobody is assigned and no AI answers it
 #               (the inbox has no CRM AI agent, the AI passed it on, or the
-#               AI cannot answer right now, e.g. no monthly budget).
+#               AI cannot answer right now, e.g. no monthly budget), plus every
+#               conversation with an AI alert nobody took yet: an open handoff
+#               or a case still new (or that asks for attention again).
 #   automatic - nobody is assigned and an AI answers it: a CRM AI agent of the
 #               inbox, or another bot (Chatwoot keeps bot conversations pending).
-#   mine      - assigned to the person.
-# Administrators see every inbox; agents see the inboxes they belong to.
+#               Never one with an AI alert to take: that one is in the queue.
+#   mine      - assigned to the person, plus the AI alerts the person took
+#               (a handoff or a case "Assumir"), even of a closed conversation.
+# Administrators see every inbox; agents see the inboxes they belong to. The
+# alerts follow Crm::AiAlertScope and only count with their module on.
+#
+# The queue can show one kind only (type):
+#   handoff - the AI passed the conversation to people
+#   case    - the AI opened a case
+#   waiting - waiting for a person, without an AI alert
 class Crm::Attendance
   TABS = %w[queue automatic mine].freeze
+  QUEUE_TYPES = %w[handoff case waiting].freeze
   ACTIVE_STATUSES = %w[open pending].freeze
 
   def initialize(account:, user:, administrator:)
@@ -27,13 +38,21 @@ class Crm::Attendance
     TABS.index_with { |tab| conversations(tab).count }
   end
 
-  def conversations(tab)
+  def conversations(tab, type: nil)
     active = visible.where(status: ACTIVE_STATUSES)
     case tab
-    when 'mine' then active.where(assignee_id: @user.id)
-    when 'automatic' then automatic(active.where(assignee_id: nil))
-    else queue(active.where(assignee_id: nil))
+    when 'mine' then active.where(assignee_id: @user.id).or(visible.where(id: taken_alert_conversation_ids))
+    when 'automatic' then automatic(active.where(assignee_id: nil)).where.not(id: open_alert_conversation_ids)
+    else queue_of(active.where(assignee_id: nil), type)
     end
+  end
+
+  # The AI alerts still on each conversation, for its card: the last handoff
+  # that keeps the AI paused and the cases not resolved yet.
+  def alerts_for(conversation_ids)
+    handoffs = paused_handoffs.where(conversation_id: conversation_ids).includes(:crm_ai_agent, :acknowledged_by).recent_first
+    cases = unresolved_cases.where(conversation_id: conversation_ids).includes(:crm_ai_agent, :acknowledged_by).order(:created_at, :id)
+    { handoffs: handoffs.to_a.uniq(&:conversation_id).index_by(&:conversation_id), cases: cases.to_a.group_by(&:conversation_id) }
   end
 
   # Inboxes where a CRM AI agent answers first (an inbox with an external
@@ -44,6 +63,48 @@ class Crm::Attendance
   end
 
   private
+
+  def alert_scope
+    @alert_scope ||= Crm::AiAlertScope.new(@account, @user)
+  end
+
+  def paused_handoffs
+    return CrmAiHandoff.none unless AccountModules.enabled?(@account, :ai_agents)
+
+    alert_scope.handoffs.paused
+  end
+
+  def unresolved_cases
+    return SupportCase.none unless AccountModules.enabled?(@account, :support_cases)
+
+    alert_scope.cases.open
+  end
+
+  def open_handoff_conversation_ids
+    paused_handoffs.where(status: 'open').select(:conversation_id)
+  end
+
+  def open_case_conversation_ids
+    unresolved_cases.unacknowledged.select(:conversation_id)
+  end
+
+  def open_alert_conversation_ids
+    @open_alert_conversation_ids ||= open_handoff_conversation_ids.pluck(:conversation_id) | open_case_conversation_ids.pluck(:conversation_id)
+  end
+
+  def taken_alert_conversation_ids
+    paused_handoffs.where(status: 'acknowledged', acknowledged_by_id: @user.id).pluck(:conversation_id) |
+      unresolved_cases.acknowledged.where(acknowledged_by_id: @user.id).pluck(:conversation_id)
+  end
+
+  def queue_of(unassigned, type)
+    case type
+    when 'handoff' then visible.where(id: open_handoff_conversation_ids)
+    when 'case' then visible.where(id: open_case_conversation_ids)
+    when 'waiting' then queue(unassigned).where.not(id: open_alert_conversation_ids)
+    else queue(unassigned).or(visible.where(id: open_alert_conversation_ids))
+    end
+  end
 
   def ai_blocked?
     return @ai_blocked if defined?(@ai_blocked)

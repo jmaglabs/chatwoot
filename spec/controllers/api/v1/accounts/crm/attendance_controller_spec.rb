@@ -154,6 +154,118 @@ RSpec.describe 'CRM attendance API', type: :request do
       expect(response.parsed_body['payload'].size).to eq(2)
     end
 
+    describe 'with the AI alerts on the cards' do
+      def ai_case(conversation, **attrs)
+        SupportCase.create!(conversation: conversation, title: 'Confirmar horário de sábado', details: 'Cliente perguntou', **attrs)
+      end
+
+      # A case of a conversation the AI still answers, a handoff of one someone
+      # has, and a case of a conversation already passed to the team.
+      def open_alerts
+        alerts = { case_open: ai_case(with_ai, pending_question: 'Vocês abrem sábado?'),
+                   assigned: conversation_in(people_inbox, assignee: colleague), second_case: ai_case(handed_off) }
+        create(:crm_ai_handoff, account: account, conversation: alerts[:assigned], crm_ai_agent: ai_agent, reason: 'requested_by_ai',
+                                pending_question: 'Qual o prazo de entrega?')
+        alerts
+      end
+
+      it 'brings every alert nobody took to the queue, each conversation once' do
+        assigned = open_alerts[:assigned]
+
+        get path, headers: member.create_new_auth_token
+
+        body = response.parsed_body
+        ids = body['payload'].pluck('id')
+        expect(ids).to contain_exactly(handed_off.display_id, waiting.display_id, with_ai.display_id, assigned.display_id)
+        expect(ids.uniq.size).to eq(ids.size)
+        expect(body['meta']['counts']).to eq('queue' => 4, 'automatic' => 1, 'mine' => 1)
+
+        get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to eq([with_bot.display_id])
+      end
+
+      it 'puts the alerts of a conversation on its card' do
+        alerts = open_alerts
+
+        get path, headers: member.create_new_auth_token
+
+        rows = response.parsed_body['payload'].index_by { |row| row['id'] }
+        expect(rows[with_ai.display_id]['handoff']).to be_nil
+        expect(rows[with_ai.display_id]['cases'].first).to include('id' => alerts[:case_open].id, 'status' => 'open',
+                                                                   'pending_question' => 'Vocês abrem sábado?', 'pilot_origin' => false)
+        expect(rows[alerts[:assigned].display_id]['handoff']).to include('reason' => 'requested_by_ai', 'status' => 'open',
+                                                                         'pending_question' => 'Qual o prazo de entrega?',
+                                                                         'agent_name' => ai_agent.name)
+        expect(rows[handed_off.display_id]['handoff']).to include('reason' => 'customer_asked')
+        expect(rows[handed_off.display_id]['cases'].pluck('id')).to eq([alerts[:second_case].id])
+        expect(rows[waiting.display_id]).to include('handoff' => nil, 'cases' => [])
+      end
+
+      it 'moves an alert the person took to Minhas, even of a closed conversation' do
+        closed = conversation_in(people_inbox, status: :resolved)
+        ai_case(closed).acknowledge!(member)
+        CrmAiHandoff.find_by(conversation: handed_off).acknowledge!(member)
+        ai_case(with_ai).acknowledge!(colleague)
+
+        get path, params: { tab: 'mine' }, headers: member.create_new_auth_token
+
+        body = response.parsed_body
+        expect(body['payload'].pluck('id')).to contain_exactly(mine.display_id, closed.display_id, handed_off.display_id)
+        expect(body['meta']['counts']['mine']).to eq(3)
+        row = body['payload'].find { |item| item['id'] == handed_off.display_id }
+        expect(row['handoff']).to include('status' => 'acknowledged', 'acknowledged_by_name' => member.name)
+
+        # A case another person took leaves the queue and goes back to the AI tab.
+        get path, params: { tab: 'automatic' }, headers: member.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to include(with_ai.display_id)
+      end
+
+      it 'shows one kind of the queue at a time' do
+        ai_case(with_ai)
+
+        {
+          'handoff' => [handed_off.display_id],
+          'case' => [with_ai.display_id],
+          'waiting' => [waiting.display_id]
+        }.each do |type, expected|
+          get path, params: { type: type }, headers: member.create_new_auth_token
+          expect(response.parsed_body['payload'].pluck('id')).to eq(expected), type
+          expect(response.parsed_body['meta']['type']).to eq(type)
+        end
+
+        get path, params: { type: 'budget' }, headers: member.create_new_auth_token
+        expect(response.parsed_body['meta']['type']).to be_nil
+        expect(response.parsed_body['payload'].size).to eq(3)
+      end
+
+      it 'opens one conversation alone, whatever its tab, only when the person can see it' do
+        ai_case(with_ai)
+
+        get path, params: { conversation_id: with_ai.display_id, tab: 'mine' }, headers: member.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('id')).to eq([with_ai.display_id])
+        expect(response.parsed_body['payload'].first['cases'].size).to eq(1)
+
+        get path, params: { conversation_id: with_ai.display_id }, headers: outsider.create_new_auth_token
+        expect(response.parsed_body['payload']).to be_empty
+      end
+
+      it 'leaves the alerts out when their module is off' do
+        ai_case(with_ai)
+        account.disable_features!('support_cases')
+
+        get path, headers: member.create_new_auth_token
+
+        body = response.parsed_body
+        expect(body['payload'].pluck('id')).not_to include(with_ai.display_id)
+        expect(body['payload'].pluck('cases')).to all(be_empty)
+        expect(body['payload'].find { |row| row['id'] == handed_off.display_id }['handoff']).to be_present
+
+        account.disable_features!('ai_agents')
+        get path, headers: member.create_new_auth_token
+        expect(response.parsed_body['payload'].pluck('handoff')).to all(be_nil)
+      end
+    end
+
     it 'needs a signed-in user of the account' do
       get path
       expect(response).to have_http_status(:unauthorized)

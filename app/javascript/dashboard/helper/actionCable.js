@@ -179,14 +179,14 @@ class ActionCableConnector extends BaseActionCableConnector {
     emitter.emit(BUS_EVENTS.CRM_TASK_DELETED, data);
   };
 
-  // Central de alertas: the sidebar count, the alerts page and the toast of a
+  // Atendimento: the sidebar count, the alerts page and the toast of a
   // new alert listen to this (CrmAlertsWatcher).
   // eslint-disable-next-line class-methods-use-this
   onCrmAiHandoffUpdated = data => {
     emitter.emit(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, data);
   };
 
-  // A case the AI opened (or someone took/resolved) for the Central de alertas.
+  // A case the AI opened (or someone took/resolved) for Atendimento.
   // eslint-disable-next-line class-methods-use-this
   onCrmSupportCaseUpdated = data => {
     emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, data);

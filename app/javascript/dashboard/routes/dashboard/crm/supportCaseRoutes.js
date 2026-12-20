@@ -1,27 +1,31 @@
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { ATTENDANCE_ROUTE } from './attendance/attendance.routes';
 
-// Cases live in the Central de alertas (crm_alerts) next to the AI handoffs;
-// only the AI agent opens them. The old addresses still work: the list goes to
-// the alerts filtered by cases, a case goes to its page under alerts, and the
-// manual "open a case" page is gone.
-export const CASE_ROUTE = 'crm_alert_case';
+// Cases live in Atendimento, merged into the card of their conversation; only
+// the AI agent opens them. The old addresses still work: the list goes to
+// Atendimento filtered by cases, a case goes to its page under Atendimento,
+// and the manual "open a case" page is gone.
+export const CASE_ROUTE = 'crm_attendance_case';
 
-const toAlerts = to => ({
-  name: 'crm_alerts',
+const toCases = to => ({
+  name: ATTENDANCE_ROUTE,
   params: to.params,
   query: { ...to.query, type: 'case' },
 });
 
+const toCase = to => ({ name: CASE_ROUTE, params: to.params });
+
 export const routes = [
-  { path: 'crm/cases', name: 'crm_cases', redirect: toAlerts },
-  { path: 'crm/cases/new', name: 'crm_case_new', redirect: toAlerts },
-  {
-    path: 'crm/cases/:caseId',
-    name: 'crm_case',
-    redirect: to => ({ name: CASE_ROUTE, params: to.params }),
-  },
+  { path: 'crm/cases', name: 'crm_cases', redirect: toCases },
+  { path: 'crm/cases/new', name: 'crm_case_new', redirect: toCases },
+  { path: 'crm/cases/:caseId', name: 'crm_case', redirect: toCase },
   {
     path: 'crm/alerts/cases/:caseId',
+    name: 'crm_alert_case',
+    redirect: toCase,
+  },
+  {
+    path: 'crm/attendance/cases/:caseId',
     name: CASE_ROUTE,
     meta: {
       permissions: ['administrator', 'agent'],

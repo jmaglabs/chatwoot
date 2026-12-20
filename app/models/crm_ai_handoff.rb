@@ -1,7 +1,7 @@
 # A conversation the AI agent passed to a human. While a handoff is open or
 # acknowledged the AI stays quiet in that conversation; released gives it back.
 #
-# Open handoffs are the alerts of the Central de alertas: someone must look at
+# Open handoffs are the alerts of Atendimento: someone must look at
 # the conversation. A person attends it (button "Assumir" or a public reply),
 # which acknowledges it; the AI stays quiet until it is released.
 class CrmAiHandoff < ApplicationRecord

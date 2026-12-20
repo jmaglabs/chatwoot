@@ -13,7 +13,7 @@
 #  account_id         :bigint           not null
 #  acknowledged_by_id :bigint
 #
-# Alert of the Central de alertas about the monthly limit of AI spending, for
+# Alert of Atendimento about the monthly limit of AI spending, for
 # administrators only. Once per month, limit and level: the percentage chosen in
 # "Custos e uso" and 100, when the limit stopped the AI.
 #

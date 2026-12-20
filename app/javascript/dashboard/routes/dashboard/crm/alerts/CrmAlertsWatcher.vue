@@ -1,5 +1,5 @@
 <script setup>
-// Renderless: keeps the Central de alertas count of the sidebar up to date
+// Renderless: keeps the Atendimento count of the sidebar up to date
 // and shows a toast when the AI passes a conversation to people, opens a case
 // or a case needs the team again (the answer did not reach the customer, or the
 // customer answered). The server only sends the events to administrators and members of the
@@ -11,7 +11,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useStore } from 'dashboard/composables/store';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
-import { ALERTS_ROUTE } from './alerts.routes';
+import { ATTENDANCE_ROUTE } from '../attendance/attendance.routes';
 
 const { t } = useI18n();
 const store = useStore();
@@ -22,7 +22,7 @@ const refresh = () => store.dispatch('crmAlerts/fetchSummary');
 const toast = (message, query) =>
   useAlert(message, {
     type: 'link',
-    to: accountScopedRoute(ALERTS_ROUTE, undefined, query),
+    to: accountScopedRoute(ATTENDANCE_ROUTE, undefined, query),
     message: t('CRM_ALERTS.TOAST_ACTION'),
     duration: 8000,
   });

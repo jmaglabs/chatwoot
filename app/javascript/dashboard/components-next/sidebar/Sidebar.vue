@@ -61,7 +61,6 @@ import {
   CHATBOT_ROUTE_NAMES,
   ROUTES as CHATBOT_ROUTES,
 } from 'dashboard/routes/dashboard/crm/chatbots/helpers/constants';
-import { ALERTS_ROUTE } from 'dashboard/routes/dashboard/crm/alerts/alerts.routes';
 import { CASE_ROUTE } from 'dashboard/routes/dashboard/crm/supportCaseRoutes';
 import { ATTENDANCE_ROUTE } from 'dashboard/routes/dashboard/crm/attendance/attendance.routes';
 import { TWILIO_DIALER_ROUTE } from 'dashboard/routes/dashboard/dialer/dialer.routes';
@@ -575,14 +574,17 @@ const sectionEntries = computed(() => ({
         },
       ],
     },
-    // Queue, AI-answered and my conversations, with Assumir/Transferir.
+    // Atendimento: the queue (with what the AI passed to people and the cases
+    // it opened), AI-answered, mine, late and history. It replaced the Central
+    // de alertas, so its count shows the AI alerts nobody attended yet.
     ...onlyIf(isAdminOrAgent.value, [
       {
         name: 'CRM Attendance',
         label: t('CRM_ATTENDANCE.SIDEBAR'),
         icon: 'i-lucide-headset',
         to: accountScopedRoute(ATTENDANCE_ROUTE),
-        activeOn: [ATTENDANCE_ROUTE],
+        activeOn: [ATTENDANCE_ROUTE, CASE_ROUTE],
+        getterKeys: { count: 'crmAlerts/getOpenCount' },
       },
     ]),
     ...onlyIf(isAdminOrAgent.value && hasTwilioVoiceInboxes.value, [
@@ -840,19 +842,6 @@ const sectionEntries = computed(() => ({
     },
   ],
   ai: [
-    // Central de alertas: conversations the AI passed to people and cases the
-    // AI opened (there is no separate Cases item). The count shows the ones
-    // nobody attended yet.
-    ...onlyIf(isAdminOrAgent.value, [
-      {
-        name: 'CRM Alerts',
-        label: t('CRM_ALERTS.SIDEBAR'),
-        icon: 'i-lucide-bell-ring',
-        to: accountScopedRoute(ALERTS_ROUTE),
-        activeOn: [ALERTS_ROUTE, CASE_ROUTE],
-        getterKeys: { count: 'crmAlerts/getOpenCount' },
-      },
-    ]),
     ...onlyIf(isAdmin.value, [
       {
         name: 'CRM AI Agents',

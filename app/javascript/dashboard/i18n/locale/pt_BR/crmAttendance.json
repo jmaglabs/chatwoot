@@ -2,18 +2,20 @@
   "CRM_ATTENDANCE": {
     "SIDEBAR": "Atendimento",
     "TITLE": "Atendimento",
-    "DESCRIPTION": "Conversas esperando uma pessoa, as que uma IA está respondendo, as que estão com você e as que esperam resposta há muito tempo.",
+    "DESCRIPTION": "Tudo o que precisa de uma pessoa: a Fila (conversas que a IA passou para a equipe, casos que ela abriu e quem espera atendimento), as que a IA está respondendo, as suas, as atrasadas e o histórico.",
     "TABS": {
       "QUEUE": "Fila",
-      "AUTOMATIC": "Automático",
+      "AUTOMATIC": "Com a IA",
       "MINE": "Minhas",
-      "LATE": "Atrasadas"
+      "LATE": "Atrasadas",
+      "HISTORY": "Histórico"
     },
     "EMPTY": {
-      "QUEUE": "Ninguém está esperando uma pessoa.",
+      "QUEUE": "Ninguém está esperando uma pessoa e a IA não passou nada para a equipe.",
       "AUTOMATIC": "Nenhuma conversa está sendo respondida por uma IA agora.",
       "MINE": "Nenhuma conversa aberta está com você.",
-      "LATE": "Nenhuma conversa passou do tempo de espera."
+      "LATE": "Nenhuma conversa passou do tempo de espera.",
+      "HISTORY": "Nada encerrado ainda."
     },
     "NO_CONTACT": "Sem nome",
     "WAITING_SINCE": "Esperando desde {date}",
@@ -47,7 +49,8 @@
       "DAYS": "Esperando há {days} dias",
       "ASSIGNEE": "Responsável: {name}",
       "SINCE": "desde {date}"
-    }
+    },
+    "MORE": "Mais ações"
   },
   "CRM_CONTACT_OWNER": {
     "TITLE": "Vendedor",

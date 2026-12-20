@@ -3,14 +3,14 @@
     "PANEL": {
       "EMPTY": "No open cases",
       "LOAD_ERROR": "Could not load the cases.",
-      "SEE_ALL": "See cases in alerts"
+      "SEE_ALL": "See cases in Attendance"
     },
     "TITLE": "Cases",
     "DETAILS": "What does the team need to do?",
     "RESOLUTION": "Response from the team",
     "PILOT_RESPONSE": "Response for the test contact",
     "PILOT_RESOLVE": "Resolve and reply to the test contact",
-    "BACK": "Back to alerts",
+    "BACK": "Back to Attendance",
     "CONVERSATION": "Conversation #{id}",
     "LOAD": "Could not load cases",
     "RESOLVE_ERROR": "Could not resolve the case",

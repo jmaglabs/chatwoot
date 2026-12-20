@@ -55,7 +55,7 @@ export const activityTab = query =>
 export const OLD_TAB_ROUTES = {
   knowledge: ROUTES.KNOWLEDGE,
   costs: ROUTES.USAGE,
-  handoffs: 'crm_alerts',
+  handoffs: 'crm_attendance',
   provider: AI_SETTINGS_ROUTE,
 };
 

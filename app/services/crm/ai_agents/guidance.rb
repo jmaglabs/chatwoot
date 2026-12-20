@@ -1,5 +1,5 @@
 # What a person tells the AI when giving a conversation back ("Devolver à IA
-# com orientação", Central de alertas or the conversation): never shown to the
+# com orientação", Atendimento or the conversation): never shown to the
 # customer.
 #
 #   - a private note in the conversation with who wrote it and the text;

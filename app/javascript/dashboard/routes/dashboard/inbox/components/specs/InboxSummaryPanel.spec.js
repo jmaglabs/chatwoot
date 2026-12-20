@@ -79,7 +79,7 @@ describe('InboxSummaryPanel', () => {
     const links = wrapper.findAllComponents(RouterLinkStub);
 
     expect(links.map(link => link.props('to'))).toEqual([
-      { name: 'crm_alerts' },
+      { name: 'crm_attendance' },
       { name: 'call_log', query: { situation: 'unreturned', period: 'week' } },
       { name: 'crm_ai_runs', query: { failures: '1' } },
     ]);

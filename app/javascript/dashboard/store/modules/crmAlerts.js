@@ -8,7 +8,7 @@ const counts = ({ open = 0, acknowledged = 0 } = {}) => ({
   acknowledged,
 });
 
-// Central de alertas: conversations the AI passed to people (handoffs) and
+// Atendimento: conversations the AI passed to people (handoffs) and
 // cases the AI opened, each nobody attended yet (open) or someone is
 // attending (acknowledged), and the AI spending alerts of the month nobody saw
 // yet (budget, only for administrators). Kept in Vuex because the sidebar badge and the

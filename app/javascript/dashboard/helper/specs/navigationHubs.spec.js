@@ -67,8 +67,10 @@ describe('navigationHubs', () => {
   });
 
   it('lists the routes of a hub, with their detail pages', () => {
-    expect(hubRouteNames('ai')).toContain('crm_alerts');
-    expect(hubRouteNames('ai')).toContain('crm_alert_case');
+    // The alerts and their cases live in Atendimento now, out of the AI hub.
+    expect(hubRouteNames('ai')).not.toContain('crm_alerts');
+    expect(hubRouteNames('ai')).not.toContain('crm_alert_case');
+    expect(hubRouteNames('analysis')).toContain('agent_reports_show');
     expect(hubRouteNames('ai')).not.toContain('crm_cases');
     expect(hubRouteNames('ai')).not.toContain('crm_funnels');
     expect(hubRouteNames('settings')).toContain('settings_teams_edit');

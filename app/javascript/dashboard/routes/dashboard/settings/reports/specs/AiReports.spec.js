@@ -141,7 +141,7 @@ describe('AI report', () => {
     expect(wrapper.text()).toContain('Assistente de vendas');
   });
 
-  it('sends handoffs and cases to the Central de alertas', async () => {
+  it('sends handoffs and cases to Atendimento', async () => {
     AiReportsAPI.get.mockResolvedValue({ data: report() });
     const wrapper = mountPage();
     await flushPromises();
@@ -150,12 +150,12 @@ describe('AI report', () => {
       .findAllComponents(RouterLinkStub)
       .map(item => item.props('to'));
     expect(targets).toContainEqual({
-      name: 'crm_alerts',
+      name: 'crm_attendance',
       params: {},
       query: { type: 'handoff' },
     });
     expect(targets).toContainEqual({
-      name: 'crm_alerts',
+      name: 'crm_attendance',
       params: {},
       query: { type: 'case' },
     });

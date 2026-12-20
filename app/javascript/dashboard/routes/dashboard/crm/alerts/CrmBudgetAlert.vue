@@ -1,5 +1,5 @@
 <script setup>
-// Row of the Central de alertas: the AI spending of the month reached the alert
+// Row of Atendimento: the AI spending of the month reached the alert
 // share of the limit, or the limit ended and the AI stopped answering.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';

@@ -1,4 +1,4 @@
-# Central de alertas: conversations the AI agents passed to people.
+# Atendimento: conversations the AI agents passed to people.
 # Administrators see all; agents see the ones in inboxes they belong to.
 # acknowledge ("Assumir") attends an open alert and assigns the conversation to
 # the person when nobody has it yet; resolve gives a conversation back to the

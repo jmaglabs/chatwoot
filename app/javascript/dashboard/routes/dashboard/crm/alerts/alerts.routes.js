@@ -1,15 +1,23 @@
-import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { ATTENDANCE_ROUTE } from '../attendance/attendance.routes';
 
+// The Central de alertas became part of Atendimento. Its address keeps working
+// (saved links, the bell, notifications): it opens the matching tab, keeping
+// the type and conversation filters. The tabs of the old page were "open",
+// "acknowledged" and "released".
 export const ALERTS_ROUTE = 'crm_alerts';
 
+const OLD_TABS = { open: 'queue', acknowledged: 'mine', released: 'history' };
+
+export const alertsToAttendance = to => {
+  const { tab, ...query } = to.query || {};
+  const target = OLD_TABS[tab] || 'queue';
+  return {
+    name: ATTENDANCE_ROUTE,
+    params: to.params,
+    query: target === 'queue' ? query : { ...query, tab: target },
+  };
+};
+
 export const routes = [
-  {
-    path: 'crm/alerts',
-    name: ALERTS_ROUTE,
-    meta: {
-      permissions: ['administrator', 'agent'],
-      featureFlag: FEATURE_FLAGS.AI_AGENTS,
-    },
-    component: () => import('./CrmAlertsPage.vue'),
-  },
+  { path: 'crm/alerts', name: ALERTS_ROUTE, redirect: alertsToAttendance },
 ];
