@@ -12,7 +12,9 @@ import {
   formatUsd,
   localeTag,
   parseUsdToCents,
+  providerName,
   usageLevel,
+  webSearchErrorLabel,
 } from './helpers';
 
 // Costs and usage of the account AI (Agente de IA > Custos e uso): spending, the
@@ -31,6 +33,7 @@ const FEATURE_LABELS = {
   instruction_coach: () => t('CRM_AI.FEATURES.INSTRUCTION_COACH'),
   faq_answer: () => t('CRM_AI.FEATURES.FAQ_ANSWER'),
   setup_assistant: () => t('CRM_AI.FEATURES.SETUP_ASSISTANT'),
+  web_search: () => t('CRM_AI.FEATURES.WEB_SEARCH'),
 };
 const STATUS_LABELS = {
   pending: () => t('CRM_AI.USAGE.STATUS.PENDING'),
@@ -166,7 +169,14 @@ const statusKind = status => {
   return 'blocked';
 };
 const statusLabel = status => STATUS_LABELS[status]?.() || status;
-const errorLabel = code => aiErrorLabel(t, code);
+// A web search has its own codes, the service in place of the model and no tokens.
+const isWeb = row => row.feature === 'web_search';
+const errorLabel = row =>
+  isWeb(row)
+    ? webSearchErrorLabel(t, row.error_code)
+    : aiErrorLabel(t, row.error_code);
+const modelText = row =>
+  (isWeb(row) ? providerName(row.provider) : row.model) || '—';
 const dateFormatter = computed(
   () =>
     new Intl.DateTimeFormat(localeTag(locale.value), {
@@ -463,19 +473,22 @@ onMounted(() => {
                     "
                     data-testid="ai-usage-error-code"
                   >
-                    {{ errorLabel(row.error_code) }}
+                    {{ errorLabel(row) }}
                   </p>
                 </td>
                 <td class="px-3 py-2 text-n-slate-11 whitespace-nowrap">
-                  {{ row.model || '—' }}
+                  {{ modelText(row) }}
                 </td>
                 <td class="px-3 py-2 text-n-slate-11 whitespace-nowrap">
-                  {{
-                    t('CRM_AI.USAGE.TOKENS', {
-                      input: row.input_tokens,
-                      output: row.output_tokens,
-                    })
-                  }}
+                  <template v-if="isWeb(row)">—</template>
+                  <template v-else>
+                    {{
+                      t('CRM_AI.USAGE.TOKENS', {
+                        input: row.input_tokens,
+                        output: row.output_tokens,
+                      })
+                    }}
+                  </template>
                 </td>
                 <td class="px-3 py-2 text-n-slate-11 whitespace-nowrap">
                   {{ money(row.cost_cents) }}

@@ -158,7 +158,13 @@
     "RUN": {
       "STEP": "Called the tool {tool} ({mode}): {status}.",
       "STEP_BY": "{agent} called the tool {tool} ({mode}): {status}.",
-      "FAILED": "A tool of another system failed. In the real conversation, the agent would tell the customer and call a person."
+      "FAILED": "A tool of another system failed. In the real conversation, the agent would tell the customer and call a person.",
+      "WEB_SEARCH": "Searched the web with {provider}: “{query}”",
+      "WEB_SEARCH_BY": "{agent} searched the web with {provider}: “{query}”",
+      "WEB_READ": "Read the page {query} with {provider}",
+      "WEB_READ_BY": "{agent} read the page {query} with {provider}",
+      "WEB_FAILED": "{text}, without success: {reason}",
+      "WEB_LIMIT": "Web search not done: the conversation reached the search limit."
     },
     "MCP": {
       "TITLE": "Tools of the server",

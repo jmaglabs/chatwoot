@@ -2,7 +2,23 @@ const PROVIDER_NAMES = {
   openai: 'OpenAI',
   anthropic: 'Anthropic',
   gemini: 'Gemini',
+  // Web search services (Configurações da IA > Integrações de pesquisa na web).
+  tavily: 'Tavily',
+  firecrawl: 'Firecrawl',
+  brave: 'Brave Search',
+  exa: 'Exa',
+  serpapi: 'SerpAPI',
 };
+
+// A new web search service: its name above, a class in app/services/crm/ai/web_search
+// and a line in Crm::Ai::WebSearch::PROVIDERS. The screen lists what the API sends.
+export const WEB_SEARCH_PROVIDERS = [
+  'tavily',
+  'firecrawl',
+  'brave',
+  'exa',
+  'serpapi',
+];
 
 export const providerName = id => PROVIDER_NAMES[id] || id || '';
 
@@ -101,6 +117,23 @@ export const aiErrorLabel = (t, code) => {
     endpoint_blocked: () => t('CRM_AI.USAGE.ERROR_CODE.ENDPOINT_BLOCKED'),
     no_budget: () => t('CRM_AI.USAGE.ERROR_CODE.NO_BUDGET'),
     over_budget: () => t('CRM_AI.USAGE.ERROR_CODE.OVER_BUDGET'),
+  };
+  return labels[code]?.() || t('CRM_AI.USAGE.ERROR_CODE.OTHER', { code });
+};
+
+// Label of a web search error code (connection test, usage rows and run steps).
+export const webSearchErrorLabel = (t, code) => {
+  if (!code) return '';
+  const labels = {
+    no_key: () => t('CRM_AI.WEB_SEARCH.ERRORS.NO_KEY'),
+    invalid_key: () => t('CRM_AI.WEB_SEARCH.ERRORS.INVALID_KEY'),
+    no_credits: () => t('CRM_AI.WEB_SEARCH.ERRORS.NO_CREDITS'),
+    rate_limited: () => t('CRM_AI.WEB_SEARCH.ERRORS.RATE_LIMITED'),
+    timeout: () => t('CRM_AI.WEB_SEARCH.ERRORS.TIMEOUT'),
+    unavailable: () => t('CRM_AI.WEB_SEARCH.ERRORS.UNAVAILABLE'),
+    bad_answer: () => t('CRM_AI.WEB_SEARCH.ERRORS.BAD_ANSWER'),
+    no_page: () => t('CRM_AI.WEB_SEARCH.ERRORS.NO_PAGE'),
+    unsupported: () => t('CRM_AI.WEB_SEARCH.ERRORS.UNSUPPORTED'),
   };
   return labels[code]?.() || t('CRM_AI.USAGE.ERROR_CODE.OTHER', { code });
 };

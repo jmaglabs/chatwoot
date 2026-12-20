@@ -34,6 +34,9 @@ export const TOOL_ROUTE_NAMES = [
 
 export const AI_SETTINGS_ROUTE = 'settings_ai';
 
+// Web search of one agent: Sim, Não or the account default.
+export const WEB_SEARCH_CHOICES = ['account', 'on', 'off'];
+
 // Conhecimento da IA: one page, two tabs. The open tab is in the address
 // (?aba=), so a link can open either one.
 export const KNOWLEDGE_TABS = { BASE: 'base', MEMORY: 'memoria' };
@@ -160,6 +163,10 @@ export const emptyAgent = () => ({
   out_of_hours_message: '',
   filters: emptyFilters(),
   tool_choices: [],
+  // 'account' follows the account default; 'on' and 'off' decide here.
+  web_search: 'account',
+  // '' = the service the account chose.
+  web_search_provider: '',
 });
 
 export const formFromAgent = agent => ({
@@ -229,7 +236,44 @@ export const buildConfig = form => ({
   tool_choices: [...(form.tool_choices || [])]
     .map(choice => ({ tool_id: choice.tool_id, mode: choice.mode }))
     .sort((a, b) => a.tool_id - b.tool_id),
+  web_search: WEB_SEARCH_CHOICES.includes(form.web_search)
+    ? form.web_search
+    : 'account',
+  web_search_provider: form.web_search_provider || null,
 });
+
+// A new agent starts with the provider and model the account chose as
+// default, when that key is still there.
+export const withAgentDefaults = (form, aiSettings) => {
+  const settings = aiSettings?.settings;
+  const provider = settings?.default_agent_provider;
+  if (form.provider || !provider || !settings.default_agent_model) return form;
+  const hasKey = (aiSettings.provider_status?.providers || []).some(
+    item => item.id === provider && item.key_present
+  );
+  if (!hasKey) return form;
+  return { ...form, provider, model: settings.default_agent_model };
+};
+
+// Whether the agent searches the web with this choice, and why it cannot.
+// Returns { searches, problem } where problem is 'ACCOUNT_OFF', 'NO_SERVICE' or null.
+export const webSearchState = (form, aiSettings) => {
+  const settings = aiSettings?.settings;
+  if (!settings) return { searches: false, problem: null };
+  const choice = form.web_search || 'account';
+  const wants =
+    choice === 'on' || (choice === 'account' && settings.web_search_default);
+  if (!wants) return { searches: false, problem: null };
+  if (settings.web_search_allowed === false) {
+    return { searches: false, problem: 'ACCOUNT_OFF' };
+  }
+  const usable = (aiSettings.web_search?.providers || []).some(
+    item => item.key_present && item.enabled
+  );
+  return usable
+    ? { searches: true, problem: null }
+    : { searches: false, problem: 'NO_SERVICE' };
+};
 
 // The limit is of the inbox, for the whole conversation.
 export const validReplyLimit = value => {

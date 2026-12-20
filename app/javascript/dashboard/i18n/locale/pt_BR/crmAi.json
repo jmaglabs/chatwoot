@@ -38,7 +38,8 @@
       "FAQ_ANSWER": "Resposta de FAQ",
       "CONVERSATION_CLASSIFIER": "Sugestão de etiqueta e prioridade",
       "TEST": "Teste de agente",
-      "SETUP_ASSISTANT": "Configuração inicial"
+      "SETUP_ASSISTANT": "Configuração inicial",
+      "WEB_SEARCH": "Pesquisa na web"
     },
     "USAGE": {
       "TITLE": "Uso recente",
@@ -145,10 +146,82 @@
       "SAVED": "Funções sem agente salvas."
     },
     "SETTINGS_PAGE": {
-      "TITLE": "Inteligência artificial",
-      "DESCRIPTION": "As API keys de IA desta conta. Cada agente de IA escolhe o provedor e o modelo dele entre as keys cadastradas aqui. Sem nenhuma key, a IA fica desligada.",
+      "TITLE": "Configurações da IA",
+      "DESCRIPTION": "As regras gerais de IA desta conta: as API keys dos provedores de IA, o padrão dos novos agentes e a pesquisa na web. Cada agente de IA escolhe o provedor e o modelo dele entre as keys cadastradas aqui. Sem nenhuma key, a IA fica desligada.",
       "COSTS": "O limite mensal (opcional) e os custos ficam em",
-      "COSTS_LINK": "Agente de IA › Custos e uso"
+      "COSTS_LINK": "Agente de IA › Custos e uso",
+      "SIDEBAR": "Configurações da IA"
+    },
+    "AGENT_DEFAULTS": {
+      "TITLE": "Padrão dos agentes",
+      "DESCRIPTION": "O que vale para todos os agentes de IA desta conta. As instruções de cada agente têm prioridade.",
+      "NEW_AGENTS": "Provedor e modelo sugeridos ao criar um agente",
+      "NO_DEFAULT": "Sem padrão (escolher em cada agente)",
+      "NO_KEY": "Cadastre a key de um provedor de IA abaixo para escolher um padrão.",
+      "LANGUAGE": "Idioma das respostas",
+      "LANGUAGES": {
+        "AUTO": "O mesmo do cliente",
+        "PT_BR": "Português (Brasil)",
+        "EN": "Inglês",
+        "ES": "Espanhol"
+      },
+      "TONE": "Tom das respostas",
+      "TONES": {
+        "POLITE": "Educado",
+        "FRIENDLY": "Simpático e acolhedor",
+        "FORMAL": "Formal",
+        "CASUAL": "Descontraído"
+      },
+      "STYLE_HELP": "Idioma e tom valem para todos os agentes. Se as instruções de um agente pedirem outro idioma ou tom, vale o que está no agente.",
+      "NEED_MODEL": "Escolha o modelo do provedor padrão.",
+      "SAVE": "Salvar padrão",
+      "SAVED": "Padrão dos agentes salvo."
+    },
+    "WEB_SEARCH": {
+      "TITLE": "Pesquisa na web",
+      "DESCRIPTION": "Deixa os agentes de IA consultarem a internet quando a resposta não está nas instruções nem no conhecimento. Cada consulta aparece em Custos e execuções.",
+      "STATUS_OFF": "A pesquisa na web está desligada para toda a conta.",
+      "STATUS_NO_KEY": "Nenhum serviço de pesquisa ligado. Cadastre a key de um serviço abaixo para os agentes poderem pesquisar.",
+      "STATUS_READY": "Pronta para usar com: {providers}.",
+      "ALLOWED": "Permitir pesquisa na web nesta conta",
+      "ALLOWED_HELP": "Quando desligado, nenhum agente pesquisa na web, mesmo os que estão com \"Sim\".",
+      "DEFAULT": "Agentes pesquisam na web por padrão",
+      "DEFAULT_HELP": "Vale para os agentes com \"Usar padrão da conta\".",
+      "MAIN": "Serviço principal",
+      "FIRST_ON": "O primeiro que estiver ligado",
+      "FALLBACK": "Serviço reserva",
+      "NO_FALLBACK": "Sem reserva",
+      "PROVIDER_OFF": "{provider} (sem key ligada)",
+      "ORDER_HELP": "Se o principal falhar, o agente tenta o reserva. Um agente pode escolher outro serviço na configuração dele.",
+      "MAX": "Máximo de pesquisas por conversa",
+      "MAX_INVALID": "Use um número de 1 a {max}.",
+      "SAVE": "Salvar pesquisa na web",
+      "SAVED": "Pesquisa na web salva.",
+      "KEYS_TITLE": "Integrações de pesquisa na web",
+      "KEYS_DESCRIPTION": "Cole a API key do serviço que você usa. Ela fica guardada criptografada e só aparece o final.",
+      "MAIN_TAG": "Principal",
+      "FALLBACK_TAG": "Reserva",
+      "KEY": {
+        "ON": "Ligado",
+        "OFF": "Desligado",
+        "TURNED_ON": "{provider} ligado.",
+        "TURNED_OFF": "{provider} desligado.",
+        "READS_PAGES": "Pesquisa e lê páginas",
+        "SEARCH_ONLY": "Só pesquisa",
+        "PLACEHOLDER": "Cole aqui a API key do {provider}",
+        "CONFIRM_REMOVE": "Remover a key do {provider}? Os agentes deixam de usar este serviço."
+      },
+      "ERRORS": {
+        "NO_KEY": "Cole a API key antes de testar.",
+        "INVALID_KEY": "A key foi recusada. Confira se copiou a key inteira.",
+        "NO_CREDITS": "A conta do serviço está sem créditos.",
+        "RATE_LIMITED": "Muitas consultas seguidas. Tente de novo em alguns minutos.",
+        "TIMEOUT": "O serviço demorou demais para responder.",
+        "UNAVAILABLE": "O serviço está fora do ar agora.",
+        "BAD_ANSWER": "O serviço respondeu algo inesperado.",
+        "NO_PAGE": "Não foi possível ler essa página.",
+        "UNSUPPORTED": "Este serviço não lê páginas."
+      }
     }
   }
 }

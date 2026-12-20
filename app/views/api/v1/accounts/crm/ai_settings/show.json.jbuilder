@@ -7,6 +7,17 @@ json.settings do
   # AI that runs without an agent; null = off. AI agents never use it.
   json.agentless_provider @setting.agentless_provider
   json.agentless_model @setting.agentless_model
+  # What a new agent starts with, and the language and tone of every agent (null = the customer's language, polite).
+  json.default_agent_provider @setting.default_agent_provider
+  json.default_agent_model @setting.default_agent_model
+  json.agent_language @setting.agent_language
+  json.agent_tone @setting.agent_tone
+  # Web search of the agents (Crm::Ai::WebSearch).
+  json.web_search_allowed @setting.web_search_allowed
+  json.web_search_default @setting.web_search_default
+  json.web_search_max_per_conversation @setting.web_search_max_per_conversation
+  json.web_search_provider @setting.web_search_provider
+  json.web_search_fallback_provider @setting.web_search_fallback_provider
   json.encryption_available CrmAiSetting.encryption_available?
   json.updated_at @setting.updated_at&.iso8601
 end
@@ -58,5 +69,19 @@ json.provider_status do
       json.id agent.id
       json.name agent.name
     end
+  end
+end
+
+# Web search services: never the keys, only whether there is one, its last characters and whether it is on.
+json.web_search do
+  json.max_per_conversation_limit Crm::Ai::WebSearch::MAX_PER_CONVERSATION
+  json.providers Crm::Ai::WebSearch::PROVIDER_IDS do |slug|
+    key = @web_search_keys[slug]
+    json.id slug
+    json.reads_pages Crm::Ai::WebSearch.reads_pages?(slug)
+    json.key_present key.present?
+    json.key_hint key&.api_key_hint
+    json.key_updated_at key&.api_key_updated_at&.iso8601
+    json.enabled key.present? && key.enabled
   end
 end
