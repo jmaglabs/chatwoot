@@ -222,6 +222,7 @@ describe('Sidebar sections', () => {
       'Contacts',
       'Leads',
       'CRM Reminders',
+      'CRM Followups',
       'CRM Goals',
       'See all crm',
     ]);
@@ -237,7 +238,6 @@ describe('Sidebar sections', () => {
       'CRM Chatbots',
       'CRM AI Knowledge',
       'CRM AI Activity',
-      'CRM Followups',
       'See all ai',
     ]);
     expect(itemsOf(wrapper, 'channels')).toEqual([
@@ -304,11 +304,7 @@ describe('Sidebar sections', () => {
 
   it('hides the AI items when the AI agents resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
-    expect(itemsOf(wrapper, 'ai')).toEqual([
-      'CRM Chatbots',
-      'CRM Followups',
-      'See all ai',
-    ]);
+    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Chatbots', 'See all ai']);
   });
 
   it('shows the chatbots only with their resource on', async () => {
@@ -359,10 +355,30 @@ describe('Sidebar sections', () => {
 
   it('hides a section with no screen the user may open', async () => {
     const wrapper = await mountSidebar({ role: 'agent' });
-    expect(sectionNames(wrapper)).toEqual(['service', 'crm', 'ai']);
-    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Followups', 'See all ai']);
+    // Follow-ups live in CRM now: an agent has no AI screen left.
+    expect(sectionNames(wrapper)).toEqual(['service', 'crm']);
+  });
+
+  it('puts the follow-ups in CRM, right after the reminders', async () => {
+    const admin = await mountSidebar();
+    const crm = itemsOf(admin, 'crm');
+    expect(crm.indexOf('CRM Followups')).toBe(crm.indexOf('CRM Reminders') + 1);
+    expect(itemsOf(admin, 'ai')).not.toContain('CRM Followups');
+    const followups = groupNamed(admin, 'CRM Followups');
+    expect(followups.props('to')).toMatchObject({ name: 'crm_followups' });
+    expect(followups.props('icon')).toBe('i-lucide-workflow');
+    expect(followups.props('activeOn')).toEqual(
+      expect.arrayContaining(['crm_followups', 'crm_followup_queue'])
+    );
+    // Its screens light the item itself, never "See all".
+    const seeAll = groupNamed(admin, 'See all crm').props('activeOn');
+    expect(seeAll).not.toContain('crm_followups');
+    expect(seeAll).not.toContain('crm_followup_queue');
+
     // Agents go straight to the queue: the flows are for administrators.
-    expect(groupNamed(wrapper, 'CRM Followups').props('to')).toMatchObject({
+    const agent = await mountSidebar({ role: 'agent' });
+    expect(itemsOf(agent, 'crm')).toContain('CRM Followups');
+    expect(groupNamed(agent, 'CRM Followups').props('to')).toMatchObject({
       name: 'crm_followup_queue',
     });
   });
@@ -381,6 +397,7 @@ describe('Sidebar sections', () => {
       'Contacts',
       'Leads',
       'CRM Reminders',
+      'CRM Followups',
       'CRM Goals',
       'See all crm',
     ]);

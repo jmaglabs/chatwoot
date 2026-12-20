@@ -44,6 +44,14 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_reminders',
   },
   {
+    // Agents open it too: only the conversations of their inboxes.
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'FOLLOWUP_QUEUE',
+    icon: 'i-lucide-list-ordered',
+    route: 'crm_followup_queue',
+  },
+  {
     // Monthly sales goals: agents see their own row and the team total.
     hub: 'crm',
     section: 'SALES_DAY',
@@ -128,6 +136,14 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_funnels_manage',
   },
   {
+    // Administrators only (the route says so): the flows behind the queue.
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'FOLLOWUPS',
+    icon: 'i-lucide-workflow',
+    route: 'crm_followups',
+  },
+  {
     hub: 'crm',
     section: 'SALES_PREP',
     key: 'LEAD_SOURCES',
@@ -203,13 +219,6 @@ export const NAV_HUB_ITEMS = [
   {
     hub: 'ai',
     section: 'AI_BUILD',
-    key: 'FOLLOWUPS',
-    icon: 'i-lucide-workflow',
-    route: 'crm_followups',
-  },
-  {
-    hub: 'ai',
-    section: 'AI_BUILD',
     key: 'BOTS',
     icon: 'i-lucide-plug-zap',
     route: 'agent_bots',
@@ -220,14 +229,6 @@ export const NAV_HUB_ITEMS = [
     key: 'COPILOT',
     icon: 'i-lucide-sparkles',
     route: 'copilot_settings_index',
-  },
-  {
-    // Agents open it too: only the conversations of their inboxes.
-    hub: 'ai',
-    section: 'AI_WATCH',
-    key: 'FOLLOWUP_QUEUE',
-    icon: 'i-lucide-list-ordered',
-    route: 'crm_followup_queue',
   },
   {
     hub: 'ai',

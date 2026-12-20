@@ -117,11 +117,28 @@ describe('NavHub', () => {
   it('hides cards of routes that are missing or not allowed', async () => {
     const wrapper = await mountHub({ isAdmin: false });
     const titles = wrapper.findAll('a').map(a => a.text());
-    expect(titles.join(' ')).toContain(en.NAV_HUB.ITEMS.FOLLOWUP_QUEUE.TITLE);
     expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.AI_AGENTS.TITLE);
     // agent_bots is not registered in this router: never a dead link.
     expect(titles.join(' ')).not.toContain(en.NAV_HUB.ITEMS.BOTS.TITLE);
     expect(wrapper.find('[data-hub-section="AI_BUILD"]').exists()).toBe(false);
+  });
+
+  it('lists the follow-ups in the CRM hub, out of the AI hub', async () => {
+    const titlesOf = wrapper =>
+      wrapper
+        .findAll('a')
+        .map(a => a.text())
+        .join(' ');
+    const crm = await mountHub({ hub: 'crm' });
+    expect(titlesOf(crm)).toContain(en.NAV_HUB.ITEMS.FOLLOWUPS.TITLE);
+    expect(titlesOf(crm)).toContain(en.NAV_HUB.ITEMS.FOLLOWUP_QUEUE.TITLE);
+    const ai = await mountHub();
+    expect(titlesOf(ai)).not.toContain(en.NAV_HUB.ITEMS.FOLLOWUP_QUEUE.TITLE);
+    // Agents get the queue only: the flows are for administrators.
+    const agent = await mountHub({ hub: 'crm', isAdmin: false });
+    const hrefs = agent.findAll('a').map(a => a.attributes('href'));
+    expect(hrefs).toContain('/app/accounts/7/followups/queue');
+    expect(hrefs).not.toContain('/app/accounts/7/followups');
   });
 
   it('respects feature flags of the target route', async () => {
