@@ -75,8 +75,9 @@ class CrmAiAgentsAPI extends ApiClient {
     return axios.post(`${this.handoffsUrl}/${id}/acknowledge`);
   }
 
-  resolveHandoff(id) {
-    return axios.post(`${this.handoffsUrl}/${id}/resolve`);
+  // params: guidance (what the AI should know or do) and save_to_knowledge.
+  resolveHandoff(id, params = {}) {
+    return axios.post(`${this.handoffsUrl}/${id}/resolve`, params);
   }
 
   // Alerts of the AI spending against the monthly limit (administrators only).

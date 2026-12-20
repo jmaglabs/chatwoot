@@ -30,6 +30,30 @@
       "GIVEN_BACK": "The AI answers this conversation again.",
       "NO_AI_IN_INBOX": "This inbox has no AI. The alert was closed and the conversation stays with the team."
     },
+    "GUIDANCE": {
+      "OPEN": "Give back to the AI with guidance",
+      "TITLE": "Give back to the AI with guidance",
+      "DESCRIPTION": "The AI takes conversation #{id} back and answers the customer now, following your guidance.",
+      "DESCRIPTION_CASE": "The AI passes your guidance on to the customer of conversation #{id} now and the case is closed.",
+      "LABEL": "What the AI should know or do",
+      "PLACEHOLDER": "E.g.: explain the membership benefits and say the monthly fee is $49.90.",
+      "HINT": "The customer does not see this text. Prices, deadlines and data reach the customer without changing their meaning. A private note with your name stays in the conversation.",
+      "SAVE_KNOWLEDGE": "Also save in the knowledge base",
+      "SAVE_KNOWLEDGE_HINT": "It goes as a suggestion for an administrator to approve in \"Learn from conversations\". Do not include personal data of the customer.",
+      "SUBMIT": "Give back and continue",
+      "CANCEL": "Cancel",
+      "DONE": "The AI will go on with the customer following your guidance.",
+      "DONE_CASE": "The AI will pass your guidance on to the customer.",
+      "DONE_NO_AI": "Guidance kept in the conversation. This inbox has no AI, so the conversation stays with the team.",
+      "SUGGESTED": "The guidance was sent for approval in \"Learn from conversations\".",
+      "QUEUE_FULL": "The suggestion queue is full: the guidance did not go to the knowledge base.",
+      "ERROR": "Could not give it back to the AI. Try again."
+    },
+    "SILENCE": {
+      "TITLE": "The AI is quiet in this conversation",
+      "OPEN": "It passed the conversation to the team and only answers again when someone gives it back.",
+      "ATTENDING": "A person is attending. The AI only answers again when someone gives it back."
+    },
     "REASONS": {
       "REQUESTED_BY_AI": "The AI could not help",
       "CUSTOMER_ASKED": "Customer asked for a person",

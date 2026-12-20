@@ -54,6 +54,20 @@ vi.mock('dashboard/api/supportCases', () => ({
   default: { list: vi.fn(), acknowledge: vi.fn() },
 }));
 
+vi.mock('../GiveBackGuidanceDialog.vue', () => ({
+  default: {
+    emits: ['done', 'failed'],
+    data: () => ({ target: null }),
+    methods: {
+      open(target) {
+        this.target = target;
+      },
+    },
+    template:
+      '<div v-if="target" data-testid="fake-guidance" :data-kind="target.kind" :data-id="target.id" :data-conversation="target.conversationId"><button data-testid="fake-guidance-done" @click="$emit(\'done\', target)" /></div>',
+  },
+}));
+
 vi.mock('../../components/CrmPageLayout.vue', () => ({
   default: {
     props: ['title', 'description'],
@@ -839,5 +853,62 @@ describe('Alerts watcher', () => {
       'CRM_ALERTS.TOAST_CASE_ANSWERED',
       'CRM_ALERTS.TOAST_CASE_ADDED',
     ]);
+  });
+});
+
+describe('Devolver à IA com orientação na Central', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.route.query = {};
+    mocks.replace.mockImplementation(({ query }) => {
+      mocks.route.query = query;
+    });
+  });
+
+  it('opens the guidance for a handoff and takes it off the list once given back', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValueOnce({
+      data: { payload: [alertRow()] },
+    });
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+    noCases();
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="crm-alert-guide"]').trigger('click');
+    const dialog = wrapper.get('[data-testid="fake-guidance"]');
+    expect(dialog.attributes('data-kind')).toBe('handoff');
+    expect(dialog.attributes('data-id')).toBe('11');
+    expect(dialog.attributes('data-conversation')).toBe('42');
+
+    await wrapper.get('[data-testid="fake-guidance-done"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="crm-alert-row"]').exists()).toBe(false);
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+  });
+
+  it('offers it on cases that can take an answer now', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+    SupportCasesAPI.list.mockResolvedValue({
+      data: {
+        payload: [
+          caseRow({ id: 7 }),
+          caseRow({ id: 8, status: 'acknowledged', waiting_on: 'customer' }),
+          caseRow({ id: 9, status: 'resolved' }),
+        ],
+        next_page: null,
+      },
+    });
+    const wrapper = await mountPage();
+
+    const rows = wrapper.findAll('[data-testid="crm-alert-row"]');
+    const guides = rows.map(row =>
+      row.find('[data-testid="crm-alert-guide"]').exists()
+    );
+    expect(guides.filter(Boolean)).toHaveLength(1);
+
+    await wrapper.get('[data-testid="crm-alert-guide"]').trigger('click');
+    const dialog = wrapper.get('[data-testid="fake-guidance"]');
+    expect(dialog.attributes('data-kind')).toBe('case');
+    expect(dialog.attributes('data-id')).toBe('7');
+    expect(dialog.attributes('data-conversation')).toBe('50');
   });
 });

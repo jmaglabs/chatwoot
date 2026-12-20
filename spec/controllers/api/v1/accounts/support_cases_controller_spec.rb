@@ -64,6 +64,28 @@ RSpec.describe 'Support cases API', type: :request do
       expect(body['events'].pluck('kind', 'delivery_status', 'user_name')).to eq([['done', 'pending', agent.name]])
     end
 
+    it 'keeps an answer given as guidance for the AI, once, and can suggest it for the knowledge base' do
+      2.times do
+        post "#{path}/#{item.id}/reply", params: { outcome: 'done', content: 'Sai hoje, prazo de 2 dias.', request_token: 'g-1',
+                                                   guidance: true, save_to_knowledge: true },
+                                         headers: agent.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+
+      notes = Crm::AiAgents::Guidance.notes(conversation)
+      expect(notes.count).to eq(1)
+      expect(notes.first).to have_attributes(sender: agent)
+      expect(Crm::AiAgents::Guidance.texts(conversation)).to eq(['Sai hoje, prazo de 2 dias.'])
+      expect(CrmKnowledgeSuggestion.where(source_conversation: conversation).count).to eq(1)
+      expect(response.parsed_body['events'].pluck('kind', 'delivery_status')).to eq([%w[done pending]])
+    end
+
+    it 'does not keep guidance for an answer that is not done, nor without asking' do
+      post "#{path}/#{item.id}/reply", params: { outcome: 'done', content: 'Sai hoje' }, headers: agent.create_new_auth_token, as: :json
+      expect(response.parsed_body).not_to have_key('guidance')
+      expect(Crm::AiAgents::Guidance.notes(conversation)).to be_empty
+    end
+
     it 'says why the customer cannot be told, before and after trying' do
       conversation.update!(assignee: admin)
 

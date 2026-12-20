@@ -5,15 +5,26 @@
 # AI: the handoff is released, the assignee removed and the conversation goes
 # back to pending. When nothing answers on its own in the inbox any more, the
 # alert is closed and the conversation stays open with whoever has it.
+#
+# resolve with guidance ("Devolver à IA com orientação"): the person also tells
+# the AI what to know or do; a private note keeps it and the AI answers the
+# customer right away following it (Crm::AiAgents::Guidance). Only once: an alert
+# already given back is not given back again with guidance, so a second click
+# does not make the AI answer twice. save_to_knowledge also suggests it for the
+# knowledge base.
+#
+# index with conversation_id (display id): the alerts of one conversation, for
+# the notice inside the conversation.
 class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::BaseController
   requires_account_module :ai_agents
   LIMIT = 100
 
   def index
     authorize CrmAiHandoff, :index?
-    @handoffs = visible_handoffs.where(status: statuses)
-                                .includes(:crm_ai_agent, :acknowledged_by, :released_by, conversation: [:inbox, :contact, :assignee])
-                                .recent_first.limit(LIMIT)
+    handoffs = visible_handoffs.where(status: statuses)
+    handoffs = handoffs.joins(:conversation).where(conversations: { display_id: params[:conversation_id] }) if params[:conversation_id].present?
+    @handoffs = handoffs.includes(:crm_ai_agent, :acknowledged_by, :released_by, conversation: [:inbox, :contact, :assignee])
+                        .recent_first.limit(LIMIT)
   end
 
   # Counts for the sidebar badge and the page tabs.
@@ -34,7 +45,9 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
   def resolve
     @handoff = visible_handoffs.find(params[:id])
     authorize @handoff, :resolve?
-    give_back_to_ai
+    return render_guidance_problem if guidance? && Crm::AiAgents::Guidance.problem(params[:guidance])
+    return render_already_released unless give_back_to_ai
+
     render :show
   end
 
@@ -62,19 +75,40 @@ class Api::V1::Accounts::Crm::AiHandoffsController < Api::V1::Accounts::Crm::Bas
     end
   end
 
+  def guidance?
+    params.key?(:guidance)
+  end
+
+  def render_guidance_problem
+    code = Crm::AiAgents::Guidance.problem(params[:guidance])
+    render json: { message: I18n.t("crm_ai_agents.errors.#{code}", max: Crm::AiAgents::Guidance::MAX_TEXT) }, status: :unprocessable_content
+  end
+
   def render_already_released
     render json: { message: I18n.t('crm_ai_agents.errors.handoff_released') }, status: :unprocessable_content
   end
 
+  # false when guidance came for an alert given back meanwhile.
   def give_back_to_ai
     conversation = @handoff.conversation
-    conversation.with_lock do
-      CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each { |handoff| handoff.release!(current_user) }
-      next unless conversation.inbox.active_bot?
+    given_back = conversation.with_lock do
+      next false if guidance? && @handoff.reload.status == 'released'
 
-      conversation.update!(assignee_id: nil)
-      conversation.pending! if conversation.open?
+      CrmAiHandoff.paused.where(conversation_id: conversation.id).find_each { |handoff| handoff.release!(current_user) }
+      if conversation.inbox.active_bot?
+        conversation.update!(assignee_id: nil)
+        conversation.pending! if conversation.open?
+      end
+      @guidance = guide(conversation) if guidance?
+      true
     end
     @handoff.reload
+    given_back
+  end
+
+  # When nothing answers in the inbox any more, the note stays and the AI does not answer (Crm::AiAgents::GuidedReply).
+  def guide(conversation)
+    Crm::AiAgents::Guidance.new(conversation: conversation, user: current_user, text: params[:guidance],
+                                save_to_knowledge: params[:save_to_knowledge]).perform
   end
 end

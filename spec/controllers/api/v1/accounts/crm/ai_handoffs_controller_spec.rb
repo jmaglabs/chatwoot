@@ -128,4 +128,65 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
       expect(unassigned.reload.assignee).to be_nil
     end
   end
+
+  describe 'giving back with guidance' do
+    include ActiveJob::TestHelper
+
+    it 'releases the alert, leaves the note and asks the AI to answer right away' do
+      expect do
+        post "#{path}/#{handoff.id}/resolve", params: { guidance: 'Explique os benefícios: desconto em consultas.' },
+                                              headers: member.create_new_auth_token, as: :json
+      end.to have_enqueued_job(Crm::AiAgents::GuidanceJob)
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body['payload']
+      note = conversation.messages.find(body.dig('guidance', 'note_id'))
+      expect(body).to include('status' => 'released', 'ai_active' => true)
+      expect(body['guidance']).to include('knowledge' => nil)
+      expect(note).to have_attributes(private: true, sender: member)
+      expect(note.content).to include(member.name, 'Explique os benefícios: desconto em consultas.')
+      expect(conversation.reload).to have_attributes(status: 'pending', assignee_id: nil)
+    end
+
+    it 'does not give back with guidance an alert already given back, so the AI does not answer twice' do
+      handoff.release!(member)
+
+      expect do
+        post "#{path}/#{handoff.id}/resolve", params: { guidance: 'De novo' }, headers: member.create_new_auth_token, as: :json
+      end.not_to have_enqueued_job(Crm::AiAgents::GuidanceJob)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Crm::AiAgents::Guidance.notes(conversation)).to be_empty
+    end
+
+    it 'also suggests it for the knowledge base when asked' do
+      post "#{path}/#{handoff.id}/resolve", params: { guidance: 'Filiação: R$ 49,90 por mês.', save_to_knowledge: true },
+                                            headers: member.create_new_auth_token, as: :json
+
+      expect(response.parsed_body.dig('payload', 'guidance', 'knowledge')).to eq('suggested')
+      expect(CrmKnowledgeSuggestion.last).to have_attributes(status: 'pending', content: 'Filiação: R$ 49,90 por mês.')
+    end
+
+    it 'refuses a blank or too long text and keeps the alert' do
+      post "#{path}/#{handoff.id}/resolve", params: { guidance: '  ' }, headers: member.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+
+      post "#{path}/#{handoff.id}/resolve", params: { guidance: 'a' * 2001 }, headers: member.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to include('2000')
+
+      expect(handoff.reload.status).to eq('open')
+      expect(Crm::AiAgents::Guidance.notes(conversation)).to be_empty
+    end
+  end
+
+  it 'lists the alerts of one conversation' do
+    other = create(:crm_ai_handoff, account: account, conversation: create(:conversation, account: account, inbox: inbox),
+                                    crm_ai_agent: agent)
+
+    get path, params: { conversation_id: conversation.display_id }, headers: member.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq([handoff.id])
+
+    get path, params: { conversation_id: other.conversation.display_id }, headers: member.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq([other.id])
+  end
 end
