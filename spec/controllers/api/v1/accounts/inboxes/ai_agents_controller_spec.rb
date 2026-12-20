@@ -35,6 +35,7 @@ RSpec.describe 'Inbox AI agents API', type: :request do
 
     expect(payload).to eq(
       'reply_limit' => 20, 'answered_by' => { 'type' => 'agent', 'id' => cashier.id },
+      'typing_indicator' => false, 'typing_indicator_supported' => false, 'typing_indicator_marks_read' => false,
       'agents' => [{ 'id' => cashier.id, 'name' => 'Caixa', 'routing_description' => 'Boletos', 'enabled' => false },
                    { 'id' => agent.id, 'name' => 'Luna', 'routing_description' => nil, 'enabled' => true }],
       'routers' => [{ 'id' => router.id, 'name' => 'Recepção', 'enabled' => false, 'agent_names' => ['Luna'] }]
@@ -133,5 +134,47 @@ RSpec.describe 'Inbox AI agents API', type: :request do
 
     expect(response).not_to have_http_status(:ok)
     expect(inbox.reload.ai_reply_limit).to eq(20)
+  end
+
+  describe '"typing…" for the customer' do
+    it 'is off by default and turns on and off in WhatsApp Cloud API inboxes, which also mark as read' do
+      cloud = create(:channel_whatsapp, provider: 'whatsapp_cloud', account: account, sync_templates: false,
+                                        validate_provider_config: false).inbox
+      cloud_url = "/api/v1/accounts/#{account.id}/inboxes/#{cloud.id}/ai_agents"
+
+      get cloud_url, headers: admin.create_new_auth_token
+      expect(payload.slice('typing_indicator', 'typing_indicator_supported', 'typing_indicator_marks_read'))
+        .to eq('typing_indicator' => false, 'typing_indicator_supported' => true, 'typing_indicator_marks_read' => true)
+
+      change(to: cloud_url, typing_indicator: true)
+      expect([payload['typing_indicator'], cloud.reload.ai_typing_indicator]).to eq([true, true])
+
+      change(to: cloud_url, typing_indicator: false)
+      expect(cloud.reload.ai_typing_indicator).to be(false)
+    end
+
+    it 'works in WAHA inboxes, without marking as read' do
+      waha = create_waha_channel(account: account).inbox
+
+      change(to: "/api/v1/accounts/#{account.id}/inboxes/#{waha.id}/ai_agents", typing_indicator: true)
+
+      expect(payload['typing_indicator']).to be(true)
+      expect(payload['typing_indicator_marks_read']).to be(false)
+    end
+
+    it 'is refused in inboxes that cannot show it' do
+      change(typing_indicator: true)
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(inbox.reload.ai_typing_indicator).to be(false)
+    end
+
+    it 'is changed only by administrators' do
+      create(:inbox_member, inbox: inbox, user: member)
+
+      change(user: member, typing_indicator: true)
+
+      expect(response).to have_http_status(:unauthorized)
+    end
   end
 end

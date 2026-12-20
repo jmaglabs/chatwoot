@@ -35,7 +35,8 @@
 #
 # Each turn leaves its trail in a CrmAiRun (Crm::AiAgents::RunRecorder), and the
 # people with the conversation open see live what the agent is doing
-# (Crm::AiAgents::Activity: reading, using a tool, typing).
+# (Crm::AiAgents::Activity: reading, using a tool, typing). The customer sees
+# "typing…" on WhatsApp only when the inbox turned it on (Crm::AiAgents::CustomerTyping).
 class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
   MAX_TRANSFERS = 2
 
@@ -158,6 +159,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     request = prompt(agent, transfers).request(history)
     @run.context(agent, history, reading.context(agent))
     activity(agent).typing!
+    customer_typing.start
     result = @toolbox.recording(@run) { client(agent).chat(**request).tap { |answer| @run.model_call(agent, answer) } }
     @toolbox.failure_of(result)
   end
@@ -269,6 +271,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
   def deliver(agent, content)
     rows = Crm::AiAgents.send_to_customer(agent: agent, conversation: @conversation, content: content, source_message_id: @message.id)
     @run.replied(agent)
+    @replied = true
     activity(agent).typing_until!(Array(rows).select(&:queued?).filter_map(&:scheduled_at).max)
   end
 
@@ -278,8 +281,14 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     @activity
   end
 
+  # A reply that went out ends the customer's "typing…" by itself.
   def finish_activity
     @activity&.done!
+    @customer_typing&.stop unless @replied
+  end
+
+  def customer_typing
+    @customer_typing ||= Crm::AiAgents::CustomerTyping.new(@conversation)
   end
 
   def client(agent)

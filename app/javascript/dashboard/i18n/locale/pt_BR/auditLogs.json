@@ -88,7 +88,9 @@
       "SECRET_REVEALED_WEBHOOK_VERIFY_TOKEN": "{agentName} revelou o token de verificação do webhook numa caixa de entrada (#{id})",
       "SECRET_REVEALED_API_KEY": "{agentName} revelou a chave API de uma caixa de entrada (#{id})",
       "SECRET_REVEALED_APP_SECRET": "{agentName} revelou o segredo do aplicativo de uma caixa de entrada (#{id})",
-      "AI_REPLY_LIMIT": "{agentName} mudou o limite de respostas da IA na caixa de entrada (#{id}) de {from} para {to}"
+      "AI_REPLY_LIMIT": "{agentName} mudou o limite de respostas da IA na caixa de entrada (#{id}) de {from} para {to}",
+      "AI_TYPING_INDICATOR_ON": "{agentName} ligou o \"digitando…\" para o cliente numa caixa de entrada (#{id})",
+      "AI_TYPING_INDICATOR_OFF": "{agentName} desligou o \"digitando…\" para o cliente numa caixa de entrada (#{id})"
     },
     "WEBHOOK": {
       "ADD": "{agentName} criou um webhook (#{id})",

@@ -23,6 +23,16 @@ class Whatsapp::Providers::BaseService
     raise 'Overwrite this method in child class'
   end
 
+  # "typing…" for the customer while an AI agent prepares its answer
+  # (Crm::AiAgents::CustomerTyping). Only some providers have it; true when sent.
+  def send_typing_indicator(_source_id, _last_incoming_source_id)
+    false
+  end
+
+  def stop_typing_indicator(_source_id)
+    false
+  end
+
   def validate_provider_config
     raise 'Overwrite this method in child class'
   end

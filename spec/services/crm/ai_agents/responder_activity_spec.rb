@@ -113,4 +113,37 @@ RSpec.describe Crm::AiAgents::Responder do
                                                  { state: 'typing', agent_name: 'Luna' }, nil])
     end
   end
+
+  describe '"typing…" for the customer (Crm::AiAgents::CustomerTyping)' do
+    let(:typing) { instance_double(Crm::AiAgents::CustomerTyping, start: true, stop: true) }
+
+    before { allow(Crm::AiAgents::CustomerTyping).to receive(:new).with(conversation).and_return(typing) }
+
+    it 'starts before the model writes and lets the reply end it' do
+      allow(client).to receive(:chat) do
+        expect(typing).to have_received(:start).once
+        success('Abrimos às 9h.')
+      end
+
+      described_class.new(customer_says('Que horas abrem?')).perform
+
+      expect(typing).not_to have_received(:stop)
+    end
+
+    it 'stops it when nothing goes out to the customer' do
+      allow(client).to receive(:chat).and_return(Crm::Ai::Result.failure('provider_error', usage: nil))
+
+      described_class.new(customer_says('Oi')).perform
+
+      expect(typing).to have_received(:stop).once
+    end
+
+    it 'never starts when the AI does not answer' do
+      conversation.update!(assignee: human)
+
+      described_class.new(customer_says('Oi')).perform
+
+      expect(typing).not_to have_received(:start)
+    end
+  end
 end
