@@ -1,0 +1,196 @@
+<script setup>
+import { computed, ref, useTemplateRef } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
+import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
+import SupportCasesAPI from 'dashboard/api/supportCases';
+import Button from 'dashboard/components-next/button/Button.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import { apiErrorMessage } from '../aiAgents/helpers';
+
+// "Devolver à IA com orientação": the person tells the AI what to know or do,
+// and the AI goes on with the customer right away. The customer never sees the
+// text; a private note keeps it in the conversation with who wrote it.
+// - handoff: the alert is given back to the AI, which answers following it;
+// - case: the text is the answer of the case (done), which the AI passes on.
+// "Guardar também na Base de conhecimento" sends it for an administrator to
+// approve. Used by the Central de alertas and by the conversation notice.
+const emit = defineEmits(['done', 'failed']);
+
+const MAX = 2000;
+const { t } = useI18n();
+const dialog = useTemplateRef('dialog');
+const target = ref(null);
+const text = ref('');
+const saveToKnowledge = ref(false);
+const isSaving = ref(false);
+const token = ref('');
+
+const isCase = computed(() => target.value?.kind === 'case');
+const canSubmit = computed(
+  () => !!text.value.trim() && text.value.trim().length <= MAX
+);
+
+// kind: 'handoff' or 'case'; id; conversationId: the number shown to people.
+const open = chosen => {
+  target.value = chosen;
+  text.value = '';
+  saveToKnowledge.value = false;
+  token.value = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  dialog.value.open();
+};
+
+const request = () => {
+  const params = {
+    save_to_knowledge: saveToKnowledge.value,
+  };
+  if (isCase.value) {
+    return SupportCasesAPI.reply(target.value.id, {
+      ...params,
+      outcome: 'done',
+      content: text.value.trim(),
+      request_token: token.value,
+      guidance: true,
+    });
+  }
+  return CrmAiAgentsAPI.resolveHandoff(target.value.id, {
+    ...params,
+    guidance: text.value.trim(),
+  });
+};
+
+const doneMessage = data => {
+  if (isCase.value) return t('CRM_AI_AGENTS.GUIDANCE.DONE_CASE');
+  return data?.payload?.ai_active === false
+    ? t('CRM_AI_AGENTS.GUIDANCE.DONE_NO_AI')
+    : t('CRM_AI_AGENTS.GUIDANCE.DONE');
+};
+
+const knowledgeMessage = data => {
+  const knowledge = (data?.payload || data)?.guidance?.knowledge;
+  if (knowledge === 'suggested') return t('CRM_AI_AGENTS.GUIDANCE.SUGGESTED');
+  if (knowledge === 'queue_full') return t('CRM_AI_AGENTS.GUIDANCE.QUEUE_FULL');
+  return '';
+};
+
+const submit = async () => {
+  if (!canSubmit.value || isSaving.value) return;
+  isSaving.value = true;
+  const chosen = target.value;
+  try {
+    const { data } = await request();
+    useAlert([doneMessage(data), knowledgeMessage(data)].join(' ').trim());
+    dialog.value.close();
+    emit('done', chosen);
+  } catch (error) {
+    useAlert(apiErrorMessage(error, t('CRM_AI_AGENTS.GUIDANCE.ERROR')));
+    emit('failed', chosen);
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+const cancel = () => {
+  if (!isSaving.value) dialog.value.close();
+};
+
+defineExpose({ open });
+</script>
+
+<template>
+  <Dialog
+    ref="dialog"
+    width="xl"
+    overflow-y-auto
+    :title="t('CRM_AI_AGENTS.GUIDANCE.TITLE')"
+    :confirm-button-label="t('CRM_AI_AGENTS.GUIDANCE.SUBMIT')"
+    :cancel-button-label="t('CRM_AI_AGENTS.GUIDANCE.CANCEL')"
+    :disable-confirm-button="!canSubmit"
+    :disable-close="isSaving"
+    :is-loading="isSaving"
+    @confirm="submit"
+  >
+    <template #description>
+      <p
+        data-testid="guidance-description"
+        class="mb-0 text-sm break-words text-n-slate-11"
+      >
+        {{
+          isCase
+            ? t('CRM_AI_AGENTS.GUIDANCE.DESCRIPTION_CASE', {
+                id: target?.conversationId,
+              })
+            : t('CRM_AI_AGENTS.GUIDANCE.DESCRIPTION', {
+                id: target?.conversationId,
+              })
+        }}
+      </p>
+    </template>
+    <div class="flex flex-col min-w-0 gap-4">
+      <div class="flex flex-col min-w-0 gap-1">
+        <TextArea
+          v-model="text"
+          data-testid="guidance-text"
+          :label="t('CRM_AI_AGENTS.GUIDANCE.LABEL')"
+          :placeholder="t('CRM_AI_AGENTS.GUIDANCE.PLACEHOLDER')"
+          :max-length="MAX"
+          show-character-count
+          auto-height
+          min-height="7rem"
+          max-height="16rem"
+          autofocus
+          :disabled="isSaving"
+        />
+        <p class="mb-0 text-xs break-words text-n-slate-11">
+          {{ t('CRM_AI_AGENTS.GUIDANCE.HINT') }}
+        </p>
+      </div>
+      <label
+        class="flex items-start gap-3 mb-0 cursor-pointer"
+        data-testid="guidance-save-knowledge"
+      >
+        <input
+          v-model="saveToKnowledge"
+          type="checkbox"
+          class="mt-0.5 mb-0 shrink-0"
+          :disabled="isSaving"
+        />
+        <span class="flex flex-col min-w-0 gap-0.5">
+          <span class="text-sm font-medium break-words text-n-slate-12">
+            {{ t('CRM_AI_AGENTS.GUIDANCE.SAVE_KNOWLEDGE') }}
+          </span>
+          <span class="text-xs break-words text-n-slate-11">
+            {{ t('CRM_AI_AGENTS.GUIDANCE.SAVE_KNOWLEDGE_HINT') }}
+          </span>
+        </span>
+      </label>
+    </div>
+    <!-- Stacked on phones, so "Devolver e continuar" is read in full. -->
+    <template #footer>
+      <div
+        class="flex flex-col-reverse w-full gap-3 sm:flex-row"
+        data-testid="guidance-footer"
+      >
+        <Button
+          variant="faded"
+          color="slate"
+          :label="t('CRM_AI_AGENTS.GUIDANCE.CANCEL')"
+          class="w-full sm:flex-1"
+          type="button"
+          :disabled="isSaving"
+          @click="cancel"
+        />
+        <Button
+          data-testid="guidance-submit"
+          color="blue"
+          :label="t('CRM_AI_AGENTS.GUIDANCE.SUBMIT')"
+          class="w-full sm:flex-1"
+          :is-loading="isSaving"
+          :disabled="!canSubmit || isSaving"
+          type="submit"
+        />
+      </div>
+    </template>
+  </Dialog>
+</template>

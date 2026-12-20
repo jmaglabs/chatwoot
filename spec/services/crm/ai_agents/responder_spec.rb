@@ -611,4 +611,54 @@ RSpec.describe Crm::AiAgents::Responder do
       end
     end
   end
+
+  describe 'promises without the tool' do
+    it 'passes the conversation to the team, with that same text, when the AI says a person comes but calls no tool' do
+      message = customer_says('Quero saber os benefícios da filiação')
+      allow(client).to receive(:chat).and_return(success('Vou conectá-lo com um de nossos atendentes… Um momento.'))
+
+      respond(message)
+
+      expect(CrmAiHandoff.last).to have_attributes(status: 'open', reason: 'requested_by_ai', summary: be_present)
+      expect(ai_rows).to be_empty
+      expect(CrmOutboundMessage.where(conversation: conversation, source_type: 'ai_handoff').pluck(:status, :source_id))
+        .to eq([['sent', message.id]])
+      expect(bot_replies.pluck(:content)).to eq(['Vou conectá-lo com um de nossos atendentes… Um momento.'])
+      expect(CrmAiRun.last).to have_attributes(outcome: 'handoff')
+    end
+
+    it 'answers as usual when the text gives the information' do
+      message = customer_says('Quero saber os benefícios da filiação')
+      allow(client).to receive(:chat).and_return(success('A filiação dá desconto em consultas.'))
+
+      respond(message)
+
+      expect(CrmAiHandoff.count).to eq(0)
+      expect(bot_replies.pluck(:content)).to eq(['A filiação dá desconto em consultas.'])
+    end
+
+    it 'tells the model not to promise a person without the tool' do
+      message = customer_says('Oi')
+      allow(client).to receive(:chat).and_return(success('Olá!'))
+
+      respond(message)
+
+      expect(client).to have_received(:chat).with(hash_including(system: a_string_including(Crm::AiAgents::Prompt::PROMISE_RULE)))
+    end
+  end
+
+  it 'reads the guidance the team left in the conversation' do
+    person = create(:user, account: account, name: 'Ana Teste')
+    Crm::AiAgents::Guidance.new(conversation: conversation, user: person, text: 'O prazo de entrega é 5 dias úteis.').perform(answer: false)
+    message = customer_says('Qual o prazo?')
+    allow(client).to receive(:chat).and_return(success('O prazo é de 5 dias úteis.'))
+
+    respond(message)
+
+    expect(client).to have_received(:chat).with(
+      hash_including(system: a_string_including("## Guidance from your team for this conversation\n",
+                                                '- O prazo de entrega é 5 dias úteis.'))
+    )
+    expect(client).to have_received(:chat).with(hash_including(system: satisfy { |text| text.exclude?('Ana Teste') }))
+  end
 end

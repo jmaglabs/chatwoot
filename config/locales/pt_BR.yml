@@ -1031,6 +1031,8 @@ pt_BR:
       routing_description_long: 'O texto de quando chamar este agente pode ter até 500 caracteres.'
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
+      guidance_blank: 'Escreva o que a IA deve saber ou fazer.'
+      guidance_long: 'A orientação pode ter até %{max} caracteres.'
       test_message_blank: 'Escreva a mensagem do cliente para testar.'
       test_media_off: 'Ligue "Ouve áudios" ou "Vê fotos" para enviar este arquivo.'
       test_media_unknown: 'Envie um áudio ou uma foto.'
@@ -1043,6 +1045,7 @@ pt_BR:
       no_information: 'Não tenho essa informação aqui. Vou chamar uma pessoa do time para ajudar você.'
       tool_failed: 'Não consegui consultar isso agora. Vou chamar uma pessoa do time para ajudar você.'
       tool_failed_summary: 'A ferramenta "%{tool}" de outro sistema não respondeu, então a IA parou.'
+      promised_summary: 'A IA disse ao cliente que uma pessoa ia continuar (ou pediu para aguardar), sem passar a conversa. Ela foi passada agora: responda ao cliente.'
       note: 'O agente de IA %{agent} passou esta conversa para uma pessoa. Motivo: %{reason}.'
       summary: 'Resumo'
       reasons:
@@ -1067,6 +1070,9 @@ pt_BR:
         photo_too_big: 'A foto é grande demais para a IA (até 15 MB).'
         photo_format: 'O formato da foto não é aceito pela IA.'
         photo_unreadable: 'Não foi possível abrir a foto.'
+    guidance:
+      note: "Orientação para a IA, por %{name}:\n\n%{text}"
+      knowledge_title: 'Orientação da equipe: %{text}'
     transfer:
       note: 'O agente de IA %{from} passou esta conversa para o agente de IA %{to}. Resumo: %{summary}'
     actions:

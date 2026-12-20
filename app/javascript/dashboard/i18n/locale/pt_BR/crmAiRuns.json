@@ -45,6 +45,7 @@
       "INTERRUPTED": "Interrompida"
     },
     "CASE_REPLY": "Resposta de um caso",
+    "GUIDANCE": "Orientação da equipe",
     "NO_CONTACT": "Sem nome",
     "CONVERSATION": "Abrir conversa #{id}",
     "DETAILS": "Ver passos",
