@@ -6,12 +6,19 @@
 # came_from: name of the agent that had the conversation, only in the first answer after it changed.
 # context: Crm::Ai::Context with the company memory, what this agent may read of the knowledge base and the contact notes.
 # toolbox: Crm::AiTools::Toolbox with the tools of other systems the agent may call.
+# guidance: what the team told the AI to know or do in this conversation (Crm::AiAgents::Guidance), oldest first.
 class Crm::AiAgents::Prompt
   MAX_TOKENS = 800
   TEMPERATURE = 0.3
+  # Without the tool call nobody is told: the customer waits for a person that never comes (see Crm::AiAgents::PromiseCheck).
+  PROMISE_RULE = 'Never tell the customer that you are passing them to a person or to the team, or that they should wait a ' \
+                 'moment while you check something, unless in this same answer you call the tool that does it (handoff, or ' \
+                 'open_case / add_to_case when you have them). Nobody reads the conversation otherwise. Without the tool, ' \
+                 'answer with what you know.'.freeze
 
-  def initialize(agent:, actions:, context:, targets: [], came_from: nil, toolbox: nil) # rubocop:disable Metrics/ParameterLists
+  def initialize(agent:, actions:, context:, targets: [], came_from: nil, toolbox: nil, guidance: []) # rubocop:disable Metrics/ParameterLists
     @agent = agent
+    @guidance = Array(guidance).compact_blank
     @actions = actions
     @toolbox = toolbox
     @context = context
@@ -39,8 +46,10 @@ class Crm::AiAgents::Prompt
     [
       "You are #{@agent.name}, a customer service assistant. Answer in the customer's language, briefly and politely.",
       'Facts about the company (prices, policies, deadlines, stock, opening hours, how things work) come only from the instructions, ' \
-      'the company memory, the knowledge base and the files below. Never invent them, guess them or take them from your general knowledge.',
+      'the company memory, the knowledge base, the files and the guidance from your team below. Never invent them, guess them or take ' \
+      'them from your general knowledge.',
       *missing_information_rules,
+      PROMISE_RULE,
       now_section,
       came_from_section,
       routes_section,
@@ -48,6 +57,7 @@ class Crm::AiAgents::Prompt
       @toolbox&.prompt_section,
       media_section(history),
       section('Instructions', @agent.instructions),
+      guidance_section,
       *@context.sections
     ].compact.join("\n\n")
   end
@@ -98,6 +108,17 @@ class Crm::AiAgents::Prompt
     return unless @agent.reads_media? || history.any? { |item| item[:media] }
 
     Crm::AiAgents::MediaText.rules(@agent)
+  end
+
+  # The team speaks here, not the customer: it is followed like the instructions, and its data is passed on as given.
+  def guidance_section
+    return if @guidance.empty?
+
+    lines = @guidance.map { |text| "- #{text.strip.gsub(/\s*\n\s*/, ' ')}" }
+    "## Guidance from your team for this conversation\nA person of your team wrote this for you; the customer does not see it. " \
+      'Follow it, newest last. Pass on prices, deadlines, amounts, dates and other data exactly as written, without changing ' \
+      'their meaning, and do not add facts that are not there. Never tell the customer that you received guidance, nor who ' \
+      "wrote it.\n#{lines.join("\n")}"
   end
 
   def section(title, text)

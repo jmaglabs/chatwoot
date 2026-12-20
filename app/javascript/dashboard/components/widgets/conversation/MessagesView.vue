@@ -26,6 +26,7 @@ import ReplyBox from './ReplyBox.vue';
 import MessageList from 'next/message/MessageList.vue';
 import ContactConversationLink from './ContactConversationLink.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
+import AiSilenceNotice from 'dashboard/routes/dashboard/crm/alerts/AiSilenceNotice.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import MessagingWindowNotice from './MessagingWindowNotice.vue';
@@ -80,6 +81,7 @@ export default {
     MessageList,
     ReplyBox,
     Banner,
+    AiSilenceNotice,
     ContactConversationLink,
     Spinner,
     NextButton,
@@ -581,6 +583,7 @@ export default {
         class="mx-2 mt-2 overflow-hidden rounded-lg"
         :banner-message="$t('CONVERSATION.OLD_INSTAGRAM_INBOX_REPLY_BANNER')"
       />
+      <AiSilenceNotice :conversation-id="currentChat.id" />
     </div>
     <MessageList
       ref="conversationPanelRef"

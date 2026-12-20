@@ -1,5 +1,6 @@
-# One turn of the AI: what it did with a customer message (kind message) or
-# with the answer of the team in a case (kind case_reply), for the runs screen.
+# One turn of the AI: what it did with a customer message (kind message), with
+# the answer of the team in a case (kind case_reply) or with the guidance a
+# person left when giving the conversation back (kind guidance), for the runs screen.
 # Written by Crm::AiAgents::RunRecorder.
 #
 # outcome:
@@ -18,7 +19,8 @@
 class CrmAiRun < ApplicationRecord
   MESSAGE = 'message'.freeze
   CASE_REPLY = 'case_reply'.freeze
-  KINDS = [MESSAGE, CASE_REPLY].freeze
+  GUIDANCE = 'guidance'.freeze
+  KINDS = [MESSAGE, CASE_REPLY, GUIDANCE].freeze
   OUTCOMES = %w[running replied handoff not_used not_sent].freeze
   # A provider call ends long before this.
   STALE_AFTER = 10.minutes

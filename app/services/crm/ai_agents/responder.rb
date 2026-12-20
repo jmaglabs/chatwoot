@@ -207,7 +207,7 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     call = tool_call(result, Crm::AiAgents::TransferTool.tool_name) if targets(agent, transfers).any?
     return transfer(agent, call[:arguments].to_h.stringify_keys, transfers) if call
 
-    reply(agent, result.content)
+    reply(agent, result.content, result.tool_calls)
   end
 
   # The provider did not answer, the audio or photo could not be read, or a tool of another system failed.
@@ -222,10 +222,13 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     nil
   end
 
-  def reply(agent, content)
+  def reply(agent, content, tool_calls)
     if content.blank?
       @run.failed('empty_reply')
       handoff(agent, 'ai_unavailable', 'empty_reply', nil)
+    elsif Crm::AiAgents::PromiseCheck.promised?(content, tool_calls)
+      # It said a person comes, but called no tool: now one does, and the customer gets that same text.
+      handoff(agent, 'requested_by_ai', Crm::AiAgents::PromiseCheck.summary(@conversation.account), content)
     else
       deliver(agent, content)
     end
@@ -295,7 +298,8 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
 
   def prompt(agent, transfers)
     Crm::AiAgents::Prompt.new(agent: agent, context: reading.context(agent), targets: targets(agent, transfers), came_from: @came_from&.name,
-                              actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation), toolbox: @toolbox)
+                              actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation), toolbox: @toolbox,
+                              guidance: Crm::AiAgents::Guidance.texts(@conversation))
   end
 
   def reading

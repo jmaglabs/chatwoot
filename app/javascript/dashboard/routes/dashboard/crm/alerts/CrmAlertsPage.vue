@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
@@ -17,6 +17,7 @@ import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import CrmBudgetAlert from './CrmBudgetAlert.vue';
 import CaseReminderSettings from './CaseReminderSettings.vue';
+import GiveBackGuidanceDialog from './GiveBackGuidanceDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 
@@ -28,6 +29,8 @@ import { CASE_ROUTE } from '../supportCaseRoutes';
 //   the monthly limit, or the limit ended and the AI stopped.
 // "New" waits for someone; "Attending" has a person on it; "History" lists
 // handoffs given back to the AI and resolved cases. Only the AI opens cases.
+// "Devolver com orientação" gives a handoff back, or answers a case, with what
+// the AI should know or do; the AI goes on with the customer right away.
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -66,6 +69,7 @@ const isLoading = ref(true);
 const isLoadingMore = ref(false);
 const hasError = ref(false);
 const busyKey = ref(null);
+const guidanceDialog = useTemplateRef('guidanceDialog');
 
 const activeTab = computed(() => TABS[activeIndex.value]);
 const typeFilter = computed(() =>
@@ -326,6 +330,25 @@ const giveBack = alert =>
         : t('CRM_AI_AGENTS.HANDOFFS.GIVEN_BACK')
   );
 
+// A case waiting for its message or for the customer takes no answer now.
+const canGuideCase = alert =>
+  alert.status !== 'resolved' && !alert.waiting_on && !alert.pilot_origin;
+
+const openGuidance = alert =>
+  guidanceDialog.value.open({
+    kind: alert.kind,
+    id: alert.id,
+    conversationId: alert.conversation_id,
+  });
+
+// A handoff leaves the list; a case stays, now waiting for its message.
+const guided = chosen => {
+  if (chosen.kind === HANDOFF) {
+    handoffs.value = handoffs.value.filter(item => item.id !== chosen.id);
+  }
+  refreshAll();
+};
+
 const acknowledgeBudget = alert =>
   runAction(
     alert,
@@ -563,6 +586,18 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
                     : t('CRM_ALERTS.CASE_DETAILS')
                 }}
               </router-link>
+              <Button
+                v-if="canGuideCase(alert)"
+                data-testid="crm-alert-guide"
+                :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN')"
+                icon="i-lucide-message-square-text"
+                variant="faded"
+                color="slate"
+                size="sm"
+                type="button"
+                :disabled="busyKey !== null"
+                @click="openGuidance(alert)"
+              />
             </div>
             <div
               v-else-if="alert.status !== 'released'"
@@ -588,6 +623,17 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
                 :disabled="busyKey !== null"
                 @click="giveBack(alert)"
               />
+              <Button
+                data-testid="crm-alert-guide"
+                :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN')"
+                icon="i-lucide-message-square-text"
+                variant="faded"
+                color="slate"
+                size="sm"
+                type="button"
+                :disabled="busyKey !== null"
+                @click="openGuidance(alert)"
+              />
             </div>
           </template>
         </li>
@@ -605,5 +651,10 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
         />
       </div>
     </template>
+    <GiveBackGuidanceDialog
+      ref="guidanceDialog"
+      @done="guided"
+      @failed="refreshAll"
+    />
   </CrmPageLayout>
 </template>
