@@ -10,6 +10,7 @@ import AiAgentKnowledge from './AiAgentKnowledge.vue';
 import AiAgentMedia from './AiAgentMedia.vue';
 import AiAgentSchedule from './AiAgentSchedule.vue';
 import AiAgentTools from './AiAgentTools.vue';
+import AiAgentWebSearch from './AiAgentWebSearch.vue';
 import AiProviderModelFields from './AiProviderModelFields.vue';
 import AiSetupNotice from './AiSetupNotice.vue';
 import {
@@ -266,6 +267,12 @@ onMounted(() => {
     </section>
 
     <AiAgentTools v-model="form" :field-class="fieldClass" />
+
+    <AiAgentWebSearch
+      v-model="form"
+      :ai-settings="aiSettings"
+      :field-class="fieldClass"
+    />
 
     <section class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">

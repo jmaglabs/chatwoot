@@ -34,6 +34,14 @@ FactoryBot.define do
     api_key { 'fixture-provider-key' }
   end
 
+  # Needs the 'with CRM AI account key encryption' shared context.
+  factory :crm_ai_web_search_key do
+    account
+    provider { 'tavily' }
+    api_key { 'fixture-web-search-key' }
+    enabled { true }
+  end
+
   factory :crm_ai_usage do
     account
     add_attribute(:feature) { 'agent' }

@@ -6,9 +6,10 @@ import SettingsLayout from '../SettingsLayout.vue';
 import CrmAiProvider from './Provider.vue';
 import { ROUTES } from '../../crm/aiAgents/helpers';
 
-// Settings > Inteligência artificial (account admins only). Each account
-// brings its own key of each provider; the optional monthly limit and the costs stay in
-// Agente de IA > Custos e uso.
+// Configurações da IA (account admins only; in Settings and in the Agente de IA
+// menu). Each account brings its own key of each provider and of each web search
+// service; it also holds the defaults of the agents. The optional monthly limit and
+// the costs stay in Agente de IA > Custos e uso.
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 </script>

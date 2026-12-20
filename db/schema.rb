@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_25_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_26_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1486,6 +1486,8 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_25_100000) do
     t.text "out_of_hours_message"
     t.jsonb "filters", default: {}, null: false
     t.jsonb "tool_choices", default: [], null: false
+    t.string "web_search", limit: 10, default: "account", null: false
+    t.string "web_search_provider", limit: 20
     t.index ["account_id"], name: "index_crm_ai_agents_on_account_id"
   end
 
@@ -1649,6 +1651,15 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_25_100000) do
     t.string "agentless_provider", limit: 20
     t.string "agentless_model", limit: 120
     t.string "budget_currency", limit: 3, default: "BRL", null: false
+    t.string "default_agent_provider", limit: 20
+    t.string "default_agent_model", limit: 120
+    t.string "agent_language", limit: 10
+    t.string "agent_tone", limit: 20
+    t.boolean "web_search_allowed", default: true, null: false
+    t.boolean "web_search_default", default: false, null: false
+    t.integer "web_search_max_per_conversation", default: 5, null: false
+    t.string "web_search_provider", limit: 20
+    t.string "web_search_fallback_provider", limit: 20
     t.index ["account_id"], name: "index_crm_ai_settings_on_account_id", unique: true
   end
 
@@ -1691,6 +1702,18 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_25_100000) do
     t.index ["account_id", "created_at"], name: "index_crm_ai_usages_on_account_id_and_created_at"
     t.index ["account_id", "feature", "created_at"], name: "index_crm_ai_usages_on_account_id_and_feature_and_created_at"
     t.index ["source_type", "source_id"], name: "index_crm_ai_usages_on_source_type_and_source_id"
+  end
+
+  create_table "crm_ai_web_search_keys", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "provider", limit: 20, null: false
+    t.text "api_key", null: false
+    t.string "api_key_hint", limit: 8
+    t.datetime "api_key_updated_at"
+    t.boolean "enabled", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "provider"], name: "index_crm_ai_web_search_keys_on_account_id_and_provider", unique: true
   end
 
   create_table "crm_campaign_recipients", force: :cascade do |t|
@@ -3442,6 +3465,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_25_100000) do
   add_foreign_key "crm_ai_settings", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_tools", "accounts", on_delete: :cascade
   add_foreign_key "crm_ai_usages", "accounts", on_delete: :cascade
+  add_foreign_key "crm_ai_web_search_keys", "accounts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "accounts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "crm_campaign_recipients", "conversations", on_delete: :cascade

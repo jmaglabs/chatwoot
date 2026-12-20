@@ -1042,6 +1042,8 @@ pt_BR:
       tools_too_many: 'Um agente pode usar até 10 ferramentas.'
       tool_mode_invalid: 'Escolha "Só consulta" ou "Pode executar ação" para cada ferramenta.'
       tool_invalid: 'Uma das ferramentas escolhidas não existe mais. Atualize a página e escolha de novo.'
+      web_search_invalid: 'Escolha Sim, Não ou "Usar padrão da conta" na pesquisa na web.'
+      web_search_provider_invalid: 'Escolha Tavily, Firecrawl, Brave Search, Exa ou SerpAPI.'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: 'Vou confirmar essa informação e já te retorno.'
@@ -1149,6 +1151,15 @@ pt_BR:
       api_base_url_credentials_in_url: 'Tire o usuário e a senha do endereço. Use o campo da API key.'
       api_base_url_internal_address: 'Este endereço aponta para uma rede interna e não é permitido.'
       api_base_url_port_not_allowed: 'Use a porta padrão do HTTPS (443) ou a 8443.'
+      web_search_provider_invalid: 'Escolha Tavily, Firecrawl, Brave Search, Exa ou SerpAPI.'
+      web_search_api_key_invalid: 'Cole a API key inteira, sem espaços (de 8 a 500 caracteres).'
+      web_search_provider_without_key: 'Cadastre a key deste serviço e deixe ele ligado antes de escolher.'
+      web_search_max_invalid: 'O limite de pesquisas na web por conversa precisa ficar entre 1 e 50.'
+      language_invalid: 'Escolha um dos idiomas da lista.'
+      tone_invalid: 'Escolha um dos tons da lista.'
+      default_provider_without_model: 'Escolha o modelo dos novos agentes ou deixe o provedor vazio.'
+    web_search:
+      activity: 'Pesquisa na web'
   crm_send_stop:
     errors:
       too_many_keywords: 'Use no máximo %{count} palavras de saída.'

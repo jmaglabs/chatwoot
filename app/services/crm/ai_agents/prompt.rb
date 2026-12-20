@@ -44,7 +44,7 @@ class Crm::AiAgents::Prompt
 
   def system(history)
     [
-      "You are #{@agent.name}, a customer service assistant. Answer in the customer's language, briefly and politely.",
+      "You are #{@agent.name}, a customer service assistant. #{style_rule}",
       'Facts about the company (prices, policies, deadlines, stock, opening hours, how things work) come only from the instructions, ' \
       'the company memory, the knowledge base, the files and the guidance from your team below. Never invent them, guess them or take ' \
       'them from your general knowledge.',
@@ -60,6 +60,21 @@ class Crm::AiAgents::Prompt
       guidance_section,
       *@context.sections
     ].compact.join("\n\n")
+  end
+
+  LANGUAGES = { 'pt-BR' => 'Brazilian Portuguese', 'en' => 'English', 'es' => 'Spanish' }.freeze
+  TONES = { 'friendly' => 'friendly and warm', 'formal' => 'formal and polite', 'casual' => 'casual and relaxed' }.freeze
+
+  # Language and tone of Configurações da IA; the instructions of the agent win.
+  def style_rule
+    setting = CrmAiSetting.for(@agent.account)
+    language = LANGUAGES[setting.try(:agent_language)]
+    tone = TONES[setting.try(:agent_tone)] || 'polite'
+    answer = language ? "Answer in #{language}, unless the customer writes in another language" : "Answer in the customer's language"
+    rule = "#{answer}, briefly, with a #{tone} tone."
+    return rule if language.nil? && tone == 'polite'
+
+    "#{rule} When your instructions below ask for another language or tone, follow the instructions."
   end
 
   # With cases, what the AI does not know goes to the team in a case and the AI

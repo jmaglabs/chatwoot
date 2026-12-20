@@ -45,6 +45,7 @@ const ROUTES = {
   crm_ai_activity: ADMIN,
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
+  settings_ai: ADMIN,
   crm_chatbots: ADMIN,
   crm_followups: ADMIN,
   crm_followup_queue: EVERYONE,
@@ -238,6 +239,7 @@ describe('Sidebar sections', () => {
       'CRM Chatbots',
       'CRM AI Knowledge',
       'CRM AI Activity',
+      'CRM AI Settings',
       'See all ai',
     ]);
     expect(itemsOf(wrapper, 'channels')).toEqual([
@@ -278,6 +280,7 @@ describe('Sidebar sections', () => {
       'CRM AI Tools',
       'CRM AI Knowledge',
       'CRM AI Activity',
+      'CRM AI Settings',
     ].map(name => groupNamed(wrapper, name));
     expect(ai.map(item => item.props('activeOn'))).toEqual([
       ['crm_ai_agents_index', 'crm_ai_agents_new', 'crm_ai_agents_edit'],
@@ -287,8 +290,10 @@ describe('Sidebar sections', () => {
       ['crm_ai_knowledge', 'crm_ai_memory'],
       // Runs and costs are tabs of one page; the old addresses light it up.
       ['crm_ai_activity', 'crm_ai_runs', 'crm_ai_usage'],
+      // Account-wide AI rules, also reachable from Settings.
+      ['settings_ai'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(5);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(6);
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Memory');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Runs');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Usage');
@@ -304,7 +309,12 @@ describe('Sidebar sections', () => {
 
   it('hides the AI items when the AI agents resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
-    expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Chatbots', 'See all ai']);
+    // The AI settings also hold the keys of the AI without an agent.
+    expect(itemsOf(wrapper, 'ai')).toEqual([
+      'CRM Chatbots',
+      'CRM AI Settings',
+      'See all ai',
+    ]);
   });
 
   it('shows the chatbots only with their resource on', async () => {

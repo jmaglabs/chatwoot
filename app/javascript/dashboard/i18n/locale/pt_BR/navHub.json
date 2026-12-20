@@ -214,8 +214,8 @@
         "DESCRIPTION": "Nome da empresa, idioma e regras gerais desta conta."
       },
       "AI_SETTINGS": {
-        "TITLE": "Inteligência artificial",
-        "DESCRIPTION": "Provedor, API key e modelo de IA desta conta."
+        "TITLE": "Configurações da IA",
+        "DESCRIPTION": "Keys de IA, padrão dos agentes e pesquisa na web."
       },
       "AGENTS": {
         "TITLE": "Equipe",

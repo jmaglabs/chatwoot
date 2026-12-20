@@ -430,6 +430,25 @@
       "DESCRIPTION": "Só os campos diferentes aparecem aqui, com as linhas que mudam marcadas.",
       "PUBLISHED": "Publicado",
       "DRAFT": "Rascunho"
+    },
+    "WEB_SEARCH": {
+      "TITLE": "Pesquisa na web",
+      "HELP": "O agente pesquisa na internet só quando a resposta não está nas instruções nem no conhecimento, e cita a fonte. Ele nunca envia dados pessoais do cliente na pesquisa.",
+      "CHOICES": {
+        "ACCOUNT": "Usar padrão da conta",
+        "ACCOUNT_NOW": "Usar padrão da conta (hoje: {state})",
+        "ON": "Sim, pode pesquisar na web",
+        "OFF": "Não pesquisa na web"
+      },
+      "DEFAULT_ON": "pesquisa ligada",
+      "DEFAULT_OFF": "pesquisa desligada",
+      "SERVICE": "Serviço de pesquisa",
+      "SERVICE_ACCOUNT": "O mesmo da conta",
+      "SERVICE_ACCOUNT_NAMED": "O mesmo da conta ({provider})",
+      "SERVICE_OFF": "{provider} (sem key ligada)",
+      "ACCOUNT_OFF": "A pesquisa na web está desligada para toda a conta. Este agente não vai pesquisar até ela ser ligada.",
+      "NO_SERVICE": "Nenhum serviço de pesquisa ligado nesta conta. Cadastre a key do Tavily, do Firecrawl ou de outro serviço.",
+      "LINK": "Abrir Configurações da IA"
     }
   },
   "CRM_ALERTS": {

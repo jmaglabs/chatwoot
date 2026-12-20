@@ -38,7 +38,8 @@
       "FAQ_ANSWER": "FAQ answer",
       "CONVERSATION_CLASSIFIER": "Label and priority suggestion",
       "TEST": "Agent test",
-      "SETUP_ASSISTANT": "Initial setup"
+      "SETUP_ASSISTANT": "Initial setup",
+      "WEB_SEARCH": "Web search"
     },
     "USAGE": {
       "TITLE": "Recent usage",
@@ -145,10 +146,82 @@
       "SAVED": "AI without an agent saved."
     },
     "SETTINGS_PAGE": {
-      "TITLE": "Artificial intelligence",
-      "DESCRIPTION": "This account's AI API keys. Each AI agent chooses its own provider and model among the keys added here. Without any key, AI stays off.",
+      "TITLE": "AI settings",
+      "DESCRIPTION": "This account's general AI rules: the AI provider API keys, the defaults for new agents and web search. Each AI agent chooses its own provider and model among the keys added here. Without any key, AI stays off.",
       "COSTS": "The optional monthly limit and the costs are in",
-      "COSTS_LINK": "AI agent › Costs and usage"
+      "COSTS_LINK": "AI agent › Costs and usage",
+      "SIDEBAR": "AI settings"
+    },
+    "AGENT_DEFAULTS": {
+      "TITLE": "Agent defaults",
+      "DESCRIPTION": "What applies to every AI agent in this account. Each agent's instructions take priority.",
+      "NEW_AGENTS": "Provider and model suggested when creating an agent",
+      "NO_DEFAULT": "No default (choose in each agent)",
+      "NO_KEY": "Add an AI provider key below to choose a default.",
+      "LANGUAGE": "Reply language",
+      "LANGUAGES": {
+        "AUTO": "Same as the customer's",
+        "PT_BR": "Portuguese (Brazil)",
+        "EN": "English",
+        "ES": "Spanish"
+      },
+      "TONE": "Reply tone",
+      "TONES": {
+        "POLITE": "Polite",
+        "FRIENDLY": "Friendly and warm",
+        "FORMAL": "Formal",
+        "CASUAL": "Casual"
+      },
+      "STYLE_HELP": "Language and tone apply to every agent. If an agent's instructions ask for another language or tone, the agent wins.",
+      "NEED_MODEL": "Choose the model of the default provider.",
+      "SAVE": "Save defaults",
+      "SAVED": "Agent defaults saved."
+    },
+    "WEB_SEARCH": {
+      "TITLE": "Web search",
+      "DESCRIPTION": "Lets AI agents look things up on the internet when the answer is not in the instructions or knowledge. Each lookup shows in Costs and runs.",
+      "STATUS_OFF": "Web search is off for the whole account.",
+      "STATUS_NO_KEY": "No search service is on. Add a service key below so agents can search.",
+      "STATUS_READY": "Ready to use with: {providers}.",
+      "ALLOWED": "Allow web search in this account",
+      "ALLOWED_HELP": "When off, no agent searches the web, not even the ones set to \"Yes\".",
+      "DEFAULT": "Agents search the web by default",
+      "DEFAULT_HELP": "Applies to agents set to \"Use account default\".",
+      "MAIN": "Main service",
+      "FIRST_ON": "The first one that is on",
+      "FALLBACK": "Backup service",
+      "NO_FALLBACK": "No backup",
+      "PROVIDER_OFF": "{provider} (no key on)",
+      "ORDER_HELP": "If the main one fails, the agent tries the backup. An agent can pick another service in its own settings.",
+      "MAX": "Maximum searches per conversation",
+      "MAX_INVALID": "Use a number from 1 to {max}.",
+      "SAVE": "Save web search",
+      "SAVED": "Web search saved.",
+      "KEYS_TITLE": "Web search integrations",
+      "KEYS_DESCRIPTION": "Paste the API key of the service you use. It is stored encrypted and only its end is shown.",
+      "MAIN_TAG": "Main",
+      "FALLBACK_TAG": "Backup",
+      "KEY": {
+        "ON": "On",
+        "OFF": "Off",
+        "TURNED_ON": "{provider} turned on.",
+        "TURNED_OFF": "{provider} turned off.",
+        "READS_PAGES": "Searches and reads pages",
+        "SEARCH_ONLY": "Search only",
+        "PLACEHOLDER": "Paste the {provider} API key here",
+        "CONFIRM_REMOVE": "Remove the {provider} key? Agents stop using this service."
+      },
+      "ERRORS": {
+        "NO_KEY": "Paste the API key before testing.",
+        "INVALID_KEY": "The key was refused. Check that you copied the whole key.",
+        "NO_CREDITS": "The service account is out of credits.",
+        "RATE_LIMITED": "Too many lookups in a row. Try again in a few minutes.",
+        "TIMEOUT": "The service took too long to answer.",
+        "UNAVAILABLE": "The service is down right now.",
+        "BAD_ANSWER": "The service sent an unexpected answer.",
+        "NO_PAGE": "Could not read that page.",
+        "UNSUPPORTED": "This service does not read pages."
+      }
     }
   }
 }

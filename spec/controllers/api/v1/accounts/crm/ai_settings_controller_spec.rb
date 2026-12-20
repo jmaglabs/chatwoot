@@ -179,6 +179,67 @@ RSpec.describe 'CRM AI settings API', type: :request do
     expect(CrmAiSetting.sole.openrouter_api_key).to eq('fixture-openrouter-key')
   end
 
+  describe 'agent defaults and web search' do
+    def save(attributes)
+      patch path, params: { crm_ai_setting: attributes }, headers: admin.create_new_auth_token, as: :json
+    end
+
+    it 'saves the defaults of new agents, the language, the tone and the web search' do
+      create(:crm_ai_provider_key, account: account, provider: 'openai')
+      create(:crm_ai_web_search_key, account: account, provider: 'tavily')
+      create(:crm_ai_web_search_key, account: account, provider: 'firecrawl')
+
+      save(default_agent_provider: 'openai', default_agent_model: 'gpt-6-luna', agent_language: 'pt-BR', agent_tone: 'friendly',
+           web_search_allowed: true, web_search_default: true, web_search_max_per_conversation: 8,
+           web_search_provider: 'tavily', web_search_fallback_provider: 'firecrawl')
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['settings']).to include(
+        'default_agent_provider' => 'openai', 'default_agent_model' => 'gpt-6-luna', 'agent_language' => 'pt-BR', 'agent_tone' => 'friendly',
+        'web_search_allowed' => true, 'web_search_default' => true, 'web_search_max_per_conversation' => 8,
+        'web_search_provider' => 'tavily', 'web_search_fallback_provider' => 'firecrawl'
+      )
+      expect(response.parsed_body['web_search']).to include('max_per_conversation_limit' => 50)
+    end
+
+    it 'turns web search off for the whole account' do
+      save(web_search_allowed: false)
+
+      expect(response).to have_http_status(:ok)
+      expect(CrmAiSetting.sole.web_search_allowed).to be(false)
+      expect(CrmAiSetting.sole.audits.last.audited_changes).to include('web_search_allowed')
+    end
+
+    it 'refuses a service without a key, a limit out of range and an unknown language' do
+      save(web_search_provider: 'exa')
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.web_search_provider_without_key'))
+
+      save(web_search_max_per_conversation: 51)
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.web_search_max_invalid'))
+
+      save(agent_language: 'klingon')
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.language_invalid'))
+    end
+
+    it 'refuses a default provider without a key or without a model' do
+      save(default_agent_provider: 'anthropic', default_agent_model: 'claude-haiku-4-5')
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.provider_without_key'))
+
+      create(:crm_ai_provider_key, account: account, provider: 'anthropic')
+      save(default_agent_provider: 'anthropic', default_agent_model: '')
+      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_settings.errors.default_provider_without_model'))
+    end
+
+    it 'drops the reserve when it is the main service and keeps "auto" as no language' do
+      create(:crm_ai_web_search_key, account: account, provider: 'tavily')
+
+      save(web_search_provider: 'tavily', web_search_fallback_provider: 'tavily', agent_language: 'auto')
+
+      expect(response.parsed_body['settings']).to include('web_search_fallback_provider' => nil, 'agent_language' => nil)
+    end
+  end
+
   it 'is only for administrators of the account' do
     [[agent.create_new_auth_token, :unauthorized], [other_admin.create_new_auth_token, :unauthorized], [{}, :unauthorized]]
       .each do |headers, status|
