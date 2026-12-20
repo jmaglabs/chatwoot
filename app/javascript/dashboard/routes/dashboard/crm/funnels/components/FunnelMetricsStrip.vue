@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { METRIC_PERIODS } from '../helpers/constants';
@@ -15,6 +15,10 @@ const period = defineModel('period', { type: Number, required: true });
 
 const { t } = useI18n();
 const { duration } = useFunnelFormat();
+
+// On phones the numbers start folded so the columns keep their height; one
+// tap opens them. From the md breakpoint up they are always shown.
+const isOpen = ref(false);
 
 const noData = computed(() => t('CRM_FUNNELS.METRICS.NO_DATA'));
 
@@ -57,19 +61,46 @@ const stats = computed(() => {
 
 <template>
   <section
-    class="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 rounded-xl bg-n-alpha-1 outline outline-1 -outline-offset-1 outline-n-weak"
+    class="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-2.5 md:py-3 rounded-xl bg-n-alpha-1 outline outline-1 -outline-offset-1 outline-n-weak"
     :aria-label="t('CRM_FUNNELS.METRICS.TITLE')"
   >
-    <h2
-      class="flex items-center gap-2 text-sm font-medium text-n-slate-12 mb-0"
-    >
-      <Icon icon="i-lucide-gauge" class="size-4 text-n-slate-11" />
-      {{ t('CRM_FUNNELS.METRICS.TITLE') }}
+    <h2 class="w-full mb-0 md:w-auto">
+      <button
+        type="button"
+        class="flex items-center w-full gap-2 -my-1 py-1 text-sm font-medium text-start rounded-lg text-n-slate-12 md:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-blue-9"
+        :aria-expanded="isOpen ? 'true' : 'false'"
+        data-test="metrics-toggle"
+        @click="isOpen = !isOpen"
+      >
+        <Icon icon="i-lucide-gauge" class="size-4 text-n-slate-11" />
+        {{ t('CRM_FUNNELS.METRICS.TITLE') }}
+        <Icon
+          icon="i-lucide-chevron-down"
+          class="size-4 ms-auto text-n-slate-11 transition-transform"
+          :class="{ 'rotate-180': isOpen }"
+        />
+      </button>
+      <span
+        class="items-center hidden gap-2 text-sm font-medium text-n-slate-12 md:flex"
+      >
+        <Icon icon="i-lucide-gauge" class="size-4 text-n-slate-11" />
+        {{ t('CRM_FUNNELS.METRICS.TITLE') }}
+      </span>
     </h2>
-    <p v-if="hasError" class="text-sm text-n-slate-11 mb-0">
+    <p
+      v-if="hasError"
+      class="text-sm text-n-slate-11 mb-0 md:block"
+      :class="isOpen ? 'block' : 'hidden'"
+      data-test="metrics-body"
+    >
       {{ t('CRM_FUNNELS.METRICS.ERROR') }}
     </p>
-    <dl v-else class="flex flex-wrap items-center gap-x-6 gap-y-2 mb-0">
+    <dl
+      v-else
+      class="flex-wrap items-center gap-x-6 gap-y-2 mb-0 md:flex"
+      :class="isOpen ? 'flex' : 'hidden'"
+      data-test="metrics-body"
+    >
       <div
         v-for="stat in stats"
         :key="stat.key"
@@ -108,7 +139,9 @@ const stats = computed(() => {
     </dl>
     <div
       role="group"
-      class="flex items-center gap-1 ms-auto"
+      class="items-center gap-1 ms-auto md:flex"
+      :class="isOpen ? 'flex' : 'hidden'"
+      data-test="metrics-period"
       :aria-label="t('CRM_FUNNELS.METRICS.PERIOD_LABEL')"
     >
       <button

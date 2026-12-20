@@ -161,7 +161,8 @@
       "DUE_TODAY": "Due today: {date}",
       "PRIORITY": "Priority: {priority}",
       "ASSIGNEE": "Assignee: {name}",
-      "CONVERSATION": "Conversation #{id}"
+      "CONVERSATION": "Conversation #{id}",
+      "MOVE_MENU": "Move to stage…"
     },
     "TASK": {
       "NEW_TITLE": "New task",

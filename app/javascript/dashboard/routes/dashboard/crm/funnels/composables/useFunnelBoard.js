@@ -11,6 +11,7 @@ import {
   buildColumns,
   filterParams,
   isStale,
+  locateTask,
   matchesFilters,
   removeTask,
   restoreTask,
@@ -179,6 +180,18 @@ export const useFunnelBoard = ({
     }
   };
 
+  // "Move to stage…" without dragging: the card goes to the top of the other
+  // column, then it is saved like a drag.
+  const moveTaskToStage = (task, toStageId) => {
+    const found = locateTask(columns.value, task.id);
+    const target = columns.value[toStageId];
+    if (!found || !target || found.stageId === toStageId) return null;
+
+    found.column.tasks.splice(found.index, 1);
+    target.tasks.unshift(found.task);
+    return moveTask({ task: found.task, toStageId, newIndex: 0 });
+  };
+
   const isOtherFunnel = eventFunnelId =>
     !funnel.value || Number(eventFunnelId) !== Number(funnelId.value);
 
@@ -226,6 +239,7 @@ export const useFunnelBoard = ({
     reloadTasks,
     loadMore,
     moveTask,
+    moveTaskToStage,
     onTaskChanged,
     onTaskDeleted,
   };
