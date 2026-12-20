@@ -1,12 +1,16 @@
 <script setup>
 import { computed, ref, watch, inject } from 'vue';
 import { useRouter } from 'vue-router';
+import { useMediaQuery } from '@vueuse/core';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import wootConstants from 'dashboard/constants/globals';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
 import ConversationCard from './widgets/conversation/ConversationCard.vue';
 import ConversationCardExpanded from 'dashboard/components-next/Conversation/ConversationCard/ConversationCardExpanded.vue';
 import ContextMenu from 'dashboard/components/ui/ContextMenu.vue';
 import ConversationContextMenu from './widgets/conversation/contextMenu/Index.vue';
+import ConversationSwipeRow from './widgets/conversation/ConversationSwipeRow.vue';
 
 const props = defineProps({
   source: { type: Object, required: true },
@@ -20,6 +24,15 @@ const props = defineProps({
 
 const router = useRouter();
 const store = useStore();
+const { isAdmin } = useAdmin();
+
+// Swipe actions only on touch screens narrower than the large breakpoint.
+const isNarrowTouchScreen = useMediaQuery(
+  `(pointer: coarse) and (max-width: ${wootConstants.LARGE_SCREEN_BREAKPOINT - 1}px)`
+);
+const isSwipeEnabled = computed(
+  () => isNarrowTouchScreen.value && !props.showExpanded
+);
 
 const selectConversation = inject('selectConversation');
 const deSelectConversation = inject('deSelectConversation');
@@ -176,6 +189,35 @@ const onDeleteConversation = () => {
   deleteConversation(props.source.id);
   closeContextMenu();
 };
+
+// --- Swipe actions (touch, narrow screens) ---
+const hasUnreadMessages = computed(() => props.source.unread_count > 0);
+const isResolved = computed(
+  () => props.source.status === wootConstants.STATUS_TYPE.RESOLVED
+);
+
+const openContextMenuAt = ({ x, y }) => {
+  toggleContextMenu(true);
+  contextMenu.value.x = x;
+  contextMenu.value.y = y;
+  showContextMenu.value = true;
+};
+
+const onSwipeToggleStatus = () => {
+  const status = isResolved.value
+    ? wootConstants.STATUS_TYPE.OPEN
+    : wootConstants.STATUS_TYPE.RESOLVED;
+  updateConversationStatus(props.source.id, status);
+};
+
+const onSwipeToggleRead = () => {
+  if (hasUnreadMessages.value) markAsRead(props.source.id);
+  else markAsUnread(props.source.id);
+};
+
+const onSwipeDelete = () => {
+  deleteConversation(props.source.id);
+};
 </script>
 
 <template>
@@ -197,7 +239,36 @@ const onDeleteConversation = () => {
     @contextmenu="openContextMenu"
   />
 
-  <!-- Default (condensed) layout -->
+  <!-- Default (condensed) layout, with swipe actions on touch screens -->
+  <ConversationSwipeRow
+    v-else-if="isSwipeEnabled"
+    :row-id="source.id"
+    enabled
+    :is-resolved="isResolved"
+    :has-unread="hasUnreadMessages"
+    :can-delete="isAdmin"
+    @more="openContextMenuAt"
+    @long-press="openContextMenuAt"
+    @toggle-status="onSwipeToggleStatus"
+    @toggle-read="onSwipeToggleRead"
+    @delete="onSwipeDelete"
+  >
+    <ConversationCard
+      :chat="source"
+      :current-contact="currentContact"
+      :assignee="assignee"
+      :inbox="inbox"
+      :selected="isConversationSelected(source.id)"
+      :is-active-chat="isActiveChat"
+      :show-assignee="showAssignee"
+      :show-inbox-name="showInboxName"
+      @click="onCardClick"
+      @contextmenu="openContextMenu"
+      @select-conversation="selectConversation"
+      @de-select-conversation="deSelectConversation"
+    />
+  </ConversationSwipeRow>
+
   <ConversationCard
     v-else
     :chat="source"
@@ -226,7 +297,7 @@ const onDeleteConversation = () => {
       :inbox-id="inbox.id"
       :priority="source.priority"
       :chat-id="source.id"
-      :has-unread-messages="source.unread_count > 0"
+      :has-unread-messages="hasUnreadMessages"
       :conversation-labels="source.labels"
       :conversation-url="conversationPath"
       @update-conversation="onUpdateConversation"

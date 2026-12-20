@@ -1,8 +1,15 @@
-<script setup>
-import { computed, useTemplateRef } from 'vue';
-import { useWindowSize, useElementBounding } from '@vueuse/core';
+<script>
+import { ref } from 'vue';
 
-defineProps({
+// Touch screens have no hover: one submenu opens on tap, shared by all items.
+const openTouchSubmenu = ref(null);
+</script>
+
+<script setup>
+import { computed, useTemplateRef, onBeforeUnmount } from 'vue';
+import { useWindowSize, useElementBounding, useMediaQuery } from '@vueuse/core';
+
+const props = defineProps({
   option: {
     type: Object,
     default: () => {},
@@ -15,25 +22,52 @@ defineProps({
 
 const menuRef = useTemplateRef('menuRef');
 const { width: windowWidth, height: windowHeight } = useWindowSize();
-const { bottom, right } = useElementBounding(menuRef);
+const { bottom, right, left } = useElementBounding(menuRef);
+
+const SUBMENU_WIDTH = 240;
+const SUBMENU_HEIGHT = 240; // 15rem in pixels
+
+// On a phone there is no room beside the menu: open the submenu under the item.
+const opensBelowItem = computed(
+  () =>
+    windowWidth.value - right.value < SUBMENU_WIDTH &&
+    left.value < SUBMENU_WIDTH
+);
 
 // Vertical position
 const verticalPosition = computed(() => {
-  const SUBMENU_HEIGHT = 240; // 15rem in pixels
   const spaceBelow = windowHeight.value - bottom.value;
+  if (opensBelowItem.value) {
+    return spaceBelow < SUBMENU_HEIGHT ? 'bottom-full' : 'top-full';
+  }
   return spaceBelow < SUBMENU_HEIGHT ? 'bottom-0' : 'top-0';
 });
 
 // Horizontal position
 const horizontalPosition = computed(() => {
-  const SUBMENU_WIDTH = 240;
+  if (opensBelowItem.value) return 'left-0 z-10';
   const spaceRight = windowWidth.value - right.value;
   return spaceRight < SUBMENU_WIDTH ? 'right-full' : 'left-full';
+});
+
+const isTouchWithoutHover = useMediaQuery('(hover: none)');
+const isOpenByTap = computed(
+  () => isTouchWithoutHover.value && openTouchSubmenu.value === props.option
+);
+
+const toggleByTap = () => {
+  if (!isTouchWithoutHover.value || !props.subMenuAvailable) return;
+  openTouchSubmenu.value = isOpenByTap.value ? null : props.option;
+};
+
+onBeforeUnmount(() => {
+  if (openTouchSubmenu.value === props.option) openTouchSubmenu.value = null;
 });
 
 const submenuPosition = computed(() => [
   verticalPosition.value,
   horizontalPosition.value,
+  { '!block': isOpenByTap.value },
 ]);
 </script>
 
@@ -42,6 +76,7 @@ const submenuPosition = computed(() => [
     ref="menuRef"
     class="text-n-slate-12 menu-with-submenu min-width-calc w-full p-1 flex items-center h-7 rounded-md relative bg-n-alpha-3/50 backdrop-blur-[100px] justify-between hover:bg-n-brand/10 cursor-pointer dark:hover:bg-n-solid-3"
     :class="!subMenuAvailable ? 'opacity-50 cursor-not-allowed' : ''"
+    @click="toggleByTap"
   >
     <div class="flex items-center h-4">
       <fluent-icon :icon="option.icon" size="14" class="menu-icon" />
@@ -52,6 +87,7 @@ const submenuPosition = computed(() => [
       v-if="subMenuAvailable"
       class="submenu bg-n-alpha-3 backdrop-blur-[100px] p-1 shadow-lg rounded-md absolute hidden max-h-[15rem] overflow-y-auto overflow-x-hidden cursor-pointer"
       :class="submenuPosition"
+      @click.stop
     >
       <slot />
     </div>

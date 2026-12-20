@@ -6,6 +6,10 @@ import { useChatListKeyboardEvents } from 'dashboard/composables/chatlist/useCha
 import ConversationItem from './ConversationItem.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import IntersectionObserver from 'dashboard/components/IntersectionObserver.vue';
+import {
+  openSwipeRowId,
+  closeSwipeRows,
+} from './widgets/conversation/swipeRowState';
 
 import wootConstants from 'dashboard/constants/globals';
 
@@ -48,6 +52,11 @@ const onContextMenuToggle = state => {
   isContextMenuOpen.value = state;
 };
 
+// Scrolling the list closes a row that shows its swipe actions.
+const onListScroll = () => {
+  if (openSwipeRowId.value !== null) closeSwipeRows();
+};
+
 const loadMoreConversations = () => {
   emit('loadMore');
 };
@@ -62,12 +71,13 @@ defineExpose({ conversationListRef });
     ref="conversationListRef"
     class="flex-1 min-h-0 overflow-y-auto conversations-list"
     :class="{ '!overflow-hidden': isContextMenuOpen }"
+    @scroll.passive="onListScroll"
   >
     <Virtualizer
       ref="virtualListRef"
       v-slot="{ item }"
       :data="conversationList"
-      class="[&>div:has(+_div_.active)>*]:!border-n-surface-1 [&>div:has(+_div_.selected)>*]:!border-n-surface-1"
+      class="[&>div:has(+_div_.active)>*]:!border-n-surface-1 [&>div:has(+_div_.selected)>*]:!border-n-surface-1 [&>div:has(+_div_.active)>.swipe-row_.conversation]:!border-n-surface-1 [&>div:has(+_div_.selected)>.swipe-row_.conversation]:!border-n-surface-1"
     >
       <ConversationItem
         :source="item"
