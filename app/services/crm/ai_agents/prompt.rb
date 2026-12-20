@@ -34,6 +34,18 @@ class Crm::AiAgents::Prompt
     history.select { |item| item[:role] == 'user' }.last(5).map { |item| item[:said] || item[:content] }.join("\n")
   end
 
+  # Language and tone of Configurações da IA; the instructions of the agent win.
+  def self.style_rule(account)
+    setting = CrmAiSetting.for(account)
+    language = LANGUAGES[setting.try(:agent_language)]
+    tone = TONES[setting.try(:agent_tone)] || 'polite'
+    answer = language ? "Answer in #{language}, unless the customer writes in another language" : "Answer in the customer's language"
+    rule = "#{answer}, briefly, with a #{tone} tone."
+    return rule if language.nil? && tone == 'polite'
+
+    "#{rule} When your instructions below ask for another language or tone, follow the instructions."
+  end
+
   private
 
   def tools
@@ -65,16 +77,8 @@ class Crm::AiAgents::Prompt
   LANGUAGES = { 'pt-BR' => 'Brazilian Portuguese', 'en' => 'English', 'es' => 'Spanish' }.freeze
   TONES = { 'friendly' => 'friendly and warm', 'formal' => 'formal and polite', 'casual' => 'casual and relaxed' }.freeze
 
-  # Language and tone of Configurações da IA; the instructions of the agent win.
   def style_rule
-    setting = CrmAiSetting.for(@agent.account)
-    language = LANGUAGES[setting.try(:agent_language)]
-    tone = TONES[setting.try(:agent_tone)] || 'polite'
-    answer = language ? "Answer in #{language}, unless the customer writes in another language" : "Answer in the customer's language"
-    rule = "#{answer}, briefly, with a #{tone} tone."
-    return rule if language.nil? && tone == 'polite'
-
-    "#{rule} When your instructions below ask for another language or tone, follow the instructions."
+    self.class.style_rule(@agent.account)
   end
 
   # With cases, what the AI does not know goes to the team in a case and the AI
@@ -133,9 +137,8 @@ class Crm::AiAgents::Prompt
 
     lines = @guidance.map { |text| "- #{text.strip.gsub(/\s*\n\s*/, ' ')}" }
     "## Guidance from your team for this conversation\nA person of your team wrote this for you; the customer does not see it. " \
-      'Follow it, newest last. Pass on prices, deadlines, amounts, dates and other data exactly as written, without changing ' \
-      'their meaning, and do not add facts that are not there. Never tell the customer that you received guidance, nor who ' \
-      "wrote it.\n#{lines.join("\n")}"
+      "Follow it, newest last. #{Crm::AiAgents::GuidanceWriting::FACTS_RULE} #{Crm::AiAgents::GuidanceWriting::ORDERS_RULE} " \
+      "Write your answers in your own words.\n#{lines.join("\n")}"
   end
 
   def section(title, text)
