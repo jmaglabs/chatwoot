@@ -7,6 +7,11 @@ import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
 import { useAccountModules } from 'dashboard/composables/useAccountModules';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { useUISettings } from 'dashboard/composables/useUISettings';
+import {
+  useCopilotDot,
+  COPILOT_OPEN_SOURCES,
+} from 'dashboard/composables/useCopilotDot';
 import EmailTranscriptModal from './EmailTranscriptModal.vue';
 import ExportConversationDialog from './ExportConversationDialog.vue';
 import ConversationExportsDialog from './ConversationExportsDialog.vue';
@@ -20,7 +25,13 @@ import {
   CMD_UNMUTE_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
 
-// No props needed as we're getting currentChat from the store directly
+// The conversation comes from the store. On a phone (compact) the header
+// keeps only icons: snooze, "mark as pending" and the contact and Copilot
+// panels (the floating side switch is hidden there) come into this menu.
+const props = defineProps({
+  compact: { type: Boolean, default: false },
+});
+
 const store = useStore();
 const { t } = useI18n();
 const { isModuleOn } = useAccountModules();
@@ -29,12 +40,58 @@ const [showEmailActionsModal, toggleEmailModal] = useToggle(false);
 const [showActionsDropdown, toggleDropdown] = useToggle(false);
 const exportDialogRef = ref(null);
 const exportsHistoryRef = ref(null);
+const resolveActionRef = ref(null);
+const { uiSettings, updateUISettings } = useUISettings();
+const { openCopilot } = useCopilotDot();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const autoTranslate = computed(() => store.getters.getAutoTranslate);
 
+const isCaptainOn = computed(() =>
+  store.getters['accounts/isFeatureEnabledonAccount'](
+    store.getters.getCurrentAccountId,
+    FEATURE_FLAGS.CAPTAIN
+  )
+);
+
+const compactMenuItems = () => {
+  const items = [
+    {
+      icon: 'i-ph-user-bold',
+      label: t('CONVERSATION.SIDEBAR.CONTACT'),
+      action: 'contact_panel',
+      value: 'contact_panel',
+    },
+  ];
+  if (isCaptainOn.value) {
+    items.push({
+      icon: 'i-woot-captain',
+      label: t('CONVERSATION.SIDEBAR.COPILOT'),
+      action: 'copilot_panel',
+      value: 'copilot_panel',
+    });
+  }
+  if (resolveActionRef.value?.showAdditionalActions) {
+    items.push(
+      {
+        icon: 'i-lucide-alarm-clock-minus',
+        label: t('CONVERSATION.RESOLVE_DROPDOWN.SNOOZE_UNTIL'),
+        action: 'snooze',
+        value: 'snooze',
+      },
+      {
+        icon: 'i-lucide-circle-dot-dashed',
+        label: t('CONVERSATION.RESOLVE_DROPDOWN.MARK_PENDING'),
+        action: 'mark_pending',
+        value: 'mark_pending',
+      }
+    );
+  }
+  return items;
+};
+
 const actionMenuItems = computed(() => {
-  const items = [];
+  const items = props.compact ? compactMenuItems() : [];
 
   if (!currentChat.value.muted) {
     items.push({
@@ -127,6 +184,24 @@ const handleActionClick = ({ action }) => {
     exportDialogRef.value?.open();
   } else if (action === 'view_exports') {
     exportsHistoryRef.value?.open();
+  } else if (action === 'contact_panel') {
+    updateUISettings({
+      is_contact_sidebar_open: !uiSettings.value.is_contact_sidebar_open,
+      is_copilot_panel_open: false,
+    });
+  } else if (action === 'copilot_panel') {
+    if (uiSettings.value.is_copilot_panel_open) {
+      updateUISettings({
+        is_contact_sidebar_open: false,
+        is_copilot_panel_open: false,
+      });
+    } else {
+      openCopilot(COPILOT_OPEN_SOURCES.SIDEBAR_TAB);
+    }
+  } else if (action === 'snooze') {
+    resolveActionRef.value?.openSnoozeModal();
+  } else if (action === 'mark_pending') {
+    resolveActionRef.value?.markPending();
   }
 };
 
@@ -155,10 +230,15 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="relative flex items-center gap-2 actions--container">
+  <div
+    class="relative flex items-center actions--container"
+    :class="compact ? 'gap-1' : 'gap-2'"
+  >
     <ResolveAction
+      ref="resolveActionRef"
       :conversation-id="currentChat.id"
       :status="currentChat.status"
+      :compact="compact"
     />
     <div
       v-on-clickaway="() => toggleDropdown(false)"
@@ -166,6 +246,8 @@ onUnmounted(() => {
     >
       <ButtonV4
         v-tooltip="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
+        :aria-label="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
+        data-testid="more-actions-button"
         size="sm"
         variant="ghost"
         color="slate"
@@ -177,6 +259,7 @@ onUnmounted(() => {
         v-if="showActionsDropdown"
         :menu-items="actionMenuItems"
         class="mt-1 ltr:right-0 rtl:left-0 top-full"
+        :class="compact ? 'max-w-[calc(100vw-1.5rem)]' : ''"
         @action="handleActionClick"
       >
         <template #trailing-icon="{ item }">

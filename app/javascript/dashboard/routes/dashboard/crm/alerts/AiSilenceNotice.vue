@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useStore } from 'dashboard/composables/store';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAgentsAPI from 'dashboard/api/crmAiAgents';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -27,6 +28,10 @@ const store = useStore();
 const guidanceDialog = useTemplateRef('guidanceDialog');
 const handoff = ref(null);
 const isBusy = ref(false);
+// Phone: a strip of one line of text plus the two small buttons; the full
+// text opens with "Ver mais", so the notice does not take the messages' room.
+const isCompact = useNarrowTouchScreen();
+const isExpanded = ref(false);
 
 let lastRequest = 0;
 
@@ -84,16 +89,108 @@ const onHandoffUpdated = data => {
   if (!id || String(id) === String(props.conversationId)) load();
 };
 
-watch(() => props.conversationId, load, { immediate: true });
+watch(
+  () => props.conversationId,
+  () => {
+    isExpanded.value = false;
+    load();
+  },
+  { immediate: true }
+);
 useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, onHandoffUpdated);
 useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, load);
 </script>
 
 <template>
   <div>
+    <div
+      v-if="handoff && isCompact"
+      data-testid="ai-silence-notice"
+      role="status"
+      class="flex flex-col min-w-0 gap-1.5 px-2.5 py-1.5 mx-2 mt-1.5 rounded-lg outline outline-1 -outline-offset-1 outline-n-amber-6 bg-n-amber-2"
+    >
+      <button
+        type="button"
+        data-testid="ai-silence-toggle"
+        class="flex items-start w-full min-w-0 gap-1.5 p-0 text-xs text-start"
+        :aria-expanded="isExpanded"
+        @click="isExpanded = !isExpanded"
+      >
+        <span
+          aria-hidden="true"
+          class="i-lucide-bell-off size-3.5 mt-px shrink-0 text-n-amber-11"
+        />
+        <span
+          data-testid="ai-silence-summary"
+          class="flex-1 min-w-0 break-words text-n-slate-12"
+          :class="{ 'line-clamp-1': !isExpanded }"
+        >
+          <span class="font-medium">
+            {{ t('CRM_AI_AGENTS.SILENCE.SHORT_TITLE') }}
+          </span>
+          <template v-if="handoff.pending_question">
+            ·
+            <span class="text-n-amber-11">
+              {{ t('CRM_AI_AGENTS.PENDING_QUESTION.TITLE') }}:
+            </span>
+            {{ handoff.pending_question }}
+          </template>
+        </span>
+        <span class="shrink-0 font-medium underline text-n-amber-11">
+          {{
+            isExpanded
+              ? t('CRM_AI_AGENTS.SILENCE.SHOW_LESS')
+              : t('CRM_AI_AGENTS.SILENCE.SHOW_MORE')
+          }}
+        </span>
+      </button>
+      <p
+        v-if="isExpanded"
+        data-testid="ai-silence-details"
+        class="mb-0 text-xs break-words text-n-slate-11"
+      >
+        <span class="block font-medium text-n-slate-12">
+          {{ t('CRM_AI_AGENTS.SILENCE.TITLE') }}
+        </span>
+        {{
+          isOpen
+            ? t('CRM_AI_AGENTS.SILENCE.OPEN')
+            : t('CRM_AI_AGENTS.SILENCE.ATTENDING')
+        }}
+      </p>
+      <div data-testid="ai-silence-actions" class="flex min-w-0 gap-1.5">
+        <Button
+          v-if="isOpen"
+          data-testid="ai-silence-attend"
+          xs
+          type="button"
+          class="flex-1 min-w-0 !h-auto min-h-7 py-1"
+          :is-loading="isBusy"
+          :disabled="isBusy"
+          @click="attend"
+        >
+          <span :class="LABEL_CLASS">{{ t('CRM_ALERTS.ATTEND') }}</span>
+        </Button>
+        <Button
+          data-testid="ai-silence-guide"
+          :variant="isOpen ? 'faded' : 'solid'"
+          :color="isOpen ? 'slate' : 'blue'"
+          xs
+          type="button"
+          class="min-w-0 !h-auto min-h-7 py-1"
+          :class="isOpen ? 'flex-[2]' : 'flex-1'"
+          :disabled="isBusy"
+          @click="openGuidance"
+        >
+          <span :class="LABEL_CLASS">
+            {{ t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT') }}
+          </span>
+        </Button>
+      </div>
+    </div>
     <!-- The wide end padding is the place of the contact button (SidepanelSwitch), which floats over this corner -->
     <div
-      v-if="handoff"
+      v-else-if="handoff"
       data-testid="ai-silence-notice"
       role="status"
       class="flex flex-wrap items-center min-w-0 gap-x-3 gap-y-2 ps-3 pe-14 py-2 mx-2 mt-2 rounded-lg outline outline-1 -outline-offset-1 outline-n-amber-6 bg-n-amber-2"

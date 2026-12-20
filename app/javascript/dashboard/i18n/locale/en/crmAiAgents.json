@@ -54,6 +54,9 @@
       "SUMMARY": "Full summary"
     },
     "SILENCE": {
+      "SHORT_TITLE": "AI is quiet",
+      "SHOW_MORE": "See more",
+      "SHOW_LESS": "See less",
       "TITLE": "The AI is quiet in this conversation",
       "OPEN": "It passed the conversation to the team and it is in the Attendance queue. Take it over to answer, or give it back to the AI with guidance.",
       "ATTENDING": "A person is attending. The AI only answers again when someone gives it back with guidance."

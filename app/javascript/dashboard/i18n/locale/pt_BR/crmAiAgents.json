@@ -54,6 +54,9 @@
       "SUMMARY": "Resumo completo"
     },
     "SILENCE": {
+      "SHORT_TITLE": "IA em silêncio",
+      "SHOW_MORE": "Ver mais",
+      "SHOW_LESS": "Ver menos",
       "TITLE": "A IA está em silêncio nesta conversa",
       "OPEN": "Ela passou a conversa para a equipe e ela está na Fila do Atendimento. Assuma para responder ou devolva à IA com orientação.",
       "ATTENDING": "Uma pessoa está atendendo. A IA só volta a responder quando alguém devolver com orientação."

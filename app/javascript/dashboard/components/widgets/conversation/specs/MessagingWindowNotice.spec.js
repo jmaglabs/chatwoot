@@ -2,8 +2,15 @@ import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { createStore } from 'vuex';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 import MessagingWindowNotice from '../MessagingWindowNotice.vue';
 import conversationTexts from 'dashboard/i18n/locale/pt_BR/conversation.json';
+
+vi.mock('dashboard/composables/useNarrowTouchScreen', async () => {
+  const { ref } = await import('vue');
+  const narrow = ref(false);
+  return { useNarrowTouchScreen: () => narrow };
+});
 
 const NOW = new Date('2026-12-18T15:00:00Z');
 const HOUR = 3600;
@@ -166,5 +173,39 @@ describe('MessagingWindowNotice', () => {
     expect(ad(waiting).text()).toContain('ainda não foi confirmado');
 
     expect(ad(mountNotice()).exists()).toBe(false);
+  });
+});
+
+describe('MessagingWindowNotice on a phone', () => {
+  const narrowTouch = useNarrowTouchScreen();
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW });
+    narrowTouch.value = true;
+  });
+
+  afterEach(() => {
+    narrowTouch.value = false;
+    vi.useRealTimers();
+  });
+
+  it('shows the open window in one short line, with the full text on hold', () => {
+    const wrapper = mountNotice();
+
+    expect(open(wrapper).text()).toContain('Janela aberta');
+    expect(open(wrapper).text()).toContain('termina em 5 h 12 min');
+    expect(open(wrapper).attributes('title')).toContain('5 h 12 min');
+    const notice = wrapper.get('[data-test-id="window-notice"]');
+    expect(notice.classes()).not.toContain('pe-14');
+  });
+
+  it('keeps the closed window notice with its actions', () => {
+    const wrapper = mountNotice({
+      status: 'expired',
+      expires_at: inSeconds(-60),
+    });
+
+    expect(closed(wrapper).exists()).toBe(true);
+    expect(open(wrapper).exists()).toBe(false);
   });
 });

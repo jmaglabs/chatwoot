@@ -15,6 +15,8 @@ import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
 import { useInbox } from 'dashboard/composables/useInbox';
 import { useSessionVerification } from 'dashboard/composables/useSessionVerification';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
+import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
@@ -36,6 +38,18 @@ const route = useRoute();
 const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader);
 const { isAnEmailChannel } = useInbox();
+// Phone: everything in one line (arrow, photo, name and #, call, resolve, ⋮).
+const isCompact = useNarrowTouchScreen();
+const { uiSettings, updateUISettings } = useUISettings();
+
+// On a phone the floating contact button is hidden: a tap on the photo or the
+// name opens the contact panel.
+const toggleContactPanel = () => {
+  updateUISettings({
+    is_contact_sidebar_open: !uiSettings.value.is_contact_sidebar_open,
+    is_copilot_panel_open: false,
+  });
+};
 
 const currentChat = computed(() => store.getters.getSelectedChat);
 const accountId = computed(() => store.getters.getCurrentAccountId);
@@ -110,6 +124,80 @@ const copyConversationId = async () => {
 
 <template>
   <div
+    v-if="isCompact"
+    ref="conversationHeader"
+    data-testid="conversation-header-compact"
+    class="flex flex-row items-center gap-1.5 w-full min-w-0 flex-1 px-2 py-1.5 min-h-12"
+  >
+    <BackButton v-if="showBackButton" :back-url="backButtonUrl" icon-only />
+    <button
+      type="button"
+      class="shrink-0 p-0 rounded-full"
+      :aria-label="$t('CONVERSATION.SIDEBAR.CONTACT')"
+      data-testid="conversation-header-avatar"
+      @click="toggleContactPanel"
+    >
+      <Avatar
+        :name="currentContact.name"
+        :src="currentContact.thumbnail"
+        :size="32"
+        :status="currentContact.availability_status"
+        hide-offline-status
+      />
+    </button>
+    <div class="flex flex-col items-start flex-1 min-w-0">
+      <button
+        type="button"
+        class="flex items-center max-w-full min-w-0 gap-1 p-0 text-start"
+        data-testid="conversation-header-contact"
+        @click="toggleContactPanel"
+      >
+        <span
+          class="text-sm font-medium truncate leading-tight text-n-slate-12"
+          data-testid="conversation-header-name"
+        >
+          {{ currentContact.name }}
+        </span>
+        <UnverifiedVisitorBadge v-if="isUnverifiedSession" />
+      </button>
+      <span
+        class="flex items-center max-w-full min-w-0 gap-1 text-xs leading-tight text-n-slate-11"
+      >
+        <button
+          type="button"
+          class="shrink-0 !p-0 text-xs text-n-slate-11"
+          @click="copyConversationId"
+        >
+          {{ `#${chat.id}` }}
+        </button>
+        <template v-if="hasMultipleInboxes">
+          <span aria-hidden="true">•</span>
+          <InboxName :inbox="inbox" class="!mx-0 min-w-0 truncate" />
+        </template>
+        <template v-if="mailSubject">
+          <span aria-hidden="true">•</span>
+          <span class="min-w-0 truncate">{{ mailSubject }}</span>
+        </template>
+        <template v-if="isSnoozed">
+          <span aria-hidden="true">•</span>
+          <span class="min-w-0 truncate font-medium text-n-amber-10">
+            {{ snoozedDisplayText }}
+          </span>
+        </template>
+      </span>
+    </div>
+    <div class="flex items-center shrink-0 gap-1 header-actions-wrap">
+      <ConversationCallMenu
+        :conversation="currentChat"
+        :inbox="inbox"
+        :contact="currentContact"
+        compact
+      />
+      <MoreActions :conversation-id="currentChat.id" compact />
+    </div>
+  </div>
+  <div
+    v-else
     ref="conversationHeader"
     class="flex flex-col gap-3 items-center justify-between flex-1 w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 h-24 xl:h-12"
   >

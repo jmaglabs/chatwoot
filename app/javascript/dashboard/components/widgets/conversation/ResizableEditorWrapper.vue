@@ -9,6 +9,7 @@ import {
 } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { emitter } from 'shared/helpers/mitt';
+import { useNarrowTouchScreen } from 'dashboard/composables/useNarrowTouchScreen';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 
 const props = defineProps({
@@ -33,6 +34,10 @@ const startHeight = ref(0);
 const requestedHeight = ref(0);
 const collapseProgress = ref(0);
 let resetTimeoutId = null;
+
+// Phone: the field starts at one line and grows with the text, up to the
+// same maximum; the expand button and the drag still give a fixed height.
+const isCompact = useNarrowTouchScreen();
 
 const clamp = (val, min, max) => Math.min(Math.max(val, min), max);
 
@@ -62,12 +67,22 @@ const appliedHeight = computed(() => {
   return clampToBounds(Math.max(requested, editorHeight.value));
 });
 
+const isExpanded = computed(
+  () => appliedHeight.value > sizeBounds.value.default
+);
+
 // Measure height of elements surrounding the editor (top panel, email fields, bottom panel)
 const measureSurroundingHeight = () => {
   if (wrapperRef.value) {
+    // On a phone the field may be shorter than the applied height (it grows
+    // with the text), so its real height is used.
+    const editor =
+      isCompact.value &&
+      wrapperRef.value.querySelector('.resizable-editor-split');
+    const editorHeightNow = editor ? editor.offsetHeight : appliedHeight.value;
     surroundingHeight.value = Math.max(
       0,
-      wrapperRef.value.offsetHeight - appliedHeight.value
+      wrapperRef.value.offsetHeight - editorHeightNow
     );
   }
 };
@@ -132,11 +147,11 @@ const resetEditorHeight = () => {
 const toggleEditorExpand = () => {
   measureSurroundingHeight();
   const { expanded, max, default: defaultHeight } = sizeBounds.value;
-  const isExpanded = appliedHeight.value > defaultHeight;
+  const wasExpanded = isExpanded.value;
   requestedHeight.value = 0;
   // If expanded is too close to default, use max so the toggle is always noticeable
   const target = expanded - defaultHeight < 100 ? max : expanded;
-  editorHeight.value = isExpanded ? defaultHeight : target;
+  editorHeight.value = wasExpanded ? defaultHeight : target;
 };
 
 const handleMessageSent = () => {
@@ -171,6 +186,10 @@ defineExpose({ toggleEditorExpand, resetEditorHeight });
   <div
     ref="wrapperRef"
     class="relative resizable-editor-wrapper"
+    :class="{
+      'is-compact': isCompact,
+      'is-compact-auto': isCompact && !isExpanded && !isResizing,
+    }"
     :style="{
       '--editor-height': appliedHeight + 'px',
       '--editor-min-allowed': sizeBounds.min + 'px',
@@ -248,6 +267,24 @@ defineExpose({ toggleEditorExpand, resetEditorHeight });
       @apply min-h-0 flex-1;
 
       height: auto;
+    }
+  }
+
+  // Phone: one line when empty, grows with the text up to the same maximum
+  // (never more than 40% of the visible screen, so the keyboard fits).
+  &.is-compact-auto {
+    .resizable-editor-split {
+      height: auto;
+      max-height: min(var(--editor-max-allowed, 7.5rem), 40dvh);
+
+      .editor-mount {
+        @apply min-h-0;
+      }
+    }
+
+    .resizable-editor-body {
+      height: auto;
+      max-height: min(var(--editor-max-allowed, 7.5rem), 40dvh);
     }
   }
 }
