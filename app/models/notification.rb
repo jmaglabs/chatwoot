@@ -206,7 +206,7 @@ class Notification < ApplicationRecord
   end
 
   def user_subscribed_to_notification?(delivery_type)
-    notification_setting = user.notification_settings.find_by(account_id: account.id)
+    notification_setting = NotificationSetting.for_member(user, account)
     return false if notification_setting.blank?
 
     # Check if the user has subscribed to the specified type of notification

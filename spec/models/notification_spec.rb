@@ -270,6 +270,16 @@ has been assigned to you"
       expect(notification.push_event_data[:secondary_actor]).to include(title: 'Confirmar o prazo de entrega')
     end
 
+    it 'rings a member whose setting was missing, with the defaults' do
+      user.notification_settings.where(account_id: conversation.account_id).destroy_all
+
+      expect do
+        create(:notification, notification_type: 'support_case_opened', primary_actor: conversation,
+                              secondary_actor: support_case, user: user, account: conversation.account)
+      end.to have_enqueued_job(Notification::PushNotificationJob).and have_enqueued_job(Notification::EmailNotificationJob)
+      expect(user.notification_settings.find_by(account_id: conversation.account_id)).to be_present
+    end
+
     it 'has its own title when the case waits' do
       notification = create(:notification, notification_type: 'support_case_stale', primary_actor: conversation,
                                            secondary_actor: support_case, user: user, account: conversation.account)

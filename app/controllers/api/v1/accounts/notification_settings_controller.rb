@@ -16,7 +16,9 @@ class Api::V1::Accounts::NotificationSettingsController < Api::V1::Accounts::Bas
   end
 
   def load_notification_setting
-    @notification_setting = @user.notification_settings.find_by(account_id: Current.account.id)
+    # A member without a setting (old data) gets the defaults instead of an error.
+    @notification_setting = NotificationSetting.for_member(@user, Current.account)
+    head :not_found if @notification_setting.blank?
   end
 
   def notification_setting_params
