@@ -16,6 +16,7 @@ import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import CrmBudgetAlert from './CrmBudgetAlert.vue';
+import CaseReminderSettings from './CaseReminderSettings.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 
@@ -363,6 +364,9 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAll);
     :title="t('CRM_ALERTS.TITLE')"
     :description="t('CRM_ALERTS.DESCRIPTION')"
   >
+    <template v-if="isAdmin" #actions>
+      <CaseReminderSettings />
+    </template>
     <template #tabs>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
         <div class="max-w-full overflow-x-auto">

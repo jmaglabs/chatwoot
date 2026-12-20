@@ -3,7 +3,9 @@
 # - move_card: move the conversation card to a stage of a funnel linked to the
 #   inbox (or of a funnel where the conversation already has a card), creating
 #   the card when the conversation has none in that funnel;
-# - open_case: open a support case, at most one open case per conversation;
+# - open_case: open a support case, at most one open case per conversation,
+#   also for what the AI must confirm with the team before answering; while the
+#   case is open, add_to_case writes in it what the customer asks or tells anew.
 #   When the team asked the customer something in a case, any agent gets the
 #   tool that gives the answer back (Crm::SupportCases), with no capability;
 # - schedule_followup: start an active follow-up or stop a running one;
@@ -30,7 +32,8 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
     'add_label' => Crm::AiAgents::AddLabelTool
   }.freeze
   # The method that runs each tool.
-  HANDLERS = { 'move_card' => :move_card, 'open_case' => :open_case, 'provide_case_answer' => :answer_case,
+  HANDLERS = { 'move_card' => :move_card, 'open_case' => :open_case, 'add_to_case' => :add_to_case,
+               'provide_case_answer' => :answer_case,
                'start_followup' => :start_followup, 'cancel_followup' => :cancel_followup,
                'create_reminder' => :create_reminder, 'add_label' => :add_label }.freeze
   CASE_TITLE_MAX = 160
@@ -52,7 +55,13 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
 
   def tools
     list = TOOLS.flat_map { |capability, tools| offered?(capability) ? Array(tools) : [] }
+    list << Crm::AiAgents::CaseNoteTool if note_case
     waiting_case ? list + [Crm::AiAgents::CaseAnswerTool] : list
+  end
+
+  # The agent sends to the team, in a case, what it would otherwise check with it.
+  def case_tool?
+    capability?('open_case')
   end
 
   def tool_names
@@ -196,12 +205,40 @@ class Crm::AiAgents::Actions # rubocop:disable Metrics/ClassLength
 
     existing = open_case_record
     if existing.nil?
-      return "### Support case (open_case)\nNo case is open for this conversation. When you open one, tell the customer that you " \
-             'asked the team and will come back here with the answer. Never promise a deadline.'
+      return "### Support case (open_case)\nNo case is open for this conversation. Whenever the team must answer or act, or you " \
+             'would say that you will check, confirm or ask the team and come back, call open_case in this same turn: never ' \
+             'promise to check without it. Then tell the customer that you asked the team and will come back here with the ' \
+             'answer. Never promise a deadline and never guess the answer.'
     end
+    return case_on_its_way_section(existing) if existing.waiting_on == SupportCase::WAITING_DELIVERY
 
-    "### Support case (open_case)\nA case is already open (\"#{existing.title}\"): do not call open_case. If the customer asks " \
-      'about it, say the team is still looking into it.'
+    "### Support case (open_case, add_to_case)\nA case is already open (\"#{existing.title}\"): do not call open_case. When the " \
+      'customer asks for something new or gives new facts the team must know (anything you would check with the team), ' \
+      'call add_to_case with it and tell the customer that you passed it to the team, without a deadline. If the customer ' \
+      'only asks how the case is going, say the team is still looking into it. Never answer for the team.'
+  end
+
+  def case_on_its_way_section(existing)
+    "### Support case (open_case)\nA case is open (\"#{existing.title}\") and the team answer is on its way to the customer: " \
+      'do not call open_case. If the customer asks about it, say the team is looking into it.'
+  end
+
+  # --- add_to_case ---
+
+  def add_to_case(arguments)
+    note = arguments['note'].to_s.strip.truncate(CASE_DETAILS_MAX)
+    return line(:case_note_blank) if note.blank?
+    return line(:case_note_unavailable) if note_case.nil? || !Crm::SupportCases.customer_added!(note_case, note)
+
+    line(:case_note_added, title: note_case.title)
+  end
+
+  # The open case the AI may write in: not while the answer is on its way.
+  def note_case
+    return @note_case if defined?(@note_case)
+
+    existing = open_case_record if capability?('open_case')
+    @note_case = existing if existing && existing.waiting_on != SupportCase::WAITING_DELIVERY
   end
 
   # --- provide_case_answer ---

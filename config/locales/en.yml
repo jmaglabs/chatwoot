@@ -54,6 +54,17 @@ en:
       note_label: 'Note'
       no_note: 'Pick up this conversation again'
       action: 'Open conversation'
+    support_case:
+      greeting: 'Hi %{agent},'
+      title_label: 'Case'
+      details_label: 'What the team needs to do'
+      action: 'Open the case'
+    support_case_opened:
+      subject: 'New case in conversation #%{display_id}: %{title}'
+      intro: 'The AI opened a case for the team in conversation #%{display_id} in %{inbox_name}. The customer waits for the answer.'
+    support_case_stale:
+      subject: 'Case without news in conversation #%{display_id}: %{title}'
+      intro: 'A case in conversation #%{display_id} in %{inbox_name} still waits for the team. The customer waits for the answer.'
     data_export:
       subject: "Your %{type} export is ready"
       types:
@@ -457,6 +468,8 @@ en:
       sla_missed_resolution: 'SLA target resolution missed for conversation (#%{display_id})'
       voice_call_missed: 'Missed call · %{inbox_name}'
       conversation_reminder: 'Reminder for conversation #%{display_id}'
+      support_case_opened: 'New case in conversation #%{display_id}'
+      support_case_stale: 'Case without news in conversation #%{display_id}'
     conversation_reminder:
       no_note: 'Pick up this conversation again'
     attachment: 'Attachment'
@@ -1047,6 +1060,9 @@ en:
       case_answered: 'Gave the team the customer answer in the case "%{title}".'
       case_answer_blank: 'Did not answer the case: the customer information is missing.'
       case_answer_unavailable: 'Did not answer the case: it is not waiting for the customer.'
+      case_note_added: 'Wrote the new request of the customer in the case "%{title}".'
+      case_note_blank: 'Did not write in the case: the request of the customer is missing.'
+      case_note_unavailable: 'Did not write in the case: it cannot take notes now.'
       followup_started: 'Started the follow-up "%{flow}".'
       followup_already_running: 'Did not start the follow-up "%{flow}": it is already running here.'
       followup_unavailable: 'Did not start a follow-up: it is off or does not exist.'
@@ -2130,6 +2146,8 @@ en:
         sla_missed_resolution: 'A conversation misses resolution SLA'
         voice_call_missed: 'A call the user was rung for is missed'
         conversation_reminder: 'A conversation reminder is due'
+        support_case_opened: 'The AI opens a case for the team'
+        support_case_stale: 'A case waits for the team without news'
       push:
         real_push_warning: 'This sends a real push to every selected device. Use only when diagnosing a reported issue.'
         title_label: 'Title'

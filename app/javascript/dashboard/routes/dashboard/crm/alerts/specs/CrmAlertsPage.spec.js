@@ -833,9 +833,11 @@ describe('Alerts watcher', () => {
     expect(mocks.alert).not.toHaveBeenCalled();
     updated('not_sent');
     updated('customer_answered');
+    updated('customer_added');
     expect(mocks.alert.mock.calls.map(([message]) => message)).toEqual([
       'CRM_ALERTS.TOAST_CASE_NOT_SENT',
       'CRM_ALERTS.TOAST_CASE_ANSWERED',
+      'CRM_ALERTS.TOAST_CASE_ADDED',
     ]);
   });
 });

@@ -24,6 +24,7 @@
       "NOT_SENT": "O cliente ainda não recebeu a resposta",
       "PARTIAL": "O cliente recebeu só uma parte da resposta",
       "CUSTOMER_ANSWERED": "O cliente respondeu",
+      "CUSTOMER_ADDED": "O cliente pediu algo novo",
       "WAITING_DELIVERY": "A IA está avisando o cliente",
       "WAITING_DELIVERY_HELP": "O caso anda sozinho quando a mensagem sair. Se ela não sair, ele volta para cá com o motivo.",
       "WAITING_CUSTOMER": "Esperando o cliente responder",
@@ -74,7 +75,8 @@
         "ESCALATE": "Passado para uma pessoa",
         "CLOSE": "Encerrado sem avisar o cliente",
         "CUSTOMER_ANSWERED": "Resposta do cliente",
-        "STOPPED_WAITING": "A equipe parou de esperar o cliente"
+        "STOPPED_WAITING": "A equipe parou de esperar o cliente",
+        "CUSTOMER_ADDED": "Novo pedido do cliente"
       },
       "DELIVERY": {
         "PENDING": "A IA está escrevendo",

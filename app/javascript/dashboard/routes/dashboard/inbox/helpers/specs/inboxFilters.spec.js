@@ -182,6 +182,15 @@ describe('reasonBadgeOf', () => {
       color: 'text-n-amber-11',
     });
   });
+
+  it('flags a new case and a case that waits for the team', () => {
+    expect(
+      reasonBadgeOf(notification({ notificationType: 'support_case_opened' }))
+    ).toMatchObject({ key: 'case', icon: 'i-lucide-life-buoy' });
+    expect(
+      reasonBadgeOf(notification({ notificationType: 'support_case_stale' }))
+    ).toMatchObject({ key: 'case_stale', icon: 'i-lucide-hourglass' });
+  });
 });
 
 describe('day groups', () => {

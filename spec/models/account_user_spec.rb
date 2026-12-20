@@ -14,6 +14,9 @@ RSpec.describe AccountUser do
 
       expect(account_user.user.notification_settings.first.email_conversation_creation?).to be(false)
       expect(account_user.user.notification_settings.first.email_conversation_assignment?).to be(true)
+      expect(account_user.user.notification_settings.first).to have_attributes(
+        email_support_case_opened?: true, email_support_case_stale?: true, push_support_case_opened?: true, push_support_case_stale?: true
+      )
     end
   end
 

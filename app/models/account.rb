@@ -63,6 +63,8 @@ class Account < ApplicationRecord
   store_accessor :settings, :keep_pending_on_bot_failure, :copilot_classic_layout
   store_accessor :settings, :enforce_mfa
   store_accessor :settings, :bots_read_private_notes
+  # Reminders of a stalled support case (Crm::SupportCases.reminder_settings).
+  store_accessor :settings, :case_reminder_enabled, :case_reminder_interval_hours, :case_reminder_max
   include AccountCaptainAutoResolve
   include AccountCrmSetup
 

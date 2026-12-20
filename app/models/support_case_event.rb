@@ -10,9 +10,11 @@ class SupportCaseEvent < ApplicationRecord
   CLOSE = 'close'.freeze
   CUSTOMER_ANSWERED = 'customer_answered'.freeze
   STOPPED_WAITING = 'stopped_waiting'.freeze
+  # Something new the customer asked or told while the case was open, written down by the AI.
+  CUSTOMER_ADDED = 'customer_added'.freeze
 
   OUTCOMES = [DONE, ASK_CUSTOMER, ESCALATE, CLOSE].freeze
-  KINDS = (OUTCOMES + [CUSTOMER_ANSWERED, STOPPED_WAITING]).freeze
+  KINDS = (OUTCOMES + [CUSTOMER_ANSWERED, STOPPED_WAITING, CUSTOMER_ADDED]).freeze
   DELIVERY_STATUSES = %w[pending queued sent partial not_sent].freeze
   # A worker that died between two steps leaves the event waiting: after this
   # long without news it may be sent again.

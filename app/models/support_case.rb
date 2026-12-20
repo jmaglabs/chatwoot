@@ -6,13 +6,20 @@
 # The team answers through Crm::SupportCases::Reply and the AI tells the
 # customer. Meanwhile the case waits (waiting_on: 'delivery' of the message, or
 # the 'customer' answer). When something needs the team again (attention:
-# 'not_sent' or 'customer_answered') the case goes back to "Novos".
+# 'not_sent', 'customer_answered' or 'customer_added') the case goes back to "Novos".
+#
+# A new case rings the team (bell, e-mail and push, as each person chose) and a
+# case the team leaves without news rings again (Crm::SupportCases::RemindStaleJob).
 class SupportCase < ApplicationRecord
   CABLE_EVENT = 'crm.support_case.updated'.freeze
   WAITING_DELIVERY = 'delivery'.freeze
   WAITING_CUSTOMER = 'customer'.freeze
   NOT_SENT = 'not_sent'.freeze
   CUSTOMER_ANSWERED = 'customer_answered'.freeze
+  # The customer asked or told something new while the case was open (SupportCaseEvent::CUSTOMER_ADDED).
+  CUSTOMER_ADDED = 'customer_added'.freeze
+  # Columns the reminders write; any other change means the case moved.
+  REMINDER_COLUMNS = %w[reminders_sent last_reminded_at updated_at].freeze
 
   belongs_to :conversation
   belongs_to :opened_by, class_name: 'User', optional: true
@@ -30,7 +37,8 @@ class SupportCase < ApplicationRecord
   validates :title, presence: true, length: { maximum: 160 }
   validates :details, presence: true, length: { maximum: 4000 }
   validates :resolution, presence: true, length: { maximum: 4000 }, if: :resolved_at?
-  after_create_commit :dispatch_created_event
+  before_update :restart_reminders
+  after_create_commit :dispatch_created_event, :notify_team
   after_update_commit :enqueue_pilot_reply, if: :saved_change_to_resolved_at?
   after_commit :broadcast_alert, on: [:create, :update]
 
@@ -44,6 +52,25 @@ class SupportCase < ApplicationRecord
   # Opened by the support triage pilot, which sends the team text as it is.
   def pilot?
     source_message_id?
+  end
+
+  # For the notifications (secondary actor).
+  def push_event_data
+    { id: id, title: title, status: status, conversation_id: conversation&.display_id }
+  end
+
+  # Who hears about the case: the person who took it while it is theirs, else the
+  # members of the inbox; administrators always. NotificationBuilder still checks
+  # that each one can see the conversation.
+  def team_to_notify
+    account = conversation.account
+    ids = status == 'acknowledged' && acknowledged_by_id ? [acknowledged_by_id] : conversation.inbox.members.pluck(:id)
+    User.where(id: (ids + account.administrators.pluck(:id)).uniq).order(:id)
+  end
+
+  # Since when the case waits for the team without news.
+  def stalled_since
+    last_reminded_at || updated_at
   end
 
   # Takes a case from "Novos". Two people clicking: the first stays on record.
@@ -68,6 +95,18 @@ class SupportCase < ApplicationRecord
   end
 
   private
+
+  # The team moved the case: the next reminders count from now.
+  def restart_reminders
+    return unless (changed - REMINDER_COLUMNS).any?
+
+    self.reminders_sent = 0
+    self.last_reminded_at = nil
+  end
+
+  def notify_team
+    Crm::SupportCases::NotifyTeamJob.perform_later(id, Crm::SupportCases::NOTIFY_OPENED)
+  end
 
   # Same audience as the AI handoffs (administrators and inbox members), so the
   # sidebar count and the alerts page follow new, taken and resolved cases.

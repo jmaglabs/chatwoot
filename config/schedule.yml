@@ -25,6 +25,13 @@ trigger_hourly_scheduled_items_job:
   class: 'Internal::TriggerHourlyScheduledItemsJob'
   queue: scheduled_jobs
 
+# executed every hour
+# rings the team again about support cases that wait without news
+remind_stale_support_cases_job:
+  cron: '23 * * * *'
+  class: 'Crm::SupportCases::RemindStaleJob'
+  queue: scheduled_jobs
+
 # executed At every minute..
 trigger_conversation_reminders_job:
   cron: '* * * * *'

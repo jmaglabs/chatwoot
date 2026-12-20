@@ -7,7 +7,9 @@ class Mcp::AiAgents::WritingGuide
     'handoff' => 'Passes the conversation to a person (team or person of the configuration) with a summary. Always on.',
     'move_card' => 'Moves the card of the conversation in the sales funnels linked to the inbox, creating it when there is none. The ' \
                    'stages and their ids go in the prompt.',
-    'open_case' => 'Opens a support case for the team, at most one open per conversation, and goes on answering the customer.',
+    'open_case' => 'Opens a support case for the team, at most one open per conversation, and goes on answering the customer. It also ' \
+                   'covers what the agent must confirm with the team before answering, instead of a handoff; while the case is open, ' \
+                   'add_to_case writes in it what the customer asks anew.',
     'schedule_followup' => 'Starts or stops one of the follow-ups (automatic message sequences) that are on in the account. Their names ' \
                            'and ids go in the prompt.',
     'create_reminder' => 'Creates a reminder for the person of handoff_assignee_id to come back to the conversation at a date and time; ' \
@@ -16,7 +18,7 @@ class Mcp::AiAgents::WritingGuide
                    'removes one.'
   }.freeze
   TOOLS = [Crm::AiAgents::HandoffTool, Crm::AiAgents::TransferTool, Crm::AiAgents::MoveCardTool, Crm::AiAgents::OpenCaseTool,
-           Crm::AiAgents::CaseAnswerTool, Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool,
+           Crm::AiAgents::CaseNoteTool, Crm::AiAgents::CaseAnswerTool, Crm::AiAgents::StartFollowupTool, Crm::AiAgents::CancelFollowupTool,
            Crm::AiAgents::CreateReminderTool, Crm::AiAgents::AddLabelTool].freeze
   # Stand-ins of the example, in the places the administrator fills in.
   NAME = '{name}'.freeze
@@ -70,7 +72,10 @@ class Mcp::AiAgents::WritingGuide
   def added_sections
     [
       '"Agents you can pass to": only with route_agent_ids of agents that are on.',
-      '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids.',
+      '"Actions you can take": only with a capability besides handoff; lists the stages, the open case and the follow-ups with their ids. ' \
+      'With open_case, the two lines above about missing information change: what is not there, or must be confirmed with the ' \
+      'team, goes to the team in a support case (open_case, or add_to_case when one is open) and the AI keeps the conversation; ' \
+      'the handoff is only for a customer who asks for a person or a matter a person must take over.',
       '"Company memory": short facts and the way of speaking that every agent of the account gets in every answer, whatever its ' \
       'knowledge_scope. Administrators write them in the app; do not repeat them in the instructions.',
       '"Company knowledge base": the articles this agent reads (knowledge_scope) that are on, up to ' \
@@ -96,7 +101,8 @@ class Mcp::AiAgents::WritingGuide
       'An inbox is answered by one agent or by a router, which only chooses the agent of each message by subject and never writes to the ' \
       'customer. An administrator sets routers up in Chatwoot.',
       'transfer_to_agent makes the other agent answer the same customer message, with its own instructions.',
-      'provide_case_answer appears by itself when the team asked the customer something in a case.'
+      'provide_case_answer appears by itself when the team asked the customer something in a case.',
+      'add_to_case appears with open_case while a case of the conversation is open, to write in it what the customer asks anew.'
     ]
   end
 end
