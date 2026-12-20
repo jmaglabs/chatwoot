@@ -8,6 +8,8 @@
 #
 # An address of the account's own may not have the Responses API nor the effort
 # option, so those calls keep Chat Completions and only leave the temperature out.
+#
+# Gemini models that think get the same room in the output limit (see gemini_thinking?).
 class Crm::Ai::ModelOptions
   # Lowest first; "high" and above are never our choice, only the model's.
   EFFORTS = %w[none minimal low medium].freeze
@@ -58,6 +60,7 @@ class Crm::Ai::ModelOptions
   end
 
   def output_limit(tokens)
+    return tokens + REASONING_TOKENS if gemini_thinking?
     return tokens unless reasoning_call?
 
     [tokens + reasoning_tokens, MIN_OUTPUT_TOKENS].max
@@ -65,6 +68,8 @@ class Crm::Ai::ModelOptions
 
   # Extra output of a model that cannot turn reasoning off.
   def reasoning_tokens
+    return REASONING_TOKENS if gemini_thinking?
+
     reasoning_call? && effort != 'none' ? REASONING_TOKENS : 0
   end
 
@@ -91,6 +96,13 @@ class Crm::Ai::ModelOptions
 
   def openai?
     @provider == 'openai'
+  end
+
+  # Gemini thinks before answering and the thinking counts in maxOutputTokens: with a low limit
+  # (a classification of 20 tokens) all of it goes to thinking and the answer comes back empty.
+  # A model that is not in the list gets the room too; only one known not to think goes without.
+  def gemini_thinking?
+    @provider == 'gemini' && registered&.supports?(:reasoning) != false
   end
 
   def reasoning_call?

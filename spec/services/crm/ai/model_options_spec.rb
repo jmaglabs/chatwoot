@@ -27,4 +27,16 @@ RSpec.describe Crm::Ai::ModelOptions do
       expect(Crm::Ai::Pricing.models_for(provider) & described_class.models_without('image', provider)).to eq([])
     end
   end
+
+  it 'gives a thinking Gemini room to answer, so a low limit does not come back empty' do
+    thinking = options('gemini', 'gemini-2.5-flash')
+    expect(thinking.output_limit(20)).to eq(20 + described_class::REASONING_TOKENS)
+    expect(thinking.reasoning_tokens).to eq(described_class::REASONING_TOKENS)
+    expect(thinking).to have_attributes(protocol: nil, effort: nil)
+
+    expect(options('gemini', 'gemini-9-fixture').output_limit(20)).to eq(20 + described_class::REASONING_TOKENS)
+    expect(options('gemini', 'gemini-2.5-flash-preview-tts')).to have_attributes(reasoning_tokens: 0)
+    expect(options('gemini', 'gemini-2.5-flash-preview-tts').output_limit(20)).to eq(20)
+    expect(options('anthropic', 'claude-haiku-5-5').output_limit(20)).to eq(20)
+  end
 end
