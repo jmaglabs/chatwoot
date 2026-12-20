@@ -13,12 +13,16 @@ class Crm::AiAgents::OpenCaseTool < RubyLLM::Tool
               'back. Then keep answering the customer normally.'
   parameter :title, description: 'Short title of the problem or question, up to 160 characters'
   parameter :details, description: 'What the customer needs or what happened, with the facts the customer gave, and what the team must answer'
+  parameter :question, description: 'The customer question or need the team must answer, in one short sentence of up to ' \
+                                    '140 characters, in the language of the conversation (e.g. "What are the benefits of membership?"). ' \
+                                    'No names, phones, e-mails or other personal data'
 
   def self.tool_name
     'open_case'
   end
 
-  def execute(title:, details:)
-    { status: 'accepted', title_received: title.to_s.present?, details_received: details.to_s.present? }
+  def execute(title:, details:, question: nil)
+    { status: 'accepted', title_received: title.to_s.present?, details_received: details.to_s.present?,
+      question_received: question.to_s.present? }
   end
 end

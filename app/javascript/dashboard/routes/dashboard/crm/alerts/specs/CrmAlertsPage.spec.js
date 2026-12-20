@@ -64,7 +64,7 @@ vi.mock('../GiveBackGuidanceDialog.vue', () => ({
       },
     },
     template:
-      '<div v-if="target" data-testid="fake-guidance" :data-kind="target.kind" :data-id="target.id" :data-conversation="target.conversationId"><button data-testid="fake-guidance-done" @click="$emit(\'done\', target)" /></div>',
+      '<div v-if="target" data-testid="fake-guidance" :data-kind="target.kind" :data-id="target.id" :data-conversation="target.conversationId" :data-question="target.question" :data-summary="target.summary"><button data-testid="fake-guidance-done" @click="$emit(\'done\', target)" /></div>',
   },
 }));
 
@@ -866,6 +866,88 @@ describe('Devolver à IA com orientação na Central', () => {
     mocks.replace.mockImplementation(({ query }) => {
       mocks.route.query = query;
     });
+  });
+
+  it('shows what the AI could not answer above the summary, and passes it to the guidance', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: {
+        payload: [
+          alertRow({
+            pending_question: 'Quais são os benefícios da filiação?',
+            summary: 'Associado novo. Quais são os benefícios da filiação?',
+          }),
+        ],
+      },
+    });
+    SupportCasesAPI.list.mockResolvedValue({
+      data: {
+        payload: [
+          caseRow({
+            id: 7,
+            pending_question: 'Chega até sexta?',
+            details: 'Pediu o prazo.',
+          }),
+          caseRow({
+            id: 8,
+            pending_question: 'Trocar o tamanho do pedido',
+            created_at: '2026-12-17T09:00:00Z',
+          }),
+        ],
+        next_page: null,
+      },
+    });
+    const wrapper = await mountPage();
+
+    const rows = wrapper.findAll('[data-testid="crm-alert-row"]');
+    expect(rows.map(row => row.attributes('data-kind'))).toEqual([
+      'case',
+      'handoff',
+      'case',
+    ]);
+    const handoffRow = rows[1];
+    const question = handoffRow.get('[data-testid="crm-alert-question"]');
+    expect(question.text()).toContain('CRM_AI_AGENTS.PENDING_QUESTION.TITLE');
+    expect(question.text()).toContain('Quais são os benefícios da filiação?');
+    const html = handoffRow.html();
+    expect(html.indexOf('crm-alert-question')).toBeLessThan(
+      html.indexOf('crm-alert-summary')
+    );
+    expect(rows[0].get('[data-testid="crm-alert-question"]').text()).toContain(
+      'Chega até sexta?'
+    );
+    // Without its own line, a case falls back to its title, already shown.
+    expect(rows[2].find('[data-testid="crm-alert-question"]').exists()).toBe(
+      false
+    );
+
+    await handoffRow.get('[data-testid="crm-alert-guide"]').trigger('click');
+    let dialog = wrapper.get('[data-testid="fake-guidance"]');
+    expect(dialog.attributes('data-question')).toBe(
+      'Quais são os benefícios da filiação?'
+    );
+    expect(dialog.attributes('data-summary')).toBe(
+      'Associado novo. Quais são os benefícios da filiação?'
+    );
+
+    await rows[0].get('[data-testid="crm-alert-guide"]').trigger('click');
+    dialog = wrapper.get('[data-testid="fake-guidance"]');
+    expect(dialog.attributes('data-question')).toBe('Chega até sexta?');
+    expect(dialog.attributes('data-summary')).toBe('Pediu o prazo.');
+  });
+
+  it('shows no question line for an alert without one', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: { payload: [alertRow()] },
+    });
+    noCases();
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('[data-testid="crm-alert-question"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.get('[data-testid="crm-alert-summary"]').text()).toBe(
+      'Quer falar com vendas'
+    );
   });
 
   it('opens the guidance for a handoff and takes it off the list once given back', async () => {

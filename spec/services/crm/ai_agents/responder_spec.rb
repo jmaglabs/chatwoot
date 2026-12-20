@@ -120,7 +120,8 @@ RSpec.describe Crm::AiAgents::Responder do
 
   it 'says it does not know and calls a person when the answer is not in the base' do
     message = customer_says('Vocês consertam relógio?')
-    call = { id: 'c1', name: 'handoff', arguments: { 'reason' => 'no_information', 'summary' => 'Quer conserto' } }
+    call = { id: 'c1', name: 'handoff', arguments: { 'reason' => 'no_information', 'summary' => 'Quer conserto',
+                                                     'question' => 'Vocês consertam relógio?' } }
     allow(client).to receive(:chat).and_return(success('Acho que sim!', tool_calls: [call]))
     account.update!(locale: 'pt_BR')
 
@@ -128,7 +129,8 @@ RSpec.describe Crm::AiAgents::Responder do
 
     expect(client).to have_received(:chat).with(hash_including(system: a_string_including('do not answer it', 'reason no_information')))
     expect(bot_replies.pluck(:content)).to eq(['Não tenho essa informação aqui. Vou chamar uma pessoa do time para ajudar você.'])
-    expect(CrmAiHandoff.last).to have_attributes(reason: 'requested_by_ai', summary: 'Quer conserto')
+    expect(CrmAiHandoff.last).to have_attributes(reason: 'requested_by_ai', summary: 'Quer conserto',
+                                                 pending_question: 'Vocês consertam relógio?')
   end
 
   it 'only answers the newest customer message (debounce)' do

@@ -49,6 +49,69 @@ const confirm = async wrapper => {
 describe('Devolver à IA com orientação', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('starts with what the AI could not answer, and the full summary on request', async () => {
+    const wrapper = await mountDialog({
+      kind: 'handoff',
+      id: 11,
+      conversationId: 42,
+      question: 'Quais são os benefícios da filiação?',
+      summary: 'Associado novo.\nQuais são os benefícios da filiação?',
+    });
+
+    const block = wrapper.get('[data-testid="guidance-question"]');
+    expect(block.text()).toContain('CRM_AI_AGENTS.PENDING_QUESTION.TITLE');
+    expect(block.get('[data-testid="pending-question-text"]').text()).toBe(
+      'Quais são os benefícios da filiação?'
+    );
+    const html = wrapper.html();
+    expect(html.indexOf('guidance-question')).toBeLessThan(
+      html.indexOf('guidance-text')
+    );
+    expect(wrapper.find('[data-testid="guidance-summary"]').exists()).toBe(
+      false
+    );
+
+    const toggle = wrapper.get('[data-testid="guidance-summary-toggle"]');
+    expect(toggle.text()).toBe('CRM_AI_AGENTS.PENDING_QUESTION.SHOW_SUMMARY');
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    await toggle.trigger('click');
+    expect(wrapper.get('[data-testid="guidance-summary"]').text()).toBe(
+      'Associado novo.\nQuais são os benefícios da filiação?'
+    );
+    expect(toggle.text()).toBe('CRM_AI_AGENTS.PENDING_QUESTION.HIDE_SUMMARY');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+
+    // Opening it again starts closed.
+    wrapper.vm.open({
+      kind: 'case',
+      id: 7,
+      conversationId: 50,
+      summary: 'Pediu o prazo.',
+    });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="pending-question"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.find('[data-testid="guidance-summary"]').exists()).toBe(
+      false
+    );
+    expect(
+      wrapper.find('[data-testid="guidance-summary-toggle"]').exists()
+    ).toBe(true);
+  });
+
+  it('shows no block without a question or a summary', async () => {
+    const wrapper = await mountDialog({
+      kind: 'handoff',
+      id: 11,
+      conversationId: 42,
+    });
+
+    expect(wrapper.find('[data-testid="guidance-question"]').exists()).toBe(
+      false
+    );
+  });
+
   it('needs at least 5 characters before giving back, with a short hint', async () => {
     const wrapper = await mountDialog({
       kind: 'handoff',

@@ -200,7 +200,8 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
       arguments = call[:arguments].to_h.stringify_keys
       reason = Crm::AiAgents::HandoffTool.normalize_reason(arguments['reason'])
       # Only a fixed text reaches the customer, never the model text.
-      handoff(agent, reason, arguments['summary'], Crm::AiAgents::HandoffTool.customer_message(agent, arguments['reason']))
+      handoff(agent, reason, arguments['summary'], Crm::AiAgents::HandoffTool.customer_message(agent, arguments['reason']),
+              question: arguments['question'])
       return
     end
 
@@ -262,8 +263,8 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
     transfers < MAX_TRANSFERS ? agent.route_targets.where(enabled: true).order(:id).to_a : []
   end
 
-  def handoff(agent, reason, summary, customer_message)
-    Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary,
+  def handoff(agent, reason, summary, customer_message, question: nil)
+    Crm::AiAgents::Handoff.new(agent: agent, conversation: @conversation, reason: reason, summary: summary, pending_question: question,
                                customer_message: customer_message, source_message: @message).perform
     @run.handoff(agent, reason)
   end

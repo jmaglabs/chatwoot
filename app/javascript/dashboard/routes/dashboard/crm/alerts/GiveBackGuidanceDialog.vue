@@ -8,6 +8,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
+import PendingQuestion from './PendingQuestion.vue';
 
 // "Devolver à IA com orientação": the person tells the AI what to know or do,
 // and the AI goes on with the customer right away. The customer never sees the
@@ -18,6 +19,8 @@ import { apiErrorMessage } from '../aiAgents/helpers';
 // approve. Used by the Central de alertas and by the conversation notice.
 // The text is required (MIN characters at least): there is no giving back to
 // the AI without telling it what to do.
+// On top, "O que a IA não conseguiu responder" (question) and, on request, the
+// full summary of the alert or the details of the case (summary).
 const emit = defineEmits(['done', 'failed']);
 
 const MAX = 2000;
@@ -29,15 +32,23 @@ const text = ref('');
 const saveToKnowledge = ref(false);
 const isSaving = ref(false);
 const token = ref('');
+const showSummary = ref(false);
 
 const isCase = computed(() => target.value?.kind === 'case');
 const length = computed(() => text.value.trim().length);
+const question = computed(() => target.value?.question?.trim() || '');
+const summary = computed(() => {
+  const full = target.value?.summary?.trim() || '';
+  return full === question.value ? '' : full;
+});
 const canSubmit = computed(() => length.value >= MIN && length.value <= MAX);
 
-// kind: 'handoff' or 'case'; id; conversationId: the number shown to people.
+// kind: 'handoff' or 'case'; id; conversationId: the number shown to people;
+// question: the short line; summary: the summary of the alert or case details.
 const open = chosen => {
   target.value = chosen;
   text.value = '';
+  showSummary.value = false;
   saveToKnowledge.value = false;
   token.value = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   dialog.value.open();
@@ -130,6 +141,47 @@ defineExpose({ open });
       </p>
     </template>
     <div class="flex flex-col min-w-0 gap-4">
+      <div
+        v-if="question || summary"
+        data-testid="guidance-question"
+        class="flex flex-col items-start min-w-0 gap-2"
+      >
+        <PendingQuestion v-if="question" :question="question" class="w-full" />
+        <Button
+          v-if="summary"
+          data-testid="guidance-summary-toggle"
+          variant="link"
+          color="blue"
+          size="sm"
+          type="button"
+          class="!h-auto !p-0 max-w-full text-start !whitespace-normal"
+          :aria-expanded="showSummary ? 'true' : 'false'"
+          aria-controls="guidance-summary"
+          @click="showSummary = !showSummary"
+        >
+          <span class="break-words">
+            {{
+              showSummary
+                ? t('CRM_AI_AGENTS.PENDING_QUESTION.HIDE_SUMMARY')
+                : t('CRM_AI_AGENTS.PENDING_QUESTION.SHOW_SUMMARY')
+            }}
+          </span>
+        </Button>
+        <div
+          v-if="summary && showSummary"
+          id="guidance-summary"
+          data-testid="guidance-summary"
+          class="w-full max-h-48 overflow-y-auto px-3 py-2 rounded-lg bg-n-alpha-2"
+          :aria-label="t('CRM_AI_AGENTS.PENDING_QUESTION.SUMMARY')"
+          role="region"
+        >
+          <p
+            class="mb-0 text-sm break-words whitespace-pre-line text-n-slate-12"
+          >
+            {{ summary }}
+          </p>
+        </div>
+      </div>
       <div class="flex flex-col min-w-0 gap-1">
         <TextArea
           v-model="text"

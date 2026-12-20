@@ -104,6 +104,13 @@ RSpec.describe Crm::AiAgents::Actions do
       expect(described_class.new(agent: agent, conversation: conversation).prompt_section).to include('A case is already open')
     end
 
+    it 'keeps the short question of the case, without personal data' do
+      actions.apply([call('open_case', { 'title' => 'Frete', 'details' => 'Quer saber o frete.',
+                                         'question' => 'Qual o frete para o CEP 01310-100, fone 11 98888-7777?' })])
+
+      expect(SupportCase.last.pending_question).to eq('Qual o frete para o CEP ***, fone ***?')
+    end
+
     it 'refuses a case without details' do
       expect(actions.apply([call('open_case', { 'title' => 'Sem detalhe', 'details' => ' ' })]))
         .to eq(['Did not open a case: title or details missing.'])
