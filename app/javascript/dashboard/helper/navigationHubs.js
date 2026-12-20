@@ -247,12 +247,14 @@ export const NAV_HUB_ITEMS = [
   },
   {
     // Daily audit of the service by the AI (the route lets attendants in
-    // for their own summary).
+    // for their own summary). Like the sidebar, an attendant sees the card
+    // only when the administrator shares the summary.
     hub: 'ai',
     section: 'AI_WATCH',
     key: 'AI_AUDIT',
     icon: 'i-lucide-clipboard-check',
     route: 'crm_ai_audit',
+    agentsWhenShared: true,
   },
   {
     // Administrators only (the route says so): where the agents failed.

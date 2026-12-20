@@ -870,7 +870,7 @@ describe('Helper functions', () => {
     it('names the table columns for what they hold', () => {
       expect(ptBR.AUDIT_LOGS.LIST.TABLE_HEADER).toMatchObject({
         ACTIVITY: 'Atividade',
-        TIME: 'Quando (horário de Brasília)',
+        TIME: 'Quando (Brasília)',
       });
       expect(en.AUDIT_LOGS.LIST.TABLE_HEADER).toMatchObject({
         ACTIVITY: 'Activity',
