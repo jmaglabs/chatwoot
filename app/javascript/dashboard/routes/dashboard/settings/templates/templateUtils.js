@@ -140,3 +140,66 @@ export const templateTypeKey = template => {
       : TemplateTypeDetector.detectWhatsAppType(template);
   return TEMPLATE_TYPE_KEYS[type] || 'TEXT';
 };
+
+const STATUS_KEYS = [
+  'APPROVED',
+  'PENDING',
+  'IN_APPEAL',
+  'REJECTED',
+  'PAUSED',
+  'FLAGGED',
+  'DISABLED',
+  'PENDING_DELETION',
+  'DELETED',
+  'LIMIT_EXCEEDED',
+  'ARCHIVED',
+  'UNSUBMITTED',
+];
+const REJECTION_KEYS = [
+  'ABUSIVE_CONTENT',
+  'CATEGORY_NOT_AVAILABLE',
+  'INCORRECT_CATEGORY',
+  'TAG_CONTENT_MISMATCH',
+  'INVALID_FORMAT',
+  'PROMOTIONAL',
+  'SCAM',
+];
+const CATEGORY_KEYS = ['MARKETING', 'UTILITY', 'AUTHENTICATION'];
+
+const isStatus = (template, status) =>
+  template?.status?.toUpperCase() === status;
+
+// "RECEIVED" is Twilio's word for a template WhatsApp is still reviewing.
+export const templateStatusLabel = (t, status) => {
+  const key = status?.toUpperCase() === 'RECEIVED' ? 'PENDING' : status;
+  return STATUS_KEYS.includes(key?.toUpperCase())
+    ? t(`WHATSAPP_TEMPLATE_MGMT.STATUSES.${key.toUpperCase()}`)
+    : formatTemplateLabel(status);
+};
+
+export const templateCategoryLabel = (t, category) =>
+  CATEGORY_KEYS.includes(category?.toUpperCase())
+    ? t(`WHATSAPP_TEMPLATE_MGMT.CATEGORIES.${category.toUpperCase()}.LABEL`)
+    : formatTemplateLabel(category);
+
+export const isPendingTemplate = template => isStatus(template, 'PENDING');
+
+// Why Meta refused the template; empty when it was not refused.
+export const templateRejectionText = (t, template) => {
+  if (!isStatus(template, 'REJECTED')) return '';
+
+  const reason = template.rejected_reason?.toUpperCase();
+  return t(
+    `WHATSAPP_TEMPLATE_MGMT.REJECTION.${
+      REJECTION_KEYS.includes(reason) ? reason : 'UNKNOWN'
+    }`
+  );
+};
+
+// The inbox used to edit, copy or delete the template; none for other providers.
+export const cloudInboxOf = template =>
+  template?.inboxes?.find(
+    inbox =>
+      inbox.channel_type === INBOX_TYPES.WHATSAPP &&
+      inbox.provider === 'whatsapp_cloud'
+  );

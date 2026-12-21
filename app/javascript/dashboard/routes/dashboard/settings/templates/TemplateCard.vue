@@ -5,9 +5,10 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import {
-  formatTemplateLabel,
   formatTemplateLanguage,
+  templateRejectionText,
   templateStatusClasses,
+  templateStatusLabel,
   templateTypeKey,
 } from './templateUtils';
 
@@ -21,14 +22,10 @@ const props = defineProps({
 const emit = defineEmits(['preview']);
 const { t } = useI18n();
 
-const showStatus = computed(
-  () => props.template.status?.toLowerCase() !== 'approved'
-);
 const statusLabel = computed(() =>
-  props.template.status?.toLowerCase() === 'unsubmitted'
-    ? t('WHATSAPP_TEMPLATE_MGMT.STATUSES.UNSUBMITTED')
-    : formatTemplateLabel(props.template.status)
+  templateStatusLabel(t, props.template.status)
 );
+const rejection = computed(() => templateRejectionText(t, props.template));
 </script>
 
 <template>
@@ -50,13 +47,15 @@ const statusLabel = computed(() =>
         />
       </span>
       <div class="flex flex-col min-w-0 gap-1">
-        <div class="flex items-center min-w-0 gap-2">
-          <span class="truncate text-heading-3 text-n-slate-12">
+        <div class="flex flex-wrap items-center min-w-0 gap-x-2 gap-y-1">
+          <span
+            class="min-w-0 text-heading-3 [overflow-wrap:anywhere] text-n-slate-12"
+          >
             {{ template.name }}
           </span>
           <span
-            v-if="showStatus"
-            class="inline-flex shrink-0 px-2 py-0.5 text-xs font-medium rounded-md"
+            v-if="template.status"
+            class="inline-flex px-2 py-0.5 text-xs font-medium rounded-md"
             :class="templateStatusClasses(template.status)"
           >
             {{ statusLabel }}
@@ -73,8 +72,15 @@ const statusLabel = computed(() =>
           <div class="w-px h-3 rounded-lg bg-n-strong" />
           <span>{{ formatTemplateLanguage(template.language) }}</span>
           <div class="w-px h-3 rounded-lg bg-n-strong" />
-          <span class="truncate">{{ template.inboxNames }}</span>
+          <span class="min-w-0 break-words">{{ template.inboxNames }}</span>
         </div>
+        <p
+          v-if="rejection"
+          class="mb-0 text-sm break-words text-n-ruby-11"
+          data-test-id="template-rejection"
+        >
+          {{ rejection }}
+        </p>
       </div>
     </div>
     <Button
