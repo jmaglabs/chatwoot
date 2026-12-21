@@ -64,6 +64,7 @@ class Whatsapp::VoiceCalls::PermissionReply
     request = request_message
     notice = create_notice!(request)
     mark_request!(request) if request.present?
+    Whatsapp::VoiceCalls::Permission.forget(@conversation.inbox.channel, @conversation.contact_inbox&.source_id)
     notice
   end
 

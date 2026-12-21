@@ -110,7 +110,7 @@ describe Whatsapp::VoiceCalls::Outbound do
       stub_permissions
       status = outbound.status
 
-      expect(status[:permission]).to eq(status: 'temporary', expires_at: 1_767_225_600)
+      expect(status[:permission]).to include(status: 'temporary', expires_at: 1_767_225_600, source: 'meta')
       expect(status[:can_start_call]).to be(true)
       expect(status[:can_request_permission]).to be(true)
       expect(status[:limits]['start_call'].first['max_allowed']).to eq(100)
@@ -157,6 +157,61 @@ describe Whatsapp::VoiceCalls::Outbound do
 
       status = described_class.new(conversation: conversation, user: agent).status
       expect(status[:request]).to include(message_id: message.id, state: 'pending')
+    end
+  end
+
+  describe 'call permission templates' do
+    let(:permission_template) do
+      { 'name' => 'pedido_ligacao', 'language' => 'pt_BR', 'status' => 'APPROVED', 'category' => 'UTILITY',
+        'components' => [{ 'type' => 'BODY', 'text' => 'Oi {{1}}, podemos ligar pelo WhatsApp?' }, { 'type' => 'CALL_PERMISSION_REQUEST' }] }
+    end
+    let(:plain_template) do
+      { 'name' => 'aviso', 'language' => 'pt_BR', 'status' => 'APPROVED', 'category' => 'UTILITY',
+        'components' => [{ 'type' => 'BODY', 'text' => 'Aviso' }] }
+    end
+
+    before do
+      channel.update!(message_templates: [permission_template, plain_template,
+                                          permission_template.merge('name' => 'pendente', 'status' => 'PENDING'),
+                                          permission_template.merge('name' => 'com_imagem', 'components' => [
+                                                                      { 'type' => 'HEADER', 'format' => 'IMAGE' },
+                                                                      { 'type' => 'call_permission_request' }
+                                                                    ])])
+    end
+
+    it 'lists only approved templates with the call permission button that the panel can send' do
+      stub_permissions(status: 'no_permission', can_call: false)
+      expect(outbound.status[:templates]).to eq(
+        [{ name: 'pedido_ligacao', language: 'pt_BR', category: 'utility', body: 'Oi {{1}}, podemos ligar pelo WhatsApp?', variables: ['1'] }]
+      )
+    end
+
+    it 'sends the permission request as a template outside the 24 hour window' do
+      message = outbound.request_permission!(nil, template: { name: 'pedido_ligacao', language: 'pt_BR' }, variables: { '1' => 'Maria' })
+
+      expect(message.content).to eq('Oi Maria, podemos ligar pelo WhatsApp?')
+      expect(message.additional_attributes['template_params']).to eq(
+        'name' => 'pedido_ligacao', 'language' => 'pt_BR', 'category' => 'utility', 'processed_params' => { 'body' => { '1' => 'Maria' } }
+      )
+      expect(message.content_attributes['whatsapp_call_permission'])
+        .to eq('type' => 'request', 'state' => 'pending', 'delivery' => 'template', 'template_name' => 'pedido_ligacao')
+    end
+
+    it 'refuses unknown templates and empty variables' do
+      expect { outbound.request_permission!(nil, template: { name: 'aviso', language: 'pt_BR' }) }
+        .to raise_error(described_class::Blocked, 'template_not_found')
+      expect { outbound.request_permission!(nil, template: { name: 'pedido_ligacao', language: 'pt_BR' }, variables: { '1' => ' ' }) }
+        .to raise_error(described_class::Blocked, 'template_variables_missing')
+      expect(Message.count).to eq(0)
+    end
+
+    it 'shows why the last request was not delivered' do
+      stub_permissions(status: 'no_permission', can_call: false)
+      message = outbound.request_permission!(nil, template: { name: 'pedido_ligacao', language: 'pt_BR' }, variables: { '1' => 'Maria' })
+      message.update!(status: :failed, external_error: 'Limite de pedidos')
+
+      request = described_class.new(conversation: conversation, user: agent).status[:request]
+      expect(request).to include(state: 'failed', delivery: 'template', error: 'Limite de pedidos')
     end
   end
 

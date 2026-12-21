@@ -208,10 +208,16 @@
       "PERMISSION": {
         "NONE": "The customer has not allowed calls yet.",
         "REQUESTED": "Permission requested on {date}. Waiting for the customer.",
-        "TEMPORARY": "The customer allowed calls until {date}.",
-        "PERMANENT": "The customer allowed calls with no expiry.",
+        "TEMPORARY": "Permission valid until {date}.",
+        "PERMANENT": "Permanent permission: the customer allowed calls with no expiry.",
         "REJECTED": "The customer declined calls on {date}.",
-        "REQUEST_FAILED": "The last permission request was not delivered."
+        "REQUEST_FAILED": "The last permission request was not delivered.",
+        "TEMPORARY_NO_DATE": "The customer allowed calls for 7 days.",
+        "REQUEST_FAILED_REASON": "The last permission request was not delivered: {reason}",
+        "SOURCE_META": "Checked with Meta at {time}.",
+        "SOURCE_HISTORY": "Meta did not answer right now. Showing the customer's last answer in this inbox.",
+        "HISTORY_PERMANENT": "The history says the customer allowed calls with no expiry, but Meta says there is no permission today. The customer or WhatsApp (after unanswered calls) may have taken it back. Ask again.",
+        "HISTORY_TEMPORARY": "The history says the customer allowed calls until {date}, but Meta says there is no permission today. The customer or WhatsApp (after unanswered calls) may have taken it back. Ask again."
       },
       "REQUEST": {
         "LABEL": "Permission request message",
@@ -220,7 +226,19 @@
         "SENT": "Permission request sent",
         "ERROR": "Could not send the permission request",
         "WINDOW_CLOSED": "To ask for permission, the customer must have messaged you in the last 24 hours.",
-        "LIMIT_REACHED": "Meta request limit reached (1 per day, 2 per week). Try again later."
+        "LIMIT_REACHED": "Meta request limit reached (1 per day, 2 per week). Try again later.",
+        "WINDOW_CLOSED_TEMPLATE": "The customer has not sent a message in the last 24 hours, so the request goes as an approved template with the call permission button.",
+        "LIMITS": "Requests sent to this customer: {day} of {dayMax} in the last 24 hours and {week} of {weekMax} in the last 7 days.",
+        "LIMIT_REACHED_UNTIL": "Meta request limit reached (1 per day, 2 per week). Next request allowed on {date}.",
+        "NO_TEMPLATE_TITLE": "A template is needed to ask for permission",
+        "NO_TEMPLATE_TEXT": "The customer has not sent a message in the last 24 hours. In that case Meta only accepts the request as an approved template with the call permission button, and this inbox has none yet. In WhatsApp Manager, create a Marketing or Utility template with the \"Call permission request\" button. Once Meta approves it, it shows up here.",
+        "OPEN_TEMPLATES": "Open WhatsApp templates",
+        "ASK_ADMIN": "Ask an account administrator to create the template.",
+        "MODE_LABEL": "How to ask",
+        "FREE_TEXT": "Free text message",
+        "TEMPLATE_OPTION": "Template: {name} ({language})",
+        "VARIABLE": "Value of {key} in the template",
+        "BUTTON_TEMPLATE": "Send request with template"
       },
       "BLOCKED": {
         "not_whatsapp_cloud": "Calls only work in WhatsApp Cloud API inboxes.",
@@ -231,9 +249,11 @@
         "account_paused": "Sending is paused for this account (emergency pause). Calls are blocked too.",
         "outside_hours": "Outside the sending hours of this inbox. Call within the configured hours.",
         "call_in_progress": "There is already a call in progress with this customer.",
-        "outside_messaging_window": "To ask for permission, the customer must have messaged you in the last 24 hours.",
+        "outside_messaging_window": "The customer has not sent a message in the last 24 hours. Use an approved template with the call permission button.",
         "invalid_offer": "The browser could not prepare the call. Try again.",
-        "sip_active": "This number is connected to another calling system, so you cannot call from here. Tell an account administrator."
+        "sip_active": "This number is connected to another calling system, so you cannot call from here. Tell an account administrator.",
+        "template_not_found": "This template is no longer approved or has no call permission button. Sync the inbox templates and try again.",
+        "template_variables_missing": "Fill in every template field before sending."
       }
     },
     "CAPTURES": {
