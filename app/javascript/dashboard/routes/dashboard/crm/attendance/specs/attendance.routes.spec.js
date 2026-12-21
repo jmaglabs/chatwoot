@@ -8,11 +8,18 @@ const makeRouter = () =>
       {
         path: '/app/accounts/:accountId',
         component: { template: '<router-view />' },
-        children: routes.map(route =>
-          route.component
-            ? { ...route, component: { template: '<div />' } }
-            : route
-        ),
+        children: [
+          ...routes.map(route =>
+            route.component
+              ? { ...route, component: { template: '<div />' } }
+              : route
+          ),
+          {
+            path: 'ai-activity',
+            name: 'crm_ai_activity',
+            component: { template: '<div />' },
+          },
+        ],
       },
     ],
   });
@@ -31,6 +38,29 @@ describe('attendance routes', () => {
     expect(router.currentRoute.value.path).toBe(
       '/app/accounts/3/crm/attendance'
     );
+  });
+
+  it('sends the old Histórico tab to Uso e auditoria da IA > Auditoria > Histórico', async () => {
+    const router = makeRouter();
+    await router.push(
+      '/app/accounts/3/crm/attendance?tab=history&type=case&conversation=50'
+    );
+
+    expect(router.currentRoute.value.name).toBe('crm_ai_activity');
+    expect(router.currentRoute.value.params).toEqual({ accountId: '3' });
+    expect(router.currentRoute.value.query).toEqual({
+      type: 'case',
+      conversation: '50',
+      aba: 'historico',
+    });
+  });
+
+  it('keeps the other tabs on Atendimento', async () => {
+    const router = makeRouter();
+    await router.push('/app/accounts/3/crm/attendance?tab=mine');
+
+    expect(router.currentRoute.value.name).toBe(ATTENDANCE_ROUTE);
+    expect(router.currentRoute.value.query).toEqual({ tab: 'mine' });
   });
 
   it('keeps the attendance page open to agents and administrators', () => {

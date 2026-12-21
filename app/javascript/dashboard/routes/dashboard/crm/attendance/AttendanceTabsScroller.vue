@@ -1,9 +1,9 @@
 <script setup>
 // The tab row of Atendimento on a narrow phone: when the tabs do not fit, the
 // row scrolls sideways and a faded edge with an arrow shows that there is more
-// ("Histórico" no longer sits cut at the border). The active tab is brought
+// (the last tab no longer sits cut at the border). The active tab is brought
 // into view.
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useResizeObserver } from '@vueuse/core';
 
@@ -35,7 +35,10 @@ const scrollStep = direction => {
   scroller.value?.scrollBy?.({ left: direction * 120, behavior: 'smooth' });
 };
 
-useResizeObserver(scroller, update);
+// The row keeps its width when the tabs grow (counts load after the first
+// paint), so the tabs themselves are watched too, or the arrow never shows.
+const tabsRow = computed(() => scroller.value?.firstElementChild || null);
+useResizeObserver([scroller, tabsRow], update);
 onMounted(() => nextTick(showActive));
 watch(
   () => props.activeIndex,

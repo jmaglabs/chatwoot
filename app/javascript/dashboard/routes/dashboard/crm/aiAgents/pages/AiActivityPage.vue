@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useEmitter } from 'dashboard/composables/emitter';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -17,6 +19,7 @@ import AiRunsList from '../components/AiRunsList.vue';
 import AiSetupWarning from '../components/AiSetupWarning.vue';
 import CrmAiCosts from '../../../settings/crmAi/Index.vue';
 import CrmPageLayout from '../../components/CrmPageLayout.vue';
+import AttendanceHistory from '../../attendance/AttendanceHistory.vue';
 import {
   ACTIVITY_GROUPS,
   ACTIVITY_TABS,
@@ -25,7 +28,7 @@ import {
   activityTab,
   tabGroup,
 } from '../helpers';
-import { AUDIT_TABS } from '../audit';
+import { AUDIT_TABS, HISTORY_TYPES } from '../audit';
 
 // Agente de IA > Uso e auditoria da IA. One page, two blocks of tabs:
 // - Uso: Execuções (what the AI did with each customer message and why it
@@ -33,7 +36,9 @@ import { AUDIT_TABS } from '../audit';
 //   Custos e uso (what the AI spent and the optional monthly limit).
 // - Auditoria: every day, at the time the administrator picks, the AI rates
 //   the conversations and calls of the day by the criteria written here.
-//   Relatório do dia, Critérios (with when and how it runs) and Evolução.
+//   Relatório do dia, Critérios (with when and how it runs), Evolução and
+//   Histórico (what the AI passed to the team and is over; it came from
+//   Atendimento, with its Tipo filter and ?conversation=).
 // Every tab is for administrators. An attendant sees only their own audit
 // summary, when the administrator shares it (otherwise a notice says so).
 const { t } = useI18n();
@@ -82,6 +87,10 @@ const tabTexts = () => ({
     label: t('CRM_AI_AUDIT.TABS.EVOLUTION'),
     help: t('CRM_AI_AUDIT.HELP.EVOLUTION'),
   },
+  [AUDIT_TABS.HISTORY]: {
+    label: t('CRM_AI_AUDIT.TABS.HISTORY'),
+    help: t('CRM_AI_AUDIT.HELP.HISTORY'),
+  },
 });
 
 const activeKey = computed(() => activityTab(route.query));
@@ -99,10 +108,19 @@ const activeHelp = computed(() => tabTexts()[activeKey.value].help);
 
 // A click on a tab is a new step in the history (Back returns to the other
 // tab); filling a missing ?aba= only completes the current address. The day
-// of the audit report (?dia=) belongs to that tab only.
+// of the audit report (?dia=) and the filters of the Histórico (?type=,
+// ?conversation=) belong to their tab only.
 const openTab = (key, { replace = false } = {}) => {
   if (route.query.aba === key) return;
-  const to = { query: { ...route.query, aba: key, dia: undefined } };
+  const to = {
+    query: {
+      ...route.query,
+      aba: key,
+      dia: undefined,
+      type: undefined,
+      conversation: undefined,
+    },
+  };
   if (replace) router.replace(to);
   else router.push(to);
 };
@@ -147,6 +165,40 @@ watch(
 );
 
 const isOff = computed(() => setup.value && !setup.value.setting?.enabled);
+
+// Histórico: the Tipo filter and the conversation stay in the address, so a
+// link (the bell, a notification) opens the same view.
+const isHistory = computed(() => activeKey.value === AUDIT_TABS.HISTORY);
+const historyType = computed(() =>
+  HISTORY_TYPES.includes(route.query.type) ? route.query.type : 'all'
+);
+const historyConversation = computed(() => route.query.conversation || null);
+const historyTypes = computed(() =>
+  HISTORY_TYPES.map(type => ({
+    type,
+    // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+    label: t(`CRM_ALERTS.FILTER.${type.toUpperCase()}`),
+  }))
+);
+const replaceQuery = changes => {
+  const query = { ...route.query, ...changes };
+  Object.keys(query).forEach(key => {
+    if (query[key] === undefined || query[key] === null) delete query[key];
+  });
+  router.replace({ query });
+};
+const selectHistoryType = type =>
+  replaceQuery({ type: type === 'all' ? undefined : type });
+const clearHistoryConversation = () =>
+  replaceQuery({ conversation: undefined });
+
+const historyList = ref(null);
+const refreshHistory = () => {
+  if (isHistory.value) historyList.value?.refresh();
+};
+useEmitter(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, refreshHistory);
+useEmitter(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, refreshHistory);
+useEmitter(BUS_EVENTS.CRM_AI_BUDGET_ALERT_UPDATED, refreshHistory);
 </script>
 
 <template>
@@ -178,7 +230,11 @@ const isOff = computed(() => setup.value && !setup.value.setting?.enabled);
       {{ activeHelp }}
     </p>
     <p
-      v-if="isAudit && isOff && activeKey !== AUDIT_TABS.CRITERIA"
+      v-if="
+        isAudit &&
+        isOff &&
+        [AUDIT_TABS.REPORT, AUDIT_TABS.EVOLUTION].includes(activeKey)
+      "
       data-testid="audit-off-notice"
       class="flex flex-wrap items-center m-0 text-sm gap-x-2 gap-y-1 text-n-amber-11"
     >
@@ -197,6 +253,55 @@ const isOff = computed(() => setup.value && !setup.value.setting?.enabled);
     <CrmAiCosts v-else-if="activeKey === ACTIVITY_TABS.COSTS" />
     <AiAuditReport v-else-if="activeKey === AUDIT_TABS.REPORT" />
     <AiAuditEvolution v-else-if="activeKey === AUDIT_TABS.EVOLUTION" />
+    <template v-else-if="isHistory">
+      <div class="flex flex-wrap items-center min-w-0 gap-2">
+        <!-- One compact picker, as on Atendimento: it never wraps on a 320px
+             phone. -->
+        <label
+          class="relative inline-flex items-center h-8 max-w-full min-w-0 gap-1 mb-0 text-sm rounded-lg ps-3 bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-within:outline focus-within:outline-1 focus-within:outline-n-brand"
+        >
+          <span class="shrink-0">{{ t('CRM_ALERTS.FILTER.TYPE') }}</span>
+          <select
+            data-testid="history-type-filter"
+            :value="historyType"
+            :aria-label="t('CRM_ALERTS.FILTER.LABEL')"
+            class="!w-auto min-w-0 !h-8 !p-0 ltr:!pr-8 rtl:!pl-8 !m-0 !border-0 !rounded-lg !bg-transparent !bg-none !shadow-none !outline-none appearance-none text-sm font-medium text-n-slate-12 cursor-pointer"
+            @change="selectHistoryType($event.target.value)"
+          >
+            <option
+              v-for="option in historyTypes"
+              :key="option.type"
+              :value="option.type"
+            >
+              {{ option.label }}
+            </option>
+          </select>
+          <span
+            aria-hidden="true"
+            class="absolute pointer-events-none i-lucide-chevron-down size-4 end-2.5 text-n-slate-11"
+          />
+        </label>
+        <Button
+          v-if="historyConversation"
+          data-testid="history-conversation-filter"
+          :label="
+            t('CRM_ALERTS.FILTER.CONVERSATION', { id: historyConversation })
+          "
+          icon="i-lucide-x"
+          variant="faded"
+          color="slate"
+          size="sm"
+          type="button"
+          @click="clearHistoryConversation"
+        />
+      </div>
+      <AttendanceHistory
+        ref="historyList"
+        :type="historyType"
+        :conversation-id="historyConversation"
+        is-admin
+      />
+    </template>
     <template v-else>
       <div v-if="setupError" class="flex flex-col items-center gap-3 py-10">
         <p role="alert" class="mb-0 text-sm text-n-ruby-11">

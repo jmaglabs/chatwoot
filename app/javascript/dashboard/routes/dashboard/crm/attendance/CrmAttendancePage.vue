@@ -31,10 +31,10 @@ import CaseReminderSettings from '../alerts/CaseReminderSettings.vue';
 import GiveBackGuidanceDialog from '../alerts/GiveBackGuidanceDialog.vue';
 import CrmTransferDialog from './CrmTransferDialog.vue';
 import AttendanceCard from './AttendanceCard.vue';
-import AttendanceHistory from './AttendanceHistory.vue';
 import ReminderDialog from 'dashboard/components-next/ConversationReminders/ReminderDialog.vue';
 import { apiErrorMessage } from '../aiAgents/helpers';
 import { CASE_ROUTE } from '../supportCaseRoutes';
+import { historyLocation } from './attendance.routes';
 
 // Atendimento, the one page for what needs a person (it replaced the Central
 // de alertas):
@@ -44,10 +44,11 @@ import { CASE_ROUTE } from '../supportCaseRoutes';
 // - "Com a IA": being answered by an AI.
 // - "Minhas": assigned to me, or with an AI alert I took.
 // - "Atrasadas" (the old Radar de respostas): customers waiting 4, 24 or 48 h.
-// - "Histórico": handoffs given back to the AI and resolved cases.
+// The Histórico (handoffs given back to the AI, resolved cases) moved to Uso e
+// auditoria da IA > Auditoria > Histórico; ?tab=history opens it there.
 // Old /crm/alerts and /crm/radar links redirect here with ?tab= (and ?type=,
 // ?conversation=), so the bell and notifications keep working.
-const TABS = ['queue', 'automatic', 'mine', 'late', 'history'];
+const TABS = ['queue', 'automatic', 'mine', 'late'];
 const LATE_HOURS = [4, 24, 48];
 const REFRESH_MS = 30000;
 
@@ -77,20 +78,15 @@ const busyId = ref(null);
 const transferDialog = useTemplateRef('transferDialog');
 const reminderDialog = useTemplateRef('reminderDialog');
 const guidanceDialog = useTemplateRef('guidanceDialog');
-const historyList = useTemplateRef('historyList');
 
 const activeTab = computed(() => TABS[activeIndex.value]);
 const isLate = computed(() => activeTab.value === 'late');
-const isHistory = computed(() => activeTab.value === 'history');
 
-// Only the Fila and the Histórico have a type filter.
+// Only the Fila has a type filter.
 const typeOptions = computed(() => {
+  if (activeTab.value !== 'queue') return [];
   const budget = isAdmin.value ? ['budget'] : [];
-  if (activeTab.value === 'queue') {
-    return ['all', 'handoff', 'case', 'waiting', ...budget];
-  }
-  if (isHistory.value) return ['all', 'handoff', 'case', ...budget];
-  return [];
+  return ['all', 'handoff', 'case', 'waiting', ...budget];
 });
 const activeType = computed(() =>
   typeOptions.value.includes(typeFilter.value) ? typeFilter.value : 'all'
@@ -193,10 +189,6 @@ const fetchPage = async nextPage => {
 };
 
 const load = async ({ quiet = false, more = false } = {}) => {
-  if (isHistory.value) {
-    isLoading.value = false;
-    return;
-  }
   lastRequest += 1;
   const request = lastRequest;
   const nextPage = more ? page.value + 1 : 1;
@@ -230,10 +222,6 @@ const load = async ({ quiet = false, more = false } = {}) => {
 // A quiet refresh keeps extra pages the person loaded: it only runs while
 // the first page is on screen.
 const refresh = () => {
-  if (isHistory.value) {
-    historyList.value?.refresh();
-    return;
-  }
   if (page.value === 1 && busyId.value === null) load({ quiet: true });
 };
 
@@ -358,6 +346,12 @@ const clearConversation = () => {
 watch(
   () => [route?.query?.tab, route?.query?.type, route?.query?.conversation],
   ([tab, type, conversation]) => {
+    // A link to the old Histórico tab while this page is open (the route
+    // guard only runs on entry).
+    if (tab === 'history') {
+      router.replace(historyLocation(route));
+      return;
+    }
     activeIndex.value = tabIndex(tab);
     typeFilter.value = type || 'all';
     conversationFilter.value = conversation || null;
@@ -452,110 +446,101 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAlerts);
       </div>
     </template>
 
-    <AttendanceHistory
-      v-if="isHistory"
-      ref="historyList"
-      :type="activeType"
-      :conversation-id="conversationFilter"
-      :is-admin="isAdmin"
-    />
-    <template v-else>
-      <div
-        v-if="isLate"
-        data-testid="attendance-late-hours"
-        class="flex flex-wrap items-center gap-2"
-      >
-        <span class="text-sm text-n-slate-11">{{ t('CRM_RADAR.WAIT') }}</span>
-        <Button
-          v-for="option in lateOptions"
-          :key="option.hours"
-          :data-testid="`attendance-late-${option.hours}`"
-          :label="option.label"
-          :variant="lateHours === option.hours ? 'solid' : 'faded'"
-          :color="lateHours === option.hours ? 'blue' : 'slate'"
-          :aria-pressed="lateHours === option.hours"
-          size="sm"
-          type="button"
-          @click="selectLateHours(option.hours)"
-        />
-      </div>
-      <div v-if="isLoading" class="flex justify-center py-10">
-        <Spinner />
-      </div>
-      <div
-        v-else-if="hasError"
-        class="flex flex-col items-center gap-3 py-10 text-center"
-      >
-        <p role="alert" class="mb-0 text-sm text-n-ruby-11">
-          {{ t('CRM_ATTENDANCE.LOAD_ERROR') }}
-        </p>
-        <Button
-          :label="t('CRM_ATTENDANCE.RETRY')"
-          variant="faded"
-          size="sm"
-          type="button"
-          @click="load()"
-        />
-      </div>
-      <CrmEmptyState
-        v-else-if="!conversations.length && !budgetAlerts.length"
-        data-testid="attendance-empty"
-        :icon="isLate ? 'i-lucide-radar' : 'i-lucide-headset'"
-        :title="emptyTitle"
-        :hint="isLate ? t('CRM_RADAR.EMPTY_HINT') : ''"
+    <div
+      v-if="isLate"
+      data-testid="attendance-late-hours"
+      class="flex flex-wrap items-center gap-2"
+    >
+      <span class="text-sm text-n-slate-11">{{ t('CRM_RADAR.WAIT') }}</span>
+      <Button
+        v-for="option in lateOptions"
+        :key="option.hours"
+        :data-testid="`attendance-late-${option.hours}`"
+        :label="option.label"
+        :variant="lateHours === option.hours ? 'solid' : 'faded'"
+        :color="lateHours === option.hours ? 'blue' : 'slate'"
+        :aria-pressed="lateHours === option.hours"
+        size="sm"
+        type="button"
+        @click="selectLateHours(option.hours)"
       />
-      <div v-else class="flex flex-col gap-3">
-        <ul
-          v-if="budgetAlerts.length"
-          data-testid="attendance-budget"
-          class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+    </div>
+    <div v-if="isLoading" class="flex justify-center py-10">
+      <Spinner />
+    </div>
+    <div
+      v-else-if="hasError"
+      class="flex flex-col items-center gap-3 py-10 text-center"
+    >
+      <p role="alert" class="mb-0 text-sm text-n-ruby-11">
+        {{ t('CRM_ATTENDANCE.LOAD_ERROR') }}
+      </p>
+      <Button
+        :label="t('CRM_ATTENDANCE.RETRY')"
+        variant="faded"
+        size="sm"
+        type="button"
+        @click="load()"
+      />
+    </div>
+    <CrmEmptyState
+      v-else-if="!conversations.length && !budgetAlerts.length"
+      data-testid="attendance-empty"
+      :icon="isLate ? 'i-lucide-radar' : 'i-lucide-headset'"
+      :title="emptyTitle"
+      :hint="isLate ? t('CRM_RADAR.EMPTY_HINT') : ''"
+    />
+    <div v-else class="flex flex-col gap-3">
+      <ul
+        v-if="budgetAlerts.length"
+        data-testid="attendance-budget"
+        class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+      >
+        <li
+          v-for="alert in budgetAlerts"
+          :key="alert.id"
+          data-testid="attendance-budget-row"
+          class="flex flex-wrap items-start gap-3 px-4 py-3"
         >
-          <li
-            v-for="alert in budgetAlerts"
-            :key="alert.id"
-            data-testid="attendance-budget-row"
-            class="flex flex-wrap items-start gap-3 px-4 py-3"
-          >
-            <CrmBudgetAlert
-              :alert="alert"
-              :is-busy="busyId === `budget-${alert.id}`"
-              :disabled="busyId !== null"
-              @acknowledge="acknowledgeBudget(alert)"
-            />
-          </li>
-        </ul>
-        <ul
-          v-if="conversations.length"
-          class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
-        >
-          <AttendanceCard
-            v-for="item in conversations"
-            :key="item.id"
-            :item="item"
-            :tab="activeTab"
-            :can-transfer="canTransfer(item)"
-            :is-busy="busyId === item.id"
+          <CrmBudgetAlert
+            :alert="alert"
+            :is-busy="busyId === `budget-${alert.id}`"
             :disabled="busyId !== null"
-            @take="take"
-            @guide="openGuidance"
-            @transfer="openTransfer"
-            @remind="openReminder"
+            @acknowledge="acknowledgeBudget(alert)"
           />
-        </ul>
-        <div v-if="hasMore" class="flex justify-center">
-          <Button
-            data-testid="attendance-load-more"
-            :label="t('CRM_ATTENDANCE.LOAD_MORE')"
-            variant="faded"
-            color="slate"
-            size="sm"
-            type="button"
-            :is-loading="isLoadingMore"
-            @click="load({ more: true })"
-          />
-        </div>
+        </li>
+      </ul>
+      <ul
+        v-if="conversations.length"
+        class="flex flex-col m-0 list-none border divide-y rounded-xl border-n-weak divide-n-weak"
+      >
+        <AttendanceCard
+          v-for="item in conversations"
+          :key="item.id"
+          :item="item"
+          :tab="activeTab"
+          :can-transfer="canTransfer(item)"
+          :is-busy="busyId === item.id"
+          :disabled="busyId !== null"
+          @take="take"
+          @guide="openGuidance"
+          @transfer="openTransfer"
+          @remind="openReminder"
+        />
+      </ul>
+      <div v-if="hasMore" class="flex justify-center">
+        <Button
+          data-testid="attendance-load-more"
+          :label="t('CRM_ATTENDANCE.LOAD_MORE')"
+          variant="faded"
+          color="slate"
+          size="sm"
+          type="button"
+          :is-loading="isLoadingMore"
+          @click="load({ more: true })"
+        />
       </div>
-    </template>
+    </div>
     <CrmTransferDialog
       ref="transferDialog"
       @transferred="load({ quiet: true })"

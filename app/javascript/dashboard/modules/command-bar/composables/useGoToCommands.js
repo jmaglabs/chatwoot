@@ -174,6 +174,15 @@ const GO_TO_COMMANDS = [
     routeName: 'crm_ai_audit',
   },
   {
+    // Histórico (it was a tab of Atendimento): the Auditoria block of Uso e
+    // auditoria da IA. Administrators only (the route meta says so).
+    id: 'goto_ai_history',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_HISTORY',
+    section: SECTION_AI,
+    icon: 'i-lucide-history',
+    routeName: 'crm_ai_history',
+  },
+  {
     id: 'open_agent_settings',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_SETTINGS_AGENTS',
     section: SECTION_SETTINGS,

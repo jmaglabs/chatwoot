@@ -103,6 +103,13 @@ describe('AI agent routes', () => {
       'crm_ai_activity',
       '/ai-activity?aba=relatorio&dia=2026-12-19',
     ],
+    // Histórico came from Atendimento: a tab of the Auditoria block.
+    ['ai-history', 'crm_ai_activity', '/ai-activity?aba=historico'],
+    [
+      'ai-activity?aba=historico&type=case',
+      'crm_ai_activity',
+      '/ai-activity?aba=historico&type=case',
+    ],
     ['ai-runs', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
     [
       'ai-runs?failures=1&agent=3',
@@ -132,6 +139,7 @@ describe('AI agent routes', () => {
     ['ai-activity', '/ai-activity?aba=execucoes'],
     ['ai-usage', '/ai-activity?aba=custos'],
     ['ai-audit', '/ai-activity?aba=relatorio'],
+    ['ai-history', '/ai-activity?aba=historico'],
   ])(
     'keeps the page before in the history when opening %s',
     async (path, address) => {

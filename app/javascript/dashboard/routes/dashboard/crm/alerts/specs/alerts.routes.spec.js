@@ -10,12 +10,18 @@ const makeRouter = () =>
       {
         path: '/app/accounts/:accountId',
         component: { template: '<router-view />' },
-        children: [...alertRoutes, ...attendanceRoutes, ...caseRoutes].map(
-          route =>
+        children: [
+          ...[...alertRoutes, ...attendanceRoutes, ...caseRoutes].map(route =>
             route.component
               ? { ...route, component: { template: '<div />' } }
               : route
-        ),
+          ),
+          {
+            path: 'ai-activity',
+            name: 'crm_ai_activity',
+            component: { template: '<div />' },
+          },
+        ],
       },
     ],
   });
@@ -32,10 +38,6 @@ describe('old Central de alertas addresses', () => {
     ['crm/alerts', {}],
     ['crm/alerts?tab=open&type=handoff', { type: 'handoff' }],
     ['crm/alerts?tab=acknowledged', { tab: 'mine' }],
-    [
-      'crm/alerts?tab=released&type=case&conversation=50',
-      { tab: 'history', type: 'case', conversation: '50' },
-    ],
     ['crm/cases', { type: 'case' }],
   ])('opens %s on the matching Atendimento tab', async (address, query) => {
     const route = await open(`/app/accounts/3/${address}`);
@@ -43,6 +45,20 @@ describe('old Central de alertas addresses', () => {
     expect(route.name).toBe('crm_attendance');
     expect(route.path).toBe('/app/accounts/3/crm/attendance');
     expect(route.query).toEqual(query);
+  });
+
+  it('opens what was released on Uso e auditoria da IA > Auditoria > Histórico', async () => {
+    const route = await open(
+      '/app/accounts/3/crm/alerts?tab=released&type=case&conversation=50'
+    );
+
+    expect(route.name).toBe('crm_ai_activity');
+    expect(route.path).toBe('/app/accounts/3/ai-activity');
+    expect(route.query).toEqual({
+      type: 'case',
+      conversation: '50',
+      aba: 'historico',
+    });
   });
 
   it.each(['crm/alerts/cases/7', 'crm/cases/7'])(

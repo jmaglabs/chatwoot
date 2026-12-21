@@ -147,7 +147,7 @@
       },
       "AI_ACTIVITY": {
         "TITLE": "AI usage and audit",
-        "DESCRIPTION": "What the AI did with each message, what it spent, the monthly cap and the daily audit of the service by your criteria."
+        "DESCRIPTION": "What the AI did with each message, what it spent, the monthly cap, the daily audit of the service by your criteria and the history of what it passed to the team."
       },
       "AI_AUDIT_MINE": {
         "TITLE": "My audit summary",
