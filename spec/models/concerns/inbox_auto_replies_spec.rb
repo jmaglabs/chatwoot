@@ -38,15 +38,22 @@ RSpec.describe InboxAutoReplies do
   end
 
   describe '#ai_informs_away?' do
-    it 'is on by default only on WhatsApp inboxes, where the tab shows' do
+    it 'is on by default on every inbox that sends messages, and can be turned off' do
       whatsapp = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
                                            validate_provider_config: false).inbox
 
       expect(whatsapp.ai_informs_away?).to be(true)
-      expect(inbox.ai_informs_away?).to be(false)
+      expect(inbox.ai_informs_away?).to be(true)
 
       whatsapp.update!(auto_reply_settings: { ai_informs: false })
       expect(whatsapp.ai_informs_away?).to be(false)
+    end
+
+    it 'is off on a voice inbox, which sends no messages' do
+      voice = create(:channel_twilio_voice, account: account).inbox
+
+      expect(voice.auto_reply_tab?).to be(false)
+      expect(voice.ai_informs_away?).to be(false)
     end
   end
 

@@ -115,7 +115,7 @@
       "OPTIONAL": "opcional",
       "NEXT_TITLE": "Para o agente começar a atender",
       "NEXT_TEST": "Abra o agente e use a aba Testar: nada é enviado a cliente.",
-      "NEXT_INBOX": "Na caixa de entrada, aba Agentes de IA e robôs, escolha Agentes de IA internos e o agente.",
+      "NEXT_INBOX": "Na caixa de entrada, aba Quem atende, em Agentes de IA e robôs, escolha Agentes de IA internos e o agente.",
       "NEXT_ON": "Ligue o agente. A partir daí ele responde clientes de verdade.",
       "NEXT_WATCH": "Acompanhe no Atendimento e em Uso e auditoria da IA.",
       "OPEN_AGENTS": "Abrir Agentes de IA"
@@ -172,7 +172,7 @@
         },
         "INBOX": {
           "TITLE": "Coloque o agente na caixa de entrada e ligue",
-          "WHERE": "Configurações › Caixas de Entrada › abra a caixa › aba Agentes de IA e robôs",
+          "WHERE": "Configurações › Caixas de Entrada › abra a caixa › aba Quem atende",
           "TEXT": "Em Quem atende automaticamente nesta caixa, escolha Agentes de IA internos e, em Agente ou roteador, o seu agente. Defina o Limite de respostas por conversa (por exemplo 10) e clique em Salvar limite. Depois clique em Ligar este agente: a partir daí ele responde clientes de verdade. Comece por uma caixa pouco usada. Para desligar, use a chave Ligado / Desligado na lista de Agentes de IA."
         },
         "WATCH": {

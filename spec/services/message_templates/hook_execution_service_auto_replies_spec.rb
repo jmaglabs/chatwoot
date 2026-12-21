@@ -71,7 +71,7 @@ RSpec.describe MessageTemplates::HookExecutionService do
         expect(templates).to eq(['Sem atendimento humano agora.'])
       end
 
-      it 'keeps the out of office message on inboxes without the tab (not WhatsApp)' do
+      it 'lets the AI tell the away on inboxes of other channels too (API)' do
         other = create(:inbox, account: account, channel: create(:channel_api, account: account), timezone: 'America/Sao_Paulo',
                                working_hours_enabled: true, out_of_office_message: 'Fora do expediente.')
         other.working_hours.update_all(closed_all_day: true) # rubocop:disable Rails/SkipsModelValidations
@@ -80,8 +80,8 @@ RSpec.describe MessageTemplates::HookExecutionService do
 
         create(:message, account: account, inbox: other, conversation: talk, message_type: :incoming, sender: talk.contact, content: 'Oi')
 
-        expect(talk.messages.template.pluck(:content)).to eq(['Fora do expediente.'])
-        expect(Crm::AiAgents::HumanAway.for(talk)).to be_nil
+        expect(talk.messages.template.pluck(:content)).to be_empty
+        expect(Crm::AiAgents::HumanAway.for(talk).message).to eq('Fora do expediente.')
       end
 
       it 'still sends it when a person took the conversation' do

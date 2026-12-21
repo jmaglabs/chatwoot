@@ -38,7 +38,7 @@ class MessageTemplates::HookExecutionService
 
   def away_message_due?
     return false if human_away.nil? || human_away.message.blank?
-    # An AI agent answers it: the AI tells the customer, when it matters, that nobody of the team is there (aba Saudação e ausência).
+    # An AI agent answers it: the AI tells the customer, when it matters, that nobody of the team is there (aba Saudação e horários).
     return false if inbox.ai_informs_away? && Crm::AiAgents::HumanAway.ai_answers?(message)
 
     conversation.messages.today.template.without_missed_call_messages.empty?

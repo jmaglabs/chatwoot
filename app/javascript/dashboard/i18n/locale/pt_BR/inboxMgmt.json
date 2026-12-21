@@ -838,7 +838,13 @@
       "BOT_CONFIGURATION": "Agentes de IA e robôs",
       "ACCOUNT_HEALTH": "Saúde da conta",
       "CSAT": "CSAT",
-      "CALLS": "Chamadas"
+      "CALLS": "Ligações",
+      "GENERAL": "Geral",
+      "WHO_ANSWERS": "Quem atende",
+      "GREETING_AND_HOURS": "Saudação e horários",
+      "SATISFACTION": "Pesquisa de satisfação",
+      "PRE_CHAT": "Formulário antes do chat",
+      "CONNECTION": "Conexão e segurança"
     },
     "CALL_SETTINGS": {
       "SAVE": "Salvar Alterações",
@@ -1714,10 +1720,10 @@
       }
     },
     "AUTO_MESSAGES": {
-      "SAVE": "Salvar saudação e ausência",
-      "SAVED": "Saudação e ausência salvas",
+      "SAVE": "Salvar",
+      "SAVED": "Saudação e horários salvos",
       "GREETING": {
-        "TITLE": "Mensagem de saudação",
+        "TITLE": "Saudação",
         "TOGGLE": "Enviar mensagem de saudação",
         "HELP": "Enviada quando o cliente escreve pela primeira vez na conversa.",
         "MESSAGE_PLACEHOLDER": "Ex.: Olá! Obrigado pelo contato. Como podemos ajudar?",
@@ -1726,10 +1732,10 @@
         "RESEND_DAYS": "{n} dia sem mensagens | {n} dias sem mensagens"
       },
       "AWAY": {
-        "TITLE": "Mensagem de ausência",
+        "TITLE": "Ausência",
         "INTRO": "Avise os clientes quando ninguém da equipe estiver atendendo. A mensagem vai uma vez por dia em cada conversa.",
         "MESSAGE_LABEL": "Mensagem de ausência",
-        "MESSAGE_HELP": "Usada no \"Ausente agora\" e nos períodos sem mensagem própria.",
+        "MESSAGE_HELP": "Usada no \"Ausente agora\" e nos períodos sem mensagem própria. Se ficar vazia, vai a mensagem de fora do horário.",
         "MESSAGE_PLACEHOLDER": "Ex.: Olá! No momento não temos atendimento humano. Voltamos amanhã às 8h.",
         "NOW_TOGGLE": "Ausente agora",
         "NOW_HELP": "Ligue para avisar que ninguém da equipe está atendendo, até você desligar."
@@ -1748,26 +1754,37 @@
         "ERROR_ORDER": "O fim precisa ser depois do início."
       },
       "BUSINESS_HOURS": {
-        "TITLE": "Fora do horário de funcionamento",
-        "ON": "Ligado: fora do horário, vai a mensagem da aba Horário de funcionamento.",
-        "OFF": "Desligado. Defina o horário e a mensagem na aba Horário de funcionamento.",
-        "OPEN": "Abrir Horário de funcionamento"
+        "TITLE": "Horário de funcionamento",
+        "INTRO": "Fora do horário, quem escrever recebe a mensagem de fora do horário. Feriados e férias ficam em Ausência, logo abaixo."
       },
       "AI": {
         "TITLE": "Agente de IA",
         "TOGGLE": "A IA avisa o cliente que não há atendimento humano",
         "HELP": "Enquanto um agente de IA atende a conversa, a mensagem de ausência automática não vai: a IA continua ajudando e, se o cliente pedir uma pessoa, avisa que no momento não há atendimento humano e quando a equipe volta."
+      },
+      "DELIVERY": {
+        "WHATSAPP": "Estas mensagens vão pelo WhatsApp logo depois da mensagem do cliente, então a janela de 24 horas está sempre aberta.",
+        "SOCIAL": "Estas mensagens vão por mensagem direta logo depois da mensagem do cliente, então a janela de 24 horas está sempre aberta.",
+        "EMAIL": "Estas mensagens vão por e-mail, como resposta ao e-mail do cliente. Respostas automáticas (como aviso de férias) não recebem resposta.",
+        "WEB": "Estas mensagens aparecem no chat do site logo depois da mensagem do visitante.",
+        "API": "Estas mensagens entram na conversa e vão para o seu sistema pelo webhook da caixa, como as outras respostas.",
+        "TELEGRAM": "Estas mensagens vão pelo Telegram logo depois da mensagem do cliente.",
+        "LINE": "Estas mensagens vão pelo LINE logo depois da mensagem do cliente.",
+        "SMS": "Estas mensagens vão por SMS logo depois da mensagem do cliente. Cada SMS pode ter custo no seu provedor.",
+        "TWITTER": "Estas mensagens vão por mensagem direta. Tweets públicos não recebem saudação nem ausência.",
+        "VOICE": "Esta caixa só recebe ligações e não envia mensagens: saudação e ausência não valem aqui. O horário de funcionamento continua valendo.",
+        "OTHER": "Estas mensagens vão pelo canal desta caixa logo depois da mensagem do cliente."
       }
     },
     "BUSINESS_HOURS": {
       "TITLE": "Definir a sua disponibilidade",
       "SUBTITLE": "Defina a sua disponibilidade no widget livechat",
-      "WEEKLY_TITLE": "Definir horas semanais",
-      "TIMEZONE_LABEL": "Selecionar fuso horário",
+      "WEEKLY_TITLE": "Horário da semana",
+      "TIMEZONE_LABEL": "Fuso horário",
       "UPDATE": "Atualizar configurações do horário comercial",
-      "TOGGLE_AVAILABILITY": "Permitir a disponibilidade de negócios para essa caixa de entrada",
-      "UNAVAILABLE_MESSAGE_LABEL": "Mensagem indisponível para visitantes",
-      "TOGGLE_HELP": "Permitir a disponibilidade de negócios mostrará as horas disponíveis no widget de bate-papo ao vivo, mesmo que todos os agentes estejam offline. Os vistores disponíveis horários externos podem ser avisados com uma mensagem e um formulário de pré-bate-papo.",
+      "TOGGLE_AVAILABILITY": "Usar horário de funcionamento nesta caixa",
+      "UNAVAILABLE_MESSAGE_LABEL": "Mensagem para quem escrever fora do horário",
+      "TOGGLE_HELP": "Fora do horário, o cliente recebe a mensagem abaixo. No chat do site, o horário também aparece para o visitante.",
       "DAY": {
         "DAY": "Dia",
         "AVAILABILITY": "Disponibilidade",
@@ -1777,7 +1794,16 @@
         "VALIDATION_ERROR": "Hora inicial deve ser antes de hora de fechamento.",
         "CHOOSE": "Selecione"
       },
-      "ALL_DAY": "O dia todo"
+      "ALL_DAY": "O dia todo",
+      "WEEKDAYS": {
+        "0": "Domingo",
+        "1": "Segunda",
+        "2": "Terça",
+        "3": "Quarta",
+        "4": "Quinta",
+        "5": "Sexta",
+        "6": "Sábado"
+      }
     },
     "IMAP": {
       "TITLE": "IMAP",
@@ -2054,6 +2080,30 @@
         "CLOSE": "Fechar",
         "CONNECTED_ALERT": "WhatsApp conectado."
       }
+    },
+    "TAB_INTRO": {
+      "GENERAL": "Nome, imagem e como esta caixa funciona no dia a dia.",
+      "WHO_ANSWERS": "Pessoas da equipe e agentes de IA que respondem as conversas desta caixa.",
+      "GREETING_AND_HOURS": "Mensagem de boas-vindas, horário de atendimento e avisos de quando não há ninguém da equipe.",
+      "SATISFACTION": "Pergunte ao cliente, no fim da conversa, o que achou do atendimento.",
+      "PRE_CHAT": "Dados que o visitante preenche antes de começar a conversa no site.",
+      "CONNECTION": "Dados técnicos da conexão, situação da conta e limites que protegem o número.",
+      "CALLS": "Como esta caixa recebe e faz ligações."
+    },
+    "TAB_SECTIONS": {
+      "IN_THIS_TAB": "Nesta aba:",
+      "TEAM": "Pessoas da equipe",
+      "TEAM_HELP": "Quem da equipe vê e responde as conversas desta caixa, e como elas são distribuídas.",
+      "BOTS": "Agentes de IA e robôs",
+      "BOTS_HELP": "Quem responde sozinho nesta caixa antes de passar para uma pessoa.",
+      "GREETING": "Saudação",
+      "BUSINESS_HOURS": "Horário de funcionamento",
+      "AWAY": "Ausência",
+      "AI": "Agente de IA",
+      "CONNECTION": "Dados da conexão",
+      "CONNECTION_HELP": "Endereços, códigos e chaves que ligam esta caixa ao canal.",
+      "HEALTH": "Saúde da conta",
+      "SEND_GUARDS": "Freios de segurança"
     }
   }
 }

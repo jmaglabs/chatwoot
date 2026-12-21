@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "AI Agents",
     "TITLE": "AI Agents",
-    "DESCRIPTION": "Agents answer customers. Choose who answers in each inbox in the inbox settings, on the AI agents and bots tab.",
+    "DESCRIPTION": "Agents answer customers. Choose who answers in each inbox in the inbox settings, on the Who answers tab.",
     "LOAD_ERROR": "Could not load the AI agents.",
     "RETRY": "Try again",
     "CANCEL": "Cancel",
@@ -109,7 +109,7 @@
       "ANSWERS_IN": "Answers in:",
       "BY_ROUTER": "Router {name}",
       "CHOOSE_INBOX": "Choose the inbox where it will answer",
-      "CHOOSE_INBOX_HELP": "Open the inbox, go to the AI agents and bots tab and choose who answers. The reply limit per conversation is in the same place.",
+      "CHOOSE_INBOX_HELP": "Open the inbox, go to the Who answers tab and choose who answers. The reply limit per conversation is in the same place.",
       "OPEN_INBOXES": "Open Inboxes",
       "ROUTES": "Can pass the conversation to",
       "ROUTES_HELP": "This agent picks one of these when the subject is theirs. The chosen agent continues the conversation, even when it is not linked to the inbox.",

@@ -2,7 +2,7 @@
   "CRM_AI_AGENTS": {
     "SIDEBAR": "Agentes de IA",
     "TITLE": "Agentes de IA",
-    "DESCRIPTION": "Os agentes respondem os clientes. Quem atende em cada caixa de entrada você escolhe nas configurações da caixa, na aba Agentes de IA e robôs.",
+    "DESCRIPTION": "Os agentes respondem os clientes. Quem atende em cada caixa de entrada você escolhe nas configurações da caixa, na aba Quem atende.",
     "LOAD_ERROR": "Não foi possível carregar os agentes de IA.",
     "RETRY": "Tentar de novo",
     "CANCEL": "Cancelar",
@@ -109,7 +109,7 @@
       "ANSWERS_IN": "Atende em:",
       "BY_ROUTER": "Roteador {name}",
       "CHOOSE_INBOX": "Escolha a caixa onde ele vai atender",
-      "CHOOSE_INBOX_HELP": "Abra a caixa de entrada, vá na aba Agentes de IA e robôs e escolha quem atende. O limite de respostas por conversa fica no mesmo lugar.",
+      "CHOOSE_INBOX_HELP": "Abra a caixa de entrada, vá na aba Quem atende e escolha quem atende. O limite de respostas por conversa fica no mesmo lugar.",
       "OPEN_INBOXES": "Abrir Caixas de entrada",
       "ROUTES": "Pode passar a conversa para",
       "ROUTES_HELP": "Este agente escolhe um destes quando o assunto for dele. O agente escolhido continua a conversa, mesmo sem estar vinculado à caixa.",

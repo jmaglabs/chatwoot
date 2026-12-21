@@ -115,7 +115,7 @@
       "OPTIONAL": "optional",
       "NEXT_TITLE": "For the agent to start answering",
       "NEXT_TEST": "Open the agent and use the Test tab: nothing is sent to customers.",
-      "NEXT_INBOX": "In the inbox, AI agents and bots tab, choose Internal AI agents and the agent.",
+      "NEXT_INBOX": "In the inbox, Who answers tab, under AI agents and bots, choose Internal AI agents and the agent.",
       "NEXT_ON": "Turn the agent on. From then on it answers real customers.",
       "NEXT_WATCH": "Follow it in Attendance and in AI usage and audit.",
       "OPEN_AGENTS": "Open AI agents"
@@ -172,7 +172,7 @@
         },
         "INBOX": {
           "TITLE": "Put the agent in an inbox and turn it on",
-          "WHERE": "Settings › Inboxes › open the inbox › AI agents and bots tab",
+          "WHERE": "Settings › Inboxes › open the inbox › Who answers tab",
           "TEXT": "Choose Internal AI agents and, in Agent or router, your agent. Set the Reply limit per conversation (for example 10) and save it. Then click Turn this agent on: from then on it answers real customers. Start with a quiet inbox. To turn it off, use the On / Off switch in the AI agents list."
         },
         "WATCH": {

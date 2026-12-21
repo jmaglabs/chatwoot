@@ -1,6 +1,7 @@
 <script>
-import { mapGetters } from 'vuex';
-import { useAlert } from 'dashboard/composables';
+// Horário de funcionamento of an inbox, a section of the tab "Saudação e
+// horários" (AutoMessages): the parent saves it with the greeting and the
+// away messages, in one request (buildPayload).
 import inboxMixin from 'shared/mixins/inboxMixin';
 import SettingsToggleSection from 'dashboard/components-next/Settings/SettingsToggleSection.vue';
 import SettingsFieldSection from 'dashboard/components-next/Settings/SettingsFieldSection.vue';
@@ -12,7 +13,6 @@ import {
   defaultTimeSlot,
   timeZoneOptions,
 } from '../helpers/businessHour';
-import NextButton from 'dashboard/components-next/button/Button.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 
 const DEFAULT_TIMEZONE = {
@@ -25,7 +25,6 @@ export default {
     SettingsToggleSection,
     SettingsFieldSection,
     BusinessDay,
-    NextButton,
     WootMessageEditor,
     ComboBox,
   },
@@ -41,20 +40,10 @@ export default {
       isBusinessHoursEnabled: false,
       unavailableMessage: '',
       timeZone: DEFAULT_TIMEZONE,
-      dayNames: {
-        0: 'Sunday',
-        1: 'Monday',
-        2: 'Tuesday',
-        3: 'Wednesday',
-        4: 'Thursday',
-        5: 'Friday',
-        6: 'Saturday',
-      },
       timeSlots: [...defaultTimeSlot],
     };
   },
   computed: {
-    ...mapGetters({ uiFlags: 'inboxes/getUIFlags' }),
     hasError() {
       if (!this.isBusinessHoursEnabled) return false;
       return this.timeSlots.filter(slot => slot.from && !slot.valid).length > 0;
@@ -112,29 +101,21 @@ export default {
         item.day === slotIndex ? slotData : item
       );
     },
-    async updateInbox() {
-      try {
-        const payload = {
-          id: this.inbox.id,
-          formData: false,
-          working_hours_enabled: this.isBusinessHoursEnabled,
-          out_of_office_message: this.unavailableMessage,
-          working_hours: timeSlotTransform(this.timeSlots),
-          timezone: this.timeZone.value,
-          channel: {},
-        };
-        await this.$store.dispatch('inboxes/updateInbox', payload);
-        useAlert(this.$t('INBOX_MGMT.EDIT.API.SUCCESS_MESSAGE'));
-      } catch (error) {
-        useAlert(error.message || this.$t('INBOX_MGMT.EDIT.API.ERROR_MESSAGE'));
-      }
+    // Fields of the inbox this section saves.
+    buildPayload() {
+      return {
+        working_hours_enabled: this.isBusinessHoursEnabled,
+        out_of_office_message: this.unavailableMessage,
+        working_hours: timeSlotTransform(this.timeSlots),
+        timezone: this.timeZone.value,
+      };
     },
   },
 };
 </script>
 
 <template>
-  <div class="mx-6">
+  <div class="flex flex-col">
     <SettingsToggleSection
       v-model="isBusinessHoursEnabled"
       :header="$t('INBOX_MGMT.BUSINESS_HOURS.TOGGLE_AVAILABILITY')"
@@ -157,7 +138,7 @@ export default {
       </template>
     </SettingsToggleSection>
 
-    <div v-if="isBusinessHoursEnabled" class="flex items-center my-8 py-1">
+    <div v-if="isBusinessHoursEnabled" class="flex items-center my-6 py-1">
       <div class="flex-1 h-px bg-n-weak" />
       <span class="text-body-main text-n-slate-11 px-2">
         {{ $t('INBOX_MGMT.BUSINESS_HOURS.WEEKLY_TITLE') }}
@@ -177,8 +158,8 @@ export default {
       />
     </SettingsFieldSection>
 
-    <form class="flex flex-col" @submit.prevent="updateInbox">
-      <div v-if="isBusinessHoursEnabled" class="mt-2">
+    <div v-if="isBusinessHoursEnabled" class="flex flex-col">
+      <div class="mt-2 overflow-x-auto">
         <div class="w-full">
           <table
             class="min-w-full table-auto outline outline-1 -outline-offset-1 outline-n-weak rounded-xl"
@@ -206,7 +187,9 @@ export default {
               <BusinessDay
                 v-for="timeSlot in timeSlots"
                 :key="timeSlot.day"
-                :day-name="dayNames[timeSlot.day]"
+                :day-name="
+                  $t(`INBOX_MGMT.BUSINESS_HOURS.WEEKDAYS.${timeSlot.day}`)
+                "
                 :time-slot="timeSlot"
                 @update="data => onSlotUpdate(timeSlot.day, data)"
               />
@@ -214,15 +197,7 @@ export default {
           </table>
         </div>
       </div>
-      <div class="w-full flex justify-end items-center py-4 mt-2">
-        <NextButton
-          type="submit"
-          :label="$t('INBOX_MGMT.BUSINESS_HOURS.UPDATE')"
-          :is-loading="uiFlags.isUpdating"
-          :disabled="hasError"
-        />
-      </div>
-    </form>
+    </div>
   </div>
 </template>
 

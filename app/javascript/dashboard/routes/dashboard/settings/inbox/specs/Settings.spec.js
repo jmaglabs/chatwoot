@@ -1,4 +1,4 @@
-import Settings from '../Settings.vue';
+import Settings, { TAB_ALIASES } from '../Settings.vue';
 
 const computeWhatsappUnauthorized = context =>
   Settings.computed.whatsappUnauthorized.call(context);
@@ -78,63 +78,117 @@ describe('Inbox Settings', () => {
     expect(Settings.computed.offChannelWarning.call(on)).toBe('');
   });
 
-  it('offers the safety brakes tab on every inbox', () => {
-    const tabs = Settings.computed.tabs.call({
+  const tabContext = (overrides = {}) => {
+    const context = {
       $t: key => key,
       accountId: 1,
       inbox: {},
+      selectedTabIndex: 0,
       isFeatureEnabledonAccount: () => false,
       isModuleOn: () => true,
-    });
+      showConnectionSection: false,
+      healthSectionKey: '',
+      callsTabKey: '',
+      ...overrides,
+    };
+    context.hasConnectionData =
+      Settings.computed.hasConnectionData.call(context);
+    context.showBotSection = Settings.computed.showBotSection.call(context);
+    context.tabs = Settings.computed.tabs.call(context);
+    context.selectedTabKey = context.tabs[context.selectedTabIndex]?.key;
+    return context;
+  };
+  const keysOf = context => context.tabs.map(tab => tab.key);
 
-    expect(tabs.at(-1)).toEqual({
-      key: 'crm-send-guards',
-      name: 'CRM_SEND_GUARDS.TAB',
-    });
+  it('groups the settings in few tabs with plain names', () => {
+    expect(tabContext().tabs).toEqual([
+      { key: 'inbox-settings', name: 'INBOX_MGMT.TABS.GENERAL' },
+      { key: 'collaborators', name: 'INBOX_MGMT.TABS.WHO_ANSWERS' },
+      { key: 'auto-messages', name: 'INBOX_MGMT.TABS.GREETING_AND_HOURS' },
+      { key: 'csat', name: 'INBOX_MGMT.TABS.SATISFACTION' },
+      { key: 'configuration', name: 'CRM_SEND_GUARDS.TAB' },
+    ]);
   });
 
-  it('offers the greeting and away tab only on WhatsApp inboxes', () => {
-    const keysFor = isAWhatsAppChannel =>
-      Settings.computed.tabs
-        .call({
-          $t: key => key,
-          accountId: 1,
-          inbox: {},
-          isAWhatsAppChannel,
-          isFeatureEnabledonAccount: () => false,
-          isModuleOn: () => true,
-        })
-        .map(tab => tab.key);
-
-    expect(keysFor(true)).toContain('auto-messages');
-    expect(keysFor(false)).not.toContain('auto-messages');
-  });
-
-  it('hides the bot tab only when both bot modules are off', () => {
-    const keysWith = isModuleOn =>
-      Settings.computed.tabs
-        .call({
-          $t: key => key,
-          accountId: 1,
-          inbox: {},
-          isFeatureEnabledonAccount: () => false,
-          isModuleOn,
-        })
-        .map(tab => tab.key);
-
-    expect(keysWith(() => false)).not.toContain('bot-configuration');
-    expect(keysWith(flag => flag === 'agent_bots')).toContain(
-      'bot-configuration'
+  it('offers greeting and hours on every inbox, not only WhatsApp', () => {
+    expect(keysOf(tabContext({ isAWhatsAppChannel: false }))).toContain(
+      'auto-messages'
     );
+    expect(
+      keysOf(tabContext({ inbox: { channel_type: 'Channel::Email' } }))
+    ).toContain('auto-messages');
+  });
+
+  it('names the last tab "Conexão e segurança" when the channel has connection data', () => {
+    const withHealth = tabContext({ healthSectionKey: 'whatsapp-health' });
+    expect(withHealth.tabs.at(-1)).toEqual({
+      key: 'configuration',
+      name: 'INBOX_MGMT.TABS.CONNECTION',
+    });
+  });
+
+  it('adds the pre-chat form on the website chat and the calls tab where there are calls', () => {
+    const keys = keysOf(
+      tabContext({ isAWebWidgetInbox: true, callsTabKey: 'wa-voice-calls' })
+    );
+    expect(keys).toContain('pre-chat-form');
+    expect(keys.at(-1)).toBe('wa-voice-calls');
+  });
+
+  it('lists the sections of the merged tabs, by the old tab keys', () => {
+    const sectionsOf = (key, overrides) => {
+      const context = tabContext(overrides);
+      context.selectedTabKey = key;
+      return Settings.computed.tabSections.call(context).map(item => item.id);
+    };
+
+    expect(sectionsOf('collaborators', { isModuleOn: () => false })).toEqual([
+      'collaborators',
+    ]);
+    expect(sectionsOf('collaborators')).toEqual([
+      'collaborators',
+      'bot-configuration',
+    ]);
+    expect(sectionsOf('auto-messages', { aiAgentsOn: true })).toEqual([
+      'greeting',
+      'business-hours',
+      'away',
+      'ai',
+    ]);
+    expect(
+      sectionsOf('auto-messages', {
+        aiAgentsOn: true,
+        inbox: { channel_type: 'Channel::TwilioVoice' },
+      })
+    ).toEqual(['business-hours']);
+    expect(
+      sectionsOf('configuration', {
+        showConnectionSection: true,
+        healthSectionKey: 'twilio-health',
+      })
+    ).toEqual(['connection', 'twilio-health', 'crm-send-guards']);
+  });
+
+  it('shows a title and a short description on top of each tab', () => {
+    const context = tabContext({ selectedTabIndex: 2 });
+    expect(Settings.computed.tabIntro.call(context)).toEqual({
+      title: 'INBOX_MGMT.TABS.GREETING_AND_HOURS',
+      description: 'INBOX_MGMT.TAB_INTRO.GREETING_AND_HOURS',
+    });
+
+    // Only the safety brakes: that page has its own title.
+    const brakes = tabContext({ selectedTabIndex: 4 });
+    expect(Settings.computed.tabIntro.call(brakes)).toBeNull();
   });
 
   describe('tab opened from the URL', () => {
     const toTabs = keys => keys.map(key => ({ key }));
-    const early = toTabs(['inbox-settings', 'crm-send-guards']);
+    const early = toTabs(['inbox-settings', 'configuration']);
     const complete = toTabs([
       'inbox-settings',
-      'bot-configuration',
-      'crm-send-guards',
+      'collaborators',
+      'wa-voice-calls',
+      'configuration',
     ]);
     const buildContext = tab => ({
       $route: { params: { tab } },
@@ -142,6 +196,7 @@ describe('Inbox Settings', () => {
       selectedTabIndex: 0,
       pendingTabKey: '',
       updateRouteWithoutRefresh: vi.fn(),
+      scrollToSection: vi.fn(),
     });
     const loadFeatures = context => {
       context.tabs = complete;
@@ -150,29 +205,29 @@ describe('Inbox Settings', () => {
     const selectedKey = context => context.tabs[context.selectedTabIndex].key;
 
     it('keeps the same tab when another one is added before it', () => {
-      const context = buildContext('crm-send-guards');
+      const context = buildContext('configuration');
       Settings.methods.setTabFromRouteParam.call(context);
       loadFeatures(context);
 
-      expect(selectedKey(context)).toBe('crm-send-guards');
+      expect(selectedKey(context)).toBe('configuration');
     });
 
     it('opens the tab once it becomes available', () => {
-      const context = buildContext('bot-configuration');
+      const context = buildContext('wa-voice-calls');
       Settings.methods.setTabFromRouteParam.call(context);
       expect(selectedKey(context)).toBe('inbox-settings');
       loadFeatures(context);
 
-      expect(selectedKey(context)).toBe('bot-configuration');
+      expect(selectedKey(context)).toBe('wa-voice-calls');
     });
 
     it('does not override a tab chosen while the others load', () => {
-      const context = buildContext('bot-configuration');
+      const context = buildContext('wa-voice-calls');
       Settings.methods.setTabFromRouteParam.call(context);
       Settings.methods.onTabChange.call(context, 1);
       loadFeatures(context);
 
-      expect(selectedKey(context)).toBe('crm-send-guards');
+      expect(selectedKey(context)).toBe('configuration');
     });
 
     it('goes back to the first tab when the open one is removed', () => {
@@ -180,6 +235,25 @@ describe('Inbox Settings', () => {
       Settings.watch.tabs.call(context, early, complete);
 
       expect(context.selectedTabIndex).toBe(0);
+    });
+
+    it('opens the old address of a merged tab at its section in the new tab', () => {
+      const context = buildContext('crm-send-guards');
+      Settings.methods.setTabFromRouteParam.call(context);
+
+      expect(selectedKey(context)).toBe('configuration');
+      expect(context.updateRouteWithoutRefresh).toHaveBeenCalledWith(1);
+      expect(context.scrollToSection).toHaveBeenCalledWith('crm-send-guards');
+    });
+
+    it('maps every old tab to the tab that has it now', () => {
+      expect(TAB_ALIASES).toEqual({
+        'business-hours': 'auto-messages',
+        'bot-configuration': 'collaborators',
+        'whatsapp-health': 'configuration',
+        'twilio-health': 'configuration',
+        'crm-send-guards': 'configuration',
+      });
     });
   });
 });
