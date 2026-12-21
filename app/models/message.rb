@@ -502,7 +502,7 @@ class Message < ApplicationRecord
     @reopened_conversation = conversation.open? || conversation.pending?
   end
 
-  # Pending means "with the bot", and no bot answers who is in the blacklist.
+  # Pending means "with the bot", and no bot answers who is in the blacklist (nor the AI a contact with the AI blocked).
   def waiting_for_customer?
     conversation.snoozed? || (conversation.pending? && no_bot_answers?)
   end
@@ -531,9 +531,10 @@ class Message < ApplicationRecord
     end
   end
 
-  # What someone in the blacklist writes goes straight to the team.
+  # What someone in the blacklist writes goes straight to the team, and so does
+  # a contact with the AI blocked when only the AI answers in the inbox.
   def no_bot_answers?
-    ContactBlacklist.blocked?(conversation.contact)
+    !conversation.inbox.bot_answers?(conversation.contact)
   end
 
   def reopened_by_contact?

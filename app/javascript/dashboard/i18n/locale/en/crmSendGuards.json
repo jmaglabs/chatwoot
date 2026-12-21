@@ -108,6 +108,7 @@
         "MARKETING_OPTED_OUT": "The customer asked on WhatsApp to stop marketing messages.",
         "ACCOUNT_PAUSED": "Automated sends of the account were paused.",
         "HUMAN_TOOK_OVER": "A person took over the conversation before sending.",
+        "CONTACT_AI_BLOCKED": "The AI is blocked for this contact.",
         "CONVERSATION_CLOSED": "The conversation was resolved or snoozed before sending.",
         "AI_TURNED_OFF": "The inbox had no AI agent any more before sending.",
         "MODULE_DISABLED": "The module that queued it was turned off for the account.",

@@ -30,6 +30,7 @@ module Lgpd::Coverage
     'crm_contact_owners' => KEPT,
     'crm_contact_opt_outs' => 'Fica: a pessoa continua sem receber mensagens automáticas por este contato.',
     'contact_blacklist_entries' => 'Fica: a pessoa continua sem receber nada. Motivo mascarado; telefone e e-mail só como código (hash).',
+    'crm_contact_ai_blocks' => 'Fica: a IA continua sem responder a este contato. Guarda só quem marcou e quando.',
     'whatsapp_marketing_preferences' => KEPT,
     'crm_campaign_recipients' => 'Envios pendentes cancelados.',
     'crm_followup_runs' => 'Em andamento cancelados; estado mascarado.',

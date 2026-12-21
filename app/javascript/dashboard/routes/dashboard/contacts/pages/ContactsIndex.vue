@@ -32,6 +32,7 @@ const PAGE = props.leadsView
         'contacts_dashboard_index',
         'contacts_dashboard_segments_index',
         'contacts_dashboard_labels_index',
+        'contacts_dashboard_ai_blocked',
       ],
       sortSetting: 'contacts_sort_by',
       // Backed by index_contacts_on_account_id_and_last_activity_at
@@ -54,6 +55,10 @@ const total = computed(() => Number(meta.value?.count) || 0);
 
 const activeLabel = computed(() => route.params.label || '');
 const activeSegmentId = computed(() => route.params.segmentId || '');
+// "IA bloqueada" in the sidebar: only the contacts the AI never answers.
+const isAiBlockedView = computed(
+  () => route.name === 'contacts_dashboard_ai_blocked'
+);
 const activeSegment = computed(() =>
   segments.value.find(({ id }) => id === Number(activeSegmentId.value))
 );
@@ -67,6 +72,7 @@ const extraFilters = computed(() => {
   return {
     ...(activeLabel.value && { labels: [activeLabel.value] }),
     ...(props.leadsView && { leads: true }),
+    ...(isAiBlockedView.value && { ai_blocked: true }),
     ...(hasAppliedFilters.value &&
       !activeLabel.value &&
       filterQueryGenerator(appliedFilters.value)),
@@ -115,6 +121,7 @@ const headerTitle = computed(() => {
   if (activeLabel.value) return `#${activeLabel.value}`;
   if (view.search) return t('CONTACTS_LAYOUT.HEADER.SEARCH_TITLE');
   if (props.leadsView) return t('CRM_LEADS.LIST.TITLE');
+  if (isAiBlockedView.value) return t('CONTACT_AI_BLOCK.LIST_TITLE');
   return t('CONTACTS_LAYOUT.HEADER.TITLE');
 });
 
@@ -127,7 +134,11 @@ const emptyMessage = computed(() =>
     : t('CONTACTS_LAYOUT.EMPTY_STATE.LIST_EMPTY_STATE_TITLE')
 );
 const hasNothingYet = computed(
-  () => !canClear.value && !activeSegmentId.value && !activeLabel.value
+  () =>
+    !canClear.value &&
+    !activeSegmentId.value &&
+    !activeLabel.value &&
+    !isAiBlockedView.value
 );
 
 const clearFilters = () => {

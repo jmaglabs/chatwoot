@@ -58,6 +58,7 @@
       "DETAILS": "See details",
       "CASES": "Case | {n} cases",
       "CASES_TITLE": "Case | Cases",
+      "AI_BLOCKED": "AI blocked for this contact",
       "LAST_MESSAGE": "Last customer message",
       "SUMMARY": "AI summary"
     }

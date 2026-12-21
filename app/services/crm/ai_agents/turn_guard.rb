@@ -33,7 +33,9 @@ class Crm::AiAgents::TurnGuard
     return 'already_answered' if already_answered?
     return 'conversation_closed' if closed?
     return Crm::AiAgents::HUMAN_TOOK_OVER if with_people?
-    return ContactBlacklist::CODE if blacklisted?
+
+    refusal = contact_refusal
+    return refusal if refusal
 
     CrmAiAgent.for_conversation(@conversation) ? 'agent_changed' : 'ai_turned_off'
   end
@@ -63,7 +65,19 @@ class Crm::AiAgents::TurnGuard
   end
 
   def not_for_ai?
-    with_people? || blacklisted?
+    with_people? || blacklisted? || ai_blocked?
+  end
+
+  # The team marked this contact so that the AI never answers it.
+  # The team keeps the AI away from this person: blacklist, or "Bloquear IA".
+  def contact_refusal
+    return ContactBlacklist::CODE if blacklisted?
+
+    CrmContactAiBlock::CODE if ai_blocked?
+  end
+
+  def ai_blocked?
+    CrmContactAiBlock.blocked?(@conversation.contact_id)
   end
 
   def blacklisted?

@@ -16,6 +16,7 @@ class ContactMergeAction
       merge_calls
       merge_blacklist
       merge_crm_opt_out
+      merge_crm_ai_block
       merge_whatsapp_marketing_preferences
       merge_crm_lead_mark
       merge_crm_ads_and_deals
@@ -66,6 +67,13 @@ class ContactMergeAction
     return if CrmContactOptOut.opted_out?(@base_contact)
 
     CrmContactOptOut.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
+  end
+
+  # The AI keeps away from the merged contact when it was blocked for either one.
+  def merge_crm_ai_block
+    return if CrmContactAiBlock.blocked?(@base_contact)
+
+    CrmContactAiBlock.where(contact_id: @mergee_contact.id).update(contact_id: @base_contact.id)
   end
 
   # Same for what the customer chose on WhatsApp about marketing messages.

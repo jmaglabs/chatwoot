@@ -50,6 +50,7 @@ const ERROR_CODES = [
   'inbox_disconnected',
   'contact_blocked',
   'contact_blacklisted',
+  'contact_ai_blocked',
   'messaging_window_closed',
   'message_invalid',
   'contact_opted_out',

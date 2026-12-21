@@ -10,6 +10,7 @@
     "MARKS_BADGE": {
       "LEAD": "Lead",
       "NO_AUTOMATED": "Sem automáticas",
+      "AI_BLOCKED": "IA bloqueada",
       "BLACKLIST": "Blacklist"
     },
     "NOT_AVAILABLE": "Indisponível",

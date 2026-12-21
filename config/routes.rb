@@ -426,6 +426,7 @@ Rails.application.routes.draw do
               resources :notes
               resource :blacklist, only: [:show, :create, :destroy]
               resource :crm_opt_out, only: [:show, :create, :destroy]
+              resource :crm_ai_block, only: [:show, :create, :destroy]
               resource :crm_lead, only: [:show, :create, :destroy]
               resource :anonymization, only: [:show, :create]
               get :attachments, to: 'attachments#index'

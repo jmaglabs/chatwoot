@@ -279,6 +279,9 @@
         "WHAT": "Não foi possível criar a mensagem.",
         "DO": "Abra a conversa e responda."
       },
+      "CONTACT_AI_BLOCKED": {
+        "WHAT": "A IA está bloqueada para este contato, então a equipe responde."
+      },
       "HUMAN_TOOK_OVER": {
         "WHAT": "Uma pessoa assumiu a conversa antes da resposta sair, então a IA ficou em silêncio."
       },

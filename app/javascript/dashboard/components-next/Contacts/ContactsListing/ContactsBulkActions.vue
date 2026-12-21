@@ -36,6 +36,16 @@ const moreActions = computed(() => [
           label: t('LISTING.BULK.UNBLOCK'),
           icon: 'i-lucide-circle-check',
         },
+        {
+          key: 'ai_block',
+          label: t('LISTING.BULK.AI_BLOCK'),
+          icon: 'i-lucide-bot-off',
+        },
+        {
+          key: 'ai_unblock',
+          label: t('LISTING.BULK.AI_UNBLOCK'),
+          icon: 'i-lucide-bot',
+        },
       ]
     : []),
 ]);

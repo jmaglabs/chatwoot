@@ -28,8 +28,8 @@ class TwilioVoice::Inbound
     return TwilioVoice::Twiml.reject if contact.blocked?
 
     setup = TwilioVoice::Ai::Setup.new(channel: @channel, conversation: conversation)
-    # Only people talk to who is in the blacklist.
-    return answer_with_ai(contact, conversation, setup) if !ContactBlacklist.blocked?(contact) && ai_ready?(setup)
+    # Only people talk to who is in the blacklist or has the AI blocked.
+    return answer_with_ai(contact, conversation, setup) if ai_may_answer?(contact) && ai_ready?(setup)
 
     call = create_call!(contact, conversation)
     TwilioVoice::Notifier.new(call).ringing!
@@ -38,6 +38,10 @@ class TwilioVoice::Inbound
   end
 
   private
+
+  def ai_may_answer?(contact)
+    !ContactBlacklist.blocked?(contact) && !CrmContactAiBlock.blocked?(contact)
+  end
 
   def inbox
     @channel.inbox

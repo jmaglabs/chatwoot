@@ -423,6 +423,25 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('AI blocked for a contact', () => {
+    it.each([
+      ['ai_block', {}, 'AUDIT_LOGS.CONTACT.AI_BLOCK'],
+      ['ai_block', { source: 'bulk' }, 'AUDIT_LOGS.CONTACT.AI_BLOCK_BULK'],
+      ['ai_unblock', {}, 'AUDIT_LOGS.CONTACT.AI_UNBLOCK'],
+      ['ai_unblock', { source: 'bulk' }, 'AUDIT_LOGS.CONTACT.AI_UNBLOCK_BULK'],
+    ])('describes %s %o', (action, changes, key) => {
+      const item = {
+        auditable_type: 'Contact',
+        auditable_id: 12,
+        action,
+        user_id: 1,
+        audited_changes: changes,
+      };
+
+      expect(generateLogActionKey(item)).toBe(key);
+    });
+  });
+
   describe('anonymization and retention (LGPD)', () => {
     const anonymized = source => ({
       auditable_type: 'Contact',
