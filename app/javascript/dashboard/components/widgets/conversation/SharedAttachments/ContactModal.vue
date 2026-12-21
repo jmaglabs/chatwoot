@@ -96,9 +96,15 @@ const toggle = contact => {
   else if (!isDisabled(contact)) selected.value = [...selected.value, contact];
 };
 
-// An option that would change nothing is not shown.
-const hasEmail = computed(() => selected.value.some(({ email }) => email));
-const hasCompany = computed(() => selected.value.some(companyOf));
+// An option that would change nothing, or that the channel has no place for, is
+// not shown.
+const accepts = extra => !!status.value.contact_extras?.includes(extra);
+const hasEmail = computed(
+  () => accepts('email') && selected.value.some(({ email }) => email)
+);
+const hasCompany = computed(
+  () => accepts('company') && selected.value.some(companyOf)
+);
 
 const previewLines = contact =>
   [

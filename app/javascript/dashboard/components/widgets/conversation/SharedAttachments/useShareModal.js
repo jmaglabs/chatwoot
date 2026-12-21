@@ -16,7 +16,12 @@ export const useShareModal = (props, kind) => {
   const dialogRef = ref(null);
   const isLoading = ref(false);
   const isSending = ref(false);
-  const status = ref({ can_reply: true, kinds: [kind], blocked_reason: null });
+  const status = ref({
+    can_reply: true,
+    kinds: [kind],
+    contact_extras: [],
+    blocked_reason: null,
+  });
 
   const blockedMessage = computed(() => {
     if (!status.value.kinds.includes(kind))

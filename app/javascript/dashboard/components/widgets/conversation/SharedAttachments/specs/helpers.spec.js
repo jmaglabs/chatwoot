@@ -1,4 +1,9 @@
-import { formatCoordinates, mapUrl, parseMapInput } from '../helpers';
+import {
+  formatCoordinates,
+  mapUrl,
+  parseMapInput,
+  shareKindsFor,
+} from '../helpers';
 
 const SE = { latitude: -23.5505, longitude: -46.6333 };
 
@@ -76,4 +81,29 @@ it('shows short coordinates and links to the exact point', () => {
   expect(mapUrl(position)).toBe(
     'https://maps.google.com/?q=-23.55051234567,-46.6'
   );
+});
+
+// Same table as spec/services/shared_attachments_spec.rb.
+it.each([
+  ['Whatsapp', { provider: 'whatsapp_cloud' }, ['location', 'contact']],
+  ['Whatsapp', { provider: 'waha' }, ['location', 'contact']],
+  ['Whatsapp', { provider: 'evolution' }, ['location', 'contact']],
+  ['Whatsapp', { provider: 'uazapi' }, ['location', 'contact']],
+  ['Whatsapp', { provider: 'zapi' }, ['location', 'contact']],
+  ['Telegram', {}, ['location', 'contact']],
+  ['Line', {}, ['location']],
+  ['TwilioSms', { medium: 'whatsapp' }, ['location']],
+  ['Whatsapp', { provider: 'default' }, []],
+  ['TwilioSms', { medium: 'sms' }, []],
+  ['WebWidget', {}, []],
+  ['Email', {}, []],
+  ['Api', {}, []],
+])('offers what %s %o sends natively', (channel, attributes, kinds) => {
+  expect(
+    shareKindsFor({ channel_type: `Channel::${channel}`, ...attributes })
+  ).toEqual(kinds);
+});
+
+it('offers nothing before the inbox is loaded', () => {
+  expect(shareKindsFor(undefined)).toEqual([]);
 });

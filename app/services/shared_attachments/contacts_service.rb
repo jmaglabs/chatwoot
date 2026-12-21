@@ -28,10 +28,10 @@ class SharedAttachments::ContactsService < SharedAttachments::BaseService
   end
 
   def card_for(contact)
-    SharedAttachments::ContactCard.new(contact, email: include?(:include_email), company: include?(:include_company)).attachment
+    SharedAttachments::ContactCard.new(contact, email: include?('email'), company: include?('company')).attachment
   end
 
-  def include?(key)
-    ActiveModel::Type::Boolean.new.cast(@params[key]) == true
+  def include?(extra)
+    contact_extras.include?(extra) && ActiveModel::Type::Boolean.new.cast(@params["include_#{extra}"]) == true
   end
 end

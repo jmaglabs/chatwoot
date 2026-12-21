@@ -84,6 +84,56 @@ RSpec.describe Whatsapp::Qr::Uazapi::Adapter do
 
       expect(read).to have_been_requested
     end
+
+    describe 'location and contact' do
+      let(:message) { create(:message, account: channel.account, inbox: channel.inbox, message_type: :outgoing, content: nil) }
+
+      def shared(attributes)
+        message.attachments.create!(account_id: channel.account_id, **attributes)
+        SharedAttachments::Outgoing.for(message.reload)
+      end
+
+      it 'sends the location with its name and address' do
+        send = stub_request(:post, uazapi('/send/location'))
+               .with(body: { number: '5511977776666', name: 'Loja', address: 'Praça da Sé', latitude: -23.5505, longitude: -46.6333 }.to_json)
+               .to_return(qr_json({ messageid: 'LOC1' }))
+
+        place = shared(file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333,
+                       meta: { 'name' => 'Loja', 'address' => 'Praça da Sé' })
+        expect(adapter.send_location('5511977776666', place)).to eq('LOC1')
+        expect(send).to have_been_requested
+      end
+
+      it 'sends coordinates only' do
+        send = stub_request(:post, uazapi('/send/location'))
+               .with(body: { number: '5511977776666', latitude: -23.5505, longitude: -46.6333 }.to_json)
+               .to_return(qr_json({ messageid: 'LOC1' }))
+
+        adapter.send_location('5511977776666', shared(file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333))
+        expect(send).to have_been_requested
+      end
+
+      it 'sends the contact with only what the agent marked' do
+        send = stub_request(:post, uazapi('/send/contact'))
+               .with(body: { number: '5511977776666', fullName: 'Maria', phoneNumber: '5511988887777' }.to_json)
+               .to_return(qr_json({ messageid: 'LOC1' }))
+
+        adapter.send_contact('5511977776666', shared(file_type: :contact, fallback_title: '+5511988887777', meta: { 'firstName' => 'Maria' }))
+        expect(send).to have_been_requested
+      end
+
+      it 'sends the email and the company' do
+        send = stub_request(:post, uazapi('/send/contact'))
+               .with(body: { number: '5511977776666', fullName: 'Maria Souza Lima', phoneNumber: '5511988887777', organization: 'Padaria Exemplo',
+                             email: 'maria@example.com' }.to_json)
+               .to_return(qr_json({ messageid: 'LOC1' }))
+
+        card = { 'firstName' => 'Maria', 'lastName' => 'Souza Lima', 'waId' => '551188887777', 'email' => 'maria@example.com',
+                 'company' => 'Padaria Exemplo' }
+        adapter.send_contact('5511977776666', shared(file_type: :contact, fallback_title: '+5511988887777', meta: card))
+        expect(send).to have_been_requested
+      end
+    end
   end
 
   describe 'webhooks' do

@@ -21,6 +21,20 @@ describe Line::SendOnLineService do
       end
     end
 
+    it 'sends a location within the limits of LINE' do
+      location = create(:message, message_type: :outgoing, content: nil, conversation: message.conversation)
+      location.attachments.create!(account_id: location.account_id, file_type: :location, coordinates_lat: -23.5, coordinates_long: -46.6,
+                                   meta: { name: 'Loja', address: 'a' * 150 })
+      allow(line_client).to receive(:push_message)
+
+      described_class.new(message: location.reload).perform
+
+      expect(line_client).to have_received(:push_message).with(
+        location.conversation.contact_inbox.source_id,
+        [{ type: 'location', title: 'Loja', address: "#{'a' * 97}...", latitude: -23.5, longitude: -46.6 }]
+      )
+    end
+
     context 'when message send fails without details' do
       let(:error_response) do
         {

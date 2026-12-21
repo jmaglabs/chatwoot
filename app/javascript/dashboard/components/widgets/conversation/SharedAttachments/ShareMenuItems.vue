@@ -2,9 +2,11 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { shareKindsFor } from './helpers';
 
 // "Location" and "Contact" rows of the attachment menu and of the phone "+" menu.
-defineProps({
+const props = defineProps({
+  inbox: { type: Object, default: () => ({}) },
   // The 24-hour window is closed: the rows stay, with the reason.
   disabled: { type: Boolean, default: false },
 });
@@ -14,7 +16,10 @@ const emit = defineEmits(['location', 'contact']);
 const { t } = useI18n();
 const { can } = usePolicy();
 
-const canSeeContacts = computed(() => can('contact_view'));
+// Every channel here sends a location; only some send a contact.
+const canSendContact = computed(
+  () => shareKindsFor(props.inbox).includes('contact') && can('contact_view')
+);
 </script>
 
 <template>
@@ -30,7 +35,7 @@ const canSeeContacts = computed(() => can('contact_view'));
     {{ t('SHARE_IN_CHAT.LOCATION') }}
   </button>
   <button
-    v-if="canSeeContacts"
+    v-if="canSendContact"
     type="button"
     role="menuitem"
     class="reply-tools-menu-item"

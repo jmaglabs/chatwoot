@@ -163,6 +163,16 @@ describe('Location and contact in ReplyBottomPanel', () => {
     wrapper.unmount();
   });
 
+  it('offers only the location where the channel has no contact message', () => {
+    const wrapper = mountPanel({
+      inbox: { channel_type: 'Channel::Line' },
+      compact: false,
+    });
+    expect(wrapper.find('[data-testid="share-location"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="share-contact"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('disables both, with the reason, when the window is closed', () => {
     [true, false].forEach(compact => {
       const wrapper = mountPanel({ ...cloud, compact, isEditorDisabled: true });

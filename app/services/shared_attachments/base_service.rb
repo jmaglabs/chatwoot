@@ -13,13 +13,17 @@ class SharedAttachments::BaseService
   end
 
   def status
-    { can_reply: @conversation.can_reply?, kinds: kinds, blocked_reason: blocked_reason }
+    { can_reply: @conversation.can_reply?, kinds: kinds, contact_extras: contact_extras, blocked_reason: blocked_reason }
   end
 
   private
 
   def kinds
     @kinds ||= SharedAttachments.kinds_for(@conversation.inbox)
+  end
+
+  def contact_extras
+    SharedAttachments.contact_extras_for(@conversation.inbox)
   end
 
   def ensure_sendable!(kind)

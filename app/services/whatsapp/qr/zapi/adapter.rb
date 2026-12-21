@@ -4,6 +4,7 @@
 # Z-API does not sign webhooks: they carry the instance ID, which is checked, and only https
 # webhook URLs are accepted by Z-API.
 class Whatsapp::Qr::Zapi::Adapter < Whatsapp::Qr::BaseAdapter
+  include Whatsapp::Qr::Zapi::LocationAndContact
   include Whatsapp::Qr::Zapi::Reactions
 
   STATUSES = { 'SENT' => 'sent', 'RECEIVED' => 'delivered', 'READ' => 'read', 'PLAYED' => 'read' }.freeze
