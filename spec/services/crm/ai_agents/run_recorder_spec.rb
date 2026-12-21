@@ -340,7 +340,7 @@ RSpec.describe Crm::AiAgents::RunRecorder do
 
       run = CrmAiRun.last
       expect(run).to have_attributes(kind: 'case_reply', outcome: 'replied', problem: nil, crm_ai_agent: agent, input_tokens: 900)
-      expect(step_types(run)).to eq(%w[model reply])
+      expect(step_types(run)).to eq(%w[context model reply])
       expect(delivery(run)).to include(status: 'sent')
     end
 

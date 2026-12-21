@@ -15,6 +15,11 @@ class Crm::AiAgents::GuidedReply
          'guidance in "Guidance from your team". Write now the next message to the customer, following it and going on from ' \
          'where the conversation stopped: do not greet again and do not ask what the customer already said.'.freeze
 
+  # The turn with the rules to write the message again from the guidance (Crm::AiAgents::GuidanceWriting).
+  def self.turn(conversation)
+    "#{TURN}\n\nHow to write it:\n#{Crm::AiAgents::GuidanceWriting.rules(conversation)}"
+  end
+
   def initialize(note)
     @note = note
     @conversation = Conversation.find(note.conversation_id)
@@ -57,7 +62,7 @@ class Crm::AiAgents::GuidedReply
     request = Crm::AiAgents::Prompt.new(agent: agent, context: context, actions: @actions,
                                         guidance: Crm::AiAgents::Guidance.texts(@conversation)).request(history)
     @run.context(agent, history, context)
-    client(agent).chat(**request, prompt: TURN).tap { |result| @run.model_call(agent, result) }
+    client(agent).chat(**request, prompt: self.class.turn(@conversation)).tap { |result| @run.model_call(agent, result) }
   end
 
   # Why this answer must not go out (any more), or nil.
