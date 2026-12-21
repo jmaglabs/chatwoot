@@ -49,11 +49,15 @@ RSpec.describe InboxAutoReplies do
       expect(whatsapp.ai_informs_away?).to be(false)
     end
 
-    it 'is off on a voice inbox, which sends no messages' do
-      voice = create(:channel_twilio_voice, account: account).inbox
+    context 'with a voice inbox' do
+      include_context 'with Twilio voice encryption'
 
-      expect(voice.auto_reply_tab?).to be(false)
-      expect(voice.ai_informs_away?).to be(false)
+      it 'is off, since a voice inbox sends no messages' do
+        voice = create(:channel_twilio_voice, account: account).inbox
+
+        expect(voice.auto_reply_tab?).to be(false)
+        expect(voice.ai_informs_away?).to be(false)
+      end
     end
   end
 
