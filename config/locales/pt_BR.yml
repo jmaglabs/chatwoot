@@ -36,6 +36,9 @@ pt_BR:
         content: 'Mensagem'
         files: 'Anexos'
         visibility: 'Quem pode usar esta resposta'
+    errors:
+      messages:
+        record_invalid: '%{errors}'
   administrate:
     actions:
       confirm: 'Tem certeza?'

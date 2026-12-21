@@ -52,6 +52,15 @@ RSpec.describe 'Sending to who is in the blacklist' do # rubocop:disable RSpec/D
       end.to raise_error(ActiveRecord::RecordInvalid, /#{Regexp.escape(error)}/)
     end
 
+    it 'gives only the reason in Portuguese' do
+      account.update!(locale: 'pt_BR')
+
+      I18n.with_locale(:pt_BR) do
+        expect { conversation.messages.create!(account: account, inbox: inbox, message_type: :outgoing, content: 'Oi', sender: agent) }
+          .to raise_error(ActiveRecord::RecordInvalid, I18n.t('contact_blacklist.errors.message'))
+      end
+    end
+
     it 'does not open a new conversation with a message' do
       inbox_of_contact = conversation.contact_inbox
       other = create(:conversation, account: account, inbox: inbox, contact: contact, contact_inbox: inbox_of_contact)
