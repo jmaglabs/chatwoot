@@ -56,6 +56,10 @@ internal:
       - GET /api/v1/accounts/:account_id/contacts/:contact_id/anonymization
       - POST /api/v1/accounts/:account_id/contacts/:contact_id/anonymization
       - GET /api/v1/accounts/:account_id/lgpd/anonymizations
+  - reason: 'Privacidade (LGPD): retenção automática da conta, usada só pela tela Privacidade (LGPD), só por administradores.'
+    routes:
+      - GET /api/v1/accounts/:account_id/lgpd/retention
+      - PATCH /api/v1/accounts/:account_id/lgpd/retention
   - reason: 'Super Admin: administração da instalação, com login próprio.'
     areas:
       - '/super_admin*'
