@@ -10,6 +10,9 @@ vi.mock('dashboard/composables', () => ({ useTrack: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref(() => ({})),
 }));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: () => true }),
+}));
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {}, query: {} }) }));
 vi.mock('shared/composables/useBranding', () => ({
   useBranding: () => ({ replaceInstallationName: text => text }),

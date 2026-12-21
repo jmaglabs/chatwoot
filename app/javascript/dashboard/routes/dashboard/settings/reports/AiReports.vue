@@ -5,6 +5,8 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { ATTENDANCE_PERMISSIONS } from 'dashboard/constants/permissions';
 import AiReportsAPI from 'dashboard/api/aiReports';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -44,6 +46,7 @@ const ACTIONS = [
 const { t, locale } = useI18n();
 const { accountId, accountScopedRoute } = useAccount();
 const { run, isPending } = useAbortableRequest();
+const { can } = usePolicy();
 
 const days = ref(30);
 const report = ref(null);
@@ -261,6 +264,7 @@ watch([accountId, days], load, { immediate: true });
             {{ t('REPORT_SECTIONS.AI.HANDOFFS.TITLE') }}
           </h2>
           <RouterLink
+            v-if="can(ATTENDANCE_PERMISSIONS)"
             data-testid="ai-open-alerts"
             :to="accountScopedRoute('crm_attendance', {}, { type: 'handoff' })"
             :class="linkClass"
@@ -282,6 +286,7 @@ watch([accountId, days], load, { immediate: true });
             {{ t('REPORT_SECTIONS.AI.ACTIONS.TITLE') }}
           </h2>
           <RouterLink
+            v-if="can(ATTENDANCE_PERMISSIONS)"
             data-testid="ai-open-cases"
             :to="accountScopedRoute('crm_attendance', {}, { type: 'case' })"
             :class="linkClass"

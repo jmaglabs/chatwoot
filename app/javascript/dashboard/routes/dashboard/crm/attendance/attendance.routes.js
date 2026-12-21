@@ -1,3 +1,4 @@
+import { ATTENDANCE_PERMISSIONS, ROLES } from 'dashboard/constants/permissions';
 import { ACTIVITY_TABS, ROUTES as AI_ROUTES } from '../aiAgents/helpers';
 
 export const ATTENDANCE_ROUTE = 'crm_attendance';
@@ -32,7 +33,7 @@ export const routes = [
   {
     path: 'crm/attendance',
     name: ATTENDANCE_ROUTE,
-    meta: { permissions: ['administrator', 'agent', 'custom_role'] },
+    meta: { permissions: [...ROLES, ATTENDANCE_PERMISSIONS] },
     beforeEnter: leaveHistory,
     component: () => import('./CrmAttendancePage.vue'),
   },

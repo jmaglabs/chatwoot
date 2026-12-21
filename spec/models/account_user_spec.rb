@@ -93,6 +93,25 @@ RSpec.describe AccountUser do
     end
   end
 
+  describe '.allowed' do
+    let(:account) { create(:account) }
+    let!(:admin) { create(:user, account: account, role: :administrator).account_users.first }
+    let!(:agent) { create(:user, account: account, role: :agent).account_users.first }
+    let!(:with_role) do
+      custom_role = create(:custom_role, account: account, permissions: %w[conversation_manage report_manage])
+      create(:user, account: account, role: :agent).account_users.first.tap { |item| item.update!(custom_role: custom_role) }
+    end
+
+    it 'gives the same people as allowed?' do
+      expect(account.account_users.allowed('crm_view')).to contain_exactly(admin, agent)
+      expect(account.account_users.allowed('report_manage')).to contain_exactly(admin, with_role)
+      CustomRole::PERMISSIONS.each do |permission|
+        people = account.account_users.select { |item| item.allowed?(permission) }
+        expect(account.account_users.allowed(permission)).to match_array(people)
+      end
+    end
+  end
+
   describe 'live update streams' do
     it 'notifies the open streams of the user when removed from the account' do
       expect { account_user.destroy! }

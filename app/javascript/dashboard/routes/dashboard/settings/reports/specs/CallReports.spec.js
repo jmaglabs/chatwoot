@@ -4,6 +4,10 @@ import { withFullI18n } from 'test-i18n';
 import CallReportsAPI from 'dashboard/api/callReports';
 import CallReports from '../CallReports.vue';
 
+const denied = vi.hoisted(() => new Set());
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
+}));
 vi.mock('dashboard/api/callReports', () => ({ default: { get: vi.fn() } }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -65,7 +69,10 @@ const mountPage = () =>
   });
 
 describe('Calls report', () => {
-  beforeEach(() => CallReportsAPI.get.mockReset());
+  beforeEach(() => {
+    CallReportsAPI.get.mockReset();
+    denied.clear();
+  });
 
   it('leads to the list of all calls', async () => {
     CallReportsAPI.get.mockResolvedValue({ data: report() });
@@ -76,6 +83,15 @@ describe('Calls report', () => {
       .findAllComponents(RouterLinkStub)
       .find(item => item.text() === 'Ver todas as ligações');
     expect(link.props('to')).toMatchObject({ name: 'call_log' });
+  });
+
+  it('does not lead to the list without access to it', async () => {
+    denied.add('call_view');
+    CallReportsAPI.get.mockResolvedValue({ data: report() });
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('Ver todas as ligações');
   });
 
   it('shows volume, unanswered calls, length and the daily chart', async () => {

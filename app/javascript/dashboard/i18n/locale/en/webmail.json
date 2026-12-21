@@ -163,7 +163,7 @@
       "FAILED_REASONS": {
         "NOT_CONFIGURED": {
           "TITLE": "SMTP not configured",
-          "HELP": "This inbox had no outgoing (SMTP) server saved when the message was sent. Set up SMTP in Settings › Inboxes › this inbox › Configuration, then try sending again."
+          "HELP": "This inbox had no outgoing (SMTP) server saved when the message was sent. Set up SMTP in Channels › Connections › this inbox › Configuration, then try sending again."
         },
         "TIMEOUT": {
           "TITLE": "Timed out",

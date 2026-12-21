@@ -28,7 +28,7 @@
       "NONE_CONNECTED": "No inbox yet.",
       "REFRESH": "Refresh list",
       "ALL_CHANNELS": "See all channels",
-      "LATER": "You can connect channels later, in Settings › Inboxes."
+      "LATER": "You can connect channels later, in Channels › Connections."
     },
     "AI": {
       "TITLE": "Turn on AI",
@@ -73,7 +73,7 @@
       "CREATED": "Done: agent {name} created (off), with {facts} fact(s) and {articles} article(s).",
       "OPEN_AGENT": "Open the agent",
       "ERRORS": {
-        "DISABLED": "AI is off for this account. Turn it on in Settings › AI.",
+        "DISABLED": "AI is off for this account. Turn it on in See all in AI › AI settings.",
         "PROVIDER_MISSING": "No AI key saved. Add one in the previous step.",
         "OVER_BUDGET": "The monthly AI limit was reached. Raise the limit or set up the agent yourself.",
         "UNAUTHORIZED": "The provider refused the key. Check the key in the previous step.",
@@ -135,11 +135,11 @@
         "CHANNELS": {
           "TITLE": "Channels: connect where customers talk to you",
           "WHERE": "Channels step › What do you want to connect?",
-          "TEXT": "Click a channel (WhatsApp, website, email and others). It opens in another tab; when you are done, come back and click Refresh list. Each channel becomes an inbox. You can also connect it later in Settings › Inboxes."
+          "TEXT": "Click a channel (WhatsApp, website, email and others). It opens in another tab; when you are done, come back and click Refresh list. Each channel becomes an inbox. You can also connect it later in Channels › Connections."
         },
         "KEY": {
           "TITLE": "AI: add the provider key",
-          "WHERE": "AI step, or Settings › Artificial intelligence",
+          "WHERE": "AI step, or See all in AI › AI settings",
           "TEXT": "Click Add key, paste the API key of your OpenAI, Anthropic or Gemini account and click Save key. The provider charges the cost to that key. Once saved, the screen only shows its last characters."
         },
         "BUDGET": {
@@ -172,7 +172,7 @@
         },
         "INBOX": {
           "TITLE": "Put the agent in an inbox and turn it on",
-          "WHERE": "Settings › Inboxes › open the inbox › Who answers tab",
+          "WHERE": "Channels › Connections › open the inbox › Who answers tab",
           "TEXT": "Choose Internal AI agents and, in Agent or router, your agent. Set the Reply limit per conversation (for example 10) and save it. Then click Turn this agent on: from then on it answers real customers. Start with a quiet inbox. To turn it off, use the On / Off switch in the AI agents list."
         },
         "WATCH": {
