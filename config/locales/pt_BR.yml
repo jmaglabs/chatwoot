@@ -114,6 +114,13 @@ pt_BR:
         balance: '%{consumed} créditos foram usados e %{remaining} créditos ainda estão disponíveis.'
         action: 'Ver uso e adicionar créditos'
   inbox:
+    auto_replies:
+      errors:
+        away_message_long: 'A mensagem de ausência pode ter até %{max} caracteres.'
+        greeting_resend_days_invalid: 'Escolha de 1 a %{max} dias para enviar a saudação de novo.'
+        periods_too_many: 'Cadastre até %{max} períodos de ausência.'
+        period_invalid: 'Preencha o início e o fim de cada período de ausência.'
+        period_end_before_start: 'O fim do período de ausência precisa ser depois do início.'
     reauthorization:
       success: 'Canal reautenticado com sucesso'
       not_required: 'Reautenticação não é necessária para esta caixa de entrada'
@@ -1060,6 +1067,12 @@ pt_BR:
         female: 'voz feminina'
         male: 'voz masculina'
         neutral: 'voz neutra'
+    away:
+      # When the team returns, in the inbox time zone (Saudação e ausência).
+      until: '%{date} às %{time}'
+      # Sent when the AI passes the conversation while the team is away and the inbox has no away message.
+      handoff: 'No momento não temos atendimento humano. Sua mensagem ficou registrada e respondemos assim que a equipe voltar.'
+      handoff_until: 'No momento não temos atendimento humano. Sua mensagem ficou registrada e nossa equipe responde a partir de %{until}.'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: 'Vou confirmar essa informação e já te retorno.'

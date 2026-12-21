@@ -190,7 +190,7 @@ describe MessageTemplates::HookExecutionService do
       # described class gets called in message after commit
       message = create(:message, conversation: conversation, account: conversation.account)
 
-      expect(MessageTemplates::Template::OutOfOffice).to have_received(:new).with(conversation: message.conversation)
+      expect(MessageTemplates::Template::OutOfOffice).to have_received(:new).with(conversation: message.conversation, content: 'We are out of office')
       expect(out_of_office_service).to have_received(:perform)
     end
 
@@ -229,7 +229,7 @@ describe MessageTemplates::HookExecutionService do
 
         create(:message, conversation: conversation, account: conversation.account)
 
-        expect(MessageTemplates::Template::OutOfOffice).to have_received(:new).with(conversation: conversation)
+        expect(MessageTemplates::Template::OutOfOffice).to have_received(:new).with(conversation: conversation, content: 'We are out of office')
         expect(out_of_office_service).to have_received(:perform)
       end
     end

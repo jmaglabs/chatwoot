@@ -93,6 +93,23 @@ describe('Inbox Settings', () => {
     });
   });
 
+  it('offers the greeting and away tab only on WhatsApp inboxes', () => {
+    const keysFor = isAWhatsAppChannel =>
+      Settings.computed.tabs
+        .call({
+          $t: key => key,
+          accountId: 1,
+          inbox: {},
+          isAWhatsAppChannel,
+          isFeatureEnabledonAccount: () => false,
+          isModuleOn: () => true,
+        })
+        .map(tab => tab.key);
+
+    expect(keysFor(true)).toContain('auto-messages');
+    expect(keysFor(false)).not.toContain('auto-messages');
+  });
+
   it('hides the bot tab only when both bot modules are off', () => {
     const keysWith = isModuleOn =>
       Settings.computed.tabs

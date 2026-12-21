@@ -1,5 +1,6 @@
 class MessageTemplates::Template::OutOfOffice
-  pattr_initialize [:conversation!]
+  # content: the away message to send (InboxAutoReplies#human_away); the out of office message of the inbox by default.
+  pattr_initialize [:conversation!, :content]
 
   def self.perform_if_applicable(conversation)
     inbox = conversation.inbox
@@ -24,7 +25,7 @@ class MessageTemplates::Template::OutOfOffice
   delegate :inbox, to: :message
 
   def out_of_office_message_params
-    content = @conversation.inbox&.out_of_office_message
+    content = @content.presence || @conversation.inbox&.out_of_office_message
 
     {
       account_id: @conversation.account_id,

@@ -60,7 +60,8 @@ class Crm::AiAgents::GuidedReply
     context = Crm::Ai::Context.new(conversation: @conversation, agent: agent, query: @customer_text)
     @actions = Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation)
     request = Crm::AiAgents::Prompt.new(agent: agent, context: context, actions: @actions,
-                                        guidance: Crm::AiAgents::Guidance.texts(@conversation)).request(history)
+                                        guidance: Crm::AiAgents::Guidance.texts(@conversation),
+                                        human_away: Crm::AiAgents::HumanAway.prompt_for(@conversation)).request(history)
     @run.context(agent, history, context)
     client(agent).chat(**request, prompt: self.class.turn(@conversation)).tap { |result| @run.model_call(agent, result) }
   end
