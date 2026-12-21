@@ -5,12 +5,12 @@ import CrmAiAPI from 'dashboard/api/crmAi';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import AiActivityPage from '../pages/AiActivityPage.vue';
 
-// Real messages: also proves the block and tab names and help texts exist.
+// Real messages: also proves the tab names and help texts exist.
 withFullI18n();
 // The route is shared: an old page left mounted would react to it.
 enableAutoUnmount(afterEach);
 
-const mocks = vi.hoisted(() => ({ role: 'administrator' }));
+const mocks = vi.hoisted(() => ({ role: 'administrator', dialog: [] }));
 const route = reactive({ name: 'crm_ai_activity', query: {} });
 const router = { replace: vi.fn(), push: vi.fn() };
 
@@ -28,7 +28,7 @@ vi.mock('../../../settings/components/BaseSettingsHeader.vue', () => ({
   default: {
     props: ['title', 'description'],
     template:
-      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="tabs" /></header>',
+      '<header><h1>{{ title }}</h1><p>{{ description }}</p><slot name="tabs" /><slot name="actions" /></header>',
   },
 }));
 vi.mock('../components/AiRunsList.vue', () => ({
@@ -46,11 +46,29 @@ vi.mock('../components/AiAuditReport.vue', () => ({
 vi.mock('../components/AiAuditEvolution.vue', () => ({
   default: { template: '<section data-testid="evolution-stub" />' },
 }));
-vi.mock('../components/AiAuditCriteria.vue', () => ({
-  default: { template: '<section data-testid="criteria-stub" />' },
+vi.mock('../components/AiAuditConversations.vue', () => ({
+  default: {
+    emits: ['configure'],
+    template:
+      '<section data-testid="conversations-stub"><button data-testid="conversations-configure" @click="$emit(\'configure\')" /></section>',
+  },
 }));
-vi.mock('../components/AiAuditSettings.vue', () => ({
-  default: { template: '<section data-testid="settings-stub" />' },
+// The real dialog uses <dialog>.showModal(): the stub says when it opens.
+vi.mock('../components/AiAuditSetupDialog.vue', () => ({
+  default: {
+    props: { setup: Object, error: Boolean },
+    emits: ['close', 'retry', 'changed', 'saved'],
+    methods: {
+      open() {
+        mocks.dialog.push('open');
+      },
+      close() {
+        mocks.dialog.push('close');
+      },
+    },
+    template:
+      '<section data-testid="setup-dialog-stub" :data-ready="String(Boolean(setup))" :data-error="String(error)"><button data-testid="setup-close" @click="$emit(\'close\')" /><button data-testid="setup-retry" @click="$emit(\'retry\')" /></section>',
+  },
 }));
 vi.mock('../../attendance/AttendanceHistory.vue', () => ({
   default: {
@@ -71,18 +89,34 @@ const mountPage = async () => {
   return wrapper;
 };
 
-// Two rows: the blocks (Uso, Auditoria) and the tabs of the open block.
+// One row of tabs; Execuções has a second one (Mensagens / Em segundo plano).
 const rows = wrapper => wrapper.findAll('[role="tablist"]');
-const blockButtons = wrapper => rows(wrapper)[0].findAll('[role="tab"]');
-const tabButtons = wrapper => rows(wrapper)[1].findAll('[role="tab"]');
+const tabButtons = wrapper => rows(wrapper)[0].findAll('[role="tab"]');
+const viewButtons = wrapper => rows(wrapper)[1].findAll('[role="tab"]');
 const selected = buttons => buttons.map(tab => tab.attributes('aria-selected'));
 const shows = (wrapper, name) =>
   wrapper.find(`[data-testid="${name}"]`).exists();
 const help = wrapper => wrapper.get('[data-testid="activity-tab-help"]').text();
+const CLEARED = {
+  dia: undefined,
+  type: undefined,
+  conversation: undefined,
+  de: undefined,
+  ate: undefined,
+  situacao: undefined,
+  pagina: undefined,
+  ver: undefined,
+  tipo: undefined,
+  periodo: undefined,
+  failures: undefined,
+  agent: undefined,
+  days: undefined,
+};
 
 describe('AI usage and audit page', () => {
   beforeEach(() => {
     mocks.role = 'administrator';
+    mocks.dialog = [];
     route.name = 'crm_ai_activity';
     route.query = {};
     router.replace.mockClear();
@@ -99,143 +133,187 @@ describe('AI usage and audit page', () => {
     });
   });
 
-  it('shows the two blocks and opens the runs by default', async () => {
+  it('shows one row of tabs and opens the daily summary by default', async () => {
     const wrapper = await mountPage();
 
     expect(wrapper.get('h1').text()).toBe('AI usage and audit');
-    expect(blockButtons(wrapper).map(button => button.text())).toEqual([
-      'Usage',
-      'Audit',
-    ]);
-    expect(selected(blockButtons(wrapper))).toEqual(['true', 'false']);
+    expect(rows(wrapper)).toHaveLength(1);
     expect(tabButtons(wrapper).map(button => button.text())).toEqual([
+      'Daily summary',
+      'Conversations',
       'Runs',
-      'Background',
-      'Costs and usage',
-    ]);
-    expect(selected(tabButtons(wrapper))).toEqual(['true', 'false', 'false']);
-    // A link to this same page skips the route guard: the page fills ?aba=.
-    expect(router.replace).toHaveBeenCalledWith({
-      query: { aba: 'execucoes' },
-    });
-    expect(shows(wrapper, 'runs-stub')).toBe(true);
-    expect(shows(wrapper, 'costs-stub')).toBe(false);
-    expect(help(wrapper)).toContain('why it failed');
-    // The audit settings load only when the Auditoria block opens.
-    expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
-    expect(shows(wrapper, 'audit-off-notice')).toBe(false);
-  });
-
-  it('opens the costs from the address', async () => {
-    route.query = { aba: 'custos' };
-    const wrapper = await mountPage();
-
-    expect(selected(tabButtons(wrapper))).toEqual(['false', 'false', 'true']);
-    expect(router.replace).not.toHaveBeenCalled();
-    expect(shows(wrapper, 'costs-stub')).toBe(true);
-    expect(shows(wrapper, 'runs-stub')).toBe(false);
-    expect(help(wrapper)).toContain('monthly limit');
-  });
-
-  it('opens the background work from the address', async () => {
-    route.query = { aba: 'segundo-plano' };
-    const wrapper = await mountPage();
-
-    expect(selected(tabButtons(wrapper))).toEqual(['false', 'true', 'false']);
-    expect(shows(wrapper, 'background-stub')).toBe(true);
-    expect(shows(wrapper, 'runs-stub')).toBe(false);
-    expect(shows(wrapper, 'costs-stub')).toBe(false);
-    expect(help(wrapper)).toContain('daily reading of conversations');
-  });
-
-  it('opens the daily report of the audit, and says that it is off', async () => {
-    route.query = { aba: 'relatorio' };
-    const wrapper = await mountPage();
-
-    expect(selected(blockButtons(wrapper))).toEqual(['false', 'true']);
-    expect(tabButtons(wrapper).map(button => button.text())).toEqual([
-      'Daily report',
-      'Criteria',
-      'Evolution',
       'History',
+      'Costs',
     ]);
     expect(selected(tabButtons(wrapper))).toEqual([
       'true',
       'false',
       'false',
       'false',
+      'false',
     ]);
-    expect(shows(wrapper, 'audit-tab-relatorio')).toBe(true);
+    // A link to this same page skips the route guard: the page fills ?aba=.
+    expect(router.replace).toHaveBeenCalledWith({ query: { aba: 'resumo' } });
+    // The report of the day and the evolution, together.
     expect(shows(wrapper, 'report-stub')).toBe(true);
+    expect(shows(wrapper, 'evolution-stub')).toBe(true);
     expect(shows(wrapper, 'runs-stub')).toBe(false);
+    expect(help(wrapper)).toContain('how the scores evolve');
     expect(CrmAiAuditAPI.show).toHaveBeenCalledTimes(1);
     expect(shows(wrapper, 'audit-off-notice')).toBe(true);
+  });
 
-    // The notice opens the criteria.
+  it('opens the audit setup in a dialog, from the button and the address', async () => {
+    route.query = { aba: 'resumo' };
+    const wrapper = await mountPage();
+    expect(mocks.dialog).toEqual(['close']);
+
+    await wrapper.get('[data-testid="audit-configure"]').trigger('click');
+    expect(router.push).toHaveBeenCalledWith({
+      query: { aba: 'resumo', configurar: '1' },
+    });
+    // The off notice opens it too.
+    router.push.mockClear();
     await wrapper
       .get('[data-testid="audit-off-notice"] button')
       .trigger('click');
     expect(router.push).toHaveBeenCalledWith({
-      query: { aba: 'criterios', dia: undefined },
+      query: { aba: 'resumo', configurar: '1' },
+    });
+
+    route.query = { aba: 'resumo', configurar: '1' };
+    await flushPromises();
+    expect(mocks.dialog.at(-1)).toBe('open');
+    const dialog = wrapper.get('[data-testid="setup-dialog-stub"]');
+    expect(dialog.attributes('data-ready')).toBe('true');
+
+    // Closing it takes ?configurar= off the address.
+    await wrapper.get('[data-testid="setup-close"]').trigger('click');
+    expect(router.replace).toHaveBeenLastCalledWith({
+      query: { aba: 'resumo', configurar: undefined },
     });
   });
 
-  it('shows the criteria and the settings, without the notice', async () => {
-    route.query = { aba: 'criterios' };
+  it('loads the setup for the dialog on any tab, and retries', async () => {
+    CrmAiAuditAPI.show.mockRejectedValueOnce(new Error('offline'));
+    route.query = { aba: 'custos', configurar: '1' };
+    const wrapper = await mountPage();
+
+    expect(CrmAiAuditAPI.show).toHaveBeenCalledTimes(1);
+    expect(mocks.dialog).toEqual(['open']);
+    const dialog = wrapper.get('[data-testid="setup-dialog-stub"]');
+    expect(dialog.attributes('data-error')).toBe('true');
+    // The off notice is for the audit tabs only.
+    expect(shows(wrapper, 'audit-off-notice')).toBe(false);
+
+    await wrapper.get('[data-testid="setup-retry"]').trigger('click');
+    await flushPromises();
+    expect(CrmAiAuditAPI.show).toHaveBeenCalledTimes(2);
+    expect(
+      wrapper.get('[data-testid="setup-dialog-stub"]').attributes('data-ready')
+    ).toBe('true');
+  });
+
+  it('does not load the audit setup on the runs or the costs', async () => {
+    route.query = { aba: 'custos' };
     const wrapper = await mountPage();
 
     expect(selected(tabButtons(wrapper))).toEqual([
       'false',
+      'false',
+      'false',
+      'false',
       'true',
-      'false',
-      'false',
     ]);
-    expect(shows(wrapper, 'criteria-stub')).toBe(true);
-    expect(shows(wrapper, 'settings-stub')).toBe(true);
-    expect(shows(wrapper, 'audit-off-notice')).toBe(false);
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(shows(wrapper, 'costs-stub')).toBe(true);
+    expect(help(wrapper)).toContain('monthly limit');
+    expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
   });
 
-  it('offers to try again when the audit settings fail', async () => {
-    CrmAiAuditAPI.show.mockRejectedValueOnce(new Error('offline'));
-    route.query = { aba: 'criterios' };
+  it('lists the conversations of the audit, and their dialog link opens the setup', async () => {
+    route.query = { aba: 'conversas' };
     const wrapper = await mountPage();
 
-    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
-    expect(shows(wrapper, 'criteria-stub')).toBe(false);
-  });
-
-  it('opens a block on its first tab, and drops the day of the report', async () => {
-    route.query = { aba: 'evolucao', dia: '2026-12-19' };
-    const wrapper = await mountPage();
-    expect(shows(wrapper, 'evolution-stub')).toBe(true);
-
-    await blockButtons(wrapper)[0].trigger('click');
+    expect(shows(wrapper, 'conversations-stub')).toBe(true);
+    expect(help(wrapper)).toContain('audited again');
+    expect(shows(wrapper, 'audit-off-notice')).toBe(true);
+    await wrapper
+      .get('[data-testid="conversations-configure"]')
+      .trigger('click');
     expect(router.push).toHaveBeenCalledWith({
-      query: { aba: 'execucoes', dia: undefined },
+      query: { aba: 'conversas', configurar: '1' },
     });
-
-    router.push.mockClear();
-    await blockButtons(wrapper)[1].trigger('click');
-    expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('keeps the chosen tab and the run filters in the address', async () => {
+  it('shows the runs of messages or the background work, by the Show filter', async () => {
     route.query = { aba: 'execucoes', failures: '1' };
     const wrapper = await mountPage();
 
-    await tabButtons(wrapper)[2].trigger('click');
+    expect(viewButtons(wrapper).map(button => button.text())).toEqual([
+      'Messages',
+      'Background',
+    ]);
+    expect(selected(viewButtons(wrapper))).toEqual(['true', 'false']);
+    expect(shows(wrapper, 'runs-stub')).toBe(true);
+    expect(shows(wrapper, 'background-stub')).toBe(false);
+    expect(help(wrapper)).toContain('why it failed');
+
+    // The filters of one view do not go to the other.
+    await viewButtons(wrapper)[1].trigger('click');
+    expect(router.push).toHaveBeenCalledWith({
+      query: { ...CLEARED, aba: 'execucoes', ver: 'segundo-plano' },
+    });
+
+    route.query = { aba: 'execucoes', ver: 'segundo-plano', tipo: 'x' };
+    await flushPromises();
+    expect(selected(viewButtons(wrapper))).toEqual(['false', 'true']);
+    expect(shows(wrapper, 'background-stub')).toBe(true);
+    expect(shows(wrapper, 'runs-stub')).toBe(false);
+    expect(help(wrapper)).toContain('daily reading of conversations');
+
+    router.push.mockClear();
+    await viewButtons(wrapper)[0].trigger('click');
+    expect(router.push).toHaveBeenCalledWith({
+      query: { ...CLEARED, aba: 'execucoes', ver: undefined },
+    });
+  });
+
+  it.each([
+    [
+      { aba: 'segundo-plano', tipo: 'daily_audit' },
+      { aba: 'execucoes', ver: 'segundo-plano', tipo: 'daily_audit' },
+    ],
+    [
+      { aba: 'relatorio', dia: '2026-12-19' },
+      { aba: 'resumo', dia: '2026-12-19' },
+    ],
+    [{ aba: 'evolucao' }, { aba: 'resumo' }],
+    [{ aba: 'criterios' }, { aba: 'resumo', configurar: '1' }],
+    [{ aba: 'nada' }, { aba: 'resumo' }],
+  ])('turns the old tab %o into %o', async (query, fixed) => {
+    route.query = query;
+    await mountPage();
+    expect(router.replace).toHaveBeenCalledWith({ query: fixed });
+  });
+
+  it('keeps the chosen tab in the address, without the filters of the other', async () => {
+    route.query = { aba: 'execucoes', failures: '1' };
+    const wrapper = await mountPage();
+
+    await tabButtons(wrapper)[4].trigger('click');
     // A new history step: Back returns to the other tab.
     expect(router.push).toHaveBeenCalledWith({
-      query: { aba: 'custos', failures: '1' },
+      query: { ...CLEARED, aba: 'custos', configurar: undefined },
     });
     expect(router.replace).not.toHaveBeenCalled();
 
-    route.query = { aba: 'custos', failures: '1' };
+    route.query = { aba: 'custos' };
     await flushPromises();
     expect(shows(wrapper, 'costs-stub')).toBe(true);
 
     router.push.mockClear();
-    await tabButtons(wrapper)[2].trigger('click');
+    await tabButtons(wrapper)[4].trigger('click');
     expect(router.push).not.toHaveBeenCalled();
   });
 
@@ -243,12 +321,12 @@ describe('AI usage and audit page', () => {
     route.query = { aba: 'historico', type: 'case', conversation: '42' };
     const wrapper = await mountPage();
 
-    expect(selected(blockButtons(wrapper))).toEqual(['false', 'true']);
     expect(selected(tabButtons(wrapper))).toEqual([
       'false',
       'false',
       'false',
       'true',
+      'false',
     ]);
     const list = wrapper.get('[data-testid="history-stub"]');
     expect(list.attributes('data-type')).toBe('case');
@@ -277,12 +355,7 @@ describe('AI usage and audit page', () => {
     // Another tab drops the filters of the Histórico.
     await tabButtons(wrapper)[0].trigger('click');
     expect(router.push).toHaveBeenCalledWith({
-      query: {
-        aba: 'relatorio',
-        dia: undefined,
-        type: undefined,
-        conversation: undefined,
-      },
+      query: { ...CLEARED, aba: 'resumo', configurar: undefined },
     });
   });
 
@@ -307,11 +380,11 @@ describe('AI usage and audit page', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it.each(['execucoes', 'custos', 'relatorio', 'criterios', 'historico'])(
+  it.each(['resumo', 'conversas', 'execucoes', 'custos', 'historico'])(
     'shows an attendant only their own summary, also on ?aba=%s',
     async aba => {
       mocks.role = 'agent';
-      route.query = { aba };
+      route.query = { aba, configurar: '1' };
       const wrapper = await mountPage();
 
       expect(wrapper.get('h1').text()).toBe('My audit summary');
@@ -319,7 +392,9 @@ describe('AI usage and audit page', () => {
       expect(shows(wrapper, 'my-summary-stub')).toBe(true);
       expect(shows(wrapper, 'runs-stub')).toBe(false);
       expect(shows(wrapper, 'costs-stub')).toBe(false);
-      expect(shows(wrapper, 'criteria-stub')).toBe(false);
+      expect(shows(wrapper, 'conversations-stub')).toBe(false);
+      expect(shows(wrapper, 'setup-dialog-stub')).toBe(false);
+      expect(shows(wrapper, 'audit-configure')).toBe(false);
       expect(shows(wrapper, 'history-stub')).toBe(false);
       expect(CrmAiAuditAPI.show).not.toHaveBeenCalled();
       expect(router.replace).not.toHaveBeenCalled();

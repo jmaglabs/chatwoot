@@ -6,10 +6,9 @@ import {
   MCP_SECTION_ID,
   OLD_TAB_ROUTES,
   ROUTES,
-  activityTab,
+  activityQuery,
   knowledgeTab,
 } from './helpers';
-import { AUDIT_TABS, auditTab } from './audit';
 
 const administrators = {
   permissions: ['administrator'],
@@ -46,7 +45,15 @@ const keepTab = tabOf => to => {
   };
 };
 export const keepKnowledgeTab = keepTab(knowledgeTab);
-export const keepActivityTab = keepTab(activityTab);
+// Uso e auditoria da IA also turns a tab of before into the new one (the
+// criteria open the audit dialog, Em segundo plano is a view of Execuções).
+export const keepActivityTab = to => {
+  const query = activityQuery(to.query);
+  if (Object.keys(query).every(key => query[key] === to.query?.[key])) {
+    return true;
+  }
+  return { name: to.name, params: to.params, query, hash: to.hash };
+};
 
 // An old page that became a tab: its address opens the tab, with its filters.
 const toTab = (name, aba) => to => ({
@@ -147,8 +154,8 @@ export const routes = [
     }),
   },
   {
-    // Uso e auditoria da IA: runs, background work and costs, then the daily
-    // audit (report, criteria, evolution). Administrators see every tab; an
+    // Uso e auditoria da IA: the daily audit (Resumo do dia, Conversas), the
+    // runs, the Histórico and the costs. Administrators see every tab; an
     // attendant sees only their own audit summary, when the administrator
     // shares it (the page decides, the API checks again).
     path: 'ai-activity',
@@ -161,26 +168,33 @@ export const routes = [
     component: () => import('./pages/AiActivityPage.vue'),
   },
   {
-    // Auditoria da IA had its own page: it is the Auditoria block of the page
-    // above now. Saved links keep their tab and the day (?dia=). The meta is
-    // for the command bar only (a redirect has no guard of its own).
+    // Auditoria da IA had its own page: it is in the tabs of the page above
+    // now. Saved links keep their tab and the day (?dia=). The meta is for the
+    // command bar only (a redirect has no guard of its own).
     path: 'ai-audit',
     name: ROUTES.AUDIT,
     meta: administrators,
     redirect: to => ({
       name: ROUTES.ACTIVITY,
       params: to.params,
-      query: { ...to.query, aba: auditTab(to.query) },
+      query: activityQuery(to.query),
       hash: to.hash,
     }),
   },
   {
-    // Histórico was a tab of Atendimento: it is in the Auditoria block now.
+    // The conversations of a period and their audit (command bar only).
+    path: 'ai-audit/conversations',
+    name: ROUTES.AUDIT_CONVERSATIONS,
+    meta: administrators,
+    redirect: toTab(ROUTES.ACTIVITY, ACTIVITY_TABS.CONVERSATIONS),
+  },
+  {
+    // Histórico was a tab of Atendimento: it is a tab of the page above now.
     // The address is for the command bar (administrators only).
     path: 'ai-history',
     name: ROUTES.HISTORY,
     meta: administrators,
-    redirect: toTab(ROUTES.ACTIVITY, AUDIT_TABS.HISTORY),
+    redirect: toTab(ROUTES.ACTIVITY, ACTIVITY_TABS.HISTORY),
   },
   {
     // Runs and costs had a page each: they are tabs of the page above now. Links

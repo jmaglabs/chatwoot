@@ -1,4 +1,4 @@
-// Texts of Uso da IA > Em segundo plano, by kind. Literal keys only (no
+// Texts of Execuções > Em segundo plano, by kind. Literal keys only (no
 // dynamic i18n keys); an unknown kind (a newer image) gets a generic text.
 export const KNOWLEDGE_KINDS = ['self_learning', 'instruction_coach'];
 
@@ -9,6 +9,7 @@ const KIND_NAMES = {
   self_learning: t => t('CRM_AI_BACKGROUND.KINDS.SELF_LEARNING'),
   instruction_coach: t => t('CRM_AI_BACKGROUND.KINDS.INSTRUCTION_COACH'),
   daily_audit: t => t('CRM_AI_BACKGROUND.KINDS.DAILY_AUDIT'),
+  audit_on_demand: t => t('CRM_AI_BACKGROUND.KINDS.AUDIT_ON_DEMAND'),
   web_search: t => t('CRM_AI_BACKGROUND.KINDS.WEB_SEARCH'),
   conversation_classifier: t =>
     t('CRM_AI_BACKGROUND.KINDS.CONVERSATION_CLASSIFIER'),
@@ -29,6 +30,8 @@ const RUN_SUMMARIES = {
   instruction_coach: (t, row) =>
     `${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.REVIEWED', row.items_processed)} ${plural(t, 'CRM_AI_BACKGROUND.SUMMARY.INSTRUCTIONS', row.items_created)}`,
   daily_audit: (t, row) =>
+    plural(t, 'CRM_AI_BACKGROUND.SUMMARY.AUDITED', row.items_processed),
+  audit_on_demand: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.AUDITED', row.items_processed),
   web_search: (t, row) =>
     plural(t, 'CRM_AI_BACKGROUND.SUMMARY.SEARCHED', row.items_processed),

@@ -1,19 +1,26 @@
 {
   "CRM_AI_ACTIVITY": {
     "PAGE_TITLE": "AI usage and audit",
-    "INTRO": "What the AI did in conversations, what it cost, the daily audit of the service and the history of what it passed to the team.",
-    "GROUPS": {
-      "USAGE": "Usage",
-      "AUDIT": "Audit"
-    },
+    "INTRO": "The audit of the service, what the AI did in conversations and in the background, the history of what it passed to the team and what it cost.",
+    "CONFIGURE": "Set up the audit",
     "TABS": {
+      "SUMMARY": "Daily summary",
+      "CONVERSATIONS": "Conversations",
       "RUNS": "Runs",
-      "BACKGROUND": "Background",
-      "COSTS": "Costs and usage"
+      "HISTORY": "History",
+      "COSTS": "Costs"
+    },
+    "RUN_VIEWS": {
+      "LABEL": "Show",
+      "MESSAGES": "Messages",
+      "BACKGROUND": "Background"
     },
     "HELP": {
+      "SUMMARY": "The overall score of the day, each criterion, each attendant with tips to improve, the conversations with a low score and how the scores evolve.",
+      "CONVERSATIONS": "The conversations answered from a date on and the audit of each one. Audit the ones without an audit or mark one to be audited again.",
       "RUNS": "What the AI did with each customer message, why it failed and what to do. Conversations a person already had are not here.",
-      "BACKGROUND": "AI work that is not a customer reply: the daily reading of conversations for learnings, reviews, classifications and suggestions. With start, end, items, tokens and cost.",
+      "BACKGROUND": "AI work that is not a customer reply: the daily reading of conversations for learnings, reviews, audits, classifications and suggestions. With start, end, items, tokens and cost.",
+      "HISTORY": "What the AI passed to the team and is over: conversations given back to the AI, solved cases and closed spending alerts, with the link of each conversation.",
       "COSTS": "How much the AI spent this month, the latest calls and an optional monthly limit."
     }
   },
@@ -363,6 +370,7 @@
       "SELF_LEARNING": "Reading conversations for learnings",
       "INSTRUCTION_COACH": "Review of what the AI could not solve",
       "DAILY_AUDIT": "Service audit",
+      "AUDIT_ON_DEMAND": "Audit of a period",
       "WEB_SEARCH": "Web searches",
       "CONVERSATION_CLASSIFIER": "Conversation label and priority",
       "CLASSIFY_REPLY": "Follow-up replies",

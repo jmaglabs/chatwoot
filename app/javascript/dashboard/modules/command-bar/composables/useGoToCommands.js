@@ -165,7 +165,7 @@ const GO_TO_COMMANDS = [
     routeName: 'crm_ai_usage',
   },
   {
-    // Old address of Auditoria da IA: opens the daily report tab of Uso e
+    // Old address of Auditoria da IA: opens the Resumo do dia tab of Uso e
     // auditoria da IA. Administrators only (the route meta says so).
     id: 'goto_ai_audit',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_AUDIT',
@@ -174,8 +174,17 @@ const GO_TO_COMMANDS = [
     routeName: 'crm_ai_audit',
   },
   {
-    // Histórico (it was a tab of Atendimento): the Auditoria block of Uso e
-    // auditoria da IA. Administrators only (the route meta says so).
+    // The conversations of a period and their audit, to audit the ones
+    // without one. Administrators only (the route meta says so).
+    id: 'goto_ai_audit_conversations',
+    title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_AUDIT_CONVERSATIONS',
+    section: SECTION_AI,
+    icon: 'i-lucide-list-todo',
+    routeName: 'crm_ai_audit_conversations',
+  },
+  {
+    // Histórico (it was a tab of Atendimento): a tab of Uso e auditoria da
+    // IA. Administrators only (the route meta says so).
     id: 'goto_ai_history',
     title: 'COMMAND_BAR.COMMANDS.GO_TO_AI_HISTORY',
     section: SECTION_AI,

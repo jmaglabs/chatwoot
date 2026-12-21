@@ -6,7 +6,12 @@
 #   - calls of that day (WhatsApp and Twilio), handled by people. A WhatsApp
 #     call with a transcript is read like a conversation; any other call only
 #     gives its data: direction, status, duration, missed and called back.
-# Skips what already has a review that day, so a second run never repeats work.
+# Skips what already has a review that day, so a second run never repeats work,
+# except a review an administrator marked to be rated again.
+#
+# only: conversation ids an administrator picked (Auditoria da IA > Conversas):
+# just those conversations, whatever the inboxes and the audience chosen for
+# the daily audit, and no calls.
 class Crm::Ai::AuditSubjects
   Subject = Struct.new(:record, :channel, :handled_by, :agent_id, :crm_ai_agent, :conversation, :lines, :call_data,
                        keyword_init: true)
@@ -18,10 +23,11 @@ class Crm::Ai::AuditSubjects
   MAX_CONVERSATIONS = 500
   MAX_CALLS = 200
 
-  def initialize(account, setting, date)
+  def initialize(account, setting, date, only: nil)
     @account = account
     @setting = setting
     @date = date
+    @only = only
   end
 
   def range
@@ -32,12 +38,13 @@ class Crm::Ai::AuditSubjects
   def conversations
     scope = @account.conversations.where(id: day_replies.select(:conversation_id))
                     .where.not(id: reviewed_ids(Conversation.name))
-    scope = scope.where(inbox_id: @setting.inbox_ids) if @setting.inbox_ids.present?
+    scope = scope.where(id: @only) if @only
+    scope = scope.where(inbox_id: @setting.inbox_ids) if @only.nil? && @setting.inbox_ids.present?
     scope.reorder(:id).limit(MAX_CONVERSATIONS).each.lazy.filter_map { |conversation| conversation_subject(conversation) }
   end
 
   def calls
-    return [] unless @setting.include_calls? && @setting.rates_humans?
+    return [] unless @only.nil? && @setting.include_calls? && @setting.rates_humans?
 
     CALL_MODELS.flat_map { |model| day_calls(model).to_a }.first(MAX_CALLS).map { |call| call_subject(call) }
   end
@@ -50,7 +57,7 @@ class Crm::Ai::AuditSubjects
   end
 
   def reviewed_ids(type)
-    CrmAiAuditReview.where(account_id: @account.id, report_date: @date, subject_type: type).select(:subject_id)
+    CrmAiAuditReview.where(account_id: @account.id, report_date: @date, subject_type: type).settled.select(:subject_id)
   end
 
   def conversation_subject(conversation)
@@ -63,14 +70,14 @@ class Crm::Ai::AuditSubjects
   end
 
   def human_subject(conversation, messages, human)
-    return unless @setting.rates_humans?
+    return unless @only || @setting.rates_humans?
 
     Subject.new(record: conversation, channel: 'conversation', handled_by: 'human', agent_id: human.sender_id,
                 conversation: conversation, lines: lines(messages))
   end
 
   def ai_subject(conversation, messages, replies)
-    return unless @setting.rates_ai?
+    return unless @only || @setting.rates_ai?
 
     bot = replies.find { |message| message.sender_type == 'AgentBot' }
     agent = bot && CrmAiAgent.find_by(account_id: @account.id, agent_bot_id: bot.sender_id)

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_27_160000) do
+ActiveRecord::Schema[7.1].define(version: 2027_01_27_170000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1524,6 +1524,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_27_160000) do
     t.string "excerpt", limit: 300
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "reaudit_requested_at"
     t.index ["account_id", "agent_id", "report_date"], name: "index_crm_ai_audit_reviews_on_agent_day"
     t.index ["account_id", "report_date", "subject_type", "subject_id"], name: "index_crm_ai_audit_reviews_on_subject_day", unique: true
   end
