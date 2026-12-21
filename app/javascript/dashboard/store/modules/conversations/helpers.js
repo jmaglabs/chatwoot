@@ -38,6 +38,11 @@ export const findPendingMessageIndex = (chat, message) => {
   );
 };
 
+export const findMessage = (state, conversationId, messageId) =>
+  state.allConversations
+    .find(chat => chat.id === conversationId)
+    ?.messages?.find(message => message.id === messageId);
+
 export const filterByStatus = (chatStatus, filterStatus) =>
   filterStatus === 'all' ? true : chatStatus === filterStatus;
 

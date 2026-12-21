@@ -4,6 +4,8 @@
 # Z-API does not sign webhooks: they carry the instance ID, which is checked, and only https
 # webhook URLs are accepted by Z-API.
 class Whatsapp::Qr::Zapi::Adapter < Whatsapp::Qr::BaseAdapter
+  include Whatsapp::Qr::Zapi::Reactions
+
   STATUSES = { 'SENT' => 'sent', 'RECEIVED' => 'delivered', 'READ' => 'read', 'PLAYED' => 'read' }.freeze
   MEDIA = {
     'image' => %w[imageUrl image], 'video' => %w[videoUrl video], 'audio' => %w[audioUrl audio],
@@ -87,7 +89,7 @@ class Whatsapp::Qr::Zapi::Adapter < Whatsapp::Qr::BaseAdapter
 
   def events(payload)
     case payload['type'].to_s
-    when 'ReceivedCallback' then [message_event(payload)].compact
+    when 'ReceivedCallback' then [payload['reaction'].present? ? reaction_event(payload) : message_event(payload)].compact
     when 'MessageStatusCallback' then [status_event(payload)].compact
     when 'DeliveryCallback' then [delivery_event(payload)].compact
     when 'ConnectedCallback' then [{ 'type' => 'connection', 'status' => 'WORKING', 'me_phone' => phone_from(payload['phone']) }.compact]
@@ -164,10 +166,10 @@ class Whatsapp::Qr::Zapi::Adapter < Whatsapp::Qr::BaseAdapter
     }.compact
   end
 
-  # Groups, channels, broadcasts, reactions and the echo of our own API sends.
+  # Groups, channels, broadcasts and the echo of our own API sends.
   def skipped?(payload)
     payload['messageId'].blank? || payload['isGroup'] == true || payload['isNewsletter'] == true || payload['broadcast'] == true ||
-      payload['reaction'].present? || (payload['fromMe'] == true && payload['fromApi'] == true)
+      (payload['fromMe'] == true && payload['fromApi'] == true)
   end
 
   def contact_chat(payload)

@@ -16,7 +16,7 @@
     "KEYPAD": "Keypad",
     "HIDE_KEYPAD": "Hide keypad",
     "END": "End",
-    "OPEN_CONVERSATION": "Open conversation",
+    "OPEN_DETAILS": "Call details",
     "ERRORS": {
       "MIC_BLOCKED": "Allow the microphone in your browser to make and answer calls.",
       "MIC_MISSING": "No microphone found on this device.",

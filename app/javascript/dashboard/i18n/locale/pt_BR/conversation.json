@@ -517,6 +517,17 @@
       "REMOVE": "Excluir",
       "ASSIGN": "Atribuir"
     },
+    "REACTIONS": {
+      "REACT": "Reagir",
+      "MORE": "Mais emojis",
+      "OPTION": "Reagir com {emoji}",
+      "REMOVE": "Remover a reação {emoji}",
+      "CHANGE": "{who}. Clique para trocar ou remover",
+      "BY_CUSTOMER": "Reação do cliente",
+      "BY_COMPANY": "Reação da sua empresa",
+      "BY_USER": "Reação de {name}",
+      "ERROR": "Não foi possível enviar a reação. Tente novamente."
+    },
     "CONTEXT_MENU": {
       "COPY": "Copiar",
       "REPLY_TO": "Responder mensagem",

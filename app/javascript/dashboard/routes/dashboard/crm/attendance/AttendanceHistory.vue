@@ -71,6 +71,14 @@ const reasonLabel = row =>
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
   t(`CRM_AI_AGENTS.REASONS.${row.reason.toUpperCase()}`);
 
+const typeLabel = row => {
+  if (row.kind === 'case') return t('CRM_ALERTS.TYPES.CASE');
+  // A person took the conversation: the AI passed nothing on.
+  return row.reason === 'manual'
+    ? t('CRM_ATTENDANCE.CARD.WITH_TEAM')
+    : t('CRM_ALERTS.TYPES.HANDOFF');
+};
+
 const statusLine = row => {
   if (row.kind === 'case') {
     return t('CRM_ALERTS.CASE_RESOLVED', { date: formatDate(row.resolved_at) });
@@ -229,11 +237,7 @@ defineExpose({ refresh: () => load({ quiet: true }) });
             <span
               class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
             >
-              {{
-                row.kind === 'case'
-                  ? t('CRM_ALERTS.TYPES.CASE')
-                  : t('CRM_ALERTS.TYPES.HANDOFF')
-              }}
+              {{ typeLabel(row) }}
             </span>
           </div>
           <span class="text-xs break-words text-n-slate-11">

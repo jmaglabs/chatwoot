@@ -19,7 +19,7 @@ class Api::V1::Accounts::Webmail::ThreadsController < Api::V1::Accounts::Webmail
     @row = ::Webmail::ThreadRowsLoader.new(conversations: [@thread], user: current_user).perform.first
     @messages = @thread.messages
                        .where.not(message_type: :activity)
-                       .includes(:conversation, :sender, attachments: { file_attachment: :blob })
+                       .includes(:conversation, :sender, reactions: :user, attachments: { file_attachment: :blob })
                        .reorder(Arel.sql("#{::Webmail::MailDate::MESSAGE_SQL} DESC, messages.id DESC"))
                        .limit(MAX_THREAD_MESSAGES)
                        .to_a.reverse

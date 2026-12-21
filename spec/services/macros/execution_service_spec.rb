@@ -125,6 +125,7 @@ RSpec.describe Macros::ExecutionService, type: :service do
         message = Message.last
         expect(message.content).to eq('Test message')
         expect(message.private).to be(false)
+        expect(message.content_attributes).not_to have_key('macro_run_id')
       end
     end
 

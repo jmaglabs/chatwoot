@@ -46,7 +46,7 @@ describe('notificationTarget', () => {
     });
   });
 
-  it('opens the other notices of a phone call in its conversation, in "Ligações"', () => {
+  it('opens the other notices of a phone call in the window of the call, in "Ligações"', () => {
     const mention = notification({
       notificationType: 'conversation_mention',
       primaryActor: { id: 12, inboxId: 5, channel: 'Channel::TwilioVoice' },
@@ -55,9 +55,9 @@ describe('notificationTarget', () => {
     });
 
     expect(notificationTarget(mention, 1)).toEqual({
-      name: 'call_conversation',
-      params: { accountId: 1, conversation_id: '12' },
-      query: { messageId: '55' },
+      name: 'call_log',
+      params: { accountId: 1 },
+      query: { conversation: '12', messageId: '55' },
     });
   });
 

@@ -146,7 +146,7 @@ class DataExports::Person::Archive # rubocop:disable Metrics/ClassLength
 
   def write_messages(json, messages, done = nil)
     first = true
-    messages.includes(:sender, :inbox, attachments: { file_attachment: :blob })
+    messages.includes(:sender, :inbox, :reactions, attachments: { file_attachment: :blob })
             .find_in_batches(cursor: [:created_at, :id], batch_size: BATCH_SIZE) do |batch|
       batch.each do |message|
         row = message_row(message).to_h(attachment_rows(message))

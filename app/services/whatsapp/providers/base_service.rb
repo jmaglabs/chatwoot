@@ -33,6 +33,22 @@ class Whatsapp::Providers::BaseService
     false
   end
 
+  # Emoji reactions of the team. A provider that has them also implements
+  # send_reaction(identifier, message_id, emoji): see WhatsappCloudReaction.
+  def supports_reactions?
+    false
+  end
+
+  # WhatsApp does not deliver a reaction to an older message.
+  def reaction_max_age
+    30.days
+  end
+
+  # Whether the provider says later, by webhook, if the reaction was sent.
+  def reaction_status_by_webhook?
+    false
+  end
+
   def validate_provider_config
     raise 'Overwrite this method in child class'
   end
