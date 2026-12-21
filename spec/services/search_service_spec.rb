@@ -91,6 +91,22 @@ describe SearchService do
       end
     end
 
+    context 'when the match is in a phone inbox' do
+      include_context 'with Twilio voice encryption'
+
+      it 'leaves the conversations and messages of calls to the Ligações page' do
+        phone_inbox = create(:channel_twilio_voice, account: account).inbox
+        create(:inbox_member, user: user, inbox: phone_inbox)
+        phone = create(:conversation, contact: harry, inbox: phone_inbox, account: account)
+        create(:message, account: account, inbox: phone_inbox, conversation: phone, content: 'Harry Potter by phone')
+
+        result = described_class.new(current_user: user, current_account: account, params: { q: 'Harry' }, search_type: 'all').perform
+
+        expect(result[:conversations].map(&:id)).to contain_exactly(conversation.id)
+        expect(result[:messages].map(&:inbox_id).uniq).to eq([inbox.id])
+      end
+    end
+
     context 'when message search' do
       let!(:message2) { create(:message, account: account, inbox: inbox, content: 'harry is cool') }
 

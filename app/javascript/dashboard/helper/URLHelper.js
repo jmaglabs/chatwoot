@@ -66,6 +66,7 @@ export const conversationListPageURL = ({
       unattended: 'unattended/conversations',
       webmail: 'webmail',
       whatsapp_window: 'whatsapp-window/conversations',
+      calls: 'calls',
     };
     url = `accounts/${accountId}/${urlMap[conversationType]}`;
   }

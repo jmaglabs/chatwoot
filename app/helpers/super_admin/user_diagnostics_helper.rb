@@ -13,10 +13,9 @@ module SuperAdmin::UserDiagnosticsHelper
     conversation_reminder
     support_case_opened
     support_case_stale
+    voice_call_missed
   ].freeze
-  # Enum values kept only so old rows stay readable; nothing produces them anymore.
-  RETIRED_PUSH_TYPES = %i[voice_call_missed].freeze
-  PUSH_NOTIFICATION_TYPES = ((PUSH_TYPE_ORDER + Notification::NOTIFICATION_TYPES.keys).uniq - RETIRED_PUSH_TYPES).freeze
+  PUSH_NOTIFICATION_TYPES = (PUSH_TYPE_ORDER + Notification::NOTIFICATION_TYPES.keys).uniq.freeze
   # Available only on accounts with the SLA feature.
   SLA_PUSH_TYPES = %i[sla_missed_first_response sla_missed_next_response sla_missed_resolution].freeze
   # Subscription attributes rendered on the page. Excludes push_token, device_id and web push keys.

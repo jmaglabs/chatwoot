@@ -92,6 +92,11 @@ pt_BR:
     support_case_stale:
       subject: 'Caso sem resposta na conversa #%{display_id}: %{title}'
       intro: 'Um caso da conversa #%{display_id} em %{inbox_name} ainda espera a equipe. O cliente aguarda a resposta.'
+    voice_call_missed:
+      subject: 'Ligação perdida #%{display_id} em %{inbox_name}'
+      greeting: 'Olá, %{agent}!'
+      intro: 'Ninguém atendeu a ligação #%{display_id} em %{inbox_name}. Ela está em Ligações, esperando alguém retornar.'
+      action: 'Abrir a ligação'
     data_export:
       subject: 'Sua exportação de %{type} está pronta'
       types:
@@ -507,7 +512,7 @@ pt_BR:
       sla_missed_first_response: 'Meta de SLA de Primeira Resposta não alcançada para a conversa (#%{display_id})'
       sla_missed_next_response: 'Meta de SLA de Próxima Resposta não alcançada para a conversa (#%{display_id})'
       sla_missed_resolution: 'Meta de SLA de Resolução não alcançada para a conversa (#%{display_id})'
-      voice_call_missed: 'Chamada perdida · %{inbox_name}'
+      voice_call_missed: 'Ligação perdida · %{inbox_name}'
       conversation_reminder: 'Lembrete da conversa #%{display_id}'
       support_case_opened: 'Novo caso na conversa #%{display_id}'
       support_case_stale: 'Caso sem resposta na conversa #%{display_id}'
@@ -2412,7 +2417,7 @@ pt_BR:
         sla_missed_first_response: 'Uma conversa perde o SLA de primeira resposta'
         sla_missed_next_response: 'Uma conversa perde o SLA da próxima resposta'
         sla_missed_resolution: 'Uma conversa perde o SLA de resolução'
-        voice_call_missed: 'Uma chamada que tocou para o usuário foi perdida'
+        voice_call_missed: 'Uma ligação da caixa do usuário fica sem resposta'
         conversation_reminder: 'Um lembrete de conversa venceu'
         support_case_opened: 'A IA abre um caso para a equipe'
         support_case_stale: 'Um caso espera a equipe sem resposta'

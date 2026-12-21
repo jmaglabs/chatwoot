@@ -31,6 +31,36 @@ describe('notificationTarget', () => {
     });
   });
 
+  it('opens a missed call in "Ligações", at that call', () => {
+    const missed = notification({
+      notificationType: 'voice_call_missed',
+      primaryActor: { id: 12, inboxId: 5, channel: 'Channel::TwilioVoice' },
+      secondaryActorType: 'TwilioVoiceCall',
+      secondaryActor: { id: 90, displayId: 31 },
+    });
+
+    expect(notificationTarget(missed, 1)).toEqual({
+      name: 'call_log',
+      params: { accountId: 1 },
+      query: { search: '#31' },
+    });
+  });
+
+  it('opens the other notices of a phone call in its conversation, in "Ligações"', () => {
+    const mention = notification({
+      notificationType: 'conversation_mention',
+      primaryActor: { id: 12, inboxId: 5, channel: 'Channel::TwilioVoice' },
+      secondaryActorType: 'Message',
+      secondaryActor: { id: 55 },
+    });
+
+    expect(notificationTarget(mention, 1)).toEqual({
+      name: 'call_conversation',
+      params: { accountId: 1, conversation_id: '12' },
+      query: { messageId: '55' },
+    });
+  });
+
   it('scrolls the conversation to the note of a mention', () => {
     const mention = notification({
       notificationType: 'conversation_mention',
