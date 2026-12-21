@@ -28,6 +28,11 @@ export const recheckBlacklist = async contactId => {
   }
 };
 
+// What the screen already knows, without asking the server: for parts that
+// repeat many times, such as each message.
+export const isKnownBlacklisted = contactId =>
+  !!statuses[contactId]?.blacklisted;
+
 export const addToBlacklist = async (contactId, reason) => {
   const { data } = await ContactBlacklistAPI.addContact(contactId, reason);
   return save(contactId, data);

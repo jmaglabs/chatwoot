@@ -42,6 +42,12 @@ class WebhookListener < BaseListener
     deliver_webhook_payloads(payload, inbox)
   end
 
+  # Only the account webhooks that turned this event on.
+  def message_reaction_updated(event)
+    message, account = extract_message_and_account(event)
+    deliver_account_webhooks(MessageReactions::WebhookPayload.new(message: message, change: event.data[:change]).perform, account)
+  end
+
   def webwidget_triggered(event)
     contact_inbox = event.data[:contact_inbox]
     inbox = contact_inbox.inbox

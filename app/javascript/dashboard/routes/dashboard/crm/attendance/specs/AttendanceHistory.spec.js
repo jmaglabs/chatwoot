@@ -119,6 +119,16 @@ describe('Histórico', () => {
     );
   });
 
+  it('does not say the AI passed on what a person took over', async () => {
+    CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+      data: { payload: [released({ reason: 'manual' })] },
+    });
+    const [, row] = rowsOf(await mountHistory());
+
+    expect(row.text()).toContain('CRM_ATTENDANCE.CARD.WITH_TEAM');
+    expect(row.text()).not.toContain('CRM_ALERTS.TYPES.HANDOFF');
+  });
+
   it('shows only the kind picked in the Tipo filter', async () => {
     const wrapper = await mountHistory({ type: 'handoff' });
 

@@ -52,6 +52,18 @@ class CallLogPresenter
     }
   end
 
+  # What the conversation of a phone call keeps of it, for the panel of "Ligações": the log line
+  # ("Ligação recebida · 2:15 · atendida por Ana"), what the AI did (summary, or the message it took) and, with
+  # transcript: true, what was said with the AI. The transcript is what was said on the phone: plain text only.
+  def twilio_details(transcript: false)
+    ai = @call.details['ai'].to_h
+    {
+      log: TwilioVoice::Notifier.new(@call).log_text,
+      ai: ai['started_at'].present? || ai['outcome'].present? ? ai_payload(ai) : nil,
+      ai_transcript: (ai_transcript if transcript)
+    }
+  end
+
   private
 
   def captures
@@ -61,6 +73,24 @@ class CallLogPresenter
   # "2 · Suporte": the keys the caller pressed in the menu of a phone call.
   def menu_choice
     @call.menu_choice_text if @source == 'twilio'
+  end
+
+  def ai_payload(result)
+    { agent_name: result['agent_name'].presence, outcome: result['outcome'], summary: result['summary'].presence,
+      message_taken: result['message_taken'] == true }
+  end
+
+  # The note of TwilioVoice::Ai::Finisher is "title", "Resumo: ..." (when there is one) and the lines, apart by a blank line.
+  def ai_transcript
+    return if @call.conversation.nil?
+
+    note = @call.conversation.messages.find_by(source_id: "#{TwilioVoice::Ai::Finisher::NOTE_SOURCE_PREFIX}#{@call.id}")
+    return if note&.content.blank?
+
+    parts = note.content.split("\n\n").drop(1)
+    summary = I18n.with_locale(TwilioVoice::Notifier.new(@call).locale) { I18n.t('twilio_voice_calls.ai.summary') }
+    parts = parts.drop(1) if parts.first.to_s.start_with?("#{summary}:")
+    parts.join("\n\n").presence
   end
 
   def video?

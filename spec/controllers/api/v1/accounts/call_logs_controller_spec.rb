@@ -393,4 +393,83 @@ RSpec.describe 'Call logs API', type: :request do
       expect(response.body).not_to include('api_key')
     end
   end
+
+  # The panel of a phone call in "Ligações": a phone call never opens as a conversation.
+  describe 'GET twilio_call' do
+    let(:conversation) { conversation_in(twilio_inbox, joao) }
+    let(:bot) { create(:agent_bot, account: account) }
+
+    def panel(user: admin, status: :ok, **params)
+      get "/api/v1/accounts/#{account.id}/call_logs/twilio_call", params: params, headers: user.create_new_auth_token
+      expect(response).to have_http_status(status)
+      response.parsed_body
+    end
+
+    def ai_note(call, content)
+      create(:message, account: account, inbox: twilio_inbox, conversation: call.conversation, sender: bot, private: true,
+                       message_type: :outgoing, content: content, source_id: "twilio_voice_ai_#{call.id}")
+    end
+
+    it 'gives the call, the log line and what the AI did, by the id of the call' do
+      call = twilio_call(conversation: conversation, details: { 'ai' => { 'agent_name' => 'Sofia', 'started_at' => 1.hour.ago.to_i,
+                                                                          'outcome' => 'ended', 'summary' => 'Quer o boleto [TESTE]' } })
+      ai_note(call, "Atendimento da IA Sofia\n\n#{I18n.t('twilio_voice_calls.ai.summary')}: Quer o boleto [TESTE]\n\nCliente: Oi\nIA: Olá")
+
+      body = panel(call_id: call.id)
+
+      expect(body).to include('id' => key(call), 'call_id' => call.id, 'source' => 'twilio', 'situation' => 'answered',
+                              'conversation_id' => conversation.display_id, 'log' => TwilioVoice::Notifier.new(call).log_text)
+      expect(body['ai']).to eq('agent_name' => 'Sofia', 'outcome' => 'ended', 'summary' => 'Quer o boleto [TESTE]', 'message_taken' => false)
+      expect(body['ai_transcript']).to eq("Cliente: Oi\nIA: Olá")
+    end
+
+    it 'finds the call of a conversation: the one of the message, else the latest' do
+      first = twilio_call(conversation: conversation, created_at: 2.days.ago)
+      latest = twilio_call(conversation: conversation)
+      first.update!(message: create(:message, account: account, inbox: twilio_inbox, conversation: conversation, message_type: :activity))
+
+      expect(panel(conversation_id: conversation.display_id)['call_id']).to eq(latest.id)
+      expect(panel(conversation_id: conversation.display_id, message_id: first.message_id)['call_id']).to eq(first.id)
+      expect(panel(conversation_id: conversation.display_id, message_id: 0)['call_id']).to eq(latest.id)
+    end
+
+    it 'has no AI part for a call the AI did not take' do
+      body = panel(call_id: twilio_call.id)
+
+      expect(body['ai']).to be_nil
+      expect(body['ai_transcript']).to be_nil
+    end
+
+    it 'shows the call only to who sees it in the list' do
+      call = twilio_call(conversation: conversation)
+
+      panel(user: agent, status: :not_found, call_id: call.id)
+      panel(user: agent, status: :not_found, conversation_id: conversation.display_id)
+
+      create(:inbox_member, inbox: twilio_inbox, user: agent)
+      expect(panel(user: agent, call_id: call.id)['call_id']).to eq(call.id)
+    end
+
+    it 'leaves out the transcript for who cannot hear recordings' do
+      call = twilio_call(conversation: conversation, details: { 'ai' => { 'started_at' => 1.hour.ago.to_i, 'summary' => 'Resumo [TESTE]' } })
+      ai_note(call, "Atendimento da IA\n\nCliente: Oi")
+      create(:inbox_member, inbox: twilio_inbox, user: agent)
+      role = create(:custom_role, account: account, permissions: %w[conversation_manage call_view])
+      agent.account_users.find_by(account: account).update!(custom_role: role)
+
+      body = panel(user: agent, call_id: call.id)
+
+      expect(body['ai']['summary']).to eq('Resumo [TESTE]')
+      expect(body['ai_transcript']).to be_nil
+    end
+
+    it 'is a 404 for a call of another account or a conversation that is not a phone call' do
+      other = create(:twilio_voice_call)
+
+      bodies = [{ call_id: other.id }, { conversation_id: conversation_in(web_inbox, maria).display_id }, {}].map do |params|
+        panel(status: :not_found, **params)
+      end
+      expect(bodies).to all(include('error'))
+    end
+  end
 end

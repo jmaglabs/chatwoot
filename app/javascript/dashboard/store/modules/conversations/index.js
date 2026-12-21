@@ -1,7 +1,7 @@
 import types from '../../mutation-types';
 import getters, { getSelectedChatConversation } from './getters';
 import actions from './actions';
-import { findPendingMessageIndex } from './helpers';
+import { findMessage, findPendingMessageIndex } from './helpers';
 import { MESSAGE_STATUS } from 'shared/constants/messages';
 import wootConstants from 'dashboard/constants/globals';
 import { BUS_EVENTS } from '../../../../shared/constants/busEvents';
@@ -405,6 +405,14 @@ export const mutations = {
         chat.can_reply = canReply;
         chat.messaging_window = messagingWindow;
       });
+  },
+
+  [types.SET_MESSAGE_REACTIONS](
+    _state,
+    { conversationId, messageId, reactions }
+  ) {
+    const message = findMessage(_state, conversationId, messageId);
+    if (message) message.reactions = reactions;
   },
 
   [types.CLEAR_CONTACT_CONVERSATIONS](_state, contactId) {

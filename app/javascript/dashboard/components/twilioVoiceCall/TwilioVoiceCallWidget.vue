@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
 import { emitter } from 'shared/helpers/mitt';
-import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
+import { CALL_LOG_ROUTE } from 'dashboard/routes/dashboard/callLog/callLog.routes';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import TwilioDialpad from './TwilioDialpad.vue';
@@ -126,12 +126,15 @@ const callerNumber = call => {
   return number && number !== callerName(call) ? number : '';
 };
 
-const conversationLink = call => {
-  if (!call?.conversation_id) return '';
-  return frontendURL(
-    conversationUrl({ accountId: accountId.value, id: call.conversation_id })
-  );
-};
+// The window of the call over "Ligações": a phone call never opens as a conversation.
+const callLink = call =>
+  call?.id
+    ? {
+        name: CALL_LOG_ROUTE,
+        params: { accountId: accountId.value },
+        query: { call: String(call.id) },
+      }
+    : null;
 
 const handleRinging = call => onRinging(call, { canRing: canRing.value });
 const handleUpdated = call => onUpdated(call, { agentId: currentUserId.value });
@@ -249,11 +252,12 @@ watch(
           @click="togglePanel('transfer')"
         />
         <router-link
-          v-if="conversationLink(activeCall)"
-          :to="conversationLink(activeCall)"
+          v-if="callLink(activeCall)"
+          :to="callLink(activeCall)"
           class="text-xs text-n-blue-11 hover:underline"
+          data-test-id="twilio-call-details"
         >
-          {{ t('TWILIO_VOICE_CALL.OPEN_CONVERSATION') }}
+          {{ t('TWILIO_VOICE_CALL.OPEN_DETAILS') }}
         </router-link>
         <NextButton
           class="ltr:ml-auto rtl:mr-auto"

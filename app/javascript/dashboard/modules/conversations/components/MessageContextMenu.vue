@@ -17,6 +17,7 @@ import { useTrack } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ReportCaptainMessageDialog from './ReportCaptainMessageDialog.vue';
 import MessageDetailsDialog from 'dashboard/components-next/message/MessageDetailsDialog.vue';
+import ReactionPicker from 'dashboard/components-next/message/reactions/ReactionPicker.vue';
 
 export default {
   components: {
@@ -26,6 +27,7 @@ export default {
     NextButton,
     ReportCaptainMessageDialog,
     MessageDetailsDialog,
+    ReactionPicker,
   },
   props: {
     message: {
@@ -48,8 +50,13 @@ export default {
       type: Boolean,
       default: false,
     },
+    // The emoji the company has on the message.
+    currentReaction: {
+      type: String,
+      default: '',
+    },
   },
-  emits: ['open', 'close', 'replyTo', 'forwardEmail'],
+  emits: ['open', 'close', 'react', 'replyTo', 'forwardEmail'],
   setup() {
     const { getPlainText } = useMessageFormatter();
 
@@ -62,6 +69,7 @@ export default {
       isCannedResponseModalOpen: false,
       showDeleteModal: false,
       showDetails: false,
+      isPickingReaction: false,
     };
   },
   computed: {
@@ -88,7 +96,16 @@ export default {
       );
     },
   },
+  watch: {
+    isOpen() {
+      this.isPickingReaction = false;
+    },
+  },
   methods: {
+    handleReact(emoji) {
+      this.$emit('react', emoji);
+      this.handleClose();
+    },
     async copyLinkToMessage() {
       const fullConversationURL =
         window.chatwootConfig.hostURL +
@@ -216,90 +233,99 @@ export default {
       @close="handleClose"
     >
       <div class="menu-container">
-        <MenuItem
-          v-if="enabledOptions['forwardEmail']"
-          :option="{
-            icon: 'arrow-forward',
-            label: $t('CONVERSATION.CONTEXT_MENU.FORWARD_EMAIL'),
-          }"
-          variant="icon"
-          @click.stop="handleForwardEmail"
+        <ReactionPicker
+          v-if="enabledOptions['react']"
+          :current="currentReaction"
+          @select="handleReact"
+          @expand="isPickingReaction = true"
         />
-        <MenuItem
-          v-if="enabledOptions['replyTo']"
-          :option="{
-            icon: 'arrow-reply',
-            label: $t('CONVERSATION.CONTEXT_MENU.REPLY_TO'),
-          }"
-          variant="icon"
-          @click.stop="handleReplyTo"
-        />
-        <MenuItem
-          v-if="enabledOptions['copy']"
-          :option="{
-            icon: 'clipboard',
-            label: $t('CONVERSATION.CONTEXT_MENU.COPY'),
-          }"
-          variant="icon"
-          @click.stop="handleCopy"
-        />
-        <MenuItem
-          v-if="enabledOptions['translate']"
-          :option="{
-            icon: 'translate',
-            label: $t('CONVERSATION.CONTEXT_MENU.TRANSLATE'),
-          }"
-          variant="icon"
-          @click.stop="handleTranslate"
-        />
-        <hr />
-        <MenuItem
-          v-if="enabledOptions['copyLink']"
-          :option="{
-            icon: 'link',
-            label: $t('CONVERSATION.CONTEXT_MENU.COPY_PERMALINK'),
-          }"
-          variant="icon"
-          @click.stop="copyLinkToMessage"
-        />
-        <MenuItem
-          v-if="enabledOptions['cannedResponse']"
-          :option="{
-            icon: 'comment-add',
-            label: $t('CONVERSATION.CONTEXT_MENU.CREATE_A_CANNED_RESPONSE'),
-          }"
-          variant="icon"
-          @click.stop="showCannedResponseModal"
-        />
-        <MenuItem
-          v-if="enabledOptions['details']"
-          :option="{
-            icon: 'info-outline',
-            label: $t('MESSAGE_DETAILS.MENU'),
-          }"
-          variant="icon"
-          @click.stop="openDetails"
-        />
-        <hr v-if="enabledOptions['report']" />
-        <MenuItem
-          v-if="enabledOptions['report']"
-          :option="{
-            icon: 'warning',
-            label: $t('CONVERSATION.CONTEXT_MENU.REPORT_MESSAGE.LABEL'),
-          }"
-          variant="icon"
-          @click.stop="openReportDialog"
-        />
-        <hr v-if="enabledOptions['delete']" />
-        <MenuItem
-          v-if="enabledOptions['delete']"
-          :option="{
-            icon: 'delete',
-            label: $t('CONVERSATION.CONTEXT_MENU.DELETE'),
-          }"
-          variant="icon"
-          @click.stop="openDeleteModal"
-        />
+        <template v-if="!isPickingReaction">
+          <hr v-if="enabledOptions['react']" />
+          <MenuItem
+            v-if="enabledOptions['forwardEmail']"
+            :option="{
+              icon: 'arrow-forward',
+              label: $t('CONVERSATION.CONTEXT_MENU.FORWARD_EMAIL'),
+            }"
+            variant="icon"
+            @click.stop="handleForwardEmail"
+          />
+          <MenuItem
+            v-if="enabledOptions['replyTo']"
+            :option="{
+              icon: 'arrow-reply',
+              label: $t('CONVERSATION.CONTEXT_MENU.REPLY_TO'),
+            }"
+            variant="icon"
+            @click.stop="handleReplyTo"
+          />
+          <MenuItem
+            v-if="enabledOptions['copy']"
+            :option="{
+              icon: 'clipboard',
+              label: $t('CONVERSATION.CONTEXT_MENU.COPY'),
+            }"
+            variant="icon"
+            @click.stop="handleCopy"
+          />
+          <MenuItem
+            v-if="enabledOptions['translate']"
+            :option="{
+              icon: 'translate',
+              label: $t('CONVERSATION.CONTEXT_MENU.TRANSLATE'),
+            }"
+            variant="icon"
+            @click.stop="handleTranslate"
+          />
+          <hr />
+          <MenuItem
+            v-if="enabledOptions['copyLink']"
+            :option="{
+              icon: 'link',
+              label: $t('CONVERSATION.CONTEXT_MENU.COPY_PERMALINK'),
+            }"
+            variant="icon"
+            @click.stop="copyLinkToMessage"
+          />
+          <MenuItem
+            v-if="enabledOptions['cannedResponse']"
+            :option="{
+              icon: 'comment-add',
+              label: $t('CONVERSATION.CONTEXT_MENU.CREATE_A_CANNED_RESPONSE'),
+            }"
+            variant="icon"
+            @click.stop="showCannedResponseModal"
+          />
+          <MenuItem
+            v-if="enabledOptions['details']"
+            :option="{
+              icon: 'info-outline',
+              label: $t('MESSAGE_DETAILS.MENU'),
+            }"
+            variant="icon"
+            @click.stop="openDetails"
+          />
+          <hr v-if="enabledOptions['report']" />
+          <MenuItem
+            v-if="enabledOptions['report']"
+            :option="{
+              icon: 'warning',
+              label: $t('CONVERSATION.CONTEXT_MENU.REPORT_MESSAGE.LABEL'),
+            }"
+            variant="icon"
+            @click.stop="openReportDialog"
+          />
+          <hr v-if="enabledOptions['delete']" />
+          <MenuItem
+            v-if="enabledOptions['delete']"
+            :option="{
+              icon: 'delete',
+              label: $t('CONVERSATION.CONTEXT_MENU.DELETE'),
+            }"
+            variant="icon"
+            @click.stop="openDeleteModal"
+          />
+        </template>
       </div>
     </ContextMenu>
     <ReportCaptainMessageDialog
@@ -321,7 +347,8 @@ export default {
 .menu-container {
   @apply p-1 bg-n-background shadow-xl rounded-md;
 
-  hr:first-child {
+  hr:first-child,
+  hr + hr {
     @apply hidden;
   }
 

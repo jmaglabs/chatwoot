@@ -7,9 +7,9 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import { CASE_ROUTE } from '../supportCaseRoutes';
 
 // One conversation of Atendimento, with the AI alerts on it merged in: the
-// handoff that keeps the AI quiet ("Passou para a equipe") and the cases the AI
-// opened that are not resolved yet. A conversation shows up once, never once per
-// alert.
+// handoff that keeps the AI quiet ("Passou para a equipe", or "Com a equipe" when
+// a person took it and the AI passed nothing on) and the cases the AI opened that
+// are not resolved yet. A conversation shows up once, never once per alert.
 //
 // Closed, the card has three lines: who, what they need, and where and since
 // when. Why the AI passed it on, its summary, the last message, the owner of the
@@ -88,12 +88,18 @@ const waitedFor = computed(() => {
 
 // Why the AI passed it on: the handoff on the card, else the reason the list
 // sends for a paused conversation (the queue only, as before).
-const passedReason = computed(() => {
-  const reason =
+const pauseReason = computed(
+  () =>
     handoff.value?.reason ||
-    (props.tab === 'queue' ? props.item.ai_paused_reason : null);
+    (props.tab === 'queue' ? props.item.ai_paused_reason : null)
+);
+// A person took the conversation: the AI passed nothing on.
+const isManual = computed(() => pauseReason.value === 'manual');
+const passedReason = computed(() => {
+  if (!pauseReason.value) return '';
   // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
-  return reason ? t(`CRM_AI_AGENTS.REASONS.${reason.toUpperCase()}`) : '';
+  const reason = t(`CRM_AI_AGENTS.REASONS.${pauseReason.value.toUpperCase()}`);
+  return isManual.value ? reason : t('CRM_ATTENDANCE.AI_PASSED', { reason });
 });
 
 const handoffStatus = computed(() => {
@@ -290,7 +296,11 @@ const guide = () => {
           data-testid="attendance-type-handoff"
           class="px-1.5 py-0.5 text-xs rounded-md bg-n-slate-3 text-n-slate-11"
         >
-          {{ t('CRM_ALERTS.TYPES.HANDOFF') }}
+          {{
+            isManual
+              ? t('CRM_ATTENDANCE.CARD.WITH_TEAM')
+              : t('CRM_ALERTS.TYPES.HANDOFF')
+          }}
         </span>
         <span
           v-if="cases.length"
@@ -362,8 +372,8 @@ const guide = () => {
             data-testid="attendance-ai-passed"
             class="break-words"
           >
-            {{ t('CRM_ATTENDANCE.AI_PASSED', { reason: passedReason }) }}
-            <template v-if="handoff?.agent_name">
+            {{ passedReason }}
+            <template v-if="handoff?.agent_name && !isManual">
               · {{ handoff.agent_name }}
             </template>
           </span>

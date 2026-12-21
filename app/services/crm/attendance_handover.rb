@@ -44,6 +44,7 @@ class Crm::AttendanceHandover
       @conversation.update!(assignee: assignee, team: team || @conversation.team, status: :open)
       give_back_to_team(assignee)
       pause_ai
+      wait_for_team
       add_note(note.to_s.strip)
     end
   end
@@ -72,6 +73,14 @@ class Crm::AttendanceHandover
 
     CrmAiHandoff.create!(account_id: @conversation.account_id, conversation_id: @conversation.id, crm_ai_agent: agent,
                          reason: 'manual', status: 'acknowledged', acknowledged_by: @user, acknowledged_at: Time.current)
+  end
+
+  # Someone of the team still has to pick it up: what was said before the
+  # transfer does not take it out of the queue (Crm::AiAgents::AnsweredPauses).
+  def wait_for_team
+    return if @conversation.assignee_id.present?
+
+    CrmAiHandoff.paused.where(conversation_id: @conversation.id).find_each(&:touch)
   end
 
   def add_note(note)

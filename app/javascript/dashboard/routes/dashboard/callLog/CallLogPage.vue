@@ -4,6 +4,7 @@
 // stay in the report (Análise > Ligações).
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -23,6 +24,7 @@ import ListingLayout from 'dashboard/components-next/listing/ListingLayout.vue';
 import CallLogFilters from './components/CallLogFilters.vue';
 import CallLogTable from './components/CallLogTable.vue';
 import CallLogTotals from './components/CallLogTotals.vue';
+import TwilioCallPanel from './components/TwilioCallPanel.vue';
 import { CALL_LOG_ROUTE } from './callLog.routes';
 import { CALL_SITUATION_FILTERS } from './callSituation';
 import { useCallLogFilters } from './useCallLogFilters';
@@ -30,6 +32,8 @@ import { useCallLogFilters } from './useCallLogFilters';
 const REFRESH_DELAY = 1500;
 
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 const { accountScopedRoute } = useAccount();
 const { checkPermissions } = usePolicy();
 const { canOpenDialer, openDialer } = useTwilioDialer();
@@ -93,6 +97,28 @@ const emptyMessage = computed(() => {
 const clearEverything = () => {
   searchText.value = '';
   setFilters({ ...emptyFilters, search: '', situation: '' });
+};
+
+// A phone call (Twilio) opens in a window over the list, never as a conversation. The
+// address says which one: `call` from a row, `conversation` (and `messageId`) from a link
+// to the conversation of a call (notifications, old links).
+const PANEL_KEYS = ['call', 'conversation', 'messageId'];
+const panelRequest = computed(() => {
+  if (route.name !== CALL_LOG_ROUTE) return null;
+  const { call, conversation, messageId } = route.query;
+  if (call) return { callId: String(call) };
+  if (conversation)
+    return {
+      conversationId: String(conversation),
+      messageId: messageId ? String(messageId) : undefined,
+    };
+  return null;
+});
+const closePanel = () => {
+  if (!panelRequest.value) return;
+  const query = { ...route.query };
+  PANEL_KEYS.forEach(key => delete query[key]);
+  router.replace({ query });
 };
 
 // The inboxes this person calls from say which calls offer "Ligar de volta".
@@ -177,6 +203,8 @@ useEmitter(TWILIO_VOICE_CALL_EVENTS.UPDATED, refresh);
           />
         </div>
       </header>
+      <!-- In the header: it is always there, also while the list loads or is empty. -->
+      <TwilioCallPanel :request="panelRequest" @close="closePanel" />
     </template>
 
     <template #filters>
