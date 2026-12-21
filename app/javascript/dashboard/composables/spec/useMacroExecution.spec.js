@@ -8,7 +8,10 @@ vi.mock('dashboard/composables/store');
 vi.mock('dashboard/composables');
 vi.mock('dashboard/composables/useConversationRequiredAttributes');
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key }),
+  useI18n: () => ({
+    t: (key, params) => [key, ...Object.values(params || {})].join(' '),
+    locale: { value: 'pt_BR' },
+  }),
 }));
 
 const CONVERSATION_ID = 42;
@@ -206,5 +209,45 @@ describe('useMacroExecution', () => {
 
     expect(useAlert).toHaveBeenCalledWith('MACROS.ERROR');
     expect(executingMacroId.value).toBeNull();
+  });
+
+  describe('a macro that waits for silence', () => {
+    const waiting = macroWith([
+      { action_name: 'wait_for_silence', action_params: ['2', 'hours'] },
+      resolveConversation,
+    ]);
+
+    it('tells that the macro began, not that it is done', async () => {
+      dispatch.mockResolvedValue({ already_waiting_conversation_ids: [] });
+      useMacroExecution().execute(waiting, CONVERSATION_ID);
+      await flushPromises();
+
+      expect(useAlert).toHaveBeenCalledWith('MACROS.EXECUTE.WAITING 2 horas');
+    });
+
+    it('tells when it was already waiting', async () => {
+      dispatch.mockResolvedValue({
+        already_waiting_conversation_ids: [CONVERSATION_ID],
+      });
+      useMacroExecution().execute(waiting, CONVERSATION_ID);
+      await flushPromises();
+
+      expect(useAlert).toHaveBeenCalledWith('MACROS.EXECUTE.ALREADY_WAITING');
+    });
+
+    it('does not say that it was not resolved before the time is over', async () => {
+      checkMissingAttributes.mockReturnValue({
+        hasMissing: true,
+        missing: [{ value: 'motivo' }],
+      });
+      const { execute, dismissPendingAttributes } = useMacroExecution();
+      execute(waiting, CONVERSATION_ID);
+      dismissPendingAttributes();
+      await flushPromises();
+
+      expect(useAlert).toHaveBeenCalledWith(
+        'MACROS.EXECUTE.WAITING_WITHOUT_RESOLVING'
+      );
+    });
   });
 });

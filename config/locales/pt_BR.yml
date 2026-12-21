@@ -529,6 +529,10 @@ pt_BR:
       delivery_status:
         error_code: 'Código de erro: %{error_code}'
     activity:
+      macro:
+        continued: 'A macro "%{macro}" continuou: o cliente ficou em silêncio por %{duration}'
+        window_closed: 'A macro "%{macro}" não enviou a mensagem: o prazo para responder ao cliente acabou'
+        access_lost: 'A macro "%{macro}" parou: quem iniciou não tem mais acesso a esta conversa'
       captain:
         resolved: 'A conversa foi marcada como resolvida por %{user_name} por inatividade'
         resolved_with_reason: 'A conversa foi marcada como resolvida por %{user_name} (%{reason})'
@@ -1492,6 +1496,21 @@ pt_BR:
   support_cases:
     errors:
       ai_only: 'Só o agente de IA abre casos. Para pedir ajuda da equipe, use um alerta.'
+  macros:
+    silence:
+      duration:
+        minutes:
+          one: '%{count} minuto'
+          other: '%{count} minutos'
+        hours:
+          one: '%{count} hora'
+          other: '%{count} horas'
+        days:
+          one: '%{count} dia'
+          other: '%{count} dias'
+      errors:
+        duration: 'O tempo de silêncio precisa ser de 1 minuto a 90 dias.'
+        last_step: 'Adicione o que a macro faz depois do tempo de silêncio.'
   crm_followups:
     copy_suffix: '(cópia%{number})'
     alert_summary: '%{title} (follow-up "%{flow}")'

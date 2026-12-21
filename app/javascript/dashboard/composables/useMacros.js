@@ -1,11 +1,16 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStoreGetters } from 'dashboard/composables/store';
+import { useNumberFormatter } from 'shared/composables/useNumberFormatter';
 import { PRIORITY_CONDITION_VALUES } from 'dashboard/constants/automation';
 import {
   generateLabelOptions,
   generateTeamOptions,
 } from 'dashboard/helper/automationHelper';
+import {
+  formatSilence,
+  isSilenceStep,
+} from 'dashboard/helper/macroSilenceHelper';
 import {
   resolveActionName,
   getFileName,
@@ -18,6 +23,7 @@ import {
 export const useMacros = () => {
   const { t } = useI18n();
   const getters = useStoreGetters();
+  const { formatUnit } = useNumberFormatter();
 
   const labels = computed(() => getters['labels/getConversationLabels'].value);
   const teams = computed(() => getters['teams/getTeams'].value);
@@ -56,11 +62,10 @@ export const useMacros = () => {
     }
   };
 
-  const resolveActionValue = (
-    { action_name: name, action_params: params },
-    files
-  ) => {
+  const resolveActionValue = (action, files) => {
+    const { action_name: name, action_params: params } = action;
     if (!params?.length) return '';
+    if (isSilenceStep(action)) return formatSilence(params, formatUnit);
 
     const options = getMacroDropdownValues(name);
     if (options.length) {

@@ -129,6 +129,21 @@ RSpec.describe 'Api::V1::Accounts::MacrosController', type: :request do
         expect(json_response['payload']['created_by']['id']).to eql(agent.id)
       end
 
+      it 'lets an agent create and run a personal macro that waits for silence' do
+        conversation = create(:conversation, account: account)
+        create(:inbox_member, user: agent, inbox: conversation.inbox)
+        params[:actions] = [{ 'action_name': :wait_for_silence, 'action_params': %w[2 hours] }, { 'action_name': :resolve_conversation }]
+        post "/api/v1/accounts/#{account.id}/macros", params: params, headers: agent.create_new_auth_token
+        macro = account.macros.find(response.parsed_body['payload']['id'])
+        expect(macro).to be_personal
+
+        perform_enqueued_jobs(only: MacrosExecutionJob) do
+          post "/api/v1/accounts/#{account.id}/macros/#{macro.id}/execute",
+               params: { conversation_ids: [conversation.display_id] }, headers: agent.create_new_auth_token
+        end
+        expect(macro.runs.waiting.sole).to have_attributes(user: agent, conversation: conversation)
+      end
+
       it 'Saves file in the macros actions to send an attachments' do
         blob = ActiveStorage::Blob.create_and_upload!(
           io: Rails.root.join('spec/assets/avatar.png').open,
@@ -458,6 +473,41 @@ RSpec.describe 'Api::V1::Accounts::MacrosController', type: :request do
     end
 
     context 'when it is an authenticated user' do
+      it 'returns not found, and runs nothing, when the macro does not exist' do
+        expect do
+          post "/api/v1/accounts/#{account.id}/macros/0/execute",
+               params: { conversation_ids: [conversation.display_id] },
+               headers: administrator.create_new_auth_token
+        end.not_to have_enqueued_job(MacrosExecutionJob)
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      context 'when the macro waits for silence' do
+        before do
+          macro.update!(actions: [{ 'action_name' => 'wait_for_silence', 'action_params' => %w[2 hours] },
+                                  { 'action_name' => 'resolve_conversation', 'action_params' => [] }])
+        end
+
+        def execute
+          perform_enqueued_jobs(only: MacrosExecutionJob) do
+            post "/api/v1/accounts/#{account.id}/macros/#{macro.id}/execute",
+                 params: { conversation_ids: [conversation.display_id] },
+                 headers: administrator.create_new_auth_token
+          end
+          response.parsed_body['already_waiting_conversation_ids']
+        end
+
+        it 'starts the wait and tells when it was already waiting' do
+          expect(execute).to eq([])
+          expect(macro.runs.waiting.count).to eq(1)
+          expect(conversation.reload).to be_open
+
+          expect(execute).to eq([conversation.display_id])
+          expect(macro.runs.count).to eq(1)
+        end
+      end
+
       context 'when execute the macro' do
         it 'send the message with sender' do
           expect(conversation.messages).to be_empty

@@ -12,11 +12,7 @@ class CrmFollowupListener < BaseListener
 
   def conversation_resolved(event)
     conversation = event.data[:conversation]
-    performed_by = event.data[:performed_by]
     CrmFollowupRun.active.where(conversation_id: conversation.id, account_id: conversation.account_id).find_each do |run|
-      # The flow that resolved the conversation goes on to its next step.
-      next if performed_by.is_a?(CrmFollowupFlow) && performed_by.id == run.flow_id
-
       Crm::Followups::Runner.new(run).cancel!('conversation_resolved')
     end
   end

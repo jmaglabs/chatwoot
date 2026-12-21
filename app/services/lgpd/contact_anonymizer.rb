@@ -100,9 +100,14 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
       in_conversations(CrmOutboundMessage).queued.update_all(status: CrmOutboundMessage.statuses[:cancelled], error_code: 'lgpd', updated_at: now),
       linked(CrmCampaignRecipient).where(status: %w[pending queued]).update_all(status: 'cancelled', error_code: 'lgpd', updated_at: now),
       in_conversations(ConversationReminder).pending.update_all(status: ConversationReminder.statuses[:cancelled], cancelled_reason: 'lgpd',
-                                                                updated_at: now)
+                                                                updated_at: now),
+      cancel_macro_runs
     ]
     @counts['scheduled_cancelled'] += cancelled.sum
+  end
+
+  def cancel_macro_runs
+    in_conversations(MacroRun).active.each { |run| run.finish!(:cancelled, 'lgpd') }.size
   end
 
   def messages

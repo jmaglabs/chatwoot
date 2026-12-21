@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  validateActions,
   parseRouteFilters,
   validateAutomation,
   validateSingleFilter,
@@ -189,6 +190,34 @@ describe('validateAutomation', () => {
       expect(validateAutomation(ruleWith(action))).toEqual({
         action_0: 'WHATSAPP_TEMPLATE_INCOMPLETE',
       });
+    });
+  });
+});
+
+describe('validateActions, wait for silence', () => {
+  const resolve = { action_name: 'resolve_conversation', action_params: [] };
+  const wait = (...params) => ({
+    action_name: 'wait_for_silence',
+    action_params: params,
+  });
+
+  it('accepts a time from 1 minute to 90 days', () => {
+    expect(validateActions([wait('1', 'minutes'), resolve])).toEqual({});
+    expect(validateActions([wait('90', 'days'), resolve])).toEqual({});
+  });
+
+  it.each([[[]], [['', 'hours']], [['0', 'hours']], [['91', 'days']]])(
+    'rejects %j',
+    params => {
+      expect(validateActions([wait(...params), resolve])).toEqual({
+        action_0: 'SILENCE_DURATION_INVALID',
+      });
+    }
+  );
+
+  it('asks for what comes after the wait', () => {
+    expect(validateActions([resolve, wait('2', 'hours')])).toEqual({
+      action_1: 'SILENCE_LAST_STEP',
     });
   });
 });
