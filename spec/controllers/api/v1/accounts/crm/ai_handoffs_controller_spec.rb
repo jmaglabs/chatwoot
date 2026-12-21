@@ -26,7 +26,8 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
     expect(response.parsed_body['payload'].pluck('id')).to eq([handoff.id])
     expect(response.parsed_body['payload'].first).to include('reason' => 'customer_asked', 'conversation_id' => conversation.display_id,
                                                              'agent_name' => agent.name, 'summary' => 'Quer humano',
-                                                             'pending_question' => 'Quer humano')
+                                                             'pending_question' => 'Quer humano', 'needs_guidance' => true)
+    expect(response.parsed_body['payload'].first).not_to have_key('customer_waiting')
 
     get path, headers: member.create_new_auth_token
     expect(response.parsed_body['payload'].pluck('id')).to eq([handoff.id])
@@ -169,16 +170,6 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
       expect(CrmKnowledgeSuggestion.last).to have_attributes(status: 'pending', content: 'Filiação: R$ 49,90 por mês.')
     end
 
-    it 'refuses from the screen a give back without guidance and keeps the alert with the person' do
-      expect do
-        post "#{path}/#{handoff.id}/resolve", headers: member.create_new_auth_token, as: :json
-      end.not_to(change { conversation.reload.attributes.slice('status', 'assignee_id') })
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.guidance_blank'))
-      expect(handoff.reload.status).to eq('open')
-    end
-
     it 'refuses a blank, short or too long text and keeps the alert' do
       post "#{path}/#{handoff.id}/resolve", params: { guidance: '  ' }, headers: member.create_new_auth_token, as: :json
       expect(response).to have_http_status(:unprocessable_content)
@@ -200,6 +191,106 @@ RSpec.describe 'CRM AI handoffs API', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(handoff.reload.status).to eq('released')
+    end
+  end
+
+  describe 'giving back without guidance from the screen' do
+    include ActiveJob::TestHelper
+
+    let(:headers) { member.create_new_auth_token }
+    let(:resolve_path) { "#{path}/#{handoff.id}/resolve" }
+
+    def message(type, **attrs)
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: type, **attrs)
+    end
+
+    context 'when the AI has a doubt' do
+      def expect_refused
+        expect do
+          post resolve_path, headers: headers, as: :json
+        end.not_to(change { conversation.reload.attributes.slice('status', 'assignee_id') })
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.guidance_needed'))
+        expect(handoff.reload.status).to eq('open')
+      end
+
+      it 'refuses it and keeps the alert with the person' do
+        expect_refused
+      end
+
+      it 'refuses it for what the AI asked the team, even without a question' do
+        handoff.update!(reason: 'tool_failed', summary: 'timeout')
+
+        expect_refused
+      end
+
+      it 'refuses it for a doubt that came after the screen was opened' do
+        handoff.update!(reason: 'manual', summary: nil)
+        get path, params: { conversation_id: conversation.display_id }, headers: headers
+        expect(response.parsed_body['payload'].first).to include('needs_guidance' => false)
+        SupportCase.create!(conversation: conversation, title: 'Prazo', details: 'Confirmar o prazo')
+
+        expect_refused
+      end
+    end
+
+    context 'when the AI has no doubt' do
+      before { handoff.update!(reason: 'manual', summary: nil, status: 'acknowledged', acknowledged_by: member) }
+
+      it 'gives it back without a note and without an answer now' do
+        expect do
+          post resolve_path, headers: headers, as: :json
+        end.not_to have_enqueued_job(Crm::AiAgents::GuidanceJob)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['payload']).to include('status' => 'released', 'ai_active' => true, 'customer_waiting' => false)
+        expect(response.parsed_body['payload']).not_to have_key('guidance')
+        expect(handoff.reload).to have_attributes(status: 'released', released_by: member)
+        expect(conversation.reload).to have_attributes(status: 'pending', assignee_id: nil)
+        expect(Crm::AiAgents::Guidance.notes(conversation)).to be_empty
+      end
+
+      it 'changes nothing on a second click, even when someone took the conversation meanwhile' do
+        post resolve_path, headers: headers, as: :json
+        taken = create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'manual', status: 'acknowledged')
+        conversation.update!(assignee: member, status: :open)
+
+        post resolve_path, headers: headers, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.handoff_released'))
+        expect(taken.reload.status).to eq('acknowledged')
+        expect(conversation.reload).to have_attributes(status: 'open', assignee_id: member.id)
+      end
+
+      it 'does not open again a conversation already closed' do
+        conversation.update!(status: :resolved)
+        closed = create(:crm_ai_handoff, account: account, conversation: conversation, reason: 'manual', status: 'acknowledged')
+
+        post "#{path}/#{closed.id}/resolve", headers: headers, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(closed.reload.status).to eq('released')
+        expect(conversation.reload.status).to eq('resolved')
+      end
+
+      it 'says when the last message of the customer has no answer' do
+        message(:incoming)
+        get path, params: { conversation_id: conversation.display_id }, headers: headers
+        expect(response.parsed_body['payload'].first).to include('needs_guidance' => false, 'customer_waiting' => true)
+
+        post resolve_path, headers: headers, as: :json
+        expect(response.parsed_body['payload']).to include('status' => 'released', 'customer_waiting' => true)
+      end
+
+      it 'still refuses a blank text' do
+        post resolve_path, params: { guidance: ' ' }, headers: headers, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['message']).to eq(I18n.t('crm_ai_agents.errors.guidance_blank'))
+        expect(handoff.reload.status).to eq('acknowledged')
+      end
     end
   end
 

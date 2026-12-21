@@ -17,8 +17,8 @@ import PendingQuestion from './PendingQuestion.vue';
 // - case: the text is the answer of the case (done), which the AI passes on.
 // "Guardar também na Base de conhecimento" sends it for an administrator to
 // approve. Used by Atendimento and by the conversation notice.
-// The text is required (MIN characters at least): there is no giving back to
-// the AI without telling it what to do.
+// The text is required here (MIN characters at least). Giving back without one is
+// GiveBackDirectDialog, only when the AI has no doubt.
 // On top, "O que a IA não conseguiu responder" (question) and, on request, the
 // full summary of the alert or the details of the case (summary).
 const emit = defineEmits(['done', 'failed']);

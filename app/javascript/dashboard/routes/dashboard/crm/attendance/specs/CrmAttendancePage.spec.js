@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   isAdmin: null,
   userId: 7,
   openReminder: vi.fn(),
+  give: vi.fn(),
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
@@ -92,6 +93,20 @@ vi.mock('../../alerts/GiveBackGuidanceDialog.vue', () => ({
     },
     template:
       '<div v-if="target" data-testid="fake-guidance" :data-kind="target.kind" :data-id="target.id" :data-conversation="target.conversationId" :data-question="target.question" :data-summary="target.summary"><button data-testid="fake-guidance-done" @click="$emit(\'done\', target)" /></div>',
+  },
+}));
+vi.mock('../../alerts/GiveBackDirectDialog.vue', () => ({
+  default: {
+    emits: ['done', 'failed', 'guide'],
+    data: () => ({ target: null }),
+    methods: {
+      give(target) {
+        this.target = target;
+        return mocks.give(target);
+      },
+    },
+    template:
+      '<div v-if="target"><button data-testid="fake-direct-done" @click="$emit(\'done\', target)" /><button data-testid="fake-direct-guide" @click="$emit(\'guide\', target)" /></div>',
   },
 }));
 
@@ -686,7 +701,7 @@ describe('Atendimento with the AI alerts merged in', () => {
     );
   });
 
-  it('offers Assumir and Devolver com orientação side by side, never giving back without it', async () => {
+  it('offers only Assumir and Devolver com orientação while the AI has a doubt', async () => {
     CrmAttendanceAPI.list.mockResolvedValue(listResponse([alertCard()]));
     const wrapper = await mountPage();
     const card = wrapper.get('[data-testid="attendance-row"]');
@@ -699,6 +714,74 @@ describe('Atendimento with the AI alerts merged in', () => {
       card.get('[data-testid="attendance-guide"]').attributes('data-kind')
     ).toBe('handoff');
     expect(card.text()).not.toContain('CRM_ALERTS.GIVE_BACK');
+  });
+
+  it('gives it back at once when the AI has no doubt, with the guidance in the "…" menu', async () => {
+    let finish;
+    mocks.give.mockReturnValue(
+      new Promise(resolve => {
+        finish = resolve;
+      })
+    );
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({
+          cases: [],
+          handoff: handoff({ pending_question: '', needs_guidance: false }),
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+    expect(actionIds(card)).toEqual([
+      'attendance-take',
+      'attendance-give-back',
+      'attendance-more',
+    ]);
+
+    const direct = card.get('[data-testid="attendance-give-back"]');
+    await direct.trigger('click');
+    expect(mocks.give).toHaveBeenCalledWith({
+      kind: 'handoff',
+      id: 11,
+      conversationId: 42,
+      question: '',
+      summary: 'Quer falar com vendas',
+    });
+    expect(direct.attributes('disabled')).toBeDefined();
+    finish();
+    await flushPromises();
+    expect(direct.attributes('disabled')).toBeUndefined();
+    await wrapper.get('[data-testid="fake-direct-done"]').trigger('click');
+    await flushPromises();
+    expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+    expect(CrmAttendanceAPI.list).toHaveBeenCalledTimes(2);
+
+    await card.get('[data-testid="attendance-more"]').trigger('click');
+    const guide = card.get(
+      '[data-testid="attendance-menu"] [data-testid="attendance-guide"]'
+    );
+    expect(guide.text()).toBe('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT');
+    await guide.trigger('click');
+    expect(card.find('[data-testid="attendance-menu"]').exists()).toBe(false);
+    expect(
+      wrapper.get('[data-testid="fake-guidance"]').attributes()
+    ).toMatchObject({ 'data-kind': 'handoff', 'data-id': '11' });
+  });
+
+  it('opens the guidance when the person chooses it over giving back at once', async () => {
+    mocks.give.mockResolvedValue();
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([alertCard({ handoff: handoff({ needs_guidance: false }) })])
+    );
+    const wrapper = await mountPage();
+
+    await wrapper.get('[data-testid="attendance-give-back"]').trigger('click');
+    await flushPromises();
+    await wrapper.get('[data-testid="fake-direct-guide"]').trigger('click');
+    expect(
+      wrapper.get('[data-testid="fake-guidance"]').attributes('data-id')
+    ).toBe('11');
   });
 
   it('takes the handoff and opens the conversation', async () => {
@@ -871,6 +954,32 @@ describe('Atendimento with the AI alerts merged in', () => {
     );
     await flushPromises();
     expect(menu().exists()).toBe(false);
+  });
+
+  it('shows both ways to give back side by side on Minhas', async () => {
+    mocks.route.query = { tab: 'mine' };
+    CrmAttendanceAPI.list.mockResolvedValue(
+      listResponse([
+        alertCard({
+          assignee_id: 7,
+          cases: [],
+          handoff: handoff({ status: 'acknowledged', needs_guidance: false }),
+        }),
+      ])
+    );
+    const wrapper = await mountPage();
+    const card = wrapper.get('[data-testid="attendance-row"]');
+
+    expect(actionIds(card)).toEqual([
+      'attendance-give-back',
+      'attendance-guide',
+      'attendance-more',
+    ]);
+    const guide = card.get('[data-testid="attendance-guide"]');
+    expect(guide.text()).toBe('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD');
+    expect(guide.attributes('aria-label')).toBe(
+      'CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT'
+    );
   });
 
   it('shows who attended the handoff on Minhas, with only the guidance', async () => {

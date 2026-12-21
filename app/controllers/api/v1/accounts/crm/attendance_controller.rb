@@ -24,6 +24,7 @@ class Api::V1::Accounts::Crm::AttendanceController < Api::V1::Accounts::Crm::Bas
     @owners = owners
     @paused_reasons = paused_reasons
     @alerts = attendance.alerts_for(@conversations.map(&:id))
+    @needs_guidance_ids = Crm::AiAgents::GiveBack.needs_guidance_ids(Current.account, @alerts[:handoffs].keys)
   end
 
   def take

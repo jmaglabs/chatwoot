@@ -28,6 +28,7 @@ import CrmPageLayout from '../components/CrmPageLayout.vue';
 import CrmEmptyState from '../components/CrmEmptyState.vue';
 import CrmBudgetAlert from '../alerts/CrmBudgetAlert.vue';
 import CaseReminderSettings from '../alerts/CaseReminderSettings.vue';
+import GiveBackDirectDialog from '../alerts/GiveBackDirectDialog.vue';
 import GiveBackGuidanceDialog from '../alerts/GiveBackGuidanceDialog.vue';
 import CrmTransferDialog from './CrmTransferDialog.vue';
 import AttendanceCard from './AttendanceCard.vue';
@@ -78,6 +79,7 @@ const busyId = ref(null);
 const transferDialog = useTemplateRef('transferDialog');
 const reminderDialog = useTemplateRef('reminderDialog');
 const guidanceDialog = useTemplateRef('guidanceDialog');
+const directDialog = useTemplateRef('directDialog');
 
 const activeTab = computed(() => TABS[activeIndex.value]);
 const isLate = computed(() => activeTab.value === 'late');
@@ -273,15 +275,22 @@ const take = async (item, target) => {
   }
 };
 
+const dialogTarget = (item, target) => ({
+  kind: target.kind,
+  id: target.alert.id,
+  conversationId: item.id,
+  question: target.alert.pending_question || '',
+  summary: target.kind === 'case' ? target.alert.details : target.alert.summary,
+});
+
 const openGuidance = (item, target) =>
-  guidanceDialog.value?.open({
-    kind: target.kind,
-    id: target.alert.id,
-    conversationId: item.id,
-    question: target.alert.pending_question || '',
-    summary:
-      target.kind === 'case' ? target.alert.details : target.alert.summary,
-  });
+  guidanceDialog.value?.open(dialogTarget(item, target));
+
+const giveBack = async (item, target) => {
+  busyId.value = `give-back-${item.id}`;
+  await directDialog.value.give(dialogTarget(item, target));
+  busyId.value = null;
+};
 
 const acknowledgeBudget = async alert => {
   busyId.value = `budget-${alert.id}`;
@@ -525,8 +534,10 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAlerts);
           :tab="activeTab"
           :can-transfer="canTransfer(item)"
           :is-busy="busyId === item.id"
+          :is-giving-back="busyId === `give-back-${item.id}`"
           :disabled="busyId !== null"
           @take="take"
+          @give-back="giveBack"
           @guide="openGuidance"
           @transfer="openTransfer"
           @remind="openReminder"
@@ -559,6 +570,12 @@ useEmitter(BUS_EVENTS.WEBSOCKET_RECONNECT, refreshAlerts);
       ref="guidanceDialog"
       @done="refreshAlerts"
       @failed="refreshAlerts"
+    />
+    <GiveBackDirectDialog
+      ref="directDialog"
+      @done="refreshAlerts"
+      @failed="refreshAlerts"
+      @guide="chosen => guidanceDialog.open(chosen)"
     />
   </CrmPageLayout>
 </template>

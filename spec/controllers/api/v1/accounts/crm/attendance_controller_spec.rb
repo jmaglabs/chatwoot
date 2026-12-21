@@ -195,7 +195,7 @@ RSpec.describe 'CRM attendance API', type: :request do
                                                                    'pending_question' => 'Vocês abrem sábado?', 'pilot_origin' => false)
         expect(rows[alerts[:assigned].display_id]['handoff']).to include('reason' => 'requested_by_ai', 'status' => 'open',
                                                                          'pending_question' => 'Qual o prazo de entrega?',
-                                                                         'agent_name' => ai_agent.name)
+                                                                         'needs_guidance' => true, 'agent_name' => ai_agent.name)
         expect(rows[handed_off.display_id]['handoff']).to include('reason' => 'customer_asked')
         expect(rows[handed_off.display_id]['cases'].pluck('id')).to eq([alerts[:second_case].id])
         expect(rows[waiting.display_id]).to include('handoff' => nil, 'cases' => [])
