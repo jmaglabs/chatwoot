@@ -32,7 +32,33 @@ RSpec.describe TwilioVoice::Ai::Done do
     end
   end
 
+  it 'stops the recording of the AI part when it passes the call on' do
+    call = ai_call({ 'outcome' => 'handoff', 'recording_sid' => 'RE1' })
+
+    expect { described_class.new(call).perform }.to have_enqueued_job(TwilioVoice::AiRecordingJob).with(call.id, 'stop')
+    expect { described_class.new(ai_call({ 'outcome' => 'handoff' })).perform }.not_to have_enqueued_job(TwilioVoice::AiRecordingJob)
+  end
+
   it 'hangs up a call that is no longer live' do
     expect(described_class.new(ai_call({ 'outcome' => 'handoff' }, status: 'completed')).perform).to include('<Hangup')
+  end
+
+  describe 'taking a message after a transfer nobody answered' do
+    def message_call(outcome)
+      ai_call({ 'outcome' => outcome, 'mode' => 'message', 'handed_off_at' => 1.minute.ago.to_i })
+    end
+
+    it 'hangs up after the message, without ringing the agents again' do
+      %w[ended caller_hung_up].each do |outcome|
+        call = message_call(outcome)
+
+        expect { expect(described_class.new(call).perform).to include('<Hangup') }.not_to have_enqueued_job(TwilioVoice::RingTimeoutJob)
+        expect(call.reload).to have_attributes(status: 'in_progress', answered_at: nil)
+      end
+    end
+
+    it 'plays the unavailable message when the AI could not take it' do
+      expect(described_class.new(message_call('failed')).perform).to include('<Say', '<Hangup')
+    end
   end
 end

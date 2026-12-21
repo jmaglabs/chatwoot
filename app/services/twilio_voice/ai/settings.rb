@@ -5,6 +5,7 @@
 #   settings = TwilioVoice::Ai::Settings.new(channel.ai_voice_settings)
 #   settings.enabled? settings.agent_id settings.model settings.voice settings.greeting
 #   settings.max_seconds settings.max_cost_cents
+#   settings.take_message?   # nobody picks up the call the AI passed on: the AI comes back to take a message
 #
 # Values outside the lists or ranges fall back to the default, so a bad save never breaks a call.
 class TwilioVoice::Ai::Settings
@@ -17,7 +18,7 @@ class TwilioVoice::Ai::Settings
   MAX_GREETING = 300
   DEFAULTS = {
     'enabled' => false, 'agent_id' => nil, 'model' => MODELS.first, 'voice' => VOICES.first, 'greeting' => '',
-    'max_seconds' => 300, 'max_cost_cents' => 50
+    'max_seconds' => 300, 'max_cost_cents' => 50, 'take_message' => true
   }.freeze
   KEYS = DEFAULTS.keys.freeze
 
@@ -31,7 +32,8 @@ class TwilioVoice::Ai::Settings
       'voice' => VOICES.include?(raw['voice']) ? raw['voice'] : DEFAULTS['voice'],
       'greeting' => raw['greeting'].to_s.squish.first(MAX_GREETING),
       'max_seconds' => within(raw['max_seconds'], MAX_SECONDS, DEFAULTS['max_seconds']),
-      'max_cost_cents' => within(raw['max_cost_cents'], MAX_COST_CENTS, DEFAULTS['max_cost_cents'])
+      'max_cost_cents' => within(raw['max_cost_cents'], MAX_COST_CENTS, DEFAULTS['max_cost_cents']),
+      'take_message' => raw.key?('take_message') ? ActiveModel::Type::Boolean.new.cast(raw['take_message']) == true : DEFAULTS['take_message']
     )
   end
 
@@ -52,7 +54,11 @@ class TwilioVoice::Ai::Settings
     @values['enabled']
   end
 
-  KEYS.excluding('enabled').each do |key|
+  def take_message?
+    @values['take_message']
+  end
+
+  KEYS.excluding('enabled', 'take_message').each do |key|
     define_method(key) { @values[key] }
   end
 end

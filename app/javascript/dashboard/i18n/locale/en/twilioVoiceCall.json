@@ -216,6 +216,33 @@
         "HELP": "From {min} to {max}. Estimated AI cost; Twilio minutes are billed apart."
       },
       "REQUIREMENTS": "Needs the AI turned on in Settings › Artificial intelligence and an OpenAI key of the account. The cost shows in AI usage.",
+      "TAKE_MESSAGE": {
+        "LABEL": "AI takes a message when nobody answers",
+        "HELP": "When the AI passes the call on and nobody in the team answers in time, it comes back, takes the name, the subject and the best time to call back, and leaves the message in a note of the conversation."
+      },
+      "RECORDING": "The language is the one of the account AI. With call recording on in this inbox, the part with the AI is recorded too. The transcript and the summary go to a private note of the conversation.",
+      "TEST": {
+        "TITLE": "Test in the browser",
+        "HELP": "Talk to the AI with the computer microphone, with the saved settings, even while it is off. The cost of the test shows in AI usage.",
+        "START": "Start test",
+        "STOP": "End test",
+        "CONNECTING": "Connecting…",
+        "LIVE": "Speak now · {time} of {max}",
+        "HANDOFF": "Here the call would ring for the team. AI summary: {summary}",
+        "END_CALL": "The AI ended the call. Summary: {summary}",
+        "LIMIT": "The test reached the maximum duration.",
+        "YOU": "You",
+        "AI": "AI",
+        "ERROR": "The test could not start. Try again.",
+        "ERRORS": {
+          "AI_OFF": "Turn the AI on in Settings › Artificial intelligence to test.",
+          "NO_AGENT": "Choose an active AI agent for this inbox.",
+          "NO_KEY": "Add the account's own OpenAI key to test.",
+          "CUSTOM_ENDPOINT": "Voice AI works only with the standard OpenAI address.",
+          "OVER_BUDGET": "The monthly AI limit does not cover the maximum cost of one call.",
+          "MICROPHONE": "The microphone could not be used. Allow access in the browser."
+        }
+      },
       "SAVE": "Save AI answering",
       "SAVED": "AI voice answering saved",
       "SAVE_ERROR": "Could not save. Check the data."

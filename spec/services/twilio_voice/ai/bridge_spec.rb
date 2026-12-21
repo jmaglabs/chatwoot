@@ -149,6 +149,7 @@ RSpec.describe TwilioVoice::Ai::Bridge do
   end
 
   it 'answers with the AI, ends the call with end_call and saves what happened' do
+    channel.update!(recording_enabled: true)
     server, twilio_client, twilio_io = twilio_pair
     plug(twilio_client, twilio_io)
     openai_bridge_io, openai_io = UNIXSocket.pair
@@ -174,6 +175,7 @@ RSpec.describe TwilioVoice::Ai::Bridge do
                           source_type: 'CrmAiAgent', source_id: agent.id, cost_cents: be_positive)
     expect(conversation.messages.where(private: true).last.content).to include('Sofia', 'Olá!', 'Que horas abre?', 'Abrimos às 9h.')
     expect(CrmAiHandoff.where(conversation: conversation)).to be_empty
+    expect(TwilioVoice::AiRecordingJob).to have_been_enqueued.with(call.id, 'start')
   ensure
     [twilio_io, openai_io].each { |io| io&.close unless io&.closed? }
   end

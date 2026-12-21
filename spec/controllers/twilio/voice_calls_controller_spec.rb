@@ -293,6 +293,51 @@ RSpec.describe 'Twilio::VoiceCallsController', type: :request do
       expect(call.answered_at.to_i).to eq(started_at)
     end
 
+    it 'gives a transfer nobody answered back to the AI to take a message, and logs it as a missed call', :aggregate_failures do
+      account.update!(locale: 'pt_BR')
+      twilio_post(event_path('incoming'), params)
+      call = TwilioVoiceCall.last
+      call.update!(details: call.details.deep_merge('ai' => { 'state' => 'finished', 'outcome' => 'handoff' }))
+      twilio_post(event_path('ai_done', call), 'CallSid' => 'CA0100')
+      redirect = stub_request(:post, "https://api.twilio.com/2010-04-01/Accounts/#{channel.account_sid}/Calls/CA0100.json")
+                 .with { |request| URI.decode_www_form(request.body).to_h['Twiml'].to_s.include?('/media_stream') }
+                 .to_return(status: 200, body: { sid: 'CA0100' }.to_json)
+
+      travel(channel.ring_seconds + 2) { TwilioVoice::RingTimeoutJob.perform_now(call.id) }
+
+      expect(redirect).to have_been_requested
+      expect(call.reload).to have_attributes(status: 'in_progress', agent_id: nil)
+      expect(call.details['ai']).to include('state' => 'answering', 'mode' => 'message', 'first' => hash_including('outcome' => 'handoff'))
+      expect(TwilioVoice::Notifier.new(call).log_text).to include('anotando um recado')
+
+      twilio_post(event_path('conference', call), 'StatusCallbackEvent' => 'conference-end', 'ConferenceSid' => 'CF1')
+      expect(call.reload.status).to eq('in_progress')
+
+      call.update!(details: call.details.deep_merge('ai' => { 'state' => 'finished', 'outcome' => 'ended', 'message_taken' => true }))
+      twilio_post(event_path('ai_done', call), 'CallSid' => 'CA0100')
+      expect(response.body).to include('<Hangup')
+
+      twilio_post(event_path('status', call), 'CallSid' => 'CA0100', 'CallStatus' => 'completed', 'CallDuration' => '150')
+      expect(call.reload).to have_attributes(status: 'missed', answered_at: nil)
+      expect(TwilioVoice::Notifier.new(call).log_text).to include('recado anotado pela IA (Sofia)')
+    end
+
+    it 'keeps the unavailable message for a missed transfer when the inbox does not take messages' do
+      channel.update!(ai_voice_settings: { take_message: false })
+      twilio_post(event_path('incoming'), params)
+      call = TwilioVoiceCall.last
+      call.update!(details: call.details.deep_merge('ai' => { 'state' => 'finished', 'outcome' => 'handoff' }))
+      twilio_post(event_path('ai_done', call), 'CallSid' => 'CA0100')
+      redirect = stub_request(:post, "https://api.twilio.com/2010-04-01/Accounts/#{channel.account_sid}/Calls/CA0100.json")
+                 .with { |request| URI.decode_www_form(request.body).to_h['Twiml'].to_s.include?('<Say') }
+                 .to_return(status: 200, body: { sid: 'CA0100' }.to_json)
+
+      travel(channel.ring_seconds + 2) { TwilioVoice::RingTimeoutJob.perform_now(call.id) }
+
+      expect(redirect).to have_been_requested
+      expect(call.reload.status).to eq('missed')
+    end
+
     it 'refuses the media stream to a plain request and to an unknown inbox' do
       get "/twilio/voice/#{channel.webhook_token}/media_stream"
       expect(response).to have_http_status(:upgrade_required)

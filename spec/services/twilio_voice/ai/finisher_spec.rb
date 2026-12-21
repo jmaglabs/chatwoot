@@ -12,7 +12,7 @@ RSpec.describe TwilioVoice::Ai::Finisher do
     create(:twilio_voice_call, inbox: channel.inbox, conversation: conversation, contact: conversation.contact, status: 'in_progress',
                                details: { 'ai' => { 'state' => 'answering', 'agent_id' => agent.id, 'started_at' => 1.minute.ago.to_i } })
   end
-  let(:setup) { instance_double(TwilioVoice::Ai::Setup, agent: agent, model: 'gpt-realtime-2.1-mini') }
+  let(:setup) { instance_double(TwilioVoice::Ai::Setup, agent: agent, model: 'gpt-realtime-2.1-mini', message?: false) }
   let(:handoff) { instance_double(Crm::AiAgents::Handoff, perform: true) }
 
   def session(outcome:, reason: nil, **extra)
@@ -53,6 +53,21 @@ RSpec.describe TwilioVoice::Ai::Finisher do
     other = create(:twilio_voice_call, inbox: channel.inbox, conversation: conversation, status: 'in_progress', details: { 'ai' => {} })
     described_class.new(call: other, setup: setup, session: session(outcome: 'handoff', reason: 'time_limit')).perform
     expect(Crm::AiAgents::Handoff).to have_received(:new).with(hash_including(reason: 'requested_by_ai'))
+  end
+
+  it 'saves a message taken after a transfer nobody answered, without a new handoff' do
+    account.update!(locale: 'pt_BR')
+    message_setup = instance_double(TwilioVoice::Ai::Setup, agent: agent, model: 'gpt-realtime-2.1-mini', message?: true)
+    described_class.new(call: call, setup: message_setup, session: session(outcome: 'ended')).perform
+
+    expect(call.reload.details['ai']).to include('outcome' => 'ended', 'message_taken' => true)
+    expect(conversation.messages.where(private: true).sole.content).to include('recado anotado', 'Quer falar do pedido 123.')
+    expect(Crm::AiAgents::Handoff).not_to have_received(:new)
+
+    other = create(:twilio_voice_call, inbox: channel.inbox, conversation: conversation, status: 'in_progress', details: { 'ai' => {} })
+    described_class.new(call: other, setup: message_setup, session: session(outcome: 'failed')).perform
+    expect(other.reload.details['ai']).not_to have_key('message_taken')
+    expect(Crm::AiAgents::Handoff).not_to have_received(:new)
   end
 
   it 'marks a refused stream as failed so the call rings the agents' do

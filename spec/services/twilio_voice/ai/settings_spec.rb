@@ -15,7 +15,14 @@ RSpec.describe TwilioVoice::Ai::Settings do
                                    'max_cost_cents' => 'x', 'greeting' => "  Olá,\n tudo bem?  ", 'agent_id' => '7', 'other' => 1)
 
     expect(settings.to_h).to eq('enabled' => true, 'agent_id' => 7, 'model' => 'gpt-realtime-2.1-mini', 'voice' => 'marin',
-                                'greeting' => 'Olá, tudo bem?', 'max_seconds' => 300, 'max_cost_cents' => 50)
+                                'greeting' => 'Olá, tudo bem?', 'max_seconds' => 300, 'max_cost_cents' => 50,
+                                'take_message' => true)
+  end
+
+  it 'takes a message after an unanswered transfer unless the inbox turns it off' do
+    expect(described_class.new({})).to be_take_message
+    expect(described_class.new('take_message' => 'false')).not_to be_take_message
+    expect(described_class.new('take_message' => '')).not_to be_take_message
   end
 
   describe 'on the inbox' do

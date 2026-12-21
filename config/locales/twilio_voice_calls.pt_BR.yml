@@ -16,6 +16,8 @@ pt_BR:
       failed: 'Ligação falhou (%{error})'
       ai_in_progress: 'Ligação em andamento · atendida pela IA (%{ai})'
       ai_completed: 'Ligação recebida · %{duration} · atendida pela IA (%{ai})'
+      ai_message_in_progress: 'Ligação em andamento · ninguém atendeu, a IA (%{ai}) está anotando um recado'
+      ai_message_missed: 'Ligação perdida · recado anotado pela IA (%{ai})'
     log_outbound:
       dialing: 'Ligação para %{number}: %{agent} está chamando'
       in_progress: 'Ligação em andamento · feita por %{agent}'
@@ -34,3 +36,6 @@ pt_BR:
         handoff: 'passada para a equipe'
         failed: 'a IA parou com erro e a ligação foi passada para a equipe'
         caller_hung_up: 'o cliente desligou'
+        message_ended: 'ninguém da equipe atendeu; recado anotado para retornar'
+        message_caller_hung_up: 'ninguém da equipe atendeu e o cliente desligou antes de deixar recado'
+        message_failed: 'ninguém da equipe atendeu e a IA não conseguiu anotar o recado'
