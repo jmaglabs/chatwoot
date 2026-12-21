@@ -27,6 +27,7 @@ import ActionButtons from './ActionButtons.vue';
 import InboxEmptyState from './InboxEmptyState.vue';
 import TemplateRequiredNotice from './TemplateRequiredNotice.vue';
 import AttachmentPreviews from './AttachmentPreviews.vue';
+import { isWhatsappWebProvider } from 'shared/constants/whatsappWeb';
 import CopilotReplyBottomPanel from 'dashboard/components/widgets/WootWriter/CopilotReplyBottomPanel.vue';
 
 const props = defineProps({
@@ -79,10 +80,10 @@ const state = props.formState || {
 const inboxTypes = computed(() => ({
   isEmail: props.targetInbox?.channelType === INBOX_TYPES.EMAIL,
   isTwilio: props.targetInbox?.channelType === INBOX_TYPES.TWILIO,
-  // WhatsApp Web (WAHA) has no templates and no 24-hour window: it sends free text like any other.
+  // WhatsApp Web (WAHA, Evolution API, Uazapi, Z-API) has no templates and no 24-hour window: it sends free text like any other.
   isOfficialWhatsapp:
     props.targetInbox?.channelType === INBOX_TYPES.WHATSAPP &&
-    props.targetInbox?.provider !== 'waha',
+    !isWhatsappWebProvider(props.targetInbox?.provider),
   isWebWidget: props.targetInbox?.channelType === INBOX_TYPES.WEB,
   isApi: props.targetInbox?.channelType === INBOX_TYPES.API,
   isEmailOrWebWidget:

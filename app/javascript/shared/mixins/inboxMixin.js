@@ -1,4 +1,5 @@
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { isWhatsappWebProvider } from 'shared/constants/whatsappWeb';
 
 export const INBOX_FEATURES = {
   REPLY_TO: 'replyTo',
@@ -91,7 +92,7 @@ export default {
     isAWahaWhatsAppChannel() {
       return (
         this.channelType === INBOX_TYPES.WHATSAPP &&
-        this.whatsAppAPIProvider === 'waha'
+        isWhatsappWebProvider(this.whatsAppAPIProvider)
       );
     },
     chatAdditionalAttributes() {

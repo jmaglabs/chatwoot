@@ -51,6 +51,7 @@
         whatsappConfigurationId: '<%= @global_config['WHATSAPP_CONFIGURATION_ID'] %>',
         whatsappApiVersion: '<%= @global_config['WHATSAPP_API_VERSION'] %>',
         wahaEnabled: '<%= Whatsapp::Waha::Config.available? %>',
+        whatsappQrProviders: <%= Whatsapp::Qr::Providers.available_keys.to_json.html_safe %>,
         signupEnabled: '<%= @global_config['ENABLE_ACCOUNT_SIGNUP'] %>',
         isEnterprise: '<%= @global_config['IS_ENTERPRISE'] %>',
         isMfaEnabled: '<%= Chatwoot.mfa_enabled? %>',

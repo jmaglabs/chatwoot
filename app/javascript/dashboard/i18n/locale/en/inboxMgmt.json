@@ -315,8 +315,10 @@
           "WAHA_NOT_CONFIGURED": "Ask your administrator to set up WAHA in the Super Admin.",
           "NOT_CONFIGURED": "Not configured",
           "DISABLED": "Off",
-          "COMING_SOON": "Coming soon",
-          "COMING_SOON_DESC": "Not available yet",
+          "QR_NOT_CONFIGURED": "Ask your administrator to set up {provider} in the Super Admin.",
+          "EVOLUTION_API_DESC": "Your Evolution API server: one instance per inbox",
+          "Z_API_DESC": "A Z-API instance created on the Z-API panel",
+          "UAZAPI_DESC": "Your Uazapi server: one instance per inbox",
           "EVOLUTION_API": "Evolution API",
           "Z_API": "Z-API",
           "UAZAPI": "Uazapi"
@@ -1935,6 +1937,25 @@
       "TIKTOK": "TikTok",
       "VOICE": "Voice"
     },
+    "WHATSAPP_QR": {
+      "DESCRIPTION": {
+        "EVOLUTION": "Connect a regular WhatsApp or WhatsApp Business number through the Evolution API server configured by your Super Admin. After creating the inbox, scan the QR code with the phone.",
+        "UAZAPI": "Connect a regular WhatsApp or WhatsApp Business number through the Uazapi server configured by your Super Admin. After creating the inbox, scan the QR code with the phone.",
+        "ZAPI": "Connect a regular WhatsApp or WhatsApp Business number through a Z-API instance. Create the instance on the Z-API panel, paste its ID and token below, then scan the QR code with the phone."
+      },
+      "CREATE_ERROR": "Could not create the {provider} inbox. Please try again.",
+      "INSTANCE_ID": {
+        "LABEL": "Z-API instance ID",
+        "PLACEHOLDER": "Shown on the Z-API panel, in the instance",
+        "ERROR": "Paste the instance ID shown on the Z-API panel"
+      },
+      "INSTANCE_TOKEN": {
+        "LABEL": "Z-API instance token",
+        "PLACEHOLDER": "Shown on the Z-API panel, next to the ID",
+        "HINT": "Stored encrypted. It is never shown again.",
+        "ERROR": "Paste the instance token shown on the Z-API panel"
+      }
+    },
     "WAHA": {
       "DESCRIPTION": "Connect a regular WhatsApp or WhatsApp Business number through the WAHA server configured by your Super Admin. After creating the inbox, scan the QR code with the phone.",
       "PHONE_HINT": "Number that will scan the QR code, in international format, e.g. +5511999999999.",
@@ -1946,7 +1967,7 @@
       "QR_ALT": "WhatsApp QR code",
       "CONTINUE": "Continue",
       "CONTINUE_LATER": "Connect later and continue",
-      "SETTINGS_TITLE": "WhatsApp connection (WAHA)",
+      "SETTINGS_TITLE": "WhatsApp connection ({provider})",
       "SETTINGS_DESCRIPTION": "Status of the WhatsApp session behind this inbox. Generate a new QR code when the phone is disconnected.",
       "STATUS_LABEL": "Status:",
       "STATUS": {
@@ -1968,7 +1989,7 @@
       "DISCONNECT_CONFIRM": "Click again to disconnect",
       "DISCONNECT_SUCCESS": "WhatsApp disconnected.",
       "LOAD_ERROR": "Could not load the WhatsApp connection status.",
-      "ACTION_ERROR": "The WAHA server did not accept the request. Please try again.",
+      "ACTION_ERROR": "The WhatsApp provider did not accept the request. Please try again.",
       "QR_EXPIRES_IN": "Expires in {time}",
       "QR_RENEWING": "Generating a new code…",
       "QR_PREPARING": "Generating the QR code…",

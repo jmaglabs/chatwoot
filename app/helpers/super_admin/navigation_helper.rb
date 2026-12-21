@@ -29,7 +29,7 @@ module SuperAdmin::NavigationHelper
   }.freeze
 
   def settings_open?
-    controller_name.in? %w[settings app_configs whatsapp_providers new_account_modules smtp_settings whatsapp_service_windows]
+    controller_name.in? %w[settings app_configs whatsapp_providers whatsapp_qr_settings new_account_modules smtp_settings whatsapp_service_windows]
   end
 
   def monitor_open?

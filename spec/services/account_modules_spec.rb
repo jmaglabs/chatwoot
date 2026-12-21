@@ -45,6 +45,9 @@ RSpec.describe AccountModules do
 
     {
       %w[whatsapp waha] => 'channel_whatsapp_waha',
+      %w[whatsapp evolution] => 'channel_whatsapp_waha',
+      %w[whatsapp uazapi] => 'channel_whatsapp_waha',
+      %w[whatsapp zapi] => 'channel_whatsapp_waha',
       %w[whatsapp whatsapp_cloud] => 'channel_whatsapp_cloud',
       ['whatsapp', nil] => 'channel_whatsapp_cloud',
       ['api'] => 'channel_api',

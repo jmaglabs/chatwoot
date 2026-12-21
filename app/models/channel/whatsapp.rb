@@ -27,6 +27,7 @@ class Channel::Whatsapp < ApplicationRecord
   include Reauthorizable
   include WhatsappMessagingAccount
   include WhatsappWahaSession
+  include WhatsappQrSession
   include WhatsappVoiceCallSettings
   include WhatsappVoiceCallCaptureSettings
   include WhatsappMetaTokenStatus
@@ -36,7 +37,7 @@ class Channel::Whatsapp < ApplicationRecord
   encrypts :business_management_token if Chatwoot.encryption_configured?
 
   # default at the moment is 360dialog lets change later.
-  PROVIDERS = %w[default whatsapp_cloud waha].freeze
+  PROVIDERS = %w[default whatsapp_cloud waha evolution uazapi zapi].freeze
   # Super Admin setting: the verify token of the single webhook URL, the same for every number.
   GLOBAL_WEBHOOK_VERIFY_TOKEN_CONFIG = 'WHATSAPP_WEBHOOK_VERIFY_TOKEN'.freeze
   # Raised when Meta would be given the single URL while Super Admin has no verify token for it.
@@ -67,6 +68,8 @@ class Channel::Whatsapp < ApplicationRecord
       Whatsapp::Providers::WhatsappCloudService.new(whatsapp_channel: self)
     when 'waha'
       Whatsapp::Providers::WahaService.new(whatsapp_channel: self)
+    when *Whatsapp::Qr::Providers::KEYS
+      Whatsapp::Providers::QrService.new(whatsapp_channel: self)
     else
       Whatsapp::Providers::Whatsapp360DialogService.new(whatsapp_channel: self)
     end
@@ -162,7 +165,7 @@ class Channel::Whatsapp < ApplicationRecord
   # The inbox API does not send the access token or the app secret to the browser, so the settings forms send
   # provider_config back without them: keep the saved ones unless new ones come in.
   def keep_saved_secrets
-    return if waha? || !will_save_change_to_provider_config?
+    return if whatsapp_web? || !will_save_change_to_provider_config?
 
     saved = provider_config_in_database.to_h.slice(*KEPT_SECRETS).compact_blank
     missing = saved.reject { |key, _| provider_config.to_h[key].present? }
@@ -183,6 +186,7 @@ class Channel::Whatsapp < ApplicationRecord
   def validate_provider_config
     return if errors.any?
     return validate_waha_provider_config if waha?
+    return validate_qr_provider_config if qr_provider?
 
     errors.add(:provider_config, 'Invalid Credentials') unless provider_service.validate_provider_config?
   end
@@ -223,6 +227,7 @@ class Channel::Whatsapp < ApplicationRecord
 
   def teardown_webhooks
     return teardown_waha_session if waha?
+    return teardown_qr_session if qr_provider?
 
     Whatsapp::WebhookTeardownService.new(self).perform
   end

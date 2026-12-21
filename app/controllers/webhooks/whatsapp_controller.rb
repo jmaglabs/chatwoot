@@ -35,9 +35,9 @@ class Webhooks::WhatsappController < ActionController::API
     render status: :gone, json: { error: 'This URL is gone; use /webhooks/whatsapp' }
   end
 
-  # WAHA inboxes receive events only on /webhooks/waha/:webhook_token, signed with their own HMAC key.
+  # WhatsApp Web inboxes (WAHA, Evolution API, Uazapi, Z-API) receive events only on their own webhook URLs.
   def reject_waha_channel!
-    head :not_found if whatsapp_channel&.waha?
+    head :not_found if whatsapp_channel&.whatsapp_web?
   end
 
   def reject_unless_360dialog!
