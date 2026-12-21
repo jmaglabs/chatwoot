@@ -86,8 +86,7 @@ class MacroRun < ApplicationRecord
   private
 
   def broadcast_update
-    tokens = conversation.inbox.members.pluck(:pubsub_token) + account.administrators.pluck(:pubsub_token)
-    tokens = (tokens << user&.pubsub_token).compact.uniq
+    tokens = (Conversations::Audience.tokens(conversation) << user&.pubsub_token).compact.uniq
     return if tokens.empty?
 
     ActionCableBroadcastJob.perform_later(tokens, CABLE_EVENT, { account_id: account_id, conversation_id: conversation.display_id })
