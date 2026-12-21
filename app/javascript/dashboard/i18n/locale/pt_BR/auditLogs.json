@@ -37,7 +37,7 @@
         "AI_BUDGET": "Configurações da IA",
         "AI_KEYS": "Keys de IA",
         "CRM_GOALS": "Metas de vendas",
-        "PERSON_EXPORTS": "Dados da pessoa (exportações)",
+        "PERSON_EXPORTS": "Dados da pessoa (LGPD)",
         "EXTERNAL_AI": "IA externa (agentes de IA)",
         "AI_AGENT_INBOXES": "Agentes de IA das caixas",
         "AI_ROUTER_INBOXES": "Roteadores de IA das caixas",
@@ -166,7 +166,9 @@
     },
     "CONTACT": {
       "PERSON_EXPORT": "{agentName} pediu os dados pessoais do contato #{id} (exportação #{exportId})",
-      "PERSON_EXPORT_DOWNLOAD": "{agentName} baixou os dados pessoais do contato #{id} (exportação #{exportId})"
+      "PERSON_EXPORT_DOWNLOAD": "{agentName} baixou os dados pessoais do contato #{id} (exportação #{exportId})",
+      "ANONYMIZE": "{agentName} anonimizou o contato #{id} (LGPD)",
+      "ANONYMIZE_RETENTION": "A retenção automática anonimizou o contato #{id} (LGPD)"
     },
     "CRM_AI_MCP_ACCESS": {
       "ADD": "{agentName} criou um acesso para uma IA externa configurar os agentes: {accessName}",

@@ -1,10 +1,22 @@
 /* global axios */
 import ApiClient from './ApiClient';
 
-// LGPD: requests of the data subject. Administrators only.
+// LGPD: anonymization of a contact, requests of the data subject and the
+// list of anonymized contacts. Administrators only.
 class LgpdAPI extends ApiClient {
   constructor() {
     super('lgpd', { accountScoped: true });
+  }
+
+  getContactAnonymization(contactId) {
+    return axios.get(`${this.baseUrl()}/contacts/${contactId}/anonymization`);
+  }
+
+  anonymizeContact(contactId, { reason, confirmation }) {
+    return axios.post(`${this.baseUrl()}/contacts/${contactId}/anonymization`, {
+      reason,
+      confirmation,
+    });
   }
 
   getRequests() {
@@ -17,6 +29,10 @@ class LgpdAPI extends ApiClient {
 
   updateRequest(id, data) {
     return axios.patch(`${this.url}/requests/${id}`, { lgpd_request: data });
+  }
+
+  getAnonymizations() {
+    return axios.get(`${this.url}/anonymizations`);
   }
 }
 

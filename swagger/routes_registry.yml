@@ -51,6 +51,11 @@ internal:
       - GET /api/v1/accounts/:account_id/lgpd/requests
       - POST /api/v1/accounts/:account_id/lgpd/requests
       - PATCH /api/v1/accounts/:account_id/lgpd/requests/:id
+  - reason: 'Privacidade (LGPD): anonimizar contato e lista de contatos anonimizados, usados só pelo painel do contato e pela tela Privacidade (LGPD), só por administradores; não devolvem o dado original.'
+    routes:
+      - GET /api/v1/accounts/:account_id/contacts/:contact_id/anonymization
+      - POST /api/v1/accounts/:account_id/contacts/:contact_id/anonymization
+      - GET /api/v1/accounts/:account_id/lgpd/anonymizations
   - reason: 'Super Admin: administração da instalação, com login próprio.'
     areas:
       - '/super_admin*'

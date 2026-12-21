@@ -405,6 +405,28 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('anonymization (LGPD)', () => {
+    const anonymized = source => ({
+      auditable_type: 'Contact',
+      auditable_id: 12,
+      action: 'anonymize',
+      user_id: source === 'manual' ? 1 : null,
+      audited_changes: { source, anonymization_id: 3, counts: { messages: 4 } },
+    });
+
+    it('describes a contact anonymized by an admin or by the retention', () => {
+      expect(generateLogActionKey(anonymized('manual'))).toBe(
+        'AUDIT_LOGS.CONTACT.ANONYMIZE'
+      );
+      expect(generateLogActionKey(anonymized('retention'))).toBe(
+        'AUDIT_LOGS.CONTACT.ANONYMIZE_RETENTION'
+      );
+      expect(
+        generateTranslationPayload(anonymized('manual'), agentList)
+      ).toEqual({ agentName: 'Agent 1', id: 12 });
+    });
+  });
+
   describe('MCP calls of a bot', () => {
     const mcpCall = changes => ({
       auditable_type: 'AgentBot',

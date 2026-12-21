@@ -67,6 +67,9 @@ const translationKeys = {
   // Dados de uma pessoa (LGPD): só o número do contato, nunca nome, telefone ou e-mail.
   'contact:person_export': `AUDIT_LOGS.CONTACT.PERSON_EXPORT`,
   'contact:person_export_download': `AUDIT_LOGS.CONTACT.PERSON_EXPORT_DOWNLOAD`,
+  // Contato anonimizado (LGPD): por um admin ou pela retenção automática.
+  'contact:anonymize': `AUDIT_LOGS.CONTACT.ANONYMIZE`,
+  'contact:anonymize:retention': `AUDIT_LOGS.CONTACT.ANONYMIZE_RETENTION`,
   'agentbot:mcp_call': `AUDIT_LOGS.AGENT_BOT.MCP_CALL`,
   'agentbot:mcp_call:failed': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_FAILED`,
   'agentbot:mcp_call:conversation': `AUDIT_LOGS.AGENT_BOT.MCP_CALL_CONVERSATION`,
@@ -510,6 +513,12 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
 
   if (auditableType === 'inbox' && action === 'secret_revealed') {
     logActionKey += `:${auditLogItem.audited_changes?.field}`;
+  }
+
+  if (auditableType === 'contact' && action === 'anonymize') {
+    if (auditLogItem.audited_changes?.source === 'retention') {
+      logActionKey += ':retention';
+    }
   }
 
   if (auditableType === 'agentbot' && action === 'mcp_call') {

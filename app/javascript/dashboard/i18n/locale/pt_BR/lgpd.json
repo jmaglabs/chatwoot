@@ -1,7 +1,7 @@
 {
   "LGPD": {
     "TITLE": "Privacidade (LGPD)",
-    "DESCRIPTION": "Pedidos dos titulares dos dados (LGPD) e como atender cada um.",
+    "DESCRIPTION": "Pedidos dos titulares e contatos anonimizados desta conta.",
     "LOADING": "Carregando...",
     "LOAD_ERROR": "Não foi possível carregar. Tente de novo.",
     "RETRY": "Tentar de novo",
@@ -9,6 +9,7 @@
       "TITLE": "Como atender cada pedido",
       "ACCESS": "Acesso ou portabilidade: abra o contato e use \"Exportar dados\". O arquivo sai em Configurações > Dados.",
       "CORRECTION": "Correção: edite os dados no próprio contato.",
+      "ANONYMIZATION": "Anonimização: abra o contato e use \"Anonimizar contato\". Não dá para desfazer.",
       "EXPORTS_LINK": "Ver exportações"
     },
     "REQUESTS": {
@@ -52,6 +53,76 @@
         "IN_PROGRESS": "Em andamento",
         "DONE": "Atendido",
         "REFUSED": "Recusado"
+      }
+    },
+    "ANONYMIZATIONS": {
+      "TITLE": "Contatos anonimizados",
+      "DESCRIPTION": "Só o número do contato, quem fez, quando e o motivo. Os dados antigos não ficam guardados.",
+      "COUNT": "Nenhum contato anonimizado. | 1 contato anonimizado. | {n} contatos anonimizados.",
+      "EMPTY": "Nenhuma anonimização até agora.",
+      "CONTACT": "Contato #{id}",
+      "WHO_WHEN": "{who} · {date}",
+      "REASON": "Motivo: {reason}",
+      "BY_RETENTION": "Retenção automática",
+      "BY_UNKNOWN": "Usuário removido",
+      "STATUSES": {
+        "PENDING": "Na fila",
+        "RUNNING": "Em andamento",
+        "DONE": "Concluída",
+        "FAILED": "Falhou, tente de novo no contato"
+      }
+    },
+    "OUTSIDE": {
+      "TITLE": "Dados fora do Chatwoot",
+      "DESCRIPTION": "A anonimização muda só o que está guardado aqui. Confira também:",
+      "TWILIO": "Gravações e registros de ligação na Twilio: apague no painel da Twilio.",
+      "WHATSAPP": "Conversas no WhatsApp (Meta) e no celular do cliente: ficam com eles.",
+      "EMAIL": "E-mails nas caixas de e-mail ligadas: apague no provedor de e-mail.",
+      "AI": "Provedores de IA usados nas respostas: seguem a regra de retenção de cada um.",
+      "WEBHOOKS": "Sistemas que recebem webhooks ou integrações: peça a remoção a cada um.",
+      "BACKUPS": "Cópias de segurança do banco: os dados somem quando a cópia vence."
+    },
+    "ANONYMIZE": {
+      "TITLE": "Anonimizar contato (LGPD)",
+      "DESCRIPTION": "Troca os dados pessoais por valores neutros e apaga anexos e gravações. Os números dos relatórios ficam. Não dá para desfazer.",
+      "BUTTON": "Anonimizar contato",
+      "DIALOG_TITLE": "Anonimizar este contato?",
+      "DIALOG_DESCRIPTION": "Não dá para desfazer. Exporte os dados antes, se a pessoa pediu uma cópia.",
+      "CONFIRM": "Anonimizar",
+      "LOADING": "Calculando o que muda...",
+      "LOAD_ERROR": "Não foi possível carregar o resumo. Feche e tente de novo.",
+      "WORKING": "Anonimizando... Pode levar alguns minutos. Você pode fechar esta janela.",
+      "ALREADY_DONE": "Este contato já foi anonimizado.",
+      "DONE": "Contato anonimizado.",
+      "OPEN_CONVERSATIONS": "Resolva antes a conversa aberta deste contato. | Resolva antes as {n} conversas abertas deste contato.",
+      "WHAT_CHANGES": "O que acontece:",
+      "CHANGE_PROFILE": "Nome, telefone, e-mail, identificador, foto e atributos viram valores neutros.",
+      "CHANGE_TEXT": "CPF, telefone, e-mail, endereço e nome são mascarados nas mensagens, notas, tarefas e casos.",
+      "CHANGE_FILES": "Anexos, gravações, transcrições e memórias da IA são apagados.",
+      "CHANGE_SCHEDULED": "Follow-ups, mensagens na fila, campanhas e lembretes pendentes são cancelados.",
+      "CHANGE_KEPT": "Ficam as contagens, datas, notas de avaliação e etapas, sem dado pessoal.",
+      "OUTSIDE": "Gravações na Twilio e conversas no WhatsApp ficam fora daqui. Veja Configurações > Privacidade (LGPD).",
+      "REASON_LABEL": "Motivo",
+      "REASON_PLACEHOLDER": "Ex.: pedido do titular por e-mail em 20/12.",
+      "CONFIRM_LABEL": "Para confirmar, digite o nome do contato: {name}",
+      "COUNTS": {
+        "CONVERSATIONS": "1 conversa | {n} conversas",
+        "MESSAGES": "1 mensagem | {n} mensagens",
+        "ATTACHMENTS": "1 anexo | {n} anexos",
+        "CALLS": "1 ligação | {n} ligações",
+        "RECORDINGS": "1 gravação | {n} gravações",
+        "NOTES": "1 nota | {n} notas",
+        "TASKS": "1 tarefa | {n} tarefas",
+        "AI_MEMORIES": "1 memória da IA | {n} memórias da IA",
+        "SCHEDULED": "1 envio agendado | {n} envios agendados"
+      },
+      "ERRORS": {
+        "CONFIRMATION_MISMATCH": "O nome digitado não é igual ao nome do contato.",
+        "REASON_REQUIRED": "Escreva o motivo da anonimização.",
+        "OPEN_CONVERSATIONS": "Resolva antes as conversas abertas deste contato.",
+        "ALREADY_ANONYMIZED": "Este contato já foi anonimizado.",
+        "IN_PROGRESS": "A anonimização deste contato já está em andamento.",
+        "GENERIC": "Não foi possível anonimizar. Tente de novo."
       }
     }
   }

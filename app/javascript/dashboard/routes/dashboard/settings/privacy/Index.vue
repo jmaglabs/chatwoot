@@ -4,10 +4,20 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import RequestsSection from './RequestsSection.vue';
+import AnonymizationsSection from './AnonymizationsSection.vue';
 
 // Configurações > Privacidade (LGPD). Administrators only (route meta).
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
+
+const OUTSIDE_KEYS = [
+  'TWILIO',
+  'WHATSAPP',
+  'EMAIL',
+  'AI',
+  'WEBHOOKS',
+  'BACKUPS',
+];
 </script>
 
 <template>
@@ -33,6 +43,7 @@ const { accountScopedRoute } = useAccount();
           >
             <li>{{ t('LGPD.HOWTO.ACCESS') }}</li>
             <li>{{ t('LGPD.HOWTO.CORRECTION') }}</li>
+            <li>{{ t('LGPD.HOWTO.ANONYMIZATION') }}</li>
           </ul>
           <router-link
             :to="
@@ -43,6 +54,25 @@ const { accountScopedRoute } = useAccount();
           >
             {{ t('LGPD.HOWTO.EXPORTS_LINK') }}
           </router-link>
+        </section>
+        <AnonymizationsSection />
+        <section
+          class="flex flex-col gap-3 rounded-xl bg-n-alpha-1 p-4"
+          data-testid="lgpd-outside"
+        >
+          <h3 class="mb-0 text-heading-2 text-n-slate-12">
+            {{ t('LGPD.OUTSIDE.TITLE') }}
+          </h3>
+          <p class="mb-0 text-body-main text-n-slate-11">
+            {{ t('LGPD.OUTSIDE.DESCRIPTION') }}
+          </p>
+          <ul
+            class="m-0 flex list-disc flex-col gap-1 ps-4 text-body-main text-n-slate-11"
+          >
+            <li v-for="key in OUTSIDE_KEYS" :key="key">
+              {{ t(`LGPD.OUTSIDE.${key}`) }}
+            </li>
+          </ul>
         </section>
       </div>
     </template>

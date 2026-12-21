@@ -1,0 +1,19 @@
+en:
+  lgpd:
+    anonymized_name: "Anonymized contact #%{id}"
+    removed_attachment: "[attachment removed (LGPD)]"
+    masks:
+      email: "[email removed]"
+      document: "[document removed]"
+      postal_code: "[postal code removed]"
+      address: "[address removed]"
+      phone: "[phone removed]"
+      name: "[name removed]"
+      identifier: "[identifier removed]"
+    errors:
+      not_admin: "Only administrators can do this."
+      confirmation_mismatch: "The name typed does not match the contact name."
+      reason_required: "Write the reason for the anonymization."
+      open_conversations: "Resolve the open conversations of this contact first."
+      already_anonymized: "This contact was already anonymized."
+      in_progress: "The anonymization of this contact is already running."

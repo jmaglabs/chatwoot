@@ -1,0 +1,124 @@
+require 'rails_helper'
+
+# Dados fictícios.
+RSpec.describe Lgpd::ContactAnonymizer do
+  let(:account) { create(:account, locale: 'pt_BR') }
+  let(:admin) { create(:user, account: account, role: :administrator, name: 'Bia Teste') }
+  let(:contact) do
+    create(:contact, :with_avatar, account: account, name: 'Ana Fictícia', email: 'ana.ficticia@example.com', phone_number: '+5511900000001',
+                                   identifier: 'cliente-ficticio-1', location: 'Recife', country_code: 'BR',
+                                   custom_attributes: { 'cpf' => '000.000.000-00' }, additional_attributes: { 'city' => 'Recife' })
+  end
+  let(:conversation) do
+    create(:conversation, account: account, contact: contact,
+                          additional_attributes: { 'browser' => { 'name' => 'Chrome' }, 'referer' => 'https://example.com/?ana',
+                                                   'mail_subject' => 'Ana Fictícia' },
+                          custom_attributes: { 'pedido' => 'entregar na Rua das Flores Fictícias, 10' })
+  end
+
+  def message(content, **attributes)
+    create(:message, account: account, inbox: conversation.inbox, conversation: conversation, content: content, sender: contact, **attributes)
+  end
+
+  def attach(record)
+    record.attachments.new(account: account, file_type: :image)
+          .tap { |item| item.file.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'doc.png', content_type: 'image/png') }.save!
+  end
+
+  def perform
+    described_class.new(contact.reload).perform
+  end
+
+  it 'replaces the profile with neutral values and new channel IDs', :aggregate_failures do
+    contact_inbox = create(:contact_inbox, contact: contact, inbox: conversation.inbox, source_id: '5511900000001')
+    old_token = contact_inbox.pubsub_token
+
+    counts = perform
+
+    expect(contact.reload).to have_attributes(name: "Contato anonimizado ##{contact.id}", email: nil, phone_number: nil, identifier: nil,
+                                              location: '', country_code: '', custom_attributes: {})
+    expect(contact.additional_attributes.keys).to eq(['lgpd_anonymized_at'])
+    expect(contact_inbox.reload.source_id).to start_with('lgpd-')
+    expect(contact_inbox.pubsub_token).not_to eq(old_token)
+    expect(counts['profile']).to eq(1)
+  end
+
+  it 'masks messages, deletes attachments and keeps the counts', :aggregate_failures do
+    text = message('Sou a Ana Fictícia, CPF 123.456.789-09, fone 11 90000-0001, ana.ficticia@example.com')
+    reply = message('Recebido, Ana', message_type: :outgoing, sender: admin)
+    photo = message(nil)
+    attach(photo)
+
+    expect { perform }.to change(Attachment, :count).by(-1).and(not_change(Message, :count)).and(not_change { conversation.reload.status })
+
+    expect(text.reload.content).to eq('Sou a [nome removido], CPF [documento removido], fone [telefone removido], [e-mail removido]')
+    expect(reply.reload.content).to eq('Recebido, [nome removido]')
+    expect(photo.reload.content).to eq('[anexo removido (LGPD)]')
+    expect(conversation.reload.additional_attributes).to eq('mail_subject' => '[nome removido]')
+    expect(conversation.custom_attributes).to eq('pedido' => 'entregar na [endereço removido]')
+  end
+
+  it 'masks notes, tasks, cases and AI text, deletes memories and cancels scheduled work', :aggregate_failures do
+    note = create(:note, account: account, contact: contact, user: admin, content: 'Ana pediu retorno no 11 90000-0001')
+    funnel = create(:crm_funnel, :with_stages, account: account)
+    task = create(:crm_task, funnel: funnel, stage: funnel.stages.first, conversation: conversation, contact: contact,
+                             title: 'Proposta Ana Fictícia', value_cents: 12_345)
+    support_case = SupportCase.create!(conversation: conversation, title: 'Troca', details: 'Cliente Ana, CPF 123.456.789-09')
+    handoff = CrmAiHandoff.create!(account: account, conversation: conversation, reason: 'customer_asked', summary: 'Ana quer falar')
+    create(:crm_contact_memory, account: account, contact: contact)
+    followup = create(:crm_followup_run, flow: create(:crm_followup_flow, account: account), contact: contact, conversation: conversation)
+    reminder = create(:conversation_reminder, conversation: conversation, target_user: admin, note: 'Ligar para Ana')
+
+    counts = perform
+
+    expect(note.reload.content).to eq('[nome removido] pediu retorno no [telefone removido]')
+    expect(task.reload).to have_attributes(title: 'Proposta [nome removido]', value_cents: 12_345)
+    expect(support_case.reload.details).to eq('Cliente [nome removido], CPF [documento removido]')
+    expect(handoff.reload.summary).to eq('[nome removido] quer falar')
+    expect(CrmContactMemory.where(contact_id: contact.id)).to be_empty
+    expect(followup.reload.status).to eq('cancelled')
+    expect(reminder.reload).to have_attributes(status: 'cancelled', note: 'Ligar para [nome removido]')
+    expect(counts).to include('notes' => 1, 'tasks' => 1, 'ai_memories' => 1, 'scheduled_cancelled' => 2)
+  end
+
+  it 'clears call details and the person data copies', :aggregate_failures do
+    call = WhatsappVoiceCall.create!(account: account, inbox: conversation.inbox, contact: contact, provider_call_id: 'wacid.ficticio',
+                                     sdp_offer: 'v=0 fictício')
+    export = DataExports::CreationService.new(account: account, initiated_by: admin, type: 'person',
+                                              options: { 'contact_id' => contact.id, 'time_zone' => 'America/Sao_Paulo' }).perform
+    export.export_file.attach(io: StringIO.new('zip fictício'), filename: 'dados.zip')
+
+    counts = perform
+
+    expect(call.reload.sdp_offer).to be_nil
+    expect(export.reload.export_file).not_to be_attached
+    expect(export.artifacts_expired_at).to be_present
+    expect(counts).to include('calls' => 1, 'copies' => 1)
+  end
+
+  it 'does not touch another contact or another account', :aggregate_failures do
+    other_contact = create(:contact, account: account, name: 'Bruno Teste')
+    other_conversation = create(:conversation, account: account, contact: other_contact)
+    other_message = create(:message, account: account, inbox: other_conversation.inbox, conversation: other_conversation,
+                                     content: 'CPF 123.456.789-09')
+    foreign = create(:contact, name: 'Ana Fictícia', email: 'ana.ficticia@example.com')
+    foreign_note = create(:note, account: foreign.account, contact: foreign, user: create(:user, account: foreign.account), content: 'Ana')
+
+    perform
+
+    expect(other_contact.reload.name).to eq('Bruno Teste')
+    expect(other_message.reload.content).to eq('CPF 123.456.789-09')
+    expect(foreign.reload).to have_attributes(name: 'Ana Fictícia', email: 'ana.ficticia@example.com')
+    expect(foreign_note.reload.content).to eq('Ana')
+  end
+
+  it 'can run again on a run cut short without changing more' do
+    message('Sou a Ana Fictícia')
+    perform
+    first = Message.where(conversation_id: conversation.id).pluck(:content)
+
+    perform
+
+    expect(Message.where(conversation_id: conversation.id).pluck(:content)).to eq(first)
+  end
+end
