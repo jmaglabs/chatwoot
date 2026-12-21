@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeMount, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { picoSearch } from '@chatwoot/pico-search';
@@ -69,7 +69,8 @@ const actions = computed(() => [
   },
 ]);
 
-onBeforeMount(() => {
+// The page is kept alive, and the team may have changed in the meantime.
+onActivated(() => {
   store.dispatch('customRole/getCustomRole');
 });
 
