@@ -256,6 +256,10 @@
         "TITLE": "Equipe",
         "DESCRIPTION": "Quem trabalha aqui e com qual papel."
       },
+      "ROLES": {
+        "TITLE": "Funções",
+        "DESCRIPTION": "O que cada pessoa da equipe vê e faz."
+      },
       "TEAMS": {
         "TITLE": "Times",
         "DESCRIPTION": "Grupos de pessoas que dividem as conversas."

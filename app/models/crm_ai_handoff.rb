@@ -62,7 +62,7 @@ class CrmAiHandoff < ApplicationRecord
   def broadcast_alert
     return if conversation.nil?
 
-    tokens = (conversation.inbox.members.pluck(:pubsub_token) + account.administrators.pluck(:pubsub_token)).compact.uniq
+    tokens = Conversations::Audience.tokens(conversation)
     return if tokens.empty?
 
     payload = { account_id: account_id, created: previously_new_record?, handoff: push_event_data }

@@ -50,7 +50,7 @@ const emit = defineEmits([
 ]);
 
 const { t } = useI18n();
-const { checkPermissions } = usePolicy();
+const { can } = usePolicy();
 const { isModuleOn } = useAccountModules();
 const store = useStore();
 const router = useRouter();
@@ -286,7 +286,7 @@ defineExpose({
 });
 
 usePageCommands(() => [
-  ...(props.isLeadsView
+  ...(props.isLeadsView || !can('contact_edit')
     ? []
     : [
         {
@@ -298,7 +298,7 @@ usePageCommands(() => [
         },
       ]),
   ...(!props.isLeadsView &&
-  checkPermissions(['administrator', 'contact_manage']) &&
+  can('contact_import') &&
   isModuleOn(FEATURE_FLAGS.DATA_IMPORT)
     ? [
         {

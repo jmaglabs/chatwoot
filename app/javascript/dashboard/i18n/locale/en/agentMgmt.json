@@ -1,5 +1,6 @@
 {
   "AGENT_MGMT": {
+    "ROLE_SETTINGS_LINK": "Create or change roles",
     "HEADER": "Agents",
     "HEADER_BTN_TXT": "Add Agent",
     "LOADING": "Fetching Agent List",
@@ -20,7 +21,7 @@
       "ACTIONS": "Actions",
       "VERIFIED": "Verified",
       "VERIFICATION_PENDING": "Verification Pending",
-      "AVAILABLE_CUSTOM_ROLE": "Available custom role permissions"
+      "AVAILABLE_CUSTOM_ROLE": "What this role can do"
     },
     "ADD": {
       "TITLE": "Add agent to your team",

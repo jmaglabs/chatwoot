@@ -6,6 +6,7 @@ import SearchAPI from 'dashboard/api/search';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import {
   ROLES,
+  EVERYONE,
   CONVERSATION_PERMISSIONS,
   CONTACT_PERMISSIONS,
   PORTAL_PERMISSIONS,
@@ -31,7 +32,7 @@ export function useSearchCommands() {
     checkPermissions([...ROLES, CONTACT_PERMISSIONS]);
   const canSearchArticles = () =>
     isFeatureFlagEnabled(FEATURE_FLAGS.HELP_CENTER) &&
-    checkPermissions([...ROLES, PORTAL_PERMISSIONS]);
+    checkPermissions([...EVERYONE, PORTAL_PERMISSIONS]);
 
   const conversationItem = ({ id, name, thumbnail, inboxName, snippet }) => ({
     id: `conversation-${id}`,

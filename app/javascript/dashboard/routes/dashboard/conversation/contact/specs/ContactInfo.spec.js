@@ -1,13 +1,16 @@
 import { mount } from '@vue/test-utils';
-import { ref } from 'vue';
 import { createStore } from 'vuex';
+import { isAllowed } from 'dashboard/helper/permissionsHelper';
 import ContactInfo from '../ContactInfo.vue';
 
-const { isAdmin } = vi.hoisted(() => ({ isAdmin: { value: false } }));
+// What the role of the person allows. By default, the fixed Agent role.
+const { role } = vi.hoisted(() => ({ role: { permissions: ['agent'] } }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
-vi.mock('dashboard/composables/useAdmin', () => ({
-  useAdmin: () => ({ isAdmin: ref(isAdmin.value) }),
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({
+    can: permission => isAllowed(permission, role.permissions),
+  }),
 }));
 
 const TriggerStub = { template: '<div><slot name="trigger" /></div>' };
@@ -63,7 +66,7 @@ const mountInfo = ({
 
 describe('ContactInfo', () => {
   beforeEach(() => {
-    isAdmin.value = false;
+    role.permissions = ['agent'];
   });
 
   it('shows the external lookup badge right after the phone', () => {
@@ -161,7 +164,7 @@ describe('ContactInfo', () => {
   });
 
   it('keeps merge and delete behind the more actions button', async () => {
-    isAdmin.value = true;
+    role.permissions = ['administrator'];
     const wrapper = mountInfo();
 
     expect(wrapper.find('[data-testid="contact-more-actions"]').exists()).toBe(
@@ -188,6 +191,15 @@ describe('ContactInfo', () => {
       true
     );
     expect(wrapper.find('[data-testid="contact-delete"]').exists()).toBe(false);
+  });
+
+  it('offers no change to who can only look at contacts', () => {
+    role.permissions = ['custom_role', 'conversation_manage', 'contact_view'];
+    const wrapper = mountInfo();
+
+    expect(
+      wrapper.find('[data-testid="contact-more-actions-toggle"]').exists()
+    ).toBe(false);
   });
 
   it('leaves the marks to their own section of the panel', () => {

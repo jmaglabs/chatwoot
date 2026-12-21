@@ -129,6 +129,7 @@ const editAgent = async () => {
     };
 
     if (selectedRole.value.name.startsWith('custom_')) {
+      payload.role = 'agent';
       payload.custom_role_id = selectedRole.value.id;
     } else {
       payload.role = selectedRole.value.name;
@@ -139,7 +140,7 @@ const editAgent = async () => {
     useAlert(t('AGENT_MGMT.EDIT.API.SUCCESS_MESSAGE'));
     emit('close');
   } catch (error) {
-    useAlert(t('AGENT_MGMT.EDIT.API.ERROR_MESSAGE'));
+    useAlert(error?.message || t('AGENT_MGMT.EDIT.API.ERROR_MESSAGE'));
   }
 };
 
@@ -181,6 +182,12 @@ const resetPassword = async () => {
             {{ $t('AGENT_MGMT.EDIT.FORM.AGENT_TYPE.ERROR') }}
           </span>
         </label>
+        <router-link
+          :to="{ name: 'custom_roles_list' }"
+          class="-mt-2 mb-4 block w-fit !p-0 text-body-main text-n-blue-11 hover:underline"
+        >
+          {{ $t('AGENT_MGMT.ROLE_SETTINGS_LINK') }}
+        </router-link>
       </div>
 
       <div class="w-full">
@@ -204,19 +211,19 @@ const resetPassword = async () => {
         </label>
       </div>
 
-      <div class="flex flex-row justify-start w-full gap-2 px-0 py-2">
-        <div class="w-[50%] ltr:text-left rtl:text-right">
-          <Button
-            v-if="provider !== 'saml'"
-            ghost
-            type="button"
-            icon="i-lucide-lock-keyhole"
-            class="!px-2"
-            :label="$t('AGENT_MGMT.EDIT.PASSWORD_RESET.ADMIN_RESET_BUTTON')"
-            @click.prevent="resetPassword"
-          />
-        </div>
-        <div class="w-[50%] flex justify-end items-center gap-2">
+      <div class="flex w-full flex-wrap justify-between gap-2 px-0 py-2">
+        <Button
+          v-if="provider !== 'saml'"
+          ghost
+          type="button"
+          icon="i-lucide-lock-keyhole"
+          class="!px-2"
+          :label="$t('AGENT_MGMT.EDIT.PASSWORD_RESET.ADMIN_RESET_BUTTON')"
+          @click.prevent="resetPassword"
+        />
+        <div
+          class="flex items-center justify-end gap-2 ltr:ml-auto rtl:mr-auto"
+        >
           <Button
             faded
             slate

@@ -1,12 +1,14 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
 import LeadBadge from './LeadBadge.vue';
 
 // The badge of a lead as a button: opens the other situations or temperatures.
+// Who cannot edit contacts sees only the badge.
 const props = defineProps({
   field: { type: String, required: true }, // status or temperature
   value: { type: String, default: '' },
@@ -17,6 +19,7 @@ const props = defineProps({
 const emit = defineEmits(['select']);
 
 const { t } = useI18n();
+const { can } = usePolicy();
 const { fieldText, valueText, leadOptions } = useLeadMark();
 
 const items = computed(() => leadOptions(props.field, props.value));
@@ -41,6 +44,7 @@ const select = key => {
 
 <template>
   <RowMenu
+    v-if="can('contact_edit')"
     :items="items"
     :label="label"
     :disabled="disabled"
@@ -53,4 +57,5 @@ const select = key => {
       <Icon icon="i-lucide-chevron-down" class="size-3 shrink-0" />
     </template>
   </RowMenu>
+  <LeadBadge v-else :field="field" :value="value" />
 </template>

@@ -118,8 +118,17 @@ class TwilioVoice::Outbound
       call_contact, conversation = TwilioVoice::ConversationResolver.new(
         inbox: inbox, number: number, contact: contact_for_number, conversation: @conversation
       ).perform
+      ensure_role_opens!(conversation)
       create_call!(call_contact, conversation)
     end
+  end
+
+  # The number can have a conversation of someone else. A new one is of who called.
+  def ensure_role_opens!(conversation)
+    role_scope = Conversations::RoleScope.for(inbox.account, user)
+    raise Blocked, 'conversation_restricted' unless conversation.previously_new_record? || role_scope.allows?(conversation)
+
+    role_scope.join!(conversation)
   end
 
   def create_call!(call_contact, conversation)

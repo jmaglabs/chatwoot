@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import { formatCents } from 'dashboard/routes/dashboard/crm/goals/helpers';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
@@ -19,6 +20,7 @@ const emit = defineEmits(['move', 'temperature']);
 
 const { t, locale } = useI18n();
 const route = useRoute();
+const { can } = usePolicy();
 const { originText, lostReasonText, leadOptions } = useLeadMark();
 
 const mark = computed(() => props.lead.leadMark);
@@ -37,7 +39,8 @@ const move = status => {
 
 <template>
   <article
-    class="flex flex-col gap-2 p-3 rounded-lg cursor-grab bg-n-solid-2 outline outline-1 -outline-offset-1 outline-n-weak hover:outline-n-slate-6"
+    class="flex flex-col gap-2 p-3 rounded-lg bg-n-solid-2 outline outline-1 -outline-offset-1 outline-n-weak hover:outline-n-slate-6"
+    :class="{ 'cursor-grab': can('contact_edit') }"
     :data-testid="`lead-card-${lead.id}`"
   >
     <div class="flex items-start justify-between gap-1">
@@ -49,6 +52,7 @@ const move = status => {
         {{ name }}
       </router-link>
       <RowMenu
+        v-if="can('contact_edit')"
         :items="menuItems"
         :label="t('CRM_LEADS.BOARD.MOVE', { name })"
         class="-mt-1.5 -me-1.5 shrink-0"

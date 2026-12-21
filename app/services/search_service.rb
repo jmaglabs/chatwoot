@@ -125,11 +125,12 @@ class SearchService
   end
 
   def permission_filter_required?
-    !should_skip_inbox_filtering?
+    restricted_conversation_access? || !should_skip_inbox_filtering?
   end
 
+  # The role opens only some conversations of the inboxes.
   def restricted_conversation_access?
-    false
+    Conversations::RoleScope.new(account_user).restricted?
   end
 
   def apply_message_filters(query)
@@ -184,6 +185,8 @@ class SearchService
   end
 
   def filter_contacts
+    return @contacts = current_account.contacts.none.page(params[:page]) unless account_user.allowed?('contact_view')
+
     contacts_query = current_account.contacts.where(
       "name ILIKE :search OR email ILIKE :search OR phone_number
       ILIKE :search OR identifier ILIKE :search", search: "%#{search_query}%"

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useCompaniesPaywall } from 'dashboard/composables/useCompaniesPaywall';
 
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -27,6 +28,7 @@ const route = useRoute();
 const router = useRouter();
 const companiesStore = useCompaniesStore();
 const { t } = useI18n();
+const { can } = usePolicy();
 
 const confirmDeleteDialogRef = ref(null);
 const editDialogRef = ref(null);
@@ -296,6 +298,7 @@ onBeforeUnmount(() => {
           :placeholder="t('COMPANIES.DETAIL.PEOPLE.SEARCH')"
         />
         <Button
+          v-if="can('contact_edit')"
           :label="t('COMPANIES.DETAIL.PEOPLE.ADD')"
           icon="i-lucide-plus"
           color="slate"

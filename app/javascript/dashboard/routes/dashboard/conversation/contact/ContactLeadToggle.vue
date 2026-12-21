@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useLeadEditor } from 'dashboard/composables/useLeadEditor';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import ContactAPI from 'dashboard/api/contacts';
 import LeadPicker from 'dashboard/components-next/Contacts/Leads/LeadPicker.vue';
@@ -10,9 +11,9 @@ import LostReasonDialog from 'dashboard/components-next/Contacts/Leads/LostReaso
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import { formatDateTime } from '../../crm/funnels/helpers/time';
 
-// "Lead" mark of the contact, with its origin and date. Anyone can turn it on
-// or off; the rules never mark again someone turned off by hand. A lead also shows its
-// situation and temperature, to change right here.
+// "Lead" mark of the contact, with its origin and date. Anyone who can edit
+// contacts can turn it on or off; the rules never mark again someone turned off by hand.
+// A lead also shows its situation and temperature, to change right here.
 const props = defineProps({
   contactId: {
     type: [Number, String],
@@ -22,6 +23,7 @@ const props = defineProps({
 
 const { t, locale } = useI18n();
 const { originText, lostReasonText, fieldText } = useLeadMark();
+const { can } = usePolicy();
 const {
   reasonDialogRef,
   isSaving: isSavingChange,
@@ -34,7 +36,11 @@ const isSaving = ref(false);
 
 const isLead = computed(() => !!mark.value?.lead);
 const isLocked = computed(
-  () => isSaving.value || isSavingChange.value || !mark.value
+  () =>
+    isSaving.value ||
+    isSavingChange.value ||
+    !mark.value ||
+    !can('contact_edit')
 );
 
 // Hidden behind an info button (tap or hover), so the panel stays short.

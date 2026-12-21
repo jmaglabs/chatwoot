@@ -65,6 +65,10 @@ describe('attendance routes', () => {
 
   it('keeps the attendance page open to agents and administrators', () => {
     const page = routes.find(route => route.name === ATTENDANCE_ROUTE);
-    expect(page.meta.permissions).toEqual(['administrator', 'agent']);
+    expect(page.meta.permissions).toEqual([
+      'administrator',
+      'agent',
+      'custom_role',
+    ]);
   });
 });

@@ -4,7 +4,7 @@ import {
   usePageCommands,
   recordCommands,
 } from 'dashboard/modules/command-bar/composables/usePageCommands';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from '@chatwoot/pico-search';
@@ -54,7 +54,8 @@ const uiFlags = computed(() => getters['agents/getUIFlags'].value);
 const currentUserId = computed(() => getters.getCurrentUserID.value);
 const customRoles = useMapGetter('customRole/getCustomRoles');
 
-onMounted(() => {
+// The page is kept alive, and the roles may have changed in the meantime.
+onActivated(() => {
   store.dispatch('agents/get');
   store.dispatch('customRole/getCustomRole');
 });
@@ -139,7 +140,9 @@ const deleteAgent = async id => {
     await store.dispatch('agents/delete', id);
     showAlertMessage(t('AGENT_MGMT.DELETE.API.SUCCESS_MESSAGE'));
   } catch (error) {
-    showAlertMessage(t('AGENT_MGMT.DELETE.API.ERROR_MESSAGE'));
+    showAlertMessage(
+      error?.message || t('AGENT_MGMT.DELETE.API.ERROR_MESSAGE')
+    );
   }
 };
 const confirmDeletion = () => {
@@ -171,7 +174,7 @@ usePageCommands(() => [
 
 <template>
   <SettingsLayout
-    :is-loading="uiFlags.isFetching"
+    :is-loading="uiFlags.isFetching && !agentList.length"
     :loading-message="$t('AGENT_MGMT.LOADING')"
     :no-records-found="!agentList.length"
     :no-records-message="$t('AGENT_MGMT.LIST.404')"
@@ -212,7 +215,7 @@ usePageCommands(() => [
           :key="agent.email"
           class="flex justify-between flex-row items-start gap-4 py-4"
         >
-          <div class="flex items-center gap-4">
+          <div class="flex min-w-0 items-center gap-4">
             <Avatar
               :src="agent.thumbnail"
               :name="agent.name"
@@ -220,12 +223,14 @@ usePageCommands(() => [
               :size="40"
               hide-offline-status
             />
-            <div class="flex flex-col gap-1.5 items-start">
+            <div class="flex min-w-0 flex-col gap-1.5 items-start">
               <span class="block text-heading-3 text-n-slate-12 capitalize">
                 {{ agent.name }}
               </span>
-              <div class="flex items-center gap-2">
-                <span class="text-body-main text-n-slate-11">
+              <div class="flex flex-wrap items-center gap-x-2">
+                <span
+                  class="min-w-0 break-words text-body-main text-n-slate-11"
+                >
                   {{ agent.email }}
                 </span>
                 <div class="w-px h-3 bg-n-strong rounded-lg" />
@@ -278,7 +283,7 @@ usePageCommands(() => [
               </div>
             </div>
           </div>
-          <div class="flex justify-end gap-3">
+          <div class="flex shrink-0 justify-end gap-3">
             <Button
               v-if="showEditAction(agent)"
               v-tooltip.top="$t('AGENT_MGMT.EDIT.BUTTON_TEXT')"

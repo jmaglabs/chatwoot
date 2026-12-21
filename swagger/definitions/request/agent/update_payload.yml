@@ -7,6 +7,14 @@ properties:
     enum: ['agent', 'administrator']
     description: Whether its administrator or agent
     example: 'agent'
+  custom_role_id:
+    type:
+      - integer
+      - 'null'
+    description: >-
+      A role the account created in Settings > Roles, for an agent. Null keeps the fixed role.
+      Administrators cannot have one.
+    example: null
   availability:
     type: string
     enum: ['online', 'busy', 'offline']

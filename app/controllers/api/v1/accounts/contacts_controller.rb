@@ -16,10 +16,12 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
 
   RESULTS_PER_PAGE = 15
 
-  before_action :check_authorization
+  MEMBER_ACTIONS = [:show, :update, :destroy, :avatar, :contactable_inboxes, :destroy_custom_attributes].freeze
+
+  before_action :check_authorization, except: MEMBER_ACTIONS
   requires_account_module :data_import, only: [:import]
   before_action :set_current_page, only: [:index, :active, :search, :filter]
-  before_action :fetch_contact, only: [:show, :update, :destroy, :avatar, :contactable_inboxes, :destroy_custom_attributes]
+  before_action :fetch_contact, only: MEMBER_ACTIONS
   before_action :set_include_contact_inboxes, only: [:index, :active, :search, :filter, :show, :update]
 
   def index
@@ -217,6 +219,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
     contact_scope = Current.account.contacts
     contact_scope = contact_scope.includes(contact_inboxes: [:inbox]) if @include_contact_inboxes
     @contact = contact_scope.find(params[:id])
+    authorize @contact
   end
 
   def process_avatar_from_url

@@ -294,4 +294,60 @@ RSpec.describe 'Agents API', type: :request do
       end
     end
   end
+
+  describe 'custom roles and the last administrator' do
+    let(:custom_role) { create(:custom_role, account: account) }
+    let(:account_user) { agent.account_users.find_by(account: account) }
+
+    def update_agent(user, **attributes)
+      patch "/api/v1/accounts/#{account.id}/agents/#{user.id}", params: attributes, headers: admin.create_new_auth_token, as: :json
+    end
+
+    it 'gives a role of the account to a new and to an existing person, and takes it back' do
+      post "/api/v1/accounts/#{account.id}/agents", params: { name: 'New', email: 'new@example.com', role: 'agent', custom_role_id: custom_role.id },
+                                                    headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body['custom_role_id']).to eq(custom_role.id)
+
+      update_agent(agent, role: 'agent', custom_role_id: custom_role.id)
+      expect(account_user.reload.custom_role).to eq(custom_role)
+      update_agent(agent, availability: 'busy')
+      expect(account_user.reload.custom_role).to eq(custom_role)
+      update_agent(agent, role: 'agent', custom_role_id: nil)
+      expect(account_user.reload.custom_role).to be_nil
+    end
+
+    it 'refuses a role of another account' do
+      update_agent(agent, custom_role_id: create(:custom_role).id)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(account_user.reload.custom_role_id).to be_nil
+    end
+
+    it 'refuses it to who is not an administrator' do
+      patch "/api/v1/accounts/#{account.id}/agents/#{agent.id}", params: { custom_role_id: custom_role.id, role: 'administrator' },
+                                                                 headers: agent.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(account_user.reload).to have_attributes(custom_role_id: nil, role: 'agent')
+    end
+
+    it 'keeps the last administrator' do
+      update_agent(admin, role: 'agent')
+      expect(response).to have_http_status(:unprocessable_content)
+      update_agent(admin, role: 'agent', custom_role_id: custom_role.id)
+      expect(response).to have_http_status(:unprocessable_content)
+      delete "/api/v1/accounts/#{account.id}/agents/#{admin.id}", headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(admin.account_users.find_by(account: account).role).to eq('administrator')
+    end
+
+    it 'lets an administrator leave when there is another one' do
+      create(:user, account: account, role: :administrator)
+      update_agent(admin, role: 'agent')
+
+      expect(response).to have_http_status(:success)
+      expect(admin.account_users.find_by(account: account).role).to eq('agent')
+    end
+  end
 end

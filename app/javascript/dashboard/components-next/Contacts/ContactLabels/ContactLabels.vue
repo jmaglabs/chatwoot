@@ -2,6 +2,7 @@
 import { computed, watch, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { isContactLabel } from 'dashboard/helper/labelUsage';
 
 import LabelItem from 'dashboard/components-next/label/LabelItem.vue';
@@ -16,6 +17,8 @@ const props = defineProps({
 
 const store = useStore();
 const route = useRoute();
+const { can } = usePolicy();
+const canEdit = computed(() => can('contact_edit'));
 
 const showDropdown = ref(false);
 
@@ -132,11 +135,12 @@ const handleLabelHover = labelId => {
       v-for="label in savedLabels"
       :key="label.id"
       :label="label"
-      :is-hovered="hoveredLabel === label.id"
+      :is-hovered="canEdit && hoveredLabel === label.id"
       @remove="handleRemoveLabel"
       @hover="handleLabelHover(label.id)"
     />
     <AddLabel
+      v-if="canEdit"
       :label-menu-items="labelMenuItems"
       @update-label="handleLabelAction"
     />

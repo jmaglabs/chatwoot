@@ -64,7 +64,7 @@ describe('AI agent routes', () => {
     expect(route.name).toBe('crm_ai_activity');
     // The page shows an attendant only their summary, when it is shared.
     expect(route.meta).toEqual({
-      permissions: ['administrator', 'agent'],
+      permissions: ['administrator', 'agent', 'custom_role'],
       featureFlag: 'ai_agents',
     });
   });

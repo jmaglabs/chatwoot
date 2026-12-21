@@ -1,5 +1,5 @@
-# Any member of the account can mark a contact as a lead, unmark it, or change its
-# situation and temperature. Converting many at once is for administrators.
+# Who edits the contact (ContactPolicy, checked with the contact) marks it as a lead, unmarks it
+# and changes its situation and temperature. Converting many at once is for administrators.
 class CrmLeadMarkPolicy < ApplicationPolicy
   def show?
     account_user.present?

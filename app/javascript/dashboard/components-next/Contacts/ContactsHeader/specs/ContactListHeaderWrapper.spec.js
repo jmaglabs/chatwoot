@@ -15,7 +15,7 @@ describe('Contacts import shortcuts', () => {
   let store;
 
   beforeEach(async () => {
-    usePolicy.mockReturnValue({ checkPermissions: () => true });
+    usePolicy.mockReturnValue({ can: () => true });
     store = createStore({
       getters: {
         getCurrentAccountId: () => 42,
@@ -88,8 +88,10 @@ describe('Contacts import shortcuts', () => {
     );
   });
 
-  it('does not offer the import command without contact-management permission', async () => {
-    usePolicy.mockReturnValue({ checkPermissions: () => false });
+  it('does not offer the import command to who cannot import contacts', async () => {
+    usePolicy.mockReturnValue({
+      can: permission => permission === 'contact_edit',
+    });
     mountHeader();
     bar.open();
     await flushPromises();

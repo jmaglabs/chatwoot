@@ -1,22 +1,23 @@
+# Companies group the contacts, so they follow the contact permissions.
 class CompanyPolicy < ApplicationPolicy
   def index?
-    true
+    allowed?('contact_view')
   end
 
   def search?
-    true
+    index?
   end
 
   def show?
-    true
+    index?
   end
 
   def create?
-    true
+    index? && allowed?('contact_edit')
   end
 
   def update?
-    true
+    create?
   end
 
   def avatar?
@@ -28,6 +29,12 @@ class CompanyPolicy < ApplicationPolicy
   end
 
   def destroy?
-    @account_user.administrator?
+    allowed?('contact_delete')
+  end
+
+  private
+
+  def allowed?(permission)
+    account_user.present? && account_user.allowed?(permission)
   end
 end

@@ -16,6 +16,7 @@ const props = defineProps({
   group: { type: String, required: true },
   // Off when the order inside the column is not the person's to choose.
   canSort: { type: Boolean, default: true },
+  canMove: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['move', 'loadMore']);
@@ -53,6 +54,7 @@ const onChange = ({ added, moved }) => {
         item-key="id"
         :group="group"
         :sort="canSort"
+        :disabled="!canMove"
         ghost-class="opacity-40"
         :animation="150"
         :delay="250"

@@ -5,6 +5,7 @@ import { withFullI18n } from 'test-i18n';
 import ContactAPI from 'dashboard/api/contacts';
 import BulkOperationsAPI from 'dashboard/api/bulkOperations';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { isAllowed } from 'dashboard/helper/permissionsHelper';
 import contacts from 'dashboard/store/modules/contacts';
 import { routes as contactRoutes } from '../routes';
 import ContactsIndex from './ContactsIndex.vue';
@@ -72,7 +73,7 @@ describe('ContactsIndex', () => {
     const checkPermissions = wanted =>
       wanted.some(permission => permissions.includes(permission));
     usePolicy.mockReturnValue({
-      checkPermissions,
+      can: permission => isAllowed(permission, permissions),
       shouldShow: (_, wanted) => checkPermissions(wanted),
     });
     router = createRouter({ history: createMemoryHistory(), routes: ROUTES });
@@ -462,6 +463,20 @@ describe('ContactsIndex', () => {
           ids: [1, 2],
         },
       ]);
+    });
+
+    it('only shows the situation and temperature to who cannot edit contacts', async () => {
+      vi.spyOn(ContactAPI, 'list').mockResolvedValue(
+        leadsAnswer([lead(1, 'Ana')])
+      );
+      await visit('/leads', {
+        permissions: ['contact_view', 'contact_export'],
+      });
+      await mark(1);
+
+      expect(wrapper.get('tbody tr').text()).toContain('New');
+      expect(wrapper.find('[data-testid$="-picker"]').exists()).toBe(false);
+      expect(wrapper.find('[data-testid^="bulk-lead-"]').exists()).toBe(false);
     });
 
     it('still offers the tabs when every lead is already a customer', async () => {

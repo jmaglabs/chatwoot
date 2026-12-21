@@ -23,6 +23,7 @@
       "EVENT_TYPES": {
         "SIGN_IN_OUT": "Entrar / sair",
         "AGENTS": "Agentes",
+        "CUSTOM_ROLES": "Funções",
         "TEAMS": "Times",
         "TEAM_MEMBERS": "Membros do time",
         "INBOX_MEMBERS": "Colaboradores da caixa de entrada",
@@ -80,6 +81,12 @@
         "DELETED": "{agentName} alterou {attributes} de um usuário excluído para {values}"
       },
       "REMOVE": "{agentName} removeu {user} da conta"
+    },
+    "CUSTOM_ROLE": {
+      "ADD": "{agentName} criou a função {name}",
+      "EDIT": "{agentName} alterou a função {name}",
+      "DELETE": "{agentName} excluiu a função {name}",
+      "DELETED_ROLE": "função excluída (#{id})"
     },
     "INBOX": {
       "ADD": "{agentName} criou uma caixa de entrada (#{id})",

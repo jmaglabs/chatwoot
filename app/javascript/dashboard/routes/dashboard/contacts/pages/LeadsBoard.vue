@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useLeadEditor } from 'dashboard/composables/useLeadEditor';
 import { useLeadMark } from 'dashboard/composables/useLeadMark';
 import { useLeadsBoard } from 'dashboard/composables/useLeadsBoard';
@@ -26,6 +27,7 @@ import CrmEmptyState from '../../crm/components/CrmEmptyState.vue';
 // "Leads" as a board, one column for each situation.
 const { t } = useI18n();
 const store = useStore();
+const { can } = usePolicy();
 const appliedFilters = useMapGetter('contacts/getAppliedContactFilters');
 
 const headerRef = ref(null);
@@ -131,6 +133,7 @@ clearFilters();
           :is-loading-more="columns[status].isLoadingMore"
           group="leads"
           :can-sort="false"
+          :can-move="can('contact_edit')"
           :data-testid="`leads-column-${status}`"
           @move="({ element }) => moveLead(element, status)"
           @load-more="loadMore(status)"
