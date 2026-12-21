@@ -372,6 +372,9 @@ const componentToRender = computed(() => {
 
     if (fileType === ATTACHMENT_TYPES.FALLBACK) return FallbackBubble;
 
+    // The content is the text spoken in the audio, not a caption.
+    if (props.attachments[0].spokenContent) return AudioBubble;
+
     if (!props.content) {
       if (fileType === ATTACHMENT_TYPES.IMAGE) return ImageBubble;
       if (fileType === ATTACHMENT_TYPES.FILE) return FileBubble;

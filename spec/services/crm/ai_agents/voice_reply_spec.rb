@@ -55,6 +55,7 @@ RSpec.describe Crm::AiAgents::VoiceReply do
     reply = replies.sole
     expect(reply).to have_attributes(content: 'Abrimos às **9h**. 😊', sender: agent.agent_bot)
     expect(reply.attachments.sole).to have_attributes(file_type: 'audio', meta: { 'is_voice_message' => true })
+    expect(reply.push_event_data[:attachments].sole).to include(spoken_content: true, transcribed_text: '')
     expect(reply.attachments.sole.file.blob.slice(:content_type, :filename).transform_values(&:to_s))
       .to eq('content_type' => 'audio/ogg', 'filename' => 'resposta.ogg')
     expect(speaker).to have_received(:call).with('Abrimos às 9h.')
