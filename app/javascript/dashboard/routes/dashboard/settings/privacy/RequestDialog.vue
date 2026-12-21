@@ -99,7 +99,10 @@ const save = async () => {
     if (editing.value) {
       await LgpdAPI.updateRequest(editing.value.id, payload);
     } else {
-      await LgpdAPI.createRequest({ ...payload, contact_id: contact.value?.id });
+      await LgpdAPI.createRequest({
+        ...payload,
+        contact_id: contact.value?.id,
+      });
     }
     dialogRef.value?.close();
     emit('saved');
@@ -118,9 +121,7 @@ defineExpose({ open });
   <Dialog
     ref="dialogRef"
     :title="
-      editing
-        ? t('LGPD.REQUESTS.EDIT_TITLE')
-        : t('LGPD.REQUESTS.NEW_TITLE')
+      editing ? t('LGPD.REQUESTS.EDIT_TITLE') : t('LGPD.REQUESTS.NEW_TITLE')
     "
     :description="t('LGPD.REQUESTS.DIALOG_DESCRIPTION')"
     :confirm-button-label="t('LGPD.REQUESTS.SAVE')"

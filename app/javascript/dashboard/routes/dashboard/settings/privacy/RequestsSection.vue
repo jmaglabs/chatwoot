@@ -120,9 +120,7 @@ onMounted(load);
             <span class="text-sm font-medium text-n-slate-12">
               {{ t(`LGPD.REQUESTS.KINDS.${request.kind.toUpperCase()}`) }}
               ·
-              {{
-                t(`LGPD.REQUESTS.STATUSES.${request.status.toUpperCase()}`)
-              }}
+              {{ t(`LGPD.REQUESTS.STATUSES.${request.status.toUpperCase()}`) }}
             </span>
             <span class="break-words text-xs text-n-slate-11">
               {{

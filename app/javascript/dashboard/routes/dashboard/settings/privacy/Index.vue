@@ -35,7 +35,9 @@ const { accountScopedRoute } = useAccount();
             <li>{{ t('LGPD.HOWTO.CORRECTION') }}</li>
           </ul>
           <router-link
-            :to="accountScopedRoute('settings_data_imports', {}, { tab: 'export' })"
+            :to="
+              accountScopedRoute('settings_data_imports', {}, { tab: 'export' })
+            "
             class="text-body-main text-n-blue-11"
             data-testid="lgpd-exports-link"
           >
