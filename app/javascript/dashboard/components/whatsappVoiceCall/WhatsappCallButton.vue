@@ -492,7 +492,10 @@ defineExpose({ visible, busy, open: openPanel });
               </p>
               <router-link
                 v-if="status.can_manage_templates"
-                :to="{ name: 'settings_templates' }"
+                :to="{
+                  name: 'settings_templates_new',
+                  query: { inbox_id: inbox.id, call_permission: 1 },
+                }"
                 class="text-xs font-medium text-n-blue-11 hover:underline"
                 data-test-id="whatsapp-call-templates-link"
                 @click="closePanel"

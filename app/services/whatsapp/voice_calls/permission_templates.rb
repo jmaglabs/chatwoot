@@ -1,7 +1,7 @@
 # Approved WhatsApp templates with Meta's call permission request button (JMAG Labs fork).
 #
 # Outside the 24 hour window, a call permission request can only go as a template (Marketing or Utility) that has the
-# `call_permission_request` component. The template is created in WhatsApp Manager; the inbox sync brings it here.
+# `call_permission_request` component. An administrator creates it in Settings › WhatsApp templates (or in WhatsApp Manager).
 # Sending it is a normal template message: the button is part of the template, the send carries only body variables.
 # https://developers.facebook.com/docs/whatsapp/cloud-api/calling/user-call-permissions
 module Whatsapp::VoiceCalls::PermissionTemplates

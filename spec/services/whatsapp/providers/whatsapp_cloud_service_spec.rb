@@ -552,6 +552,23 @@ describe Whatsapp::Providers::WhatsappCloudService do
         expect(whatsapp_channel.reload.message_templates_last_updated).not_to eq(timstamp)
       end
 
+      it 'keeps the rejection reason that came by webhook while the template stays rejected' do
+        whatsapp_channel.update_columns(message_templates: [ # rubocop:disable Rails/SkipsModelValidations
+                                          { 'id' => '11', 'name' => 'a', 'status' => 'REJECTED', 'rejected_reason' => 'INVALID_FORMAT' },
+                                          { 'id' => '22', 'name' => 'b', 'status' => 'REJECTED', 'rejected_reason' => 'SCAM' }
+                                        ])
+        stub_request(:get, 'https://graph.facebook.com/v14.0/123456789/message_templates')
+          .to_return(status: 200, headers: response_headers, body: {
+            data: [{ id: '11', name: 'a', status: 'REJECTED', rejected_reason: 'NONE' }, { id: '22', name: 'b', status: 'APPROVED' }]
+          }.to_json)
+
+        subject.sync_templates
+
+        templates = whatsapp_channel.reload.message_templates
+        expect(templates.first['rejected_reason']).to eq('INVALID_FORMAT')
+        expect(templates.second).not_to have_key('rejected_reason')
+      end
+
       it 'does not bump the inbox cache key when no templates are returned' do
         stub_request(:get, 'https://graph.facebook.com/v14.0/123456789/message_templates')
           .with(headers: { 'Authorization' => 'Bearer test_key' })

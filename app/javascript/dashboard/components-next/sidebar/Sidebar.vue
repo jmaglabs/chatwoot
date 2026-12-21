@@ -937,7 +937,11 @@ const sectionEntries = computed(() => ({
       label: t('NAV_HUB.ITEMS.WHATSAPP_TEMPLATES.TITLE'),
       icon: 'i-lucide-layout-template',
       to: accountScopedRoute('settings_templates'),
-      activeOn: ['settings_templates'],
+      activeOn: [
+        'settings_templates',
+        'settings_templates_new',
+        'settings_templates_edit',
+      ],
     },
     {
       name: 'WhatsApp Flows',
