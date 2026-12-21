@@ -493,6 +493,7 @@ describe('useTwilioVoiceCall', () => {
       'invalid_number',
       'own_number',
       'contact_blocked',
+      'contact_blacklisted',
       'account_paused',
       'outside_hours',
       'call_in_progress',

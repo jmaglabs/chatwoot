@@ -88,6 +88,10 @@
         "TITLE": "Ads",
         "DESCRIPTION": "Every ad that brought a conversation, by ID, with contacts, leads and sales."
       },
+      "BLACKLIST": {
+        "TITLE": "Blacklist",
+        "DESCRIPTION": "People who receive nothing from your account: messages, campaigns or calls."
+      },
       "COMPANIES": {
         "TITLE": "Companies",
         "DESCRIPTION": "B2B records: the companies your contacts work for."

@@ -6,6 +6,11 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { contactId: 3 } }),
 }));
 
+const blacklist = vi.hoisted(() => ({ on: false }));
+vi.mock('dashboard/composables/useContactBlacklist', () => ({
+  useContactBlacklist: () => ({ isBlacklisted: blacklist.on }),
+}));
+
 const DropdownMenu = {
   name: 'DropdownMenu',
   props: ['menuItems'],
@@ -35,6 +40,24 @@ const openMenu = async wrapper => {
   await wrapper.find('[data-testid="contact-more-actions"]').trigger('click');
   return wrapper.findComponent({ name: 'DropdownMenu' });
 };
+
+describe('ContactsDetailsLayout · blacklist', () => {
+  afterEach(() => {
+    blacklist.on = false;
+  });
+
+  it('does not open a new message and says why', () => {
+    blacklist.on = true;
+    const wrapper = mountLayout();
+
+    expect(
+      wrapper.findComponent({ name: 'ComposeConversation' }).exists()
+    ).toBe(false);
+    expect(
+      wrapper.findComponent({ name: 'ContactBlacklistNotice' }).props('message')
+    ).toBe('CONTACT_BLACKLIST.CONTACT_PAGE.LOCKED');
+  });
+});
 
 describe('ContactsDetailsLayout · ⋯ menu', () => {
   it('keeps only "Send message" as a visible button', () => {

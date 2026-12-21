@@ -192,6 +192,14 @@ export const NAV_HUB_ITEMS = [
     activeOn: ['companies_dashboard_show'],
   },
   {
+    // The people the account sends nothing to.
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'BLACKLIST',
+    icon: 'i-lucide-shield-ban',
+    route: 'contacts_blacklist_index',
+  },
+  {
     hub: 'crm',
     section: 'SALES_DAY',
     key: 'CAMPAIGNS',

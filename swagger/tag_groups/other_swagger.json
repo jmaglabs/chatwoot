@@ -9492,6 +9492,129 @@
           }
         }
       },
+      "contact_blacklist": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "integer",
+            "description": "ID do contato",
+            "example": 90
+          },
+          "blacklisted": {
+            "type": "boolean",
+            "description": "Se o contato está na blacklist",
+            "example": true
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo",
+            "example": "Pediu para não receber mais nada"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "created_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem colocou"
+          },
+          "same_person_as": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "O outro contato da mesma pessoa que está na blacklist, ou nulo"
+          },
+          "can_remove": {
+            "type": "boolean",
+            "description": "Se a pessoa pode tirar o contato da blacklist",
+            "example": false
+          }
+        }
+      },
+      "contact_blacklist_entry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo",
+            "example": "Pediu para não receber mais nada"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem colocou",
+            "example": "Ana Souza"
+          },
+          "contact": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "O contato, ou nulo quando ele foi apagado",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do contato",
+                "example": 90
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Marina Exemplo"
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "E-mail",
+                "example": "marina@exemplo.com.br"
+              },
+              "phone_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Telefone",
+                "example": "+5511900000000"
+              },
+              "thumbnail": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Foto"
+              }
+            }
+          }
+        }
+      },
       "crm_contact_lead": {
         "type": "object",
         "properties": {

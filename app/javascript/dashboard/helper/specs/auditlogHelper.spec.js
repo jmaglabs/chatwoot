@@ -405,6 +405,24 @@ describe('Helper functions', () => {
     });
   });
 
+  describe('blacklist', () => {
+    it.each([
+      ['blacklist_add', false, 'AUDIT_LOGS.CONTACT.BLACKLIST_ADD'],
+      ['blacklist_remove', false, 'AUDIT_LOGS.CONTACT.BLACKLIST_REMOVE'],
+      ['blacklist_remove', true, 'AUDIT_LOGS.CONTACT.BLACKLIST_REMOVE_DELETED'],
+    ])('describes %s (deleted contact: %s)', (action, isDeleted, key) => {
+      const item = {
+        auditable_type: 'Contact',
+        auditable_id: isDeleted ? null : 12,
+        action,
+        user_id: 1,
+        audited_changes: {},
+      };
+
+      expect(generateLogActionKey(item)).toBe(key);
+    });
+  });
+
   describe('anonymization and retention (LGPD)', () => {
     const anonymized = source => ({
       auditable_type: 'Contact',

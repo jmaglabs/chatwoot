@@ -48,7 +48,7 @@ RSpec.shared_context 'with the records of the API reference' do
       'canned_responses' => create(:canned_response, account: account).id, 'automation_rules' => create(:automation_rule, account: account).id,
       'custom_attribute_definitions' => create(:custom_attribute_definition, account: account).id,
       'campaigns' => create(:campaign, account: account).reload.display_id, 'data_exports' => create_data_export.id,
-      'whatsapp_flows' => create(:whatsapp_flow, inbox: whatsapp_inbox).id }
+      'whatsapp_flows' => create(:whatsapp_flow, inbox: whatsapp_inbox).id, 'contact_blacklist_entries' => blacklisted_contact_entry.id }
   end
 
   def conversation_records
@@ -107,6 +107,10 @@ RSpec.shared_context 'with the records of the API reference' do
     export = conversation.exports.create!(account: account, user: user, status: :completed, expires_at: 1.day.from_now)
     export.file.attach(io: StringIO.new('pdf'), filename: 'conversa.pdf', content_type: 'application/pdf')
     { 'drafts' => create(:mailbox_draft, account: account, user: user).id, 'bulk_operations' => operation.id, 'exports' => export.id }
+  end
+
+  def blacklisted_contact_entry
+    ContactBlacklist.add!(create(:contact, account: account), created_by: agent)
   end
 
   def create_data_export

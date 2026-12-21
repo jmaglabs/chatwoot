@@ -344,6 +344,7 @@ const BLOCKED_REASONS = [
   'disabled',
   'not_inbox_member',
   'contact_blocked',
+  'contact_blacklisted',
   'no_identifier',
   'account_paused',
   'outside_hours',

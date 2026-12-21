@@ -28,9 +28,6 @@ module Integrations::Slack::SlackMessageHelper
 
   def create_message
     resolved_sender, sender_name, sender_avatar_url = resolve_slack_sender
-    slack_sender_attrs = {}
-    slack_sender_attrs[:sender_name] = sender_name if sender_name
-    slack_sender_attrs[:sender_avatar_url] = sender_avatar_url if sender_avatar_url
     @message = conversation.messages.build(
       message_type: :outgoing,
       account_id: conversation.account_id,
@@ -39,7 +36,7 @@ module Integrations::Slack::SlackMessageHelper
       external_source_id_slack: params[:event][:ts],
       private: private_note? || stopped_by_blacklist?,
       sender: resolved_sender,
-      additional_attributes: slack_sender_attrs
+      additional_attributes: { sender_name: sender_name, sender_avatar_url: sender_avatar_url }.compact
     )
     process_attachments(params[:event][:files]) if attachments_present?
     @message.save!

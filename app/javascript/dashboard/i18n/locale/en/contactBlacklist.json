@@ -1,0 +1,67 @@
+{
+  "CONTACT_BLACKLIST": {
+    "SIDEBAR": "Blacklist",
+    "UNNAMED": "Unnamed contact",
+    "CONTACT": {
+      "LABEL": "Blacklist (send nothing)",
+      "HELP_BLACKLIST": "Blacklist: nothing is sent to this person, not even by the team. What they send still arrives.",
+      "HELP_NO_AUTOMATED": "Do not send automated messages: stops bots and campaigns. The team can still write.",
+      "HELP_BLOCK": "Block: silences what the person sends. It does not stop the team from writing to them.",
+      "ADDED_BY": "Added by {name} on {date}.",
+      "ADDED": "Added on {date}.",
+      "REASON": "Reason: {reason}",
+      "SAME_PERSON": "Same person as the contact {name}, who is in the blacklist.",
+      "ADMIN_ONLY": "Only administrators can take someone out of the blacklist.",
+      "LOAD_ERROR": "Could not check the blacklist."
+    },
+    "ADD": {
+      "TITLE": "Add a contact to the blacklist",
+      "CONFIRM_TITLE": "Add to the blacklist?",
+      "SEARCH": "Search by name, phone or email",
+      "SEARCH_ERROR": "Could not search the contacts. Try again.",
+      "NO_RESULTS": "No contact found.",
+      "CHANGE": "Change",
+      "STOPS": "Nothing will be sent to this person: messages, campaigns, emails, payment requests and calls.",
+      "KEEPS": "What they send still arrives and is recorded.",
+      "WHO_REMOVES": "After that, only administrators can take them out.",
+      "REASON": "Reason (optional)",
+      "REASON_PLACEHOLDER": "E.g. asked to receive nothing",
+      "CONFIRM": "Add to the blacklist",
+      "SUCCESS": "Contact in the blacklist. Nothing else will be sent to this person.",
+      "ERROR": "Could not add to the blacklist. Try again."
+    },
+    "REMOVE": {
+      "ACTION": "Remove",
+      "TITLE": "Take out of the blacklist?",
+      "DESCRIPTION": "This person can receive messages, campaigns and calls from your account again.",
+      "DELETED_DESCRIPTION": "The contact was deleted. If the same person is created again, they will be able to receive messages.",
+      "CONFIRM": "Take out",
+      "SUCCESS": "Contact out of the blacklist. Sending is allowed again.",
+      "ERROR": "Could not take out of the blacklist. Try again."
+    },
+    "REPLY": {
+      "LOCKED": "Contact in the blacklist: nothing is sent to this person. You can still write private notes."
+    },
+    "CONTACT_PAGE": {
+      "LOCKED": "Contact in the blacklist: nothing is sent to this person."
+    },
+    "PAGE": {
+      "TITLE": "Blacklist",
+      "DESCRIPTION": "People who receive nothing from your account: no messages, no campaigns, no calls.",
+      "ADD": "Add",
+      "SEARCH": "Search by name, phone, email or reason",
+      "SHOWING": "Showing {startItem} – {endItem} of {totalItems} person | Showing {startItem} – {endItem} of {totalItems} people",
+      "CONTACT": "Contact",
+      "REASON": "Reason",
+      "ADDED_BY": "Added by",
+      "ADDED_AT": "When",
+      "NO_REASON": "No reason",
+      "SYSTEM": "System",
+      "DELETED_CONTACT": "Deleted contact",
+      "DELETED_HELP": "Still valid if the person is created again.",
+      "EMPTY": "Nobody in the blacklist. To add someone, use the Add button or open Marks on the contact page.",
+      "NO_MATCH": "Nobody found with this search.",
+      "ERROR": "Could not load the blacklist."
+    }
+  }
+}

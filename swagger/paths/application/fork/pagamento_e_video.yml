@@ -406,6 +406,11 @@ conversations_video_call:
                   type: boolean
                   description: Se dá para enviar mensagem livre ao cliente agora
                   example: true
+                blocked_reason:
+                  type:
+                    - string
+                    - 'null'
+                  description: Por que não dá para chamar, ou nulo. `contact_blacklisted` quando o contato está na blacklist.
       '401':
         description: Token ausente ou inválido, ou a pessoa não tem permissão para esta ação.
         content:

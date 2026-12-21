@@ -30,6 +30,7 @@ const ROUTES = {
   crm_funnels: EVERYONE,
   contacts_dashboard_index: EVERYONE,
   companies_dashboard_index: EVERYONE,
+  contacts_blacklist_index: EVERYONE,
   leads_dashboard_index: EVERYONE,
   crm_lead_sources: ADMIN,
   crm_lead_rules: ADMIN,

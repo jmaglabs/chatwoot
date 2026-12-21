@@ -27,6 +27,7 @@
       "INVALID_NUMBER": "Invalid number. Use the international format, for example +14155550100.",
       "OWN_NUMBER": "You cannot call the inbox's own number.",
       "CONTACT_BLOCKED": "This contact is blocked.",
+      "CONTACT_BLACKLISTED": "This contact is in the blacklist. You cannot call them.",
       "PAUSED": "Sending is paused for this account (emergency pause). Calls are blocked too.",
       "OUTSIDE_HOURS": "Outside this inbox's sending hours. Call within the configured hours.",
       "BUSY": "You are already on a call.",
@@ -70,6 +71,7 @@
         "invalid_number": "The contact has no valid number in international format (for example +14155550100).",
         "own_number": "You cannot call the inbox's own number.",
         "contact_blocked": "This contact is blocked.",
+        "contact_blacklisted": "This contact is in the blacklist. You cannot call them.",
         "account_paused": "Sending is paused for this account (emergency pause). Calls are blocked too.",
         "outside_hours": "Outside this inbox's sending hours.",
         "call_in_progress": "You are already on a call. End it before making another."

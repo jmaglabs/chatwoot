@@ -1,4 +1,5 @@
 import { frontendURL } from '../../../helper/URLHelper';
+import BlacklistIndex from './pages/BlacklistIndex.vue';
 import ContactsIndex from './pages/ContactsIndex.vue';
 import LeadsIndex from './pages/LeadsIndex.vue';
 import ContactManageView from './pages/ContactManageView.vue';
@@ -50,6 +51,13 @@ export const routes = [
     name: 'leads_dashboard_index',
     component: LeadsIndex,
     meta: { ...commonMeta, featureFlag: FEATURE_FLAGS.CRM_LEADS },
+  },
+  {
+    // Before the page of one contact, or "blacklist" would be read as its id.
+    path: frontendURL('accounts/:accountId/contacts/blacklist'),
+    name: 'contacts_blacklist_index',
+    component: BlacklistIndex,
+    meta: commonMeta,
   },
   {
     path: frontendURL('accounts/:accountId/contacts/:contactId'),

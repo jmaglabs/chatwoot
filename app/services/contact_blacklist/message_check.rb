@@ -23,11 +23,12 @@ class ContactBlacklist::MessageCheck
     (@message.outgoing? || @message.template?) && !@message.private? && !@message.voice_call?
   end
 
-  # In the website and API inboxes nothing is sent outside first: the customer reads it here.
+  # The channel already has it: it is never sent again from here. In the website
+  # and API inboxes nothing is sent outside first: the customer reads it here.
   def sent_outside?
     return false if @message.inbox&.web_widget? || @message.inbox&.api?
 
-    @message.source_id.present? || @message.content_attributes['external_echo'].present?
+    @message.source_id.present?
   end
 
   # A forwarded email goes to third parties, not to the contact.
