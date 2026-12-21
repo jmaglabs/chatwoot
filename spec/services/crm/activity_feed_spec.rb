@@ -65,6 +65,17 @@ RSpec.describe Crm::ActivityFeed do
       expect(events.map(&:actor)).to eq([admin, admin])
       expect(events.first.data).to include(contact_id: contact.id, contact_name: 'Bia', origin: 'manual')
     end
+
+    it 'reads the changes of status and temperature' do
+      mark = travel_to(1.day.ago) { create(:crm_lead_mark, account: account) }
+      travel_to(2.hours.ago) { mark.change_temperature!('cold', user: admin) }
+      travel_to(1.hour.ago) { mark.change_status!('lost', user: admin, lost_reason: 'price') }
+
+      events = feed(group: 'leads').page_events
+
+      expect(kinds(events)).to eq(%w[lead_status_changed lead_temperature_changed lead_marked])
+      expect(events.first).to have_attributes(actor: admin, data: include(from: 'new', to: 'lost', reason: 'price', contact_id: mark.contact_id))
+    end
   end
 
   describe 'followups' do

@@ -63,6 +63,34 @@ RSpec.describe 'Bulk operations API', type: :request do
     end
   end
 
+  describe 'changing leads' do
+    let!(:mark) { create(:crm_lead_mark, account: account) }
+    let(:other) { create(:contact, :with_email, account: account) }
+
+    it 'changes the leads in the name of who asked and says who is not a lead' do
+      id = choose({ type: 'Contact', ids: [mark.contact_id, other.id] }, user: agent)
+      perform_enqueued_jobs(only: BulkOperations::ProcessJob) do
+        run({ selection_id: id, action_name: 'set_lead_status', value: 'lost', lost_reason: 'price' }, user: agent)
+      end
+
+      expect(mark.reload).to have_attributes(status: 'lost', lost_reason: 'price', status_changed_by_id: agent.id)
+      get "#{base}/#{json['id']}", headers: agent.create_new_auth_token
+      expect(json).to include('succeeded' => 1, 'failure_counts' => { 'not_a_lead' => 1 })
+    end
+
+    it 'refuses a value that does not exist and an account without the module' do
+      id = choose({ type: 'Contact', ids: [mark.contact_id] })
+      run({ selection_id: id, action_name: 'set_lead_temperature', value: 'boiling' })
+      expect(response.parsed_body).to eq('error' => 'invalid_lead_value')
+      run({ selection_id: id, action_name: 'set_lead_status', value: 'lost' })
+      expect(response.parsed_body).to eq('error' => 'invalid_lead_value')
+
+      account.disable_features!('crm_leads')
+      run({ selection_id: id, action_name: 'set_lead_temperature', value: 'hot' })
+      expect(response.parsed_body).to eq('error' => 'unknown_action')
+    end
+  end
+
   describe 'deleting' do
     let!(:contacts) { create_list(:contact, 2, :with_email, account: account) }
 

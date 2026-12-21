@@ -218,6 +218,23 @@ RSpec.describe 'Access of a custom role', type: :request do
       expect(api(:post, 'companies', company: { name: 'Nova' })).to have_http_status(:unauthorized)
     end
 
+    it 'reads the leads and refuses to change their situation or temperature' do
+      mark = create(:crm_lead_mark, account: account, contact: contact)
+      path = "contacts/#{contact.id}/crm_lead"
+      expect(api(:get, 'contacts', leads: true)).to have_http_status(:success)
+      expect(response.parsed_body.dig('meta', 'lead_counts')).to include('open' => 1)
+      expect(api(:get, path)).to have_http_status(:success)
+      expect(api(:patch, path, status: 'contacted')).to have_http_status(:unauthorized)
+
+      api(:post, 'bulk_operations/selection', type: 'Contact', ids: [contact.id])
+      expect(api(:post, 'bulk_operations', selection_id: response.parsed_body['id'], action_name: 'set_lead_temperature', value: 'hot'))
+        .to have_http_status(:unauthorized)
+      expect(mark.reload).to have_attributes(status: 'new', temperature: nil)
+
+      custom_role.update!(permissions: permissions + ['contact_edit'])
+      expect(api(:patch, path, status: 'contacted')).to have_http_status(:success)
+    end
+
     it 'allows each one with its permission' do
       custom_role.update!(permissions: permissions + %w[contact_edit contact_delete contact_export])
 

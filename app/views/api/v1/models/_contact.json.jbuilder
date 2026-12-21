@@ -23,5 +23,7 @@ end
 if defined?(with_crm_lead) && with_crm_lead && resource.crm_lead_mark
   json.lead_mark do
     json.partial! 'api/v1/models/crm_lead_mark', formats: [:json], lead_mark: resource.crm_lead_mark
+    json.owner lead_list_details.owner(resource)&.slice(:id, :available_name)
+    json.open_value_cents lead_list_details.open_value_cents(resource)
   end
 end

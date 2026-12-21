@@ -3,7 +3,8 @@
 #
 #   tasks      card created, moved, won or lost (crm_task_stage_changes)
 #   ai         AI passed a conversation to a person, or got it back (crm_ai_handoffs)
-#   leads      contact marked or unmarked as lead (crm_lead_marks)
+#   leads      contact marked or unmarked as lead (crm_lead_marks), or with
+#              another situation or temperature (crm_lead_changes)
 #   followups  follow-up started or ended (crm_followup_runs)
 #
 # Each source returns at most `page * PER_PAGE + 1` rows, so merging them and
@@ -93,7 +94,15 @@ class Crm::ActivityFeed
     unmarked = latest(marks, :unmarked_at).map do |mark|
       event("lead_unmarked-#{mark.id}", 'lead_unmarked', mark.unmarked_at, mark.unmarked_by, lead_data(mark))
     end
-    marked + unmarked
+    marked + unmarked + lead_change_events
+  end
+
+  def lead_change_events
+    latest(scoped(CrmLeadChange), :changed_at).includes(:contact, :user, :task).map do |change|
+      event("lead_change-#{change.id}", "lead_#{change.field}_changed", change.changed_at, change.user,
+            contact_id: change.contact_id, contact_name: change.contact&.name.presence, from: change.from_value, to: change.to_value,
+            reason: change.reason, reason_text: change.reason_text, task_title: change.task&.title)
+    end
   end
 
   def lead_data(mark)

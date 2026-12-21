@@ -11,7 +11,12 @@ vi.mock('dashboard/composables/usePolicy', () => ({
   usePolicy: () => ({ can: () => canEdit.value }),
 }));
 vi.mock('dashboard/api/contacts', () => ({
-  default: { getLead: vi.fn(), markAsLead: vi.fn(), unmarkAsLead: vi.fn() },
+  default: {
+    getLead: vi.fn(),
+    markAsLead: vi.fn(),
+    unmarkAsLead: vi.fn(),
+    updateLead: vi.fn(),
+  },
 }));
 
 withFullI18n();
@@ -23,6 +28,8 @@ const LEAD = {
   origin: 'rule',
   origin_name: 'Anúncio',
   marked_at: '2026-12-16T12:00:00Z',
+  status: 'new',
+  temperature: null,
 };
 const UNMARKED = {
   ...LEAD,
@@ -32,7 +39,12 @@ const UNMARKED = {
 };
 
 const mountToggle = async (contactId = 5) => {
-  const wrapper = mount(ContactLeadToggle, { props: { contactId } });
+  const wrapper = mount(ContactLeadToggle, {
+    props: { contactId },
+    global: {
+      stubs: { TeleportWithDirection: { template: '<div><slot /></div>' } },
+    },
+  });
   await flushPromises();
   return wrapper;
 };
@@ -131,5 +143,57 @@ describe('ContactLeadToggle', () => {
 
     expect(alert).toHaveBeenCalledWith('Could not save. Try again.');
     expect(toggleSwitch(wrapper).attributes('aria-checked')).toBe('false');
+  });
+
+  it('changes the temperature right there', async () => {
+    ContactAPI.getLead.mockResolvedValue({ data: LEAD });
+    ContactAPI.updateLead.mockResolvedValue({
+      data: { ...LEAD, temperature: 'hot' },
+    });
+    const wrapper = await mountToggle();
+    const picker = wrapper.get(
+      '[data-testid="lead-temperature-picker"] button'
+    );
+    expect(picker.attributes('aria-label')).toBe('Temperature: Not set');
+
+    await picker.trigger('click');
+    await flushPromises();
+    await wrapper
+      .findAll('[role="menuitemradio"]')
+      .find(item => item.text().includes('Hot'))
+      .trigger('click');
+    await flushPromises();
+
+    expect(ContactAPI.updateLead).toHaveBeenCalledWith(5, {
+      temperature: 'hot',
+    });
+    expect(picker.text()).toContain('Hot');
+  });
+
+  it.each([
+    [
+      { status: 'customer', status_changed_by_name: 'Ana' },
+      ['Customer since ', ', marked by Ana.'],
+    ],
+    [
+      { status: 'customer', status_from_card: true },
+      ['Customer since ', ', from a won card.'],
+    ],
+    [
+      {
+        status: 'lost',
+        status_changed_by_name: 'Ana',
+        lost_reason: 'other',
+        lost_reason_text: 'Moved away',
+      },
+      ['Lost on ', ', marked by Ana: Moved away.'],
+    ],
+  ])('tells how the lead ended: %o', async (data, texts) => {
+    ContactAPI.getLead.mockResolvedValue({
+      data: { ...LEAD, status_changed_at: '2026-12-17T12:00:00Z', ...data },
+    });
+    const wrapper = await mountToggle();
+    const outcome = wrapper.get('[data-testid="contact-lead-outcome"]').text();
+    texts.forEach(text => expect(outcome).toContain(text));
   });
 });

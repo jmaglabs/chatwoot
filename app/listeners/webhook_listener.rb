@@ -125,6 +125,11 @@ class WebhookListener < BaseListener
     deliver_account_webhooks(payload, task.account)
   end
 
+  def crm_lead_updated(event)
+    change = event.data[:lead_change]
+    deliver_account_webhooks(Crm::Leads::WebhookPayload.new(change).perform, change.account)
+  end
+
   def conversation_typing_on(event)
     handle_typing_status(__method__.to_s, event)
   end

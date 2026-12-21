@@ -97,6 +97,18 @@ describe ContactMergeAction do
 
         expect(CrmLeadMark.sole).to have_attributes(id: mark.id, active: false)
       end
+
+      it 'keeps the customer, the temperature and the history of both' do
+        base_mark = create(:crm_lead_mark, account: account, contact: base_contact)
+        mergee_mark = create(:crm_lead_mark, account: account, contact: mergee_contact)
+        mergee_mark.change_temperature!('hot')
+        mergee_mark.change_status!('customer')
+
+        contact_merge
+
+        expect(base_mark.reload).to have_attributes(status: 'customer', status_changed_at: mergee_mark.status_changed_at, temperature: 'hot')
+        expect(CrmLeadChange.where(contact_id: base_contact.id).pluck(:to_value)).to contain_exactly('hot', 'customer')
+      end
     end
 
     it 'moves the ad clicks and the deals to the base contact' do
