@@ -38,11 +38,20 @@ class Crm::AiAgents::Handoff
   end
 
   def send_customer_message
-    return if bot.nil? || @customer_message.blank? || @source_message.nil?
-    return if Crm::AiAgents.answered?(@conversation, @source_message.id)
+    return if bot.nil? || @source_message.nil?
 
-    Crm::AiAgents.send_to_customer(agent: @agent, conversation: @conversation, content: @customer_message,
+    content = customer_text
+    return if content.blank? || Crm::AiAgents.answered?(@conversation, @source_message.id)
+
+    Crm::AiAgents.send_to_customer(agent: @agent, conversation: @conversation, content: content,
                                    source_message_id: @source_message.id, handoff: true)
+  end
+
+  # While nobody of the team is there (aba Saudação e ausência of the inbox), the
+  # customer is told that and when the team returns, not that a person comes now.
+  def customer_text
+    away = Crm::AiAgents::HumanAway.for(@conversation)
+    away ? Crm::AiAgents::HumanAway.customer_text(away, @conversation.inbox) : @customer_message
   end
 
   def add_private_note

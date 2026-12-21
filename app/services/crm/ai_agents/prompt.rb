@@ -7,6 +7,7 @@
 # context: Crm::Ai::Context with the company memory, what this agent may read of the knowledge base and the contact notes.
 # toolbox: Crm::AiTools::Toolbox with the tools of other systems the agent may call.
 # guidance: what the team told the AI to know or do in this conversation (Crm::AiAgents::Guidance), oldest first.
+# human_away: the section that says nobody of the team is available now (Crm::AiAgents::HumanAway), or nil.
 class Crm::AiAgents::Prompt
   MAX_TOKENS = 800
   TEMPERATURE = 0.3
@@ -16,8 +17,9 @@ class Crm::AiAgents::Prompt
                  'open_case / add_to_case when you have them). Nobody reads the conversation otherwise. Without the tool, ' \
                  'answer with what you know.'.freeze
 
-  def initialize(agent:, actions:, context:, targets: [], came_from: nil, toolbox: nil, guidance: []) # rubocop:disable Metrics/ParameterLists
+  def initialize(agent:, actions:, context:, targets: [], came_from: nil, toolbox: nil, guidance: [], human_away: nil) # rubocop:disable Metrics/ParameterLists
     @agent = agent
+    @human_away = human_away
     @guidance = Array(guidance).compact_blank
     @actions = actions
     @toolbox = toolbox
@@ -63,6 +65,7 @@ class Crm::AiAgents::Prompt
       *missing_information_rules,
       PROMISE_RULE,
       now_section,
+      @human_away,
       came_from_section,
       routes_section,
       @actions.prompt_section,

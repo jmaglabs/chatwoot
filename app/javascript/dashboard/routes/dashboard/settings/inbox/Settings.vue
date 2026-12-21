@@ -23,6 +23,7 @@ import { WHATSAPP_WEB_PROVIDER_NAMES } from 'shared/constants/whatsappWeb';
 import InboxHealthAPI from 'dashboard/api/inboxHealth';
 import PreChatFormSettings from './PreChatForm/Settings.vue';
 import WeeklyAvailability from './components/WeeklyAvailability.vue';
+import AutoMessages from './components/AutoMessages.vue';
 import GreetingsEditor from 'shared/components/GreetingsEditor.vue';
 import ConfigurationPage from './settingsPage/ConfigurationPage.vue';
 import BandwidthConfiguration from './settingsPage/BandwidthConfiguration.vue';
@@ -84,6 +85,7 @@ export default {
     SettingsFieldSection,
     SettingsAccordion,
     WeeklyAvailability,
+    AutoMessages,
     SenderNameExamplePreview,
     LockToSingleConversationPreview,
     MicrosoftReauthorize,
@@ -160,6 +162,9 @@ export default {
     isModuleOn() {
       const account = this.getAccount(this.accountId);
       return flag => !isAccountModuleOff(account, flag);
+    },
+    aiAgentsOn() {
+      return this.isModuleOn(FEATURE_FLAGS.AI_AGENTS);
     },
     // The channel of this inbox was turned off in Super Admin > Recursos:
     // the inbox keeps working, only new inboxes of the channel are refused.
@@ -249,6 +254,17 @@ export default {
           name: this.$t('INBOX_MGMT.TABS.COLLABORATORS'),
         },
       ];
+
+      // Saudação e ausência, like WhatsApp Business (greeting, away now, away periods).
+      if (this.isAWhatsAppChannel) {
+        visibleToAllChannelTabs = [
+          ...visibleToAllChannelTabs,
+          {
+            key: 'auto-messages',
+            name: this.$t('INBOX_MGMT.TABS.AUTO_MESSAGES'),
+          },
+        ];
+      }
 
       visibleToAllChannelTabs = [
         ...visibleToAllChannelTabs,
@@ -740,6 +756,10 @@ export default {
       }
       return [...selected, current];
     },
+    openTab(key) {
+      const index = this.tabs.findIndex(tab => tab.key === key);
+      if (index !== -1) this.onTabChange(index);
+    },
     onTabChange(selectedTabIndex) {
       this.pendingTabKey = '';
       this.selectedTabIndex = selectedTabIndex;
@@ -783,8 +803,13 @@ export default {
           name: this.selectedInboxName?.trim(),
           enable_email_collect: this.emailCollectEnabled,
           allow_messages_after_resolved: this.allowMessagesAfterResolved,
-          greeting_enabled: this.greetingEnabled,
-          greeting_message: this.greetingMessage || '',
+          // WhatsApp inboxes edit the greeting in the Saudação e ausência tab.
+          ...(this.isAWhatsAppChannel
+            ? {}
+            : {
+                greeting_enabled: this.greetingEnabled,
+                greeting_message: this.greetingMessage || '',
+              }),
           portal_id: this.selectedPortalSlug
             ? this.portals.find(
                 portal => portal.slug === this.selectedPortalSlug
@@ -1460,6 +1485,7 @@ export default {
               class="mt-6"
             >
               <SettingsToggleSection
+                v-if="!isAWhatsAppChannel"
                 v-model="greetingEnabled"
                 :header="
                   $t(
@@ -1607,6 +1633,13 @@ export default {
         </div>
         <div v-if="selectedTabKey === 'pre-chat-form'">
           <PreChatFormSettings :inbox="inbox" />
+        </div>
+        <div v-if="selectedTabKey === 'auto-messages'">
+          <AutoMessages
+            :inbox="inbox"
+            :show-ai="aiAgentsOn"
+            @open-business-hours="openTab('business-hours')"
+          />
         </div>
         <div v-if="selectedTabKey === 'business-hours'">
           <WeeklyAvailability :inbox="inbox" />

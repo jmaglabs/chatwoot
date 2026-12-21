@@ -16,7 +16,9 @@ class MessageTemplates::HookExecutionService
   delegate :contact, to: :conversation
 
   def trigger_templates
-    ::MessageTemplates::Template::OutOfOffice.new(conversation: conversation).perform if should_send_out_of_office_message?
+    if should_send_out_of_office_message?
+      ::MessageTemplates::Template::OutOfOffice.new(conversation: conversation, content: human_away.message).perform
+    end
     ::MessageTemplates::Template::Greeting.new(conversation: conversation).perform if should_send_greeting?
     ::MessageTemplates::Template::EmailCollect.new(conversation: conversation).perform if inbox.enable_email_collect && should_send_email_collect?
   end
@@ -31,11 +33,37 @@ class MessageTemplates::HookExecutionService
     # ensures better UX by not interrupting active conversations at the end of business hours
     return false if conversation.messages.outgoing.where(private: false).exists?(['created_at > ?', 5.minutes.ago])
 
-    inbox.out_of_office? && conversation.messages.today.template.without_missed_call_messages.empty? && inbox.out_of_office_message.present?
+    away_message_due?
+  end
+
+  def away_message_due?
+    return false if human_away.nil? || human_away.message.blank?
+    # An AI agent answers it: the AI tells the customer, when it matters, that nobody of the team is there (aba Saudação e ausência).
+    return false if inbox.ai_informs_away? && Crm::AiAgents::HumanAway.ai_answers?(message)
+
+    conversation.messages.today.template.without_missed_call_messages.empty?
+  end
+
+  # Away now, an away period or outside the business hours (InboxAutoReplies).
+  def human_away
+    return @human_away if defined?(@human_away)
+
+    @human_away = inbox.human_away
   end
 
   def first_message_from_contact?
     conversation.messages.outgoing.count.zero? && conversation.messages.template.without_missed_call_messages.count.zero?
+  end
+
+  # Like WhatsApp Business: the greeting goes again when the customer writes after
+  # some days without messages in the conversation (greeting_resend_days).
+  def back_after_silence?
+    days = inbox.greeting_resend_days
+    return false if days.blank?
+
+    previous = conversation.messages.where.not(id: message.id).where(private: false)
+                           .where(message_type: %i[incoming outgoing template]).maximum(:created_at)
+    previous.present? && previous < days.days.ago
   end
 
   def should_send_greeting?
@@ -45,7 +73,9 @@ class MessageTemplates::HookExecutionService
     # should not send for outbound messages
     return false unless message.incoming?
 
-    first_message_from_contact? && inbox.greeting_enabled? && inbox.greeting_message.present?
+    return false unless inbox.greeting_enabled? && inbox.greeting_message.present?
+
+    first_message_from_contact? || back_after_silence?
   end
 
   def email_collect_was_sent?

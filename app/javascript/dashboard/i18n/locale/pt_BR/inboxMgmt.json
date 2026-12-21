@@ -832,6 +832,7 @@
       "CONFIGURATION": "Configuração",
       "CAMPAIGN": "Campanhas",
       "PRE_CHAT_FORM": "Formulário Chat Pré",
+      "AUTO_MESSAGES": "Saudação e ausência",
       "BUSINESS_HOURS": "Horário de funcionamento",
       "WIDGET_BUILDER": "Construtor de Widget",
       "BOT_CONFIGURATION": "Agentes de IA e robôs",
@@ -1710,6 +1711,52 @@
       "API": {
         "SUCCESS_MESSAGE": "Configurações de CSAT atualizadas com sucesso",
         "ERROR_MESSAGE": "Não foi possível atualizar as configurações do CSAT. Por favor, tente novamente mais tarde."
+      }
+    },
+    "AUTO_MESSAGES": {
+      "SAVE": "Salvar saudação e ausência",
+      "SAVED": "Saudação e ausência salvas",
+      "GREETING": {
+        "TITLE": "Mensagem de saudação",
+        "TOGGLE": "Enviar mensagem de saudação",
+        "HELP": "Enviada quando o cliente escreve pela primeira vez na conversa.",
+        "MESSAGE_PLACEHOLDER": "Ex.: Olá! Obrigado pelo contato. Como podemos ajudar?",
+        "RESEND_LABEL": "Enviar de novo quando o cliente voltar depois de",
+        "RESEND_NEVER": "Nunca (só na primeira mensagem)",
+        "RESEND_DAYS": "{n} dia sem mensagens | {n} dias sem mensagens"
+      },
+      "AWAY": {
+        "TITLE": "Mensagem de ausência",
+        "INTRO": "Avise os clientes quando ninguém da equipe estiver atendendo. A mensagem vai uma vez por dia em cada conversa.",
+        "MESSAGE_LABEL": "Mensagem de ausência",
+        "MESSAGE_HELP": "Usada no \"Ausente agora\" e nos períodos sem mensagem própria.",
+        "MESSAGE_PLACEHOLDER": "Ex.: Olá! No momento não temos atendimento humano. Voltamos amanhã às 8h.",
+        "NOW_TOGGLE": "Ausente agora",
+        "NOW_HELP": "Ligue para avisar que ninguém da equipe está atendendo, até você desligar."
+      },
+      "PERIODS": {
+        "TITLE": "Períodos sem atendimento humano",
+        "HELP": "Feriados, férias ou pausas. Horários no fuso {zone}.",
+        "EMPTY": "Nenhum período cadastrado.",
+        "STARTS": "Início",
+        "ENDS": "Fim",
+        "MESSAGE_LABEL": "Mensagem própria (opcional; vazia, vai a mensagem de ausência)",
+        "MESSAGE_PLACEHOLDER": "Ex.: Recesso de Natal",
+        "ADD": "Adicionar período",
+        "REMOVE": "Remover",
+        "ERROR_BLANK": "Preencha o início e o fim.",
+        "ERROR_ORDER": "O fim precisa ser depois do início."
+      },
+      "BUSINESS_HOURS": {
+        "TITLE": "Fora do horário de funcionamento",
+        "ON": "Ligado: fora do horário, vai a mensagem da aba Horário de funcionamento.",
+        "OFF": "Desligado. Defina o horário e a mensagem na aba Horário de funcionamento.",
+        "OPEN": "Abrir Horário de funcionamento"
+      },
+      "AI": {
+        "TITLE": "Agente de IA",
+        "TOGGLE": "A IA avisa o cliente que não há atendimento humano",
+        "HELP": "Enquanto um agente de IA atende a conversa, a mensagem de ausência automática não vai: a IA continua ajudando e, se o cliente pedir uma pessoa, avisa que no momento não há atendimento humano e quando a equipe volta."
       }
     },
     "BUSINESS_HOURS": {

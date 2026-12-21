@@ -314,7 +314,8 @@ class Crm::AiAgents::Responder # rubocop:disable Metrics/ClassLength
   def prompt(agent, transfers)
     Crm::AiAgents::Prompt.new(agent: agent, context: reading.context(agent), targets: targets(agent, transfers), came_from: @came_from&.name,
                               actions: Crm::AiAgents::Actions.new(agent: agent, conversation: @conversation), toolbox: @toolbox,
-                              guidance: Crm::AiAgents::Guidance.texts(@conversation))
+                              guidance: Crm::AiAgents::Guidance.texts(@conversation),
+                              human_away: Crm::AiAgents::HumanAway.prompt_for(@conversation))
   end
 
   def reading
