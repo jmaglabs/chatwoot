@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { withFullI18n } from 'test-i18n';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { dialerRequest } from 'dashboard/composables/useTwilioDialer';
 import NavHub from '../NavHub.vue';
 import en from '../../../../i18n/locale/en/navHub.json';
 
@@ -266,6 +267,9 @@ describe('NavHub', () => {
         .findAll(`[data-hub-section="${section}"] a`)
         .map(a => a.attributes('href').split('/').pop());
 
+    const dialerOf = wrapper =>
+      wrapper.find('[data-hub-section="SERVICE_DAY"] [aria-haspopup="dialog"]');
+
     it('shows the daily screens and the settings to an administrator', async () => {
       const wrapper = await mountHub({
         hub: 'service',
@@ -278,8 +282,13 @@ describe('NavHub', () => {
         'attendance',
         'calls',
         'webmail',
-        'dialer',
       ]);
+      // The Discador is a button: it opens a window over this page.
+      await dialerOf(wrapper).trigger('click');
+      expect(dialerRequest.value).toEqual({
+        inboxId: null,
+        number: '',
+      });
       expect(hrefsOf(wrapper, 'SERVICE_SETUP')).toEqual([
         'canned',
         'macros',
@@ -298,11 +307,12 @@ describe('NavHub', () => {
 
     it('shows the Discador only with a Twilio voice inbox and its resource', async () => {
       const noInbox = await mountHub({ hub: 'service', flags });
-      expect(hrefsOf(noInbox, 'SERVICE_DAY')).not.toContain('dialer');
+      expect(dialerOf(noInbox).exists()).toBe(false);
       const resourceOff = await mountHub({
         hub: 'service',
         accountInboxes: voice,
       });
+      expect(dialerOf(resourceOff).exists()).toBe(false);
       // Every module off: only the screens without a resource are left.
       expect(hrefsOf(resourceOff, 'SERVICE_DAY')).toEqual([
         'dashboard',

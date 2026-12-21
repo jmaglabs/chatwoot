@@ -4,6 +4,8 @@ import { useElementSize } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
+import { useTwilioVoiceOrigins } from 'dashboard/composables/useTwilioVoiceCall';
 import { formatCallDuration } from 'dashboard/composables/useWhatsappVoiceCall';
 import { useExactTimestamp } from 'shared/composables/useExactTimestamp';
 
@@ -103,8 +105,23 @@ const openCaptures = ({ id }, kind) => {
   opened.value = { id: kind ? id : null, kind };
 };
 
+// "Ligar de volta": phone calls only, from the inbox of the call. The Discador
+// opens with both filled in; the person decides to dial.
+const { canOpenDialer, openDialer } = useTwilioDialer();
+const { origins } = useTwilioVoiceOrigins();
+const canCallBack = ({ source, number, inbox }) =>
+  source === 'twilio' &&
+  canOpenDialer.value &&
+  /^\+?\d{8,}$/.test(number || '') &&
+  origins.value.some(({ id }) => id === inbox?.id);
+
 const menuItems = call =>
   [
+    canCallBack(call) && {
+      key: 'call_back',
+      label: t('CALL_LOG.MENU.CALL_BACK'),
+      icon: 'i-lucide-phone',
+    },
     call.conversation_id && {
       key: 'conversation',
       label: t('CALL_LOG.MENU.CONVERSATION'),
@@ -117,12 +134,17 @@ const menuItems = call =>
     },
   ].filter(Boolean);
 
-const onMenu = (key, call) =>
+const onMenu = (key, call) => {
+  if (key === 'call_back') {
+    openDialer({ inboxId: call.inbox.id, number: call.number });
+    return;
+  }
   router.push(
     key === 'contact'
       ? accountScopedRoute('contacts_edit', { contactId: call.contact.id })
       : conversationRoute(call)
   );
+};
 </script>
 
 <template>

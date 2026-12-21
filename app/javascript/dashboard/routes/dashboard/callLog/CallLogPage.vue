@@ -2,14 +2,18 @@
 // "Ligações": every call of the account in one list, WhatsApp, phone and video, with who
 // answered, how long it took, the recording and the transcript. The numbers over time
 // stay in the report (Análise > Ligações).
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDebounceFn } from '@vueuse/core';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useListingPage } from 'dashboard/composables/listing/useListingPage';
-import { TWILIO_VOICE_CALL_EVENTS } from 'dashboard/composables/useTwilioVoiceCall';
+import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
+import {
+  TWILIO_VOICE_CALL_EVENTS,
+  useTwilioVoiceOrigins,
+} from 'dashboard/composables/useTwilioVoiceCall';
 import { WHATSAPP_VOICE_CALL_EVENTS } from 'dashboard/composables/useWhatsappVoiceCall';
 import CallLogsAPI from 'dashboard/api/callLogs';
 
@@ -28,6 +32,8 @@ const REFRESH_DELAY = 1500;
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
 const { checkPermissions } = usePolicy();
+const { canOpenDialer, openDialer } = useTwilioDialer();
+const { loadOrigins } = useTwilioVoiceOrigins();
 
 const calls = ref([]);
 const totals = ref(null);
@@ -89,6 +95,9 @@ const clearEverything = () => {
   setFilters({ ...emptyFilters, search: '', situation: '' });
 };
 
+// The inboxes this person calls from say which calls offer "Ligar de volta".
+watch(canOpenDialer, canOpen => canOpen && loadOrigins(), { immediate: true });
+
 // Calls that start or end while the page is open. The rows keep their place and an
 // audio that is playing goes on.
 const refresh = useDebounceFn(() => {
@@ -138,6 +147,23 @@ useEmitter(TWILIO_VOICE_CALL_EVENTS.UPDATED, refresh);
             class="flex-1 min-w-0 sm:!w-64"
             @update:model-value="search"
           />
+          <Button
+            v-if="canOpenDialer"
+            type="button"
+            size="sm"
+            variant="ghost"
+            color="slate"
+            icon="i-lucide-phone"
+            aria-haspopup="dialog"
+            :aria-label="t('CALL_LOG.OPEN_DIALER')"
+            :title="t('CALL_LOG.OPEN_DIALER')"
+            data-testid="call-log-dialer"
+            @click="openDialer()"
+          >
+            <span class="hidden sm:inline">
+              {{ t('TWILIO_VOICE_CALL.DIALER.TITLE') }}
+            </span>
+          </Button>
           <Button
             type="button"
             size="sm"

@@ -253,6 +253,14 @@ describe('useTwilioVoiceCall', () => {
       expect(state.error).toBe('OUTSIDE_HOURS');
       expect(state.active).toBeNull();
       expect(TwilioVoiceCallsAPI.hangup).not.toHaveBeenCalled();
+
+      // The widget clears the notice; the Discador still knows why, until the
+      // next call.
+      state.error = '';
+      expect(state.dialError).toBe('OUTSIDE_HOURS');
+      TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
+      await dial({ inboxId: 3, conversationId: 42 });
+      expect(state.dialError).toBe('');
     });
 
     it('reports no answer when the customer never picks up', async () => {

@@ -107,6 +107,10 @@ describe('navigationHubs', () => {
       'WEBMAIL',
       'DIALER',
     ]);
+    // A window, not a page.
+    expect(day.items.filter(i => i.opensDialer).map(i => i.key)).toEqual([
+      'DIALER',
+    ]);
     expect(setup.items.map(i => i.key)).toEqual([
       'CANNED_RESPONSES',
       'MACROS',
