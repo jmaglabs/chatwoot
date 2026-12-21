@@ -3,6 +3,7 @@ import { frontendURL } from '../../../helper/URLHelper';
 import store from '../../../store';
 import { ROLES, WEBMAIL_PERMISSIONS } from 'dashboard/constants/permissions';
 import ConversationView from './ConversationView.vue';
+import { callConversationRoute } from './helpers/channelHome';
 
 const CONVERSATION_PERMISSIONS = [
   'administrator',
@@ -81,19 +82,20 @@ export default {
         conversationType: 'webmail',
       }),
     },
-    // The conversation behind a phone call, opened from "Ligações": the recording,
-    // the summary and the message of the caller. Phone calls are in no list of "Conversas".
+    // The conversation behind a phone call: old links and notifications. A phone call
+    // never opens as a conversation (nothing to answer there): this opens the window of
+    // the call over "Ligações", with the recording, the summary and the contact.
     {
       path: frontendURL(
         'accounts/:accountId/calls/conversations/:conversation_id'
       ),
       name: 'call_conversation',
-      meta: { permissions: CONVERSATION_PERMISSIONS },
-      component: ConversationView,
-      props: route => ({
-        conversationId: route.params.conversation_id,
-        conversationType: 'calls',
-      }),
+      redirect: to =>
+        callConversationRoute({
+          accountId: to.params.accountId,
+          conversationId: to.params.conversation_id,
+          messageId: to.query.messageId,
+        }),
     },
     {
       path: frontendURL('accounts/:accountId/inbox/:inbox_id'),
