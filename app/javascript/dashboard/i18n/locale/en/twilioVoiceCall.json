@@ -187,6 +187,38 @@
         "FAILED": "Failed"
       },
       "RECORDING_PART": "Recording, part {number}"
+    },
+    "AI": {
+      "TITLE": "AI voice answering",
+      "DESCRIPTION": "The AI agent answers the calls of this inbox first, by voice, with its knowledge base. When the customer asks for a person, or the AI cannot answer, the call rings the team as it does today.",
+      "ENABLED": {
+        "LABEL": "AI answers the calls",
+        "HELP": "Off, the call rings the team right away."
+      },
+      "AGENT": {
+        "LABEL": "AI agent",
+        "LINKED": "The agent linked to this inbox",
+        "HELP": "Uses the agent's instructions, hours and knowledge base. Outside its hours, the call rings the team."
+      },
+      "GREETING": {
+        "LABEL": "Opening message",
+        "PLACEHOLDER": "E.g.: Hi, you called Example Store. How can I help?"
+      },
+      "VOICE": {
+        "LABEL": "Voice"
+      },
+      "MAX_MINUTES": {
+        "LABEL": "Longest time with the AI (minutes)",
+        "HELP": "From {min} to {max}. At the limit, the AI passes the call to the team."
+      },
+      "MAX_COST": {
+        "LABEL": "Highest cost per call (US$)",
+        "HELP": "From {min} to {max}. Estimated AI cost; Twilio minutes are billed apart."
+      },
+      "REQUIREMENTS": "Needs the AI turned on in Settings › Artificial intelligence and an OpenAI key of the account. The cost shows in AI usage.",
+      "SAVE": "Save AI answering",
+      "SAVED": "AI voice answering saved",
+      "SAVE_ERROR": "Could not save. Check the data."
     }
   }
 }

@@ -4,6 +4,8 @@
 #             ringing -> accepting -> in_progress -> completed | missed | failed
 #   outbound: an agent called from the browser (<Dial><Number>):
 #             dialing -> in_progress -> completed | missed (no answer) | rejected (busy) | failed
+#   inbound answered by the AI (details['ai'], TwilioVoice::Ai): in_progress with no agent while the AI talks,
+#             then completed, or ringing for the agents when the AI passes it on (details['ai']['handed_off_at'])
 # Uses the same status names as WhatsappVoiceCall, so the "Ligações" report counts both.
 class TwilioVoiceCall < ApplicationRecord
   include NumberedCall
@@ -30,6 +32,11 @@ class TwilioVoiceCall < ApplicationRecord
   scope :outbound, -> { where(direction: 'outbound') }
   scope :transferring_to, ->(user_ids) { where("details->'transfer'->>'to' IN (?)", Array(user_ids).map(&:to_s)) }
   scope :transfer_ringing, -> { where(status: 'in_progress').where("details->'transfer'->>'state' = 'ringing'") }
+  # Ringing for the agents since `time`: from the AI handoff when the AI answered first.
+  scope :ringing_since, lambda { |time|
+    where(status: 'ringing')
+      .where("COALESCE(to_timestamp((details->'ai'->>'handed_off_at')::bigint), twilio_voice_calls.created_at) >= ?", time)
+  }
 
   STATUSES.each do |value|
     define_method("#{value}?") { status == value }
@@ -41,6 +48,17 @@ class TwilioVoiceCall < ApplicationRecord
 
   def outbound?
     direction == 'outbound'
+  end
+
+  # When the agents' ringing started: the AI handoff, or the arrival of the call.
+  def ringing_since
+    handed_off_at = details.dig('ai', 'handed_off_at')
+    handed_off_at.present? ? Time.zone.at(handed_off_at.to_i) : created_at
+  end
+
+  # The AI answered and no agent took the call (yet).
+  def answered_by_ai?
+    inbound? && agent_id.nil? && details.dig('ai', 'started_at').present?
   end
 
   def inbound?

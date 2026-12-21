@@ -27,6 +27,15 @@ RSpec.describe TwilioVoice::RingTimeoutJob do
     expect(call.reload.status).to eq('ringing')
   end
 
+  it 'counts the ring time of a call the AI passed on from the transfer, not from the start of the call' do
+    call = create(:twilio_voice_call, inbox: inbox, created_at: 3.minutes.ago,
+                                      details: { 'ai' => { 'started_at' => 3.minutes.ago.to_i, 'handed_off_at' => 5.seconds.ago.to_i } })
+
+    described_class.perform_now(call.id)
+
+    expect(call.reload.status).to eq('ringing')
+  end
+
   it 'closes an accepted call whose agent never joined' do
     call = create(:twilio_voice_call, inbox: inbox, provider_call_id: 'CAaccepted', status: 'accepting',
                                       details: { 'accepted_at' => 40.seconds.ago.to_i })

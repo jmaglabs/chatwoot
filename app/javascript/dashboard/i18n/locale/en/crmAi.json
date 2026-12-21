@@ -40,7 +40,8 @@
       "TEST": "Agent test",
       "SETUP_ASSISTANT": "Initial setup",
       "WEB_SEARCH": "Web search",
-      "DAILY_AUDIT": "Service audit"
+      "DAILY_AUDIT": "Service audit",
+      "VOICE_CALL": "Calls answered by the AI"
     },
     "USAGE": {
       "TITLE": "Recent usage",

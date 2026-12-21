@@ -5,6 +5,9 @@
 # The customer waits in a conference with hold music while the inbox agents get the
 # `twilio_voice_call.ringing` push. The first agent who accepts (API `accept`) joins it from the
 # browser; nobody in `ring_seconds` and RingTimeoutJob plays a short message and hangs up.
+# With "Atendimento por voz com IA" on and ready (TwilioVoice::Ai::Setup), the AI answers first
+# (TwilioVoice::Twiml.ai_stream): the call is in_progress with details['ai'] and no agent, and rings the
+# agents only when the AI passes it on (TwilioVoice::Ai::Done).
 # Twilio retries the same CallSid on errors: the call is created once.
 class TwilioVoice::Inbound
   # Numbers Twilio shows for a caller who hid theirs or whose number did not come: the words ANONYMOUS, BLOCKED,
@@ -23,6 +26,9 @@ class TwilioVoice::Inbound
 
     contact, conversation = resolve_conversation
     return TwilioVoice::Twiml.reject if contact.blocked?
+
+    setup = TwilioVoice::Ai::Setup.new(channel: @channel, conversation: conversation)
+    return answer_with_ai(contact, conversation, setup) if ai_ready?(setup)
 
     call = create_call!(contact, conversation)
     TwilioVoice::Notifier.new(call).ringing!
@@ -64,12 +70,27 @@ class TwilioVoice::Inbound
     I18n.available_locales.map(&:to_s).include?(locale) ? locale : I18n.default_locale
   end
 
-  def create_call!(contact, conversation)
+  def ai_ready?(setup)
+    return false unless setup.settings.enabled?
+
+    problem = setup.problem
+    Rails.logger.info("[TWILIO_VOICE_AI] not answering channel_id=#{@channel.id} code=#{problem}") if problem
+    problem.nil?
+  end
+
+  def answer_with_ai(contact, conversation, setup)
+    ai = { 'state' => 'answering', 'agent_id' => setup.agent.id, 'agent_name' => setup.agent.name, 'started_at' => Time.current.to_i }
+    call = create_call!(contact, conversation, status: 'in_progress', details: { 'ai' => ai })
+    TwilioVoice::Notifier.new(call).updated!
+    TwilioVoice::Twiml.ai_stream(call, TwilioVoice::Ai::StreamToken.issue(call))
+  end
+
+  def create_call!(contact, conversation, status: 'ringing', details: {})
     TwilioVoiceCall.create!(
       account_id: inbox.account_id, inbox: inbox, contact: contact, conversation: conversation,
-      direction: 'inbound', status: 'ringing', provider_call_id: call_sid, customer_call_sid: call_sid,
+      direction: 'inbound', status: status, provider_call_id: call_sid, customer_call_sid: call_sid,
       from_number: from_number, to_number: @params['To'].to_s, twilio_status: @params['CallStatus'],
-      conference_name: "cw-#{SecureRandom.hex(12)}"
+      conference_name: "cw-#{SecureRandom.hex(12)}", details: details
     )
   end
 end

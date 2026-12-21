@@ -14,6 +14,8 @@ en:
       missed: 'Missed call from %{number}'
       rejected: 'Call rejected'
       failed: 'Call failed (%{error})'
+      ai_in_progress: 'Call in progress · answered by the AI (%{ai})'
+      ai_completed: 'Incoming call · %{duration} · answered by the AI (%{ai})'
     log_outbound:
       dialing: 'Call to %{number}: %{agent} is calling'
       in_progress: 'Call in progress · made by %{agent}'
@@ -21,3 +23,14 @@ en:
       missed: 'Call not answered · made by %{agent}'
       rejected: 'Number busy or call rejected · made by %{agent}'
       failed: 'Call failed (%{error}) · made by %{agent}'
+    ai:
+      note_title: 'Call answered by the AI %{agent} · %{outcome}'
+      summary: 'Summary'
+      speaker:
+        caller: 'Customer'
+        ai: 'AI'
+      outcome:
+        ended: 'ended by the AI'
+        handoff: 'passed to the team'
+        failed: 'the AI stopped with an error and the call was passed to the team'
+        caller_hung_up: 'the customer hung up'

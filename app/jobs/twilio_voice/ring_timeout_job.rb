@@ -22,7 +22,7 @@ class TwilioVoice::RingTimeoutJob < ApplicationJob
     return false if call.answered_at.present?
 
     case call.status
-    when 'ringing' then call.created_at <= call.channel.ring_seconds.seconds.ago + 1.second
+    when 'ringing' then call.ringing_since <= call.channel.ring_seconds.seconds.ago + 1.second
     when 'accepting' then accepted_at(call) <= TwilioVoiceCall::ACCEPT_WINDOW.ago + 1.second
     when 'dialing' then true
     else false

@@ -99,6 +99,7 @@ if resource.twilio_voice?
     json.twiml_app_sid resource.channel.twiml_app_sid
     json.ring_seconds resource.channel.ring_seconds
     json.twilio_voice_webhook_urls resource.channel.webhook_urls
+    json.ai_voice_settings resource.channel.ai_voice_settings
   end
 end
 
