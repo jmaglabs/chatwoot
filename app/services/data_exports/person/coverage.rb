@@ -8,6 +8,7 @@ module DataExports::Person::Coverage
     'contact_inboxes' => :channels,
     'conversations' => :conversations,
     'messages' => :conversations,
+    'message_reactions' => :conversations,
     'attachments' => :conversations,
     'notes' => :notes,
     'twilio_voice_calls' => :calls,

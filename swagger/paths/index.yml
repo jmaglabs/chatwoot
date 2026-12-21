@@ -569,6 +569,8 @@
     $ref: ./application/conversation/messages/delete.yml
 
 # Integrations
+/api/v1/accounts/{account_id}/conversations/{conversation_id}/messages/{message_id}/reaction:
+  $ref: ./application/fork/reacoes.yml#/message_reaction
 /api/v1/accounts/{account_id}/integrations/apps:
   parameters:
     - $ref: '#/components/parameters/account_id'

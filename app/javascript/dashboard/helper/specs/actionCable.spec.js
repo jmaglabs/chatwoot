@@ -69,6 +69,41 @@ describe('ActionCableConnector - Copilot Tests', () => {
     });
   });
 
+  describe('when a reaction changes', () => {
+    const receive = failure => {
+      store.$store.getters.getCurrentUser = { id: 7 };
+      actionCable.onReceived({
+        event: 'message.reaction_updated',
+        data: {
+          account_id: 1,
+          conversation_id: 4,
+          message_id: 9,
+          reactions: [{ side: 'customer', emoji: '❤️', user: null }],
+          ...(failure && { failure }),
+        },
+      });
+    };
+    const toast = expect.objectContaining({ message: 'Motivo de teste' });
+
+    it('updates only the reactions of the message', () => {
+      receive();
+      expect(mockDispatch).toHaveBeenCalledTimes(1);
+      expect(mockDispatch).toHaveBeenCalledWith('updateMessageReactions', {
+        conversationId: 4,
+        messageId: 9,
+        reactions: [{ side: 'customer', emoji: '❤️', user: null }],
+      });
+      expect(emitter.emit).not.toHaveBeenCalled();
+    });
+
+    it('tells whoever reacted, and only them, that the channel refused it', () => {
+      receive({ user_id: 8, text: 'Motivo de teste' });
+      expect(emitter.emit).not.toHaveBeenCalled();
+      receive({ user_id: 7, text: 'Motivo de teste' });
+      expect(emitter.emit).toHaveBeenCalledWith('newToastMessage', toast);
+    });
+  });
+
   describe('when the person loses access to a conversation', () => {
     const revoke = selectedId => {
       store.$store.commit = vi.fn();

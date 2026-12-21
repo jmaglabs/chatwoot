@@ -18,6 +18,7 @@ properties:
           'conversation_updated',
           'message_created',
           'message_updated',
+          'message_reaction_updated',
           'contact_created',
           'contact_updated',
           'webwidget_triggered',

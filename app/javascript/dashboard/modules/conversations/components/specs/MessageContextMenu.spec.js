@@ -50,6 +50,33 @@ describe('MessageContextMenu', () => {
     expect(wrapper.emitted('close')).toHaveLength(1);
   });
 
+  it('starts with the reactions when the team can react', async () => {
+    const wrapper = mountMenu({ copy: true, react: true });
+    const options = wrapper.findAll('[data-test-id="reaction-option"]');
+    expect(options).toHaveLength(6);
+
+    await options[1].trigger('click');
+    expect(wrapper.emitted('react')).toEqual([['❤️']]);
+    expect(wrapper.emitted('close')).toHaveLength(1);
+  });
+
+  it('gives the room of the menu to the full list of emojis', async () => {
+    const wrapper = mountMenu(
+      { copy: true, react: true },
+      { EmojiIconPicker: true }
+    );
+    await wrapper.get('[data-test-id="reaction-more"]').trigger('click');
+    expect(menuItem(wrapper, 'Copy')).toBeUndefined();
+    expect(wrapper.findAll('[data-test-id="reaction-option"]')).toHaveLength(6);
+  });
+
+  it('has no reactions when the team can not react', () => {
+    const wrapper = mountMenu({ copy: true });
+    expect(wrapper.find('[data-test-id="reaction-option"]').exists()).toBe(
+      false
+    );
+  });
+
   it('hides forward email when it is not enabled', () => {
     const wrapper = mountMenu({ copy: true });
 

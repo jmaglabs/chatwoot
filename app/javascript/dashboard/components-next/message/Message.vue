@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, computed, ref, toRefs } from 'vue';
+import { onMounted, computed, ref, toRefs, useTemplateRef } from 'vue';
 import { useTimeoutFn } from '@vueuse/core';
 import { provideMessageContext } from './provider.js';
 import { isContactSide } from 'dashboard/store/modules/conversations/helpers';
@@ -49,6 +49,8 @@ import MessageError from './MessageError.vue';
 import ForwardEmailPanel from './forward/ForwardEmailPanel.vue';
 import ForwardedEmailBanner from './forward/ForwardedEmailBanner.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
+import MessageReactions from './reactions/MessageReactions.vue';
+import { canReactTo, REACTION_SIDES } from './reactions/constants';
 import { useBranding } from 'shared/composables/useBranding';
 import { useTranslations } from 'dashboard/composables/useTranslations';
 
@@ -104,6 +106,7 @@ import { useTranslations } from 'dashboard/composables/useTranslations';
  * @property {boolean} [isEmailInbox=false] - Whether the message is from an email inbox
  * @property {number} conversationId - The ID of the conversation to which the message belongs
  * @property {number} inboxId - The ID of the inbox to which the message belongs
+ * @property {Array} [reactions=[]] - Emoji of the customer and of the company on the message
  */
 
 // eslint-disable-next-line vue/define-macros-order
@@ -138,6 +141,7 @@ const props = defineProps({
   isEmailInbox: { type: Boolean, default: false },
   private: { type: Boolean, default: false },
   additionalAttributes: { type: Object, default: () => ({}) }, // eslint-disable-line vue/no-unused-properties
+  reactions: { type: Array, default: () => [] },
   sender: { type: Object, default: null },
   senderId: { type: Number, default: null },
   senderType: { type: String, default: null },
@@ -403,6 +407,14 @@ const isMessageDeleted = computed(() => {
   return props.contentAttributes?.deleted;
 });
 
+const reactionsRef = useTemplateRef('reactionsRef');
+const canReact = computed(() => canReactTo(props, inbox.value));
+const currentReaction = computed(
+  () =>
+    props.reactions.find(({ side }) => side === REACTION_SIDES.BUSINESS)
+      ?.emoji || ''
+);
+
 const isForwardedEmail = computed(
   () => !!props.contentAttributes?.forwardedMessageId && !isMessageDeleted.value
 );
@@ -438,6 +450,7 @@ const contextMenuEnabledOptions = computed(() => {
       !isMessageDeleted.value &&
       hasText &&
       !isAutoTranslated.value,
+    react: canReact.value,
     replyTo:
       !props.private &&
       props.inboxSupportsReplyTo.outgoing &&
@@ -607,6 +620,7 @@ provideMessageContext({
     :class="[
       flexOrientationClass,
       {
+        '!mb-5': reactions.length,
         'group-with-next': shouldGroupWithNext,
         'bg-n-alpha-1': showBackgroundHighlight,
       },
@@ -641,7 +655,7 @@ provideMessageContext({
         <Avatar v-bind="avatarInfo" :size="24" />
       </div>
       <div
-        class="[grid-area:bubble] flex min-w-0"
+        class="[grid-area:bubble] group/reactions relative flex min-w-0"
         :class="{
           'ltr:ml-8 rtl:mr-8 justify-end': orientation === ORIENTATION.RIGHT,
           'ltr:mr-8 rtl:ml-8': orientation === ORIENTATION.LEFT,
@@ -651,6 +665,16 @@ provideMessageContext({
       >
         <ForwardedEmailBanner v-if="isForwardedEmail" />
         <Component :is="componentToRender" />
+        <MessageReactions
+          v-if="canReact || reactions.length"
+          ref="reactionsRef"
+          :conversation-id="conversationId"
+          :message-id="id"
+          :reactions="reactions"
+          :current="currentReaction"
+          :can-react="canReact"
+          :align-end="orientation === ORIENTATION.RIGHT"
+        />
       </div>
       <MessageError
         v-if="contentAttributes.externalError"
@@ -668,8 +692,10 @@ provideMessageContext({
         :enabled-options="contextMenuEnabledOptions"
         :message="payloadForContextMenu"
         hide-button
+        :current-reaction="currentReaction"
         @open="openContextMenu"
         @close="closeContextMenu"
+        @react="reactionsRef?.react($event)"
         @reply-to="handleReplyTo"
         @forward-email="openForwardEmail"
       />

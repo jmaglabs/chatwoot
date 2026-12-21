@@ -48,6 +48,12 @@ class ActionCableListener < BaseListener
     broadcast_message_event(event.data[:message], MESSAGE_UPDATED, previous_changes: event.data[:previous_changes])
   end
 
+  # Only the team that follows the conversation: the customer already sees it in the channel.
+  def message_reaction_updated(event)
+    message, account = extract_message_and_account(event)
+    broadcast(account, Conversations::Audience.tokens(message.conversation), MESSAGE_REACTION_UPDATED, message.reaction_payload(event.data[:change]))
+  end
+
   def first_reply_created(event)
     message, account = extract_message_and_account(event)
 
