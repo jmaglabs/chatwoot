@@ -193,7 +193,8 @@ const nextRequestText = computed(() => {
   const resets = [day, week]
     .filter(limit => limit && limit.used >= limit.max && limit.resets_at)
     .map(limit => limit.resets_at);
-  if (!resets.length) return t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.LIMIT_REACHED');
+  if (!resets.length)
+    return t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.LIMIT_REACHED');
   return t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.LIMIT_REACHED_UNTIL', {
     date: formatDate(Math.max(...resets)),
   });
@@ -482,7 +483,9 @@ defineExpose({ visible, busy, open: openPanel });
               data-test-id="whatsapp-call-no-template"
             >
               <p class="text-sm font-medium">
-                {{ t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.NO_TEMPLATE_TITLE') }}
+                {{
+                  t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.NO_TEMPLATE_TITLE')
+                }}
               </p>
               <p class="text-xs break-words">
                 {{ t('WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.NO_TEMPLATE_TEXT') }}
