@@ -18,19 +18,24 @@ import { CASE_ROUTE } from '../supportCaseRoutes';
 // Actions, from the most to the least used:
 // - "Assumir": takes the open handoff (and the conversation), else the open
 //   case, else the conversation itself.
+// - "Devolver à IA": gives the handoff back without a text, only when the AI has
+//   no doubt (needs_guidance false, decided by the server).
 // - "Devolver com orientação": gives the handoff back to the AI, or answers a
-//   case, with what the AI should know; there is no giving back without it.
-// - "Transferir": goes into the "…" menu when the line already has two actions.
+//   case, with what the AI should know. The only way back when the AI has a
+//   doubt; next to "Devolver à IA" it is just "Com orientação".
+// - "Transferir": goes into the "…" menu when the line already has two actions,
+//   and so does "Devolver com orientação" when "Devolver à IA" is one of them.
 // - "Lembrar" (Atrasadas): schedules a reminder.
 const props = defineProps({
   item: { type: Object, required: true },
   tab: { type: String, required: true },
   canTransfer: { type: Boolean, default: false },
   isBusy: { type: Boolean, default: false },
+  isGivingBack: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['take', 'guide', 'transfer', 'remind']);
+const emit = defineEmits(['take', 'giveBack', 'guide', 'transfer', 'remind']);
 
 const { t, locale } = useI18n();
 const { accountScopedRoute } = useAccount();
@@ -213,15 +218,29 @@ const guideTarget = computed(() => {
   return guidable ? { kind: 'case', alert: guidable } : null;
 });
 
+// What "Devolver à IA" gives back without a text. Only an explicit "no" from the
+// server counts, and a case always needs an answer.
+const directTarget = computed(() =>
+  handoff.value?.needs_guidance === false ? guideTarget.value : null
+);
+// Beside "Devolver à IA" the line has no room for it on a 320px phone.
+const guideInMenu = computed(() => Boolean(directTarget.value));
+
 const actionCount = computed(
   () =>
-    [isLate.value, takeTarget.value, guideTarget.value].filter(Boolean).length
+    [
+      isLate.value,
+      takeTarget.value,
+      directTarget.value,
+      guideTarget.value,
+    ].filter(Boolean).length
 );
 // Transferir has a button of its own while it fits; with two actions on the
 // line it goes into the "…" menu.
 const transferInMenu = computed(
   () => props.canTransfer && actionCount.value >= 2
 );
+const hasMenu = computed(() => transferInMenu.value || guideInMenu.value);
 const closeMenu = () => {
   isMenuOpen.value = false;
 };
@@ -241,6 +260,10 @@ onClickOutside(menuArea, closeMenu);
 const transfer = () => {
   closeMenu();
   emit('transfer', props.item);
+};
+const guide = () => {
+  closeMenu();
+  emit('guide', props.item, guideTarget.value);
 };
 </script>
 
@@ -416,7 +439,7 @@ const transfer = () => {
     <div
       v-if="actionCount || canTransfer"
       data-testid="attendance-actions"
-      class="flex items-center max-w-full gap-1 sm:shrink-0"
+      class="relative flex items-center max-w-full gap-1 sm:static sm:shrink-0"
     >
       <Button
         v-if="isLate"
@@ -444,7 +467,20 @@ const transfer = () => {
         @click="emit('take', item, takeTarget)"
       />
       <Button
-        v-if="guideTarget"
+        v-if="directTarget"
+        data-testid="attendance-give-back"
+        :label="t('CRM_AI_AGENTS.GIVE_BACK.OPEN')"
+        :variant="takeTarget ? 'ghost' : 'faded'"
+        color="slate"
+        size="sm"
+        type="button"
+        class="shrink-0"
+        :is-loading="isGivingBack"
+        :disabled="disabled"
+        @click="emit('giveBack', item, directTarget)"
+      />
+      <Button
+        v-if="guideTarget && !guideInMenu"
         data-testid="attendance-guide"
         :data-kind="guideTarget.kind"
         :variant="takeTarget ? 'ghost' : 'faded'"
@@ -453,7 +489,7 @@ const transfer = () => {
         type="button"
         class="!h-auto min-h-8"
         :disabled="disabled"
-        @click="emit('guide', item, guideTarget)"
+        @click="guide"
       >
         <!-- Two lines on a 320px phone, never cut. -->
         <span class="min-w-0 leading-tight break-words text-start">
@@ -473,9 +509,9 @@ const transfer = () => {
         @click="transfer"
       />
       <div
-        v-if="transferInMenu"
+        v-if="hasMenu"
         ref="menuArea"
-        class="relative shrink-0"
+        class="shrink-0 sm:relative"
         @keydown.esc.stop="leaveMenu"
       >
         <Button
@@ -491,16 +527,31 @@ const transfer = () => {
           :disabled="disabled"
           @click="toggleMenu"
         />
-        <!-- Over the list, so opening it never moves the cards. -->
+        <!-- Over the list, so opening it never moves the cards. On a phone it opens
+             from the start of the line, where it always fits. -->
         <div
           v-if="isMenuOpen"
           ref="menu"
           role="group"
           data-testid="attendance-menu"
           :aria-label="t('CRM_ATTENDANCE.MORE')"
-          class="absolute z-20 p-1 mt-1 rounded-xl shadow-lg end-0 top-full bg-n-solid-2 outline outline-1 outline-n-container"
+          class="absolute z-20 flex flex-col items-start p-1 mt-1 rounded-xl shadow-lg start-0 top-full sm:start-auto sm:end-0 bg-n-solid-2 outline outline-1 outline-n-container"
         >
           <Button
+            v-if="guideInMenu"
+            data-testid="attendance-guide"
+            :data-kind="guideTarget.kind"
+            :label="t('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT')"
+            icon="i-lucide-message-square-text"
+            variant="ghost"
+            color="slate"
+            size="sm"
+            type="button"
+            :disabled="disabled"
+            @click="guide"
+          />
+          <Button
+            v-if="transferInMenu"
             data-testid="attendance-transfer"
             :label="t('CRM_ATTENDANCE.TRANSFER')"
             icon="i-lucide-arrow-right-left"

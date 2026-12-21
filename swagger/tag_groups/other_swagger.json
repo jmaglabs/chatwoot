@@ -8535,6 +8535,16 @@
                 "description": "Resumo",
                 "example": "Cliente quer falar com uma pessoa"
               },
+              "needs_guidance": {
+                "type": "boolean",
+                "description": "Se a IA pediu algo ou ficou com dúvida nesta conversa: pelo painel, ela só volta para a IA com orientação",
+                "example": true
+              },
+              "customer_waiting": {
+                "type": "boolean",
+                "description": "Se a última mensagem do cliente ficou sem resposta. Na lista, só vem ao filtrar por conversation_id",
+                "example": false
+              },
               "crm_ai_agent_id": {
                 "type": "integer",
                 "description": "ID do agente de IA",

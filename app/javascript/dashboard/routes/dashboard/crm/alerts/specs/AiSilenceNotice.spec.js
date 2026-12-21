@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   dispatch: vi.fn(),
   openDialog: vi.fn(),
+  give: vi.fn(),
 }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
@@ -39,7 +40,22 @@ vi.mock('../GiveBackGuidanceDialog.vue', () => ({
       '<button data-testid="fake-guidance-done" @click="$emit(\'done\')" />',
   },
 }));
+vi.mock('../GiveBackDirectDialog.vue', () => ({
+  default: {
+    emits: ['done', 'failed', 'guide'],
+    data: () => ({ target: null }),
+    methods: {
+      give(target) {
+        this.target = target;
+        return mocks.give(target);
+      },
+    },
+    template:
+      '<div><button data-testid="fake-direct-done" @click="$emit(\'done\')" /><button data-testid="fake-direct-failed" @click="$emit(\'failed\')" /><button data-testid="fake-direct-guide" @click="$emit(\'guide\', target)" /></div>',
+  },
+}));
 
+// needs_guidance is left out on purpose: without it, the AI counts as in doubt.
 const handoff = (overrides = {}) => ({
   id: 11,
   status: 'open',
@@ -149,7 +165,9 @@ describe('Aviso de IA em silêncio na conversa', () => {
       'CRM_AI_AGENTS.SILENCE.ATTENDING_SHORT'
     );
     await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
-    expect(detailsOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.ATTENDING');
+    expect(detailsOf(wrapper).text()).toBe(
+      'CRM_AI_AGENTS.SILENCE.ATTENDING_DOUBT'
+    );
   });
 
   it('hides when the AI is answering or the alerts cannot be read', async () => {
@@ -168,7 +186,7 @@ describe('Aviso de IA em silêncio na conversa', () => {
     );
   });
 
-  it('offers only "Assumir" and the guidance, never giving back without it', async () => {
+  it('offers only "Assumir" and the guidance while the AI has a doubt', async () => {
     const wrapper = await mountNotice();
 
     const actions = wrapper.get('[data-testid="ai-silence-actions"]');
@@ -178,6 +196,110 @@ describe('Aviso de IA em silêncio na conversa', () => {
     expect(wrapper.text()).toContain('CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT');
     expect(wrapper.find('[data-testid="ai-silence-give-back"]').exists()).toBe(
       false
+    );
+  });
+
+  describe('when the AI has no doubt', () => {
+    const actionsOf = wrapper =>
+      wrapper
+        .get('[data-testid="ai-silence-actions"]')
+        .findAll('button')
+        .map(button => button.attributes('data-testid'));
+
+    beforeEach(() => {
+      mocks.give.mockResolvedValue();
+      CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+        data: { payload: [handoff({ needs_guidance: false })] },
+      });
+    });
+
+    it('offers giving back at once, with the guidance as the second way', async () => {
+      const wrapper = await mountNotice();
+
+      expect(actionsOf(wrapper)).toEqual([
+        'ai-silence-attend',
+        'ai-silence-give-back',
+        'ai-silence-guide',
+      ]);
+      const guide = wrapper.get('[data-testid="ai-silence-guide"]');
+      expect(guide.text()).toBe('CRM_AI_AGENTS.GUIDANCE.OPEN_ADD');
+      expect(guide.attributes('aria-label')).toBe(
+        'CRM_AI_AGENTS.GUIDANCE.OPEN_SHORT'
+      );
+      await wrapper.get('[data-testid="ai-silence-toggle"]').trigger('click');
+      expect(detailsOf(wrapper).text()).toBe('CRM_AI_AGENTS.SILENCE.OPEN');
+    });
+
+    it('gives it back, blocks the line meanwhile and hides when done', async () => {
+      let finish;
+      mocks.give.mockReturnValue(
+        new Promise(resolve => {
+          finish = resolve;
+        })
+      );
+      const wrapper = await mountNotice();
+      const direct = wrapper.get('[data-testid="ai-silence-give-back"]');
+
+      await direct.trigger('click');
+      expect(mocks.give).toHaveBeenCalledWith({
+        kind: 'handoff',
+        id: 11,
+        conversationId: 42,
+        question: '',
+        summary: '',
+      });
+      expect(direct.attributes('disabled')).toBeDefined();
+
+      finish();
+      await flushPromises();
+      expect(direct.attributes('disabled')).toBeUndefined();
+
+      CrmAiAgentsAPI.getHandoffs.mockResolvedValue({ data: { payload: [] } });
+      await wrapper.get('[data-testid="fake-direct-done"]').trigger('click');
+      await flushPromises();
+      expect(mocks.dispatch).toHaveBeenCalledWith('crmAlerts/fetchSummary');
+      expect(wrapper.find('[data-testid="ai-silence-notice"]').exists()).toBe(
+        false
+      );
+    });
+
+    it('goes on to the guidance when the person chooses it there', async () => {
+      const wrapper = await mountNotice();
+      await wrapper
+        .get('[data-testid="ai-silence-give-back"]')
+        .trigger('click');
+      await wrapper.get('[data-testid="fake-direct-guide"]').trigger('click');
+
+      expect(mocks.openDialog).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'handoff', id: 11 })
+      );
+    });
+
+    it.each([
+      [
+        'a refusal',
+        wrapper =>
+          wrapper.get('[data-testid="fake-direct-failed"]').trigger('click'),
+      ],
+      [
+        'a new case',
+        () => emitter.emit(BUS_EVENTS.CRM_SUPPORT_CASE_UPDATED, {}),
+      ],
+    ])(
+      'keeps only the guidance when a doubt shows up after %s',
+      async (_, happen) => {
+        const wrapper = await mountNotice();
+        CrmAiAgentsAPI.getHandoffs.mockResolvedValue({
+          data: { payload: [handoff({ needs_guidance: true })] },
+        });
+
+        await happen(wrapper);
+        await flushPromises();
+        expect(actionsOf(wrapper)).toEqual([
+          'ai-silence-attend',
+          'ai-silence-guide',
+        ]);
+      }
     );
   });
 

@@ -1045,6 +1045,7 @@ pt_BR:
       route_invalid: 'Escolha outros agentes de IA desta conta para receber a conversa.'
       handoff_released: 'Esta conversa já foi devolvida à IA.'
       guidance_blank: 'Escreva o que a IA deve saber ou fazer.'
+      guidance_needed: 'A IA está com uma dúvida nesta conversa. Devolva com orientação.'
       guidance_short: 'Escreva pelo menos %{min} caracteres para a IA saber o que fazer.'
       guidance_long: 'A orientação pode ter até %{max} caracteres.'
       test_message_blank: 'Escreva a mensagem do cliente para testar.'
