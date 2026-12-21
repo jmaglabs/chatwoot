@@ -1030,12 +1030,16 @@ en:
       web_search_invalid: 'Choose Yes, No or "Use the account default" for the web search.'
       web_search_provider_invalid: 'Choose Tavily, Firecrawl, Brave Search, Exa or SerpAPI.'
       voice_reply_invalid: 'Choose when the agent answers with audio: No, When the customer sends audio or Always.'
-      voice_provider_invalid: 'Choose ElevenLabs or OpenAI as the voice service.'
+      voice_provider_invalid: 'Choose ElevenLabs, Inworld or Deepgram as the voice service.'
       voice_invalid: 'Choose one of the voices on the list.'
       voice_speed_invalid: 'The voice speed must be between 0.7 and 1.2.'
     voice:
       # Read aloud by the "Play sample" button of Audio replies.
       sample_text: 'Hi! This is the voice I will use to answer you with audio. Can I help you with anything else?'
+      genders:
+        female: 'female voice'
+        male: 'male voice'
+        neutral: 'neutral voice'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: "I'll confirm this information and get back to you shortly."

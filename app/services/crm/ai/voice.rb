@@ -2,21 +2,26 @@
 #
 # An agent may answer with a voice message when the customer sent an audio
 # ('when_audio') or always ('always'), with a voice of a service the account
-# has a key of: ElevenLabs (CrmAiVoiceKey, Configurações da IA > Vozes) or
-# OpenAI (the key of Provedores, without an address of its own). The text stays
-# in the conversation for the team (Crm::AiAgents::VoiceReply).
+# has a key of (CrmAiVoiceKey, Configurações da IA > Vozes): ElevenLabs,
+# Inworld or Deepgram. The text stays in the conversation for the team
+# (Crm::AiAgents::VoiceReply).
 #
-# A new service: one class in voice/ with #speak, #voices and #test_connection,
-# one line in PROVIDERS, its price in PRICES and its name on the screen.
+# A new service: one class in voice/ with #speak, #voices and #test_connection
+# that answers Opus in Ogg (a WhatsApp voice message), one line in PROVIDERS,
+# its price in Crm::Ai::Pricing::VOICE and its name on the screen.
 module Crm::Ai::Voice
   # Order of the screen.
   PROVIDERS = {
     'elevenlabs' => 'Crm::Ai::Voice::Elevenlabs',
-    'openai' => 'Crm::Ai::Voice::Openai'
+    'inworld' => 'Crm::Ai::Voice::Inworld',
+    'deepgram' => 'Crm::Ai::Voice::Deepgram'
   }.freeze
   PROVIDER_IDS = PROVIDERS.keys.freeze
-  # Services whose key is saved in Configurações da IA > Vozes.
-  KEY_PROVIDERS = %w[elevenlabs].freeze
+  # Every service keeps its key in Configurações da IA > Vozes.
+  KEY_PROVIDERS = PROVIDER_IDS
+  # Services that left the list (OpenAI, 21/12/2026: its voices shut down on
+  # 06/01/2027). An agent that still has one answers in text (CrmAiAgentVoice).
+  REMOVED_PROVIDERS = %w[openai].freeze
   MODES = %w[off when_audio always].freeze
   SPEEDS = (0.7..1.2)
   FEATURE = 'voice_reply'.freeze
@@ -35,16 +40,17 @@ module Crm::Ai::Voice
     PROVIDER_IDS.select { |id| api_key(account, id).present? }
   end
 
-  # The key of the account for this service, or nil. OpenAI with an address of
-  # its own (a compatible service) has no voices.
+  # The key of the account for this service, or nil.
   def self.api_key(account, provider)
-    case provider.to_s
-    when 'openai'
-      key = CrmAiProviderKey.for(account, 'openai')
-      key.api_key if key && key.api_base_url.blank?
-    when *KEY_PROVIDERS
-      CrmAiVoiceKey.usable.find_by(account_id: account.id, provider: provider.to_s)&.api_key
-    end
+    return unless KEY_PROVIDERS.include?(provider.to_s)
+
+    CrmAiVoiceKey.usable.find_by(account_id: account.id, provider: provider.to_s)&.api_key
+  end
+
+  # USD per 1.000 characters read, as the screen shows it.
+  def self.price_per_thousand(provider)
+    model = provider_class(provider)&.model
+    Crm::Ai::Pricing::VOICE[model]&.then { |per_million| (per_million.to_d / 1000).to_f }
   end
 
   # The service with the key of the account, or nil.

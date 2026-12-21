@@ -44,8 +44,10 @@ export const WEB_SEARCH_CHOICES = ['account', 'on', 'off'];
 // or always. Speed 1 is saved as null (normal).
 export const VOICE_MODES = ['off', 'when_audio', 'always'];
 export const VOICE_SPEEDS = [0.7, 0.8, 0.9, 1, 1.1, 1.2];
-// ElevenLabs has no voice of its own: the agent must choose one.
-export const DEFAULT_VOICES = { openai: 'coral' };
+// One voice service of the CRM AI settings endpoint: its default voice (null:
+// the agent must choose one) and whether it has a speed setting.
+export const voiceProviderInfo = (aiSettings, id) =>
+  (aiSettings?.voice?.providers || []).find(item => item.id === id) || null;
 // Voice services with a usable key in Configurações da IA.
 export const readyVoiceProviders = aiSettings =>
   (aiSettings?.voice?.providers || [])

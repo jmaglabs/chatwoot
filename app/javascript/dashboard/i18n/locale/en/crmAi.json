@@ -232,18 +232,17 @@
     "VOICE": {
       "TITLE": "Voices of audio replies",
       "DESCRIPTION": "AI agents can reply in audio with a voice of one of these services. The mode and the voice are in the configuration of each agent. Each audio is charged by the service and shows in Costs and usage.",
-      "STATUS_NONE": "No voice service is ready. Add the ElevenLabs key below or an OpenAI key in Providers.",
+      "STATUS_NONE": "No voice service is ready. Add the key of one of these services below.",
       "STATUS_READY": "Ready to use with: {providers}.",
-      "OPENAI_READY": "Uses the OpenAI key saved in Providers. No other key is needed.",
-      "OPENAI_MISSING": "To use the OpenAI voices, add an OpenAI key in Providers (without an address of its own).",
-      "OPENAI_SHUTDOWN": "OpenAI will turn these voices off on 01/06/2027. After that, agents that use OpenAI reply in text. Prefer ElevenLabs.",
-      "READY": "Ready",
-      "NOT_READY": "No key",
-      "PRICE_ELEVENLABS": "Charged per character read (about US$ 0.08 per 1,000 characters with the multilingual model).",
-      "PRICE_OPENAI": "Charged per character read (estimated US$ 0.015 per 1,000 characters).",
+      "PRICE": "Charged per character read: about US$ {price} per 1,000 characters.",
       "KEY": {
         "PLACEHOLDER": "Paste the {provider} API key here",
-        "CONFIRM_REMOVE": "Remove the {provider} key? Agents that use this voice will reply in text."
+        "CONFIRM_REMOVE": "Remove the {provider} key? Agents that use this voice will reply in text.",
+        "WHERE": {
+          "ELEVENLABS": "Create the key in the ElevenLabs dashboard, under API Keys.",
+          "INWORLD": "In the Inworld portal, under API Keys, copy the key in the Basic (Base64) format.",
+          "DEEPGRAM": "In the Deepgram console, under API Keys, create a key and copy it."
+        }
       },
       "ERRORS": {
         "NO_KEY": "Paste the API key before testing.",

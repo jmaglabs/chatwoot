@@ -23,9 +23,9 @@ vi.mock('dashboard/api/crmAi', () => ({
 
 // Fictional data only: no real key is ever typed here, and no service is called.
 const FAKE_KEY = 'chave-ficticia-0000';
-const elevenlabs = (overrides = {}) => ({
-  id: 'elevenlabs',
-  own_key: true,
+const service = (id, price, overrides = {}) => ({
+  id,
+  price_per_thousand: price,
   key_present: false,
   key_hint: null,
   key_updated_at: null,
@@ -33,52 +33,92 @@ const elevenlabs = (overrides = {}) => ({
   ready: false,
   ...overrides,
 });
-const openai = (ready = false) => ({
-  id: 'openai',
-  own_key: false,
-  key_present: ready,
-  enabled: ready,
-  ready,
-});
-const mountSettings = (providers = [elevenlabs(), openai()]) =>
+const elevenlabs = (overrides = {}) => service('elevenlabs', 0.08, overrides);
+const inworld = (overrides = {}) => service('inworld', 0.02, overrides);
+const deepgram = (overrides = {}) => service('deepgram', 0.045, overrides);
+const mountSettings = (providers = [elevenlabs(), inworld(), deepgram()]) =>
   mount(VoiceSettings, { props: { voice: { providers } } });
 const get = (wrapper, testId) => wrapper.get(`[data-testid="${testId}"]`);
 const has = (wrapper, testId) =>
   wrapper.find(`[data-testid="${testId}"]`).exists();
+const card = (wrapper, id) => get(wrapper, `ai-voice-${id}`);
 
 describe('Configurações da IA > Vozes', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('says no voice is ready, with a card for the ElevenLabs key and the OpenAI note', () => {
+  it('says no voice is ready, with a card and the price of each service and no OpenAI', () => {
     const wrapper = mountSettings();
     expect(get(wrapper, 'ai-voice-status').text()).toBe(
       'CRM_AI.VOICE.STATUS_NONE'
     );
-    expect(has(wrapper, 'ai-voice-elevenlabs')).toBe(true);
-    expect(get(wrapper, 'ai-voice-openai').text()).toContain(
-      'CRM_AI.VOICE.OPENAI_MISSING'
-    );
-    expect(has(wrapper, 'ai-voice-openai-shutdown')).toBe(true);
+    expect(
+      ['elevenlabs', 'inworld', 'deepgram'].map(id =>
+        card(wrapper, id).get('[data-testid="ai-voice-price"]').text()
+      )
+    ).toEqual([
+      'CRM_AI.VOICE.PRICE | 0,08',
+      'CRM_AI.VOICE.PRICE | 0,02',
+      'CRM_AI.VOICE.PRICE | 0,045',
+    ]);
+    expect(has(wrapper, 'ai-voice-openai')).toBe(false);
+    expect(wrapper.text()).not.toContain('OPENAI');
   });
 
-  it('lists the ready services and that OpenAI uses the key of Provedores', () => {
+  it('lists the ready services and shows only the end of a saved key', () => {
     const wrapper = mountSettings([
-      elevenlabs({
+      elevenlabs(),
+      inworld({
         key_present: true,
         key_hint: '0000',
         enabled: true,
         ready: true,
       }),
-      openai(true),
+      deepgram({
+        key_present: true,
+        key_hint: '1111',
+        enabled: true,
+        ready: true,
+      }),
     ]);
     expect(get(wrapper, 'ai-voice-status').text()).toBe(
-      'CRM_AI.VOICE.STATUS_READY | ElevenLabs, OpenAI'
+      'CRM_AI.VOICE.STATUS_READY | Inworld, Deepgram'
     );
-    expect(get(wrapper, 'ai-voice-openai').text()).toContain(
-      'CRM_AI.VOICE.OPENAI_READY'
-    );
-    expect(get(wrapper, 'ai-voice-saved-key').text()).toContain('0000');
+    expect(card(wrapper, 'inworld').text()).toContain('0000');
+    expect(card(wrapper, 'deepgram').text()).toContain('1111');
     expect(wrapper.text()).not.toContain(FAKE_KEY);
+  });
+
+  it('says where to create the key of each service', async () => {
+    const wrapper = mountSettings();
+    await card(wrapper, 'inworld')
+      .get('[data-testid="ai-voice-add"]')
+      .trigger('click');
+    await card(wrapper, 'deepgram')
+      .get('[data-testid="ai-voice-add"]')
+      .trigger('click');
+    expect(
+      card(wrapper, 'inworld').get('[data-testid="ai-voice-key-where"]').text()
+    ).toBe('CRM_AI.VOICE.KEY.WHERE.INWORLD');
+    expect(
+      card(wrapper, 'deepgram').get('[data-testid="ai-voice-key-where"]').text()
+    ).toBe('CRM_AI.VOICE.KEY.WHERE.DEEPGRAM');
+  });
+
+  it('saves the Deepgram key in its own card', async () => {
+    CrmAiAPI.saveVoiceKey.mockResolvedValue({ data: { voice: {} } });
+    const wrapper = mountSettings();
+    const deepgramCard = card(wrapper, 'deepgram');
+    await deepgramCard.get('[data-testid="ai-voice-add"]').trigger('click');
+    await deepgramCard
+      .get('input[data-testid="ai-voice-key"]')
+      .setValue(FAKE_KEY);
+    await deepgramCard.get('[data-testid="ai-voice-form"]').trigger('submit');
+    await flushPromises();
+
+    expect(CrmAiAPI.saveVoiceKey).toHaveBeenCalledWith('deepgram', {
+      api_key: FAKE_KEY,
+    });
+    expect(wrapper.html()).not.toContain(FAKE_KEY);
   });
 
   it('saves the ElevenLabs key and passes the new settings on, never showing it', async () => {

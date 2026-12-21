@@ -5,8 +5,8 @@ import VoiceKeyCard from './VoiceKeyCard.vue';
 import { providerName } from './helpers';
 
 // Configurações da IA > Vozes das respostas em áudio: which voice services the
-// agents can speak with. ElevenLabs has a key of its own (a card); OpenAI uses
-// the key of Provedores. Each agent chooses the mode and the voice.
+// agents can speak with, one card per service with its own key and its price.
+// Each agent chooses the mode and the voice.
 const props = defineProps({
   // voice of the CRM AI settings endpoint.
   voice: { type: Object, required: true },
@@ -16,10 +16,6 @@ const emit = defineEmits(['updated']);
 const { t } = useI18n();
 
 const providers = computed(() => props.voice.providers || []);
-const withKey = computed(() => providers.value.filter(item => item.own_key));
-const openai = computed(() =>
-  providers.value.find(item => item.id === 'openai')
-);
 const ready = computed(() => providers.value.filter(item => item.ready));
 </script>
 
@@ -61,54 +57,12 @@ const ready = computed(() => providers.value.filter(item => item.ready));
       data-testid="ai-voice-keys"
     >
       <VoiceKeyCard
-        v-for="provider in withKey"
+        v-for="provider in providers"
         :key="provider.id"
         :provider="provider"
         :encryption-missing="encryptionMissing"
         @updated="data => emit('updated', data)"
       />
-      <li
-        v-if="openai"
-        class="flex flex-col gap-2 p-4 min-w-0"
-        data-testid="ai-voice-openai"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <h4 class="text-heading-3 text-n-slate-12 mb-0 break-words">
-            {{ providerName('openai') }}
-          </h4>
-          <span
-            class="inline-flex rounded-md px-2 py-0.5 text-label-small"
-            :class="
-              openai.ready
-                ? 'bg-n-teal-3 text-n-teal-11'
-                : 'bg-n-slate-3 text-n-slate-11'
-            "
-            data-testid="ai-voice-openai-state"
-          >
-            {{
-              openai.ready
-                ? t('CRM_AI.VOICE.READY')
-                : t('CRM_AI.VOICE.NOT_READY')
-            }}
-          </span>
-        </div>
-        <p class="text-body-main text-n-slate-12 mb-0 break-words">
-          {{
-            openai.ready
-              ? t('CRM_AI.VOICE.OPENAI_READY')
-              : t('CRM_AI.VOICE.OPENAI_MISSING')
-          }}
-        </p>
-        <p class="text-label-small text-n-slate-11 mb-0 break-words">
-          {{ t('CRM_AI.VOICE.PRICE_OPENAI') }}
-        </p>
-        <p
-          class="rounded-xl bg-n-amber-3 text-n-amber-11 px-3 py-2 text-label-small mb-0 break-words"
-          data-testid="ai-voice-openai-shutdown"
-        >
-          {{ t('CRM_AI.VOICE.OPENAI_SHUTDOWN') }}
-        </p>
-      </li>
     </ul>
   </section>
 </template>

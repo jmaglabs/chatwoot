@@ -86,17 +86,21 @@ json.web_search do
   end
 end
 
-# Voices of the Respostas em áudio: never the keys. OpenAI uses the key of Provedores (own_key false);
-# ready: an agent can speak with it now.
+# Voices of the Respostas em áudio: never the keys. Each service has a key of its own;
+# ready: an agent can speak with it now. price_per_thousand: USD per 1.000 characters
+# read; default_voice: null when the agent must choose one; speed: the speed setting works.
 json.voice do
   json.providers Crm::Ai::Voice::PROVIDER_IDS do |slug|
     key = @voice_keys[slug]
+    service = Crm::Ai::Voice.provider_class(slug)
     json.id slug
-    json.own_key Crm::Ai::Voice::KEY_PROVIDERS.include?(slug)
     json.key_present key.present?
     json.key_hint key&.api_key_hint
     json.key_updated_at key&.api_key_updated_at&.iso8601
     json.enabled key.present? && key.enabled
     json.ready @voice_ready.include?(slug)
+    json.price_per_thousand Crm::Ai::Voice.price_per_thousand(slug)
+    json.default_voice service.default_voice
+    json.speed service.speed?
   end
 end

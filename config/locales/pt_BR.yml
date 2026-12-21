@@ -1050,12 +1050,16 @@ pt_BR:
       web_search_invalid: 'Escolha Sim, Não ou "Usar padrão da conta" na pesquisa na web.'
       web_search_provider_invalid: 'Escolha Tavily, Firecrawl, Brave Search, Exa ou SerpAPI.'
       voice_reply_invalid: 'Escolha quando o agente responde em áudio: Não, Quando o cliente mandar áudio ou Sempre.'
-      voice_provider_invalid: 'Escolha ElevenLabs ou OpenAI como serviço de voz.'
+      voice_provider_invalid: 'Escolha ElevenLabs, Inworld ou Deepgram como serviço de voz.'
       voice_invalid: 'Escolha uma das vozes da lista.'
       voice_speed_invalid: 'A velocidade da voz precisa ficar entre 0,7 e 1,2.'
     voice:
       # Read aloud by the "Ouvir exemplo" button of Respostas em áudio.
       sample_text: 'Olá! Esta é a voz que vou usar para responder você em áudio. Posso ajudar em mais alguma coisa?'
+      genders:
+        female: 'voz feminina'
+        male: 'voz masculina'
+        neutral: 'voz neutra'
     handoff:
       # Sent to the customer when the AI does not know the answer (case or no_information); it never names a person.
       no_information: 'Vou confirmar essa informação e já te retorno.'
