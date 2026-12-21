@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_01_31_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_06_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -2195,6 +2195,22 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_31_100000) do
     t.index ["crm_ai_agent_id"], name: "index_crm_knowledge_suggestions_on_crm_ai_agent_id"
   end
 
+  create_table "crm_lead_changes", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id", null: false
+    t.bigint "user_id"
+    t.bigint "task_id"
+    t.string "field", limit: 20, null: false
+    t.string "from_value", limit: 20
+    t.string "to_value", limit: 20
+    t.string "reason", limit: 20
+    t.string "reason_text", limit: 255
+    t.datetime "changed_at", null: false
+    t.index ["account_id", "changed_at"], name: "index_crm_lead_changes_on_account_id_and_changed_at"
+    t.index ["contact_id"], name: "index_crm_lead_changes_on_contact_id"
+    t.index ["task_id"], name: "index_crm_lead_changes_on_task_id"
+  end
+
   create_table "crm_lead_marks", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "contact_id", null: false
@@ -2209,11 +2225,21 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_31_100000) do
     t.datetime "unmarked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "status", limit: 20, default: "new", null: false
+    t.datetime "status_changed_at"
+    t.bigint "status_changed_by_id"
+    t.bigint "status_task_id"
+    t.string "previous_status", limit: 20
+    t.string "lost_reason", limit: 20
+    t.string "lost_reason_text", limit: 255
+    t.string "temperature", limit: 10
     t.index ["account_id", "active", "marked_at"], name: "index_crm_lead_marks_on_account_id_and_active_and_marked_at"
+    t.index ["account_id", "status", "status_changed_at"], name: "index_crm_lead_marks_on_account_status_and_date"
     t.index ["account_id", "unmarked_at"], name: "index_crm_lead_marks_on_account_id_and_unmarked_at"
     t.index ["contact_id"], name: "index_crm_lead_marks_on_contact_id", unique: true
     t.index ["lead_source_id"], name: "index_crm_lead_marks_on_lead_source_id"
     t.index ["rule_id"], name: "index_crm_lead_marks_on_rule_id"
+    t.index ["status_task_id"], name: "index_crm_lead_marks_on_status_task_id"
   end
 
   create_table "crm_lead_rules", force: :cascade do |t|
@@ -3712,11 +3738,17 @@ ActiveRecord::Schema[7.1].define(version: 2027_01_31_100000) do
   add_foreign_key "crm_knowledge_suggestions", "crm_contact_memories", column: "contact_memory_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "crm_knowledge_items", column: "knowledge_item_id", on_delete: :nullify
   add_foreign_key "crm_knowledge_suggestions", "users", column: "reviewed_by_id", on_delete: :nullify
+  add_foreign_key "crm_lead_changes", "accounts", on_delete: :cascade
+  add_foreign_key "crm_lead_changes", "contacts", on_delete: :cascade
+  add_foreign_key "crm_lead_changes", "crm_tasks", column: "task_id", on_delete: :nullify
+  add_foreign_key "crm_lead_changes", "users", on_delete: :nullify
   add_foreign_key "crm_lead_marks", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_marks", "contacts", on_delete: :cascade
   add_foreign_key "crm_lead_marks", "crm_lead_rules", column: "rule_id", on_delete: :nullify
   add_foreign_key "crm_lead_marks", "crm_lead_sources", column: "lead_source_id", on_delete: :nullify
+  add_foreign_key "crm_lead_marks", "crm_tasks", column: "status_task_id", on_delete: :nullify
   add_foreign_key "crm_lead_marks", "users", column: "marked_by_id", on_delete: :nullify
+  add_foreign_key "crm_lead_marks", "users", column: "status_changed_by_id", on_delete: :nullify
   add_foreign_key "crm_lead_marks", "users", column: "unmarked_by_id", on_delete: :nullify
   add_foreign_key "crm_lead_rules", "accounts", on_delete: :cascade
   add_foreign_key "crm_lead_rules", "crm_funnel_stages", column: "stage_id", on_delete: :nullify

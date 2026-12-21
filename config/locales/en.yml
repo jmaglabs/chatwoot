@@ -1254,6 +1254,12 @@ en:
       target_inbox_not_supported: 'This inbox cannot open a conversation without a message. Choose an API, website, email, WhatsApp or SMS inbox.'
       assignee_not_allowed: 'This agent cannot be responsible for cards in this funnel.'
       contact_not_in_account: 'The contact does not belong to this account.'
+      status_invalid: 'Choose a status from the list.'
+      temperature_invalid: 'Choose a temperature from the list.'
+      lost_reason_required: 'Choose why the lead was lost.'
+      lost_reason_text_required: 'Write why the lead was lost.'
+      lost_reason_text_too_long: 'The reason can have up to 255 characters.'
+      not_a_lead: 'This contact is not marked as a lead.'
   whatsapp_business_profile:
     errors:
       not_cloud_inbox: 'The profile can only be edited here in WhatsApp Cloud API inboxes.'

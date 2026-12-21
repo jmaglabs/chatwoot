@@ -5,6 +5,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import ContactSortMenu from './components/ContactSortMenu.vue';
 import ContactMoreActions from './components/ContactMoreActions.vue';
 import LeadRulesLink from './components/LeadRulesLink.vue';
+import LeadsViewToggle from 'dashboard/components-next/Contacts/Leads/LeadsViewToggle.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 
 defineProps({
@@ -17,6 +18,8 @@ defineProps({
   hasActiveFilters: { type: Boolean, default: false },
   isLabelView: { type: Boolean, default: false },
   isLeadsView: { type: Boolean, default: false },
+  // The board has its own order, by the last change of situation.
+  isBoardView: { type: Boolean, default: false },
 });
 
 const emit = defineEmits([
@@ -106,12 +109,16 @@ const emit = defineEmits([
               @click="emit('deleteSegment')"
             />
             <ContactSortMenu
+              v-if="!isBoardView"
               :active-sort="activeSort"
               :active-ordering="activeOrdering"
               :is-leads-view="isLeadsView"
               @update:sort="emit('update:sort', $event)"
             />
-            <LeadRulesLink v-if="isLeadsView" />
+            <template v-if="isLeadsView">
+              <LeadsViewToggle />
+              <LeadRulesLink />
+            </template>
             <ContactMoreActions
               v-else
               @add="emit('add')"

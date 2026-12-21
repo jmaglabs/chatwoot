@@ -51,7 +51,7 @@ class Webhook < ApplicationRecord
                               message_created message_updated webwidget_triggered inbox_created inbox_updated
                               conversation_typing_on conversation_typing_off
                               article_created article_updated article_deleted
-                              crm_task_created crm_task_stage_changed].freeze
+                              crm_task_created crm_task_stage_changed crm_lead_updated].freeze
 
   def inbox_belongs_to_account?
     inbox.present? && inbox.account_id == account_id

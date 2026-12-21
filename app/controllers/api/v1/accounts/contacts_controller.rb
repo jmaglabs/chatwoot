@@ -23,8 +23,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   before_action :set_include_contact_inboxes, only: [:index, :active, :search, :filter, :show, :update]
 
   def index
-    @contacts = fetch_contacts(listed_contacts)
-    @contacts_count = @contacts.total_count
+    list_contacts
   end
 
   def search
@@ -67,8 +66,7 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
   def show; end
 
   def filter
-    @contacts = fetch_contacts(listed_contacts)
-    @contacts_count = @contacts.total_count
+    list_contacts
   rescue CustomExceptions::CustomFilter::InvalidAttribute,
          CustomExceptions::CustomFilter::InvalidOperator,
          CustomExceptions::CustomFilter::InvalidQueryOperator,
@@ -118,8 +116,11 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController 
 
   private
 
-  def listed_contacts
-    ContactListFinder.new(Current.account, Current.user, params.permit!).perform
+  def list_contacts
+    finder = ContactListFinder.new(Current.account, Current.user, params.permit!)
+    @contacts = fetch_contacts(finder.perform)
+    @contacts_count = @contacts.total_count
+    @lead_counts = finder.lead_counts if @leads_view
   end
 
   def set_current_page

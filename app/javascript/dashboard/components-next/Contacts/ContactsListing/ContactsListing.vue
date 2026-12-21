@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useLocale } from 'shared/composables/useLocale';
 import countries from 'shared/constants/countries';
+import { formatCents } from 'dashboard/routes/dashboard/crm/goals/helpers';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Flag from 'dashboard/components-next/flag/Flag.vue';
@@ -15,6 +16,7 @@ import RowLabels from 'dashboard/components-next/listing/RowLabels.vue';
 import RowMenu from 'dashboard/components-next/listing/RowMenu.vue';
 import SituationBadge from 'dashboard/components-next/listing/SituationBadge.vue';
 import LeadMarkInfo from 'dashboard/components-next/Contacts/ContactsCard/LeadMarkInfo.vue';
+import LeadPicker from 'dashboard/components-next/Contacts/Leads/LeadPicker.vue';
 import EditContactDialog from './EditContactDialog.vue';
 
 const props = defineProps({
@@ -22,7 +24,7 @@ const props = defineProps({
   isLeadsView: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['delete']);
+const emit = defineEmits(['delete', 'changeLead']);
 
 // Rows of the Contacts and Leads pages. Marks, order and loading are attributes of
 // ListingTable and go straight to it.
@@ -34,7 +36,7 @@ const DETAIL_ROUTES = {
   contacts_dashboard_labels_index: 'contacts_edit_label',
 };
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { resolvedLocale } = useLocale();
 const route = useRoute();
 const router = useRouter();
@@ -43,62 +45,84 @@ const { checkPermissions } = usePolicy();
 const editDialogRef = ref(null);
 const messagedId = ref(null);
 
-const columns = computed(() => [
-  {
-    key: 'name',
-    label: t('LISTING.CONTACTS.COLUMNS.NAME'),
+const column = (key, label, extra) => ({
+  key,
+  label: t(`LISTING.CONTACTS.COLUMNS.${label}`),
+  ...extra,
+});
+const nameColumn = () =>
+  column('name', 'NAME', {
     sortKey: 'name',
     width: 'min-w-40',
-  },
-  { key: 'situation', label: t('LISTING.SITUATION.LABEL') },
-  ...(props.isLeadsView
-    ? [
-        {
-          key: 'leadMark',
-          label: t('LISTING.CONTACTS.COLUMNS.LEAD_MARK'),
-          sortKey: 'lead_marked_at',
-          sortDescendingFirst: true,
-          width: 'min-w-28',
-          isEmpty: ({ leadMark }) => !leadMark,
-        },
-      ]
-    : []),
-  {
-    key: 'phone',
-    label: t('LISTING.CONTACTS.COLUMNS.PHONE'),
+  });
+const phoneColumn = extra =>
+  column('phone', 'PHONE', {
     sortKey: 'phone_number',
     isEmpty: ({ phoneNumber }) => !phoneNumber,
-  },
-  {
-    key: 'email',
-    label: t('LISTING.CONTACTS.COLUMNS.EMAIL'),
-    sortKey: 'email',
-    width: 'min-w-36',
-    isEmpty: ({ email }) => !email,
-  },
-  {
-    key: 'company',
-    label: t('LISTING.CONTACTS.COLUMNS.COMPANY'),
-    sortKey: 'company_name',
-    width: 'min-w-24',
-    foldBelow: props.isLeadsView ? 1160 : 1000,
-    isEmpty: ({ additionalAttributes }) => !additionalAttributes?.companyName,
-  },
-  {
-    key: 'labels',
-    label: t('LISTING.CONTACTS.COLUMNS.LABELS'),
+    ...extra,
+  });
+const labelsColumn = extra =>
+  column('labels', 'LABELS', {
     width: 'min-w-28',
     isEmpty: ({ labels }) => !labels?.length,
-  },
-  {
-    key: 'lastActivity',
-    label: t('LISTING.CONTACTS.COLUMNS.LAST_ACTIVITY'),
+    ...extra,
+  });
+const lastActivityColumn = () =>
+  column('lastActivity', 'LAST_ACTIVITY', {
     sortKey: 'last_activity_at',
     sortDescendingFirst: true,
     showLabel: true,
     isEmpty: ({ lastActivityAt }) => !lastActivityAt,
-  },
-]);
+  });
+
+const contactColumns = () => [
+  nameColumn(),
+  { key: 'situation', label: t('LISTING.SITUATION.LABEL') },
+  phoneColumn(),
+  column('email', 'EMAIL', {
+    sortKey: 'email',
+    width: 'min-w-36',
+    isEmpty: ({ email }) => !email,
+  }),
+  column('company', 'COMPANY', {
+    sortKey: 'company_name',
+    width: 'min-w-24',
+    foldBelow: 1000,
+    isEmpty: ({ additionalAttributes }) => !additionalAttributes?.companyName,
+  }),
+  labelsColumn(),
+  lastActivityColumn(),
+];
+// The work on a lead first. Phone and labels go under the name when space is short.
+const leadColumns = () => [
+  nameColumn(),
+  column('leadStatus', 'LEAD_STATUS', {
+    sortKey: 'lead_status_changed_at',
+    sortDescendingFirst: true,
+  }),
+  column('leadTemperature', 'LEAD_TEMPERATURE'),
+  phoneColumn({ foldBelow: 1500 }),
+  column('leadOwner', 'LEAD_OWNER', {
+    width: 'min-w-24',
+    showLabel: true,
+    isEmpty: ({ leadMark }) => !leadMark?.owner,
+  }),
+  column('leadMark', 'LEAD_MARK', {
+    sortKey: 'lead_marked_at',
+    sortDescendingFirst: true,
+    width: 'min-w-28',
+    isEmpty: ({ leadMark }) => !leadMark,
+  }),
+  column('openValue', 'OPEN_VALUE', {
+    showLabel: true,
+    isEmpty: ({ leadMark }) => !leadMark?.openValueCents,
+  }),
+  labelsColumn({ foldBelow: 1300 }),
+  lastActivityColumn(),
+];
+const columns = computed(() =>
+  props.isLeadsView ? leadColumns() : contactColumns()
+);
 
 const menuItems = computed(() => [
   {
@@ -215,6 +239,30 @@ const onMenu = (key, contact) => {
       </template>
       <template #cell-situation="{ row }">
         <SituationBadge :situation="situationOf(row)" />
+      </template>
+      <template #cell-leadStatus="{ row }">
+        <LeadPicker
+          field="status"
+          :value="row.leadMark?.status"
+          :name="contactName(row)"
+          @select="emit('changeLead', row, { status: $event })"
+        />
+      </template>
+      <template #cell-leadTemperature="{ row }">
+        <LeadPicker
+          field="temperature"
+          :value="row.leadMark?.temperature || ''"
+          :name="contactName(row)"
+          @select="emit('changeLead', row, { temperature: $event })"
+        />
+      </template>
+      <template #cell-leadOwner="{ row }">
+        <span class="break-words">{{ row.leadMark.owner.availableName }}</span>
+      </template>
+      <template #cell-openValue="{ row }">
+        <span class="whitespace-nowrap tabular-nums">
+          {{ formatCents(locale, row.leadMark.openValueCents) }}
+        </span>
       </template>
       <template #cell-leadMark="{ row, isCompact }">
         <LeadMarkInfo :lead-mark="row.leadMark" :stacked="!isCompact" />

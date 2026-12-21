@@ -236,6 +236,7 @@ Rails.application.routes.draw do
                 post :existing_contacts, action: :mark_existing_contacts
               end
             end
+            resource :won_card_leads, only: [:show, :create]
             resources :funnels, only: [:index, :show, :create, :update, :destroy] do
               resources :stages, only: [:index, :create, :update, :destroy] do
                 post :reorder, on: :collection
@@ -424,7 +425,7 @@ Rails.application.routes.draw do
               resources :labels, only: [:create, :index]
               resources :notes
               resource :crm_opt_out, only: [:show, :create, :destroy]
-              resource :crm_lead, only: [:show, :create, :destroy]
+              resource :crm_lead, only: [:show, :create, :update, :destroy]
               resource :anonymization, only: [:show, :create]
               get :attachments, to: 'attachments#index'
             end

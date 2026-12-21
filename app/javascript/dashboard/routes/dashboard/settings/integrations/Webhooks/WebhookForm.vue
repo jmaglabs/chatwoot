@@ -26,6 +26,7 @@ const SUPPORTED_WEBHOOK_EVENTS = [
   'article_deleted',
   'crm_task_created',
   'crm_task_stage_changed',
+  'crm_lead_updated',
 ];
 
 // Same limits as the Webhook model.

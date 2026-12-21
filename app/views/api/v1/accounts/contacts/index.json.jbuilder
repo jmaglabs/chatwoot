@@ -1,6 +1,7 @@
 json.meta do
   json.count @contacts_count
   json.current_page @current_page
+  json.lead_counts @lead_counts if @lead_counts
 end
 
 json.payload do

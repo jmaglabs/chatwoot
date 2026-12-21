@@ -21,6 +21,7 @@ module Lgpd::Coverage
     'support_case_events' => MASKED,
     'crm_tasks' => 'Título e descrição mascarados; etapa, valor, datas e responsável ficam.',
     'crm_lead_marks' => MASKED,
+    'crm_lead_changes' => MASKED,
     'crm_lead_source_events' => 'Respostas do formulário e IP apagados.',
     'crm_ad_clicks' => 'Código do clique apagado; o anúncio de origem fica.',
     'crm_conversion_events' => 'Código do clique apagado; o evento já enviado fica.',

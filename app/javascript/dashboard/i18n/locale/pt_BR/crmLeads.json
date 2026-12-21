@@ -14,7 +14,8 @@
       "SORT_MARKED_AT": "Data em que virou lead",
       "MARKED_AT": "Lead desde {date}",
       "EMPTY": "Nenhum lead ainda",
-      "EMPTY_HINT": "Um lead é um contato marcado como lead. Marque pela ficha do contato ou deixe as regras de lead marcarem sozinhas."
+      "EMPTY_HINT": "Um lead é um contato marcado como lead. Marque pela ficha do contato ou deixe as regras de lead marcarem sozinhas.",
+      "SORT_STATUS_CHANGED_AT": "Data em que mudou de situação"
     },
     "CONTACT": {
       "LABEL": "Lead",
@@ -25,33 +26,13 @@
       "LOAD_ERROR": "Não foi possível saber se este contato é lead.",
       "MARKED": "Contato marcado como lead.",
       "REMOVED": "Contato desmarcado. As regras não vão marcar de novo.",
-      "ERROR": "Não foi possível salvar. Tente novamente."
-    },
-    "RULES": {
-      "LINK": "Regras de lead",
-      "BACK": "Gerenciar funis",
-      "TITLE": "Regras de lead",
-      "DESCRIPTION": "Escolha quando um contato é marcado como lead sozinho. As regras valem para o que acontecer daqui para a frente.",
-      "CREATE": "Nova regra",
-      "RETRY": "Tentar novamente",
-      "LOAD_ERROR": "Não foi possível carregar as regras.",
-      "GENERIC_ERROR": "Algo deu errado. Tente novamente.",
-      "EMPTY": "Nenhuma regra ainda",
-      "EMPTY_HINT": "Exemplo: marcar como lead todo cliente que chega por um anúncio do WhatsApp.",
-      "ORDER_HINT": "Se mais de uma regra servir para o mesmo contato, vale a mais antiga. Quem foi desmarcado à mão não é marcado de novo.",
-      "INCOMPLETE": "Precisa de ajuste",
-      "NO_CARD": "Sem card",
-      "CARD": "{funnel} · {stage}",
-      "FIRST_STAGE": "primeira etapa aberta",
-      "TURN_ON_OFF": "Ligar ou desligar a regra {name}",
-      "TURNED_ON": "Regra ligada.",
-      "TURNED_OFF": "Regra desligada.",
-      "COLUMNS": {
-        "NAME": "Regra",
-        "CONDITION": "Quando",
-        "CARD": "Card no funil",
-        "ACTIVE": "Ligada"
-      }
+      "ERROR": "Não foi possível salvar. Tente novamente.",
+      "SAVED": "Lead atualizado.",
+      "CUSTOMER": "Cliente desde {date}.",
+      "CUSTOMER_BY": "Cliente desde {date}, marcado por {name}.",
+      "CUSTOMER_FROM_CARD": "Cliente desde {date}, por um card ganho.",
+      "LOST": "Perdido em {date}: {reason}.",
+      "LOST_BY": "Perdido em {date}, marcado por {name}: {reason}."
     },
     "CONDITIONS": {
       "WHATSAPP_AD": "Veio de um anúncio do WhatsApp",
@@ -143,6 +124,104 @@
       "DESCRIPTION": "A regra para na hora. Os contatos que ela marcou continuam como leads.",
       "CONFIRM": "Excluir regra",
       "DIALOG_TITLE": "Excluir \"{name}\"?"
+    },
+    "PICKER": "{field}: {value}",
+    "STATUS": {
+      "LABEL": "Situação",
+      "NEW": "Novo",
+      "CONTACTED": "Em contato",
+      "QUALIFIED": "Qualificado",
+      "CUSTOMER": "Cliente",
+      "LOST": "Perdido",
+      "NONE": "Sem definir"
+    },
+    "TEMPERATURE": {
+      "LABEL": "Temperatura",
+      "HOT": "Quente",
+      "WARM": "Morno",
+      "COLD": "Frio",
+      "NONE": "Sem definir"
+    },
+    "LOST_REASON": {
+      "PRICE": "Preço",
+      "NO_ANSWER": "Sem resposta",
+      "COMPETITOR": "Escolheu concorrente",
+      "NOT_INTERESTED": "Não tem interesse",
+      "BAD_FIT": "Fora do perfil",
+      "OTHER": "Outro motivo"
+    },
+    "LOST_DIALOG": {
+      "TITLE": "Por que estes leads foram perdidos?",
+      "TITLE_ONE": "Por que {name} foi perdido?",
+      "DESCRIPTION": "Dá para reabrir um lead perdido quando quiser.",
+      "REASON": "Motivo",
+      "TEXT_LABEL": "Qual motivo?",
+      "TEXT_PLACEHOLDER": "Exemplo: mudou de cidade",
+      "CONFIRM": "Marcar como perdido"
+    },
+    "TABS": {
+      "LABEL": "Filtrar leads",
+      "ALL": "Todos",
+      "OPEN": "Abertos",
+      "HOT": "Quentes",
+      "WARM": "Mornos",
+      "COLD": "Frios",
+      "CUSTOMER": "Clientes",
+      "LOST": "Perdidos"
+    },
+    "VIEW": {
+      "LABEL": "Como mostrar os leads",
+      "LIST": "Ver em lista",
+      "BOARD": "Ver em quadro"
+    },
+    "BULK": {
+      "STATUS": "Situação",
+      "TEMPERATURE": "Temperatura"
+    },
+    "BOARD": {
+      "MOVE": "Mover {name} para",
+      "TOTAL": "{count} lead | {count} leads",
+      "OPEN_VALUE": "Em aberto: {value}",
+      "OWNER": "Responsável: {name}",
+      "LOST_REASON": "Motivo: {reason}",
+      "EMPTY_COLUMN": "Nenhum lead aqui. Arraste um card para esta coluna.",
+      "EMPTY_FILTERED": "Nenhum lead neste filtro.",
+      "LOAD_MORE": "Carregar mais"
+    },
+    "WON_CARDS": {
+      "PREVIEW": "Converter quem já ganhou",
+      "TITLE": "Transformar {count} lead em cliente? | Transformar {count} leads em clientes?",
+      "DESCRIPTION": "São leads abertos que já têm um card ganho. A data do card vira a data em que cada um virou cliente.",
+      "CONFIRM": "Converter",
+      "NONE": "Nenhum lead aberto tem card ganho.",
+      "STARTED": "Conversão iniciada. Os leads aparecem em Clientes em instantes.",
+      "ERROR": "Não foi possível concluir. Tente novamente."
+    },
+    "RULES": {
+      "LINK": "Regras de lead",
+      "BACK": "Gerenciar funis",
+      "TITLE": "Regras de lead",
+      "DESCRIPTION": "Escolha quando um contato é marcado como lead sozinho. As regras valem para o que acontecer daqui para a frente.",
+      "CREATE": "Nova regra",
+      "RETRY": "Tentar novamente",
+      "LOAD_ERROR": "Não foi possível carregar as regras.",
+      "GENERIC_ERROR": "Algo deu errado. Tente novamente.",
+      "EMPTY": "Nenhuma regra ainda",
+      "EMPTY_HINT": "Exemplo: marcar como lead todo cliente que chega por um anúncio do WhatsApp.",
+      "ORDER_HINT": "Se mais de uma regra servir para o mesmo contato, vale a mais antiga. Quem foi desmarcado à mão não é marcado de novo.",
+      "INCOMPLETE": "Precisa de ajuste",
+      "NO_CARD": "Sem card",
+      "CARD": "{funnel} · {stage}",
+      "FIRST_STAGE": "primeira etapa aberta",
+      "TURN_ON_OFF": "Ligar ou desligar a regra {name}",
+      "TURNED_ON": "Regra ligada.",
+      "TURNED_OFF": "Regra desligada.",
+      "COLUMNS": {
+        "NAME": "Regra",
+        "CONDITION": "Quando",
+        "CARD": "Card no funil",
+        "ACTIVE": "Ligada"
+      }
     }
   }
 }

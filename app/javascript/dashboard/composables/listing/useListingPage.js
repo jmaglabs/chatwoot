@@ -17,6 +17,8 @@ const ROWS_PER_PAGE = 25;
  * @param {(params: Object) => Promise} options.fetch - Gets signal, page, sort, per_page and
  *   the filters.
  * @param {(error) => string} options.errorMessage
+ * @param {(situation: string) => Object} [options.situationFilters] - What each quick
+ *   filter asks the server for.
  */
 export function useListingPage({
   rows,
@@ -24,6 +26,7 @@ export function useListingPage({
   extraFilters,
   fetch,
   errorMessage,
+  situationFilters = situation => (situation ? { situation } : {}),
   ...viewOptions
 }) {
   const listing = useListingView(viewOptions);
@@ -32,7 +35,7 @@ export function useListingPage({
   const filters = computed(() => ({
     ...unref(extraFilters),
     ...(view.search && { q: view.search }),
-    ...(view.situation && { situation: view.situation }),
+    ...situationFilters(view.situation),
   }));
   const scope = computed(() => JSON.stringify(filters.value));
   const isReady = computed(

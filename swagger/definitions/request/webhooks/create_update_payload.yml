@@ -26,6 +26,7 @@ properties:
           'article_created',
           'article_updated',
           'article_deleted',
+          'crm_lead_updated',
         ]
     description: The events you want to subscribe to.
     example:

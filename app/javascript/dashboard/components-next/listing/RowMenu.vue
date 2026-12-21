@@ -5,11 +5,13 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Popover from 'dashboard/components-next/popover/Popover.vue';
 
-// items: [{ key, label, icon, isDanger }]
+// items: [{ key, label, icon, isDanger, isActive }]. `isActive` turns the menu into a
+// choice, with a mark on the present value. The `trigger` slot replaces the three dots.
 defineProps({
   items: { type: Array, required: true },
   label: { type: String, required: true },
   showLabel: { type: Boolean, default: false },
+  icon: { type: String, default: 'i-lucide-ellipsis-vertical' },
   disabled: { type: Boolean, default: false },
 });
 
@@ -49,17 +51,22 @@ const choose = (item, hide) => {
     <template #default="{ isOpen }">
       <Button
         ref="triggerRef"
-        icon="i-lucide-ellipsis-vertical"
+        :icon="$slots.trigger ? '' : icon"
         variant="ghost"
         color="slate"
         size="sm"
         type="button"
         :label="showLabel ? label : ''"
+        :class="{ '!h-7 !px-1 !gap-1': $slots.trigger }"
         :aria-label="label"
         :aria-expanded="isOpen"
         :disabled="disabled"
         aria-haspopup="menu"
-      />
+      >
+        <template v-if="$slots.trigger" #default>
+          <slot name="trigger" />
+        </template>
+      </Button>
     </template>
     <template #content="{ hide }">
       <div
@@ -75,13 +82,19 @@ const choose = (item, hide) => {
           v-for="item in items"
           :key="item.key"
           type="button"
-          role="menuitem"
+          :role="'isActive' in item ? 'menuitemradio' : 'menuitem'"
+          :aria-checked="item.isActive"
           class="flex items-center w-full gap-2 px-2 py-2 text-sm rounded-lg text-start hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2"
           :class="item.isDanger ? 'text-n-ruby-11' : 'text-n-slate-12'"
           @click="choose(item, hide)"
         >
           <Icon :icon="item.icon" class="size-4 shrink-0" />
-          {{ item.label }}
+          <span class="flex-1">{{ item.label }}</span>
+          <Icon
+            v-if="item.isActive"
+            icon="i-lucide-check"
+            class="size-4 shrink-0"
+          />
         </button>
       </div>
     </template>

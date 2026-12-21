@@ -1,8 +1,9 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ContactAPI from 'dashboard/api/contacts';
 import CrmSendStopAPI from 'dashboard/api/crmSendStop';
+import LeadBadge from 'dashboard/components-next/Contacts/Leads/LeadBadge.vue';
 
 // Small tags on the closed "Marks" section header, so a lead or a contact
 // that asked for no automated messages stays visible with the section closed.
@@ -20,20 +21,25 @@ const props = defineProps({
 
 const { t } = useI18n();
 
-const isLead = ref(false);
+const lead = ref(null);
+const isLead = computed(() => Boolean(lead.value?.lead));
+// Open leads show how warm they are; the others, how it ended.
+const isClosed = computed(() =>
+  ['customer', 'lost'].includes(lead.value?.status)
+);
 const optedOut = ref(false);
 
 const load = async () => {
-  isLead.value = false;
+  lead.value = null;
   optedOut.value = false;
   const requestedId = props.contactId;
   if (!requestedId) return;
-  const [lead, optOut] = await Promise.allSettled([
+  const [mark, optOut] = await Promise.allSettled([
     props.showLead ? ContactAPI.getLead(requestedId) : Promise.resolve(null),
     CrmSendStopAPI.getContactOptOut(requestedId),
   ]);
   if (requestedId !== props.contactId) return;
-  isLead.value = !!(lead.status === 'fulfilled' && lead.value?.data?.lead);
+  lead.value = mark.value?.data || null;
   optedOut.value = !!(
     optOut.status === 'fulfilled' && optOut.value?.data?.opted_out
   );
@@ -55,6 +61,12 @@ watch(() => [props.contactId, props.showLead], load, { immediate: true });
     >
       {{ t('CONTACT_PANEL.MARKS_BADGE.LEAD') }}
     </span>
+    <LeadBadge v-if="isLead && isClosed" field="status" :value="lead.status" />
+    <LeadBadge
+      v-else-if="lead?.temperature"
+      field="temperature"
+      :value="lead.temperature"
+    />
     <span
       v-if="optedOut"
       class="px-1.5 py-0.5 text-xs font-medium leading-4 rounded-md bg-n-amber-3 text-n-amber-11"

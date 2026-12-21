@@ -14,7 +14,8 @@
       "SORT_MARKED_AT": "Date it became a lead",
       "MARKED_AT": "Lead since {date}",
       "EMPTY": "No leads yet",
-      "EMPTY_HINT": "A lead is a contact marked as a lead. Mark it on the contact or let the lead rules do it for you."
+      "EMPTY_HINT": "A lead is a contact marked as a lead. Mark it on the contact or let the lead rules do it for you.",
+      "SORT_STATUS_CHANGED_AT": "Date the status changed"
     },
     "CONTACT": {
       "LABEL": "Lead",
@@ -25,33 +26,13 @@
       "LOAD_ERROR": "Could not check if this contact is a lead.",
       "MARKED": "Contact marked as a lead.",
       "REMOVED": "Contact unmarked. Rules will not mark it again.",
-      "ERROR": "Could not save. Try again."
-    },
-    "RULES": {
-      "LINK": "Lead rules",
-      "BACK": "Manage funnels",
-      "TITLE": "Lead rules",
-      "DESCRIPTION": "Choose when a contact is marked as a lead automatically. Rules apply to what happens from now on.",
-      "CREATE": "New rule",
-      "RETRY": "Try again",
-      "LOAD_ERROR": "Could not load the rules.",
-      "GENERIC_ERROR": "Something went wrong. Try again.",
-      "EMPTY": "No rules yet",
-      "EMPTY_HINT": "Example: mark every customer who comes from a WhatsApp ad as a lead.",
-      "ORDER_HINT": "When more than one rule fits the same contact, the oldest one applies. Contacts unmarked by hand are not marked again.",
-      "INCOMPLETE": "Needs attention",
-      "NO_CARD": "No card",
-      "CARD": "{funnel} · {stage}",
-      "FIRST_STAGE": "first open stage",
-      "TURN_ON_OFF": "Turn the rule {name} on or off",
-      "TURNED_ON": "Rule turned on.",
-      "TURNED_OFF": "Rule turned off.",
-      "COLUMNS": {
-        "NAME": "Rule",
-        "CONDITION": "When",
-        "CARD": "Funnel card",
-        "ACTIVE": "On"
-      }
+      "ERROR": "Could not save. Try again.",
+      "SAVED": "Lead updated.",
+      "CUSTOMER": "Customer since {date}.",
+      "CUSTOMER_BY": "Customer since {date}, marked by {name}.",
+      "CUSTOMER_FROM_CARD": "Customer since {date}, from a won card.",
+      "LOST": "Lost on {date}: {reason}.",
+      "LOST_BY": "Lost on {date}, marked by {name}: {reason}."
     },
     "CONDITIONS": {
       "WHATSAPP_AD": "Came from a WhatsApp ad",
@@ -143,6 +124,104 @@
       "DESCRIPTION": "The rule stops right away. The contacts it marked stay as leads.",
       "CONFIRM": "Delete rule",
       "DIALOG_TITLE": "Delete \"{name}\"?"
+    },
+    "PICKER": "{field}: {value}",
+    "STATUS": {
+      "LABEL": "Status",
+      "NEW": "New",
+      "CONTACTED": "In contact",
+      "QUALIFIED": "Qualified",
+      "CUSTOMER": "Customer",
+      "LOST": "Lost",
+      "NONE": "Not set"
+    },
+    "TEMPERATURE": {
+      "LABEL": "Temperature",
+      "HOT": "Hot",
+      "WARM": "Warm",
+      "COLD": "Cold",
+      "NONE": "Not set"
+    },
+    "LOST_REASON": {
+      "PRICE": "Price",
+      "NO_ANSWER": "No answer",
+      "COMPETITOR": "Chose a competitor",
+      "NOT_INTERESTED": "Not interested",
+      "BAD_FIT": "Not a good fit",
+      "OTHER": "Other reason"
+    },
+    "LOST_DIALOG": {
+      "TITLE": "Why were these leads lost?",
+      "TITLE_ONE": "Why was {name} lost?",
+      "DESCRIPTION": "You can reopen a lost lead at any time.",
+      "REASON": "Reason",
+      "TEXT_LABEL": "Which reason?",
+      "TEXT_PLACEHOLDER": "Example: moved to another city",
+      "CONFIRM": "Mark as lost"
+    },
+    "TABS": {
+      "LABEL": "Filter leads",
+      "ALL": "All",
+      "OPEN": "Open",
+      "HOT": "Hot",
+      "WARM": "Warm",
+      "COLD": "Cold",
+      "CUSTOMER": "Customers",
+      "LOST": "Lost"
+    },
+    "VIEW": {
+      "LABEL": "How to show the leads",
+      "LIST": "Show as a list",
+      "BOARD": "Show as a board"
+    },
+    "BULK": {
+      "STATUS": "Status",
+      "TEMPERATURE": "Temperature"
+    },
+    "BOARD": {
+      "MOVE": "Move {name} to",
+      "TOTAL": "{count} lead | {count} leads",
+      "OPEN_VALUE": "Open: {value}",
+      "OWNER": "Owner: {name}",
+      "LOST_REASON": "Reason: {reason}",
+      "EMPTY_COLUMN": "No leads here. Drag a card to this column.",
+      "EMPTY_FILTERED": "No leads in this filter.",
+      "LOAD_MORE": "Load more"
+    },
+    "WON_CARDS": {
+      "PREVIEW": "Convert who already won",
+      "TITLE": "Turn {count} lead into a customer? | Turn {count} leads into customers?",
+      "DESCRIPTION": "They are open leads that already have a won card. The date of the card becomes the date they became customers.",
+      "CONFIRM": "Convert",
+      "NONE": "No open lead has a won card.",
+      "STARTED": "Conversion started. The leads will show up in Customers shortly.",
+      "ERROR": "Could not finish. Try again."
+    },
+    "RULES": {
+      "LINK": "Lead rules",
+      "BACK": "Manage funnels",
+      "TITLE": "Lead rules",
+      "DESCRIPTION": "Choose when a contact is marked as a lead automatically. Rules apply to what happens from now on.",
+      "CREATE": "New rule",
+      "RETRY": "Try again",
+      "LOAD_ERROR": "Could not load the rules.",
+      "GENERIC_ERROR": "Something went wrong. Try again.",
+      "EMPTY": "No rules yet",
+      "EMPTY_HINT": "Example: mark every customer who comes from a WhatsApp ad as a lead.",
+      "ORDER_HINT": "When more than one rule fits the same contact, the oldest one applies. Contacts unmarked by hand are not marked again.",
+      "INCOMPLETE": "Needs attention",
+      "NO_CARD": "No card",
+      "CARD": "{funnel} · {stage}",
+      "FIRST_STAGE": "first open stage",
+      "TURN_ON_OFF": "Turn the rule {name} on or off",
+      "TURNED_ON": "Rule turned on.",
+      "TURNED_OFF": "Rule turned off.",
+      "COLUMNS": {
+        "NAME": "Rule",
+        "CONDITION": "When",
+        "CARD": "Funnel card",
+        "ACTIVE": "On"
+      }
     }
   }
 }

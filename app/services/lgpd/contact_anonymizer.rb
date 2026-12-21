@@ -165,7 +165,8 @@ class Lgpd::ContactAnonymizer # rubocop:disable Metrics/ClassLength
   end
 
   def anonymize_crm_records
-    mask_rows(owned(CrmLeadMark), %w[origin_name], 'other_records')
+    mask_rows(owned(CrmLeadMark), %w[origin_name lost_reason_text], 'other_records')
+    mask_rows(owned(CrmLeadChange), %w[reason_text], 'other_records')
     clear_lead_codes
     mask_rows(in_conversations(CrmAiHandoff), %w[summary pending_question], 'other_records')
     mask_rows(owned(CrmKnowledgeSuggestion), %w[title content], 'other_records')
