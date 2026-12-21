@@ -1,7 +1,11 @@
 {
   "CRM_AI_ACTIVITY": {
-    "PAGE_TITLE": "Uso da IA",
-    "INTRO": "O que a IA fez nas conversas e quanto isso custou.",
+    "PAGE_TITLE": "Uso e auditoria da IA",
+    "INTRO": "O que a IA fez nas conversas, quanto isso custou e a auditoria diária dos atendimentos.",
+    "GROUPS": {
+      "USAGE": "Uso",
+      "AUDIT": "Auditoria"
+    },
     "TABS": {
       "RUNS": "Execuções",
       "BACKGROUND": "Em segundo plano",

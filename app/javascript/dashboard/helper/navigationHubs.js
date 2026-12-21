@@ -238,23 +238,21 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_send_stop_settings',
   },
   {
-    // Runs and costs: one page with two tabs.
+    // Uso e auditoria da IA: runs, background work, costs and the daily
+    // audit, as tabs of one page. The route lets attendants in for their own
+    // audit summary; like the sidebar, an attendant sees the card (as "Meu
+    // resumo da auditoria", on its tab) only when the administrator shares it.
     hub: 'ai',
     section: 'AI_WATCH',
     key: 'AI_ACTIVITY',
     icon: 'i-lucide-gauge',
     route: 'crm_ai_activity',
-  },
-  {
-    // Daily audit of the service by the AI (the route lets attendants in
-    // for their own summary). Like the sidebar, an attendant sees the card
-    // only when the administrator shares the summary.
-    hub: 'ai',
-    section: 'AI_WATCH',
-    key: 'AI_AUDIT',
-    icon: 'i-lucide-clipboard-check',
-    route: 'crm_ai_audit',
     agentsWhenShared: true,
+    agent: {
+      key: 'AI_AUDIT_MINE',
+      icon: 'i-lucide-clipboard-check',
+      query: { aba: 'relatorio' },
+    },
   },
   {
     // Administrators only (the route says so): where the agents failed.

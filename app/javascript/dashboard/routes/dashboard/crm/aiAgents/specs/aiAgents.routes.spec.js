@@ -48,13 +48,23 @@ describe('AI agent routes', () => {
     ['ai-routers/new', 'crm_ai_routers_new'],
     ['ai-routers/2', 'crm_ai_routers_edit'],
     ['ai-knowledge', 'crm_ai_knowledge'],
-    ['ai-activity', 'crm_ai_activity'],
   ])('opens %s with its own address', async (path, name) => {
     const route = await open(path);
 
     expect(route.name).toBe(name);
     expect(route.meta).toEqual({
       permissions: ['administrator'],
+      featureFlag: 'ai_agents',
+    });
+  });
+
+  it('opens Uso e auditoria da IA to attendants too, for their own summary', async () => {
+    const route = await open('ai-activity?aba=relatorio');
+
+    expect(route.name).toBe('crm_ai_activity');
+    // The page shows an attendant only their summary, when it is shared.
+    expect(route.meta).toEqual({
+      permissions: ['administrator', 'agent'],
       featureFlag: 'ai_agents',
     });
   });
@@ -73,6 +83,26 @@ describe('AI agent routes', () => {
     ['ai-activity', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
     ['ai-activity?aba=nada', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
     ['ai-activity?aba=custos', 'crm_ai_activity', '/ai-activity?aba=custos'],
+    [
+      'ai-activity?aba=segundo-plano',
+      'crm_ai_activity',
+      '/ai-activity?aba=segundo-plano',
+    ],
+    [
+      'ai-activity?aba=evolucao',
+      'crm_ai_activity',
+      '/ai-activity?aba=evolucao',
+    ],
+    // Auditoria da IA is the Auditoria block of the same page now.
+    ['ai-audit', 'crm_ai_activity', '/ai-activity?aba=relatorio'],
+    ['ai-audit?aba=nada', 'crm_ai_activity', '/ai-activity?aba=relatorio'],
+    ['ai-audit?aba=criterios', 'crm_ai_activity', '/ai-activity?aba=criterios'],
+    ['ai-audit?aba=evolucao', 'crm_ai_activity', '/ai-activity?aba=evolucao'],
+    [
+      'ai-audit?aba=relatorio&dia=2026-12-19',
+      'crm_ai_activity',
+      '/ai-activity?aba=relatorio&dia=2026-12-19',
+    ],
     ['ai-runs', 'crm_ai_activity', '/ai-activity?aba=execucoes'],
     [
       'ai-runs?failures=1&agent=3',
@@ -101,6 +131,7 @@ describe('AI agent routes', () => {
     ['ai-memory', '/ai-knowledge?aba=memoria'],
     ['ai-activity', '/ai-activity?aba=execucoes'],
     ['ai-usage', '/ai-activity?aba=custos'],
+    ['ai-audit', '/ai-activity?aba=relatorio'],
   ])(
     'keeps the page before in the history when opening %s',
     async (path, address) => {

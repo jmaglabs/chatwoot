@@ -47,7 +47,6 @@ const keepTab = tabOf => to => {
 };
 export const keepKnowledgeTab = keepTab(knowledgeTab);
 export const keepActivityTab = keepTab(activityTab);
-export const keepAuditTab = keepTab(auditTab);
 
 // An old page that became a tab: its address opens the tab, with its filters.
 const toTab = (name, aba) => to => ({
@@ -148,26 +147,35 @@ export const routes = [
     }),
   },
   {
+    // Uso e auditoria da IA: runs, background work and costs, then the daily
+    // audit (report, criteria, evolution). Administrators see every tab; an
+    // attendant sees only their own audit summary, when the administrator
+    // shares it (the page decides, the API checks again).
     path: 'ai-activity',
     name: ROUTES.ACTIVITY,
-    meta: administrators,
-    beforeEnter: keepActivityTab,
-    component: () => import('./pages/AiActivityPage.vue'),
-  },
-  {
-    // Auditoria da IA: administrators set it up and read the reports; an
-    // attendant sees only their own summary, when the administrator shares it.
-    path: 'ai-audit',
-    name: ROUTES.AUDIT,
     meta: {
       permissions: ['administrator', 'agent'],
       featureFlag: FEATURE_FLAGS.AI_AGENTS,
     },
-    beforeEnter: keepAuditTab,
-    component: () => import('./pages/AiAuditPage.vue'),
+    beforeEnter: keepActivityTab,
+    component: () => import('./pages/AiActivityPage.vue'),
   },
   {
-    // Runs and costs had a page each: they are tabs of Uso da IA now. Links
+    // Auditoria da IA had its own page: it is the Auditoria block of the page
+    // above now. Saved links keep their tab and the day (?dia=). The meta is
+    // for the command bar only (a redirect has no guard of its own).
+    path: 'ai-audit',
+    name: ROUTES.AUDIT,
+    meta: administrators,
+    redirect: to => ({
+      name: ROUTES.ACTIVITY,
+      params: to.params,
+      query: { ...to.query, aba: auditTab(to.query) },
+      hash: to.hash,
+    }),
+  },
+  {
+    // Runs and costs had a page each: they are tabs of the page above now. Links
     // with filters (?failures=1) keep them.
     path: 'ai-runs',
     name: ROUTES.RUNS,

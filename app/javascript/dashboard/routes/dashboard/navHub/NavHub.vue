@@ -69,12 +69,19 @@ const canOpen = item => {
   );
 };
 
+// A card that an attendant opens on another tab, with its own title (the
+// audit summary of Uso e auditoria da IA).
+const cardOf = item =>
+  item.agent && currentRole.value !== 'administrator'
+    ? { ...item, ...item.agent }
+    : item;
+
 const sections = computed(() =>
   hubSections(hub.value, canOpen).map(({ section, items }) => ({
     section,
     // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
     label: t(`NAV_HUB.SECTIONS.${section}`),
-    items: items.map(item => ({
+    items: items.map(cardOf).map(item => ({
       ...item,
       id: item.key,
       link: linkOf(item),
