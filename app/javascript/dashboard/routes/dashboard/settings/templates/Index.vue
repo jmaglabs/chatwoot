@@ -1,10 +1,18 @@
 <script setup>
-import { computed, onActivated, onDeactivated, ref } from 'vue';
+import {
+  computed,
+  onActivated,
+  onBeforeUnmount,
+  onDeactivated,
+  ref,
+} from 'vue';
 import { picoSearch } from '@chatwoot/pico-search';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { vOnClickOutside } from '@vueuse/components';
 
 import { useAlert } from 'dashboard/composables';
+import { useAccount } from 'dashboard/composables/useAccount';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { INBOX_TYPES, TWILIO_CHANNEL_MEDIUM } from 'dashboard/helper/inbox';
@@ -16,10 +24,13 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import TemplateCard from './TemplateCard.vue';
 import TemplatePreviewDrawer from './TemplatePreviewDrawer.vue';
+import TemplateDeleteDialog from './components/TemplateDeleteDialog.vue';
 import {
+  cloudInboxOf,
   formatTemplateDate,
   formatTemplateLanguage,
   groupTemplates,
+  isPendingTemplate,
   templateTypeKey,
 } from './templateUtils';
 
@@ -32,7 +43,12 @@ const FUZZY_SEARCH_KEYS = [
   'searchableContent',
 ];
 
+// Meta's answer arrives by webhook; the list looks for it while one is pending.
+const PENDING_REFRESH_MS = 30 * 1000;
+
 const store = useStore();
+const router = useRouter();
+const { accountScopedRoute } = useAccount();
 const { t } = useI18n();
 
 const inboxes = useMapGetter('inboxes/getInboxes');
@@ -41,9 +57,10 @@ const searchQuery = ref('');
 const selectedInboxId = ref('all');
 const selectedLanguage = ref('all');
 const selectedType = ref('all');
-const selectedTemplate = ref(null);
+const selectedKey = ref(null);
 const openFilterMenu = ref(null);
 const previewPanelRef = ref(null);
+const deleteDialogRef = ref(null);
 const templateRecordsByInboxId = new Map();
 const lastSyncAttemptsByInboxId = ref({});
 const isSyncing = ref(false);
@@ -54,6 +71,9 @@ const {
 } = useAbortableRequest();
 
 const hasTemplates = computed(() => templates.value.length > 0);
+const selectedTemplate = computed(() =>
+  templates.value.find(template => template.key === selectedKey.value)
+);
 
 const lastSyncAttemptAt = computed(() => {
   const timestamps = Object.values(lastSyncAttemptsByInboxId.value)
@@ -83,6 +103,10 @@ const whatsappInboxes = computed(() =>
       (inbox.channel_type === INBOX_TYPES.TWILIO &&
         inbox.medium === TWILIO_CHANNEL_MEDIUM.WHATSAPP)
   )
+);
+
+const hasCloudInbox = computed(() =>
+  Boolean(cloudInboxOf({ inboxes: whatsappInboxes.value }))
 );
 
 const inboxOptions = computed(() => [
@@ -167,8 +191,40 @@ const toggleFilterMenu = key => {
 };
 
 const openPreview = template => {
-  selectedTemplate.value = template;
+  selectedKey.value = template.key;
   previewPanelRef.value?.open();
+};
+
+const openNewTemplate = () =>
+  router.push(
+    accountScopedRoute(
+      'settings_templates_new',
+      {},
+      selectedInboxId.value === 'all' ? {} : { inbox_id: selectedInboxId.value }
+    )
+  );
+
+const editTemplate = template =>
+  router.push(
+    accountScopedRoute('settings_templates_edit', {
+      inboxId: cloudInboxOf(template).id,
+      templateId: template.id,
+    })
+  );
+
+const duplicateTemplate = template =>
+  router.push(
+    accountScopedRoute(
+      'settings_templates_new',
+      {},
+      { inbox_id: cloudInboxOf(template).id, copy: template.id }
+    )
+  );
+
+// The panel closes first: the confirmation opens on its own.
+const askToDelete = template => {
+  previewPanelRef.value?.close();
+  deleteDialogRef.value?.open(template);
 };
 
 const handleFilterAction = ({ action, value }) => {
@@ -217,7 +273,8 @@ const showSearch = computed(() =>
   Boolean(filteredTemplates.value.length || searchQuery.value)
 );
 
-const fetchTemplates = async () => {
+// `silent` is the background refresh: it does not interrupt with an alert.
+const fetchTemplates = async ({ silent = false } = {}) => {
   try {
     await runTemplateRequest(async signal => {
       const didFetchInboxes = await store.dispatch('inboxes/get');
@@ -287,7 +344,10 @@ const fetchTemplates = async () => {
       if (!typeOptions.value.some(({ value }) => value === selectedType.value))
         selectedType.value = 'all';
 
-      if (responses.some(response => response.status === 'rejected')) {
+      if (
+        !silent &&
+        responses.some(response => response.status === 'rejected')
+      ) {
         const errorMessage = successfulResponses.length
           ? t('WHATSAPP_TEMPLATE_MGMT.PARTIAL_FETCH_ERROR')
           : t('WHATSAPP_TEMPLATE_MGMT.FETCH_ERROR');
@@ -295,7 +355,7 @@ const fetchTemplates = async () => {
       }
     });
   } catch {
-    useAlert(t('WHATSAPP_TEMPLATE_MGMT.FETCH_ERROR'));
+    if (!silent) useAlert(t('WHATSAPP_TEMPLATE_MGMT.FETCH_ERROR'));
   }
 };
 
@@ -324,13 +384,31 @@ const syncTemplates = async () => {
   isSyncing.value = false;
 };
 
-onActivated(fetchTemplates);
-onDeactivated(abortTemplateRequest);
+const refreshPending = () => {
+  if (document.hidden || isLoading.value) return;
+  if (templates.value.some(isPendingTemplate)) fetchTemplates({ silent: true });
+};
+
+let refreshTimer = null;
+const stopRefresh = () => {
+  clearInterval(refreshTimer);
+  refreshTimer = null;
+};
+onActivated(() => {
+  fetchTemplates();
+  stopRefresh();
+  refreshTimer = setInterval(refreshPending, PENDING_REFRESH_MS);
+});
+onDeactivated(() => {
+  stopRefresh();
+  abortTemplateRequest();
+});
+onBeforeUnmount(stopRefresh);
 </script>
 
 <template>
   <SettingsLayout
-    :is-loading="isLoading"
+    :is-loading="isLoading && !hasTemplates"
     :loading-message="$t('WHATSAPP_TEMPLATE_MGMT.LOADING')"
     :no-records-found="!templates.length"
     :no-records-message="$t('WHATSAPP_TEMPLATE_MGMT.EMPTY')"
@@ -359,7 +437,7 @@ onDeactivated(abortTemplateRequest);
           <div
             v-if="hasTemplates"
             v-on-click-outside="closeFilterMenu"
-            class="flex items-center gap-2"
+            class="flex flex-wrap items-center gap-2"
           >
             <div v-for="menu in filterMenus" :key="menu.key" class="relative">
               <Button
@@ -400,6 +478,14 @@ onDeactivated(abortTemplateRequest);
             :disabled="!whatsappInboxes.length || isSyncing"
             @click="syncTemplates"
           />
+          <Button
+            v-if="hasCloudInbox"
+            :label="$t('WHATSAPP_TEMPLATE_MGMT.NEW_TEMPLATE')"
+            icon="i-lucide-plus"
+            size="sm"
+            data-test-id="new-template"
+            @click="openNewTemplate"
+          />
         </template>
       </BaseSettingsHeader>
     </template>
@@ -424,6 +510,13 @@ onDeactivated(abortTemplateRequest);
       </div>
     </template>
 
-    <TemplatePreviewDrawer ref="previewPanelRef" :template="selectedTemplate" />
+    <TemplatePreviewDrawer
+      ref="previewPanelRef"
+      :template="selectedTemplate"
+      @edit="editTemplate"
+      @duplicate="duplicateTemplate"
+      @delete="askToDelete"
+    />
+    <TemplateDeleteDialog ref="deleteDialogRef" @deleted="fetchTemplates()" />
   </SettingsLayout>
 </template>

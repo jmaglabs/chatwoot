@@ -2,6 +2,7 @@ class Whatsapp::CloudTemplateSyncService
   WHATSAPP_API_VERSION = 'v14.0'.freeze
   # Meta's "Invalid WhatsApp account usage" error: the id is a WhatsApp account, not a Messaging account.
   NOT_A_MESSAGING_ACCOUNT_SUBCODE = 2_388_339
+  EMPTY_REASONS = [nil, '', 'NONE'].freeze
 
   def initialize(whatsapp_channel)
     @whatsapp_channel = whatsapp_channel
@@ -11,7 +12,7 @@ class Whatsapp::CloudTemplateSyncService
     # ensuring that channels with wrong provider config wouldn't keep trying to sync templates
     @whatsapp_channel.mark_message_templates_updated
     previous_templates = @whatsapp_channel.message_templates
-    store_templates(fetch_templates)
+    store_templates(keep_rejected_reasons(fetch_templates, previous_templates))
 
     # Cache keys have one-second resolution, so refresh once, after an account switch and the new templates are both stored.
     @whatsapp_channel.account.update_cache_key('inbox') if @whatsapp_channel.message_templates != previous_templates
@@ -25,6 +26,31 @@ class Whatsapp::CloudTemplateSyncService
     # rubocop:disable Rails/SkipsModelValidations
     @whatsapp_channel.update_columns(message_templates: templates, message_templates_last_updated: Time.current)
     # rubocop:enable Rails/SkipsModelValidations
+  end
+
+  # Meta's list does not say why a template was rejected; the reason came by webhook (JMAG Labs fork).
+  def keep_rejected_reasons(templates, previous_templates)
+    reasons = stored_rejected_reasons(previous_templates)
+    return templates if reasons.empty? || !templates.is_a?(Array)
+
+    templates.map { |template| with_stored_reason(template, reasons) }
+  end
+
+  def stored_rejected_reasons(previous_templates)
+    Array(previous_templates).each_with_object({}) do |template, found|
+      next unless template.is_a?(Hash) && template['rejected_reason'].present?
+
+      found[template['id'].to_s] = template['rejected_reason']
+    end
+  end
+
+  def with_stored_reason(template, reasons)
+    return template unless template.is_a?(Hash) && template['status'].to_s.casecmp?('REJECTED')
+
+    reason = reasons[template['id'].to_s]
+    return template if reason.blank? || EMPTY_REASONS.exclude?(template['rejected_reason'])
+
+    template.merge('rejected_reason' => reason)
   end
 
   def fetch_templates(after: nil)

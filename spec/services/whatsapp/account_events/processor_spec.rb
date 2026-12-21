@@ -64,6 +64,15 @@ RSpec.describe Whatsapp::AccountEvents::Processor do
       expect(notice('template:555:status')).to have_attributes(active: false)
     end
 
+    it 'keeps the rejection reason on the stored template until it changes again', :aggregate_failures do
+      status('REJECTED', reason: 'INVALID_FORMAT')
+      expect(stored_template).to include('status' => 'REJECTED', 'rejected_reason' => 'INVALID_FORMAT')
+
+      status('APPROVED', at: now + 1.minute)
+      expect(stored_template['status']).to eq('APPROVED')
+      expect(stored_template).not_to have_key('rejected_reason')
+    end
+
     it 'ignores an event older than the last one', :aggregate_failures do
       status('APPROVED', at: now)
       expect { status('DISABLED', at: now - 1.minute) }.to not_have_enqueued_mail

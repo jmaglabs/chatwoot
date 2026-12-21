@@ -55,7 +55,7 @@ const baseStatus = (overrides = {}) => ({
 const RouterLinkStub = {
   props: ['to'],
   emits: ['click'],
-  template: `<a :data-route="to.name" @click="$emit('click')"><slot /></a>`,
+  template: `<a :data-route="to.name" :data-query="JSON.stringify(to.query)" @click="$emit('click')"><slot /></a>`,
 };
 
 const mountButton = (props = {}, stubs = { Dialog: DialogStub }) =>
@@ -497,8 +497,11 @@ describe('WhatsappCallButton', () => {
         expect(find(wrapper, 'templates-link').exists()).toBe(!!link);
         if (link) {
           expect(find(wrapper, link).attributes('data-route')).toBe(
-            'settings_templates'
+            'settings_templates_new'
           );
+          expect(
+            JSON.parse(find(wrapper, link).attributes('data-query'))
+          ).toMatchObject({ call_permission: 1 });
         } else {
           expect(find(wrapper, 'no-template').text()).toContain(
             'WHATSAPP_VOICE_CALL.OUTBOUND.REQUEST.ASK_ADMIN'

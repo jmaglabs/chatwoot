@@ -517,6 +517,7 @@ Rails.application.routes.draw do
               post :finish
             end
             resource :whatsapp_business_profile, only: [:update], controller: 'inboxes/whatsapp_business_profiles'
+            resources :whatsapp_templates, only: [:create, :update, :destroy], controller: 'inboxes/whatsapp_templates'
             resources :whatsapp_flows, only: [:index, :create, :update, :destroy], controller: 'inboxes/whatsapp_flows' do
               post :sync, on: :collection
               get :flow_json, on: :member

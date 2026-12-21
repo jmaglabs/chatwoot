@@ -30,6 +30,14 @@ class Whatsapp::AccountEvents::TemplateStatus < Whatsapp::AccountEvents::Templat
     return if event == 'DELETED'
     return template if UNCHANGED_EVENTS.include?(event)
 
-    template.merge('status' => APPROVED_EVENTS.include?(event) ? 'APPROVED' : event)
+    changed = template.except('rejected_reason').merge('status' => APPROVED_EVENTS.include?(event) ? 'APPROVED' : event)
+    # Shown on the templates screen (JMAG Labs fork); the sync keeps it while the template stays rejected.
+    changed['rejected_reason'] = rejected_reason if event == 'REJECTED' && rejected_reason
+    changed
+  end
+
+  def rejected_reason
+    reason = code(value[:reason])
+    reason unless reason.nil? || reason == 'NONE'
   end
 end
