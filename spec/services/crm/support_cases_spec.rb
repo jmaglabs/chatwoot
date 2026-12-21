@@ -70,6 +70,25 @@ RSpec.describe Crm::SupportCases do
       expect(client).to have_received(:chat).with(hash_including(system: include('Tratamos o cliente por você.')))
     end
 
+    it 'writes the answer of the team again, as facts, in the tone of the agent and with the knowledge base' do
+      create(:crm_knowledge_item, account: account, title: 'Segunda via', content: 'A segunda via chega por e-mail em até 1 hora.')
+      agent.update!(instructions: 'Trate o cliente por você.')
+      reply('done', 'Segunda via emitida. Link: https://exemplo.com/nota')
+      deliver
+
+      args = nil
+      expect(client).to have_received(:chat) { |**received| args = received }
+      expect(args[:system]).to include('notes for you, not as a message to copy', 'never repeat the text of your team word for word',
+                                       'links, phone numbers and other data exactly as written', 'Go back to what the customer asked',
+                                       'End by offering more help', Crm::AiAgents::GuidanceWriting::PLAIN_FORMAT,
+                                       'Trate o cliente por você.', 'A segunda via chega por e-mail em até 1 hora.')
+      expect(args[:system]).not_to include('https://exemplo.com/nota')
+      expect(args[:prompt]).to include("What the team wrote:\nSegunda via emitida. Link: https://exemplo.com/nota")
+      expect(args[:max_tokens]).to eq(Crm::SupportCases::CustomerMessage::MAX_TOKENS)
+      steps = CrmAiRun.find_by!(kind: CrmAiRun::CASE_REPLY).steps.map { |step| step['type'] }
+      expect(steps).to include('context', 'model', 'reply')
+    end
+
     it 'sends once on a double click, a repeated request and a repeated job' do
       reply(token: 'click-1')
       reply(token: 'click-1')
