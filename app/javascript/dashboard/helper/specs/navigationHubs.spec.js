@@ -39,8 +39,8 @@ describe('navigationHubs', () => {
     expect(hubSections('settings').map(s => s.section)).toEqual([
       'YOUR_ACCOUNT',
       'YOUR_COMPANY',
-      'CHANNELS',
-      'DATA_ACCESS',
+      'INTEGRATIONS',
+      'PRIVACY',
     ]);
   });
 
@@ -59,16 +59,25 @@ describe('navigationHubs', () => {
     });
   });
 
-  it('puts Inteligência artificial in Sua empresa, right after the account card', () => {
-    const company = hubSections('settings').find(
-      s => s.section === 'YOUR_COMPANY'
-    );
-    const keys = company.items.map(i => i.key);
+  it('keeps in the settings hub only what has no other menu', () => {
+    expect(
+      hubSections('settings').map(({ section, items }) => [
+        section,
+        items.map(i => i.key),
+      ])
+    ).toEqual([
+      ['YOUR_ACCOUNT', ['PROFILE']],
+      ['YOUR_COMPANY', ['ACCOUNT', 'AGENTS', 'ROLES', 'TEAMS']],
+      ['INTEGRATIONS', ['WEBHOOKS', 'INTEGRATIONS', 'API_REFERENCE']],
+      ['PRIVACY', ['PRIVACY']],
+    ]);
+  });
 
-    expect(keys.indexOf('AI_SETTINGS')).toBe(keys.indexOf('ACCOUNT') + 1);
-    expect(company.items.find(i => i.key === 'AI_SETTINGS').route).toBe(
-      'settings_ai'
-    );
+  it('prepares the sale with Meta and Google Ads, next to the lead rules', () => {
+    const prep = hubSections('crm').find(s => s.section === 'SALES_PREP');
+    const keys = prep.items.map(i => i.key);
+    expect(keys.indexOf('META_CAPI')).toBe(keys.indexOf('LEAD_RULES') + 1);
+    expect(keys.indexOf('GOOGLE_ADS')).toBe(keys.indexOf('META_CAPI') + 1);
   });
 
   it('lists the routes of a hub, with their detail pages', () => {
@@ -79,8 +88,11 @@ describe('navigationHubs', () => {
     expect(hubRouteNames('ai')).not.toContain('crm_cases');
     expect(hubRouteNames('ai')).not.toContain('crm_funnels');
     expect(hubRouteNames('settings')).toContain('settings_teams_edit');
-    expect(hubRouteNames('settings')).toContain('meta_capi_settings');
-    expect(hubRouteNames('settings')).toContain('google_ads_settings');
+    expect(hubRouteNames('settings')).toContain(
+      'settings_integrations_webhook'
+    );
+    expect(hubRouteNames('crm')).toContain('meta_capi_settings');
+    expect(hubRouteNames('crm')).toContain('google_ads_settings');
   });
 
   it('lists the follow-ups in the CRM hub, next to the reminders', () => {
@@ -127,13 +139,6 @@ describe('navigationHubs', () => {
         expect(hubRouteNames('settings')).not.toContain(route);
       }
     );
-    // The settings hub keeps every card: nobody loses the known path.
-    const settingsKeys = hubSections('settings').flatMap(s =>
-      s.items.map(i => i.key)
-    );
-    expect(settingsKeys).toEqual(
-      expect.arrayContaining(setup.items.map(i => i.key))
-    );
   });
 
   it('lists the AI screens out of the sidebar on the AI hub', () => {
@@ -148,7 +153,7 @@ describe('navigationHubs', () => {
     );
     expect(watch.items.map(i => i.key)).toContain('AI_ACTIVITY');
     // The AI hub owns their screens, forms and tabs included, so "Ver tudo
-    // em IA" lights up on them; the settings hub keeps its card.
+    // em IA" lights up on them.
     [
       'crm_ai_tools_index',
       'crm_ai_tools_new',
@@ -164,10 +169,6 @@ describe('navigationHubs', () => {
       'settings_ai',
     ].forEach(route => expect(hubRouteNames('ai')).toContain(route));
     expect(hubRouteNames('settings')).not.toContain('settings_ai');
-    const settingsKeys = hubSections('settings').flatMap(s =>
-      s.items.map(i => i.key)
-    );
-    expect(settingsKeys).toContain('AI_SETTINGS');
   });
 
   it('gives a screen listed in two hubs to the first hub only', () => {

@@ -1,8 +1,7 @@
 import en from 'dashboard/i18n/locale/en/customRole.json';
 import ptBR from 'dashboard/i18n/locale/pt_BR/customRole.json';
 import {
-  CONTACT_ACTIONS,
-  CONVERSATION_ACTIONS,
+  ACTION_GROUPS,
   CONVERSATION_LEVELS,
   ROLE_TEMPLATES,
   setConversationLevel,
@@ -11,8 +10,7 @@ import {
 
 const ALL = [
   ...CONVERSATION_LEVELS,
-  ...CONVERSATION_ACTIONS,
-  ...CONTACT_ACTIONS,
+  ...ACTION_GROUPS.flatMap(group => group.actions),
 ];
 
 describe('roleOptions', () => {
@@ -33,7 +31,7 @@ describe('roleOptions', () => {
         permissions.filter(item => CONVERSATION_LEVELS.includes(item))
       ).toHaveLength(1);
       expect(ALL).toEqual(expect.arrayContaining(permissions));
-      // Nothing that needs the contact list without it.
+      // Nothing that needs an area without it.
       expect(togglePermission(togglePermission(permissions, 'x'), 'x')).toEqual(
         permissions
       );
@@ -49,12 +47,15 @@ describe('roleOptions', () => {
     ).toEqual(['conversation_unassigned_manage', 'contact_view']);
   });
 
-  it('drops what needs the contact list when the list goes', () => {
+  it('drops what needs an area when the area goes', () => {
     expect(
       togglePermission(
         ['contact_view', 'contact_edit', 'contact_export'],
         'contact_view'
       )
     ).toEqual(['contact_edit']);
+    expect(
+      togglePermission(['crm_view', 'crm_edit', 'report_manage'], 'crm_view')
+    ).toEqual(['report_manage']);
   });
 });

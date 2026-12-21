@@ -93,6 +93,17 @@ RSpec.describe 'Webmail compose API', :webmail, type: :request do
     expect(MailboxDraft.exists?(draft.id)).to be(true)
   end
 
+  it 'sends nothing to who is in the blacklist, in any recipient field, and tells why', :aggregate_failures do
+    ContactBlacklist.add!(create(:contact, account: account, email: 'known@example.com'))
+
+    [{ to_emails: ['Known@example.com'] }, { cc_emails: ['known@example.com'] }, { bcc_emails: ['known@example.com'] }].each do |recipients|
+      expect { compose(valid_params.merge(recipients), as: :json) }
+        .to not_change(Message, :count).and(not_change(Conversation, :count))
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['message']).to be_present
+    end
+  end
+
   it 'returns 404 for inboxes the user cannot send from' do
     compose(valid_params.merge(inbox_id: other_inbox.id), as: :json)
     expect(response).to have_http_status(:not_found)

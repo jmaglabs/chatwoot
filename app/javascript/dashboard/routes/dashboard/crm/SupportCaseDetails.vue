@@ -5,6 +5,8 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useStore } from 'dashboard/composables/store';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { ATTENDANCE_PERMISSIONS } from 'dashboard/constants/permissions';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -24,6 +26,7 @@ import { apiErrorMessage } from './aiAgents/helpers';
 const { t } = useI18n();
 const store = useStore();
 const { accountId, route, accountScopedRoute } = useAccount();
+const { can } = usePolicy();
 const item = ref(null);
 const resolution = ref('');
 const loading = ref(false);
@@ -146,7 +149,11 @@ const stopWaiting = () =>
 <template>
   <CrmPageLayout
     :title="item ? item.title : ''"
-    :back-url="accountScopedRoute('crm_attendance', {}, { type: 'case' })"
+    :back-url="
+      can(ATTENDANCE_PERMISSIONS)
+        ? accountScopedRoute('crm_attendance', {}, { type: 'case' })
+        : ''
+    "
     :back-label="t('CRM_CASES.BACK')"
   >
     <template v-if="item" #meta>

@@ -48,7 +48,7 @@ class Webhook < ApplicationRecord
   enum :payload_format, { chatwoot: 0, openbot: 1 }, prefix: :format, validate: true
 
   ALLOWED_WEBHOOK_EVENTS = %w[conversation_status_changed conversation_updated conversation_created contact_created contact_updated
-                              message_created message_updated webwidget_triggered inbox_created inbox_updated
+                              message_created message_updated message_reaction_updated webwidget_triggered inbox_created inbox_updated
                               conversation_typing_on conversation_typing_off
                               article_created article_updated article_deleted
                               crm_task_created crm_task_stage_changed crm_lead_updated].freeze

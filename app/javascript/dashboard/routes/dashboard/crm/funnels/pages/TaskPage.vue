@@ -5,7 +5,9 @@ import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useEmitter } from 'dashboard/composables/emitter';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
+import { CRM_EDIT_PERMISSIONS } from 'dashboard/constants/permissions';
 import CrmFunnelsAPI from 'dashboard/api/crmFunnels';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -24,6 +26,7 @@ const router = useRouter();
 const store = useStore();
 const { route, accountScopedRoute } = useAccount();
 const allAgents = useMapGetter('agents/getAgents');
+const { can } = usePolicy();
 
 const funnel = ref(null);
 const task = ref(null);
@@ -204,6 +207,7 @@ onMounted(() => {
           class="flex items-center gap-2 ms-auto"
         >
           <Button
+            v-if="can(CRM_EDIT_PERMISSIONS)"
             :label="t('CRM_FUNNELS.TASK.EDIT')"
             icon="i-lucide-pencil"
             size="sm"
@@ -213,6 +217,7 @@ onMounted(() => {
             @click="isEditing = true"
           />
           <Button
+            v-if="can('crm_delete')"
             :label="t('CRM_FUNNELS.TASK.DELETE')"
             icon="i-lucide-trash-2"
             size="sm"

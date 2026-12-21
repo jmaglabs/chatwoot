@@ -129,6 +129,7 @@ RSpec.describe Message do
         inbox_id: message.inbox_id,
         message_type: message.message_type_before_type_cast,
         private: message.private,
+        reactions: [],
         processed_message_content: message.processed_message_content,
         sender_id: message.sender_id,
         sender_type: message.sender_type,

@@ -95,9 +95,24 @@
       "LONGEST": "Mais longas",
       "SHORTEST": "Mais curtas"
     },
+    "PANEL": {
+      "TITLE": "Ligação #{number}",
+      "TITLE_LOADING": "Ligação",
+      "LOADING": "Carregando a ligação…",
+      "NOT_FOUND": "Esta ligação não está entre as que você pode ver.",
+      "ERROR": "Não foi possível carregar a ligação.",
+      "RETRY": "Tentar de novo",
+      "AI_BY": "Atendida pela IA {name}",
+      "AI": "Atendida pela IA",
+      "SUMMARY": "Resumo",
+      "MESSAGE": "Recado",
+      "AI_TRANSCRIPT": "O que foi dito",
+      "CLOSE": "Fechar"
+    },
     "MENU": {
       "CALL_BACK": "Ligar de volta",
       "CONVERSATION": "Abrir conversa",
+      "DETAILS": "Ver detalhes da ligação",
       "CONTACT": "Ver contato"
     },
     "CAPTURES": {

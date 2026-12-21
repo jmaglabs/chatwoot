@@ -2600,6 +2600,7 @@
                 "contact_updated",
                 "message_created",
                 "message_updated",
+                "message_reaction_updated",
                 "webwidget_triggered",
                 "conversation_typing_on",
                 "conversation_typing_off",
@@ -5715,6 +5716,7 @@
                 "conversation_updated",
                 "message_created",
                 "message_updated",
+                "message_reaction_updated",
                 "contact_created",
                 "contact_updated",
                 "webwidget_triggered",
@@ -10401,6 +10403,129 @@
           }
         }
       },
+      "contact_blacklist": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "integer",
+            "description": "ID do contato",
+            "example": 90
+          },
+          "blacklisted": {
+            "type": "boolean",
+            "description": "Se o contato está na blacklist",
+            "example": true
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo",
+            "example": "Pediu para não receber mais nada"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "created_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Quem colocou"
+          },
+          "same_person_as": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "O outro contato da mesma pessoa que está na blacklist, ou nulo"
+          },
+          "can_remove": {
+            "type": "boolean",
+            "description": "Se a pessoa pode tirar o contato da blacklist",
+            "example": false
+          }
+        }
+      },
+      "contact_blacklist_entry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID do registro",
+            "example": 12
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Motivo",
+            "example": "Pediu para não receber mais nada"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Data de criação",
+            "example": "2025-12-19T14:30:00Z"
+          },
+          "created_by_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem colocou",
+            "example": "Ana Souza"
+          },
+          "contact": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "O contato, ou nulo quando ele foi apagado",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "ID do contato",
+                "example": 90
+              },
+              "name": {
+                "type": "string",
+                "description": "Nome",
+                "example": "Marina Exemplo"
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "E-mail",
+                "example": "marina@exemplo.com.br"
+              },
+              "phone_number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Telefone",
+                "example": "+5511900000000"
+              },
+              "thumbnail": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Foto"
+              }
+            }
+          }
+        }
+      },
       "crm_contact_lead": {
         "type": "object",
         "properties": {
@@ -13653,7 +13778,7 @@
       "agentBotBearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Authenticate with `Authorization: Bearer <token>` using an agent bot token from **Settings → Agent Bots**. Available in Chatwoot `v4.19.0` and later."
+        "description": "Authenticate with `Authorization: Bearer <token>` using an agent bot token from **AI agent → See all in AI → Bots (API and MCP)**. Available in Chatwoot `v4.19.0` and later."
       },
       "platformAppBearerAuth": {
         "type": "http",
@@ -13670,7 +13795,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "api_access_token",
-        "description": "Find your agent bot token in **Settings → Agent Bots**. For new integrations, use Bearer authentication in Chatwoot `v4.19.0` and later. Agent bot tokens can access only bot-permitted APIs."
+        "description": "Find your agent bot token in **AI agent → See all in AI → Bots (API and MCP)**. For new integrations, use Bearer authentication in Chatwoot `v4.19.0` and later. Agent bot tokens can access only bot-permitted APIs."
       },
       "platformAppApiKey": {
         "type": "apiKey",

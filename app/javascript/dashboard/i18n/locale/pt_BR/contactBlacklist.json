@@ -1,0 +1,67 @@
+{
+  "CONTACT_BLACKLIST": {
+    "SIDEBAR": "Blacklist",
+    "UNNAMED": "Contato sem nome",
+    "CONTACT": {
+      "LABEL": "Blacklist (não enviar nada)",
+      "HELP_BLACKLIST": "Blacklist: nada é enviado para esta pessoa, nem pela equipe. O que ela mandar continua chegando.",
+      "HELP_NO_AUTOMATED": "Não enviar mensagens automáticas: para robôs e campanhas. A equipe ainda pode escrever.",
+      "HELP_BLOCK": "Bloquear: silencia o que a pessoa manda. Não impede a equipe de escrever para ela.",
+      "ADDED_BY": "Colocado por {name} em {date}.",
+      "ADDED": "Colocado em {date}.",
+      "REASON": "Motivo: {reason}",
+      "SAME_PERSON": "É a mesma pessoa do contato {name}, que está na blacklist.",
+      "ADMIN_ONLY": "Só administradores podem tirar da blacklist.",
+      "LOAD_ERROR": "Não foi possível conferir a blacklist."
+    },
+    "ADD": {
+      "TITLE": "Colocar contato na blacklist",
+      "CONFIRM_TITLE": "Colocar na blacklist?",
+      "SEARCH": "Buscar por nome, telefone ou e-mail",
+      "SEARCH_ERROR": "Não foi possível buscar os contatos. Tente de novo.",
+      "NO_RESULTS": "Nenhum contato encontrado.",
+      "CHANGE": "Trocar",
+      "STOPS": "Nada será enviado para esta pessoa: mensagens, campanhas, e-mails, cobranças e ligações.",
+      "KEEPS": "O que ela mandar continua chegando e fica registrado.",
+      "WHO_REMOVES": "Depois, só administradores podem tirar.",
+      "REASON": "Motivo (opcional)",
+      "REASON_PLACEHOLDER": "Ex.: pediu para não receber nada",
+      "CONFIRM": "Colocar",
+      "SUCCESS": "Contato na blacklist. Nada mais será enviado para esta pessoa.",
+      "ERROR": "Não foi possível colocar na blacklist. Tente de novo."
+    },
+    "REMOVE": {
+      "ACTION": "Tirar",
+      "TITLE": "Tirar da blacklist?",
+      "DESCRIPTION": "Esta pessoa volta a poder receber mensagens, campanhas e ligações da sua conta.",
+      "DELETED_DESCRIPTION": "O contato foi apagado. Se a mesma pessoa for cadastrada de novo, ela poderá receber mensagens.",
+      "CONFIRM": "Tirar da blacklist",
+      "SUCCESS": "Contato fora da blacklist. Os envios estão liberados.",
+      "ERROR": "Não foi possível tirar da blacklist. Tente de novo."
+    },
+    "REPLY": {
+      "LOCKED": "Contato na blacklist: nada é enviado para esta pessoa. Você ainda pode escrever notas privadas."
+    },
+    "CONTACT_PAGE": {
+      "LOCKED": "Contato na blacklist: nada é enviado para esta pessoa."
+    },
+    "PAGE": {
+      "TITLE": "Blacklist",
+      "DESCRIPTION": "Pessoas que não recebem nada da sua conta: nem mensagens, nem campanhas, nem ligações.",
+      "ADD": "Adicionar",
+      "SEARCH": "Buscar por nome, telefone, e-mail ou motivo",
+      "SHOWING": "Mostrando {startItem} – {endItem} de {totalItems} pessoa | Mostrando {startItem} – {endItem} de {totalItems} pessoas",
+      "CONTACT": "Contato",
+      "REASON": "Motivo",
+      "ADDED_BY": "Quem colocou",
+      "ADDED_AT": "Quando",
+      "NO_REASON": "Sem motivo",
+      "SYSTEM": "Sistema",
+      "DELETED_CONTACT": "Contato apagado",
+      "DELETED_HELP": "Continua valendo se a pessoa for cadastrada de novo.",
+      "EMPTY": "Ninguém na blacklist. Para colocar alguém, use o botão Adicionar ou abra as Marcações na ficha do contato.",
+      "NO_MATCH": "Ninguém encontrado com essa busca.",
+      "ERROR": "Não foi possível carregar a blacklist."
+    }
+  }
+}

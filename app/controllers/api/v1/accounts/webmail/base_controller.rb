@@ -7,7 +7,7 @@ class Api::V1::Accounts::Webmail::BaseController < Api::V1::Accounts::BaseContro
   private
 
   def require_staff!
-    return if current_user.is_a?(User) && Current.account_user.present?
+    return if current_user.is_a?(User) && Current.account_user&.allowed?('webmail_view')
 
     raise Pundit::NotAuthorizedError
   end

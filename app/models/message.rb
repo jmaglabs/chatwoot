@@ -45,6 +45,7 @@ class Message < ApplicationRecord
   include Liquidable
   include MessageAdLink
   include MessageAdThumbnail
+  include MessageReactable
   include MessageStatusTracking
   include MessageTemplatePreview
   NUMBER_OF_PERMITTED_ATTACHMENTS = 15
@@ -82,6 +83,7 @@ class Message < ApplicationRecord
                  attribute_resolver: ->(record) { record.additional_attributes }
 
   validates :content_type, presence: true
+  validate :contact_not_blacklisted, on: :create
   validates :content, length: { maximum: 150_000 }
   validates :processed_message_content, length: { maximum: 150_000 }
 
@@ -167,7 +169,7 @@ class Message < ApplicationRecord
   # A user sender reads its account user only for the current account.
   def self.payload_preloads
     sender_preloads = [:account, (:account_users if Current.account), { avatar_attachment: :blob }].compact
-    [:inbox, { attachments: { file_attachment: :blob }, sender: sender_preloads }]
+    [:inbox, { reactions: :user, attachments: { file_attachment: :blob }, sender: sender_preloads }]
   end
   private_class_method :payload_preloads
 
@@ -184,6 +186,7 @@ class Message < ApplicationRecord
     )
     data[:echo_id] = echo_id if echo_id.present?
     data[:attachments] = attachments.map(&:push_event_data) if attachments.present?
+    data[:reactions] = reactions_data
     data.merge!(template_preview_data)
     merge_sender_attributes(data)
   end
@@ -375,6 +378,12 @@ class Message < ApplicationRecord
     end
   end
 
+  # Nothing goes to who is in the blacklist, whoever writes it.
+  def contact_not_blacklisted
+    error = ContactBlacklist.message_error(self)
+    errors.add(:base, error) if error
+  end
+
   def ensure_processed_message_content
     text_content_quoted = content_attributes.dig(:email, :text_content, :quoted)
     html_content_quoted = content_attributes.dig(:email, :html_content, :quoted)
@@ -487,12 +496,17 @@ class Message < ApplicationRecord
     return if conversation.muted?
     return unless incoming?
 
-    conversation.open! if conversation.snoozed?
+    conversation.open! if waiting_for_customer?
 
     return unless conversation.resolved?
 
     reopen_resolved_conversation
     @reopened_conversation = conversation.open? || conversation.pending?
+  end
+
+  # Pending means "with the bot", and no bot answers who is in the blacklist.
+  def waiting_for_customer?
+    conversation.snoozed? || (conversation.pending? && no_bot_answers?)
   end
 
   def mark_pending_conversation_as_open_for_human_response
@@ -509,7 +523,7 @@ class Message < ApplicationRecord
 
   def reopen_resolved_conversation
     # mark resolved bot conversation as pending to be reopened by bot processor service
-    if conversation.inbox.active_bot?
+    if conversation.inbox.active_bot? && !no_bot_answers?
       conversation.pending!
     elsif conversation.inbox.api?
       Current.executed_by = sender if reopened_by_contact?
@@ -517,6 +531,11 @@ class Message < ApplicationRecord
     else
       conversation.open!
     end
+  end
+
+  # What someone in the blacklist writes goes straight to the team.
+  def no_bot_answers?
+    ContactBlacklist.blocked?(conversation.contact)
   end
 
   def reopened_by_contact?

@@ -70,6 +70,10 @@ const translationKeys = {
   // Contato anonimizado (LGPD): por um admin ou pela retenção automática.
   'contact:anonymize': `AUDIT_LOGS.CONTACT.ANONYMIZE`,
   'contact:anonymize:retention': `AUDIT_LOGS.CONTACT.ANONYMIZE_RETENTION`,
+  // Blacklist: só o número do contato; ':deleted' quando ele já foi apagado.
+  'contact:blacklist_add': `AUDIT_LOGS.CONTACT.BLACKLIST_ADD`,
+  'contact:blacklist_remove': `AUDIT_LOGS.CONTACT.BLACKLIST_REMOVE`,
+  'contact:blacklist_remove:deleted': `AUDIT_LOGS.CONTACT.BLACKLIST_REMOVE_DELETED`,
   'account:lgpd_retention:on': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_ON`,
   'account:lgpd_retention:off': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_OFF`,
   'account:lgpd_retention:months': `AUDIT_LOGS.ACCOUNT.LGPD_RETENTION_MONTHS`,
@@ -549,6 +553,10 @@ export const generateLogActionKey = (auditLogItem, agentList) => {
 
   if (auditableType === 'inbox' && action === 'secret_revealed') {
     logActionKey += `:${auditLogItem.audited_changes?.field}`;
+  }
+
+  if (action === 'blacklist_remove' && !auditLogItem.auditable_id) {
+    logActionKey += ':deleted';
   }
 
   if (auditableType === 'contact' && action === 'anonymize') {

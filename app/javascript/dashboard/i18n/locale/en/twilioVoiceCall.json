@@ -16,7 +16,7 @@
     "KEYPAD": "Keypad",
     "HIDE_KEYPAD": "Hide keypad",
     "END": "End",
-    "OPEN_CONVERSATION": "Open conversation",
+    "OPEN_DETAILS": "Call details",
     "ERRORS": {
       "MIC_BLOCKED": "Allow the microphone in your browser to make and answer calls.",
       "MIC_MISSING": "No microphone found on this device.",
@@ -27,6 +27,7 @@
       "INVALID_NUMBER": "Invalid number. Use the international format, for example +14155550100.",
       "OWN_NUMBER": "You cannot call the inbox's own number.",
       "CONTACT_BLOCKED": "This contact is blocked.",
+      "CONTACT_BLACKLISTED": "This contact is in the blacklist. You cannot call them.",
       "PAUSED": "Sending is paused for this account (emergency pause). Calls are blocked too.",
       "OUTSIDE_HOURS": "Outside this inbox's sending hours. Call within the configured hours.",
       "BUSY": "You are already on a call.",
@@ -71,6 +72,7 @@
         "invalid_number": "The contact has no valid number in international format (for example +14155550100).",
         "own_number": "You cannot call the inbox's own number.",
         "contact_blocked": "This contact is blocked.",
+        "contact_blacklisted": "This contact is in the blacklist. You cannot call them.",
         "account_paused": "Sending is paused for this account (emergency pause). Calls are blocked too.",
         "outside_hours": "Outside this inbox's sending hours.",
         "call_in_progress": "You are already on a call. End it before making another.",
@@ -172,7 +174,11 @@
       "PLUS": "+",
       "BACKSPACE": "Delete",
       "RULES": "Uses your microphone. Customers see the inbox number.",
-      "CLOSE": "Close"
+      "CLOSE": "Close",
+      "CALL_IN_PROGRESS_WITH": "You are already on a call with {name}. End it before making another.",
+      "END_OTHER": "End call",
+      "END_OTHER_ERROR": "Could not end the call. Try again.",
+      "WILL_CALL": "We will call {number}."
     },
     "AI": {
       "TITLE": "AI voice answering",
@@ -201,7 +207,7 @@
         "LABEL": "Highest cost per call (US$)",
         "HELP": "From {min} to {max}. Estimated AI cost; Twilio minutes are billed apart."
       },
-      "REQUIREMENTS": "Needs the AI turned on in Settings › Artificial intelligence and an OpenAI key of the account. The cost shows in AI usage.",
+      "REQUIREMENTS": "Needs the AI turned on in See all in AI › AI settings and an OpenAI key of the account. The cost shows in AI usage.",
       "TAKE_MESSAGE": {
         "LABEL": "AI takes a message when nobody answers",
         "HELP": "When the AI passes the call on and nobody in the team answers in time, it comes back, takes the name, the subject and the best time to call back, and leaves the message in a note of the conversation."
@@ -221,7 +227,7 @@
         "AI": "AI",
         "ERROR": "The test could not start. Try again.",
         "ERRORS": {
-          "AI_OFF": "Turn the AI on in Settings › Artificial intelligence to test.",
+          "AI_OFF": "Turn the AI on in See all in AI › AI settings to test.",
           "NO_AGENT": "Choose an active AI agent for this inbox.",
           "NO_KEY": "Add the account's own OpenAI key to test.",
           "CUSTOM_ENDPOINT": "Voice AI works only with the standard OpenAI address.",

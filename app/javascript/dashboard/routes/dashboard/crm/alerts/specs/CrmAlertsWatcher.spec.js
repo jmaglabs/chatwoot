@@ -4,11 +4,15 @@ import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import CrmAlertsWatcher from '../CrmAlertsWatcher.vue';
 
+const denied = vi.hoisted(() => new Set());
 const mocks = vi.hoisted(() => ({ alert: vi.fn(), dispatch: vi.fn() }));
 
 vi.mock('dashboard/composables', () => ({ useAlert: mocks.alert }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: mocks.dispatch }),
+}));
+vi.mock('dashboard/composables/usePolicy', () => ({
+  usePolicy: () => ({ can: permission => !denied.has(permission) }),
 }));
 vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({
@@ -26,7 +30,10 @@ const mountWatcher = async () => {
   return wrapper;
 };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  denied.clear();
+});
 afterEach(() => mounted.splice(0).forEach(wrapper => wrapper.unmount()));
 
 describe('Alerts watcher', () => {
@@ -121,5 +128,17 @@ describe('Alerts watcher', () => {
       'CRM_ALERTS.TOAST_CASE_ANSWERED',
       'CRM_ALERTS.TOAST_CASE_ADDED',
     ]);
+  });
+
+  it('shows no toast to who does not have Atendimento', async () => {
+    denied.add('attendance_view');
+    await mountWatcher();
+
+    emitter.emit(BUS_EVENTS.CRM_AI_HANDOFF_UPDATED, {
+      created: true,
+      handoff: { status: 'open', contact_name: 'Maria' },
+    });
+    expect(mocks.dispatch).toHaveBeenCalledTimes(2);
+    expect(mocks.alert).not.toHaveBeenCalled();
   });
 });

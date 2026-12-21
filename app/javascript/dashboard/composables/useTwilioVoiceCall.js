@@ -192,6 +192,7 @@ const BLOCKED_DIAL_ERRORS = {
   invalid_number: 'INVALID_NUMBER',
   own_number: 'OWN_NUMBER',
   contact_blocked: 'CONTACT_BLOCKED',
+  contact_blacklisted: 'CONTACT_BLACKLISTED',
   account_paused: 'PAUSED',
   outside_hours: 'OUTSIDE_HOURS',
   call_in_progress: 'BUSY',
@@ -225,7 +226,22 @@ const createDevice = async (token, inboxId) => {
   return created;
 };
 
+// Time for Twilio's own callbacks to set the real status of a lost call first.
+const LOST_CALL_REPORT_MS = 3000;
+
+// The browser lost an outbound call before the customer picked up (error, network, Twilio refused it).
+// The server must not keep it "dialing" and block the next call; ending an already finished call is a no-op.
+const reportLostCall = () => {
+  const { outbound, phase, call } = state.active || {};
+  if (!outbound || phase === 'in_call' || !call?.id) return;
+  setTimeout(
+    () => TwilioVoiceCallsAPI.hangup(call.id).catch(() => {}),
+    LOST_CALL_REPORT_MS
+  );
+};
+
 // The Twilio side of the call: picked up, hung up, or failed.
+// A call passed on (transfer) or ended here first is no longer current: its events change nothing.
 const bindCall = (call, session) => {
   const isCurrent = () => session === sessionId;
   // The agent may press "Mudo" while the call is still connecting.
@@ -240,6 +256,7 @@ const bindCall = (call, session) => {
       state.error =
         OUTBOUND_END_ERRORS[state.active.call?.status] || state.error;
     }
+    reportLostCall();
     finishActive();
   };
   call.on('disconnect', ended);
@@ -248,6 +265,7 @@ const bindCall = (call, session) => {
   call.on('error', () => {
     if (!isCurrent()) return;
     state.error = 'FAILED';
+    reportLostCall();
     finishActive();
   });
 };

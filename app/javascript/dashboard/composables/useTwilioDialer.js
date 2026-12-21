@@ -1,6 +1,7 @@
 import { computed, shallowRef } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { CALL_MAKE_PERMISSIONS, ROLES } from 'dashboard/constants/permissions';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 
@@ -11,7 +12,7 @@ import { INBOX_TYPES } from 'dashboard/helper/inbox';
 // conversation.
 export const TWILIO_DIALER_ACCESS = {
   featureFlag: FEATURE_FLAGS.CHANNEL_TWILIO,
-  permissions: ['administrator', 'agent', 'custom_role'],
+  permissions: [...ROLES, CALL_MAKE_PERMISSIONS],
 };
 
 // What was asked to open, until the window takes it.

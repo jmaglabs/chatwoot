@@ -198,6 +198,7 @@ pt_BR:
       case_escalated: "A equipe passou um caso para uma pessoa"
       followup: "Sequência de acompanhamento"
       keyword: "Palavra enviada pela pessoa"
+      blacklist: "Está na blacklist: não recebe nenhuma mensagem"
       whatsapp_marketing: "Pediu no WhatsApp para não receber marketing"
       'true': "Sim"
       'false': "Não"

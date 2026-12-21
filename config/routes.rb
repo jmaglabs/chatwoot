@@ -322,6 +322,7 @@ Rails.application.routes.draw do
             end
             scope module: :conversations do
               resources :messages, only: [:index, :create, :destroy, :update] do
+                resource :reaction, only: [:create, :destroy], controller: 'message_reactions'
                 member do
                   post :translate
                   post :retry
@@ -425,12 +426,14 @@ Rails.application.routes.draw do
               resources :contact_inboxes, only: [:create]
               resources :labels, only: [:create, :index]
               resources :notes
+              resource :blacklist, only: [:show, :create, :destroy]
               resource :crm_opt_out, only: [:show, :create, :destroy]
               resource :crm_lead, only: [:show, :create, :update, :destroy]
               resource :anonymization, only: [:show, :create]
               get :attachments, to: 'attachments#index'
             end
           end
+          resources :contact_blacklist_entries, only: [:index, :destroy]
           namespace :lgpd do
             resource :retention, only: [:show, :update], controller: 'retention'
             resources :requests, only: [:index, :create, :update]
@@ -467,7 +470,11 @@ Rails.application.routes.draw do
           resources :custom_attribute_definitions, only: [:index, :show, :create, :update, :destroy]
           resources :custom_filters, only: [:index, :show, :create, :update, :destroy]
           resources :whatsapp_flows, only: [:index]
-          resources :call_logs, only: [:index]
+          resources :call_logs, only: [:index] do
+            collection do
+              get :twilio_call
+            end
+          end
           resources :twilio_voice_calls, only: [:index, :show, :create] do
             collection do
               get :origins

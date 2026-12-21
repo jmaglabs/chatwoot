@@ -61,7 +61,7 @@ export const NAV_HUB_ITEMS = [
   },
   {
     // Out of the sidebar (21/12): "Ver tudo em Atendimento" lights up on the
-    // screens of this section. The settings hub keeps its cards.
+    // screens of this section.
     hub: 'service',
     section: 'SERVICE_SETUP',
     key: 'CANNED_RESPONSES',
@@ -193,6 +193,14 @@ export const NAV_HUB_ITEMS = [
     activeOn: ['companies_dashboard_show'],
   },
   {
+    // The people the account sends nothing to.
+    hub: 'crm',
+    section: 'SALES_DAY',
+    key: 'BLACKLIST',
+    icon: 'i-lucide-shield-ban',
+    route: 'contacts_blacklist_index',
+  },
+  {
     hub: 'crm',
     section: 'SALES_DAY',
     key: 'CAMPAIGNS',
@@ -258,6 +266,21 @@ export const NAV_HUB_ITEMS = [
     route: 'crm_lead_rules',
   },
   {
+    // Token, ad costs and conversion events: what Anúncios and Campanhas read.
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'META_CAPI',
+    icon: 'i-lucide-target',
+    route: 'meta_capi_settings',
+  },
+  {
+    hub: 'crm',
+    section: 'SALES_PREP',
+    key: 'GOOGLE_ADS',
+    icon: 'i-lucide-badge-dollar-sign',
+    route: 'google_ads_settings',
+  },
+  {
     hub: 'crm',
     section: 'SALES_PREP',
     key: 'IMPORTS',
@@ -320,8 +343,7 @@ export const NAV_HUB_ITEMS = [
     activeOn: ['crm_ai_memory'],
   },
   {
-    // Administrators only (the route says so). Also on the settings hub; the
-    // AI hub owns it, so "Ver tudo em IA" is the entry lit on the page.
+    // Administrators only (the route says so).
     hub: 'ai',
     section: 'AI_BUILD',
     key: 'AI_SETTINGS',
@@ -479,7 +501,9 @@ export const NAV_HUB_ITEMS = [
     route: 'auditlogs_list',
   },
 
-  // Settings (footer of the sidebar)
+  // Settings (footer of the sidebar): only what has no other menu. A screen
+  // listed in a group above, or in the sidebar, stays out of here (user's
+  // request, 21/12).
   {
     hub: 'settings',
     section: 'YOUR_ACCOUNT',
@@ -493,13 +517,6 @@ export const NAV_HUB_ITEMS = [
     key: 'ACCOUNT',
     icon: 'i-lucide-briefcase',
     route: 'general_settings_index',
-  },
-  {
-    hub: 'settings',
-    section: 'YOUR_COMPANY',
-    key: 'AI_SETTINGS',
-    icon: 'i-lucide-sparkles',
-    route: 'settings_ai',
   },
   {
     hub: 'settings',
@@ -533,100 +550,14 @@ export const NAV_HUB_ITEMS = [
   },
   {
     hub: 'settings',
-    section: 'YOUR_COMPANY',
-    key: 'AGENT_ASSIGNMENT',
-    icon: 'i-lucide-user-cog',
-    route: 'assignment_policy_index',
-    activeOn: [
-      'agent_assignment_policy_index',
-      'agent_assignment_policy_create',
-      'agent_assignment_policy_edit',
-      'agent_capacity_policy_index',
-      'agent_capacity_policy_create',
-      'agent_capacity_policy_edit',
-    ],
-  },
-  {
-    hub: 'settings',
-    section: 'YOUR_COMPANY',
-    key: 'LABELS',
-    icon: 'i-lucide-tags',
-    route: 'labels_list',
-  },
-  {
-    hub: 'settings',
-    section: 'YOUR_COMPANY',
-    key: 'CUSTOM_ATTRIBUTES',
-    icon: 'i-lucide-code',
-    route: 'attributes_list',
-  },
-  {
-    hub: 'settings',
-    section: 'YOUR_COMPANY',
-    key: 'AUTOMATION',
-    icon: 'i-lucide-repeat',
-    route: 'automation_list',
-  },
-  {
-    hub: 'settings',
-    section: 'YOUR_COMPANY',
-    key: 'MACROS',
-    icon: 'i-lucide-toy-brick',
-    route: 'macros_wrapper',
-    activeOn: ['macros_new', 'macros_edit'],
-  },
-  {
-    hub: 'settings',
-    section: 'YOUR_COMPANY',
-    key: 'CONVERSATION_WORKFLOW',
-    icon: 'i-lucide-workflow',
-    route: 'conversation_workflow_index',
-  },
-  {
-    hub: 'settings',
-    section: 'CHANNELS',
-    key: 'INBOXES',
-    icon: 'i-lucide-plug',
-    route: 'settings_inbox_list',
-    activeOn: [
-      'settings_inbox_new',
-      'settings_inbox_finish',
-      'settings_inbox_show',
-      'settings_inboxes_page_channel',
-      'settings_inboxes_add_agents',
-    ],
-  },
-  {
-    hub: 'settings',
-    section: 'CHANNELS',
-    key: 'CANNED_RESPONSES',
-    icon: 'i-lucide-message-square-quote',
-    route: 'canned_list',
-  },
-  {
-    hub: 'settings',
-    section: 'CHANNELS',
-    key: 'WHATSAPP_TEMPLATES',
-    icon: 'i-lucide-layout-template',
-    route: 'settings_templates',
-  },
-  {
-    hub: 'settings',
-    section: 'CHANNELS',
-    key: 'WHATSAPP_FLOWS',
-    icon: 'i-lucide-workflow',
-    route: 'settings_whatsapp_flows',
-  },
-  {
-    hub: 'settings',
-    section: 'CHANNELS',
+    section: 'INTEGRATIONS',
     key: 'WEBHOOKS',
     icon: 'i-lucide-webhook',
     route: 'settings_integrations_webhook',
   },
   {
     hub: 'settings',
-    section: 'DATA_ACCESS',
+    section: 'INTEGRATIONS',
     key: 'INTEGRATIONS',
     icon: 'i-lucide-blocks',
     route: 'settings_applications',
@@ -643,55 +574,19 @@ export const NAV_HUB_ITEMS = [
     ],
   },
   {
-    hub: 'settings',
-    section: 'DATA_ACCESS',
-    key: 'META_CAPI',
-    icon: 'i-lucide-target',
-    route: 'meta_capi_settings',
-  },
-  {
-    hub: 'settings',
-    section: 'DATA_ACCESS',
-    key: 'GOOGLE_ADS',
-    icon: 'i-lucide-badge-dollar-sign',
-    route: 'google_ads_settings',
-  },
-  {
-    hub: 'settings',
-    section: 'DATA_ACCESS',
-    key: 'BOTS',
-    icon: 'i-lucide-plug-zap',
-    route: 'agent_bots',
-  },
-  {
     // Public page of this installation, outside the dashboard: new tab.
     hub: 'settings',
-    section: 'DATA_ACCESS',
+    section: 'INTEGRATIONS',
     key: 'API_REFERENCE',
     icon: 'i-lucide-braces',
     href: '/api-reference',
   },
   {
     hub: 'settings',
-    section: 'DATA_ACCESS',
-    key: 'IMPORTS',
-    icon: 'i-lucide-file-up',
-    route: 'settings_data_imports',
-    activeOn: ['settings_data_import_show', 'settings_data_export_show'],
-  },
-  {
-    hub: 'settings',
-    section: 'DATA_ACCESS',
+    section: 'PRIVACY',
     key: 'PRIVACY',
     icon: 'i-lucide-shield-check',
     route: 'settings_privacy',
-  },
-  {
-    hub: 'settings',
-    section: 'DATA_ACCESS',
-    key: 'AUDIT_LOGS',
-    icon: 'i-lucide-scroll-text',
-    route: 'auditlogs_list',
   },
 ];
 
@@ -715,8 +610,8 @@ export const hubSections = (hub, canOpen = () => true) => {
 
 // Route names a hub answers for in the sidebar: its cards' routes and their
 // detail pages. A screen listed in more than one hub belongs to the first
-// one in NAV_HUBS order (Labels: Service, Audit log: Analysis), so only one
-// sidebar entry lights up.
+// one in NAV_HUBS order (Labels: Service, not CRM), so only one sidebar entry
+// lights up.
 export const hubRouteNames = hub => {
   const owner = new Map();
   NAV_HUBS.forEach(name => {

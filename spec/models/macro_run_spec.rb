@@ -23,6 +23,19 @@ RSpec.describe MacroRun do
     expect(data).to include('account_id' => account.id, 'conversation_id' => run.conversation.display_id)
   end
 
+  it 'does not tell a member whose role does not open the conversation' do
+    role = create(:custom_role, account: account, permissions: ['conversation_participating_manage'])
+    limited = create(:user, account: account, role: :agent)
+    limited.account_users.find_by(account: account).update!(custom_role: role)
+    create(:inbox_member, inbox: run.conversation.inbox, user: limited)
+    clear_enqueued_jobs
+
+    run.finish!(:cancelled, 'customer_replied')
+
+    tokens = enqueued_jobs.find { |job| job['arguments'][1] == 'macro_run.updated' }['arguments'].first
+    expect(tokens).not_to include(limited.pubsub_token)
+  end
+
   it 'goes away with the conversation' do
     run.conversation.destroy!
     expect(described_class.exists?(run.id)).to be(false)

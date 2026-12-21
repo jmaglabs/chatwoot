@@ -328,6 +328,53 @@ describe('useTwilioVoiceCall', () => {
       expect(FakeDevice.instances).toHaveLength(0);
     });
 
+    it('tells the server when the browser loses the call before the customer answers', async () => {
+      vi.useFakeTimers();
+      TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
+      const { state, dial } = useTwilioVoiceCall();
+      await dial({ inboxId: 3, to: '+5511988887777' });
+
+      FakeCall.last.emit('error', { code: 31005 });
+      expect(state.active).toBeNull();
+      expect(state.error).toBe('FAILED');
+      // Twilio's own callbacks come first; the server ignores a call already finished.
+      expect(TwilioVoiceCallsAPI.hangup).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(3000);
+      expect(TwilioVoiceCallsAPI.hangup).toHaveBeenCalledWith(11);
+
+      TwilioVoiceCallsAPI.hangup.mockClear();
+      await dial({ inboxId: 3, to: '+5511988887777' });
+      FakeCall.last.emit('disconnect');
+      vi.advanceTimersByTime(3000);
+      expect(TwilioVoiceCallsAPI.hangup).toHaveBeenCalledWith(11);
+      vi.useRealTimers();
+    });
+
+    it('does not end at the server a call that was answered, hung up here or already finished', async () => {
+      vi.useFakeTimers();
+      TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
+      const { dial, hangUp, onUpdated } = useTwilioVoiceCall();
+
+      await dial({ inboxId: 3, to: '+5511988887777' });
+      FakeCall.last.emit('accept');
+      FakeCall.last.emit('disconnect');
+      vi.advanceTimersByTime(5000);
+      expect(TwilioVoiceCallsAPI.hangup).not.toHaveBeenCalled();
+
+      await dial({ inboxId: 3, to: '+5511988887777' });
+      const finished = FakeCall.last;
+      onUpdated({ ...created, status: 'rejected' });
+      finished.emit('disconnect');
+      vi.advanceTimersByTime(5000);
+      expect(TwilioVoiceCallsAPI.hangup).not.toHaveBeenCalled();
+
+      await dial({ inboxId: 3, to: '+5511988887777' });
+      await hangUp();
+      vi.advanceTimersByTime(5000);
+      expect(TwilioVoiceCallsAPI.hangup).toHaveBeenCalledTimes(1);
+      vi.useRealTimers();
+    });
+
     it('does not start a second call during one', async () => {
       TwilioVoiceCallsAPI.dial.mockResolvedValue({ data: created });
       const { dial } = useTwilioVoiceCall();
@@ -501,6 +548,7 @@ describe('useTwilioVoiceCall', () => {
       'invalid_number',
       'own_number',
       'contact_blocked',
+      'contact_blacklisted',
       'account_paused',
       'outside_hours',
       'call_in_progress',

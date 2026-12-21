@@ -112,7 +112,7 @@
       "ROUTING_DESCRIPTION_HELP": "Routers and other agents use this text to choose this agent.",
       "PROVIDER_REQUIRED": "Choose the AI provider of the agent.",
       "MODEL_REQUIRED": "Choose the AI model of the agent.",
-      "PROVIDER_WITHOUT_KEY": "Provider without a key: this agent does not answer with AI and conversations go to a person. Add its key in Settings › Artificial intelligence or choose another provider.",
+      "PROVIDER_WITHOUT_KEY": "Provider without a key: this agent does not answer with AI and conversations go to a person. Add its key in See all in AI › AI settings or choose another provider.",
       "INSTRUCTIONS": "Instructions",
       "INSTRUCTIONS_PLACEHOLDER": "How the agent should talk and what it should not do.",
       "KNOWLEDGE": "Knowledge",
@@ -239,7 +239,7 @@
       "TYPING_INDICATOR_OFF": "The customer no longer sees \"typing…\" while the AI answers.",
       "UNLINKED": "The internal AI left this inbox.",
       "EXTERNAL_TITLE": "External bot",
-      "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in Settings › Bots (API and MCP).",
+      "EXTERNAL_DESC": "A bot of yours (webhook, API or MCP: Claude, Codex and others) that answers the conversations of this inbox. Add it and see how to connect in See all in AI › Bots (API and MCP).",
       "MODE": {
         "TITLE": "Who answers automatically in this inbox",
         "DESC": "Choose one mode. Only one is active at a time.",

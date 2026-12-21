@@ -62,6 +62,18 @@ RSpec.describe DataExports::PersonJob do
     expect(summary.downcase).not_to include('translation missing')
   end
 
+  it 'includes the reactions on each message, of the person and of the company' do
+    liked = message('Obrigada')
+    create(:message_reaction, message: liked, side: :customer, emoji: '🙏')
+    create(:message_reaction, message: liked, side: :business, emoji: '👍', user: admin)
+    removed = message('Até logo')
+    create(:message_reaction, message: removed, side: :customer, emoji: nil)
+
+    rows = data['conversations'].sole['messages']
+    expect(rows.first['reactions'].map { |row| row.values_at('author', 'emoji') }).to contain_exactly(%w[person 🙏], %w[company 👍])
+    expect(rows.last).not_to have_key('reactions')
+  end
+
   it 'never includes data of another person or another account', :aggregate_failures do
     message('Minha mensagem')
     other = create(:contact, account: account, name: 'Caio Fictício', email: 'caio@example.com')

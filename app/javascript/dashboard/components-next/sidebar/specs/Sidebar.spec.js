@@ -31,6 +31,7 @@ const ROUTES = {
   crm_funnels: EVERYONE,
   contacts_dashboard_index: EVERYONE,
   companies_dashboard_index: EVERYONE,
+  contacts_blacklist_index: EVERYONE,
   leads_dashboard_index: EVERYONE,
   crm_lead_sources: ADMIN,
   crm_lead_rules: ADMIN,
@@ -188,6 +189,7 @@ const mountSidebar = async ({
     data: { shared: auditShared },
   });
   usePolicy.mockReturnValue({
+    can: () => true,
     shouldShow: (flag, permissions) =>
       !offFlags.includes(flag) &&
       (!permissions.length || permissions.includes(role)),
@@ -268,7 +270,6 @@ describe('Sidebar sections', () => {
       'Connections',
       'WhatsApp Templates',
       'WhatsApp Flows',
-      'Webhooks',
     ]);
     expect(itemsOf(wrapper, 'analysis')).toEqual([
       'Overview Reports',
@@ -347,9 +348,11 @@ describe('Sidebar sections', () => {
 
   it('hides the AI items when the AI agents resource is off', async () => {
     const wrapper = await mountSidebar({ offFlags: ['ai_agents'] });
-    // The AI settings (keys of the AI without an agent too) stay a card
-    // of "Ver tudo em IA" and of the settings hub.
     expect(itemsOf(wrapper, 'ai')).toEqual(['CRM Chatbots', 'See all ai']);
+    // The AI settings (keys of the AI without an agent too) are a card of
+    // "Ver tudo em IA": the link stays with every AI resource off.
+    const none = await mountSidebar({ offFlags: ['ai_agents', 'chatbots'] });
+    expect(itemsOf(none, 'ai')).toEqual(['See all ai']);
   });
 
   it('shows the chatbots only with their resource on', async () => {
@@ -563,6 +566,10 @@ describe('Sidebar sections', () => {
     const settings = groupNamed(wrapper, 'Settings').props('activeOn');
     expect(settings).toContain('agent_list');
     expect(settings).toContain('settings_teams_edit');
+    // Webhooks left the menu (21/12): a card of the settings hub.
+    expect(settings).toContain('settings_integrations_webhook');
+    expect(crm).toContain('meta_capi_settings');
+    expect(crm).toContain('google_ads_settings');
     expect(settings).not.toContain('settings_inbox_list');
     expect(settings).not.toContain('canned_list');
     // Labels belong to Atendimento: only one entry lights up.

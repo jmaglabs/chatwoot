@@ -16,9 +16,13 @@ class Sms::OneoffSmsCampaignService
   delegate :inbox, to: :campaign
   delegate :channel, to: :inbox
 
+  def skip_contact?(contact)
+    contact.phone_number.blank? || WhatsappMarketingPreference.opted_out?(contact) || ContactBlacklist.blocked?(contact)
+  end
+
   def process_audience(audience_labels)
     campaign.account.contacts.tagged_with(audience_labels, any: true).each do |contact|
-      next if contact.phone_number.blank? || WhatsappMarketingPreference.opted_out?(contact)
+      next if skip_contact?(contact)
 
       content = Liquid::CampaignTemplateService.new(campaign: campaign, contact: contact).call(campaign.message)
       send_message(to: contact.phone_number, content: content)

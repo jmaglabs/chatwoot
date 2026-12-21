@@ -20,6 +20,12 @@ class TwilioVoice::Outbound
 
   # The browser must reach the TwiML App before this, or the call is dropped.
   CONNECT_WINDOW = 60.seconds
+  # Brazilian area codes (DDD) in use.
+  BR_AREA_CODES = %w[
+    11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49
+    51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89
+    91 92 93 94 95 96 97 98 99
+  ].freeze
 
   attr_reader :inbox, :user
 
@@ -45,12 +51,17 @@ class TwilioVoice::Outbound
     number_blocked_reason || brakes_blocked_reason
   end
 
+  # A typed Brazilian number without the country code ("21 99959-8465") gets +55 on a Brazilian inbox.
   def number
-    @number ||= normalize(@to.presence || contact&.phone_number)
+    @number ||= @to.present? ? normalize_typed(@to) : normalize(contact&.phone_number)
   end
 
+  # The agent's outbound call still going on. A call left behind (browser lost it, final callback missing)
+  # is checked and closed instead of blocking forever: see TwilioVoice::LiveCallCheck.
   def live_call
-    TwilioVoiceCall.live.outbound.find_by(agent_id: user.id)
+    TwilioVoiceCall.live.outbound.where(agent_id: user.id).order(:id).find do |call|
+      TwilioVoice::LiveCallCheck.new(call).still_live?
+    end
   end
 
   def start!
@@ -81,6 +92,7 @@ class TwilioVoice::Outbound
   def number_blocked_reason
     return 'invalid_number' unless Channel::TwilioVoice::E164.match?(number.to_s)
     return 'own_number' if number == channel.phone_number
+    return ContactBlacklist::CODE if ContactBlacklist.address_blocked?(inbox.account, phone: number)
 
     'contact_blocked' if contact_for_number&.blocked? || number_contact_blocked?
   end
@@ -108,6 +120,21 @@ class TwilioVoice::Outbound
     return if digits.blank?
 
     digits.start_with?('+') ? digits : "+#{digits}"
+  end
+
+  def normalize_typed(value)
+    typed = normalize(value)
+    return typed unless typed && channel.phone_number.to_s.start_with?('+55')
+
+    national = typed.delete_prefix('+')
+    brazilian_national?(national) ? "+55#{national}" : typed
+  end
+
+  # DDD + mobile (9 + 8 digits) or DDD + landline (2-5 + 7 digits).
+  def brazilian_national?(digits)
+    return false unless BR_AREA_CODES.include?(digits[0, 2])
+
+    (digits.length == 11 && digits[2] == '9') || (digits.length == 10 && '2345'.include?(digits[2]))
   end
 
   # The agent's row lock makes a double click start one call, not two.

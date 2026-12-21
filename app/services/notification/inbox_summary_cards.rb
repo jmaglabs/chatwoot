@@ -33,7 +33,7 @@ class Notification::InboxSummaryCards
   end
 
   def missed_calls
-    return unless VoiceCallAccess.new(@account, @user).available?
+    return unless account_user&.allowed?('call_view') && VoiceCallAccess.new(@account, @user).available?
 
     since = (Time.current.in_time_zone(@time_zone) - (MISSED_CALLS_DAYS - 1).days).beginning_of_day
     CallLogFinder.new(account: @account, user: @user, params: { situation: CallLogFinder::UNRETURNED, since: since.to_i }).totals[:total]
@@ -41,7 +41,7 @@ class Notification::InboxSummaryCards
 
   # New alerts, as the sidebar badge: conversations passed by the AI, cases nobody took and the limit of AI spending.
   def ai_alerts
-    return unless ai_on?
+    return unless ai_on? && account_user&.allowed?('attendance_view')
 
     scope = Crm::AiAlertScope.new(@account, @user)
     count = scope.handoffs.alerts.count + scope.budget.count

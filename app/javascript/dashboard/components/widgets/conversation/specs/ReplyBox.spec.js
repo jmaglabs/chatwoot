@@ -8,6 +8,15 @@ import WhatsappTemplates from '../WhatsappTemplates/Modal.vue';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { appendSignature } from 'dashboard/helper/editorHelper';
+import ContactBlacklistAPI from 'dashboard/api/contactBlacklist';
+import { removeFromBlacklist } from 'dashboard/composables/useContactBlacklist';
+
+vi.mock('dashboard/api/contactBlacklist', () => ({
+  default: {
+    getContact: vi.fn().mockResolvedValue({ data: { blacklisted: false } }),
+    removeContact: vi.fn(),
+  },
+}));
 
 vi.mock('dashboard/composables/useNarrowTouchScreen', async () => {
   const { ref } = await import('vue');
@@ -200,6 +209,67 @@ describe('ReplyBox', () => {
       Object.entries(drafts).forEach(([key, message]) => {
         expect(store.getters['draftMessages/get'](key)).toBe(message);
       });
+    });
+  });
+
+  describe('contact in the blacklist', () => {
+    const drafts = {
+      'draft-1-REPLY': 'unsent public reply',
+      'draft-1-NOTE': 'internal note',
+    };
+    const notice = wrapper =>
+      wrapper.findComponent({ name: 'ContactBlacklistNotice' });
+
+    it('only leaves private notes, and the reply comes back when the contact is taken out', async () => {
+      ContactBlacklistAPI.getContact.mockResolvedValue({
+        data: { blacklisted: true },
+      });
+      const { wrapper } = mountWith({
+        inbox: { channel_type: 'Channel::Whatsapp' },
+        chat: { meta: { sender: { id: 901 } } },
+        drafts,
+      });
+      await flushPromises();
+
+      expect(notice(wrapper).exists()).toBe(true);
+      expect(topPanel(wrapper).isReplyRestricted).toBe(true);
+      expect(bottomPanel(wrapper).isOnPrivateNote).toBe(true);
+      expect(bottomPanel(wrapper).enableWhatsAppTemplates).toBe(false);
+      expect(editor(wrapper).editorId).toBe('draft-1-NOTE');
+      expect(wrapper.vm.message).toBe('internal note');
+      expect(wrapper.vm.canPickTemplate).toBe(false);
+
+      ContactBlacklistAPI.removeContact.mockResolvedValue({
+        data: { blacklisted: false },
+      });
+      await removeFromBlacklist(901);
+      await flushPromises();
+
+      expect(notice(wrapper).exists()).toBe(false);
+      expect(topPanel(wrapper).isReplyRestricted).toBe(false);
+      expect(wrapper.vm.message).toBe('unsent public reply');
+    });
+
+    it('does not lock the next conversation', async () => {
+      ContactBlacklistAPI.getContact.mockImplementation(id =>
+        Promise.resolve({ data: { blacklisted: id === 902 } })
+      );
+      const { wrapper, store } = mountWith({
+        inbox: { channel_type: 'Channel::WebWidget' },
+        chat: { meta: { sender: { id: 902 } } },
+      });
+      await flushPromises();
+      expect(bottomPanel(wrapper).isOnPrivateNote).toBe(true);
+
+      store.commit('selectChat', {
+        ...REPLIABLE,
+        id: 2,
+        meta: { sender: { id: 903 } },
+      });
+      await flushPromises();
+
+      expect(notice(wrapper).exists()).toBe(false);
+      expect(bottomPanel(wrapper).isOnPrivateNote).toBe(false);
     });
   });
 

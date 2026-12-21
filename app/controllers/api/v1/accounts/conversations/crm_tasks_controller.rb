@@ -12,6 +12,7 @@ class Api::V1::Accounts::Conversations::CrmTasksController < Api::V1::Accounts::
 
   def create
     funnel = visible_funnels.find(params.require(:funnel_id))
+    authorize CrmTask
     stage = funnel.stages.find(params.require(:stage_id))
     @task = funnel.tasks.new(account_id: funnel.account_id, conversation: @conversation, created_by: current_user,
                              title: Crm::Funnels::TaskTitle.for(@conversation))

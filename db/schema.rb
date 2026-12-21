@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_02_06_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_02_07_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -857,6 +857,26 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_06_100000) do
     t.index ["account_id", "domain"], name: "index_companies_on_account_and_domain", unique: true, where: "(domain IS NOT NULL)"
     t.index ["account_id"], name: "index_companies_on_account_id"
     t.index ["name", "account_id"], name: "index_companies_on_name_and_account_id"
+  end
+
+  create_table "contact_blacklist_entries", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_id"
+    t.bigint "created_by_id"
+    t.string "reason", limit: 500
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "created_at"], name: "index_contact_blacklist_entries_on_account_id_and_created_at"
+    t.index ["contact_id"], name: "index_contact_blacklist_entries_on_contact_id", unique: true
+    t.index ["created_by_id"], name: "index_contact_blacklist_entries_on_created_by_id"
+  end
+
+  create_table "contact_blacklist_identities", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "contact_blacklist_entry_id", null: false
+    t.string "digest", limit: 64, null: false
+    t.index ["account_id", "digest"], name: "index_contact_blacklist_identities_on_account_id_and_digest"
+    t.index ["contact_blacklist_entry_id", "digest"], name: "index_contact_blacklist_identities_on_entry_and_digest", unique: true
   end
 
   create_table "contact_identity_signing_keys", force: :cascade do |t|
@@ -2931,6 +2951,26 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_06_100000) do
     t.index ["user_id"], name: "index_mentions_on_user_id"
   end
 
+  create_table "message_reactions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "message_id", null: false
+    t.integer "side", null: false
+    t.string "emoji", limit: 64
+    t.bigint "user_id"
+    t.string "confirmed_emoji", limit: 64
+    t.bigint "confirmed_user_id"
+    t.integer "status", default: 0, null: false
+    t.text "error"
+    t.string "source_id"
+    t.datetime "reacted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_message_reactions_on_account_id"
+    t.index ["message_id", "side"], name: "index_message_reactions_on_message_id_and_side", unique: true
+    t.index ["source_id"], name: "index_message_reactions_on_source_id"
+    t.index ["user_id"], name: "index_message_reactions_on_user_id"
+  end
+
   create_table "message_status_events", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "message_id", null: false
@@ -3576,6 +3616,11 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_06_100000) do
   add_foreign_key "campaign_recipients", "campaigns", on_delete: :cascade
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
+  add_foreign_key "contact_blacklist_entries", "accounts", on_delete: :cascade
+  add_foreign_key "contact_blacklist_entries", "contacts", on_delete: :nullify
+  add_foreign_key "contact_blacklist_entries", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "contact_blacklist_identities", "accounts", on_delete: :cascade
+  add_foreign_key "contact_blacklist_identities", "contact_blacklist_entries", on_delete: :cascade
   add_foreign_key "conversation_exports", "accounts", on_delete: :cascade
   add_foreign_key "conversation_exports", "conversations", on_delete: :cascade
   add_foreign_key "conversation_exports", "users", on_delete: :nullify
@@ -3819,6 +3864,10 @@ ActiveRecord::Schema[7.1].define(version: 2027_02_06_100000) do
   add_foreign_key "mailbox_thread_states", "accounts", on_delete: :cascade
   add_foreign_key "mailbox_thread_states", "conversations", on_delete: :cascade
   add_foreign_key "mailbox_thread_states", "users", column: "moved_by_id", on_delete: :nullify
+  add_foreign_key "message_reactions", "accounts", on_delete: :cascade
+  add_foreign_key "message_reactions", "messages", on_delete: :cascade
+  add_foreign_key "message_reactions", "users", column: "confirmed_user_id", on_delete: :nullify
+  add_foreign_key "message_reactions", "users", on_delete: :nullify
   add_foreign_key "message_status_events", "accounts", on_delete: :cascade
   add_foreign_key "message_status_events", "messages", on_delete: :cascade
   add_foreign_key "shopify_custom_apps", "accounts"

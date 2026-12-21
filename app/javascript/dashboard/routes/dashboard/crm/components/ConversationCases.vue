@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { ATTENDANCE_PERMISSIONS } from 'dashboard/constants/permissions';
 import SupportCasesAPI from 'dashboard/api/supportCases';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
@@ -20,6 +22,7 @@ const MAX_LISTED = 3;
 
 const { t } = useI18n();
 const { accountScopedRoute } = useAccount();
+const { can } = usePolicy();
 
 const cases = ref([]);
 const hasMore = ref(false);
@@ -88,12 +91,14 @@ watch(
         class="mb-0 text-sm font-medium text-n-slate-12"
       >
         <RouterLink
+          v-if="can(ATTENDANCE_PERMISSIONS)"
           :to="listRoute"
           class="text-n-slate-12 hover:underline"
           data-test="cases-title"
         >
           {{ t('CRM_CASES.TITLE') }}
         </RouterLink>
+        <template v-else>{{ t('CRM_CASES.TITLE') }}</template>
       </h3>
       <span
         v-if="hasLoaded"
@@ -133,7 +138,12 @@ watch(
             {{ item.title }}
           </RouterLink>
         </li>
-        <li v-if="hasMore || cases.length > MAX_LISTED">
+        <li
+          v-if="
+            (hasMore || cases.length > MAX_LISTED) &&
+            can(ATTENDANCE_PERMISSIONS)
+          "
+        >
           <RouterLink
             :to="listRoute"
             class="text-xs text-n-slate-11 hover:underline"

@@ -139,36 +139,50 @@ describe('ConversationView', () => {
     expect(current().name).toBe('webmail_folder');
   });
 
-  it('opens a phone conversation inside "Ligações", at the message of the link', async () => {
+  // A phone call never opens as a conversation: its window over "Ligações" does.
+  const callWindow = (query = {}) => ({
+    name: 'call_log',
+    params: { accountId: '2' },
+    query: { conversation: '55', ...query },
+  });
+  const openedAsConversation = () =>
+    dispatch.mock.calls.some(
+      ([action, chat]) => action === 'setActiveChat' && chat?.data === PHONE
+    );
+
+  it('opens a phone conversation as the window of its call, at the message of the link', async () => {
     await visit('/conversations/55?messageId=9', [PHONE]);
-    expect(current()).toMatchObject({
-      name: 'call_conversation',
-      params: { conversation_id: '55' },
-    });
-    expect(dispatch).toHaveBeenCalledWith('setActiveChat', {
-      data: PHONE,
-      after: '9',
-    });
+    expect(current()).toMatchObject(callWindow({ messageId: '9' }));
+    expect(openedAsConversation()).toBe(false);
   });
 
-  it('loads the call when the link has its inbox', async () => {
+  it('loads the call when the link has its inbox, and opens its window', async () => {
     await visit('/inbox/12/conversations/55');
-    expect(current().name).toBe('call_conversation');
-    expect(dispatch).toHaveBeenCalledWith('getConversation', '55');
-    expect(dispatch).toHaveBeenCalledWith('setActiveChat', {
-      data: PHONE,
-      after: undefined,
-    });
+    expect(current()).toMatchObject(callWindow());
+    expect(openedAsConversation()).toBe(false);
   });
 
-  it('shows the call alone, with the way back, without the list of "Conversas"', async () => {
-    const wrapper = await visit('/calls/conversations/55');
-    expect(dispatch).toHaveBeenCalledWith('getConversation', '55');
-    expect(current().name).toBe('call_conversation');
-    expect(wrapper.findComponent(ChatList).exists()).toBe(false);
+  it('sends the old address of the conversation of a call to the window of the call', async () => {
+    const callRoute = conversationRoutes.routes.find(
+      ({ name }) => name === 'call_conversation'
+    );
+    expect(callRoute.component).toBeUndefined();
     expect(
-      wrapper.findComponent(ConversationBox).props('isOnExpandedLayout')
-    ).toBe(true);
+      callRoute.redirect({
+        params: { accountId: '2', conversation_id: '55' },
+        query: { messageId: '9' },
+      })
+    ).toEqual({
+      name: 'call_log',
+      params: { accountId: '2' },
+      query: { conversation: '55', messageId: '9' },
+    });
+    expect(
+      callRoute.redirect({
+        params: { accountId: '2', conversation_id: '55' },
+        query: {},
+      }).query
+    ).toEqual({ conversation: '55' });
   });
 
   it('keeps the list next to the other conversations', async () => {

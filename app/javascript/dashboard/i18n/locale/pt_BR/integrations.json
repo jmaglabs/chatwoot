@@ -224,7 +224,7 @@
         "DESCRIPTION": "Escolha a caixa de entrada que receberá as mensagens dos clientes da loja.",
         "INBOX_LABEL": "Caixa de entrada do site",
         "SELECT_INBOX": "Selecione uma caixa de entrada",
-        "NO_INBOXES": "Adicione uma caixa de entrada do tipo Site em Configurações → Caixas de entrada para configurar o chat da loja.",
+        "NO_INBOXES": "Adicione uma caixa de entrada do tipo Site em Canais › Conexões para configurar o chat da loja.",
         "SAVE": "Salvar caixa de entrada",
         "CHANGE_INBOX": "Alterar caixa de entrada",
         "STOREFRONT_LABEL": "Tema da Shopify",
@@ -292,7 +292,7 @@
         "REFERENCE_LINK": "Abrir a Referência da API"
       },
       "BOTS_HINT": "Robôs que respondem clientes por API ou MCP ficam em outro lugar:",
-      "BOTS_LINK": "Configurações > Robôs (API e MCP)"
+      "BOTS_LINK": "Ver tudo em IA › Robôs (API e MCP)"
     },
     "CAPTAIN": {
       "DISABLED": "O Captain não está ativado na sua conta.",
@@ -333,6 +333,7 @@
             "CONVERSATION_UPDATED": "Conversa Atualizada",
             "MESSAGE_CREATED": "Mensagem criada",
             "MESSAGE_UPDATED": "Mensagem atualizada",
+            "MESSAGE_REACTION_UPDATED": "Reação com emoji em mensagem (colocada, trocada ou removida)",
             "WEBWIDGET_TRIGGERED": "Widget de chat aberto pelo usuário",
             "CONTACT_CREATED": "Contato criado",
             "CONTACT_UPDATED": "Contato atualizado",

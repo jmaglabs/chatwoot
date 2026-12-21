@@ -9,7 +9,8 @@
     "MARK_HELP": "Ver explicação",
     "MARKS_BADGE": {
       "LEAD": "Lead",
-      "NO_AUTOMATED": "Sem automáticas"
+      "NO_AUTOMATED": "Sem automáticas",
+      "BLACKLIST": "Blacklist"
     },
     "NOT_AVAILABLE": "Indisponível",
     "EMAIL_ADDRESS": "Endereço de e-mail",

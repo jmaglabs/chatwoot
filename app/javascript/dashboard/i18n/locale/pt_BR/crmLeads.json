@@ -49,7 +49,7 @@
         "WHATSAPP_FLOW": "Respondeu o Flow {name}"
       },
       "HINTS": {
-        "WHATSAPP_AD": "Vale quando o cliente chama por um anúncio do Facebook ou Instagram que abre o WhatsApp. O Chatwoot reconhece o anúncio no WhatsApp Oficial, no Twilio e no WAHA com motor GOWS ou NOWEB. Também vale para quem chega pelos links de Configurações > Google Ads.",
+        "WHATSAPP_AD": "Vale quando o cliente chama por um anúncio do Facebook ou Instagram que abre o WhatsApp. O Chatwoot reconhece o anúncio no WhatsApp Oficial, no Twilio e no WAHA com motor GOWS ou NOWEB. Também vale para quem chega pelos links de Ver tudo em CRM › Google Ads.",
         "INBOX": "Vale na primeira mensagem que o contato enviar para a caixa escolhida.",
         "LABEL": "Vale quando a etiqueta é colocada no contato ou em uma conversa dele.",
         "LEAD_SOURCE": "Vale quando o contato chega pelo endereço de uma fonte de captação, como o formulário do site. Escolha uma fonte ou qualquer fonte.",

@@ -198,6 +198,7 @@ en:
       case_escalated: "The team passed a case to a person"
       followup: "Follow-up sequence"
       keyword: "Word sent by the person"
+      blacklist: "In the blacklist: gets no message at all"
       whatsapp_marketing: "Asked on WhatsApp to stop marketing messages"
       'true': "Yes"
       'false': "No"

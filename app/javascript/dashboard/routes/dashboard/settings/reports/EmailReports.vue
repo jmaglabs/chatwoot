@@ -5,6 +5,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
+import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import EmailReportsAPI from 'dashboard/api/emailReports';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -27,6 +28,7 @@ const EMAIL_CHANNEL = 'Channel::Email';
 const { t, locale } = useI18n();
 const store = useStore();
 const { accountId, accountScopedRoute } = useAccount();
+const { can } = usePolicy();
 const { run, isPending } = useAbortableRequest();
 const inboxes = useMapGetter('inboxes/getInboxes');
 
@@ -276,6 +278,7 @@ onMounted(() => store.dispatch('inboxes/get'));
           </span>
         </div>
         <RouterLink
+          v-if="can('webmail_view')"
           :to="accountScopedRoute(WEBMAIL_ROUTES.DASHBOARD)"
           class="self-start text-sm font-medium no-underline sm:self-center text-n-blue-11 hover:underline"
         >

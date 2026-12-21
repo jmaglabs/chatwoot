@@ -22,7 +22,7 @@
     },
     "SETTINGS": {
       "TITLE": "Settings",
-      "DESCRIPTION": "Your account, your company, channels, data and access.",
+      "DESCRIPTION": "Your account, your company, integrations and privacy.",
       "SEE_ALL": "Settings"
     },
     "SECTIONS": {
@@ -36,8 +36,8 @@
       "HISTORY": "History",
       "YOUR_ACCOUNT": "Your account",
       "YOUR_COMPANY": "Your company",
-      "CHANNELS": "Channels",
-      "DATA_ACCESS": "Data and access"
+      "INTEGRATIONS": "Integrations",
+      "PRIVACY": "Privacy"
     },
     "ITEMS": {
       "CONVERSATIONS": {
@@ -87,6 +87,10 @@
       "ADS": {
         "TITLE": "Ads",
         "DESCRIPTION": "Every ad that brought a conversation, by ID, with contacts, leads and sales."
+      },
+      "BLACKLIST": {
+        "TITLE": "Blacklist",
+        "DESCRIPTION": "People who receive nothing from your account: messages, campaigns or calls."
       },
       "COMPANIES": {
         "TITLE": "Companies",
