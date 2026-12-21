@@ -64,6 +64,7 @@ describe('ContactModal', () => {
       data: {
         can_reply: true,
         kinds: ['location', 'contact'],
+        contact_extras: ['email', 'company'],
         blocked_reason: null,
       },
     });
@@ -106,6 +107,21 @@ describe('ContactModal', () => {
       includeEmail: true,
       includeCompany: true,
     });
+  });
+
+  it('does not offer the email and the company where the channel has no place for them', async () => {
+    SharedAttachmentsAPI.getStatus.mockResolvedValue({
+      data: {
+        can_reply: true,
+        kinds: ['location', 'contact'],
+        contact_extras: [],
+        blocked_reason: null,
+      },
+    });
+    const wrapper = await mountModal();
+    await find(wrapper, 'mar', [MARIA]);
+    await results(wrapper)[0].trigger('click');
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0);
   });
 
   it('keeps the chosen contacts between searches, in order', async () => {

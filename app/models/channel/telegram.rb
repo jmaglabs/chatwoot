@@ -37,7 +37,7 @@ class Channel::Telegram < ApplicationRecord
 
   def send_message_on_telegram(message)
     message_id = send_message(message) if message.outgoing_content.present?
-    message_id = Telegram::SendAttachmentsService.new(message: message).perform if message.attachments.present?
+    message_id = send_attachments_on_telegram(message) if message.attachments.present?
     message_id
   end
 
@@ -81,6 +81,13 @@ class Channel::Telegram < ApplicationRecord
   end
 
   private
+
+  def send_attachments_on_telegram(message)
+    shared = SharedAttachments::Outgoing.for(message)
+    return Telegram::SendSharedAttachmentService.new(message: message, shared: shared).perform if shared
+
+    Telegram::SendAttachmentsService.new(message: message).perform
+  end
 
   def ensure_valid_bot_token
     response = HTTParty.get("#{telegram_api_url}/getMe")

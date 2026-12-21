@@ -1,4 +1,6 @@
 class Line::SendOnLineService < Base::SendOnChannelService
+  LOCATION_TEXT_LIMIT = 100
+
   private
 
   def channel_class
@@ -39,7 +41,16 @@ class Line::SendOnLineService < Base::SendOnChannelService
     end
   end
 
+  # https://developers.line.biz/en/reference/messaging-api/#location-message
+  def location_message(location)
+    { type: 'location', title: location.title.truncate(LOCATION_TEXT_LIMIT), address: location.address_line.truncate(LOCATION_TEXT_LIMIT),
+      latitude: location.latitude, longitude: location.longitude }
+  end
+
   def attachments
+    location = SharedAttachments::Outgoing.for(message)
+    return [location_message(location)] if location&.location?
+
     message.attachments.map do |attachment|
       # Support only image and video for now, https://developers.line.biz/en/reference/messaging-api/#image-message
       next unless attachment.file_type == 'image' || attachment.file_type == 'video'

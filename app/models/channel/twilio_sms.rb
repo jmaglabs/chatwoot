@@ -65,8 +65,9 @@ class Channel::TwilioSms < ApplicationRecord
     end
   end
 
-  def send_message(to:, body:, media_url: nil)
+  def send_message(to:, body:, media_url: nil, persistent_action: nil)
     params = send_message_from.merge(to: to, body: body)
+    params[:persistent_action] = persistent_action if persistent_action.present?
     params[:media_url] = media_url if media_url.present?
     params[:status_callback] = twilio_delivery_status_index_url
     client.messages.create(**params)

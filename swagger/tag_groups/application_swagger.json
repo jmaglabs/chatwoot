@@ -33183,6 +33183,21 @@
                         "contact"
                       ]
                     },
+                    "contact_extras": {
+                      "type": "array",
+                      "description": "O que o contato pode levar além de nome e telefone. Vazio quando o canal só aceita esses dois",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "email",
+                          "company"
+                        ]
+                      },
+                      "example": [
+                        "email",
+                        "company"
+                      ]
+                    },
                     "blocked_reason": {
                       "type": [
                         "string",

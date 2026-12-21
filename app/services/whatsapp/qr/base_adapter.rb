@@ -82,6 +82,15 @@ class Whatsapp::Qr::BaseAdapter
     raise NotImplementedError
   end
 
+  # location and contact: a SharedAttachments::Outgoing.
+  def send_location(chat, location)
+    raise NotImplementedError
+  end
+
+  def send_contact(chat, contact)
+    raise NotImplementedError
+  end
+
   # Marks the contact's message as read (blue ticks on the contact's phone).
   def mark_read(chat, message_id)
     raise NotImplementedError

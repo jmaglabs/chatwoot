@@ -2,6 +2,8 @@
 # token, used only to create instances; each inbox gets its own instance and keeps that instance
 # token encrypted. Uazapi does not sign webhooks: they carry the instance token, which is checked.
 class Whatsapp::Qr::Uazapi::Adapter < Whatsapp::Qr::BaseAdapter
+  include Whatsapp::Qr::Uazapi::LocationAndContact
+
   STATES = { 'connected' => 'WORKING', 'connecting' => 'SCAN_QR_CODE', 'disconnected' => 'STOPPED', 'hibernated' => 'STOPPED' }.freeze
   RECEIPTS = { 'delivered' => 'delivered', 'read' => 'read', 'played' => 'read', 'sent' => 'sent', 'failed' => 'failed' }.freeze
   SKIPPED_TYPES = %w[reactionmessage protocolmessage editedmessage pollupdatemessage].freeze

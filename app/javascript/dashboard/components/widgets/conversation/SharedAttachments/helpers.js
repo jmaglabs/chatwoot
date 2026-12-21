@@ -1,3 +1,6 @@
+import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { isWhatsappWebProvider } from 'shared/constants/whatsappWeb';
+
 export const MAX_CONTACTS = 10;
 export const NAME_MAX = 100;
 export const ADDRESS_MAX = 255;
@@ -116,6 +119,24 @@ export const formatCoordinates = ({ latitude, longitude }) =>
 
 export const mapUrl = ({ latitude, longitude }) =>
   `https://maps.google.com/?q=${latitude},${longitude}`;
+
+const BOTH = ['location', 'contact'];
+
+// What the channel of the inbox sends as a native message. Same list as
+// SharedAttachments.kinds_for on the server.
+export const shareKindsFor = inbox => {
+  const { channel_type: type, provider, medium } = inbox || {};
+  if (type === INBOX_TYPES.WHATSAPP) {
+    return provider === 'whatsapp_cloud' || isWhatsappWebProvider(provider)
+      ? BOTH
+      : [];
+  }
+  if (type === INBOX_TYPES.TELEGRAM) return BOTH;
+  const onlyLocation =
+    type === INBOX_TYPES.LINE ||
+    (type === INBOX_TYPES.TWILIO && medium === 'whatsapp');
+  return onlyLocation ? ['location'] : [];
+};
 
 // The app answers with "error"; a refused record (such as a blocked contact)
 // answers 422 with "message".

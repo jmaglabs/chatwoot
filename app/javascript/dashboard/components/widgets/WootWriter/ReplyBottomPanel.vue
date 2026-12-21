@@ -10,6 +10,7 @@ import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { getAllowedFileTypesByChannel } from '@chatwoot/utils';
 import RequestContactInfoButton from '../RequestContactInfoButton.vue';
 import ShareMenuItems from '../conversation/SharedAttachments/ShareMenuItems.vue';
+import { shareKindsFor } from '../conversation/SharedAttachments/helpers';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { mapGetters } from 'vuex';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -194,7 +195,7 @@ export default {
     },
     // Location and contact, in the inboxes that send them as such.
     showShareItems() {
-      return this.isAWhatsAppCloudChannel && !this.isNote;
+      return !this.isNote && shareKindsFor(this.inbox).length > 0;
     },
     uploadProps() {
       return {
@@ -396,6 +397,7 @@ export default {
         </FileUpload>
         <ShareMenuItems
           v-if="showShareItems"
+          :inbox="inbox"
           :disabled="isEditorDisabled"
           @location="runTool(() => $emit('shareLocation'))"
           @contact="runTool(() => $emit('shareContact'))"
@@ -562,6 +564,7 @@ export default {
             {{ $t('SHARE_IN_CHAT.FILE') }}
           </FileUpload>
           <ShareMenuItems
+            :inbox="inbox"
             :disabled="isEditorDisabled"
             @location="runTool(() => $emit('shareLocation'))"
             @contact="runTool(() => $emit('shareContact'))"

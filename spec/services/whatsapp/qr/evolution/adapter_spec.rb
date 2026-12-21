@@ -88,6 +88,56 @@ RSpec.describe Whatsapp::Qr::Evolution::Adapter do
 
       expect(read).to have_been_requested
     end
+
+    describe 'location and contact' do
+      let(:message) { create(:message, account: channel.account, inbox: channel.inbox, message_type: :outgoing, content: nil) }
+
+      def shared(attributes)
+        message.attachments.create!(account_id: channel.account_id, **attributes)
+        SharedAttachments::Outgoing.for(message.reload)
+      end
+
+      it 'sends the location with its name and address' do
+        send = stub_request(:post, evolution("/message/sendLocation/#{instance}"))
+               .with(body: { number: '5511977776666', latitude: -23.5505, longitude: -46.6333, name: 'Loja', address: 'Praça da Sé' }.to_json)
+               .to_return(qr_json({ key: { id: 'LOC1' } }, status: 201))
+
+        place = shared(file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333,
+                       meta: { 'name' => 'Loja', 'address' => 'Praça da Sé' })
+        expect(adapter.send_location('5511977776666', place)).to eq('LOC1')
+        expect(send).to have_been_requested
+      end
+
+      it 'sends coordinates only' do
+        send = stub_request(:post, evolution("/message/sendLocation/#{instance}"))
+               .with(body: { number: '5511977776666', latitude: -23.5505, longitude: -46.6333, name: '', address: '' }.to_json)
+               .to_return(qr_json({ key: { id: 'LOC1' } }, status: 201))
+
+        adapter.send_location('5511977776666', shared(file_type: :location, coordinates_lat: -23.5505, coordinates_long: -46.6333))
+        expect(send).to have_been_requested
+      end
+
+      it 'sends the contact with only what the agent marked' do
+        send = stub_request(:post, evolution("/message/sendContact/#{instance}"))
+               .with(body: { number: '5511977776666', contact: [{ fullName: 'Maria', phoneNumber: '+5511988887777' }] }.to_json)
+               .to_return(qr_json({ key: { id: 'LOC1' } }, status: 201))
+
+        adapter.send_contact('5511977776666', shared(file_type: :contact, fallback_title: '+5511988887777', meta: { 'firstName' => 'Maria' }))
+        expect(send).to have_been_requested
+      end
+
+      it 'sends the email, the company and the known WhatsApp number' do
+        send = stub_request(:post, evolution("/message/sendContact/#{instance}"))
+               .with(body: { number: '5511977776666', contact: [{ fullName: 'Maria Souza Lima', wuid: '551188887777', phoneNumber: '+5511988887777',
+                                                                  organization: 'Padaria Exemplo', email: 'maria@example.com' }] }.to_json)
+               .to_return(qr_json({ key: { id: 'LOC1' } }, status: 201))
+
+        card = { 'firstName' => 'Maria', 'lastName' => 'Souza Lima', 'waId' => '551188887777', 'email' => 'maria@example.com',
+                 'company' => 'Padaria Exemplo' }
+        adapter.send_contact('5511977776666', shared(file_type: :contact, fallback_title: '+5511988887777', meta: card))
+        expect(send).to have_been_requested
+      end
+    end
   end
 
   describe 'webhooks' do

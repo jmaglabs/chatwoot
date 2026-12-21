@@ -82,11 +82,21 @@ class Twilio::SendOnTwilioService < Base::SendOnChannelService
   end
 
   def message_params
+    location = SharedAttachments::Outgoing.for(message)
+    return location_params(location) if location&.location?
+
     {
       body: message.outgoing_content,
       to: contact_inbox.source_id,
       media_url: attachments
     }
+  end
+
+  # https://www.twilio.com/docs/whatsapp/message-features#location-messages
+  def location_params(location)
+    action = "geo:#{location.latitude_text},#{location.longitude_text}"
+    action += "|#{location.address}" if location.name && location.address
+    { body: location.title, to: contact_inbox.source_id, persistent_action: [action] }
   end
 
   def attachments

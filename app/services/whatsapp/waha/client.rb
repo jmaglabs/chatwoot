@@ -76,7 +76,7 @@ class Whatsapp::Waha::Client
     get("/api/#{escape(name)}/lids/#{escape(lid)}")
   end
 
-  # kind: :text, :image, :file, :voice or :video (POST /api/sendText, /api/sendImage...)
+  # kind: :text, :image, :file, :voice, :video, :location or :contact_vcard (POST /api/sendText, /api/sendImage...)
   def send_message(kind, payload)
     post("/api/send#{kind.to_s.camelize}", payload, timeout: SEND_TIMEOUT)
   end
