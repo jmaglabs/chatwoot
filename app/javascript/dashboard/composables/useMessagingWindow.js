@@ -20,7 +20,7 @@ export const isWindowEndingSoon = messagingWindow => {
 /**
  * The WhatsApp service window of a conversation, counting down on the screen.
  * The server calculates the window and sends its end (Unix seconds); here only
- * the clock moves, so the notice changes by itself when the time is over.
+ * the clock moves, so the badge changes by itself when the time is over.
  *
  * @param {import('vue').MaybeRefOrGetter<Object>} conversation
  */
@@ -67,6 +67,21 @@ export const durationParts = seconds => {
 
   if (days) return { key: 'DAYS', values: { days, hours } };
   if (hours) return { key: 'HOURS', values: { hours, minutes } };
+  if (minutes) return { key: 'MINUTES', values: { minutes } };
+  return { key: 'LESS_THAN_MINUTE', values: {} };
+};
+
+/**
+ * One unit only, for the badge: "23 h", "45 min".
+ *
+ * @param {number} seconds
+ * @returns {{ key: string, values: Object }} text key of MESSAGING_WINDOW.SHORT_DURATION
+ */
+export const shortDurationParts = seconds => {
+  const hours = Math.floor(seconds / HOUR);
+  const minutes = Math.floor(seconds / MINUTE);
+
+  if (hours) return { key: 'HOURS', values: { hours } };
   if (minutes) return { key: 'MINUTES', values: { minutes } };
   return { key: 'LESS_THAN_MINUTE', values: {} };
 };

@@ -113,7 +113,8 @@
     "MESSAGING_WINDOW": {
       "OPEN": "Window open",
       "OPEN_UNTIL": "Ends in {time} ({date})",
-      "OPEN_UNTIL_SHORT": "· ends in {time}",
+      "CLOSED": "Window closed",
+      "CLOSED_SHORT": "Closed",
       "EXPIRED": "Service window closed on {date}",
       "EXPIRED_HINT": "To reach the customer now, send a template approved by Meta. Free messages work again when the customer replies.",
       "NEVER_OPENED": "Service window not open yet",
@@ -132,6 +133,11 @@
         "HOURS": "{hours} h {minutes} min",
         "MINUTES": "{minutes} min",
         "LESS_THAN_MINUTE": "less than 1 min"
+      },
+      "SHORT_DURATION": {
+        "HOURS": "{hours} h",
+        "MINUTES": "{minutes} min",
+        "LESS_THAN_MINUTE": "< 1 min"
       }
     },
     "OLD_INSTAGRAM_INBOX_REPLY_BANNER": "This Instagram account was migrated to the new Instagram channel inbox. All new messages will show up there. You won’t be able to send messages from this conversation anymore.",

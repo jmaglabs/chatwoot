@@ -1,4 +1,5 @@
 <script>
+import { ref } from 'vue';
 import { mapGetters } from 'vuex';
 import ConversationHeader from './ConversationHeader.vue';
 import DashboardAppFrame from '../DashboardApp/Frame.vue';
@@ -30,6 +31,9 @@ export default {
       type: Boolean,
       default: true,
     },
+  },
+  setup() {
+    return { messagesView: ref(null) };
   },
   data() {
     return { activeIndex: 0 };
@@ -88,6 +92,10 @@ export default {
     onDashboardAppTabChange(index) {
       this.activeIndex = index;
     },
+    pickTemplate() {
+      this.activeIndex = 0;
+      this.messagesView?.pickTemplate();
+    },
   },
 };
 </script>
@@ -103,9 +111,12 @@ export default {
       v-if="currentChat.id"
       :chat="currentChat"
       :show-back-button="isOnExpandedLayout && !isInboxView"
+      :can-pick-template="messagesView?.canPickTemplate"
+      :window-policy-link="messagesView?.replyWindowLink"
       :class="{
         'border-b border-b-n-weak !pt-2': !dashboardApps.length,
       }"
+      @pick-template="pickTemplate"
     />
     <woot-tabs
       v-if="dashboardApps.length && currentChat.id"
@@ -125,6 +136,7 @@ export default {
     <div v-show="!activeIndex" class="flex h-full min-h-0 m-0">
       <MessagesView
         v-if="currentChat.id"
+        ref="messagesView"
         :inbox-id="inboxId"
         :is-inbox-view="isInboxView"
       >
