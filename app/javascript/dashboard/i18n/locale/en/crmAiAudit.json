@@ -1,8 +1,5 @@
 {
   "CRM_AI_AUDIT": {
-    "SIDEBAR": "AI audit",
-    "PAGE_TITLE": "AI audit",
-    "INTRO": "Every day the AI reads the conversations and calls of the day, scores each one by the criteria you write and suggests how each attendant can improve.",
     "TABS": {
       "REPORT": "Daily report",
       "CRITERIA": "Criteria",
@@ -49,7 +46,7 @@
       "MISSED": "Missed calls",
       "MISSED_HINT": "{n} called back",
       "ERRORS": "Not rated",
-      "ERRORS_HINT": "The AI could not rate them. See why in AI usage › Background.",
+      "ERRORS_HINT": "The AI could not rate them. See why in Usage › Background, on this page.",
       "BY_CRITERION": "Score by criterion",
       "BY_AGENT": "By attendant",
       "BY_AGENT_HINT": "Weakest first. Mistakes of the AI become learning suggestions that wait for your approval in AI knowledge.",
@@ -143,7 +140,7 @@
       "LAST_SKIPPED": "Last round {when} rated nothing: {reason}",
       "LAST_ERROR": "Last round {when} failed.",
       "LAST_RUNNING": "Running since {when}.",
-      "SEE_RUNS": "See rounds in AI usage",
+      "SEE_RUNS": "See rounds in Usage › Background",
       "SAVE": "Save",
       "SAVED": "Audit saved.",
       "SAVE_ERROR": "Could not save the audit."

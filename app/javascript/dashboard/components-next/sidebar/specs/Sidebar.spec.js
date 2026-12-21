@@ -46,8 +46,8 @@ const ROUTES = {
   crm_ai_tools_index: ADMIN,
   crm_ai_knowledge: ADMIN,
   crm_ai_memory: ADMIN,
-  crm_ai_activity: ADMIN,
-  crm_ai_audit: EVERYONE,
+  crm_ai_activity: EVERYONE,
+  crm_ai_audit: ADMIN,
   crm_ai_runs: ADMIN,
   crm_ai_usage: ADMIN,
   settings_ai: ADMIN,
@@ -250,7 +250,6 @@ describe('Sidebar sections', () => {
       'CRM Chatbots',
       'CRM AI Knowledge',
       'CRM AI Activity',
-      'CRM AI Audit',
       'CRM AI Settings',
       'See all ai',
     ]);
@@ -292,7 +291,6 @@ describe('Sidebar sections', () => {
       'CRM AI Tools',
       'CRM AI Knowledge',
       'CRM AI Activity',
-      'CRM AI Audit',
       'CRM AI Settings',
     ].map(name => groupNamed(wrapper, name));
     expect(ai.map(item => item.props('activeOn'))).toEqual([
@@ -301,17 +299,18 @@ describe('Sidebar sections', () => {
       ['crm_ai_tools_index', 'crm_ai_tools_new', 'crm_ai_tools_edit'],
       // One item for both tabs: the old memory address lights it up too.
       ['crm_ai_knowledge', 'crm_ai_memory'],
-      // Runs and costs are tabs of one page; the old addresses light it up.
-      ['crm_ai_activity', 'crm_ai_runs', 'crm_ai_usage'],
-      // Daily audit: criteria, report and evolution are tabs of one page.
-      ['crm_ai_audit'],
+      // Uso e auditoria da IA: runs, costs and the daily audit are tabs of
+      // one page; the old addresses light it up too.
+      ['crm_ai_activity', 'crm_ai_runs', 'crm_ai_usage', 'crm_ai_audit'],
       // Account-wide AI rules, also reachable from Settings.
       ['settings_ai'],
     ]);
-    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(7);
+    expect(new Set(ai.map(item => item.props('icon'))).size).toBe(6);
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Memory');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Runs');
     expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Usage');
+    // One item for usage and audit: no separate audit item any more.
+    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Audit');
     const seeAll = groupNamed(wrapper, 'See all ai').props('activeOn');
     expect(seeAll).not.toContain('crm_ai_routers_index');
     expect(seeAll).not.toContain('crm_ai_tools_index');
@@ -448,15 +447,24 @@ describe('Sidebar sections', () => {
 
     const shared = await mountSidebar({ role: 'agent', auditShared: true });
     expect(itemsOf(shared, 'ai')).toContain('CRM AI Audit');
-    expect(groupNamed(shared, 'CRM AI Audit').props('to')).toMatchObject({
-      name: 'crm_ai_audit',
+    // It opens the report tab of Uso e auditoria da IA, their summary.
+    const summary = groupNamed(shared, 'CRM AI Audit');
+    expect(summary.props('to')).toMatchObject({
+      name: 'crm_ai_activity',
+      query: { aba: 'relatorio' },
     });
+    expect(summary.props('activeOn')).toEqual([
+      'crm_ai_activity',
+      'crm_ai_audit',
+    ]);
+    expect(itemsOf(shared, 'ai')).not.toContain('CRM AI Activity');
   });
 
   it('never asks for the shared summary for an administrator', async () => {
     const wrapper = await mountSidebar();
     expect(CrmAiAuditAPI.mySummary).not.toHaveBeenCalled();
-    expect(itemsOf(wrapper, 'ai')).toContain('CRM AI Audit');
+    expect(itemsOf(wrapper, 'ai')).toContain('CRM AI Activity');
+    expect(itemsOf(wrapper, 'ai')).not.toContain('CRM AI Audit');
   });
 
   it('shows the Discador only when the account has a Twilio voice inbox', async () => {

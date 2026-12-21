@@ -177,7 +177,7 @@ const noteText = row => {
 const linkOf = row => {
   if (row.kind === 'daily_audit' && row.status === 'ok' && !row.grouped) {
     return {
-      to: accountScopedRoute(ROUTES.AUDIT, {}, { aba: AUDIT_TABS.REPORT }),
+      to: accountScopedRoute(ROUTES.ACTIVITY, {}, { aba: AUDIT_TABS.REPORT }),
       label: t('CRM_AI_BACKGROUND.LINKS.AUDIT'),
     };
   }

@@ -1,8 +1,5 @@
 {
   "CRM_AI_AUDIT": {
-    "SIDEBAR": "Auditoria da IA",
-    "PAGE_TITLE": "Auditoria da IA",
-    "INTRO": "Todo dia a IA lê as conversas e ligações do dia, dá uma nota para cada atendimento pelos critérios que você escreve e sugere pontos de melhoria para cada atendente.",
     "TABS": {
       "REPORT": "Relatório do dia",
       "CRITERIA": "Critérios",
@@ -49,7 +46,7 @@
       "MISSED": "Ligações perdidas",
       "MISSED_HINT": "{n} com retorno",
       "ERRORS": "Não avaliados",
-      "ERRORS_HINT": "A IA não conseguiu avaliar. Veja o motivo em Uso da IA › Em segundo plano.",
+      "ERRORS_HINT": "A IA não conseguiu avaliar. Veja o motivo em Uso › Em segundo plano, nesta página.",
       "BY_CRITERION": "Nota por critério",
       "BY_AGENT": "Por atendente",
       "BY_AGENT_HINT": "Do mais fraco para o mais forte. Os erros da IA viram sugestões de aprendizado que esperam sua aprovação em Conhecimento da IA.",
@@ -143,7 +140,7 @@
       "LAST_SKIPPED": "Última rodada {when} não avaliou: {reason}",
       "LAST_ERROR": "Última rodada {when} falhou.",
       "LAST_RUNNING": "Rodando desde {when}.",
-      "SEE_RUNS": "Ver rodadas em Uso da IA",
+      "SEE_RUNS": "Ver rodadas em Uso › Em segundo plano",
       "SAVE": "Salvar",
       "SAVED": "Auditoria salva.",
       "SAVE_ERROR": "Não foi possível salvar a auditoria."

@@ -146,12 +146,12 @@
         "DESCRIPTION": "Stop follow-ups, campaigns and AI agents from messaging customers."
       },
       "AI_ACTIVITY": {
-        "TITLE": "AI usage",
-        "DESCRIPTION": "What the AI did with each message, why it failed, what it spent and the monthly cap."
+        "TITLE": "AI usage and audit",
+        "DESCRIPTION": "What the AI did with each message, what it spent, the monthly cap and the daily audit of the service by your criteria."
       },
-      "AI_AUDIT": {
-        "TITLE": "AI audit",
-        "DESCRIPTION": "Every day the AI rates conversations and calls by your criteria and suggests how each attendant can improve."
+      "AI_AUDIT_MINE": {
+        "TITLE": "My audit summary",
+        "DESCRIPTION": "Your score and what to improve, rated by the AI every day."
       },
       "AI_EVOLUTION": {
         "TITLE": "AI evolution",

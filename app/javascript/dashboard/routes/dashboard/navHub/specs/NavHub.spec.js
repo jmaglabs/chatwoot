@@ -52,7 +52,11 @@ const buildRouter = () =>
         ['crm_ai_routers_index', 'ai-routers', adminOnly],
         ['crm_ai_knowledge', 'ai-knowledge', adminOnly],
         ['crm_ai_memory', 'ai-memory', adminOnly],
-        ['crm_ai_activity', 'ai-activity', adminOnly],
+        [
+          'crm_ai_activity',
+          'ai-activity',
+          { permissions: ['administrator', 'agent'] },
+        ],
         ['crm_ai_runs', 'ai-runs', adminOnly],
         ['crm_ai_usage', 'ai-usage', adminOnly],
         ['crm_followups', 'followups', adminOnly],
@@ -62,11 +66,7 @@ const buildRouter = () =>
           { permissions: ['administrator', 'agent'] },
         ],
         ['crm_alerts', 'alerts', { permissions: ['administrator', 'agent'] }],
-        [
-          'crm_ai_audit',
-          'ai-audit',
-          { permissions: ['administrator', 'agent'] },
-        ],
+        ['crm_ai_audit', 'ai-audit', adminOnly],
         ['crm_send_stop_settings', 'send-stop', adminOnly],
         ['bot_reports', 'bot-reports', adminOnly],
         [
@@ -168,12 +168,15 @@ describe('NavHub', () => {
   });
 
   it('shows the audit card to an attendant only when the summary is shared', async () => {
+    const linkTo = (w, href) =>
+      w.findAll('a').find(a => a.attributes('href') === href);
     const auditHref = w =>
-      w
-        .findAll('a')
-        .some(a => a.attributes('href') === '/app/accounts/7/ai-audit');
+      Boolean(linkTo(w, '/app/accounts/7/ai-activity?aba=relatorio'));
+    // The administrator gets one card for usage and audit, on the first tab.
     const admin = await mountHub();
-    expect(auditHref(admin)).toBe(true);
+    const usage = linkTo(admin, '/app/accounts/7/ai-activity');
+    expect(usage.text()).toContain(en.NAV_HUB.ITEMS.AI_ACTIVITY.TITLE);
+    expect(auditHref(admin)).toBe(false);
     expect(mySummary).not.toHaveBeenCalled();
     const notShared = await mountHub({ isAdmin: false });
     expect(mySummary).toHaveBeenCalledWith({ check: true });
@@ -181,6 +184,13 @@ describe('NavHub', () => {
     expect(notShared.find('[data-hub-empty]').exists()).toBe(true);
     const shared = await mountHub({ isAdmin: false, shared: true });
     expect(auditHref(shared)).toBe(true);
+    // An attendant opens their own summary, under its own title.
+    expect(
+      linkTo(shared, '/app/accounts/7/ai-activity?aba=relatorio').text()
+    ).toContain(en.NAV_HUB.ITEMS.AI_AUDIT_MINE.TITLE);
+    expect(
+      linkTo(shared, '/app/accounts/7/ai-activity?aba=relatorio').text()
+    ).not.toContain(en.NAV_HUB.ITEMS.AI_ACTIVITY.TITLE);
     expect(shared.find('[data-hub-empty]').exists()).toBe(false);
     const failed = await mountHub({ isAdmin: false, summaryFails: true });
     expect(auditHref(failed)).toBe(false);

@@ -1,7 +1,11 @@
 {
   "CRM_AI_ACTIVITY": {
-    "PAGE_TITLE": "AI usage",
-    "INTRO": "What the AI did in conversations and what it cost.",
+    "PAGE_TITLE": "AI usage and audit",
+    "INTRO": "What the AI did in conversations, what it cost, and the daily audit of the service.",
+    "GROUPS": {
+      "USAGE": "Usage",
+      "AUDIT": "Audit"
+    },
     "TABS": {
       "RUNS": "Runs",
       "BACKGROUND": "Background",
